@@ -168,10 +168,28 @@ export function resolveLanding(proof: LandingProof, reviewed: string, id: string
  * end of its subject, so the chain names the landing a spot-check would have named (#1070).
  *
  * Newest first, because a card landed twice is named by the later merge; and never one committed
- * before the card entered `execute`, which is the order `#641` refused for a review.
+ * before the card entered `execute`, which is the order `#641` refused for a review. The unbounded
+ * read is {@link declares}, for the door an instruction opens (#1072).
  */
 export function resolveLanded(proof: LandingProof, id: string): LandingCommit | undefined {
-	return proof.chain.filter((commit) => commit.at >= proof.since && namesCard(commit.subject, id)).at(-1);
+	const newest = declares(proof, id);
+	return newest !== undefined && newest.at >= proof.since ? newest : undefined;
+}
+
+/** The chain's newest commit whose subject declares this card, whatever moment it was made at. */
+function declares(proof: LandingProof, id: string): LandingCommit | undefined {
+	return proof.chain.filter((commit) => namesCard(commit.subject, id)).at(-1);
+}
+
+/**
+ * The shapes an instruction answers: the landing refusals a person's reason can stand in for.
+ *
+ * A `declared` refusal is closed to it — the name is what failed, and a reason cannot repair a sha the
+ * branch does not hold — while an absent shape is opened, because a verdict built before this
+ * distinction carries none.
+ */
+export function openToInstruction(shape: LandingShape | undefined): boolean {
+	return shape === undefined || shape === "ancestor" || shape === "moved" || shape === "landed";
 }
 
 /**
@@ -204,7 +222,7 @@ export function beforeExecute(branch: string, reviewed: string, id: string): str
 }
 
 /**
- * What `done` is refused with when the chain declares the card's merge and the card records no
+ * What `done` is refused with when the chain declares the card's merge, and the card records no
  * spot-check: the one shape an instruction answers in place of both a sign and a landing.
  *
  * It says why a sign cannot answer it, because the reader's first move is to try: the work is in the
@@ -212,6 +230,28 @@ export function beforeExecute(branch: string, reviewed: string, id: string): str
  */
 export function landedWithoutSpotCheck(branch: string, id: string, landed: string): string {
 	return `${ref(id)} records no spot-check, and the chain on \`${branch}\` declares its merge \`${shortSha(landed)}\`: a sign cannot be taken on a tree that carries nothing past the base, so close it by instruction — \`override\` with the one line saying why.`;
+}
+
+/**
+ * What `done` is refused with when the chain declares this card's merge but not inside its own
+ * `execute`: the order `#641` refused for a review, and the one an instruction may answer (#1072).
+ */
+export function landedBeforeExecute(branch: string, id: string, landed: string): string {
+	return `${ref(id)} records no spot-check, and the merge the chain declares for it, \`${shortSha(landed)}\` on \`${branch}\`, was committed before this card entered \`execute\`: a sign cannot be taken on a tree that carries nothing past the base, so close it by instruction — \`override\`, with the one line saying why.`;
+}
+
+/** What `done` is refused with when a named sha is not one commit on the branch, on a card with no spot-check. */
+export function declaredUnnamed(branch: string, declared: string, matches: number, id: string): string {
+	const why =
+		matches > 1
+			? `\`${declared}\` matches ${matches} commits on \`${branch}\``
+			: `no commit on \`${branch}\` has that sha`;
+	return `${ref(id)} names \`${declared}\`, and ${why}: a card with no spot-check names the merge the chain declares for it, so the name has to be one commit that declares this card.`;
+}
+
+/** What `done` is refused with when the commit a card names declares another card. */
+export function declaredOtherCard(branch: string, landed: string, id: string): string {
+	return `${ref(id)} names \`${shortSha(landed)}\` on \`${branch}\`, and that commit declares another card: a card with no spot-check names the merge the chain declares for it, and one commit is one card's landing.`;
 }
 
 /**
@@ -306,11 +346,10 @@ export function landingGate(
 	// A sign that named no commit is a card with no landing to prove — unless the chain still declares
 	// this card's merge, which is what a hand-merged or unsigned landing leaves behind (#1070).
 	if (reviewed === undefined) {
-		const landed = proof === undefined ? undefined : resolveLanded(proof, id);
-		if (landed === undefined) return undefined;
-		return instruction === undefined
-			? landedWithoutSpotCheck(proof?.branch ?? "the base branch", id, landed.sha)
-			: undefined;
+		const verdict = proof === undefined ? undefined : landedVerdict(proof, id, declared);
+		if (verdict === undefined || "none" in verdict || !("refusal" in verdict)) return undefined;
+		// An instruction answers only the shapes it may close; the rest are its own refusal, verbatim.
+		return instruction === undefined || !openToInstruction(verdict.shape) ? verdict.refusal : undefined;
 	}
 	if (proof === undefined) return unprovedLanding(id, reviewed);
 	const check = resolveLanding(proof, reviewed, id, declared);
@@ -401,12 +440,14 @@ export function instructionFor(options: {
 	}
 	if (options.verdict !== undefined && "none" in options.verdict) {
 		return {
-			error: `${cardRef(card.id)} has no landing to stand in for; an instruction answers one the gate refused.`,
+			error: `${cardRef(card.id)} has no landing to stand in for: nothing on the chain declares it, so there is no merge for an instruction to record.`,
 		};
 	}
 	if (options.verdict === undefined || !("refusal" in options.verdict)) {
 		return { error: `${cardRef(card.id)} names a landing; an instruction has nothing to stand in for.` };
 	}
+	// A refusal an instruction may not answer is its own sentence: the name failed, not the reason.
+	if (!openToInstruction(options.verdict.shape)) return { error: options.verdict.refusal };
 	return { text: asked.text };
 }
 
@@ -440,13 +481,30 @@ export function landingVerdict(proof: LandingProof, reviewed: string, id: string
  *
  * `none` stays the answer when nothing on the chain declares the card: a card nobody landed has no
  * landing to stand in for, and the review gate's own refusal is the one worth reading.
+ *
+ * A card whose merge is *older* than its own `execute` is the shape #641 refuses for a review and a
+ * hand-merged card leaves behind (#1072): the chain still declares it, so an instruction may close it
+ * — while a sha the card named must be one commit on the branch that declares this card, and those
+ * failures are closed to an instruction by shape.
  */
-export function landedVerdict(proof: LandingProof, id: string): LandingVerdict {
-	const landed = resolveLanded(proof, id);
-	if (landed === undefined) return { none: true };
-	return {
-		refusal: landedWithoutSpotCheck(proof.branch, id, landed.sha),
-		shape: "landed",
-		landed: { sha: landed.sha },
-	};
+export function landedVerdict(proof: LandingProof, id: string, declared?: string): LandingVerdict {
+	if (declared !== undefined) {
+		const matches = proof.chain.filter((commit) => commit.sha.startsWith(declared));
+		const named = matches.length === 1 ? matches[0] : undefined;
+		if (named === undefined)
+			return { refusal: declaredUnnamed(proof.branch, declared, matches.length, id), shape: "declared" };
+		if (!namesCard(named.subject, id))
+			return { refusal: declaredOtherCard(proof.branch, named.sha, id), shape: "declared" };
+		return landedFrom(proof.branch, id, named.sha);
+	}
+	const within = resolveLanded(proof, id);
+	if (within !== undefined) return landedFrom(proof.branch, id, within.sha);
+	const older = declares(proof, id);
+	if (older === undefined) return { none: true };
+	return { refusal: landedBeforeExecute(proof.branch, id, older.sha), shape: "landed", landed: { sha: older.sha } };
+}
+
+/** The verdict a landed card's close answers: a refusal an instruction may close, carrying its merge. */
+function landedFrom(branch: string, id: string, sha: string): LandingVerdict {
+	return { refusal: landedWithoutSpotCheck(branch, id, sha), shape: "landed", landed: { sha } };
 }
