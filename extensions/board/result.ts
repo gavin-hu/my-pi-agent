@@ -102,6 +102,7 @@ function indexLine(entry: BoardTally, rowLine: TailRowLine<Card>): TailSection<C
 function roundCards(round: RoundSummary): readonly Card[] {
 	return [
 		...round.owners.flatMap((group) => [...group.cards, ...group.done]),
+		...round.ready,
 		...round.unassigned,
 		...round.shelved,
 		...round.unplanned,
@@ -148,9 +149,10 @@ export function resultInput(details: BoardDetails): TailResultInput<Card> | unde
 	for (const entry of roundTally(details.cards ?? [], round)) {
 		if (entry.kind !== undefined && entry.count > 0) sections.push(indexLine(entry, rollupLine));
 	}
-	// Then the board, once per card: each owner's live cards, the pool nobody holds, the shelf, and the
-	// history. A card the round found and no section draws — one whose owner the rollup lost, say —
-	// lands in `Unassigned` rather than vanishing, because the block has to show what it just read.
+	// Then the board, once per card: each owner's live cards, the pool's ready part, the rest of the
+	// pool, the shelf, and the history. A card the round found and no section draws — one whose owner
+	// the rollup lost, say — lands in `Unassigned` rather than vanishing, because the block has to show
+	// what it just read.
 	const drawn = new Set<string>();
 	const draw = (label: string, cards: readonly Card[]): void => {
 		const fresh = cards.filter((card) => !drawn.has(card.id));
@@ -165,6 +167,7 @@ export function resultInput(details: BoardDetails): TailResultInput<Card> | unde
 	const unheld = roundCards(round).filter(
 		(card) => card.lane !== "done" && card.owner === undefined && !shelved.has(card.id),
 	);
+	draw("Ready", round.ready);
 	draw("Unassigned", unheld);
 	draw("Shelved", round.shelved);
 	draw("Done", round.done);

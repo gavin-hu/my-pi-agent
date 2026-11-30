@@ -462,7 +462,7 @@ describe("list", () => {
 		expect(result.details.round?.owners.map((group) => group.label)).toEqual([LEAD]);
 		expect(result.details.round?.unassigned.map((card) => card.id)).toEqual(["1"]);
 		expect(result.details.round?.unplanned.map((card) => card.id)).toEqual(["2"]);
-		expect(resultText(result)).toContain("1 owner · 2 features · 1 unassigned · 0 shelved · 1 unplanned");
+		expect(resultText(result)).toContain("1 owner · 2 features · 0 ready · 1 unassigned · 0 shelved · 1 unplanned");
 	});
 });
 

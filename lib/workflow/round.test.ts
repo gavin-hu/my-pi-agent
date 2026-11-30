@@ -235,6 +235,7 @@ describe("buildRound", () => {
 	test("an empty board has empty groups", () => {
 		expect(buildRound([], NOW)).toEqual({
 			owners: [],
+			ready: [],
 			unassigned: [],
 			shelved: [],
 			unplanned: [],
