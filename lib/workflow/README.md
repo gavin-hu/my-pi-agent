@@ -445,11 +445,19 @@ default name. The page writes nothing, so the id decides no ownership.
 
 What a sign is: who may write one, what it records, and which one still speaks. `Lead` (the
 team name a signature carries, declared in `contract.ts` beside the words a sign says),
-`normalizeLead` over [`../session-label.ts`](../session-label.ts), `isLead` (a case-insensitive
-label compare, which is not `holds`), and the person at the keyboard — `PERSON_LABEL` (`you`),
-`personActor` / `isPerson`, whose actor carries the id `person:you` — which is the actor
-`/board approve` and `/board review` write, and the one actor a file can name that is not a
-holder, so a repository worked by one session can still close a card.
+`normalizeLead` over [`../session-label.ts`](../session-label.ts), and the person at the keyboard —
+`PERSON_LABEL` (`you`), `personActor` / `isPerson`, whose actor carries the id `person:you` — which
+is the *only* actor `/board approve` and `/board review` write, and the one actor a file can name
+that is not a holder. #1042 took the label off the pen: `isLead` still compares a label, and it now
+authorises moves and take-backs alone.
+
+The **presentation** is the half a session may write: `SignRequest` (whose `id` is what a delegation
+names), `presentGate` (the lane, the asker, the gate and the account, in the order a reader meets
+them), `requestRefusal` (nothing presented, or presented before the card moved — `signStale`'s
+compare and not a second rule), `present` (the op), and `answered` (the contract a sign consumes).
+A **delegation** is `Sign.delegation` on the same contract — one session, one card, one sign, one
+deadline — read by `grantFor` as one compare against the clock, written by `delegate`, and spent by
+`penMark`, which records `delegated: {by, at}` instead of the person's mark.
 
 `signMark` / `signedAs` are what a sign records and whose it is: the name *and* the person's mark, because a comparison on
 the label alone would read a session signing under the lead's name back as the person's.

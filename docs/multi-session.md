@@ -59,11 +59,12 @@ requests   board, team ───► lib/session-tool.ts
    nobody holds it.
 3. **Take one card.** `board claim 4` moves it to `plan` for this session, or the
    lead hands it over with `team assign 4 to billing-core`.
-4. **Design, then sign.** The owner records the plan and its contract, and the
-   lead signs with `/board approve 4`; a card reaches `execute` only on that
-   signature. The write that makes the contract whole tells the lead in its
-   inbox, so the sign is a wake-up rather than a poll — a board/team join asks for
-   `wake`, so that message starts the lead's turn.
+4. **Design, present, then sign.** The owner records the plan and its contract, then
+   presents them with `board` action `approve`; a card reaches `execute` only when a
+   person signs that ask with `/board approve 4`, and `/board delegate 4 15m` can lend
+   the presenter the pen for one signature. The write that makes the contract whole
+   tells the lead in its inbox, and the presentation is what the person signs, so the
+   queue is a wake-up rather than a poll — a board/team join asks for `wake`.
 5. **Claim the files before editing.** A claim is the card's: `board move <id> execute`
    claims the `paths` it names, all-or-nothing — if one conflicts, nothing is claimed, and a
    peer sees what is held rather than discovering it in a merge. It is visibility, not a lock:
