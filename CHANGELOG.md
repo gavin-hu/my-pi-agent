@@ -58,6 +58,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a state line with a row and no record prints instead of throwing (#1086)
+
 - `board`: a crashed local owner's cards are pooled at once, not at the TTL's end (#1092)
 
 - `board`: a bus read through a session names this machine, so a local row is not foreign (#1088)
