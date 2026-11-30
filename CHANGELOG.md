@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `file-browse`: YAML highlight spins forever on a sign before a digit, wedging the agent on pnpm-lock.yaml (#1036)
+
 - `scripts`: main's CI is green on Windows and against the newest published Pi again (#1035)
 
 ## [0.32.0] - 2026-11-28
