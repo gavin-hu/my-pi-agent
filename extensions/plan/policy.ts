@@ -14,7 +14,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createReadOnlyPolicy, WORKSPACE_READERS, type ReadOnlyPolicy } from "../../lib/policy.ts";
+import { createRolePolicy, ROLES, WORKSPACE_READERS, type RolePolicy } from "../../lib/policy.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
@@ -68,15 +68,17 @@ export const BASH_BLOCKED_GUIDANCE =
 	"Use the read, grep, find, and ls tools for files, or call `plan` action `exit` and get approval before using other shell commands.";
 
 /**
- * Build plan mode's read-only policy: known readers and the plan/goal trackers
- * are allowed, write/edit and the shells are always blocked, and every other tool
- * must carry the MCP `readOnlyHint` to pass.
+ * Build plan mode's policy: readers and the trackers are admitted by class, the shells are blocked
+ * whatever they claim, and any other tool must carry the MCP `readOnlyHint` to pass — the annotation
+ * door this mode keeps because it is a read-only *tool* gate, while the seat's role admission takes
+ * no testimony. `deny` wins over a hint, so an annotated `write` is still refused.
  */
-export function createPlanPolicy(pi: ExtensionAPI): ReadOnlyPolicy {
-	return createReadOnlyPolicy({
-		allow: PLAN_ALLOWED_TOOLS,
-		deny: ALWAYS_BLOCKED_TOOLS,
-		annotations: (name) => pi.getAllTools().find((tool) => tool.name === name)?.annotations,
-		guidance: BLOCKED_GUIDANCE,
-	});
+export function createPlanPolicy(pi: ExtensionAPI): RolePolicy {
+	return createRolePolicy(
+		{ ...ROLES.planning, deny: [...(ROLES.planning.deny ?? []), ...ALWAYS_BLOCKED_TOOLS] },
+		{
+			annotations: (name) => pi.getAllTools().find((tool) => tool.name === name)?.annotations,
+			guidance: BLOCKED_GUIDANCE,
+		},
+	);
 }

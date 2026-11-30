@@ -9,12 +9,9 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createReadOnlyPolicy, WORKSPACE_READERS } from "../../../lib/policy.ts";
-import { GOAL_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../../lib/tool-names.ts";
+import { createRolePolicy, ROLES } from "../../../lib/policy.ts";
+import { QUESTION_TOOL } from "../../../lib/tool-names.ts";
 import type { RewindConfig } from "../config/config.ts";
-
-/** Tools that only read files or track session state, so they never snapshot. */
-const READER_TOOLS = [...WORKSPACE_READERS, TODO_TOOL, GOAL_TOOL];
 
 /** The interactive tool: it prompts the user and never touches the working tree. */
 const SESSION_TOOLS = [QUESTION_TOOL];
@@ -25,8 +22,7 @@ export interface SnapshotPolicy {
 }
 
 export function createSnapshotPolicy(pi: ExtensionAPI, config: RewindConfig): SnapshotPolicy {
-	const policy = createReadOnlyPolicy({
-		allow: READER_TOOLS,
+	const policy = createRolePolicy(ROLES.reading, {
 		annotations: (name) => pi.getAllTools().find((tool) => tool.name === name)?.annotations,
 	});
 	const watch = new Set(config.watch);
