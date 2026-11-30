@@ -338,14 +338,13 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * screen's task box through the kit's `checkbox` rather than keeping a second copy
  * of the two roles, and the row grammar brings its own margin with it.
  *
- * `session-bus` went 44 -> 45 for `send-request.ts`: the send a command makes has to be
- * answerable before any tool or session start, exactly as the join request does, so the
- * listener cannot defer behind a first call. It is the second surface a command context
- * needs, and the row holds both.
- *
- * `session-bus` 45 -> 46 for `claim-request.ts`, on the same terms: a path claim is asked for
- * by a turn start (`board`'s re-claim) and by a command, and neither has a nested tool call,
- * so the listener is registered with the join and the send ones rather than deferred.
+ * `session-bus` went 44 -> 45 for `send-request.ts` and 45 -> 46 for `claim-request.ts`, and came
+ * back to 42 when the two folded into `requests.ts` with the membership pair (#1097). The reason
+ * both went up is the reason they are one surface: a send, a claim and a join all have to be
+ * answerable before any tool or session start, so a listener cannot defer behind a first call — and
+ * they are one `answerOn` registration each either way. The sixth answer, the roster, costs no
+ * module at all: `lib/bus-request.ts` is already in this graph, and `lib/session-tool.ts` lost the
+ * nested `session` call and the deferred `session-files.ts` read it needed to answer one.
  *
  * `subagent` went 33 -> 34: an aborted or timed-out run signals the process tree, so
  * `run.ts` asks `lib/spawn.ts` for a child in its own group and for the group kill, the
@@ -426,7 +425,8 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	plan: 53, // 53 <= 53 (#803)
 	team: 54, // 54 <= 54 (#748)
 	job: 46, // lib/stray-fields.ts: this dispatch is synchronous, so the guard cannot defer (see #896)
-	"session-bus": 44, // 45 -> 44: the record's writer took presence.ts off the graph (#992)
+	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.
+	"session-bus": 42,
 	subagent: 34,
 	"web-access": 41,
 	// 38 -> 45 for the transcript block (#742): `worktree` was the last package tool drawing

@@ -1,10 +1,10 @@
 /**
  * The session-tool client: what a caller gets back, and what it never gets.
  *
- * `join` is an in-process request, so its cases drive a fake host that answers on the
- * channel; `listPeers` and a tool's `send` are nested calls, so theirs record what
- * `executeTool` was asked, and a command's `send` is the request that replaces it. Both
- * halves share one rule: nothing throws.
+ * One transport, so one harness: every case drives a fake host that answers on the caller's
+ * channel. A context with a nested call and one without now behave identically — which is the point
+ * of the change these cases were rewritten for — so `commandCtx` and `toolCtx` ask the same channel
+ * and only their answers are compared. Both halves share one rule: nothing throws.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -17,47 +17,30 @@ import {
 	join,
 	listPeers,
 	notDeliveredLine,
+	type Peer,
 	releasePaths,
 	send,
 	SESSION_CLAIM_REQUEST,
 	SESSION_RELEASE_REQUEST,
 	SESSION_SEND_REQUEST,
+	SESSION_STATUS_REQUEST,
 	type SessionClaimRequest,
 	type SessionReleaseRequest,
 	type SessionSendRequest,
+	type SessionStatusRequest,
 	TEAM_JOIN_REQUEST,
 	type TeamJoinRequest,
 } from "./session-tool.ts";
-
-/** What one nested call answers. */
-type Reply = { isError?: boolean; result?: unknown };
-
-/** A context whose nested calls record what they were asked and answer with `reply`. */
-function client(reply: (args: Record<string, unknown>) => Reply | Promise<Reply>) {
-	const calls: Array<Record<string, unknown>> = [];
-	const { ctx } = fakeCtx({
-		extra: {
-			executeTool: async (name: string, args: Record<string, unknown>) => {
-				calls.push({ name, ...args });
-				return await reply(args);
-			},
-		},
-	});
-	return { ctx, calls };
-}
-
-/** A clean answer with these details. */
-const ok = (details: unknown): Reply => ({ result: { content: [], details } });
-
-/** The host a tool's `send` never asks: the nested call answers before it reads `pi`. */
-function nestedHost(): never {
-	return host<SessionSendRequest>(undefined).host as never;
-}
 
 /** A context with no `executeTool`, which is every event handler and every command. */
 function commandCtx(): ExtensionContext {
 	const { executeTool: _executeTool, ...rest } = fakeCtx().ctx as Record<string, unknown>;
 	return rest as unknown as ExtensionContext;
+}
+
+/** A tool's context: the one kind that could have made a nested call, and no longer does. */
+function toolCtx(): ExtensionContext {
+	return fakeCtx().ctx;
 }
 
 describe("join", () => {
@@ -106,43 +89,38 @@ describe("join", () => {
 });
 
 describe("listPeers", () => {
-	test("maps the status rows, and says listening only when the record does", async () => {
-		const { ctx, calls } = client(() =>
-			ok({
-				status: {
-					sessions: [
-						{ id: "s-1", label: "billing-core", unread: 0, watching: { armed: true, wake: false } },
-						{ id: "s-2", label: "billing-web", unread: 2 },
-						{ id: "s-3", label: "bad-shape", watching: "on" },
-						{ label: "no id" },
-					],
-				},
-			}),
-		);
-		expect(await listPeers(ctx)).toEqual([
-			{ id: "s-1", label: "billing-core", listening: true },
-			{ id: "s-2", label: "billing-web" },
-			{ id: "s-3", label: "bad-shape" },
-		]);
-		expect(calls).toEqual([{ name: "session", action: "status" }]);
+	const rows: Peer[] = [
+		{ id: "s-1", label: "billing-core", state: "live", listening: true },
+		{ id: "s-2", label: "billing-web", state: "quiet", listening: false },
+	];
+
+	test("asks the roster channel from a command context, and reports the rows it is given", async () => {
+		const { host: pi, emitted } = host<SessionStatusRequest>((request) => request.respond(rows));
+		expect(await listPeers(pi as never, commandCtx())).toEqual(rows);
+		expect(emitted.map((entry) => entry.channel)).toEqual([SESSION_STATUS_REQUEST]);
+		// The request carries the caller's context: the bus starts through it, as it does for a join.
+		expect((emitted[0]?.data as SessionStatusRequest).ctx).toBeDefined();
+	});
+
+	test("a tool's context asks the same channel, so the two kinds cannot disagree", async () => {
+		const { host: pi, emitted } = host<SessionStatusRequest>((request) => request.respond(rows));
+		expect(await listPeers(pi as never, toolCtx())).toEqual(rows);
+		expect(emitted.map((entry) => entry.channel)).toEqual([SESSION_STATUS_REQUEST]);
 	});
 
 	test("answers nothing when the bus cannot say, which is not an empty team", async () => {
-		const failed = client(() => ({ isError: true, result: { content: [] } }));
-		expect(await listPeers(failed.ctx)).toBeUndefined();
-		const unreadable = client(() => ok({ status: "nonsense" }));
-		expect(await listPeers(unreadable.ctx)).toBeUndefined();
-		const noStatus = client(() => ok({}));
-		expect(await listPeers(noStatus.ctx)).toBeUndefined();
+		const silent = host<SessionStatusRequest>((request) => request.respond(undefined));
+		expect(await listPeers(silent.host as never, commandCtx())).toBeUndefined();
+		const absent = host<SessionStatusRequest>(undefined, { loaded: false });
+		expect(await listPeers(absent.host as never, commandCtx())).toBeUndefined();
+		expect(absent.emitted).toEqual([]);
 	});
 
-	test("a nested call that rejects is nothing to say, because an unregistered bus throws", async () => {
-		const ctx = {
-			executeTool: async () => {
-				throw new Error("the session tool is not available");
-			},
-		};
-		expect(await listPeers(ctx as never)).toBeUndefined();
+	test("a listener that fails is nothing to say, not a rejection", async () => {
+		const broken = host<SessionStatusRequest>((request) =>
+			request.respond(Promise.reject(new Error("the bus went away"))),
+		);
+		expect(await listPeers(broken.host as never, commandCtx())).toBeUndefined();
 	});
 });
 
@@ -182,9 +160,9 @@ describe("claimPaths", () => {
 	});
 
 	test("nothing to claim asks nothing, and a request carries the paths it was given", async () => {
-		const { ctx, calls } = client(() => ok({}));
-		expect(await claimPaths(nestedHost(), ctx, [])).toEqual({ ok: true, claimed: [], conflicts: [] });
-		expect(calls).toEqual([]);
+		const idle = host<SessionClaimRequest>(undefined);
+		expect(await claimPaths(idle.host as never, commandCtx(), [])).toEqual({ ok: true, claimed: [], conflicts: [] });
+		expect(idle.emitted).toEqual([]);
 		// The gap this transport exists for: `before_agent_start` hands an event context, which
 		// has no `executeTool`, so the claim has to be a request or it is nothing at all.
 		const asker = host<SessionClaimRequest>((request) =>
@@ -235,7 +213,11 @@ describe("releasePaths", () => {
 
 	test("nothing to release asks nothing, and a failure is reported", async () => {
 		const asker = host<SessionReleaseRequest>(() => {});
-		expect(await releasePaths(asker.host as never, commandCtx(), [])).toEqual({ ok: true, released: [], notOwned: [] });
+		expect(await releasePaths(asker.host as never, commandCtx(), [])).toEqual({
+			ok: true,
+			released: [],
+			notOwned: [],
+		});
 		expect(asker.emitted).toEqual([]);
 		const broken = host<SessionReleaseRequest>((request) =>
 			request.respond(Promise.reject(new Error("the bus went away"))),
@@ -244,18 +226,6 @@ describe("releasePaths", () => {
 			ok: false,
 			error: "the bus went away",
 		});
-	});
-
-	test("a context with no nested call releases by request, and maps the answer", async () => {
-		const asker = host<SessionReleaseRequest>((request) =>
-			request.respond({ ok: true, released: ["src/api"], notOwned: ["src/web"] }),
-		);
-		expect(await releasePaths(asker.host as never, commandCtx(), ["src/api", "src/web"])).toEqual({
-			ok: true,
-			released: ["src/api"],
-			notOwned: ["src/web"],
-		});
-		expect(asker.emitted.map((entry) => entry.channel)).toEqual([SESSION_RELEASE_REQUEST]);
 	});
 });
 
@@ -269,28 +239,44 @@ describe("busLoaded", () => {
 });
 
 describe("send", () => {
-	test("a tool's context sends the kind it was given, as one nested call", async () => {
-		const { ctx, calls } = client(() => ok({ action: "send", delivered: ["billing-core", 7] }));
-		const { host: pi, emitted } = host<SessionSendRequest>(undefined);
-		expect(await send(pi as never, ctx, { kind: "event", to: "*", text: "handoff text" })).toEqual({
+	test("asks the send channel and reports the labels a message file was written for", async () => {
+		const { host: pi, emitted } = host<SessionSendRequest>((request) =>
+			request.respond({ ok: true, delivered: ["billing-core"], failed: [] }),
+		);
+		expect(await send(pi as never, commandCtx(), { kind: "event", to: "*", text: "handoff text" })).toEqual({
 			ok: true,
 			delivered: ["billing-core"],
 			failed: [],
 		});
-		expect(calls).toEqual([{ name: "session", action: "send", kind: "event", to: "*", text: "handoff text" }]);
-		// A tool context asks the bus's tool, never the channel a command needs.
-		expect(emitted).toEqual([]);
+		expect(emitted.map((entry) => entry.channel)).toEqual([SESSION_SEND_REQUEST]);
+		expect((emitted[0]?.data as SessionSendRequest).input).toEqual({
+			kind: "event",
+			to: "*",
+			text: "handoff text",
+		});
+	});
+
+	test("a tool's context asks the same channel, where it used to make a nested call", async () => {
+		const { host: pi, emitted } = host<SessionSendRequest>((request) =>
+			request.respond({ ok: true, delivered: ["billing-core"], failed: [] }),
+		);
+		expect(await send(pi as never, toolCtx(), { kind: "event", to: "*", text: "#4 signed" })).toEqual({
+			ok: true,
+			delivered: ["billing-core"],
+			failed: [],
+		});
+		expect(emitted.map((entry) => entry.channel)).toEqual([SESSION_SEND_REQUEST]);
 	});
 
 	test("carries the peers a partial fan-out could not reach, and one sentence for them", async () => {
-		const { ctx } = client(() =>
-			ok({
-				action: "send",
+		const { host: pi } = host<SessionSendRequest>((request) =>
+			request.respond({
+				ok: true,
 				delivered: ["billing-core"],
-				failed: [{ label: "billing-web", error: "EEXIST: file already exists" }, { label: 7 }, "nonsense"],
+				failed: [{ label: "billing-web", error: "EEXIST: file already exists" }],
 			}),
 		);
-		expect(await send(nestedHost(), ctx, { kind: "event", to: "*", text: "x" })).toEqual({
+		expect(await send(pi as never, commandCtx(), { kind: "event", to: "*", text: "x" })).toEqual({
 			ok: true,
 			delivered: ["billing-core"],
 			failed: [{ label: "billing-web", error: "EEXIST: file already exists" }],
@@ -305,59 +291,18 @@ describe("send", () => {
 	});
 
 	test("reports a failed send as its sentence", async () => {
-		const { ctx } = client(() => ({
-			isError: true,
-			result: { content: [{ type: "text", text: "no active session." }] },
-		}));
-		expect(await send(nestedHost(), ctx, { kind: "handoff", to: "ghost", text: "x" })).toEqual({
+		const { host: pi } = host<SessionSendRequest>((request) =>
+			request.respond({ ok: false, error: "no active session." }),
+		);
+		expect(await send(pi as never, commandCtx(), { kind: "handoff", to: "ghost", text: "x" })).toEqual({
 			ok: false,
 			error: "no active session.",
 		});
 	});
 
-	test("a nested call that rejects is a sentence, because an unregistered bus throws", async () => {
-		const ctx = {
-			executeTool: async () => {
-				throw new Error("the session tool is not available");
-			},
-		};
-		expect(await send(nestedHost(), ctx as never, { kind: "event", to: "*", text: "x" })).toEqual({
-			ok: false,
-			error: "the session tool is not available",
-		});
-	});
-});
-
-describe("send from a command context", () => {
-	/**
-	 * A command's context: `executeTool` destructured away, which is the whole difference
-	 * between the two — and the reason this transport exists.
-	 */
-	function command(): ExtensionContext {
-		const { executeTool: _executeTool, ...ctx } = fakeCtx().ctx;
-		return ctx as ExtensionContext;
-	}
-
-	test("asks the bus on the send channel, and reports what it answers", async () => {
-		const { host: pi, emitted } = host<SessionSendRequest>((request) =>
-			request.respond({ ok: true, delivered: ["api-core"], failed: [] }),
-		);
-		expect(await send(pi as never, command(), { kind: "event", to: "api-core", text: "#4 signed" })).toEqual({
-			ok: true,
-			delivered: ["api-core"],
-			failed: [],
-		});
-		expect(emitted.map((entry) => entry.channel)).toEqual([SESSION_SEND_REQUEST]);
-		expect((emitted[0]?.data as SessionSendRequest).input).toEqual({
-			kind: "event",
-			to: "api-core",
-			text: "#4 signed",
-		});
-	});
-
 	test("says the bus is not loaded instead of waiting for a listener that is not there", async () => {
 		const { host: pi, emitted } = host<SessionSendRequest>(undefined, { loaded: false });
-		expect(await send(pi as never, command(), { kind: "event", to: "api-core", text: "x" })).toEqual({
+		expect(await send(pi as never, commandCtx(), { kind: "event", to: "api-core", text: "x" })).toEqual({
 			ok: false,
 			error: "the session bus is not loaded",
 		});
@@ -368,7 +313,7 @@ describe("send from a command context", () => {
 		const { host: pi } = host<SessionSendRequest>((request) =>
 			request.respond(Promise.reject(new Error("session bus is not started."))),
 		);
-		expect(await send(pi as never, command(), { kind: "event", to: "api-core", text: "x" })).toEqual({
+		expect(await send(pi as never, commandCtx(), { kind: "event", to: "api-core", text: "x" })).toEqual({
 			ok: false,
 			error: "session bus is not started.",
 		});
