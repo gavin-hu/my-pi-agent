@@ -22,6 +22,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `team`: the leave is one body, shared by /team exit and /lead (#1068)
+
 - `session-bus`: a claim names a card, and only the board makes one (#1055)
 
 - `session-bus`: only a join makes a session addressable (#1054)
