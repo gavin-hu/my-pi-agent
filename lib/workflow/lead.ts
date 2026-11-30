@@ -63,7 +63,7 @@ export function holderRefusal(actor: Actor, lead: Lead, sign: Sign): string {
  * Two doors need it, and the sign gates deliberately do not. A lead that does not hold the card has
  * exactly two powers — opening `execute` by approving the contract ({@link mayMove}) and taking a
  * card back from a live peer ({@link mayTakeBack}) — and both were decided by the label alone. So a
- * session serving the page under its own name (`my-pi-agent`, with `team.lead` of `gavin`) was a peer
+ * session holding the seat under its own name (`my-pi-agent`, with `team.lead` of `gavin`) was a peer
  * at both: it was told to ask the lead for a card it was entitled to take, by a sentence naming the
  * lead at the lead (#825). The seat is the board's own statement that the session works as the lead
  * (`lib/mode-state.ts`), and a label is a name that drifts, so the seat answers the question the
@@ -87,7 +87,7 @@ function leadAuthority(actor: Actor, lead: Lead): boolean {
  * that one — if you came here to delete a duplicate, that case is what has to go first.
  */
 export function seatCannot(action: string): string {
-	return `Lead mode holds the seat: \`/board exit\` before ${action}.`;
+	return `Lead mode holds the seat: \`/lead\` gives it back before ${action}.`;
 }
 
 /**

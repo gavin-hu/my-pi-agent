@@ -101,7 +101,7 @@ describe("plan runtime — branch restore", () => {
 
 describe("plan runtime — the seat's door", () => {
 	/**
-	 * A lead-mode entry: the branch a session serving the page opens on, and the one state this mode
+	 * A lead-mode entry: the branch a seated session opens on, and the one state this mode
 	 * must not land on top of. The mode is read from the branch, so a resumed session is refused as
 	 * surely as one that just took the seat.
 	 */
@@ -117,7 +117,7 @@ describe("plan runtime — the seat's door", () => {
 
 		expect(runtime.toggle(seat.ctx)).toBe(false);
 		expect(runtime.isEnabled()).toBe(false);
-		expect(seat.notifications.some((line) => line.includes("/board exit"))).toBe(true);
+		expect(seat.notifications.some((line) => line.includes("`/lead` gives it back"))).toBe(true);
 		// Nothing was hidden on the way to the refusal: the mode never turned on.
 		expect(activeTools()).toContain("write");
 	});
@@ -128,7 +128,7 @@ describe("plan runtime — the seat's door", () => {
 
 		// The sentence, not a boolean: `enable` answers with the gate's own words, which is what lets
 		// each door word the refusal once instead of describing it again.
-		expect(runtime.enable(seat.ctx)).toBe("Lead mode holds the seat: `/board exit` before planning.");
+		expect(runtime.enable(seat.ctx)).toBe("Lead mode holds the seat: `/lead` gives it back before planning.");
 		expect(runtime.isEnabled()).toBe(false);
 	});
 

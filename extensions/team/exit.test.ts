@@ -119,7 +119,7 @@ describe("what holds a session on the team", () => {
 		);
 	});
 
-	test("refuses for the page's seat, because the next sign would re-join the session", async () => {
+	test("refuses for the seat, because a session that left the team would still hold it", async () => {
 		const { asked, leave } = leaving({ ok: true, label: "billing-lead", released: [] });
 		const { command, ctx, notifications } = mount({ leave, branch: SEAT });
 
@@ -127,7 +127,7 @@ describe("what holds a session on the team", () => {
 
 		expect(asked).toEqual([]);
 		expect(notifications.at(-1)).toBe(
-			"team: still on the team — this session is serving the board's page.\n  /board exit — ends the page and the seat together.",
+			"team: still on the team — this session holds the board's seat.\n  /lead off — gives the seat back, and the page is not touched.",
 		);
 	});
 
@@ -140,9 +140,9 @@ describe("what holds a session on the team", () => {
 
 		const line = notifications.at(-1) ?? "";
 		expect(line.split("\n")).toHaveLength(3);
-		expect(line).toContain("this session is serving the board's page and");
+		expect(line).toContain("this session holds the board's seat and");
 		expect(line).toContain(`#${id} plan is yours.`);
-		expect(line).toContain("/board exit");
+		expect(line).toContain("/lead off");
 		expect(line).toContain(`board release ${id}`);
 	});
 });

@@ -8,7 +8,6 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
-import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { ENV_ROOT } from "../env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
@@ -64,14 +63,12 @@ describe("one session per host", () => {
 		return { fake, board: openBoardSession(fake.pi, options), team: openBoardSession(fake.pi, options) };
 	}
 
-	test("hands board and team one session, so the seat `/board` sets names both", async () => {
+	test("hands board and team one session, so the name one door writes is the one both use", () => {
 		const { board, team } = sharedHost();
+		// The regression: a second session per host, so `team` wrote every card under a different name
+		// than `board` did for the same session. One object is what makes the standing shared, which the
+		// case below reads.
 		expect(team).toBe(board);
-		const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: "s-1" });
-		board.serve("team-lead");
-		// The regression: a second session kept its own seat, so `team` wrote every card as
-		// `team-agent-s1` while `board` wrote the same session's cards as `team-lead`.
-		expect(await team.who(ctx, "/repo/billing")).toMatchObject({ id: "s-1", name: "team-lead" });
 	});
 
 	test("shares the standing, so a join through either door is the one status reads", () => {
@@ -86,8 +83,6 @@ describe("one session per host", () => {
 		const first = openBoardSession(offlinePi().pi, options);
 		const second = openBoardSession(offlinePi().pi, options);
 		expect(second).not.toBe(first);
-		second.serve("team-lead");
-		expect(first.serving()).toBeUndefined();
 	});
 });
 

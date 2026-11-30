@@ -14,12 +14,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import {
-	fakeBoardSession,
-	fakeLeadDoor,
-	pageWithNoRecording,
-	runBoard as run,
-} from "../../test/helpers/board-command.ts";
+import { fakeBoardSession, pageWithNoRecording, runBoard as run } from "../../test/helpers/board-command.ts";
 import { BOARD_COMMAND, BOARD_WORDS, type BoardWord, registerCommands } from "./commands.ts";
 
 /** The card slot a word takes, as a user writes it: the signs are the two that take one. */
@@ -41,20 +36,18 @@ describe("/board's words", () => {
 			"approve <id>",
 			"review <id> --root <tree> --override <why>",
 			"status",
-			"exit",
+			"stop",
 			"team",
 		]);
 	});
 
-	test("no longer knows the word stop, and lists the ones it has", async () => {
-		// The word this replaced: `/board exit` and `/team exit` are one ending, and the old spelling
-		// is refused by the table rather than aliased — the line below is the migration message.
-		const lead = fakeLeadDoor(true);
-		const { calls, notifications } = await run("stop", { lead });
+	test("no longer knows the word exit, and lists the ones it has", async () => {
+		// The word this card removed: the seat is `/lead`'s now, so the page's own word is `stop` and
+		// the old spelling is refused by the table rather than aliased — the line is the migration message.
+		const { calls, notifications } = await run("exit");
 		expect(calls).toEqual([]);
-		expect(lead.calls).toEqual([]);
 		expect(notifications.at(-1)).toBe(
-			`board: "stop" is not a word this command knows — try ${BOARD_WORDS.map(short).join(", ")}`,
+			`board: "exit" is not a word this command knows — try ${BOARD_WORDS.map(short).join(", ")}`,
 		);
 	});
 
@@ -107,14 +100,13 @@ describe("/board's words", () => {
 		const command = fake.commands.get(BOARD_COMMAND);
 		const complete = (prefix: string) => command.getArgumentCompletions(prefix);
 		const values = (prefix: string) => complete(prefix)?.map((item: { value: string }) => item.value);
-		expect(values("st")).toEqual(["status"]);
-		expect(values("e")).toEqual(["exit"]);
+		expect(values("st")).toEqual(["status", "stop"]);
+		expect(values("e")).toBeUndefined();
 		expect(values("t")).toEqual(["team"]);
 		expect(complete("x")).toBeNull();
 		expect(complete("st more")).toBeNull();
-		// The handler lowercases what it parses, so `/board E` completes `exit`: the two agree.
-		expect(values("E")).toEqual(["exit"]);
-		expect(values("  T")).toEqual(["team"]);
+		// The handler lowercases what it parses, so `/board T` completes `team`: the two agree.
+		expect(values("T")).toEqual(["team"]);
 	});
 
 	test("names itself in the command table", async () => {
