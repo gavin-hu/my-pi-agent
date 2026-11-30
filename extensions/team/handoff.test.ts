@@ -64,6 +64,23 @@ describe("assign", () => {
 		expect((await store.read(id))?.owner).toMatchObject({ id: "s-billing-core", label: "tom" });
 	});
 
+	test("refuses a name two live records answer to, before the card is touched", async () => {
+		// #925's rule asked before the write: a handoff to a name the bus cannot settle records no owner
+		// and sends nothing, rather than handing the card to whichever record was read first.
+		const board = harness({
+			peers: [
+				{ id: "s-one", label: "tom", listening: true },
+				{ id: "s-two", label: "tom", listening: true },
+			],
+		});
+		const id = await board.seed();
+		const result = await board.call({ action: "assign", card: id, to: "tom" });
+		expect(result.isError).toBe(true);
+		expect(resultText(result)).toContain('the label "tom" is ambiguous: s-one, s-two; use a session id.');
+		expect(board.sent).toEqual([]);
+		expect((await (await board.store()).read(id))?.owner).toBeUndefined();
+	});
+
 	test("refuses rather than hand a card to a name it could not read the slots for", async () => {
 		const board = harness();
 		const id = await board.seed();
