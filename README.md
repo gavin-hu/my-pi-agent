@@ -95,7 +95,7 @@ and command surface, opening with its capabilities.
 | [`watch`](./docs/extensions/watch.md) | `watch`, `/watch` | Tail a file or command; alert you or hand a match to the agent. |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, an inbox, path claims. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server, so `/board`, `/browse`, and a plan review share one port. |
-| [`board`](./docs/extensions/board.md) | `board`, `git`, `/board`, `/lead` | One board per repository, two signatures, a leased seat. |
+| [`board`](./docs/extensions/board.md) | `board`, `git`, `/board`, `/lead` | One board per repository: sessions present, a person signs. |
 | [`team`](./docs/extensions/team.md) | `team`, `/team` | The lead's round over that board: assign, offer, ask, seat — spawning nothing. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 

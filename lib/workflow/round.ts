@@ -25,7 +25,7 @@
 
 import { type Card, dependsOf } from "./card.ts";
 import { contractApproved, missingContractFields } from "./contract.ts";
-import { currentReview, isUntold } from "./signs.ts";
+import { currentReview, isUntold, liveRequest } from "./signs.ts";
 import { labelKey } from "../session-label.ts";
 import { type Gate } from "./tone.ts";
 
@@ -108,6 +108,13 @@ export interface RoundSummary<T extends Card = Card> {
 	 * card owes nobody a message, and a pool or blocked card has no current sign to send.
 	 */
 	untold: T[];
+	/**
+	 * Cards a session presented and a person has not signed: the queue a keyboard can clear now.
+	 *
+	 * It overlaps `unapproved` and `unreviewed` on purpose — those say a sign is owed, this says one is
+	 * ready — so a reader can tell "five cards need me" from "two of them are waiting on my hand".
+	 */
+	requested: T[];
 	/** `execute` cards with no write for {@link UNWRITTEN_MS}: possibly a dead owner. */
 	unwritten: T[];
 	/** Finished cards, in the board's own order — priority, then age — kept as history. */
@@ -142,6 +149,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 	const unreviewed: T[] = [];
 	const blocked: T[] = [];
 	const untold: T[] = [];
+	const requested: T[] = [];
 	const unwritten: T[] = [];
 	const done: T[] = [];
 
@@ -165,6 +173,8 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 		// Every owed notice is one predicate, so the row that prints `untold` and this group cannot
 		// disagree about a card: a handoff the bus never took, and the sign this lane is waiting on.
 		if (isUntold(card)) untold.push(card);
+		// The ask a person can answer now, read off the one staleness rule a request has.
+		if (liveRequest(card) !== undefined) requested.push(card);
 
 		if (card.owner === undefined) continue;
 		const key = labelKey(card.owner.label);
@@ -183,6 +193,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 		unreviewed,
 		blocked,
 		untold,
+		requested,
 		unwritten,
 		done,
 		archivable: archivableOf(cards, done),

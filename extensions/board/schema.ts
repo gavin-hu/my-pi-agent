@@ -73,7 +73,7 @@ export const BoardParams = Type.Object({
 		Type.String({
 			maxLength: MAX_NOTE,
 			description:
-				"`add`: a first note; `note`: the note to append; `shelve`: the reason it is set aside; `approve` and `review`: what the signer saw.",
+				"`add`: a first note; `note`: the note to append; `shelve`: the reason it is set aside; `approve` and `review`: what the presenter saw.",
 		}),
 	),
 	override: Type.Optional(

@@ -117,6 +117,7 @@ describe("a card row at a narrow width", () => {
 			unreviewed: [due],
 			blocked: [],
 			untold: [],
+			requested: [],
 			unwritten: [],
 			done: [],
 			archivable: [],

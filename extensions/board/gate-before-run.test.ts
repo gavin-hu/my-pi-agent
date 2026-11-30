@@ -21,6 +21,7 @@ import {
 	LEAD_ID,
 	PEER_ID,
 	runner,
+	seal,
 	type Session,
 	signPlan,
 	signSession,
@@ -62,7 +63,9 @@ async function promised(who: Board): Promise<void> {
 /** The same card taken through both gates, so it sits in `execute` with the peer holding it. */
 async function reviewable(who: Board): Promise<void> {
 	await promised(who);
+	// The holder presents and the person signs: the two halves a gate takes now.
 	await agreed(who.lead.call({ action: "approve", card: "1" }));
+	await seal(who.peer);
 	await agreed(who.peer.call({ action: "move", card: "1", lane: "execute" }));
 }
 
@@ -78,14 +81,16 @@ describe("a review that will be refused", () => {
 		expect(run.ran).toEqual([]);
 	});
 
-	test("runs nothing for the card's own holder", async () => {
+	test("runs the card's line for its own holder, because the holder is the session that asks", async () => {
+		// The holder could not *sign* its own card; it is exactly who may present one, so this is the
+		// call the gate now expects rather than the one it refuses.
 		const run = runner();
 		const who = board(run);
 		await reviewable(who);
-		const refused = await who.peer.call({ action: "review", card: "1" });
-		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("who does not hold it");
-		expect(run.ran).toEqual([]);
+		const asked = await who.peer.call({ action: "review", card: "1" });
+		expect(asked.isError).toBeFalsy();
+		expect(asked.details.card?.contract?.request?.by).toBe("team-agent-s-peer");
+		expect(run.ran).toEqual([VERIFY]);
 	});
 
 	test("runs nothing for a session that is not the lead", async () => {
@@ -94,7 +99,7 @@ describe("a review that will be refused", () => {
 		await reviewable(who);
 		const refused = await who.other.call({ action: "review", card: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("is spot-checked by the lead");
+		expect(resultText(refused)).toContain("is presented by its holder or the lead");
 		expect(run.ran).toEqual([]);
 	});
 
@@ -143,15 +148,22 @@ describe("the person's door", () => {
 			next.me,
 			at,
 		);
+		await next.store.mutate(
+			next.id,
+			{ kind: "present", sign: "approve", artifact: { record: next.plan } },
+			next.me,
+			at,
+		);
 		await next.store.mutate(next.id, { kind: "approve", artifact: { record: next.plan } }, person, at);
 		await next.store.mutate(next.id, { kind: "move", lane: "execute", artifact: { record: next.plan } }, next.me, at);
 		// The run is the fixture's: this suite is about the door starting none, not about the seam.
 		await next.store.mutate(
 			next.id,
-			{ kind: "review", verified: { cmd: VERIFY, exit: 0, at, root: next.cwd } },
-			person,
+			{ kind: "present", sign: "review", verified: { cmd: VERIFY, exit: 0, at, root: next.cwd } },
+			next.me,
 			at,
 		);
+		await next.store.mutate(next.id, { kind: "review" }, person, at);
 		await next.store.mutate(
 			next.id,
 			{ kind: "move", lane: "done", artifact: { record: next.plan }, landed: { none: true } },

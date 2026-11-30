@@ -84,20 +84,22 @@ describe("a contract that became approvable", () => {
 		expect(again.details.told).toBeUndefined();
 	});
 
-	test("asks again when a changed line drops the signature it had", async () => {
+	test("asks again when a changed line drops the presentation it held", async () => {
 		const sent: Sent[] = [];
 		const who = bench({ notify: signBus({ sent, delivered: LEAD }) });
 		const plan = await halfContract(who);
 		await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
 		await who.lead.call({ action: "approve", card: "1" });
-		expect((await who.peer.call({ action: "list", card: "1" })).details.card?.contract?.approved).toBeDefined();
+		expect((await who.peer.call({ action: "list", card: "1" })).details.card?.contract?.request).toBeDefined();
 		sent.length = 0;
 
 		// The wording moved, so the sign names a contract that no longer exists: the lead is asked
 		// again rather than left holding an approval for the old lines.
 		const changed = await who.peer.call({ action: "contract", card: "1", path: plan, goal: "g2" });
 		expect(changed.isError).toBeFalsy();
-		expect(changed.details.card?.contract?.approved).toBeUndefined();
+		// One drop rule: the changed line takes the presentation with the signature it was waiting for,
+		// so the card is back to owing an ask rather than holding one for wording that is gone.
+		expect(changed.details.card?.contract?.request).toBeUndefined();
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.text).toContain("Contract ready");
 	});

@@ -208,7 +208,7 @@ describe("the contract", () => {
 			applyOp(card, { kind: "contract", artifact: proved(), ...CONTRACT }, CORE, NOW, boardOf(card)),
 		);
 		expect(same.changed).toBe(false);
-		expect(same.card.contract?.approved).toEqual({ by: LEAD.label, at: NOW });
+		expect(same.card.contract?.approved).toEqual({ by: LEAD.label, at: NOW, person: true });
 	});
 
 	test("a changed line drops the approval, because the sign named a wording", () => {
@@ -300,14 +300,14 @@ describe("move", () => {
 		expect(
 			refusal(applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, CORE, NOW, boardOf(card))),
 		).toBe(
-			"#4 is in plan; its contract is not approved yet. The lead (billing-lead) approves with `approve` or `/board approve 4` (ask billing-lead with `session send`).",
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and billing-lead signs with `/board approve 4`.",
 		);
 	});
 
 	test("execute to done needs a spot-check and a recorded plan", () => {
 		const card = executing();
 		expect(refusal(applyOp(card, doneOf(card), CORE, NOW, boardOf(card)))).toBe(
-			"#4 has no spot-check recorded. The lead (billing-lead) records one with `review` or `/board review 4` (ask billing-lead with `session send`).",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and billing-lead signs with `/board review 4`.",
 		);
 		const checked = reviewed();
 		const noPlan = { ...checked, planPath: undefined } as Card;
@@ -361,7 +361,7 @@ describe("move", () => {
 		expect("review" in parked).toBe(false);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
-			"#4 has no spot-check recorded. The lead (billing-lead) records one with `review` or `/board review 4` (ask billing-lead with `session send`).",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and billing-lead signs with `/board review 4`.",
 		);
 	});
 
@@ -461,7 +461,7 @@ describe("move", () => {
 		expect("review" in parked).toBe(false);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
-			"#4 has no spot-check recorded. The lead (billing-lead) records one with `review` or `/board review 4` (ask billing-lead with `session send`).",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and billing-lead signs with `/board review 4`.",
 		);
 	});
 

@@ -101,6 +101,8 @@ export async function advance(store: BoardStore, id: string, lane: Lane, who: Se
 		// An approval covers the plan the card names, so the seed proves what the record holds —
 		// the same fact the tool would have proved from the file.
 		const proof = written.planPath === undefined ? {} : { artifact: { record: written.planPath } };
+		const asked = await store.mutate(id, { kind: "present", sign: "approve", ...proof }, who.owner, now);
+		if (!asked.ok) fail(asked.error);
 		const result = await store.mutate(id, { kind: "approve", ...proof }, personActor(), now);
 		if (!result.ok) fail(result.error);
 	}
@@ -114,12 +116,14 @@ export async function advance(store: BoardStore, id: string, lane: Lane, who: Se
 		// refused — the gate this helper exists to walk through rather than to trip over.
 		const named = (await read()).contract?.verify;
 		const run = who.run ?? (named === undefined ? undefined : { cmd: named, exit: 0, at: now });
-		const result = await store.mutate(
+		const asked = await store.mutate(
 			id,
-			{ kind: "review", ...(run === undefined ? {} : { verified: run }) },
-			personActor(),
+			{ kind: "present", sign: "review", ...(run === undefined ? {} : { verified: run }) },
+			who.owner,
 			now,
 		);
+		if (!asked.ok) fail(asked.error);
+		const result = await store.mutate(id, { kind: "review" }, personActor(), now);
 		if (!result.ok) fail(result.error);
 	}
 	// The landing a `done` asks for, read from the card's own review: a door would have gathered the

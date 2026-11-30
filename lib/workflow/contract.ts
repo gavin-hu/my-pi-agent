@@ -33,6 +33,10 @@ import type { Actor } from "./rules.ts";
 /** The lead's team name: the label a signature has to carry, and the identity a card file records. */
 export type Lead = string;
 
+// The ask and the grant are `signs.ts`'s, because a presentation is; this module validates the record
+export type { Delegation, SignRequest } from "./signs.ts";
+import { type Delegation, isSignRequest, type SignRequest } from "./signs.ts";
+
 /**
  * The keys every contract file states, in the order a reader names them.
  *
@@ -77,6 +81,15 @@ export interface Sign {
 	 * read back as the same signer.
 	 */
 	person?: true;
+	/**
+	 * Who lent this session the pen, and when, on a sign written under a delegation.
+	 *
+	 * A granted pen and the person's own keystroke are never the same record: a delegation names one
+	 * session, one card and one sign, and the sign it authorised carries this so a reader can tell
+	 * the two apart afterwards. Absent on every sign a person wrote, and on every sign written
+	 * before delegations existed.
+	 */
+	delegated?: { by: string; at: number };
 	/**
 	 * The one line saying why the gate was overridden, in the signer's words, and absent when it
 	 * was not: a sign that carries this is a close made by instruction, and a reader says so.
@@ -190,6 +203,23 @@ export interface Contract {
 	verify?: string;
 	/** Who approved this wording, and when. Absent until somebody who does not hold the card reads it. */
 	approved?: Sign;
+	/**
+	 * The one pen a person has lent this card, while it lasts: one session, one card, one sign.
+	 *
+	 * It rides the contract for the reason the request does — a changed line drops both by
+	 * construction, so a wording nobody read cannot keep a pen — and the sign that spends it clears it
+	 * in the same write. There is no second file: the card is already locked, replicated and read under
+	 * one rule, and a grant is a fact about this card.
+	 */
+	delegation?: Delegation;
+	/**
+	 * What a session presented for the sign this card owes, while no pen has written it yet.
+	 *
+	 * It rides the contract because that is the record a sign is about — an approval names a wording,
+	 * so a changed line drops the presentation by construction, exactly as {@link mergedContract}
+	 * drops the approval — and a spot-check's request is cleared by the sign that answers it.
+	 */
+	request?: SignRequest;
 }
 
 /** A rejected field, phrased for the model: what was wrong, not that something was. */
@@ -268,6 +298,18 @@ export function mergedContract(
  * The reason is checked against the normalizer rather than by a second rule, so a hand-edited
  * `byInstruction` cannot read back as a sign while the write path would have refused it.
  */
+/**
+ * Whether `value` is a delegation a sign may carry: who lent the pen, and a whole moment.
+ *
+ * The name is required because a sign that cannot say whose authority it used reads as a session's
+ * own, and a moment is a moment for the reason every one on this record is.
+ */
+function isDelegated(value: unknown): boolean {
+	if (typeof value !== "object" || value === null) return false;
+	const lent = value as Record<string, unknown>;
+	return typeof lent.by === "string" && lent.by !== "" && typeof lent.at === "number" && Number.isInteger(lent.at);
+}
+
 export function isSign(value: unknown): value is Sign {
 	if (typeof value !== "object" || value === null) return false;
 	const sign = value as Record<string, unknown>;
@@ -275,6 +317,7 @@ export function isSign(value: unknown): value is Sign {
 		return false;
 	}
 	if (sign.person !== undefined && sign.person !== true) return false;
+	if (sign.delegated !== undefined && !isDelegated(sign.delegated)) return false;
 	// A malformed announcement would read as "still owed" for the rest of the card's life, so it is
 	// refused with the rest of the record rather than tolerated.
 	if (sign.told !== undefined && !isTold(sign.told)) return false;
@@ -408,18 +451,13 @@ export function isContract(value: unknown): value is Contract {
 		const line = contract.verify;
 		if (typeof line !== "string" || line.length > MAX_CONTRACT) return false;
 	}
-	return contract.approved === undefined || isSign(contract.approved);
+	return (
+		(contract.approved === undefined || isSign(contract.approved)) &&
+		(contract.request === undefined || isSignRequest(contract.request))
+	);
 }
 
 // --- The two gates, as words -------------------------------------------------
-
-/**
- * What a refusal says when the project names no lead: the key that names one.
- *
- * One phrase because four sentences continue it, and a project that has not named its lead yet
- * should read one instruction in all four rather than four paraphrases of it.
- */
-const NO_LEAD = "and this board names none: set `team.lead` in `bytefly.json`";
 
 /**
  * The lead as a sentence names it: the team's word, or the key that would name one — never an
@@ -439,11 +477,11 @@ export function askLead(lead: Lead): string {
 
 /** The words one sign is refused with, wherever the refusal is written. */
 export interface SignWords {
-	/** What a session that is not the lead is told. */
+	/** What a session with no pen of its own is told: the keyboard, and the word that lends it one. */
 	readonly notSigner: (id: string, actor: Pick<Actor, "label">, lead: Lead) => string;
-	/** What a holder that is not the lead is told. */
+	/** What a holder that cannot sign is told. */
 	readonly holder: string;
-	/** What a holder that is the lead has to do first. */
+	/** What a holder that carries the lead's label has to do first. */
 	readonly release: string;
 	/** What the move gate says when nobody has signed: the way out, naming the lead. */
 	readonly missing: (id: string, lead: Lead) => string;
@@ -489,30 +527,22 @@ export const TELL_FIELDS: Record<NoticeField, ToldField> = {
 export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	approve: {
 		notSigner: (id, actor, lead) =>
-			lead === ""
-				? `#${id}'s contract is signed by the lead, ${NO_LEAD}, or the person signs it with \`/board approve ${id}\`.`
-				: `#${id}'s contract is signed by the lead (${lead}), and this session is ${actor.label} — ${askLead(lead)}, or type \`/board approve ${id}\` there.`,
-		holder: "Its contract is signed by the lead, who does not hold it.",
-		release: "A lead releases a card before signing it.",
+			`#${id}'s contract is a person's to sign: \`/board approve ${id}\` at the keyboard, or \`/board delegate ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
+		holder: "Its contract is signed by somebody who does not hold it.",
+		release: "Release the card before signing it: the pen is not also the holder's.",
 		missing: (id, lead) =>
-			lead === ""
-				? `#${id} is in plan; its contract is not approved yet, ${NO_LEAD}, or the person approves it with \`/board approve ${id}\`.`
-				: `#${id} is in plan; its contract is not approved yet. The lead (${lead}) approves with \`approve\` or \`/board approve ${id}\` (${askLead(lead)}).`,
+			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and ${lead === "" ? "the person" : lead} signs with \`/board approve ${id}\`.`,
 		signed: (card, by) =>
 			`Signature: #${card.id} "${card.title}" — its contract is approved by ${by}.\n` +
-			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs the lead's \`review\`.`,
+			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs a person's \`review\`.`,
 	},
 	review: {
 		notSigner: (id, actor, lead) =>
-			lead === ""
-				? `#${id} is spot-checked by the lead, ${NO_LEAD}, or the person signs with \`/board review ${id}\`.`
-				: `#${id} is spot-checked by the lead (${lead}), and this session is ${actor.label} — ${askLead(lead)}, or type \`/board review ${id}\` there.`,
-		holder: "A card is spot-checked by the lead, who does not hold it.",
-		release: "A lead releases a card before spot-checking it.",
+			`#${id} is a person's to spot-check: \`/board review ${id}\` at the keyboard, or \`/board delegate ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
+		holder: "A card is spot-checked by somebody who does not hold it.",
+		release: "Release the card before spot-checking it: the pen is not also the holder's.",
 		missing: (id, lead) =>
-			lead === ""
-				? `#${id} has no spot-check recorded, ${NO_LEAD}, or the person records one with \`/board review ${id}\`.`
-				: `#${id} has no spot-check recorded. The lead (${lead}) records one with \`review\` or \`/board review ${id}\` (${askLead(lead)}).`,
+			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and ${lead === "" ? "the person" : lead} signs with \`/board review ${id}\`.`,
 		// Two signs, two announcements: a spot-check opens the last move, while one made by
 		// instruction is already the close, so telling its owner that `done` is open would send it
 		// after a move its card made before the sign existed.

@@ -19,6 +19,7 @@ import { agentLabel } from "../../lib/session-label.ts";
 import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { personActor } from "../../lib/workflow/signs.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import { actorOf, busActorOf, openBoardSession, type BoardSession } from "../../lib/workflow/session.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
@@ -352,4 +353,21 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 			throw new Error("the factory must not cross a lane");
 		},
 	};
+}
+
+/**
+ * The person's signature, written through the store: the pen a suite with no keyboard can reach.
+ *
+ * `/board approve|review` is this one op with `personActor()` as the actor, so a fixture that needs a
+ * signed card says so here rather than growing a second copy of the artifact it carries.
+ */
+export async function signAsPerson(
+	store: BoardStore,
+	id: string,
+	kind: "approve" | "review" = "approve",
+	at = 0,
+): Promise<Awaited<ReturnType<BoardStore["mutate"]>>> {
+	const record = (await store.read(id))?.planPath;
+	const artifact = record === undefined ? {} : { artifact: { record } };
+	return store.mutate(id, { kind, ...(kind === "approve" ? artifact : {}) }, personActor(), at);
 }

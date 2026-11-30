@@ -51,9 +51,9 @@ describe("handoffText", () => {
 		// The verb, not just the name: #151 gives the refusal the same channel, so the two say
 		// one thing about how a peer reaches the lead.
 		expect(text).toContain("`blocked` is yours to set");
-		expect(text).toContain(`needs the lead (${LEAD}) to \`approve\` the contract`);
-		expect(text).toContain("`done` needs the lead's `review`");
-		expect(text).toContain(`ask ${LEAD} with \`session send\` when each is ready`);
+		expect(text).toContain("needs the contract `approve`d");
+		expect(text).toContain("`done` needs a `review` — present each with `board` and ");
+		expect(text).toContain(`and ${LEAD} signs it at the keyboard`);
 	});
 
 	test("carries the plan when one is recorded, and the lead's note when there is one", () => {
@@ -84,7 +84,7 @@ describe("handoffText", () => {
 		expect(text.length).toBeLessThanOrEqual(MAX_MESSAGE_TEXT);
 		// A clipped message must keep the step it was sent to give: the paths are the only
 		// line long enough to push the gates past the limit, so both sentences come before them.
-		expect(text).toContain(`ask ${LEAD} with \`session send\` when each is ready`);
+		expect(text).toContain(`and ${LEAD} signs it at the keyboard`);
 		expect(text).toContain("was taken back after this message");
 		expect(text).toContain(`leave it alone and ${askLead(LEAD)}`);
 	});
@@ -102,9 +102,9 @@ describe("offerText", () => {
 
 	test("names the same two gates, so a claimer is not walked into a refusal", () => {
 		const text = offerText(card(), LEAD);
-		expect(text).toContain(`needs the lead (${LEAD}) to \`approve\` the contract`);
-		expect(text).toContain("`done` needs the lead's `review`");
-		expect(text).toContain(`ask ${LEAD} with \`session send\` when each is ready`);
+		expect(text).toContain("needs the contract `approve`d");
+		expect(text).toContain("`done` needs a `review` — present each with `board` and ");
+		expect(text).toContain(`and ${LEAD} signs it at the keyboard`);
 	});
 
 	test("carries the plan and the lead's note, and stays inside the send limit", () => {
