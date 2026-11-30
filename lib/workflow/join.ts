@@ -5,7 +5,8 @@
  * no — the row its transcript id names, else the row this process serves, because a `/new` replaces
  * the transcript and keeps the record (#915); `joinTeam` puts a session on the team, and the doors
  * that mean to are the ones that ask it — `/team join` (the one door that renames, because a typed
- * label is a rename), and `/board` serving the seat. Every other door asks
+ * label is a rename) and `/lead`, whose seat joins as the name it writes. `/board` joins nobody: it
+ * reads this team and names the door (#1053). Every other door asks
  * `onTeam` first, so a card is claimed inside a team or not at all. `createMemberTools` spends
  * the same fact on the model's tool list: the tool a session is offered exists while it is on
  * the team and is absent while it is not.

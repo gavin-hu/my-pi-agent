@@ -1,16 +1,20 @@
 /**
- * The board's side of the team: how a join reads on a `/board` line.
+ * The board's side of the team: what a `/board` line says about it.
  *
- * The user's surface is `/board` and `team`; the session bus is the transport under
- * them. So the board joins on the user's behalf — when the page opens, and the first
- * time this session claims a card — and never asks anybody to run a bus action.
+ * The user's surface is `/board` and `team`; the session bus is the transport under them. The board
+ * joins for nobody: `/team join` puts a session on the team and `/lead` takes the seat, so a page that
+ * opened was a second door onto a decision the person had not made (#1053). What the page does instead
+ * is read the team and say where the session stands — the clause below, on both of the board's lines.
  *
- * The join itself is `lib/workflow/join.ts`'s `joinTeam`, because a claim joins from either
- * tool and the page joins for the person, and all of them ask the same rule; this module
- * holds what is the board's own: what a `/board` line says about it.
+ * The join itself is `lib/workflow/join.ts`'s `joinTeam`, and the board still asks it in one place: the
+ * seat's own reconcile (`index.ts`), which is what `/lead` means. `teamLine` is the pure half — a state
+ * and a name into a clause — so a suite can pin the words without a bus; `boardTeamClause` is the read.
  */
 
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { busLoaded } from "../../lib/session-tool.ts";
 import type { TeamState } from "../../lib/workflow/join.ts";
+import type { BoardSession } from "../../lib/workflow/session.ts";
 import { teamPhrase } from "../../lib/workflow/round-text.ts";
 
 export type { TeamState } from "../../lib/workflow/join.ts";
@@ -31,4 +35,37 @@ export function teamLine(state: TeamState | undefined, name?: string): string {
 	if (state === undefined) return "";
 	const named = "label" in state && name !== undefined ? { ...state, label: name } : state;
 	return ` · ${teamPhrase(named)}`;
+}
+
+/** What the read needs: the session, the door's context, and the host that knows whether a bus is on. */
+export interface BoardTeamClauseInput {
+	session: Pick<BoardSession, "team" | "ownRoster" | "now" | "who">;
+	ctx: ExtensionContext;
+	/** Asked one question: whether the session bus is loaded at all. */
+	pi: Pick<ExtensionAPI, "getAllTools">;
+}
+
+/**
+ * What a `/board` line says about the team, read once for both of the board's lines.
+ *
+ * Three answers, and the third is the one #1053 is about. A board with no bus says nothing: it is a
+ * work list before it is a team, and `/team join` cannot help there — without a bus it refuses and
+ * names the switch. A session the bus holds says which team it is on and whether mail reaches it. A
+ * session the bus does not hold is sent to the door, in the pair of doors `NOT_ON_TEAM` already
+ * refuses a claim with.
+ *
+ * The read is here rather than in `commands.ts` because both lines need it, and a second copy of the
+ * three answers is how one board comes to describe its team two ways. `teamStatus` and `JOIN_DOORS`
+ * arrive by `import()`: the entry is registered on the page's own words, and `lib/workflow/join.ts` is
+ * not in its static graph — a sentence must not put it there. The name is read for the person's line
+ * and the address never drawn, which is the rule #1059 set for every line a person reads.
+ */
+export async function boardTeamClause(input: BoardTeamClauseInput): Promise<string> {
+	if (!busLoaded(input.pi)) return "";
+	const { JOIN_DOORS, teamStatus } = await import("../../lib/workflow/join.ts");
+	const [state, me] = await Promise.all([
+		teamStatus(input.session, input.ctx),
+		input.session.who(input.ctx, input.ctx.cwd),
+	]);
+	return state === undefined ? ` · not on the team — join with ${JOIN_DOORS}` : teamLine(state, me.name);
 }
