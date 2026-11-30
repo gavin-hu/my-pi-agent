@@ -72,8 +72,7 @@ describe("a board's join request", () => {
 		// A label another live session holds is refused, and the refusal is the answer.
 		const peer = createSessionBus({} as ExtensionAPI, { dir, now: () => 1_000, heartbeatMs: 0, watchMs: 0 });
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s2", sessionName: "taken" }).ctx as ExtensionContext;
-		await peer.start(peerCtx);
-		await peer.join({ label: "taken", listen: false });
+		await joined(peer, peerCtx, "taken");
 		const answered = new Promise<JoinResult>((resolve) => {
 			pi.events.emit(TEAM_JOIN_REQUEST, { ctx, input: { label: "taken" }, respond: resolve });
 		});
@@ -177,7 +176,7 @@ describe("session-bus extension", () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx, command } = setup(dir);
 		if (!command) throw new Error("sessions command not registered");
-		await bus.start(ctx);
+		await joined(bus, ctx, "frontend");
 		await bus.claim(["src/api"]);
 
 		const peer = createSessionBus({} as ExtensionAPI, {
@@ -188,7 +187,7 @@ describe("session-bus extension", () => {
 			watchMs: 0,
 		});
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s2", sessionName: "integrator" }).ctx as ExtensionContext;
-		await peer.start(peerCtx);
+		await joined(peer, peerCtx, "integrator");
 		await peer.send({ to: "frontend", text: "contract v2 landed" });
 
 		const board = mountCustom(ctx, { rows: 24 });
@@ -225,7 +224,7 @@ describe("session-bus extension", () => {
 		});
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s2", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		await peer.start(peerCtx);
+		await joined(peer, peerCtx, "integrator");
 
 		await bus.join({ wake: true });
 		await peer.send({ to: "frontend", text: "contract v2 merged" });
@@ -260,7 +259,7 @@ describe("session-bus extension", () => {
 		});
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s3", sessionName: "verify-billing" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		await peer.start(peerCtx);
+		await joined(peer, peerCtx, "verify-billing");
 
 		await bus.join({});
 		await peer.send({ to: "frontend", kind: "ask", text: "is checkout.ts free?" });
@@ -290,7 +289,7 @@ describe("session-bus extension", () => {
 		});
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s4", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		await peer.start(peerCtx);
+		await joined(peer, peerCtx, "integrator");
 		await bus.join({ wake: true });
 
 		await emit(pi, "agent_start", {}, ctx);
@@ -324,7 +323,7 @@ describe("session-bus extension", () => {
 		});
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s7", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		await peer.start(peerCtx);
+		await joined(peer, peerCtx, "integrator");
 		await bus.join({ wake: true });
 
 		await emit(pi, "agent_start", {}, ctx);
@@ -355,8 +354,7 @@ describe("session-bus extension", () => {
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s5", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await bus.join({ label: "frontend", listen: false });
-		await peer.start(peerCtx);
-		await peer.join({ label: "integrator", listen: false });
+		await joined(peer, peerCtx, "integrator");
 		await peer.send({ to: "frontend", text: "already here" });
 
 		// The tool call that arms the watch always runs inside a turn.
@@ -385,7 +383,7 @@ describe("session-bus extension", () => {
 		});
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s6", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		await peer.start(peerCtx);
+		await joined(peer, peerCtx, "integrator");
 		await bus.join({});
 
 		await emit(pi, "agent_start", {}, ctx);
