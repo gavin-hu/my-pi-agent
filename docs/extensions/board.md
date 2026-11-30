@@ -8,8 +8,8 @@ promises, and the notes that explain it — and two signatures are needed before
 
 - **One board per repository**, one page: the first `/board` serves it, every other session opens it.
 - **The page is a view**: it follows the files, and nothing is claimed, moved, or signed from a browser.
-- **Two signatures**: the lead signs both gates — a contract before `execute`, the work before
-  `done` — with `board` or `/board`, and `/board` also takes the seat that refuses code (below).
+- **Two signatures**: the lead signs both gates — a contract before `execute`, the work before `done` — with
+  `board` or `/board`, which also takes the seat that refuses code (below).
 - **The lane is the record**: told once which cards are its own and what each owes, and again after a `/tree` or a `/compact`.
 - **Steps stay out of it** — they live in the owner's plan and `todo`.
 
@@ -18,7 +18,7 @@ promises, and the notes that explain it — and two signatures are needed before
 | What you want | What to do |
 |---|---|
 | See the board | `/board` — Board and Team tabs, live |
-| Take the seat | `/board` in the session that serves the page: code edits are refused until `/board exit`, which ends the page with the seat |
+| Take the seat | `/board` in the session that serves the page: code edits are refused until `/board exit`, which ends the page with the seat; `team seat take\|hand\|drop` moves the same lease without a page |
 | Put a feature on it | `board({ action: "add", title, paths })` — a call, because `add` takes a title rather than a card id |
 | Say what kind of work it is | `type` on `add` or `edit`: `feature`, `bug`, `refactor`, `docs`, `test`, or `chore` |
 | Flag a breaking change | `breaking: true` on `add` or `edit`; `false` clears it |
@@ -43,21 +43,19 @@ The model calls `board({ action: "add", … })` and then, when you say so, `boar
 Those are tool actions, not commands: `Reference` lists every `/board` word and who may run one. The claim names
 the next step, and `/board approve 1` refuses until the contract names a plan file in this repository's store.
 
-A card is as tall as it draws: the line above its last one says what decides what happens next — a
-dependency it waits on, one it has met, a gate it owes, or what a parked card waits on — and the row
-prints that gate in one word, `untold` for a sign nobody heard, which a narrow terminal folds down.
-
-A `round` read answers before the board: its collapsed line counts what needs a signature, the expanded block
-names those cards by id above the board drawn once — each section counted, one past eight rows naming the rest.
+A card is as tall as it draws: the line above its last one says what decides what happens next — a dependency it
+waits on, one it has met, a gate it owes, or what a parked card waits on — and the row prints that gate in one
+word, `untold` for a sign nobody heard. A `round` read answers before the board: its collapsed line counts what
+needs a signature, and the expanded block names those cards above the board, each section counted.
 
 ## Reference
 
-**Lanes.** `backlog` is the pool nobody holds, `plan` is where the card is designed and its
-contract signed, `execute` is where the work happens, `blocked` waits on a person, and `done`
-is closed. Each move follows the one transition from where the card is; no lane is skipped.
+**Lanes.** `backlog` is the pool nobody holds, `plan` is where the card is designed and its contract signed,
+`execute` is where the work happens, `blocked` waits on a person, and `done` is closed. Each move follows the one
+transition from where the card is; no lane is skipped.
 
-**The page.** A lane's width follows its work; five sit side by side (one below 1180px, via the picker) and a
-lane of 24 folds. The pane is the one scroll box: a lane is as tall as the board, its head riding its edge. The
+**The page.** A lane's width follows its work; five sit side by side (one below 1180px, via the picker) and a lane
+of 24 folds. The pane is the one scroll box: a lane is as tall as the board, its head riding its edge. The
 Team tab raises what needs the seat: one list of the moves only it can finish — sign a contract nobody read, send a notice that never landed, free a card whose owner is gone, chase one nobody has written to — each a two-line row that says its own reason, folded at five. Under it, `The board · N open` counts the four lanes it draws: `blocked`, `execute`, `plan`, and `backlog`, whose cards appear while the pool is small and become one line and a door past twelve. The terminal's rollup keeps its own counts (`9 unassigned · 5 unplanned`), because it answers what the board holds rather than what the seat owes — and its block's line carries the counts a card waits on somebody for, in the words that line prints. An owner's line counts the cards it holds — `mike (0 cards, 55 done)` — so `/team`'s `N of M sessions live` stays the only line in the round that speaks about liveness.
 
 **Actions.** One tool, shaped by action: `list`, `add`, `claim`, `release`, `reclaim`, `move`, `note`, `contract`, `approve`,
@@ -73,18 +71,20 @@ A folded card names that merge in `landed`; the argument is checked at or below 
 the caller resolved no landing for at all is refused as unchecked, while a spot-check that named no commit closes
 with nothing to prove.
 
-**Commands.** `/board` serves or opens the page (add `team` for the Team tab; `serve.autoOpen` off prints the URL);
-`/board next` starts a new session at a boundary; `/board approve <id>` and `review <id> [--root <tree>]` sign,
-`archive` sweeps, `status` prints the seat, repository, port, and tabs, and `exit` ends the page and the seat together,
-which costs the live round. A word refuses a flag it does not declare or a word it does not take, naming the ones it has.
+**Commands.** `/board` serves or opens the page and takes the seat (add `team` for the Team tab; `serve.autoOpen` off
+prints the URL); `/board next` starts a new session at a boundary; `approve <id>` and `review <id> [--root <tree>]`
+sign, `archive` sweeps, `status` prints the seat, repository, port, and tabs, and `exit` ends the page and the seat
+together, which costs the live round. A word refuses a flag it does not declare or a word it does not take.
 
 **Who signs.** The lead is `team.lead` in `bytefly.json` (default `gavin`), and the page serves as that name; an
-empty lead lets only the person sign and serves no page. A session signs only while it is the lead, never while
-it holds the card, and the `/board` words gate on that label. The sign says who heard it — quiet, not listening,
-or not told — and an untold one is sent again.
+empty lead lets only the person sign and serves no page. A session signs only while it is the lead — the lease
+below — never while it holds the card, and the `/board` words gate on that label. The sign says who heard it —
+quiet, not listening, or not told — and an untold one is sent again.
 
-**Lead mode.** Serving the page is the seat: `/board` turns the mode on in that session and the bar draws `⚑ lead`. While it holds the seat keeps a closed
-allow-list — the readers `read`, `grep`, `find`, `ls`, `read_doc`, `run_doctor`; the board's verbs (`board`, `team`, `session`, `plan`, `todo`, `goal`,
+**Lead mode.** The seat is a lease in the board's store, `<board>/seat.json`: `/board` takes it as it serves the
+page and the bar draws `⚑ lead`; `team seat take` takes it without one, `hand` gives it to a peer, `drop` leaves it
+and `/board exit` does both. It lapses 30 minutes after its holder stops renewing — `steal: true` displaces a live
+holder, who is told — and the page is a view, so opening, attaching or closing one changes no grant. While it holds the seat it keeps a closed allow-list — the readers `read`, `grep`, `find`, `ls`, `read_doc`, `run_doctor`; the board's verbs (`board`, `team`, `session`, `plan`, `todo`, `goal`,
 `question`, `subagent`); `web_search`, `web_fetch`, `bash` for read-only git — a retargeting `-C` or `cd` is refused with the by-revision forms to use instead (`git show <sha>:<path>`, `git log <branch>`) — and every other tool is refused by a sentence naming `/board exit`. A tool's
 own `readOnlyHint` does not admit it, so an MCP reader is refused while the seat is held. `subagent` stays read-only, `plan` keeps `write` and `steps`
 while `enter` refuses, and each turn carries one `[LEAD MODE]` line: the seat's unread mail, what is yours to sign, each parked card's decision,

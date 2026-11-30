@@ -218,6 +218,24 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 				// `ask` is the one verb with no card behind it, so it runs before the id and the store:
 				// what it needs is this session's name, for the reply line, and the bus.
 				if (action === "ask") return await askPeer(me, to, args.question, deliver, ctx, join, steps);
+				// The seat touches no card and writes no store of this extension's: it is the board's lease,
+				// answered here for the round's door. Loaded on the call that asks, so a session that never
+				// takes the seat pays nothing for it.
+				if (action === "seat") {
+					const { seatVerb } = await import("./seat.ts");
+					const answer = await seatVerb({
+						session,
+						ctx,
+						me,
+						deliver,
+						verb: args.verb,
+						to,
+						steal: args.steal === true,
+						// The record moved: the board's runtime reads it again at this session's next turn.
+						announce: (channel) => pi.events.emit(channel, { session: me.id ?? me.label }),
+					});
+					return answer.ok ? textResult(answer.text, { action: "seat" }) : refusal("seat", answer.error);
+				}
 				const arg = cardArg(args.card);
 				if ("error" in arg) return refusal(action, arg.error);
 				const id = arg.id;

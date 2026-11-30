@@ -25,26 +25,39 @@ import { memberOf } from "../../lib/json.ts";
 /** The tool's name. `board` owns the cards; `team` owns the round. */
 export { TEAM_TOOL } from "../../lib/tool-names.ts";
 
-/** The three actions that reach another session: hand a card out, offer one, ask a question. */
-export const TEAM_ACTIONS = ["assign", "offer", "ask"] as const;
+/**
+ * The four actions: hand a card out, offer one, ask a question, and take the lead's seat.
+ *
+ * `seat` is the odd one — it touches no card — and it is here because the seat is the round's: the
+ * lead dispatches from it, and a peer that wants it asks the round. A card's own state stays
+ * `board`'s.
+ */
+export const TEAM_ACTIONS = ["assign", "offer", "ask", "seat"] as const;
 
 /** One action. */
 export type TeamAction = (typeof TEAM_ACTIONS)[number];
 
+/** The verbs `seat` knows: take the lead's lease, hand it on, or drop it. */
+export const SEAT_VERBS = ["take", "hand", "drop"] as const;
+
+/** One seat verb. */
+export type SeatVerb = (typeof SEAT_VERBS)[number];
+
+/** Whether a value is one of the seat's verbs. */
+export function isSeatVerb(value: unknown): value is SeatVerb {
+	return typeof value === "string" && (SEAT_VERBS as readonly string[]).includes(value);
+}
+
 /** What a round is, and what each of its three verbs does. */
 export const TEAM_DESCRIPTION =
-	"Run a round of work over the shared board: `assign` records a running session as the owner and then sends it the " +
-	"handoff; `offer` broadcasts an unclaimed card to every other " +
-	"live session, then records the moment it was made — the lane and the owner stay put — so the first to claim " +
-	"it takes it, and a lead can tell an offer nobody took from a card nobody has looked at; `ask` sends one peer a " +
-	"question and reports what the bus did with it — delivered, or waiting for that peer's next turn — so the answer " +
-	"arrives as mail and nothing waits on it. Nothing here starts a peer's turn: a message waits in its inbox, and a " +
-	"peer that is listening reports it at its next turn. A card's own state — its lane, its plan, its two signs — is " +
-	"`board`'s.";
+	"Run a round over the board: `assign` records a running session as the owner and sends it the handoff; " +
+	"`offer` broadcasts an unclaimed card to every live session and records the moment it was made; `ask` sends a peer " +
+	"a question and reports what the bus did with it; `seat` takes, hands or drops the board's seat, so a session " +
+	"serving no page can hold it — a live holder needs `steal`, and is told. A card's own state is `board`'s.";
 
 /** The one line in the system prompt's tool list. */
 export const TEAM_SNIPPET =
-	"Run a round over the board: assign a card to a running session, offer one, or ask one peer a question.";
+	"Run a round over the board: assign a card to a running session, offer one, ask one peer a question, or take the board's seat.";
 
 /** The round's habits, `team.lead`'s duty with `LEAD_ROUND`, and the `board` verbs a lead still reaches for. */
 export const TEAM_GUIDELINES = [
@@ -113,6 +126,7 @@ export const ACTION_FIELDS: Record<TeamAction, readonly string[]> = {
 	assign: ["card", "to", "note"],
 	offer: ["card", "note"],
 	ask: ["to", "question"],
+	seat: ["verb", "to", "steal"],
 };
 
 /** Whether a value is one of the actions, so an unknown one is a refusal and not a crash. */
