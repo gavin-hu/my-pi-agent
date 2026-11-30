@@ -8,6 +8,10 @@
  * branch is planning. `isPlanModeEnabled` stays a strict `"plan"` test, because
  * the surfaces that ask it mean plan, never "read-only".
  *
+ * Lead mode's entry also carries its return ticket — the name to give back when it
+ * leaves — so a resume, a tree hop, or a crash between taking the name and taking
+ * the lease still knows what to undo.
+ *
  * Value-only: two entry types, a pure replay over untrusted branch entries, and
  * the transition a door asks before switching.
  */
@@ -24,12 +28,19 @@ export const PLAN_MODE_ENTRY_TYPE = "plan-mode";
 /** Custom-entry type lead mode persists; the board's lead runtime is its only writer. */
 export const LEAD_MODE_ENTRY_TYPE = "lead-mode";
 
-/** The mode the branch is in, and the tools that mode hid. */
+/** The mode the branch is in, the tools it hid, and the name lead mode has to give back. */
 export interface ModeState {
 	/** The mode in force. */
 	mode: SessionMode;
 	/** Tools the mode hid, for its owner to put back when it leaves. */
 	removed?: string[];
+	/**
+	 * Lead mode's return ticket: the name this session held before it took the seat.
+	 *
+	 * Absent when the branch names none, which is the honest answer for an entry written before this
+	 * field existed: there is nothing to give back, because nothing was renamed.
+	 */
+	as?: string;
 }
 
 /** Whether `value` is one of {@link SESSION_MODES}. */
@@ -37,23 +48,34 @@ export function isSessionMode(value: unknown): value is SessionMode {
 	return typeof value === "string" && (SESSION_MODES as readonly string[]).includes(value);
 }
 
+/** One replayed entry: its flag, and what it has to give back. */
+interface LastEntry {
+	enabled: boolean;
+	removed?: string[];
+	as?: string;
+}
+
 /** The last valid entry of one type, as the branch wrote it. */
-function lastEntry(
-	entries: readonly unknown[],
-	entryType: string,
-): { enabled: boolean; removed?: string[] } | undefined {
-	let found: { enabled: boolean; removed?: string[] } | undefined;
+function lastEntry(entries: readonly unknown[], entryType: string): LastEntry | undefined {
+	let found: LastEntry | undefined;
 	for (const raw of entries) {
 		if (!raw || typeof raw !== "object") continue;
 		const entry = raw as { type?: unknown; customType?: unknown; data?: unknown };
 		if (entry.type !== "custom" || entry.customType !== entryType) continue;
 		if (!entry.data || typeof entry.data !== "object") continue;
-		const data = entry.data as { enabled?: unknown; removed?: unknown };
+		const data = entry.data as { enabled?: unknown; removed?: unknown; as?: unknown };
 		if (typeof data.enabled !== "boolean") continue;
 		const removed = Array.isArray(data.removed)
 			? data.removed.filter((name): name is string => typeof name === "string")
 			: undefined;
-		found = { enabled: data.enabled, ...(removed === undefined ? {} : { removed }) };
+		// The ticket is untrusted like the flag: a value no label can be is no ticket rather than a name
+		// to hand a join.
+		const as = typeof data.as === "string" && data.as !== "" ? data.as : undefined;
+		found = {
+			enabled: data.enabled,
+			...(removed === undefined ? {} : { removed }),
+			...(as === undefined ? {} : { as }),
+		};
 	}
 	return found;
 }
@@ -69,15 +91,21 @@ function lastEntry(
 export function lastModeState(entries: readonly unknown[]): ModeState {
 	const plan = lastEntry(entries, PLAN_MODE_ENTRY_TYPE);
 	const lead = lastEntry(entries, LEAD_MODE_ENTRY_TYPE);
-	// Plan's guarantee is the stronger one, so a branch carrying both is planning.
+	// Plan's guarantee is the stronger one, so a branch carrying both is planning. Only lead mode keeps
+	// a ticket: plan has nothing to give back, so a stray `as` on its entry is not read.
 	const found =
 		plan?.enabled === true
-			? { mode: "plan" as const, removed: plan.removed }
+			? { mode: "plan" as const, entry: plan }
 			: lead?.enabled === true
-				? { mode: "lead" as const, removed: lead.removed }
+				? { mode: "lead" as const, entry: lead }
 				: undefined;
 	if (found === undefined) return { mode: "auto" };
-	return found.removed === undefined ? { mode: found.mode } : { mode: found.mode, removed: found.removed };
+	const { removed, as } = found.entry;
+	return {
+		mode: found.mode,
+		...(removed === undefined ? {} : { removed }),
+		...(found.mode === "lead" && as !== undefined ? { as } : {}),
+	};
 }
 
 /** The mode the branch is in. */
