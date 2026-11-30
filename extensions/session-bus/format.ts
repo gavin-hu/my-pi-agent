@@ -221,18 +221,16 @@ export function formatForget(result: ForgetResult): string {
 }
 
 /**
- * The join result: the label peers address, and whether mail will reach this session.
+ * The listen mode a surface just set, and where the mail goes now.
  *
- * One sentence for one act, because `join` is one action — the name and the watch are
- * two facts about the same decision, and a reader that had to ask twice would be reading
- * a bus the user is not supposed to operate.
+ * Not a join's line: the page changes how mail reaches a session that is already on the bus, and
+ * a sentence borrowed from `join` would tell the reader it had just put itself there.
  */
-export function formatJoin(label: string, watching: { armed: boolean; wake: boolean }): string {
-	const who = `On the bus as "${sanitizeLine(label)}"`;
-	if (!watching.armed) return `${who}, not listening: mail waits in the inbox.`;
+export function formatWatch(watching: { armed: boolean; wake: boolean }): string {
+	if (!watching.armed) return "Not listening: mail waits in the inbox.";
 	return watching.wake
-		? `${who}, listening: a new message raises one turn.`
-		: `${who}, listening: new messages appear at your next turn.`;
+		? "Listening: a new message raises one turn."
+		: "Listening: new messages appear at your next turn.";
 }
 
 /**

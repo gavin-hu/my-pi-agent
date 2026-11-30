@@ -84,11 +84,34 @@ export function markOf(session: SessionRow["session"]): PeerMark | undefined {
 /** The roster's word for a peer that is on the bus and not reading its mail. */
 const OFF_THE_QUEUE = peerMark({ state: "live", listening: false }) ?? "not listening";
 
+/** The listen modes, in the order the board's `w` cycles them: louder by one press each. */
+export const WATCH_MODES = ["off", "on", "wake"] as const;
+
+/** One listen mode; the three words are the whole set. */
+export type WatchSetting = (typeof WATCH_MODES)[number];
+
+/** The word a mode prints — the chip, the key hint, and the line `w` answers with. */
+export function modeWords(mode: WatchSetting): string {
+	if (mode === "off") return OFF_THE_QUEUE;
+	return mode === "wake" ? "watch wake" : "watch on";
+}
+
+/**
+ * What the next `w` sets: `off` → `on` → `wake` → `off`.
+ *
+ * One function so the chip's word, the key hint's word, and the mode the toggle actually asks
+ * for cannot disagree about the order — and `wake` → `off` keeps the one-press escape from the
+ * loudest state.
+ */
+export function nextWatchMode(watching: SessionRecord["watching"]): WatchSetting {
+	if (watching === undefined || !watching.armed) return "on";
+	return watching.wake ? "off" : "wake";
+}
+
 /** The watch's own word, for the facts a record prints: the chip says the same three. */
 export function watchWords(watching: SessionRecord["watching"]): string {
 	if (watching === undefined) return "not recorded";
-	if (!watching.armed) return OFF_THE_QUEUE;
-	return watching.wake ? "watch wake" : "watch on";
+	return modeWords(watching.armed ? (watching.wake ? "wake" : "on") : "off");
 }
 
 /**

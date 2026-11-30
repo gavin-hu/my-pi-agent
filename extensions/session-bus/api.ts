@@ -16,6 +16,7 @@ import type { HostIdentity } from "../../lib/session-files.ts";
 import type { LivenessFn, StartTokenFn } from "../../lib/spawn.ts";
 import type { RepeatTimer } from "../../lib/timer.ts";
 import type { WatchingState } from "./mail-watch.ts";
+import type { WatchMode } from "./types.ts";
 import type { BusStore } from "./store.ts";
 import type {
 	BusMessage,
@@ -176,6 +177,14 @@ export interface SessionChannel {
 	forget(names: readonly string[]): Promise<ForgetResult>;
 	/** Release a claim by its stored repository-relative path. */
 	releaseStored(path: string): Promise<boolean>;
+	/**
+	 * Set this session's listen mode without joining it.
+	 *
+	 * The page's door onto the three modes: a session already on the bus changes how mail reaches
+	 * it, and a session with no record is refused rather than minted — `join` stays the only door
+	 * that creates the row, so a read surface cannot put one on the bus by turning mail on.
+	 */
+	watchMode(mode: WatchMode): Promise<WatchingState>;
 	send(input: {
 		to: string;
 		text: string;

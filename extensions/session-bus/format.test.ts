@@ -12,11 +12,11 @@ import {
 	formatClaim,
 	formatDrop,
 	formatInbox,
-	formatJoin,
 	formatRelease,
 	formatSend,
 	formatStatus,
 	formatUnaccounted,
+	formatWatch,
 	INBOX_BUDGET,
 	UNACCOUNTED_LINES,
 	ageText,
@@ -207,23 +207,11 @@ describe("status", () => {
 	});
 });
 
-describe("join", () => {
-	test("says the label and whether mail will reach this session", () => {
-		expect(formatJoin("billing-core", { armed: true, wake: false })).toBe(
-			'On the bus as "billing-core", listening: new messages appear at your next turn.',
-		);
-		expect(formatJoin("billing-core", { armed: true, wake: true })).toBe(
-			'On the bus as "billing-core", listening: a new message raises one turn.',
-		);
-		expect(formatJoin("billing-core", { armed: false, wake: false })).toBe(
-			'On the bus as "billing-core", not listening: mail waits in the inbox.',
-		);
-	});
-
-	test("a label cannot forge a line in the join line either", () => {
-		const out = formatJoin("back\nend\u001b[2J", { armed: false, wake: false });
-		expect(out).not.toContain("\u001b");
-		expect(out.split("\n")).toHaveLength(1);
+describe("watch", () => {
+	test("says where the mail goes, and nothing about who the session is", () => {
+		expect(formatWatch({ armed: true, wake: false })).toBe("Listening: new messages appear at your next turn.");
+		expect(formatWatch({ armed: true, wake: true })).toBe("Listening: a new message raises one turn.");
+		expect(formatWatch({ armed: false, wake: false })).toBe("Not listening: mail waits in the inbox.");
 	});
 });
 
