@@ -17,6 +17,7 @@ import { createFakePi } from "./fakes.ts";
 import { makeTempTracker } from "./git.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { JoinResult, TeamJoinInput } from "../../lib/session-tool.ts";
+import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
 import { BOARD_COMMAND, type LeadDoor, registerCommands } from "../../extensions/board/commands.ts";
 import type { Deliver } from "../../lib/session-tool.ts";
@@ -297,9 +298,13 @@ export async function runBoard(args: string, options: { page?: BoardPage; sessio
  * The state has to move, because `runLead` asks twice around the move — once to choose the direction
  * and once to say what happened — and a stub that answered the same way twice would make every entry
  * read as a refusal.
+ *
+ * `blocked` is the refusal the checklist makes before anything moves; `facts` is what the leave did
+ * once the seat is down. Both are the door's own answers, so a case reads the line the toggle prints
+ * rather than a sentence the stub invented.
  */
 export function fakeLeadDoor(
-	options: { held?: boolean; was?: boolean; leftover?: string; ticket?: string; refused?: string } = {},
+	options: { held?: boolean; was?: boolean; refused?: string; blocked?: LeaveBlocker[]; facts?: LeaveFacts } = {},
 ): LeadDoor & { calls: string[] } {
 	const calls: string[] = [];
 	let held = options.held ?? false;
@@ -314,9 +319,9 @@ export function fakeLeadDoor(
 		},
 		leave: async () => {
 			calls.push("leave");
+			if (options.blocked !== undefined) return { was: options.was ?? true, blocked: options.blocked };
 			held = false;
-			return { was: options.was ?? true, ...(options.leftover === undefined ? {} : { leftover: options.leftover }) };
+			return { was: options.was ?? true, ...(options.facts === undefined ? {} : { facts: options.facts }) };
 		},
-		ticket: async () => options.ticket,
 	};
 }

@@ -113,6 +113,11 @@ function caseDeps(
 			renamed.push(to);
 			return {};
 		},
+		// The team's two halves are seams here: `seat.test.ts` drives the factory's own join and leave,
+		// and this suite is the lease. `absent` is what a leave answers for a session the bus never had.
+		join: async () => undefined,
+		leaveBlockers: async () => [],
+		leave: async () => ({ kind: "absent" }),
 		notify: async (_ctx, to, text) => {
 			told.push(`${to}: ${text}`);
 			return undefined;
@@ -174,11 +179,12 @@ describe("lead runtime — the lease", () => {
 	test("drop removes the lease, puts the user's set back, and answers that it was on", async () => {
 		const { runtime, ctx, activeTools } = caseDeps({ active: ["read", "write"] });
 		await runtime.acquire(ctx);
-		expect(await runtime.drop(ctx)).toEqual({ was: true });
+		expect(await runtime.drop(ctx)).toEqual({ was: true, facts: { kind: "absent" } });
 		expect(runtime.isEnabled()).toBe(false);
 		expect(activeTools()).toContain("write");
-		// Nothing left to drop is not a seat this session had.
-		expect(await runtime.drop(ctx)).toEqual({ was: false });
+		// Nothing left to drop is not a seat this session had — and the leave still answers, because the
+		// session asked to be off the team whether or not the seat was its.
+		expect(await runtime.drop(ctx)).toEqual({ was: false, facts: { kind: "absent" } });
 	});
 
 	test("refuses to take a seat another session holds, and changes nothing", async () => {

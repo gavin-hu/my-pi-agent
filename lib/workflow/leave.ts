@@ -1,10 +1,13 @@
 /**
  * Getting off the team: what holds a session there, the leave itself, and the slot it gives up.
  *
- * `/team exit` and the lead's off half ask the same three questions, and neither extension may
- * import the other, so the body lives here. The words stay with the doors: this module answers
- * facts — the blockers, the bus's result, the label that went and what it freed — plus the one
- * sentence every door prints the same way, the blockers' head.
+ * `/team exit` and `/lead` ask the same three questions, and neither extension may import the
+ * other, so the body lives here. The words stay with the doors: this module answers facts — the
+ * blockers, the bus's result, the label that went and what it freed — plus the sentences every door
+ * prints the same way, the blockers' head and the claims that went back.
+ *
+ * The seat is the one fact that differs by door (`LeaveDoor`): it holds a session on the team for
+ * `/team exit`, whose door is `/lead`, and it is not a reason for `/lead` to refuse itself.
  *
  * The blockers are read before the bus is asked, which is the order a leaving session needs: a
  * refusal must leave the team and the standing exactly as they were, never half applied. Joining is
@@ -12,6 +15,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { sanitizeLine } from "../format.ts";
 import type { TeamLeave } from "../session-tool.ts";
 import { cardRef, holds } from "./card.ts";
 import { type BoardSession, type SessionName, actorOf, busActorOf } from "./session.ts";
@@ -38,23 +42,48 @@ export function formatStillOn(blockers: readonly LeaveBlocker[]): string {
 }
 
 /**
+ * The claims a leave gave back, as every door prints them.
+ *
+ * One sentence in the module that knows the facts, because the two doors print it verbatim: a second
+ * copy of this line is a second place a claim's path would reach a frame without
+ * {@link sanitizeLine}, and a path is another session's text.
+ */
+export function formatReleased(released: readonly string[]): string | undefined {
+	if (released.length === 0) return undefined;
+	return `Released: ${released.map(sanitizeLine).join(", ")}.`;
+}
+
+/**
+ * Whose door is asking, which decides whether the seat holds this session on the team.
+ *
+ * `/team exit` is refused by the seat — its door is `/lead` — while `/lead` is the door that gives
+ * the seat back: the same fact holds a session for one caller and is the caller's own move for the
+ * other. A leave that could not tell them apart would either strand a seated session or refuse the
+ * toggle that was meant to free it.
+ */
+export type LeaveDoor = "team" | "lead";
+
+/**
  * What holds this session on the team, each with the verb that frees it.
  *
- * The seat comes first, then every open card the session holds. The seat leads because a leave would
- * otherwise give back a session whose next sign put it on the bus again; the cards follow in the
- * store's order, and each door is the verb that frees it rather than advice about it.
+ * The seat comes first for `/team exit`, then every open card the session holds. The seat leads
+ * because a leave from that door would otherwise give back a session whose next sign put it on the
+ * bus again; the cards follow in the store's order, and each door is the verb that frees it rather
+ * than advice about it. The seat's own door passes `"lead"`: it is giving the seat back, so the seat
+ * is its move rather than a reason to refuse.
  */
 export async function leaveBlockers(input: {
 	session: BoardSession;
 	cwd: string;
 	name: SessionName;
+	door: LeaveDoor;
 }): Promise<LeaveBlocker[]> {
 	const me = actorOf(input.name);
 	const blockers: LeaveBlocker[] = [];
-	if (me.seat === true) {
+	if (me.seat === true && input.door === "team") {
 		blockers.push({
 			reason: "this session holds the board's seat",
-			door: "/lead off — gives the seat back, and the page is not touched.",
+			door: "/lead — gives the seat back, and the page is not touched.",
 		});
 	}
 	const store = await input.session.store(input.cwd);
@@ -119,9 +148,10 @@ export async function leaveTeam(input: {
 	session: BoardSession;
 	ctx: ExtensionContext;
 	leave: TeamLeave;
+	door: LeaveDoor;
 }): Promise<LeaveFacts> {
 	const name = await input.session.who(input.ctx, input.ctx.cwd);
-	const blockers = await leaveBlockers({ session: input.session, cwd: input.ctx.cwd, name });
+	const blockers = await leaveBlockers({ session: input.session, cwd: input.ctx.cwd, name, door: input.door });
 	if (blockers.length > 0) return { kind: "blocked", blockers };
 	const left = await input.leave.leave(input.ctx);
 	if (!left.ok) return { kind: "failed", error: left.error };

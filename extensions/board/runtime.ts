@@ -6,14 +6,16 @@
  * the question unanswerable. It is now a record — `<board>/seat.json`, `lib/workflow/seat-lease.ts`
  * — and this runtime is the only thing that reads it on a turn's behalf:
  *
- * - `acquire` takes the lead's name and then the lease, and narrows the tool set; `drop` gives both
- *   back; `hand` gives the lease to a peer in one write. The page is a view again: opening or closing
+ * - `acquire` puts the session on the team, takes the lead's name and then the lease, and narrows the
+ *   tool set; `drop` gives all three back — the lease, the name and the membership; `hand` gives the
+ *   lease to a peer in one write and stays a teammate. The page is a view again: opening or closing
  *   one changes no grant.
  * - `reconcile` is the door every turn, `/tree` and `/resume` come through. It reads the store and
  *   writes the branch entry (`lead-mode`) to match, so the entry is this session's *view* of the
  *   seat and `holdsSeat` still answers every synchronous door. A session that holds the lease
  *   renews it once half the term is spent, which is the heartbeat that keeps a working lead seated
- *   and lets a dead one's seat fall free.
+ *   and lets a dead one's seat fall free. It also puts a seated session back on the team when the
+ *   bus has no record of it, which is the half a `/resume` would otherwise lose.
  * - A lease this build cannot read, or somebody else's, is **no seat**: the tool set comes back and
  *   the branch says so. Nothing here guesses at a record it could not read.
  *
@@ -45,6 +47,8 @@ import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { notToldLine } from "../../lib/workflow/lead.ts";
+import type { TeamState } from "../../lib/workflow/join.ts";
+import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import { takenNotice } from "../../lib/workflow/standing.ts";
 import type { NameAnswer } from "./lead-slot.ts";
 import {
@@ -101,10 +105,35 @@ export interface LeadDeps {
 	 * lead that cannot sign — which is why the name is taken before the lease and given back with it.
 	 */
 	name(ctx: ExtensionContext, to: string, options?: { take?: boolean }): Promise<NameAnswer>;
+	/**
+	 * Put this session on the team, or answer why it could not be. `undefined` is nothing to do: a
+	 * board with no bus behind it keeps a solo seat, and a session the bus already holds is not asked
+	 * again — the seam decides that, from the roster, rather than this runtime guessing.
+	 *
+	 * The join is the seat's precondition: a lead nobody can address cannot be mailed, listed or
+	 * assigned to, and every gate that writes a card reads this one record.
+	 */
+	join(ctx: ExtensionContext): Promise<TeamState | undefined>;
+	/** What holds this session on the team when the seat is not one of them: the cards it still owns. */
+	leaveBlockers(ctx: ExtensionContext): Promise<LeaveBlocker[]>;
+	/** Get this session off the team: the bus's record, the claims it held and the slot it stood in. */
+	leave(ctx: ExtensionContext): Promise<LeaveFacts>;
 	/** The one notice a displacement owes: a reason when it did not land, `undefined` when it did. */
 	notify(ctx: ExtensionContext, to: string, text: string): Promise<string | undefined>;
 	/** The session's clock, so a suite owns the lease's term. */
 	now(): number;
+}
+
+/** What giving the seat back answered, as facts: the door that prints them decides the words. */
+export interface LeaveAnswer {
+	/** Whether this session held the seat, so the door knows the mode was on. */
+	was: boolean;
+	/** The cards that hold it on the team: nothing moved, and the seat is exactly as it was. */
+	blocked?: readonly LeaveBlocker[];
+	/** What the leave did, when it ran — the seat is down by then whatever this says. */
+	facts?: LeaveFacts;
+	/** Why a ticket could not be put back after a leave that failed: the bus kept the pre-seat name. */
+	leftover?: string;
 }
 
 /** What the runtime exposes: the mode's state, its lease verbs, and its one sentence. */
@@ -112,12 +141,16 @@ export interface LeadRuntime {
 	/** Whether the seat is held right now. */
 	isEnabled(): boolean;
 	/**
-	 * Take the lead's name and then the lease: narrow the tool set, publish the chip, record it on the
-	 * branch. `steal` displaces a live holder; the ticket is the name this session is wearing now.
+	 * Join the team, take the lead's name and then the lease: narrow the tool set, publish the chip,
+	 * record it on the branch. `steal` displaces a live holder; the ticket is the name this session is
+	 * wearing now.
 	 */
 	acquire(ctx: ExtensionContext, options?: { steal?: boolean }): Promise<string>;
-	/** Leave it: drop the lease, put the tool set back, give the name back, and answer what happened. */
-	drop(ctx: ExtensionContext): Promise<{ was: boolean; leftover?: string }>;
+	/**
+	 * Leave it: refuse while a card of this session's holds it, then drop the lease and the tool set,
+	 * then leave the team — the record, its claims and the slot.
+	 */
+	drop(ctx: ExtensionContext): Promise<LeaveAnswer>;
 	/** Give it to a peer in one write, and stand down. */
 	hand(ctx: ExtensionContext, to: string): Promise<string>;
 	/**
@@ -126,8 +159,9 @@ export interface LeadRuntime {
 	 */
 	reconcile(ctx: ExtensionContext): Promise<void>;
 	/**
-	 * The one clause this session does not own, when it does not: who holds the seat, or why the
-	 * record cannot be read. `undefined` while it is held here, because the line says that instead.
+	 * The one clause this session does not own, when it does not: who holds the seat, why the record
+	 * cannot be read, or why the seat's own team record did not land. `undefined` while it is held
+	 * here, because the line says that instead.
 	 */
 	situation(): string | undefined;
 	/** Why a call is refused while holding the seat, or undefined when it may proceed. */
@@ -249,6 +283,10 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			const found = await seatOr(ctx);
 			if ("error" in found) return `seat: the board could not be read (${found.error}).`;
 			const { board, lead, holder } = found.seat;
+			// The team first: a lead nobody can reach is not a lead, and a refused join has written nothing —
+			// no entry, no name, no lease — so there is no half of this call to undo.
+			const joined = await deps.join(ctx);
+			if (joined !== undefined && "error" in joined) return `seat: not taken — ${joined.error}`;
 			// The ticket is the name this session is wearing now, or the one the branch already kept from the
 			// acquisition a resume is re-entering — never the lead's, which is the name being taken.
 			const as = ticketOf(ctx) ?? holder.label;
@@ -281,7 +319,13 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 		},
 		drop: async (ctx) => {
 			const was = enabled;
-			const as = ticketOf(ctx);
+			// The ticket is the name this session wore before the seat, read before the branch entry is cleared:
+			// only a leave that failed needs it (below).
+			const ticket = ticketOf(ctx);
+			// The cards first, and the seat waived: a refusal here leaves the lease, the mode and the name
+			// exactly as they were, which is the one order a leave cannot be half applied in.
+			const blocked = await deps.leaveBlockers(ctx);
+			if (blocked.length > 0) return { was, blocked };
 			const found = await seatOr(ctx);
 			if ("error" in found) {
 				apply(false, ctx);
@@ -294,12 +338,15 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			aside =
 				read.kind === "lease" && !sameSeat(read.lease.holder, holder) ? holderText(read.lease, deps.now()) : undefined;
 			apply(false, ctx, { reAdd: true });
-			// The name goes back with the seat: a session that kept it would answer the lead's mail under a
-			// name that is nobody's seat, and hold a label the next lead cannot take. A refusal to drop is
-			// still no seat here, which is what the answer has always meant.
-			const leftover = await unname(ctx, as);
+			// The name goes with the team, not with the seat: the leave drops the slot this session stood in,
+			// so handing the old one back here would leave a standing behind for a session that just left.
+			// `hand` keeps the ticket, because handing the seat to a peer is not leaving the team.
+			const facts = await deps.leave(ctx);
+			// A leave that did not land is the one path the ticket is for: the slot the seat took is still
+			// this session's, and a label nobody is the seat for is the one the next lead cannot take.
+			const leftover = facts.kind === "failed" ? await unname(ctx, ticket) : undefined;
 			const held = answer.ok && was;
-			return leftover === undefined ? { was: held } : { was: held, leftover };
+			return leftover === undefined ? { was: held, facts } : { was: held, facts, leftover };
 		},
 		hand: async (ctx, to) => {
 			const label = normalizeLabel(to, "");
@@ -353,16 +400,23 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 					: lease !== undefined && !mine
 						? holderText(lease, now)
 						: undefined;
-			// The name is the seat's other half, so it moves with it: taken before the mode, because a seat
-			// that cannot sign is not the seat, and given back before the mode is dropped, so a crash between
-			// the two ends with neither rather than with a name that owns nothing. Only the branch's ticket
-			// can give it back: an entry written before this build carries none and says so rather than
-			// guessing at a name to rejoin.
+			// The team and the name are the seat's other halves, so they move with it: the join first, because a
+			// lead nobody can address is not a lead (#1067), then the name before the mode, because a seat that
+			// cannot sign is not the seat. Both are given up before the mode is dropped, so a crash between the
+			// two ends with neither rather than with a name that owns nothing. Only the branch's ticket can give
+			// the name back: an entry written before this build carries none and says so rather than guessing at
+			// a name to rejoin.
 			if (next) {
-				const answered = await deps.name(ctx, lead);
-				if (answered.refused !== undefined) {
-					aside = `the lead's name did not land (${answered.refused})`;
-					next = false;
+				const joined = await deps.join(ctx);
+				// A bus that will not take the seat is not this session's seat to keep, but the lease still is:
+				// the record is the authority on who leads, so the mode stays and the line says what is missing.
+				if (joined !== undefined && "error" in joined) aside = `the seat's team record did not land (${joined.error})`;
+				else {
+					const answered = await deps.name(ctx, lead);
+					if (answered.refused !== undefined) {
+						aside = `the lead's name did not land (${answered.refused})`;
+						next = false;
+					}
 				}
 			} else {
 				const kept = await unname(ctx, branch.as);

@@ -109,9 +109,11 @@ label says whose it is.
 **Leaving.** `/team exit` is the inverse: the record goes, the standing it held goes with it, the claims it holds
 are released, the watch stops and the bar stops drawing the name. Two facts hold it back, each on its own line with
 the door that frees it: a card this session holds (`board release 935`), which with no record a peer could never
-take back, and the seat (`/lead off`), which the next sign would put back on the bus. Joining again — `/team join` or
-`/lead` — puts the session back under the same id, and the tool returns with it at the next turn; delivered mail
-stays until `/sessions drop` clears it.
+take back, and the seat (`/lead`), which the next sign would put back on the bus. `/lead` is also the way out of
+the team when the seat is the thing still holding it: the toggle gives the seat back and leaves in one word, and
+`team seat drop` is the narrower door for a lead who stays a teammate. Joining again — `/team join` or `/lead` —
+puts the session back under the same id, and the tool returns with it at the next turn; delivered mail stays until
+`/sessions drop` clears it.
 
 **Plan mode.** Neither `team` nor `session` is read-only, so plan mode refuses both by name; `board list` still reads, and assign waits for the approval.
 
