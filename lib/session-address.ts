@@ -77,6 +77,28 @@ export const SAME_LABEL_JS = pageSource(sameLabel);
  */
 export const LABEL_KEY_JS = pageSource(labelKey);
 
+/**
+ * Whether a card's owner and a roster row are one session.
+ *
+ * The two vocabularies meet here with different words on each side: a card records the word its write
+ * knew — the team's name for a claim (`actorOf`), the bus's address for a resolved handoff — while a
+ * roster row carries both words and the id. So the id decides when both sides have one, because a
+ * name is a word two sessions may hold (#925); a label decides only by being one of the row's two
+ * words. Comparing the row's address against a card's name is the comparison that never matched
+ * (#1081): a card held by name drew `absent`, and its holder was never read as being at work.
+ */
+export function sameOwner(
+	owner: { id?: string; label: string },
+	row: { id?: string; name?: string; label: string },
+): boolean {
+	if (owner.id !== undefined && row.id !== undefined) return owner.id === row.id;
+	if (row.name !== undefined && sameLabel(owner.label, row.name)) return true;
+	return sameLabel(owner.label, row.label);
+}
+
+/** The same body, as the browser receives it: the join the page's owner dot reads. */
+export const SAME_OWNER_JS = pageSource(sameOwner);
+
 /** The prefix of the team's name for a session that is not the page's seat. */
 export const TEAM_AGENT_PREFIX = "team-agent-";
 

@@ -20,6 +20,8 @@ import {
 	normalizeTeammates,
 	sameLabel,
 	SAME_LABEL_JS,
+	sameOwner,
+	SAME_OWNER_JS,
 	shortId,
 	TEAM_AGENT_PREFIX,
 } from "./session-address.ts";
@@ -99,6 +101,44 @@ describe("sameLabel", () => {
 		expect(LABEL_KEY_JS).toBe(String(labelKey));
 		const browser = new Function(`return (${LABEL_KEY_JS});`)() as typeof labelKey;
 		expect(browser("Billing-Core")).toBe(labelKey("Billing-Core"));
+	});
+});
+
+describe("sameOwner", () => {
+	/** A roster row as the page is handed one: both words, and the id. */
+	const row = { id: "s-tom", name: "tom", label: "billing-core" };
+
+	test("answers by id, even when the two words disagree", () => {
+		// A card records the word its write knew, and a rename moves the row rather than the card.
+		expect(sameOwner({ id: "s-tom", label: "billing-old" }, row)).toBe(true);
+		expect(sameOwner({ id: "s-other", label: "tom" }, row)).toBe(false);
+	});
+
+	test("matches an owner that recorded the team's name, which is the card #1081 is about", () => {
+		// The comparison that never matched: the row's address against the card's name.
+		expect(sameOwner({ label: "tom" }, row)).toBe(true);
+	});
+
+	test("matches an owner that recorded the bus's address, as a resolved handoff does", () => {
+		expect(sameOwner({ label: "billing-core" }, row)).toBe(true);
+	});
+
+	test("keeps two sessions apart whose name and address merely meet across the vocabularies", () => {
+		// One row's name may spell another row's address; the pair is what decides which is which, so a
+		// row with no name of its own is only ever its label.
+		expect(sameOwner({ label: "sam" }, { id: "s-b", label: "sam" })).toBe(true);
+		expect(sameOwner({ label: "sam" }, { id: "s-a", name: "tom", label: "billing-core" })).toBe(false);
+	});
+
+	test("crosses to the page as the same body", () => {
+		// The Active column splices this body beside `sameLabel`, which it calls — the fragment holds
+		// both bodies in that order, because a page has no import graph.
+		const withLabel = new Function("sameLabel", `return (${SAME_OWNER_JS});`)(
+			new Function(`return (${SAME_LABEL_JS});`)(),
+		) as typeof sameOwner;
+		for (const owner of [{ label: "tom" }, { id: "s-other", label: "tom" }, { label: "billing-core" }]) {
+			expect(withLabel(owner, row)).toBe(sameOwner(owner, row));
+		}
 	});
 });
 
