@@ -440,6 +440,7 @@ export const LIB_SUITES: readonly string[] = [
 	"workflow/page-pointer",
 	"workflow/proven-remove",
 	"workflow/plan-gate",
+	"workflow/pool-ready",
 	"workflow/read",
 	"workflow/reason",
 	"workflow/reclaim",
