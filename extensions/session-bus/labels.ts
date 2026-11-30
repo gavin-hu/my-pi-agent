@@ -13,7 +13,7 @@
  * at its module budget.
  */
 
-import { labelKey, MAX_LABEL } from "../../lib/session-label.ts";
+import { labelKey, MAX_LABEL } from "../../lib/session-address.ts";
 import { shortId } from "./protocol.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";

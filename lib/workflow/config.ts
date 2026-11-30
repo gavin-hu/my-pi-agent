@@ -7,7 +7,7 @@
  * screen and the gate drift apart. The team has a default rather than a vocabulary: one lead and
  * five names, so a repository that states nothing has a signer and a name to draw, while a file's
  * own answer — `[]` included — replaces it whole. The arithmetic of a limit stays in `limits.ts`,
- * the signer rule in `lead.ts`, and the label rules in `session-label.ts`; this module is the file.
+ * the signer rule in `lead.ts`, and the label rules in `session-address.ts`; this module is the file.
  *
  * `extensions/bytefly` imports it too, so `/bytefly settings` shows what the loader keeps rather
  * than a declared copy of the default. That is allowed because it is `lib/`: a shared body, not
@@ -16,7 +16,7 @@
 
 import { asRecord } from "../json.ts";
 import { loadConfigSection } from "../config.ts";
-import { normalizeTeammates } from "../session-label.ts";
+import { normalizeTeammates } from "../session-address.ts";
 import type { Lead } from "./contract.ts";
 import { normalizeLead } from "./signs.ts";
 import { DEFAULT_WIP, normalizeWip, type WipLimits } from "./limits.ts";

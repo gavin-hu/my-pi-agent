@@ -452,7 +452,7 @@ default name. The page writes nothing, so the id decides no ownership.
 
 What a sign is: who may write one, what it records, and which one still speaks. `Lead` (the
 team name a signature carries, declared in `contract.ts` beside the words a sign says),
-`normalizeLead` over [`../session-label.ts`](../session-label.ts), and the person at the keyboard —
+`normalizeLead` over [`../session-address.ts`](../session-address.ts), and the person at the keyboard —
 `PERSON_LABEL` (`you`), `personActor` / `isPerson`, whose actor carries the id `person:you` — which
 is the *only* actor `/board approve` and `/board review` write, and the one actor a file can name
 that is not a holder. #1042 took the label off the pen: `isLead` still compares a label, and it now

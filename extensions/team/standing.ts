@@ -14,7 +14,7 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { labelKey } from "../../lib/session-label.ts";
+import { labelKey } from "../../lib/session-address.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
 import { rosterStateOf } from "../../lib/session-roster.ts";
 import { type SeatHolder, readSeat, seatState } from "../../lib/workflow/seat-lease.ts";

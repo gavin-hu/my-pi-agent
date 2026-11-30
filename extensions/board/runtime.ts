@@ -42,7 +42,7 @@ import { messageOf } from "../../lib/errors.ts";
 import { modeRefusal } from "../../lib/mode-entry.ts";
 import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/mode-state.ts";
 import { createRolePolicy, EFFECTS, ROLES, type RolePolicy, supportsReadOnlyDelegation } from "../../lib/policy.ts";
-import { normalizeLabel } from "../../lib/session-label.ts";
+import { normalizeLabel } from "../../lib/session-address.ts";
 import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
