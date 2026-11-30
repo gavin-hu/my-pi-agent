@@ -106,10 +106,12 @@ __INLINE_MARKDOWN__
       owner.appendChild(document.createTextNode("unassigned"));
     } else {
       // The team's word, with the address on the hover: a dialog is where a reader looks before
-      // sending something to the session, so both words are one gesture apart.
+      // sending something to the session, so both words are one gesture apart. Both come from the
+      // row (#1085), so the address is the one the bus holds now rather than the one the card kept.
       var heldBy = board.nameOf(board.view, card.owner);
+      var address = board.addressOf(board.view, card.owner);
       var holder = chipNode({ label: heldBy, tone: "muted" });
-      if (heldBy !== card.owner.label) holder.title = "Addressed as " + card.owner.label + " on the bus.";
+      if (heldBy !== address) holder.title = "Addressed as " + address + " on the bus.";
       owner.appendChild(holder);
     }
     var priority = document.getElementById("card-dialog-priority");

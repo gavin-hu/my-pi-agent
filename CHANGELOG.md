@@ -54,6 +54,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: the owner hover survives the label being resolved twice (#1085)
+
 - `board`: a listing names a card's owner by the team's name, not the record's label (#1083)
 
 - `team`: a name resolves to the live record, not a standing's outlived holder (#1080)

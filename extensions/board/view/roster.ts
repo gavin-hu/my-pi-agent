@@ -212,6 +212,20 @@ __HISTORY_OWNER__
   };
 
   /**
+   * The word the bus holds for a holder: the address a peer sends to, and the hover beside its name.
+   *
+   * From the row nameOf joins, so a surface that prints both words prints one session's facts — and
+   * the address is the one the bus holds **now**, not the word the card recorded (#1085): a session
+   * restarted under a new label must never hover a word a send refuses. A holder no row answers keeps
+   * the word its card carries, which is what the page printed before any of this.
+   */
+  board.addressOf = function (view, owner) {
+    if (owner === undefined) return "";
+    var row = rowOf(view, owner);
+    return row === undefined ? owner.label : row.label;
+  };
+
+  /**
    * The hover word: the name a reader sees, and the address beside it only when the two differ.
    *
    * The address is what a peer sends to, so it is never dropped — it is the tooltip rather than the
@@ -220,6 +234,7 @@ __HISTORY_OWNER__
   board.addressed = function (view, owner) {
     if (owner === undefined) return "";
     var name = board.nameOf(view, owner);
-    return name === owner.label ? name : name + " (" + owner.label + ")";
+    var address = board.addressOf(view, owner);
+    return name === address ? name : name + " (" + address + ")";
   };
 })();`;
