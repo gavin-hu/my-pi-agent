@@ -23,8 +23,10 @@ import { messageOf } from "../errors.ts";
 import { sanitizeLine, shortenPath } from "../format.ts";
 import { createExecRunner, currentBranch, defaultBranch, gitCommonDir, headSha, type RunGit } from "../git/index.ts";
 import type { Card } from "./card.ts";
-import type { Lead, SizeGatesOutcome, Verification } from "./contract.ts";
-import { failedSpotCheck, killedSpotCheck, reviewGate } from "./lead.ts";
+import type { SizeGatesOutcome, Verification } from "./contract.ts";
+import type { BoardConfig } from "./config.ts";
+import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
+import { presentGate } from "./signs.ts";
 import type { Actor } from "./rules.ts";
 
 /** How long one run may take before it is killed with its tree. */
@@ -388,13 +390,11 @@ function noWorkSentence(cwd: string, facts: TreeFacts): string {
 /** What a spot-check is asked with: the card, the gate it must pass, and the tree to run in. */
 export interface SpotCheck {
 	card: Card;
-	/** The session signing, which the gate is asked about. */
+	/** The session presenting, which the gate is asked about. */
 	actor: Actor;
-	/** The board's lead, which the gate is asked about. */
-	lead: Lead;
-	/** The close by instruction, when the caller was given one. */
-	override?: string;
-	/** The note the sign will carry, so a card that cannot keep it starts no process. */
+	/** The board's settings: the lead is the one other hand that may present. */
+	config: BoardConfig;
+	/** The account the presentation carries, so a card that cannot keep it starts no process. */
 	note?: unknown;
 	/** The tree the command runs in, which is the one the caller is working in. */
 	cwd: string;
@@ -407,8 +407,8 @@ export interface SpotCheck {
 /**
  * The evidence a sign records, or nothing when no command should run.
  *
- * The gate is asked *before* the process, because a sign that will be refused must not start one —
- * the lane, the holder, the signer, the override and the note are all its — and it answers no
+ * The gate is asked *before* the process, because a presentation that will be refused must not start
+ * one — the lane, the holder, the asker and the note are all its — and it answers no
  * refusal of its own: the store asks the same questions under the lock, in the order a caller reads,
  * and its sentence is the one a result carries. An override runs nothing at all: it is the close a
  * gate did not get. A card whose contract names no command is `undefined` from
@@ -417,9 +417,11 @@ export interface SpotCheck {
 export async function spotCheck(
 	options: SpotCheck,
 ): Promise<{ verified: Verification } | { error: string } | undefined> {
-	if ("error" in reviewGate(options.card, options.actor, options.lead, options.override, options.note))
+	// The gate is the *presentation's*, not the signature's: a session asks here, and the person who
+	// answers the ask is nowhere in the run. A card that could not be presented costs no process.
+	if (presentGate(options.card, "review", options.actor, options.config, options.note) !== undefined) {
 		return undefined;
-	if (options.override !== undefined) return undefined;
+	}
 	return verifySpotCheck(options.card, options.cwd, options.run, options.now, options.tree);
 }
 

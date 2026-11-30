@@ -242,6 +242,7 @@ describe("buildRound", () => {
 			unreviewed: [],
 			blocked: [],
 			untold: [],
+			requested: [],
 			unwritten: [],
 			done: [],
 			archivable: [],

@@ -43,17 +43,8 @@ import {
 import type { LandingVerdict } from "./landing.ts";
 import { breakingOf, normalizeBreaking, normalizeType } from "./kind.ts";
 import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "./lanes.ts";
-import {
-	heldBy,
-	holderRefusal,
-	mayMove,
-	missingSign,
-	seatTakes,
-	signNote,
-	signRefusal,
-	spotCheckRefusal,
-} from "./lead.ts";
-import { appendNote, owesAnnouncement, signedAs, signMark } from "./signs.ts";
+import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
+import { answered, appendNote, owesAnnouncement, penMark, requestRefusal, signedAs, signNote } from "./signs.ts";
 import { ownerRefusal, type WipLimits, wipRefusal } from "./limits.ts";
 import { owesHandoff } from "./card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
@@ -349,12 +340,12 @@ export function contractOp(
 }
 
 /**
- * Approve the contract: the lead, who does not hold the card, says the wording is right.
+ * Approve the contract: the person at the keyboard says the wording a session presented is right.
  *
- * Two refusals, and the order between them is the point: a holder that is also the lead is told
- * to release the card first, because a session signing its own wording is the gate approving
- * itself, and a session that is neither the lead nor the person is told whose signature the gate
- * takes. The person's `/board approve` is the other way in.
+ * Three refusals, and the order between them is the point: a holder is told to release the card
+ * first, because a session signing its own wording is the gate approving itself; a session with no
+ * pen is told what the gate takes; and a card nobody presented is told which call presents it, so
+ * the sign answers an ask rather than a guess.
  *
  * `text` is the note the signer leaves with the sign, in the same write: a signer is exactly
  * the caller `note` refuses on a held card, so this is where a caveat has somewhere to go.
@@ -371,9 +362,13 @@ export function approve(
 	if (card.lane !== "plan") return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
 	if (holds(card, actor))
 		return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal(actor, config.lead, "approve")}` };
-	const wrongSigner = signRefusal(card, actor, config.lead, "approve");
+	const wrongSigner = signRefusal(card, actor, config.lead, "approve", now);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
+	// The ask is owed while the gate is open. A sign that is already there is this signer's own, and a
+	// repeat of it is the retry its message needs rather than a second signature: refusing it would
+	// leave a sign nobody heard nagging forever.
 	const contract = card.contract;
+	const signed = signedAs(contract?.approved, actor, config.lead);
 	const missing = missingContractFields(contract);
 	// One refusal for both shapes: a card with no contract names every field, and one with a
 	// line still blank names the blank one. A complete contract is never undefined, so the
@@ -388,15 +383,21 @@ export function approve(
 	// already gone would be a signature on nothing. Order matches `move`'s requirement list.
 	const unproved = unmet("artifact", card, board, op.artifact, config);
 	if (unproved !== undefined) return { error: unproved };
+	// The ask is asked after the card's own state and before the note: a card that cannot be signed at
+	// all, or whose plan is gone, is the answer worth reading first, and a presentation is what the
+	// note is the account *of*.
+	const nothing = signed ? undefined : requestRefusal(card);
+	if (nothing !== undefined) return { error: nothing };
 	const noted = signNote(card, op.text, actor, now);
 	if ("error" in noted) return { error: noted.error };
-	// A second sign from the same signer says nothing new, so the contract keeps its stamp; the note
-	// still lands. `signedAs` compares the name *and* the person's mark (`lead.ts`), not the label.
-	const signed = signedAs(contract.approved, actor, config.lead);
 	// A repeat owes the message only while the sign says it never landed.
 	const owes = owesAnnouncement(card, "approve", actor, config.lead);
 	if (signed && !noted.wrote) return { changed: false, fields: null, ...(owes ? { notice: "approve" as const } : {}) };
-	const approval = signed ? {} : { contract: { ...contract, approved: { ...signMark(actor, config.lead), at: now } } };
+	// The sign answers the ask: the presentation goes in the same write, so a card never reads as
+	// signed *and* still waiting for somebody to sign it.
+	const approval = signed
+		? {}
+		: { contract: { ...answered(contract), approved: { ...penMark(actor, config.lead, now), at: now } } };
 	return { changed: true, fields: { ...approval, ...noted.fields }, ...(owes ? { notice: "approve" as const } : {}) };
 }
 

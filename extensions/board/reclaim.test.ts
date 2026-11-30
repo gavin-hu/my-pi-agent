@@ -14,6 +14,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Claims } from "../../lib/workflow/claims.ts";
+import { personActor } from "../../lib/workflow/signs.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { takeStanding } from "../../lib/workflow/standing.ts";
 import type { SendInput } from "../../lib/session-tool.ts";
@@ -257,15 +258,12 @@ async function executable(claims: Claims): Promise<{
 		scopeOut: "s",
 		verify: "bun run check",
 	});
-	// The lead signs through the store, because this session is the holder: `approve` refuses a
-	// holder, which is the gate the tool's own case in `signs.test.ts` proves.
+	// The holder presents and the person signs through the store: `approve` refuses a holder, which is
+	// the gate the tool's own case in `signs.test.ts` proves, and a label is not a pen.
 	const store = await board.runtime.store(board.ctx.cwd);
-	const approved = await store.mutate(
-		"1",
-		{ kind: "approve", artifact: await provedPlan(board.runtime, board.ctx.cwd, store, "1") },
-		{ label: LEAD },
-		NOW,
-	);
+	const proof = await provedPlan(board.runtime, board.ctx.cwd, store, "1");
+	await store.mutate("1", { kind: "present", sign: "approve", artifact: proof }, { id: "s-peer", label: LEAD }, NOW);
+	const approved = await store.mutate("1", { kind: "approve", artifact: proof }, personActor(), NOW);
 	if (!approved.ok) throw new Error(`the lead could not sign: ${approved.error}`);
 	return { cwd: board.ctx.cwd, agentDir: board.agentDir, runtime: board.runtime, call };
 }
@@ -331,12 +329,13 @@ describe("the crossing the tool reports", () => {
 		await call({ action: "move", card: "1", lane: "execute" });
 		const store = await runtime.store(cwd);
 		// A spot-check with no commit named: this repository is not git, so the close owes no landing.
-		const signed = await store.mutate(
+		await store.mutate(
 			"1",
-			{ kind: "review", verified: { cmd: "bun run check", exit: 0, at: NOW } },
+			{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: NOW } },
 			{ label: LEAD },
 			NOW,
 		);
+		const signed = await store.mutate("1", { kind: "review" }, { id: "person:you", label: "you" }, NOW);
 		if (!signed.ok) throw new Error(`the lead could not sign: ${signed.error}`);
 		// The bus still exists — it holds this holder's record — but the process behind it ended, which
 		// is the `gone` reading; the rule suite also proves the `absent` one, which is #653's own shape.

@@ -1,21 +1,21 @@
 /**
- * `/board` — the page's one entry point, and the lead's door to the two signs.
+ * `/board` — the page's one entry point, and the person's pen for the two gates.
  *
  * `team` opens the page on the Team tab, `status` prints one line, `stop` closes the page and moves
- * no grant, and `approve <id>` / `review <id>` sign the two gates while `archive` folds finished cards
- * away. The three are the lead's: the gate reads the label of the session that typed the line, which
- * is the lead's own while that session holds the seat — `/lead` is the door that holds it — and a
- * board naming no lead has nobody to read, so the person's sign is the one door it keeps. Everything
- * else opens the page. One row per word (`BOARD_WORDS`) carries its spelling, its sign and its flags,
- * so the help, the completer and the parser cannot spell the vocabulary differently; the lifecycle is
- * `page.ts`'s, so the idle grace and `session_shutdown` close this same server.
+ * no grant, `approve <id>` / `review <id>` sign what a session presented, `delegate <id> [15m]` lends
+ * one session the pen, and `archive` folds finished cards away. The signs are the keyboard's: a `/`
+ * word is a keystroke, which is the one fact this host can read as attendance, so the label the
+ * session carries is what the record *keeps* and never what admits a sign. The sweep alone still
+ * reads the lead (`leadDoor`), because folding finished cards away is a role rather than a judgement.
+ * Everything else opens the page. One row per word (`BOARD_WORDS`) carries its spelling, its sign and
+ * its flags, so the help, the completer and the parser cannot spell the vocabulary differently; the
+ * lifecycle is `page.ts`'s, so the idle grace and `session_shutdown` close this same server.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolve } from "node:path";
 import type { ArtifactProof } from "../../lib/workflow/artifact.ts";
 import { cardRef, normalizeCardId, type Card } from "../../lib/workflow/card.ts";
-import type { Lead, Verification } from "../../lib/workflow/contract.ts";
+import type { Lead } from "../../lib/workflow/contract.ts";
 import { isLead, personActor, type Sign, signMark } from "../../lib/workflow/signs.ts";
 import type { Actor, CardOp } from "../../lib/workflow/rules.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
@@ -23,7 +23,6 @@ import { plural } from "../../lib/format.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
-import { resolveEffectiveCwd } from "../../lib/env.ts";
 import { messageOf } from "../../lib/errors.ts";
 import { createDeliver, type Deliver } from "../../lib/session-tool.ts";
 import { type TeamState, teamLine } from "./join.ts";
@@ -53,17 +52,18 @@ export interface BoardFlag {
 export interface BoardWord {
 	/** The word itself, lowercased: what the handler parses and the completer offers. */
 	word: string;
-	/** The sign, on the two words that write one — who are also the only words taking a card. */
+	/** The sign, on the two words that write one. */
 	sign?: Sign;
+	/** Whether the word names a card; a sign's row need not say so, because its sign implies it. */
+	card?: true;
 	/** The flags it accepts; absent when it takes none, which refuses every flag by name. */
 	flags?: readonly BoardFlag[];
 	/** What the word does, given its row and the words that row's grammar read. */
 	run: Runner;
 }
 
-/** The flags this build has, each written once: `--older-than <age>`, `--root <tree>`, `--override <why>`. */
+/** The flags this build has, each written once: `--older-than <age>`, `--override <why>`. */
 const AGE_FLAG: BoardFlag = { name: "--older-than", arg: "value", slot: "<age>", needs: "an age — 30d, 12h, 90m" };
-const ROOT_FLAG: BoardFlag = { name: "--root", arg: "value", slot: "<tree>", needs: "a tree" };
 const OVERRIDE_FLAG: BoardFlag = { name: "--override", arg: "rest", slot: "<why>", needs: "the one line saying why" };
 
 /** A line's words, once its row has read them: the card, the flags, and what nothing claimed. */
@@ -94,7 +94,7 @@ function parseWords(
 		const name = token.toLowerCase();
 		if (!name.startsWith("--")) {
 			// The card is the first bare word on a sign; any other bare word is one nothing takes.
-			if (row.sign !== undefined && card === undefined) card = name;
+			if (takesCard(row) && card === undefined) card = name;
 			else extra.push(token);
 			continue;
 		}
@@ -120,7 +120,12 @@ function refuseFlag(row: BoardWord, name: string): string {
 
 /** The whole line refusing words the row does not take — where the parser's errors are fragments. */
 function extraRefusal(row: BoardWord): string {
-	return `board: ${row.word} takes ${row.sign === undefined ? "no words" : "one card"} — try ${usageOf(row)}`;
+	return `board: ${row.word} takes ${takesCard(row) ? "one card" : "no words"} — try ${usageOf(row)}`;
+}
+
+/** Whether a row names a card: the two signs do by their sign, and `delegate` says so outright. */
+function takesCard(row: BoardWord): boolean {
+	return row.sign !== undefined || row.card === true;
 }
 
 function writtenOf(flag: BoardFlag): string {
@@ -128,7 +133,7 @@ function writtenOf(flag: BoardFlag): string {
 }
 
 function cardSlotOf(row: BoardWord): string {
-	return row.sign === undefined ? "" : " <id>";
+	return takesCard(row) ? " <id>" : "";
 }
 
 function spelledOf(row: BoardWord): string {
@@ -154,7 +159,7 @@ function wordHelp(): string {
 }
 
 /** A line for the person, and the tone it is shown in: a failure is not the same news as a sign. */
-type Line = { text: string; tone: "info" | "warning" | "error" };
+export type Line = { text: string; tone: "info" | "warning" | "error" };
 
 /** Tell the person one line, in the tone it is news in. */
 function say(ctx: ExtensionCommandContext, line: Line): void {
@@ -178,7 +183,7 @@ export interface LeadDoor {
 }
 
 /** Everything a word acts on: the page, the session behind it, and the doors the caller handed in. */
-interface Door {
+export interface Door {
 	pi: ExtensionAPI;
 	session: BoardSession;
 	page: BoardPage;
@@ -218,7 +223,7 @@ const runArchive: Runner = async (door, ctx, row, parsed) => {
 	const read = boundOf(parsed.flags.get(AGE_FLAG.name));
 	if (!read.ok) return say(ctx, { text: `board: ${read.error}`, tone: "warning" });
 	// The sweep writes as the session that asked for it, by the same rule the two signs follow:
-	// the lead's own label, or the person's when the board names no lead to write as.
+	// the lead's own label, or the person's own where the board names no lead to write as.
 	const write = await leadWrite(door, ctx, row.word);
 	if ("refused" in write) return say(ctx, { text: `board: ${write.refused}`, tone: "warning" });
 	const swept = await sweepFinished(write.store, write.actor, door.session.now(), undefined, read.bound);
@@ -231,6 +236,13 @@ function runSign(sign: Sign): Runner {
 		say(ctx, await signLine(door, ctx, sign, parsed));
 	};
 }
+
+const runDelegate: Runner = async (door, ctx, _row, parsed) => {
+	// One word's grammar, loaded by the word: a board that never delegates pays nothing for a module it
+	// would not use, and the entry's registration graph stays where it is.
+	const { delegateLine } = await import("./delegate.ts");
+	say(ctx, await delegateLine(door, ctx, parsed));
+};
 
 const runStatus: Runner = async (door, ctx, row, parsed) => {
 	if (parsed.extra.length > 0) return say(ctx, { text: extraRefusal(row), tone: "warning" });
@@ -275,7 +287,8 @@ export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "next", run: runNext },
 	{ word: "archive", flags: [AGE_FLAG], run: runArchive },
 	{ word: "approve", sign: "approve", run: runSign("approve") },
-	{ word: "review", sign: "review", flags: [ROOT_FLAG, OVERRIDE_FLAG], run: runSign("review") },
+	{ word: "review", sign: "review", flags: [OVERRIDE_FLAG], run: runSign("review") },
+	{ word: "delegate", card: true, run: runDelegate },
 	{ word: "status", run: runStatus },
 	{ word: "stop", run: runStop },
 	{ word: "team", run: runTeam },
@@ -357,36 +370,6 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
  */
 async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, parsed: WordParse): Promise<Line> {
 	const override = parsed.flags.get(OVERRIDE_FLAG.name);
-	const root = parsed.flags.get(ROOT_FLAG.name);
-	/**
-	 * The run a spot-check records, or the sentence that stops it.
-	 *
-	 * The read, the run and the words are `lib/workflow/verify.ts`'s: the tool's door asks the card the
-	 * same question, and a person signing at a keyboard must get the same answer for the same card.
-	 */
-	const verifiedFor = async (
-		store: BoardStore,
-		cardId: string,
-		actor: Actor,
-	): Promise<{ verified: Verification } | { error: string } | undefined> => {
-		const card = await store.read(cardId).catch(() => undefined);
-		if (card === undefined) return undefined;
-		const module = await import("../../lib/workflow/verify.ts");
-		// The gate, the override and the run are `lib/workflow/verify.ts`'s, as the tool's door asks them:
-		// a sign that would be refused starts no process, and the refusal stays the store's to give.
-		return module.spotCheck({
-			card,
-			actor,
-			lead: store.config().lead,
-			override,
-			// The tree the review names, or the session's own: `--root` is the card's worktree (or a checkout
-			// at its commit) when the signer is not in it.
-			cwd: root === undefined ? resolveEffectiveCwd(ctx.cwd) : resolve(resolveEffectiveCwd(ctx.cwd), root),
-			run: door.verify ?? module.defaultVerifyRun(),
-			now: () => door.session.now(),
-			tree: module.treeOf(door.pi),
-		});
-	};
 	const id = parsed.card === undefined ? undefined : normalizeCardId(parsed.card);
 	if (id === undefined) return { text: `board: ${sign} needs a card id — try /board ${sign} 4`, tone: "info" };
 	// The store is a repository read and a file write, and a command has nowhere else to report
@@ -394,26 +377,21 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
 	let result: MutateResult;
 	let store: BoardStore;
 	let lead: string;
-	let actor: Actor;
+	// The pen is the person's and nobody else's: a `/` word is a keystroke, which is the one fact this
+	// system can read as attendance. The label the board names is what the sign *records*, never what
+	// admits one, so a session typing this line signs as the person it cannot be.
+	const actor = personActor();
 	try {
-		// The gate before anything it gates: a sign typed where the lead is not costs no plan read and
-		// starts no process. The session holding the seat is the lead, so the label read here is the one
-		// `/lead` gave it.
-		const write = await leadWrite(door, ctx, sign);
-		if ("refused" in write) return { text: `board: ${write.refused}`, tone: "warning" };
-		store = write.store;
-		lead = write.lead;
-		actor = write.actor;
+		// The gate is the record's, and it is asked in the one order that costs nothing first: the store
+		// names the lead, and the plan a sign covers is proved only for the word that covers one.
+		store = await door.session.store(ctx.cwd);
+		lead = store.config().lead;
 		// An approval covers the plan the card names as well as its wording, so it is proved before
-		// the write — the same proof the tool hands in, from the one module that reads it. A
-		// spot-check needs none: the `done` move proves the plan then.
+		// the write — the same proof the tool hands in, from the one module that reads it. A spot-check
+		// needs none: the run is the presentation's, and the `done` move proves the plan then.
 		const proof = sign === "approve" ? await import("./proof.ts") : undefined;
 		const artifact = proof === undefined ? undefined : await proof.provedPlan(door.session, ctx.cwd, store, id);
-		// The run rides the sign here too: this door is the person's, so it executes the command the
-		// contract names exactly as the tool's does, through the one body both doors share.
-		const evidence = sign === "review" ? await verifiedFor(store, id, actor) : undefined;
-		if (evidence !== undefined && "error" in evidence) return { text: `board: ${evidence.error}`, tone: "info" };
-		result = await store.mutate(id, signOp(sign, override, artifact, evidence?.verified), actor, door.session.now());
+		result = await store.mutate(id, signOp(sign, override, artifact), actor, door.session.now());
 	} catch (error) {
 		return { text: `board: ${sign} ${cardRef(id)} failed — ${messageOf(error)}`, tone: "error" };
 	}
@@ -426,8 +404,8 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
 	// What ran is the one fact a person at a keyboard cannot see in the card: the sign's own words,
 	// in the one sentence the tool's card and the page's dialog print.
 	const evidence = ranClause(result.card.review?.verified) + landedClause(result.card.landed);
-	// The name the sign records: the lead's own label on a gated write, and the person's pronoun only
-	// on a board that names no lead to write as.
+	// The name the sign records: the lead's own, because that is the name a card file can give somebody
+	// who has no session, and the person's own label only where the board names no lead to lend.
 	const by = signMark(actor, lead).by;
 	const text = result.changed
 		? `board: ${cardRef(id)} ${done} by ${by}${how}${evidence}`
@@ -456,17 +434,14 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
 	return { text: clause === undefined ? text : `${text} · ${clause}`, tone: "info" };
 }
 
-/** The operation one `/board` line makes: the word, the reason it may carry, and the plan it proved. */
-function signOp(
-	sign: Sign,
-	override: string | undefined,
-	artifact: ArtifactProof | undefined,
-	verified: Verification | undefined,
-): CardOp {
-	if (sign === "review") {
-		const base = override === undefined ? { kind: "review" as const } : { kind: "review" as const, override };
-		return verified === undefined ? base : { ...base, verified };
-	}
+/**
+ * The operation one `/board` line makes: the word, the reason it may carry, and the plan it proved.
+ *
+ * No run rides a sign any more: the run is the one a session presented, and the person's word answers
+ * that ask rather than starting a command of its own — `signRefusal` refuses a card nobody presented.
+ */
+function signOp(sign: Sign, override: string | undefined, artifact: ArtifactProof | undefined): CardOp {
+	if (sign === "review") return override === undefined ? { kind: "review" } : { kind: "review", override };
 	return { kind: "approve", ...(artifact === undefined ? {} : { artifact }) };
 }
 
@@ -499,11 +474,11 @@ async function leadWrite(
 /**
  * Whether the session that typed the word may use the lead's door, or the line refusing it.
  *
- * The page's session is the lead — `/board` sets the seat from its own answer — so a sign or a sweep
- * typed there is the lead's, and one typed in any other session is somebody's else. A board that
- * names no lead has no door to check and keeps the person's sign, which is why an unset lead passes.
- * The sentence names the session, the lead and the message that reaches it, because the way out is
- * the lead's own keyboard rather than another spelling of the same word here.
+ * The sweep is the one word left on this door: folding finished cards away is a role, while a
+ * signature is a person's judgement and the keyboard is the only thing that can give one. A board that
+ * names no lead has no door to check, which is why an unset lead passes. The sentence names the
+ * session, the lead and the message that reaches it, because the way out is the lead's own keyboard
+ * rather than another spelling of the same word here.
  */
 function leadDoor(word: string, who: Pick<Actor, "label">, lead: Lead): string | undefined {
 	if (lead === "" || isLead(who, lead)) return undefined;

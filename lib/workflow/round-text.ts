@@ -107,6 +107,15 @@ export function roundTally(cards: readonly Card[], round: RoundSummary): RoundTa
 			kind: "untold",
 		},
 		{
+			// Beside the two queues it overlaps, never instead of them: this is the part a person can
+			// clear now, and the other two say how much is owed.
+			word: `${round.requested.length} requested`,
+			label: "requested",
+			count: round.requested.length,
+			cards: round.requested,
+			kind: "requested",
+		},
+		{
 			word: `${round.blocked.length} blocked`,
 			label: "blocked",
 			count: round.blocked.length,
@@ -182,6 +191,7 @@ export function formatRound(cards: readonly Card[], round: RoundSummary, roster?
 	lines.push(...group("unapproved", round.unapproved));
 	lines.push(...group("unreviewed", round.unreviewed));
 	lines.push(...group("untold", round.untold));
+	lines.push(...group("requested", round.requested));
 	lines.push(...group("blocked", round.blocked, true));
 	lines.push(...group("unwritten", round.unwritten));
 	lines.push(...group("done", round.done));

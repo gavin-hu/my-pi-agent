@@ -25,6 +25,7 @@ import {
 import { type Doc, type ElementLike, focusedClass, focusedId, hidden } from "../../../test/helpers/board-dom.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
+import { personActor } from "../../../lib/workflow/signs.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const clock = makeClock(1_760_000_000_000);
@@ -239,14 +240,12 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 			expect(await page.textContent("#card-dialog-scope-out")).toBe("No currency work");
 			expect(await hidden(page, "#card-dialog-sign")).toBe(true);
 
-			// Once the lead has read the wording, the sentence the reason line would print is the
-			// signature under the contract, so the line steps aside: one fact, said once.
-			await store.mutate(
-				"2",
-				{ kind: "approve", artifact: { record: (await store.read("2"))?.planPath ?? "" } },
-				LEAD,
-				now,
-			);
+			// Once the person has signed the wording, the sentence the reason line would print is the
+			// signature under the contract, so the line steps aside: one fact, said once. The holder asks
+			// first, which is the page's own order — a session presents, a keyboard signs.
+			const proof = { record: (await store.read("2"))?.planPath ?? "" };
+			await store.mutate("2", { kind: "present", sign: "approve", artifact: proof }, CORE, now);
+			await store.mutate("2", { kind: "approve", artifact: proof }, personActor(), now);
 			await page.waitForSelector("#card-dialog-sign:not([hidden])", { timeout: PAINT_MS });
 			expect(await page.textContent("#card-dialog-sign")).toMatch(/^approved by billing-lead \u00b7 \d+[a-z]$/);
 			expect(await hidden(page, "#card-dialog-reason")).toBe(true);

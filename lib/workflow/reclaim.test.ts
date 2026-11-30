@@ -15,13 +15,14 @@ import {
 	accepted,
 	applyOp,
 	boardOf,
-	CORE,
 	claimed,
+	CORE,
 	created,
 	doneOf,
 	LEAD,
 	NOW,
 	OTHER,
+	PERSON,
 	provedFor,
 	refusal,
 	reviewed,
@@ -129,7 +130,7 @@ describe("what the return to the pool keeps", () => {
 		const card = reviewed();
 		const kept = stepOf(card, { kind: "reclaim", holder: coreHolds("gone") }, OTHER);
 		expect(kept.review).toMatchObject({ by: LEAD.label });
-		const withdrawn = stepOf(card, { kind: "reclaim" }, LEAD);
+		const withdrawn = stepOf(card, { kind: "reclaim" }, PERSON);
 		expect("review" in withdrawn).toBe(false);
 	});
 
@@ -137,7 +138,7 @@ describe("what the return to the pool keeps", () => {
 		// The pair that proves `swept` is read rather than defaulted (#836): the same actor, the same
 		// card, the same op — one withdraws because the signer asked, one keeps because nobody did.
 		const card = reviewed();
-		const asked = stepOf(card, { kind: "reclaim" }, LEAD);
+		const asked = stepOf(card, { kind: "reclaim" }, PERSON);
 		expect("review" in asked).toBe(false);
 		const swept = stepOf(card, { kind: "reclaim", swept: true }, LEAD);
 		expect(swept.review).toMatchObject({ by: LEAD.label });
@@ -164,15 +165,16 @@ describe("the spot-check it keeps", () => {
 			"has no spot-check recorded",
 		);
 		// The lead's fresh look stamps, rather than reading back as the sign already there.
-		const resigned = accepted(
+		const asked = accepted(
 			applyOp(
 				executingAgain,
-				{ kind: "review", verified: { cmd: "bun run check", exit: 0, at: NOW + 5 } },
-				LEAD,
+				{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: NOW + 5 } },
+				CORE,
 				NOW + 5,
 				boardOf(executingAgain),
 			),
-		);
+		).card;
+		const resigned = accepted(applyOp(asked, { kind: "review" }, PERSON, NOW + 5, boardOf(asked)));
 		expect(resigned.changed).toBe(true);
 		expect(resigned.card.review).toMatchObject({ by: LEAD.label, at: NOW + 5 });
 	});

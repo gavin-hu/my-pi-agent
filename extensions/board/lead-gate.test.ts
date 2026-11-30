@@ -32,13 +32,15 @@ const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enable
 /** The four lines a contract carries, as the door reads them. */
 const LINES = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
 
-/** What a peer session is told, in the one sentence all three words share. */
+/** What a peer session is told when it sweeps: the one word still gated by the label. */
 function refused(word: string): string {
 	return `board: /board ${word} is the lead's: this session is api-core and team.lead is ${SIGNING_LEAD} — ask ${SIGNING_LEAD} with \`session send\``;
 }
 
 describe("/board's lead gate", () => {
-	test("refuses an approval typed where the lead is not, and writes nothing", async () => {
+	test("signs where the session is a peer's, because a keyboard is not a label", async () => {
+		// The word this suite used to guard is the person's in every session: the gate it was refused
+		// by read a role, and #1042 took the role off the pen.
 		const board = await signingBoard({ seat: "api-core" });
 		await board.store.mutate(
 			board.id,
@@ -46,16 +48,24 @@ describe("/board's lead gate", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("approve 1")).toBe(refused("approve"));
-		expect((await board.store.read(board.id))?.contract?.approved).toBeUndefined();
+		await board.store.mutate(
+			board.id,
+			{ kind: "present", sign: "approve", artifact: { record: board.plan } },
+			board.me,
+			1_000,
+		);
+		expect(await board.say("approve 1")).toContain("approved by");
+		expect((await board.store.read(board.id))?.contract?.approved).toMatchObject({ person: true });
 		board.temps.flush();
 	});
 
-	test("starts no process for a spot-check it refuses", async () => {
+	test("starts no process for a spot-check nobody presented", async () => {
 		const run = runner();
 		const board = await signingBoard({ seat: "api-core", verify: run });
 		await executableWith(board);
-		expect(await board.say("review 1")).toBe(refused("review"));
+		expect(await board.say("review 1")).toBe(
+			"board: #1 has nothing presented: `board` action `review` presents it, and this word signs it.",
+		);
 		// The one fact a sentence cannot prove: the gate stands before the run, so a refused signer
 		// costs no process and writes no evidence.
 		expect(run.ran).toEqual([]);

@@ -164,7 +164,9 @@ describe("a plan that goes while a write waits", () => {
 		const card = await store.create({ title: "Planned", paths: [] }, ALICE, NOW);
 		await store.mutate(card.id, { kind: "claim" }, ALICE, NOW);
 		await store.mutate(card.id, { kind: "contract", artifact: { record: path }, ...TEST_CONTRACT }, ALICE, NOW);
-		// The person signs, because the seed is not the board's configured lead.
+		// The holder presents and the person signs: the seed is not the board's configured lead, and a
+		// label is not a pen.
+		await store.mutate(card.id, { kind: "present", sign: "approve", artifact: { record: path } }, ALICE, NOW);
 		const approved = await store.mutate(card.id, { kind: "approve", artifact: { record: path } }, personActor(), NOW);
 		if (!approved.ok) throw new Error(approved.error);
 		const ready = approved.card;

@@ -14,13 +14,15 @@ import {
 	applyOp,
 	boardOf,
 	CORE,
+	doneOf,
 	LEAD,
 	LEGACY_CONTRACT,
+	legacyCard,
 	NOW,
-	doneOf,
+	PERSON,
+	presentedReview,
 	refusal,
 	stepOf,
-	legacyCard,
 } from "../../test/helpers/fixtures/board-rules.ts";
 
 describe("a contract stored before the fourth line was required", () => {
@@ -31,19 +33,21 @@ describe("a contract stored before the fourth line was required", () => {
 
 	test("signs on a reader's sentence, because there is no command to run", () => {
 		// The record a stored card carries: evidence was never asked of it, and nothing invents one.
-		expect(stepOf(legacyCard(), { kind: "review" }, LEAD).review?.verified).toBeUndefined();
+		expect(
+			stepOf(presentedReview(legacyCard(), undefined), { kind: "review" }, PERSON).review?.verified,
+		).toBeUndefined();
 	});
 
 	test("is refused a run, because a command the card never promised proves nothing", () => {
 		const card = legacyCard();
 		const run = { cmd: "bun run check", exit: 0, at: NOW };
-		expect(refusal(applyOp(card, { kind: "review", verified: run }, LEAD, NOW, boardOf(card)))).toContain(
+		expect(refusal(applyOp(presentedReview(card, run), { kind: "review" }, PERSON, NOW, boardOf(card)))).toContain(
 			"names no command",
 		);
 	});
 
 	test("is refused a close, naming the line and the approval recording it costs", () => {
-		const legacy = stepOf(legacyCard(), { kind: "review" }, LEAD);
+		const legacy = stepOf(presentedReview(legacyCard(), undefined), { kind: "review" }, PERSON);
 		expect(refusal(applyOp(legacy, doneOf(legacy), CORE, NOW, boardOf(legacy)))).toContain("names no `verify` command");
 	});
 

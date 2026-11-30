@@ -259,6 +259,7 @@ const liveTemplate = String.raw`(function () {
       unreviewed: expand(round.unreviewed),
       blocked: expand(round.blocked),
       untold: expand(round.untold),
+      requested: expand(round.requested),
       unwritten: expand(round.unwritten),
       done: expand(round.done),
       archivable: expand(round.archivable)

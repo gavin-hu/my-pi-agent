@@ -21,6 +21,7 @@ import {
 	normalizeContractField,
 	normalizeInstruction,
 } from "./contract.ts";
+import { isSignRequest } from "./signs.ts";
 import {
 	accepted,
 	applyOp,
@@ -130,6 +131,15 @@ describe("an approval", () => {
 			scopeOut: "s",
 		});
 	});
+
+	test("a presentation is dropped with the sign, because a changed line is not what was presented", () => {
+		// One drop rule for both halves: an approval names a wording, and so does the presentation that
+		// asked for it, so a rewrite leaves neither behind.
+		const presented = { ...COMPLETE, request: { by: "tom", at: 2 } };
+		expect(isContract(presented)).toBe(true);
+		expect(mergedContract(presented, { acceptance: "b" }).request).toBeUndefined();
+		expect(isContract({ ...COMPLETE, request: { by: "tom", at: 2, person: true } })).toBe(false);
+	});
 });
 
 describe("normalizeInstruction", () => {
@@ -188,6 +198,30 @@ describe("isContract and isSign", () => {
 		expect(isSign({ by: "billing-lead", at: 0, person: true })).toBe(true);
 		expect(isSign({ by: "billing-lead", at: 0, person: false })).toBe(false);
 		expect(isContract({ ...COMPLETE, approved: { by: "billing-lead", at: 1, person: true } })).toBe(true);
+	});
+
+	test("a sign says whose pen it used, and only as a lent pen with a name and a moment", () => {
+		// A delegation is the one way a session writes a sign, so the mark has to name the authority it
+		// spent: a stamp with no lender reads as a session's own judgement, which is the confusion the
+		// two doors exist to end.
+		expect(isSign({ by: "lily", at: 0, delegated: { by: "gavin", at: 1 } })).toBe(true);
+		expect(isSign({ by: "lily", at: 0, delegated: { by: "", at: 1 } })).toBe(false);
+		expect(isSign({ by: "lily", at: 0, delegated: { by: "gavin" } })).toBe(false);
+		expect(isSign({ by: "lily", at: 0, delegated: { by: "gavin", at: 1.5 } })).toBe(false);
+		expect(isSign({ by: "lily", at: 0, delegated: "gavin" })).toBe(false);
+	});
+
+	test("a presentation is a sign without a pen, and a request carrying one is no request", () => {
+		// The request is what an agent writes and a person reads, so every mark a pen adds is refused
+		// here: a card edited by hand must not turn a presentation into a signature.
+		expect(isSignRequest({ by: "tom", at: 0 })).toBe(true);
+		expect(isSignRequest({ by: "tom", at: 0, verified: { cmd: "bun run check", exit: 0, at: 1 } })).toBe(true);
+		expect(isSignRequest({ by: "tom", at: 0, person: true })).toBe(false);
+		expect(isSignRequest({ by: "tom", at: 0, delegated: { by: "gavin", at: 1 } })).toBe(false);
+		expect(isSignRequest({ by: "tom", at: 0, told: { at: 1 } })).toBe(false);
+		expect(isSignRequest({ by: "tom", at: 0, byInstruction: "closed on my instruction" })).toBe(false);
+		expect(isSignRequest({ by: "tom" })).toBe(false);
+		expect(isSignRequest(undefined)).toBe(false);
 	});
 
 	test("a sign says when its message was settled, and only as a whole moment", () => {

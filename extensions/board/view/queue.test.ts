@@ -18,6 +18,7 @@ import type { ElementLike } from "../../../test/helpers/board-dom.ts";
 import { UNWRITTEN_MS } from "../../../lib/workflow/round.ts";
 import type { RosterSession } from "../../../lib/session-roster.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { personActor } from "../../../lib/workflow/signs.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -361,7 +362,20 @@ async function silentExecution(): Promise<{ id: string; at: number }> {
 		const done = await board.store.mutate(card.id, op, owner, at + index * 1_000);
 		if (!done.ok) throw new Error(done.error);
 	}
-	const approved = await board.store.mutate(card.id, { kind: "approve", artifact: { record } }, LEAD, at + 3_000);
+	// The holder presents, the person signs: the two writes a gate takes now.
+	const asked = await board.store.mutate(
+		card.id,
+		{ kind: "present", sign: "approve", artifact: { record } },
+		owner,
+		at + 2_500,
+	);
+	if (!asked.ok) throw new Error(asked.error);
+	const approved = await board.store.mutate(
+		card.id,
+		{ kind: "approve", artifact: { record } },
+		personActor(),
+		at + 3_000,
+	);
 	if (!approved.ok) throw new Error(approved.error);
 	const moved = await board.store.mutate(
 		card.id,
