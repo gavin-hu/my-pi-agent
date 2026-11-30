@@ -202,7 +202,7 @@ export interface BoardSnapshot {
 
 /** Structured result carried in the `session` tool's details. */
 export interface SessionDetails {
-	action: "status" | "send" | "inbox" | "read" | "claim" | "release";
+	action: "status" | "send" | "inbox" | "read";
 	status?: SessionStatus;
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
@@ -211,9 +211,5 @@ export interface SessionDetails {
 	messages?: BusMessage[];
 	/** With inbox: files this build cannot read, named in the text and left on disk. */
 	unreadable?: string[];
-	claimed?: string[];
-	conflicts?: ClaimConflict[];
-	released?: string[];
-	notOwned?: string[];
 	error?: string;
 }

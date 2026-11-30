@@ -1,16 +1,16 @@
 /**
  * The `session` tool.
  *
- * One action-shaped tool keeps the prompt surface small: status, send, read, inbox,
- * claim, release. The runtime owns file I/O and lifecycle; this
+ * One action-shaped tool keeps the prompt surface small: status, send, read, inbox.
+ * The runtime owns file I/O and lifecycle; this
  * module only validates the action, calls the runtime, and hands the result to
  * the shared presentation module — one collapsed line, or the board's rows on
  * expand.
  *
- * Membership is not here. The bus's `join` and `leave` live on its member half, which this
- * module is never handed, so a tool call cannot name the label peers address or decide whether
- * its own turn is raised by mail — the two facts that are the channel's shape rather than the
- * task's. `/team join` is the door a person has, and the description says so once.
+ * Membership and claims are not here. The bus's `join`/`leave` live on its member half and its
+ * `claim`/`release` on its claims half, neither of which this module is handed — so a tool call
+ * cannot name the label peers address, decide whether its own turn is raised, or take a path no
+ * card names. `/team join` and `board claim` are the doors, and the description says so once.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -22,15 +22,7 @@ import { StringEnum } from "../../lib/tool-schema.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/tui/tool.ts";
-import {
-	formatClaim,
-	formatInbox,
-	formatRead,
-	formatRelease,
-	formatSend,
-	formatStatus,
-	formatTransfer,
-} from "./format.ts";
+import { formatInbox, formatRead, formatSend, formatStatus } from "./format.ts";
 import {
 	ACTION_FIELDS,
 	MAX_LABEL,
@@ -60,7 +52,7 @@ export { TOOL_NAME };
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
 export const SessionParams = Type.Object({
-	action: StringEnum(["status", "send", "inbox", "read", "claim", "release"] as const, {
+	action: StringEnum(["status", "send", "inbox", "read"] as const, {
 		description: "`status` joins nothing; `inbox` consumes, `read` keeps.",
 	}),
 	to: Type.Optional(
@@ -92,13 +84,7 @@ export const SessionParams = Type.Object({
 		Type.Array(Type.String(), {
 			minItems: MIN_PATHS,
 			maxItems: MAX_PATHS,
-			description: "`send`: the paths it concerns; `claim`/`release`: required. Repo-relative.",
-		}),
-	),
-	holder: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description: "`release`: the peer whose claims move to the seat; needs the seat.",
+			description: "`send`: the paths it concerns. Repo-relative.",
 		}),
 	),
 	limit: Type.Optional(
@@ -111,16 +97,15 @@ type SessionArgs = Static<typeof SessionParams>;
 /** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
 	"Coordinate parallel Pi sessions: `status` (sessions, unread, claims), " +
-	"`send` (a label/id, or `*` for an event), `inbox`/`read`, `claim`/`release` (paths). " +
-	"Joining the bus is a person's command: `/team join`.";
+	"`send` (a label/id, or `*` for an event), `inbox`/`read`. " +
+	"Joining the bus is a person's command (`/team join`), and a path is claimed by the card that names it.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
-export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, inbox, claim, release.";
+export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, inbox.";
 
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
 	"Mail waits in an inbox until its session runs, so end the turn after a send — a `sleep` holds the very turn that would report it.",
-	"Claim the paths you will edit before changing them; release them when done.",
 	'Send `kind: "event"` for contract, build, or test changes another session needs.',
 	"Never put credentials or secrets in a session-bus message.",
 ];
@@ -145,11 +130,7 @@ function callSubject(action: string, args: Record<string, unknown>): string {
 		}
 		return parts.join(` ${SEPARATORS.item} `);
 	}
-	if (action !== "claim" && action !== "release") return action;
-	const paths = Array.isArray(args.paths) ? args.paths.filter((path): path is string => typeof path === "string") : [];
-	const [first, ...rest] = paths;
-	if (first === undefined) return action;
-	return `${action} ${first}${rest.length > 0 ? ` +${rest.length}` : ""}`;
+	return action;
 }
 
 export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
@@ -230,38 +211,6 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 							action,
 							messages: page.mail,
 							...(page.unreadable.length === 0 ? {} : { unreadable: page.unreadable }),
-						});
-					}
-					case "claim": {
-						const result = await bus.claim(args.paths);
-						return textResult(formatClaim(result.claimed, result.conflicts), {
-							action,
-							claimed: result.claimed,
-							conflicts: result.conflicts,
-						});
-					}
-					case "release": {
-						const holder = typeof args.holder === "string" ? args.holder.trim() : "";
-						if (holder !== "") {
-							// Taking a peer's claims is the seat's move, and the refusal names the door: a
-							// session without the seat is refused rather than silently releasing nothing.
-							const { holdsSeat } = await import("../../lib/mode-state.ts");
-							if (!holdsSeat(ctx.sessionManager.getBranch())) {
-								return errorResult(
-									"release",
-									`only the seat takes a peer's claims — a session started from /board holds no seat of its own.`,
-								);
-							}
-						}
-						const result = await bus.release(args.paths, holder === "" ? undefined : holder);
-						const line =
-							holder === ""
-								? formatRelease(result.released, result.notOwned)
-								: formatTransfer(holder, result.released, result.notOwned);
-						return textResult(line, {
-							action,
-							released: result.released,
-							notOwned: result.notOwned,
 						});
 					}
 				}

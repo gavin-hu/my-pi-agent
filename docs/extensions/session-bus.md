@@ -28,8 +28,8 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Clear this session's own old mail | `/sessions clean [<age>]` — this inbox alone, older than the age or past the message TTL; it asks first |
 | See mail no session holds, and clear one | the board's summary counts it; `/sessions drop` names each, and `<id>` clears one |
 | Free a stopped session's name | `/sessions forget <label\|id>…` — its record and claims go now, and its unread mail becomes unaccounted for `drop` |
-| Claim files before editing | `session claim paths ["src/api"]` |
-| Release a claim, or take a peer's | `session release paths ["src/api"]`, or `x` on the board; with `holder tom`, from the seat |
+| Lock the files a card names | `board move <id> execute` — the card's `paths` are claimed as it enters, and released as it leaves |
+| Release a claim | `x` on the board, under your own row |
 | Be woken by mail | `/team join` asks for it; `w` on the board sets how mail reaches you |
 | Choose the listen mode | `w`, on the board — off, on, then wake; it never joins you |
 
@@ -51,9 +51,9 @@ frees a stopped session's name. `Tab` completes the words and their arguments; a
 
 **Actions.** `session status` reads without joining; `session send` writes one message per
 recipient — `key` folds a resend into the waiting copy, `replyTo` names the message it answers, and
-`about` is what it concerns (a card's `#673`); `session claim`/`release` hold and drop claims — with
-`holder`, the seat moves a live peer's claims instead ([`multi-session`](../multi-session.md#a-stopped-owner)).
-Joining is not an action: `/team join` puts this session on the bus, with `wake` and `listen`.
+`about` is what it concerns (a card's `#673`). Neither membership nor a claim is an action: `/team
+join` puts this session on the bus, and a path is claimed by the card that names it — `board move
+<id> execute` takes its `paths`, `board reclaim <id>` takes them from a stopped owner.
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
 block the sender; a `handoff` names the work it assigns. A message may carry the

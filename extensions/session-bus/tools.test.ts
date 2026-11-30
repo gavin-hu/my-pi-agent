@@ -42,29 +42,6 @@ describe("session tool", () => {
 		await backend.bus.stop();
 	});
 
-	test("claim conflicts are reported, not silently stolen", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
-		const backend = session(dir, "/repo/backend", "s2", "backend");
-		await joins(frontend);
-		await joins(backend);
-
-		expect(
-			(await frontend.tool.execute("call", { action: "claim", paths: ["src/api"] }, undefined, undefined, frontend.ctx))
-				.details.claimed,
-		).toEqual(["src/api"]);
-		const conflict = await backend.tool.execute(
-			"call",
-			{ action: "claim", paths: ["src/api"] },
-			undefined,
-			undefined,
-			backend.ctx,
-		);
-		expect(conflict.details.conflicts[0]).toMatchObject({ path: "src/api", ownerLabel: "frontend" });
-		await frontend.bus.stop();
-		await backend.bus.stop();
-	});
-
 	test("an inbox heads the mail it could not read, and never reads it as empty", () => {
 		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
 		const details = {
@@ -113,7 +90,7 @@ describe("session tool", () => {
 		expect(result.content[0]?.text).toContain("unknown action");
 	});
 
-	test("join is not an action: the tool cannot put a session on the bus", async () => {
+	test("join and claim are not actions: the tool cannot put a session on the bus or take a path", async () => {
 		// The member half is not handed to this surface, so the verb is gone from the schema and the
 		// normalizer refuses it. `/team join` is the door, and the description says so rather than the
 		// error: a parse failure is not the place for an instruction.
@@ -130,6 +107,18 @@ describe("session tool", () => {
 		expect(result.isError).toBe(true);
 		expect(result.content[0]?.text).toContain('unknown action "join"');
 		expect((await frontend.bus.status()).onBus).toBe(false);
+
+		// A claim is the card's, not the tool's: the same refusal, and the store keeps nothing.
+		const claim = await frontend.tool.execute(
+			"call",
+			{ action: "claim", paths: ["src/api"] },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		expect(claim.isError).toBe(true);
+		expect(claim.content[0]?.text).toContain('unknown action "claim"');
+		expect(await createBusStore({ dir }).claims()).toEqual([]);
 	});
 
 	test("the transcript line neutralizes a peer label", () => {
@@ -151,14 +140,12 @@ describe("session tool", () => {
 			.render(80)
 			.join("\n");
 		expect(send).toContain("session send backend");
-		const claim = frontend.tool
-			.renderCall({ action: "claim", paths: ["src/api", "src/http"] }, fakeTheme, { lastComponent: undefined })
-			.render(80)
-			.join("\n");
-		expect(claim).toContain("session claim src/api +1");
+		// A long call line still gives up columns rather than wrapping.
 		expect(
 			frontend.tool
-				.renderCall({ action: "claim", paths: ["src/api"] }, fakeTheme, { lastComponent: undefined })
+				.renderCall({ action: "send", to: "backend", text: "x".repeat(200) }, fakeTheme, {
+					lastComponent: undefined,
+				})
 				.render(20),
 		).toHaveLength(1);
 	});
@@ -270,23 +257,10 @@ describe("session tool", () => {
 		expect(lines[0]).toContain("not on the bus");
 	});
 
-	test("a release names the paths it did not own instead of a green success", () => {
-		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
-		const rendered = frontend.tool.renderResult(
-			{ content: [], details: { action: "release", released: ["src/ok.ts"], notOwned: ["src/theirs.ts"] } },
-			{ expanded: false },
-			fakeTheme,
-		);
-		const text = rendered.render(80).join("\n");
-		expect(text).toContain("Released src/ok.ts");
-		expect(text).toContain("Not yours: src/theirs.ts");
-	});
-
 	test("empty results never print a bare success", () => {
 		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
 		const line = (details: unknown): string =>
 			frontend.tool.renderResult({ content: [], details }, { expanded: false }, fakeTheme).render(80).join("\n");
 		expect(line({ action: "send", delivered: [] })).toContain("Delivered to nobody");
-		expect(line({ action: "claim", claimed: [], conflicts: [] })).toContain("Claimed nothing");
 	});
 });
