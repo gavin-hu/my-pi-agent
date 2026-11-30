@@ -181,7 +181,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// guideline that told a model to give a peer `join` — because the member half is no longer handed
 	// to this surface. The description pays ten characters back to name the door it lost, and the
 	// ceiling falls with the surface rather than staying where the action used to be.
-	{ tool: "session", max: 1_929, guidelines: 345, longest: 129 },
+	// 1,929 → 1,688 after #1055: `claim` and `release` left the tool with their field table row,
+	// the `holder` parameter, the guideline that told a model to lock a file, and the two sentences
+	// of description — the surface falls with the verbs, which is the only direction it may move.
+	{ tool: "session", max: 1_688, guidelines: 269, longest: 129 },
 	{ tool: "plan", max: 5_575, guidelines: 617, longest: 157 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
@@ -277,11 +280,11 @@ describe("the session tool surface", () => {
 		// The prose and the schema cannot drift apart: every verb a caller can pass is one the
 		// description tells it about.
 		const tool = await toolNamed("session");
-		for (const action of ["status", "send", "inbox", "read", "claim", "release"]) {
+		for (const action of ["status", "send", "inbox", "read"]) {
 			expect(tool.description).toContain(`\`${action}\``);
 		}
-		// Joining is not one of them: the description names the door instead, once, so a model reads
-		// where membership lives rather than discovering it from a refusal.
+		// Neither membership nor a path claim is one of them: the description names the two doors
+		// instead, once, so a model reads where each lives rather than discovering it from a refusal.
 		expect(tool.description).toContain("`/team join`");
 	});
 
@@ -292,13 +295,6 @@ describe("the session tool surface", () => {
 		// choice is made — and the description gave up its copy to pay for it.
 		const tool = await toolNamed("session");
 		expect(tool.parameters?.properties?.action?.description).toContain("`inbox` consumes, `read` keeps");
-	});
-
-	test("keeps claim and release on paths, which is what separates them from board's card verbs", async () => {
-		// `board` claims a card and this claims a file: the object is the whole difference, so it
-		// stays in the line a caller reads before choosing a tool.
-		const tool = await toolNamed("session");
-		expect(tool.description).toContain("`claim`/`release` (paths)");
 	});
 });
 

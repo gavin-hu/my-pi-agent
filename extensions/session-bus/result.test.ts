@@ -98,18 +98,8 @@ describe("the expanded result block", () => {
 		expect(text).toContain("inbox write failed");
 	});
 
-	test("release separates released paths from the ones it does not own", () => {
-		const input = resultSections({ action: "release", released: ["src/ok.ts"], notOwned: ["src/theirs.ts"] });
-		if (!input) throw new Error("no sections");
-		const text = new TailResult(input, fakeTheme).render(80).join("\n");
-		expect(text).toContain("Released");
-		expect(text).toContain("Not yours");
-		expect(text).toContain("src/theirs.ts");
-	});
-
 	test("an action with nothing to list has no rows", () => {
 		expect(resultSections({ action: "inbox", messages: [] })).toBeUndefined();
-		expect(resultSections({ action: "release", released: [], notOwned: [] })).toBeUndefined();
 	});
 });
 
@@ -151,26 +141,9 @@ describe("the collapsed result line", () => {
 		expect(mixed).toContain("2 unreadable files");
 	});
 
-	test("a claim conflict names the path and its owner", () => {
-		const line = collapsedLine(fakeTheme, {
-			action: "claim",
-			claimed: [],
-			conflicts: [{ path: "src/api", owner: "fedcba654321", ownerLabel: "backend" }],
-		});
-		expect(line).toContain("1 conflict");
-		expect(line).toContain("src/api held by backend");
-	});
-
-	test("a release names the paths it did not own", () => {
-		const line = collapsedLine(fakeTheme, { action: "release", released: [], notOwned: ["src/theirs.ts"] });
-		expect(line).toContain("Not yours: src/theirs.ts");
-	});
-
 	test("empty results never print a bare success", () => {
 		expect(collapsedLine(fakeTheme, { action: "send", delivered: [] })).toBe("Delivered to nobody");
-		expect(collapsedLine(fakeTheme, { action: "claim", claimed: [], conflicts: [] })).toBe("Claimed nothing");
 		expect(collapsedLine(fakeTheme, { action: "inbox", messages: [] })).toBe("Inbox empty");
-		expect(collapsedLine(fakeTheme, { action: "release", released: [], notOwned: [] })).toBe("Nothing to release");
 	});
 
 	test("a handoff is drawn as work, and a long body wraps instead of clipping", () => {

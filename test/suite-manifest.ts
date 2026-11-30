@@ -349,7 +349,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"resolve",
 		"unaccounted",
 		"extension",
-		"seat-release",
 		"own-record",
 		"forget",
 		"leave",

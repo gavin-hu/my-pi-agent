@@ -485,8 +485,6 @@ export interface SessionClaimRequest {
 export interface SessionReleaseRequest {
 	ctx: ExtensionContext;
 	paths: readonly string[];
-	/** The peer whose claims move to the caller, when the caller is the seat (#835). */
-	holder?: string;
 	respond(result: BusAnswer<ReleasePathsResult>): void;
 }
 
@@ -505,16 +503,6 @@ export async function claimPaths(
 	paths: readonly string[],
 ): Promise<ClaimPathsResult> {
 	if (paths.length === 0) return { ok: true, claimed: [], conflicts: [] };
-	const nested = toolContext(ctx);
-	if (nested !== undefined) {
-		const answer = await call(nested, { action: "claim", paths: [...paths] });
-		if ("error" in answer) return { ok: false, error: answer.error };
-		return {
-			ok: true,
-			claimed: stringsOf(answer.details.claimed),
-			conflicts: conflictsOf(answer.details.conflicts),
-		};
-	}
 	if (!busLoaded(pi)) return { ok: false, error: NO_BUS_ERROR };
 	return requestOverBus<ClaimPathsResult, SessionClaimRequest>(pi, {
 		channel: SESSION_CLAIM_REQUEST,
@@ -530,46 +518,14 @@ export async function releasePaths(
 	pi: Pick<ExtensionAPI, "events" | "getAllTools">,
 	ctx: ExtensionContext,
 	paths: readonly string[],
-	/** A live peer's label: its claims move to this session instead of being released. */
-	holder?: string,
 ): Promise<ReleasePathsResult> {
 	if (paths.length === 0) return { ok: true, released: [], notOwned: [] };
-	const nested = toolContext(ctx);
-	if (nested !== undefined) {
-		const answer = await call(nested, {
-			action: "release",
-			paths: [...paths],
-			...(holder === undefined ? {} : { holder }),
-		});
-		if ("error" in answer) return { ok: false, error: answer.error };
-		return {
-			ok: true,
-			released: stringsOf(answer.details.released),
-			notOwned: stringsOf(answer.details.notOwned),
-		};
-	}
 	if (!busLoaded(pi)) return { ok: false, error: NO_BUS_ERROR };
 	return requestOverBus<ReleasePathsResult, SessionReleaseRequest>(pi, {
 		channel: SESSION_RELEASE_REQUEST,
-		payload: (respond) => ({ ctx, paths: [...paths], ...(holder === undefined ? {} : { holder }), respond }),
+		payload: (respond) => ({ ctx, paths: [...paths], respond }),
 		unclaimed: () => ({ ok: false, error: NO_BUS_ERROR }),
 		failed: (error) => ({ ok: false, error: messageOf(error) }),
 		timedOut: () => ({ ok: false, error: NO_ANSWER_ERROR }),
-	});
-}
-
-/** The strings in a details field, when it is a list of them. */
-function stringsOf(value: unknown): string[] {
-	return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
-}
-
-/** The conflicts in a details field, when it is the bus's shape. */
-function conflictsOf(value: unknown): ClaimConflict[] {
-	if (!Array.isArray(value)) return [];
-	return value.flatMap((entry) => {
-		if (typeof entry !== "object" || entry === null) return [];
-		const { path, owner, ownerLabel } = entry as Record<string, unknown>;
-		if (typeof path !== "string" || typeof owner !== "string" || typeof ownerLabel !== "string") return [];
-		return [{ path, owner, ownerLabel }];
 	});
 }
