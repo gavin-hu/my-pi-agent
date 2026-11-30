@@ -17,7 +17,8 @@ import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { defaultLabel } from "../session-address.ts";
 import { actorOf, busActorOf } from "./session.ts";
-import { STANDINGS_DIR_NAME, takeStanding } from "./standing.ts";
+import { takeStanding } from "./standing.ts";
+import { STANDINGS_DIR_NAME } from "../session-slots.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

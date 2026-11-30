@@ -15,7 +15,7 @@ import { gonePlans } from "../../lib/workflow/artifact.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
 import type { Skip } from "../../lib/workflow/read.ts";
-import type { Standing } from "../../lib/workflow/standing.ts";
+import type { Standing } from "../../lib/session-slots.ts";
 import { boardWire, buildView, type BoardWire, type TeammateRow } from "../../lib/workflow/view.ts";
 import type { RosterSession, TeamRead } from "../../lib/session-roster.ts";
 
@@ -115,7 +115,7 @@ async function namedOf(
 	roster: readonly RosterSession[],
 	read: () => Promise<readonly Standing[]>,
 ): Promise<TeammateRow[]> {
-	const [standings, { namedRows }] = await Promise.all([read(), import("../../lib/workflow/standing.ts")]);
+	const [standings, { namedRows }] = await Promise.all([read(), import("../../lib/session-slots.ts")]);
 	// One body with the terminal's listings (`board list`, `/team`): the page and the transcript must name
 	// a session the same way, and two copies of this mapping is how `kate` and `my-pi-agent-51d173` came
 	// to print on two surfaces of one board.

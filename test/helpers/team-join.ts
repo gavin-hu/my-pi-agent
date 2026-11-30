@@ -8,7 +8,8 @@
  */
 
 import { type Deliver, type JoinResult, type TeamJoin, type TeamJoinInput } from "../../lib/session-tool.ts";
-import { readStandings, retireStanding, takeStanding } from "../../lib/workflow/standing.ts";
+import { retireStanding, takeStanding } from "../../lib/workflow/standing.ts";
+import { readSlots } from "../../lib/session-slots.ts";
 import { TEAM_COMMAND, registerCommands } from "../../extensions/team/commands.ts";
 import { boardHarness } from "./board.ts";
 import { writeBusRecord } from "./bus.ts";
@@ -78,7 +79,7 @@ export async function heldLabels(
 /** The names this board holds slots under, the way the round reads them. */
 export async function heldSlotNames(board: ReturnType<typeof boardHarness>): Promise<string[]> {
 	const store = await board.runtime.store(board.cwd);
-	return (await readStandings(store.dir)).standings.map((standing) => standing.label);
+	return (await readSlots(store.dir)).slots.map((standing) => standing.label);
 }
 
 /** A slot on this board, held by `holder`, written the way a join writes one. */

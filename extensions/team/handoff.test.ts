@@ -11,7 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { STANDINGS_DIR_NAME, takeStanding } from "../../lib/workflow/standing.ts";
+import { takeStanding } from "../../lib/workflow/standing.ts";
+import { STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { NOW, type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";

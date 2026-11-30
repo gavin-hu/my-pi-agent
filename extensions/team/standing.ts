@@ -20,11 +20,7 @@ import { rosterStateOf } from "../../lib/session-roster.ts";
 import { type SeatHolder, readSeat, seatState } from "../../lib/workflow/seat-lease.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import {
-	type Standing,
-	holderOf,
 	liftStanding,
-	readStanding,
-	readStandings,
 	refusalOf,
 	releaseOtherSlots,
 	retireStanding,
@@ -32,6 +28,7 @@ import {
 	standingState,
 	takeStanding,
 } from "../../lib/workflow/standing.ts";
+import { type Standing, holderOf, readSlots, readStanding } from "../../lib/session-slots.ts";
 
 /** What one door answers: a line for the person, and how loudly. */
 export interface StandingAnswer {
@@ -115,7 +112,7 @@ export async function recordJoin(input: {
 	// lost this label to a refusal still answers to the name it arrived with. A session holding two slots
 	// draws none of them, and `/team join` is what used to leave them there.
 	await releaseOtherSlots({ ...board, now }, holderOf(input.me), input.label);
-	const free = freeNames(input.teammates, await readSlots(input.session, input.ctx.cwd), roster, now).filter(
+	const free = freeNames(input.teammates, await boardSlots(input.session, input.ctx.cwd), roster, now).filter(
 		(name) => labelKey(name) !== labelKey(input.label),
 	);
 	const clause = standingLine(free, unreadMail(roster, input.me));
@@ -171,10 +168,10 @@ export async function liftVerb(input: {
 }
 
 /** Every slot the board holds, for the pool a join prints. */
-async function readSlots(session: BoardSession, cwd: string): Promise<Standing[]> {
+async function boardSlots(session: BoardSession, cwd: string): Promise<Standing[]> {
 	const board = await boardOf(session, cwd);
 	if (board === undefined) return [];
-	return (await readStandings(board.dir)).standings;
+	return (await readSlots(board.dir)).slots;
 }
 
 /** Why this session is not the lead, or nothing when it is. */
@@ -243,7 +240,7 @@ export { holderOf };
 /** The labels a bare join may still take: the project's list, less every name somebody holds. */
 export function freeNames(
 	teammates: readonly string[],
-	standings: readonly Standing[],
+	slots: readonly Standing[],
 	roster: readonly RosterSession[] | undefined,
 	now: number,
 ): string[] {
@@ -251,7 +248,7 @@ export function freeNames(
 	// session holds whether or not it ever joined. A pool that read only one of them would offer a
 	// name a join would then refuse.
 	const held = new Set(
-		standings
+		slots
 			.filter((standing) => isHeld(standingState(standing, roster, now)))
 			.map((standing) => labelKey(standing.label)),
 	);

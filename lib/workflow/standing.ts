@@ -22,6 +22,11 @@
  *   decision, and a take that cannot tell who holds a slot is a take that may displace a working
  *   session.
  *
+ * The record itself — the file, its shape, the two reads and the join that turns one into a name — is
+ * the floor's (`../session-slots.ts`). This module is what a slot may *become*: the verbs, the
+ * liveness a refusal turns on, and the gates that read one, all of which a bus row has no business
+ * loading to find out what a peer is called (#1089).
+ *
  * What it deliberately is not: a heartbeat. Liveness is the roster's one rule (`rosterStateOf`), read
  * here from a roster the caller hands in — so this file states who holds a slot, the bus states
  * whether that session is running, and there is no second clock to disagree with the first.
@@ -31,61 +36,26 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { hasErrorCode, messageOf } from "../errors.ts";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import type { EffectClass } from "../effects.ts";
+import { messageOf } from "../errors.ts";
 import { FILE_MODE, ensurePrivateDir } from "../json.ts";
-import { type EffectClass, EFFECT_CLASSES } from "../policy.ts";
 import { labelKey } from "../session-address.ts";
 import { type PeerRow, type RosterSession, type RosterState, rosterStateOf } from "../session-roster.ts";
+import {
+	STANDING_VERSION,
+	type Standing,
+	type StandingHolder,
+	readSlots,
+	readStanding,
+	sameHolder,
+	standingFile,
+	standingsDir,
+} from "../session-slots.ts";
 import { type BoardLock, lockBoard } from "./lock.ts";
 import { removeIfProven } from "./proven-remove.ts";
-import { type Skip } from "./read.ts";
 import { renameInto } from "./store.ts";
-import type { TeammateRow } from "./teammates.ts";
 
-/** The directory under a board that holds one file per label. */
-export const STANDINGS_DIR_NAME = "standings";
-
-/** The shape this build writes, so a reader can tell its own record from a later build's. */
-export const STANDING_VERSION = 1;
-
-/** Who holds a slot: the session's id when it has one, the name its cards are read against, its pid. */
-export interface StandingHolder {
-	/** The session's id, when the host reports one. */
-	id?: string;
-	/** The label another session addresses it by. */
-	label: string;
-	/** The process that took it, for the roster's own liveness rule. */
-	pid?: number;
-}
-
-/** A role slot as the file carries it: a holder and its grants, or a person's retirement. */
-export interface Standing {
-	/** The record's shape. */
-	v: typeof STANDING_VERSION;
-	/** The label the slot is filed under. */
-	label: string;
-	/** Whether a session holds it, or a person has retired it. */
-	kind: "teammate" | "retired";
-	/** The effect classes the holder joined with. */
-	grants: EffectClass[];
-	/** Who holds it; absent on a retired slot. */
-	holder?: StandingHolder;
-	/** When this holder first took it, which a re-join keeps. */
-	since: number;
-	/** When the record last moved. */
-	lastSeen: number;
-	/** The retirement a person wrote, when it has one. */
-	retired?: { why: string; ask: string; at: number };
-}
-
-/**
- * What a slot is doing: free, retired by a person, or the roster's own answer for its holder.
- *
- * `absent` is a holder the roster has no row for; `unknown` is no roster to ask. Both refuse a take,
- * because a take that cannot place the holder could displace a working session.
- */
 export type StandingState = "free" | "retired" | RosterState | "absent" | "unknown";
 
 /** What a read found: a slot, no file at all, or a file this build cannot use. */
@@ -117,79 +87,6 @@ export interface StandingFile {
 	now: number;
 }
 
-/** The directory one board's standings live in. */
-export function standingsDir(dir: string): string {
-	return join(dir, STANDINGS_DIR_NAME);
-}
-
-/** The file one label's record lives in, keyed so two spellings cannot make two slots. */
-export function standingFile(dir: string, label: string): string {
-	return join(standingsDir(dir), `${labelKey(label)}.json`);
-}
-
-/** One record narrowed from untrusted JSON, or nothing when it is not one this build understands. */
-export function asStanding(value: unknown): Standing | undefined {
-	if (typeof value !== "object" || value === null) return undefined;
-	// The cast is the guarantee the checks below make: every field is read and validated one by one,
-	// so nothing past this line is a guess.
-	const record = value as Record<string, unknown>;
-	if (record.v !== STANDING_VERSION) return undefined;
-	if (typeof record.label !== "string" || record.label === "") return undefined;
-	if (record.kind !== "teammate" && record.kind !== "retired") return undefined;
-	const classes = Array.isArray(record.grants) ? record.grants : undefined;
-	if (classes === undefined || !classes.every(isClass)) return undefined;
-	if (typeof record.since !== "number" || typeof record.lastSeen !== "number") return undefined;
-	const holder = asHolder(record.holder);
-	if (record.holder !== undefined && holder === undefined) return undefined;
-	const retired = asRetirement(record.retired);
-	if (record.retired !== undefined && retired === undefined) return undefined;
-	return {
-		v: STANDING_VERSION,
-		label: record.label,
-		kind: record.kind,
-		grants: classes,
-		...(holder === undefined ? {} : { holder }),
-		since: record.since,
-		lastSeen: record.lastSeen,
-		...(retired === undefined ? {} : { retired }),
-	};
-}
-
-/** Whether a value is one of the effect classes the policy knows. */
-function isClass(value: unknown): value is EffectClass {
-	return typeof value === "string" && (EFFECT_CLASSES as readonly string[]).includes(value);
-}
-
-/** A holder narrowed from untrusted JSON. */
-function asHolder(value: unknown): StandingHolder | undefined {
-	if (typeof value !== "object" || value === null) return undefined;
-	const holder = value as Record<string, unknown>;
-	if (typeof holder.label !== "string" || holder.label === "") return undefined;
-	if (holder.id !== undefined && typeof holder.id !== "string") return undefined;
-	if (holder.pid !== undefined && typeof holder.pid !== "number") return undefined;
-	return {
-		...(holder.id === undefined ? {} : { id: holder.id }),
-		label: holder.label,
-		...(holder.pid === undefined ? {} : { pid: holder.pid }),
-	};
-}
-
-/** A retirement narrowed from untrusted JSON: a person's decision needs the reason and the name. */
-function asRetirement(value: unknown): Standing["retired"] {
-	if (typeof value !== "object" || value === null) return undefined;
-	const retired = value as Record<string, unknown>;
-	if (typeof retired.why !== "string" || typeof retired.ask !== "string" || typeof retired.at !== "number") {
-		return undefined;
-	}
-	return { why: retired.why, ask: retired.ask, at: retired.at };
-}
-
-/** Whether two holders are one: the ids when both sides have one, else the label without case. */
-export function sameHolder(a: StandingHolder, b: StandingHolder): boolean {
-	const both = a.id !== undefined && b.id !== undefined;
-	return both ? a.id === b.id : labelKey(a.label) === labelKey(b.label);
-}
-
 /**
  * The notice a displaced holder is owed when another session takes its name.
  *
@@ -198,18 +95,6 @@ export function sameHolder(a: StandingHolder, b: StandingHolder): boolean {
  */
 export function takenNotice(label: string, taker: string): string {
 	return `${taker} took the label "${label}" — \`/team join ${label}\` takes it back.`;
-}
-
-/**
- * The holder a session takes a name as: its id, the address a notice reaches, and its process.
- *
- * The **address**, never the name: a standing names its holder the way the bus does, so a writer that
- * used the team's word wrote a slot nothing could find again — the free draw lost it, `/team exit`
- * could not drop it, and liveness read the holder absent. One body, so no writer can pick the wrong
- * half of `SessionName`.
- */
-export function holderOf(me: { id?: string; label: string }): StandingHolder {
-	return { ...(me.id === undefined ? {} : { id: me.id }), label: me.label, pid: process.pid };
 }
 
 /** The roster row a holder is read as: the id when it has one, else the one label that matches. */
@@ -287,40 +172,6 @@ export function holderNamed(
 }
 
 /**
- * The name whose slot this session holds, from standings the caller already read.
- *
- * A slot names its holder by id when both sides have one, and answers nothing when more than one
- * could fit: a name drawn from two records is a guess, and a caller with no answer draws the
- * address it already has. A retired slot names nobody — it is a tombstone, not a holder.
- */
-export function slotNameOf(standings: readonly Standing[], holder: { id?: string; label: string }): string | undefined {
-	const slots = standings.filter(
-		(standing) => standing.kind === "teammate" && standing.holder !== undefined && sameHolder(standing.holder, holder),
-	);
-	const byId = holder.id === undefined ? [] : slots.filter((standing) => standing.holder?.id === holder.id);
-	const found = byId.length > 0 ? byId : slots;
-	return found.length === 1 ? found[0]?.label : undefined;
-}
-
-/**
- * The roster as a reader's rows: each session carrying the team's word for it when a slot holds one.
- *
- * One body for every surface that prints a session by name — the page's snapshot, `board list`, and
- * `/team`'s round — because a name resolved twice is a name that drifts, and these three read the same
- * two files to answer it. A session no slot holds keeps the record exactly as the bus wrote it: absent
- * is the answer, never the address under another key.
- *
- * Pure, and takes standings the caller already read: `readStandings` is the board's own read, and a
- * caller that cannot read it passes nothing and gets the records it had.
- */
-export function namedRows(roster: readonly RosterSession[], standings: readonly Standing[]): TeammateRow[] {
-	return roster.map((session) => {
-		const name = slotNameOf(standings, session);
-		return name === undefined ? session : { ...session, name };
-	});
-}
-
-/**
  * What a slot is doing at one moment, from the roster the caller read.
  *
  * `retired` is a person's decision and outranks any holder; `free` is a file with nobody on it; the
@@ -385,58 +236,6 @@ function nextStanding(
 		since: kept && previous !== undefined ? previous.since : now,
 		lastSeen: now,
 	};
-}
-
-/** The record one label holds, or why it cannot be read. */
-export async function readStanding(dir: string, label: string): Promise<StandingRead> {
-	let text: string;
-	try {
-		text = await readFile(standingFile(dir, label), "utf-8");
-	} catch (error) {
-		// Nothing there is the ordinary answer; a file that cannot be read at all is not.
-		return hasErrorCode(error, "ENOENT") ? { kind: "none" } : { kind: "unreadable", why: messageOf(error) };
-	}
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(text);
-	} catch (error) {
-		return { kind: "unreadable", why: messageOf(error) };
-	}
-	const standing = asStanding(parsed);
-	return standing === undefined
-		? { kind: "unreadable", why: "it is not a standing this build understands" }
-		: { kind: "standing", standing };
-}
-
-/** Every record one board holds, in label order, with the files it could not use named. */
-export async function readStandings(dir: string): Promise<{ standings: Standing[]; unreadable: Skip[] }> {
-	const names = await readdir(standingsDir(dir)).catch((error: unknown) => {
-		if (hasErrorCode(error, "ENOENT")) return [];
-		throw error;
-	});
-	const standings: Standing[] = [];
-	const unreadable: Skip[] = [];
-	for (const name of names.filter((each) => each.endsWith(".json")).sort()) {
-		const text = await readFile(join(standingsDir(dir), name), "utf-8").catch(() => undefined);
-		const parsed = text === undefined ? undefined : parseOrUndefined(text);
-		const standing = parsed === undefined ? undefined : asStanding(parsed);
-		if (standing === undefined)
-			unreadable.push({
-				file: name,
-				why: text === undefined ? "it could not be read" : "it is not a standing this build understands",
-			});
-		else standings.push(standing);
-	}
-	return { standings, unreadable };
-}
-
-/** JSON, or nothing when the file is not JSON at all. */
-function parseOrUndefined(text: string): unknown {
-	try {
-		return JSON.parse(text) as unknown;
-	} catch {
-		return undefined;
-	}
 }
 
 /**
@@ -512,10 +311,10 @@ export async function releaseOtherSlots(
 	holder: StandingHolder,
 	keep: string | undefined,
 ): Promise<{ released: readonly string[]; refused: readonly string[] }> {
-	const { standings } = await readStandings(file.dir);
+	const { slots } = await readSlots(file.dir);
 	const released: string[] = [];
 	const refused: string[] = [];
-	for (const slot of standings) {
+	for (const slot of slots) {
 		if (slot.holder === undefined || !sameHolder(slot.holder, holder)) continue;
 		if (keep !== undefined && labelKey(slot.label) === labelKey(keep)) continue;
 		const dropped = await dropStanding({ ...file, label: slot.label, holder });
