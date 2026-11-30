@@ -166,7 +166,12 @@ const CEILINGS: readonly Ceiling[] = [
 	// 6,181 → 6,131 at #1042: `approve` and `review` say "presents" and name the word that signs,
 	// and `review` gives up `override` — a close by instruction is the keyboard's, so the tool's
 	// schema no longer offers one.
-	{ tool: "board", max: 6_131, guidelines: 361, longest: 150 },
+	// 6,131 → 6,098 at #1045: `state` joined the verbs (+119 for its sentence, its place in the verb
+	// list and the action enum) and was paid for by three cuts — guideline 1's "`approve` gates that,
+	// `review` gates `done`, both signs are the lead's" (−75), the `blocker` parameter's "a blocked
+	// card resumes in `plan`…" (−88, the move refusal prints the targets), and `card`'s "for one
+	// card" (−14) less the 11 that sentence needed to say `state` reads no card.
+	{ tool: "board", max: 6_098, guidelines: 361, longest: 150 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
@@ -360,10 +365,12 @@ describe("the board tool surface", () => {
 	test("the seat's line stays inside its own ceiling, every turn", () => {
 		// Paid on every turn while the seat is held, so the ceiling is the price of the mode: the
 		// literals are here as well as in the constant, so lowering the constant cannot lower the
-		// budget the mode is held to. #854 spent 140 of the rise on the round the line now carries —
-		// a blocked card with its decision and the seat's own mail — so 620 is a decision, not a drift.
+		// budget the mode is held to. #1045 cut the line from six clauses to four — the standing, what
+		// is owed, what is parked, and the counts — and the ceiling fell with it: 620 → 521, the
+		// measured worst case of a board with forty cards in every group.
 		const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
 		const line = buildLeadContext({
+			standing: { kind: "held", holder: "gavin", left: 14 * 60_000, mine: true },
 			approve: many,
 			requested: many,
 			review: many,
@@ -373,9 +380,9 @@ describe("the board tool surface", () => {
 			mail: 12,
 			peers: many,
 		});
-		expect(MAX_LEAD_CHARS).toBe(620);
-		expect(MAX_LEAD_LINES).toBe(6);
-		expect(line.length).toBeLessThanOrEqual(620);
+		expect(MAX_LEAD_CHARS).toBe(521);
+		expect(MAX_LEAD_LINES).toBe(4);
+		expect(line.length).toBeLessThanOrEqual(521);
 		expect(line.split("\n").length).toBeLessThanOrEqual(6);
 		expect(line.startsWith(LEAD_CONTEXT_MARKER)).toBe(true);
 		expect(line).toContain("/lead");
