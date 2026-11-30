@@ -29,7 +29,6 @@ import {
 import { contractRoute, LANE_RULES, type Lane } from "./lanes.ts";
 import type { Actor, Prepared } from "./rules.ts";
 import {
-	appendNote,
 	currentReview,
 	type HolderFact,
 	isLead,
@@ -38,6 +37,7 @@ import {
 	owesAnnouncement,
 	type Sign,
 	signMark,
+	signNote,
 	signedAs,
 } from "./signs.ts";
 
@@ -400,26 +400,6 @@ function evidenceFor(
 	}
 	if (raw.exit !== 0) return { error: failedSpotCheck(card, raw.cmd, raw.exit) };
 	return { verified: raw };
-}
-
-/**
- * The note a signer leaves with the sign, in the same write.
- *
- * Validated after the gate, as `note` validates after the holder check: a card that cannot be
- * signed at all is the answer worth reading first. The gate asks this same rule before any run
- * (`reviewGate`); this call is what keeps a store reached some other way from recording a note it
- * cannot keep.
- */
-export function signNote(
-	card: Card,
-	raw: unknown,
-	actor: Actor,
-	now: number,
-): { fields: Partial<Card>; wrote: boolean } | { error: string } {
-	if (raw === undefined) return { fields: {}, wrote: false };
-	const parsed = normalizeNote(raw);
-	if ("error" in parsed) return { error: parsed.error };
-	return { fields: appendNote(card, actor.label, now, parsed.text), wrote: true };
 }
 
 /**

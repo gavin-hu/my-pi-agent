@@ -40,7 +40,7 @@ import type { BoardIndex } from "./links.ts";
 import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 
 import type { NoticeField } from "./contract.ts";
-import { announced, type HolderFact } from "./signs.ts";
+import { announced, type HolderFact, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 import { approve, contractOp } from "./steps.ts";
@@ -144,6 +144,15 @@ export type CardOp =
 	| ({ kind: "approve"; text?: unknown; artifact?: ArtifactProof } & HolderLabel)
 	/** Spot-check the finished work: the lead, in `execute`, and never the card's holder; `text` is noted with the sign. */
 	| ({ kind: "review"; text?: unknown; override?: unknown; verified?: unknown } & HolderLabel)
+	/**
+	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
+	 *
+	 * `text` is the account left with it, in the same write, and `verified` is the run the caller made
+	 * — refused by `verify.ts` when it came back red, and checked here when it is not a record this
+	 * board can read. `artifact` is the plan proof an approval's presentation covers, as `approve`
+	 * hands one in.
+	 */
+	| ({ kind: "present"; text?: unknown; artifact?: ArtifactProof; verified?: unknown } & HolderLabel)
 	// Every field but `kind` is optional, and an absent one is left as it was: the page
 	// sends the three it can show, and omitting a link must not clear it.
 	| ({
@@ -344,6 +353,8 @@ function prepare(
 			return approve(card, op, actor, now, board, config);
 		case "review":
 			return review(card, actor, now, config, op.text, op.override, op.verified, op.ownerLabel);
+		case "present":
+			return present(card, op, actor, now, config);
 		case "edit":
 			return edit(card, op, actor, board);
 		case "reclaim":

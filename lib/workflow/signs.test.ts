@@ -262,9 +262,8 @@ describe("review", () => {
 
 	test("refuses the holder, a peer, and a lane other than execute", () => {
 		const card = executing();
-		expect(refusal(applyOp(card, { kind: "review" }, CORE, NOW, boardOf(card)))).toContain(
-			"spot-checked by somebody who does not hold it",
-		);
+		const held = refusal(applyOp(card, { kind: "review" }, CORE, NOW, boardOf(card)));
+		expect(held).toContain("spot-checked by somebody who does not hold it");
 		expect(refusal(applyOp(card, { kind: "review" }, OTHER, NOW, boardOf(card)))).toContain(
 			"is a person's to spot-check",
 		);
