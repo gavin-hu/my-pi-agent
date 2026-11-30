@@ -14,7 +14,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { ReadOnlyPolicy } from "./policy.ts";
+import type { RolePolicy } from "./policy.ts";
 
 /** The two calls a mode makes on the host's active set. */
 export type ToolSetHost = Pick<ExtensionAPI, "getActiveTools" | "setActiveTools">;
@@ -50,7 +50,7 @@ export interface ToolSetFilter {
  */
 export function createToolSetFilter(
 	host: ToolSetHost,
-	policy: Pick<ReadOnlyPolicy, "isAllowed">,
+	policy: Pick<RolePolicy, "isAllowed">,
 	modeTools: readonly string[],
 ): ToolSetFilter {
 	/** Tools this enable had to activate, so leaving puts the user's set back. */

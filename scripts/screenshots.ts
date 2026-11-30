@@ -7,11 +7,15 @@
  * Terminal.app. The frames are in `screens/`, the capture mechanisms in `capture/`.
  */
 
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { numberArg } from "./cli.ts";
 import { sleep } from "./poll.ts";
 import { frame, SCREENS } from "./screens/index.ts";
 import { captureScreen, createProfile, deleteProfile } from "./capture/terminal.ts";
+import { encodeWebp } from "./capture/webp.ts";
+
+/** The site's hero: the PNG the `chrome` screen captures, and the webp the front page serves. */
+const HERO = { png: "assets/screens/chrome.png", webp: "assets/screens/chrome.webp", width: 1280, quality: 0.86 };
 
 async function main(): Promise<void> {
 	const args = process.argv.slice(2);
@@ -50,6 +54,13 @@ async function main(): Promise<void> {
 				process.exit(1);
 			}
 			await captureScreen(name, screen);
+		}
+		// The front page serves a lighter hero, and one command has to write both or the derivative goes
+		// stale: nothing wrote it while the site printed 0.29.0 through two releases (#1034).
+		if (names.includes("chrome")) {
+			if (!existsSync(HERO.png)) throw new Error(`${HERO.png} is missing; the chrome screen's capture wrote nothing`);
+			const encoded = await encodeWebp(HERO.png, HERO.webp, { width: HERO.width, quality: HERO.quality });
+			console.log(`${HERO.webp} (${encoded.width}\u00d7${encoded.height}, ${encoded.bytes} B)`);
 		}
 	} finally {
 		deleteProfile();
