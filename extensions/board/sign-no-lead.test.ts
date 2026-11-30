@@ -12,14 +12,14 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { PERSON_LABEL } from "../../lib/workflow/signs.ts";
-import { bench, claimedWithContract, flushFixture } from "../../test/helpers/board-signs.ts";
+import { PEER_ID, bench, claimedWithContract, flushFixture } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 
 afterAll(flushFixture);
 
 /** The clause a sign carries when nobody could be told: this harness registers no `session-bus`. */
-const NOT_TOLD = " · team-agent-slead was not told (the session bus is not loaded)";
+const NOT_TOLD = " · agent-slead was not told (the session bus is not loaded)";
 
 describe("a board that names no lead", () => {
 	test("presents only for the holder, and records the person as the name a sign would keep", async () => {
@@ -30,7 +30,7 @@ describe("a board that names no lead", () => {
 		const refused = await board.lead.call({ action: "approve", card: "1" });
 		expect(resultText(refused)).toContain("#1 is presented by its holder or the lead");
 		const asked = await board.peer.call({ action: "approve", card: "1" });
-		expect(asked.details.card?.contract?.request?.by).toBe("team-agent-s-peer");
+		expect(asked.details.card?.contract?.request?.by).toBe(PEER_ID);
 		expect(asked.details.card?.contract?.approved).toBeUndefined();
 	});
 

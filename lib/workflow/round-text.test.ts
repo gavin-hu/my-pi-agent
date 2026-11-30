@@ -286,13 +286,13 @@ describe("what a session is holding", () => {
 
 describe("the name a card's owner shows", () => {
 	/** A card claimed by one session, which the card remembers as the name it wrote under. */
-	const claimed = (id = "4") => card(id, { lane: "execute", owner: { id: "s-core", label: "team-agent-score" } });
+	const claimed = (id = "4") => card(id, { lane: "execute", owner: { id: "s-core", label: "agent-score" } });
 
 	test("answers the record the bus holds for the owner's id", () => {
 		// `/team join bob` moves the record and no card: the id is still the one `holds` decided, so
 		// it is still the one the reader resolves the name through.
 		const roster = [{ id: "s-core", label: "bob" }];
-		expect(liveLabelOf({ id: "s-core", label: "team-agent-score" }, roster)).toBe("bob");
+		expect(liveLabelOf({ id: "s-core", label: "agent-score" }, roster)).toBe("bob");
 	});
 
 	test("answers the team's word when the caller read a slot", () => {
@@ -316,17 +316,17 @@ describe("the name a card's owner shows", () => {
 	test("keeps the card's label when no record names the id", () => {
 		const roster = [{ id: "s-other", label: "bob" }];
 		// A pruned record, or a session that never joined: the bus has no word, so the card's stands.
-		expect(liveLabelOf({ id: "s-core", label: "team-agent-score" }, roster)).toBe("team-agent-score");
+		expect(liveLabelOf({ id: "s-core", label: "agent-score" }, roster)).toBe("agent-score");
 		// A handoff the bus could not name records no id, and nothing may invent one for it.
-		expect(liveLabelOf({ label: "team-agent-score" }, roster)).toBe("team-agent-score");
-		expect(liveLabelOf({ id: "s-core", label: "team-agent-score" }, undefined)).toBe("team-agent-score");
+		expect(liveLabelOf({ label: "agent-score" }, roster)).toBe("agent-score");
+		expect(liveLabelOf({ id: "s-core", label: "agent-score" }, undefined)).toBe("agent-score");
 	});
 
 	test("does not let another session wearing the label answer for the id", () => {
 		// A label is reusable the moment its holder stops, which is why `holds` compares ids: a new
-		// session called `team-agent-score` is not the one this card belongs to.
-		expect(liveLabelOf({ id: "s-core", label: "team-agent-score" }, [{ id: "s-new", label: "team-agent-score" }])).toBe(
-			"team-agent-score",
+		// session called `agent-score` is not the one this card belongs to.
+		expect(liveLabelOf({ id: "s-core", label: "agent-score" }, [{ id: "s-new", label: "agent-score" }])).toBe(
+			"agent-score",
 		);
 	});
 
@@ -337,18 +337,18 @@ describe("the name a card's owner shows", () => {
 		// A display copy, not a new record: the revision, the lane, and the notes travel as they were.
 		expect({ ...named, owner: undefined }).toEqual({ ...owner, owner: undefined });
 		// The card itself is untouched, so a rename never reaches a file.
-		expect(owner.owner?.label).toBe("team-agent-score");
+		expect(owner.owner?.label).toBe("agent-score");
 	});
 
 	test("hands back the same card when the name already agrees, or nobody owns it", () => {
 		const owner = claimed();
-		expect(withLiveOwner(owner, [{ id: "s-core", label: "team-agent-score" }])).toBe(owner);
+		expect(withLiveOwner(owner, [{ id: "s-core", label: "agent-score" }])).toBe(owner);
 		expect(withLiveOwner(owner, undefined)).toBe(owner);
 		const loose = card("5");
 		expect(withLiveOwner(loose, [{ id: "s-core", label: "bob" }])).toBe(loose);
 		const unresolved = card("6", {
 			lane: "execute",
-			owner: { label: "team-agent-score", handoff: { at: NOW, unresolved: true } },
+			owner: { label: "agent-score", handoff: { at: NOW, unresolved: true } },
 		});
 		expect(withLiveOwner(unresolved, [{ id: "s-core", label: "bob" }])).toBe(unresolved);
 	});

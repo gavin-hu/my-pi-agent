@@ -8,7 +8,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { agentLabel } from "../../lib/session-address.ts";
+import { defaultLabel } from "../../lib/session-address.ts";
 import { signAsPerson } from "../../test/helpers/board.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
@@ -20,7 +20,7 @@ import { registerTools } from "./tools.ts";
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 const NOW = 50_000;
-const LEAD = agentLabel("s-lead");
+const LEAD = defaultLabel(undefined, "s-lead");
 
 /** One session's board on a shared repository, and the one call a case makes through the tool. */
 function harness(cwd: string, agentDir: string, sessionId: string, lead: string) {
@@ -84,7 +84,7 @@ describe("the whole flow, two sessions", () => {
 
 		// The holder presents, the person signs: the tool is the ask, the store the signature.
 		expect((await peer.call({ action: "approve", card: "1" })).details.card?.contract?.request?.by).toBe(
-			agentLabel("s-peer"),
+			defaultLabel(undefined, "s-peer"),
 		);
 		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
 			"is not approved yet",
