@@ -168,6 +168,19 @@ describe("highlightLines", () => {
 		expect(html).toContain(`<span class="tok-keyword">---</span>`);
 	});
 
+	test("keeps a sign inside a YAML number instead of stalling on it", () => {
+		// A lockfile line from a stuck agent: `+0` in an integrity hash. Read from the sign, the scan
+		// used to return to the same index and spin there forever.
+		const html = highlighted(
+			["x: +5", "x: -3", "x: a+1", "    resolution: {integrity: sha512-k0hagDDq/6w4v+0Sp4w"],
+			"yaml",
+		);
+		expect(html).toContain(`: <span class="tok-number">+5</span>`);
+		expect(html).toContain(`: <span class="tok-number">-3</span>`);
+		expect(html).toContain(`a<span class="tok-number">+1</span>`);
+		expect(html).toContain(`w4v<span class="tok-number">+0</span>Sp4w`);
+	});
+
 	test("highlights SQL keywords case-insensitively and escapes doubled quotes", () => {
 		const html = highlighted(["SELECT * FROM t WHERE name = 'it''s'", "-- note", "/* block */"], "sql");
 		expect(html).toContain(`<span class="tok-keyword">SELECT</span>`);
