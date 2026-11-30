@@ -204,10 +204,13 @@ export const BOARD_CARD_JS = String.raw`(function () {
       owner.textContent = "unassigned";
     } else {
       var heldBy = board.nameOf(board.view, card.owner);
+      var address = board.addressOf(board.view, card.owner);
       owner.textContent = heldBy;
       // The address stays one hover away and never on the line: it is what a peer sends to, and the
-      // name is what a reader knows — the shape #1059 gave the Agents column.
-      if (heldBy !== card.owner.label) owner.title = "Addressed as " + card.owner.label + " on the bus.";
+      // name is what a reader knows — the shape #1059 gave the Agents column. Both words come from the
+      // same row (#1085): the card's own label is the word its write knew, and a session that renamed
+      // since would otherwise hover a word nothing answers.
+      if (heldBy !== address) owner.title = "Addressed as " + address + " on the bus.";
     }
     meta.appendChild(owner);
     // The stamp, so the clock can keep the age honest between frames: a board can be
