@@ -12,6 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `session-bus`: /team join is the only word that opens the bus (#1051)
+
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed

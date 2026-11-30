@@ -173,7 +173,9 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	"send_wechat-file": 2,
 	"send_wechat-running": 2,
 	session: 2,
-	"session-name": 2,
+	// The tool cannot join: the bus's member half is not handed to it, so the gallery draws the
+	// refusal a model reads instead of the transcript line a join used to have.
+	"session-join-refused": 2,
 	// 13 -> 10, not the 11 a plan can promise beforehand: the block drew three blank rows --
 	// after the header, between two tasks, and above the totals -- and the section rule and the
 	// rail already separate those groups. The metrics row carries the expand hint beside it.

@@ -356,7 +356,7 @@ export interface RosterName {
  * The label a card's owner answers to now, or the one the card kept when no record names its id.
  *
  * A card records the name its holder answered to when the write was made, and that name can stop
- * being true: `/team join <label>`, `/session join`, and a rename in Pi all move the bus record and
+ * being true: `/team join <label>` and a rename in Pi both move the bus record and
  * touch no card. The id cannot move — it is what `holds` compares first, and what a sign is
  * addressed by — so the id is the identity and the label is the word a reader sees.
  */

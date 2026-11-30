@@ -202,7 +202,7 @@ export interface BoardSnapshot {
 
 /** Structured result carried in the `session` tool's details. */
 export interface SessionDetails {
-	action: "status" | "send" | "inbox" | "read" | "claim" | "release" | "join";
+	action: "status" | "send" | "inbox" | "read" | "claim" | "release";
 	status?: SessionStatus;
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
@@ -215,9 +215,5 @@ export interface SessionDetails {
 	conflicts?: ClaimConflict[];
 	released?: string[];
 	notOwned?: string[];
-	/** Whether the inbox watch is on, and whether it raises a turn; `join` reports it. */
-	watching?: { armed: boolean; wake: boolean };
-	/** With join: the label the bus settled on, which is what this session is called. */
-	label?: string;
 	error?: string;
 }
