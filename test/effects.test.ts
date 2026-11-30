@@ -24,6 +24,7 @@ import {
 	BASH_TOOL,
 	BOARD_TOOL,
 	EDIT_TOOL,
+	GIT_TOOL,
 	PLAN_TOOL,
 	READ_DOC_TOOL,
 	SESSION_TOOL,
@@ -75,7 +76,7 @@ describe("the effect table", () => {
 describe("the roles", () => {
 	test("the seat admits the seventeen names its list carried, and nothing else", () => {
 		// The list `LEAD_ALLOWED_TOOLS` was written by hand before this card: readers, the trackers,
-		// the round's own surfaces, the pinned child, and the git shell.
+		// the round's own surfaces, the pinned child, and the git reader.
 		const replaced = [
 			"read",
 			"grep",
@@ -92,7 +93,7 @@ describe("the roles", () => {
 			BOARD_TOOL,
 			TEAM_TOOL,
 			SESSION_TOOL,
-			BASH_TOOL,
+			GIT_TOOL,
 			SUBAGENT_TOOL,
 		];
 		const seat = createRolePolicy(ROLES.seat);
@@ -101,14 +102,23 @@ describe("the roles", () => {
 		expect([...LEAD_ALLOWED_TOOLS].sort()).toEqual([...replaced].sort());
 	});
 
-	test("plan admits the thirteen names it listed plus the doctor its class now covers", () => {
-		const replaced = [...PLAN_ALLOWED_TOOLS, "run_doctor"];
+	test("plan admits the names it listed plus the doctor and the git reader its class now covers", () => {
+		const replaced = [...PLAN_ALLOWED_TOOLS, "run_doctor", GIT_TOOL];
 		const planning = createRolePolicy(ROLES.planning, { annotations: () => undefined });
 		expect(admitted(planning, KNOWN)).toEqual([...replaced].sort());
 	});
 
-	test("rewind admits the readers, the trackers and the readers its annotation door opens", () => {
-		const replaced = [...WORKSPACE_READERS, "web_search", "web_fetch", "run_doctor", "todo", "goal", "question"];
+	test("rewind admits the readers, the trackers, the git reader and the readers its annotation door opens", () => {
+		const replaced = [
+			...WORKSPACE_READERS,
+			"web_search",
+			"web_fetch",
+			"run_doctor",
+			"todo",
+			"goal",
+			"question",
+			GIT_TOOL,
+		];
 		const reading = createRolePolicy(ROLES.reading, { annotations: () => undefined });
 		expect(admitted(reading, KNOWN)).toEqual([...replaced].sort());
 	});

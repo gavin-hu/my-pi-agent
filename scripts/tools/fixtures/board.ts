@@ -307,4 +307,19 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 			details: ASSIGNED,
 		},
 	},
+	{
+		name: "git",
+		group: "package",
+		label: "a seated session's read-only git log",
+		args: { action: "log", limit: 5 },
+		options: { expanded: true },
+		result: {
+			content: [{ type: "text", text: "$ git log --oneline -n5\nb931ff3 merge(board): a landed card\n" }],
+			details: {
+				action: "log",
+				argv: ["log", "--oneline", "--no-textconv", "--no-ext-diff", "--no-color", "-n5", "HEAD"],
+				exitCode: 0,
+			},
+		},
+	},
 ];

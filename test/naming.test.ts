@@ -117,6 +117,7 @@ describe("extension tool naming", () => {
 		expect([...names].sort()).toEqual([
 			"board",
 			"code_review",
+			"git",
 			"goal",
 			"job",
 			"memory",

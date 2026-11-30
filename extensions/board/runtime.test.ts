@@ -19,7 +19,7 @@ import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { createLeadRuntime, LEAD_ALLOWED_TOOLS, LEAD_PHRASING, type LeadDeps } from "./runtime.ts";
+import { createLeadRuntime, LEAD_ALLOWED_TOOLS, type LeadDeps } from "./runtime.ts";
 
 const ROOT = mkdtempSync(join(tmpdir(), "pi-seat-runtime-"));
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
@@ -317,31 +317,14 @@ describe("lead runtime — the gate", () => {
 		expect(await runtime.refusal("plan", { action: "enter" })).toContain("/board exit");
 	});
 
-	test("judges bash as read-only git, and runs what it approved", async () => {
-		const { runtime } = await armed();
-		const log: Record<string, unknown> = { command: "git log -1" };
-		expect(await runtime.refusal("bash", log)).toBeUndefined();
-		expect(log.command).toContain("--no-textconv");
-
-		const write = await runtime.refusal("bash", { command: "rm -rf build" });
-		expect(write).toContain("in lead mode");
-		expect(write).toContain("/board exit");
-		expect(await runtime.refusal("bash", { command: "  " })).toContain("/board exit");
-	});
-
-	test("names the by-revision forms between the reason and the hatch", async () => {
-		const { runtime } = await armed();
-		const line = await runtime.refusal("bash", { command: "git -C /tmp/other status" });
-		expect(line).toContain('"git -C" is not a read-only subcommand.');
-		expect(line).toContain("`git show <sha>:<path>`");
-		// The hatch stays last: the alternative sits between the reason and the way out.
-		expect(line?.indexOf("`git show <sha>:<path>`")).toBeLessThan(line?.indexOf("/board exit") ?? -1);
-
-		// A subcommand's own `-c` runs now; the global one is still refused by position.
-		expect(await runtime.refusal("bash", { command: "git grep -c TODO" })).toBeUndefined();
-		const global = await runtime.refusal("bash", { command: "git -c alias.x=!sh x" });
-		expect(global).toContain("/board exit");
-		expect(global).not.toContain("`git show <sha>:<path>`");
+	test("holds no shell and gives the seat the git reader", async () => {
+		const { runtime, activeTools } = await armed();
+		expect(await runtime.refusal("git", { action: "log" })).toBeUndefined();
+		const shell = await runtime.refusal("bash", { command: "git log -1" });
+		expect(shell).toContain("`git` reads the repository");
+		expect(shell).toContain("/board exit");
+		expect(activeTools()).toContain("git");
+		expect(activeTools()).not.toContain("bash");
 	});
 
 	test("forces a delegated child read-only, and refuses one that cannot be", async () => {
@@ -379,7 +362,7 @@ describe("lead runtime — what it allows", () => {
 			"todo",
 			"goal",
 			"question",
-			"bash",
+			"git",
 			"read_doc",
 			"run_doctor",
 		]) {
@@ -388,6 +371,5 @@ describe("lead runtime — what it allows", () => {
 		for (const tool of ["edit", "write", "worktree", "job", "watch"]) {
 			expect(LEAD_ALLOWED_TOOLS).not.toContain(tool as never);
 		}
-		expect(LEAD_PHRASING.label).toBe("lead mode");
 	});
 });
