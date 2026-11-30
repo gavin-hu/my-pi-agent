@@ -266,6 +266,18 @@ export function lookupPeer(rows: readonly PeerRow[] | undefined, name: PeerName,
 	};
 }
 
+/**
+ * Why a name two live records answer to reaches neither, in the words every surface prints.
+ *
+ * Beside the rule that finds the two ({@link lookupPeer}'s `ambiguous`, card #925), because which
+ * store a caller read them from is not what the sentence is about: the bus refuses a label here, and
+ * so does the board's name resolution, and one of the two would otherwise end up spelling it its own
+ * way — or guessing between the records instead.
+ */
+export function ambiguousLabel(label: string, ids: readonly string[]): string {
+	return `the label "${label}" is ambiguous: ${ids.join(", ")}; use a session id.`;
+}
+
 /** The record a name reaches, or nothing: {@link lookupPeer} with the ambiguity dropped, because a
  * caller that only addresses does not word one. The stopped record and the nothing are what a card
  * and a handoff fall back on. */
