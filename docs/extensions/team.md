@@ -88,7 +88,7 @@ is not heard. `/team who` prints that answer as rows — `live (n)`, `quiet (n)`
 join <label>`, or a bare one for the first free `team.teammates` name, the id-derived `team-agent-` name when
 none is free. A recordless board session is named the same way, so card and join agree; a bare join writes
 nothing and leaves Pi's name alone. A team join asks for `wake`, so a handoff, an ask, or a sign starts an
-idle teammate's turn; `session join listen:false` is the opt-out.
+idle teammate's turn; `w` on the `/sessions` board stops it listening.
 
 **The tool arrives with the team.** `team` is offered only to a session the bus holds a record of: a turn
 start reads the record, adds the tool the turn after a join lands, and takes it away the turn after a leave. A
@@ -102,7 +102,7 @@ the extension to turn on, a held label says whose it is, and with `team` toggled
 stops and the bar stops drawing the name. Two facts hold it back, each on its own line with the door that
 frees it: a card this session holds (`board release 935`), which with no record a peer could never take
 back, and the page's seat (`/board exit`), which the next sign would put back on the bus. Joining again —
-`/team join`, `/board`, or `session join` — puts the session back under the same id, and the tool returns with
+`/team join` or `/board` — puts the session back under the same id, and the tool returns with
 it at the next turn; delivered mail stays until `/sessions drop` clears it.
 
 **Plan mode.** Neither `team` nor `session` is read-only, so plan mode refuses both by name; `board list` still reads, and assign waits for the approval.

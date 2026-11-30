@@ -95,7 +95,7 @@ describe("the record's watch", () => {
 	});
 
 	test("skips without a standing when the record already holds the name", async () => {
-		// A session joined through `/session join` or the `/sessions` board never asked a board
+		// A session joined through `/team join` or the `/sessions` board never asked a board
 		// door, so there is no standing — but the bus's record is still the fact.
 		const { session, team, ctx, asked, busDir } = joinHarness(temps);
 		writeBusRecord(busDir, {
