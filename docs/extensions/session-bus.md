@@ -9,8 +9,8 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 - **Local and pull-based.** Files under the agent directory — no service, no network.
 - **The tool is not a member.** The bus is the transport under `/team` and `/board`: the `session`
   tool reads, sends, and claims, and it is never handed the bus's `join` or `leave`, so no tool call
-  picks the label peers address. Joining is explicit — the board opens empty, and only `/team join`
-  puts a session on it: `send`, `claim`, and the rest refuse a session that has not been through it.
+  joins a session. Joining is explicit — the board opens empty, and only `/team join` puts a session on
+  it: `send`, `claim`, and the rest refuse a session that has not been through it.
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
   idle. `w` on the board cycles off, on, and wake; `/team join` wakes a session as it joins it.
 - **Waiting mail**: a listening session's turn starts with the count until `inbox` clears it.
@@ -84,18 +84,20 @@ own inbox and in the ones no record holds; a stopped inbox is swept once its rec
 each file still ends at its own TTL. `/sessions clean [<age>]` is that sweep on a person's word:
 this inbox alone, older than the age or the message TTL. Both are commands, not `session` actions: a message is evidence, and the store refuses an id a record's inbox holds.
 
-**Labels.** A label is the bus's address for a session, not the teammate it is: the name a person sees is the
-standing's, and a join writes no title on the transcript. A duplicate label gets a short id suffix, and a label is
-reserved while the bus keeps its owner's record — ten minutes past the last heartbeat — so a crashed session has not
-freed its name. A person frees it sooner with `/sessions forget <label>` — asked first, when there is a screen to
-ask on: the record and its claims go, and its unread mail becomes unaccounted for `drop`.
+**Addresses.** A label is the bus's address for a session, derived and never chosen: Pi's title, else the
+repository's name, else the id. Nothing can set one — no join, no command, and no tool — so `/sessions` always shows
+where a session *is* rather than a word somebody typed, and a teammate's name is the standing's (`/team join`).
+A duplicate address gets a short id suffix, and one is reserved while the bus keeps its owner's record — ten minutes
+past the last heartbeat — so a crashed session has not freed its word. A person frees it sooner with
+`/sessions forget <label>` — asked first, when there is a screen to ask on: the record and its claims go, and its
+unread mail becomes unaccounted for `drop`.
 
 **Claims.** A claim names the machine that made it and ends on that machine's heartbeat: another machine's is judged
 by its row in `hosts/`, this machine's by the owner's record, never by a pid. A claim that lapses that way is not
 lost silently: the session whose prune took it leaves its owner one notice in its inbox, naming the paths, and the
-next claim says where a path went. A claim is drawn under the label its owner's record holds now, so a rename moves
-its row and the conflict sentence together; it keeps the name it captured only for a reader with no record of the
-id. All-or-nothing: if one path conflicts, nothing is claimed. A directory claim conflicts with claims below and
+next claim says where a path went. A claim is drawn under the label its owner's record holds now, so a record that
+moved moves its row and the conflict sentence together; it keeps the name it captured only for a reader with no
+record of the id. All-or-nothing: if one path conflicts, nothing is claimed. A directory claim conflicts with claims below and
 above it. Two sessions claiming overlapping paths at once both pass the check — `src` and `src/api` are two files —
 so each batch re-reads after publishing: the claim written first keeps, the smaller session id decides a tie in one
 tick, and the loser gives its batch back and is told who holds the path. Paths resolve against your working

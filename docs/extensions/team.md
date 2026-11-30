@@ -81,13 +81,14 @@ cannot be handed a card, and a rename is one row: a card is named by the record 
 owner's card is reclaimable; one held by a session with no record is not — a live session that never joined looks
 the same. A message to a quiet or not-listening peer says so: written is not heard. `/team who` prints that answer
 as rows — `live (n)`, `quiet (n)`, `not on the bus (n)`, `gone (n)`, nothing elided — and `/team who <label>`
-answers for one, by the address or the slot's name alike. The round closes with `2 of 4 sessions live — /team who
-lists them`. **Joining.** `/board` joins you as the lead (`team.lead`). Another session joins under its own name —
+answers for one, by the address or the slot's name alike, and `assign` and `ask` resolve a name through its slot.
+The round closes with `2 of 4 sessions live — /team who lists them`. **Joining.** `/board` joins you as the lead (`team.lead`). Another session takes a name with
 `/team join <label>`, or a bare one for the first free `team.teammates` name, the id-derived `team-agent-` name when
-none is free. A recordless board session is named the same way, so card and join agree; it writes the record and the
-slot and never the transcript title, so `/resume` shows a person's name or the first message and never a teammate. A
-team join asks for `wake`, so a handoff, an ask, or a sign starts an idle teammate's turn; `w` on the `/sessions`
-board stops it listening.
+none is free. That name is the slot the join writes; the bus's address is derived from Pi's title, the repository and
+the id, and **no door sets one** — a join never renames a session, and `/sessions` shows the address beside the name.
+A recordless board session is named the same way, so card and join agree; a join writes the record and the slot, never
+the transcript title. A team join asks for `wake`, so a handoff, an ask, or a sign starts an idle teammate's turn; `w`
+on the `/sessions` board stops it listening.
 
 **A standing.** The join writes the label down: one file per name under the board's `standings/`, with the holder,
 the grants it joined with and when it took them — and that file is the teammate the bar and `/team who` name.
@@ -121,8 +122,7 @@ delivered mail stays until `/sessions drop` clears it.
 - A card somebody already holds is not assignable: `board reclaim` it, then assign.
 - An offer is advice — a card can stay offered indefinitely, counted as unassigned; one set aside first is never offered, so `board unshelve` it, or claim it.
 - Ownership does not claim paths: the peer still claims the files it edits through `session`.
-- The lead's name is a label, not a person: it reaches whoever is serving the page
-  just now, and nothing when nobody is.
+- The lead's name is a slot, not a person: it reaches whoever serves the page just now.
 
 ## Settings
 
