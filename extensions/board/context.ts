@@ -19,12 +19,14 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { plural } from "../../lib/format.ts";
+import { ROLES } from "../../lib/policy.ts";
 import { SESSION_TTL_MS } from "../../lib/session-roster.ts";
 import { type Card, cardRef, holds } from "../../lib/workflow/card.ts";
 import { JOIN_DOORS } from "../../lib/workflow/join.ts";
 import { laneIndex } from "../../lib/workflow/lanes.ts";
 import { reasonFor } from "../../lib/workflow/reason.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
+import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 
 /** The marker the model reads, and the custom type the session stores. */
@@ -144,40 +146,41 @@ function bulletOf(card: Card): string {
 /**
  * The marker the seat's block opens with, and its own ceilings.
  *
- * Five lines, and what they can spend: 74 for the headline, 190 for `Yours:`, 150 for `Blocked:`,
- * 140 for `Peers:` and 47 for the hatch, with four newlines, come to 605. The 620 is that worst
- * case with slack, and the six is the price of the mode rather than a count of what it prints
- * today: a clause the round grows next spends a line, not a second message.
+ * Four lines and their caps: the standing (~110), `OWED:` (190), `DECIDE:` (150) and `MORE:`
+ * (~150), with three newlines. Every list is capped rather than cut, so those are the worst case
+ * and the ceiling is their sum — measured by `lead-context.test.ts`'s full-board case, so a clause
+ * that grows either fits the budget it was given or moves this number in the same commit.
+ *
+ * Four is the contract, not a count of what a turn happens to print: a fact the round grows next
+ * joins a line or is counted on the fourth, and the shape is what makes an empty turn and a busy
+ * one the same block to read.
  */
 export const LEAD_CONTEXT_MARKER = "[LEAD MODE]";
-export const MAX_LEAD_CHARS = 620;
-export const MAX_LEAD_LINES = 6;
+export const MAX_LEAD_CHARS = 521;
+export const MAX_LEAD_LINES = 4;
 /**
- * What one clause of the block may spend. The hatch is not shareable: a clause
- * that ate the ceiling would cut the line that says how to leave, so each list
- * clips at its own budget and the last line is always there.
+ * What `OWED:` may spend. The exit is not shareable: a clause that ate the ceiling would cut the
+ * line that says how to leave, so each list is capped at its own budget.
  */
 export const MAX_LEAD_CLAUSE_CHARS = 190;
-export const MAX_LEAD_PEERS_CHARS = 140;
 /**
- * The pool's share of the `Yours:` clause: how many untaken cards it names, and how much of the
- * clause it may take.
+ * How many ids one owed group names before it counts the rest.
  *
- * The pool is the one clause on that line that is not the seat's work, so it is fitted first and
- * into its own budget — a busy board naming forty cards used to spend the clause and clip away the
- * two signatures only the seat can make.
+ * Two, because the seat's next move on any of them is the same keystroke and the count is the fact
+ * the line could not otherwise carry: twelve pending approvals read as twelve, and the ids that fit
+ * are the two nearest.
  */
-export const MAX_POOL_IDS = 3;
-export const MAX_LEAD_POOL_CHARS = 72;
+export const MAX_OWED_IDS = 2;
 /**
- * What the `Blocked:` line spends: how many cards it names, and how much of each decision it keeps.
+ * What the `DECIDE:` line spends: how many cards it names, and how much of each decision it keeps.
  *
  * A block's sentence is up to `MAX_BLOCKED` characters and says what a person owes the card; the
  * ids and the gist are what the seat acts on, and the card itself is one `board list <id>` away.
  */
 export const MAX_BLOCKED_SHOWN = 2;
 export const MAX_BLOCKED_WHY_CHARS = 60;
-export const MAX_LEAD_BLOCKED_CHARS = 150;
+/** What the `DECIDE:` line may spend, its label and closing stop included. */
+export const MAX_LEAD_BLOCKED_CHARS = 155;
 
 /** A card parked on a decision: what it is, and the sentence it waits on. */
 export interface BlockedFact {
@@ -187,8 +190,24 @@ export interface BlockedFact {
 	why: string;
 }
 
+/**
+ * The seat as the lease records it.
+ *
+ * `absent` and `unreadable` are told apart because this line is the one place a seat's authority is
+ * stated: "nobody holds it" is an invitation to take it, and a record nobody can read is a thing to
+ * report rather than a seat to fill. `mine` is absent when the record names no id to compare — an
+ * older build's lease, or a host that reports none — because guessing an owner is how a line starts
+ * claiming a seat the gates will not answer for.
+ */
+export type SeatStanding =
+	| { kind: "held"; holder: string; left: number; mine?: boolean }
+	| { kind: "absent" }
+	| { kind: "unreadable" };
+
 /** What the seat is owed, gathered once per turn. */
 export interface LeadFacts {
+	/** The lease, which is the line's first fact: who holds the seat and how long is left. */
+	standing: SeatStanding;
 	/** Contracts waiting for the seat's approval. */
 	approve: readonly string[];
 	/** Executions waiting for the seat's spot-check. */
@@ -227,7 +246,19 @@ export async function leadFacts(
 		const roster = (await session.roster(ctx.cwd)) ?? [];
 		const now = session.now();
 		const self = ctx.sessionManager.getSessionId();
+		const seat = await readSeat(store.dir);
 		return {
+			standing:
+				seat.kind === "none"
+					? { kind: "absent" }
+					: seat.kind === "unreadable"
+						? { kind: "unreadable" }
+						: {
+								kind: "held",
+								holder: seat.lease.holder.label,
+								left: seat.lease.leaseUntil - now,
+								...(self === undefined || seat.lease.holder.id === undefined ? {} : { mine: seat.lease.holder.id === self }),
+							},
 			approve: round.unapproved.map((card) => cardRef(card.id)),
 			review: round.unreviewed.map((card) => cardRef(card.id)),
 			untold: round.untold.map((card) => cardRef(card.id)),
@@ -263,52 +294,120 @@ function blockedWhy(card: Card): string {
 }
 
 /**
- * The seat's block: what it owes, what is parked on a person, who is here, and the hatch.
+ * The seat's block: four lines, always, in one order.
  *
- * The hatch is on every turn, because the refusal the model meets names it and this
- * is the line it reads before it acts. The ceiling is characters and lines, spent on
- * whole clauses: a long list of ids clips rather than the line being cut, and the
- * pool rides at the end of `Yours` in its own budget, so a busy board costs a clause
- * and not the signature queue.
+ * The standing, what only the seat can finish, what is parked on a person, and the counts of what
+ * the first three could not show plus the two doors. The order is the mode's charter: who you are,
+ * what you owe, what somebody else owes, and where the rest is. A fixed shape is what makes a busy
+ * turn and an empty one the same line to read.
  *
- * `Blocked` is the round's own group and not the seat's queue: the card is somebody's, and what
- * the seat owes it is a dispatch or a push on the person who owes the decision — which is why it
- * names the decision rather than the card alone. A board with nothing parked spends no line on it.
+ * Every list is capped rather than cut, so the worst case is bounded by the caps and the ceiling is
+ * their sum: a group past its cap prints its count, which is the fact the line could not otherwise
+ * carry. The exit rides the last line, because the refusal the model meets names it and this is the
+ * line it reads before it acts.
  */
 export function buildLeadContext(facts: LeadFacts): string {
-	const lines = [
-		`${LEAD_CONTEXT_MARKER} You hold the seat: present, dispatch, and ticket; code is a card.`,
-		yoursLine(facts),
-	];
-	if (facts.blocked.length > 0) lines.push(blockedLine(facts.blocked));
-	lines.push(
-		fitLine(`Peers: ${facts.peers.length === 0 ? "no peers live" : facts.peers.join(" · ")}.`, MAX_LEAD_PEERS_CHARS),
-	);
-	lines.push("`/lead` gives it back — the mode is a toggle, and the page is a view.");
-	return lines.join("\n");
+	return [
+		standingLine(facts.standing),
+		owedLine(facts),
+		decideLine(facts.blocked),
+		moreLine(facts),
+	].join("\n");
 }
 
 /**
- * The seat's own queue, with the pool's room reserved before it is fitted.
+ * The first line: who holds the seat, how long is left, what the mode may do, and its charter.
  *
- * The mail count leads, because it is the one thing the seat cannot learn from the ids below it:
- * a message nobody announced is waiting to be read. The pool comes last and is clipped into what
- * the line has left, so the signatures keep their room however long the board is.
+ * The grants are the mode's own constant rather than a fact read from the board: they are what the
+ * seat is, and a line that took them from a record could advertise a surface the policy does not
+ * hold. The charter rides here because it is stated nowhere else — a seat reading only ids still has
+ * to know that the code is a card's, not its own.
  */
-function yoursLine(facts: LeadFacts): string {
-	const pool = poolClause(facts.unclaimed);
+function standingLine(standing: SeatStanding): string {
+	const grants = `grants ${ROLES.seat.grants.join(", ")}`;
+	const seat =
+		standing.kind === "absent"
+			? "seat: nobody holds it"
+			: standing.kind === "unreadable"
+				? "seat: the record cannot be read"
+				: standing.mine === false
+					? `seat: ${standing.holder} holds it, ${term(standing.left)}`
+					: `seat: ${standing.holder} · ${term(standing.left)}`;
+	return `${LEAD_CONTEXT_MARKER} ${seat} · ${grants} · present, dispatch, ticket; code is a card.`;
+}
+
+/** A lease term as a reader says it: the time left, or how long ago it lapsed. */
+function term(left: number): string {
+	return left > 0 ? `${termText(left)} left` : `lapsed ${termText(-left)} ago`;
+}
+
+/**
+ * The second line: what only the seat can finish, cheapest to unblock first.
+ *
+ * A presented card is one keystroke, an approval is a contract to read, a spot-check is a command
+ * to run, and an untold notice is a sign to take again — so that is the order. The mail count
+ * leads because it is news rather than a task, and it is stated nowhere else on the line. A group
+ * past its cap counts the rest: `+2` is a reader's reason to run `board state`, and nothing is.
+ */
+function owedLine(facts: LeadFacts): string {
 	const owed: string[] = [];
 	if (facts.mail > 0) owed.push(`${facts.mail} unread`);
-	if (facts.approve.length > 0) owed.push(`approve ${facts.approve.join(", ")}`);
-	if (facts.review.length > 0) owed.push(`review ${facts.review.join(", ")}`);
-	if (facts.untold.length > 0) owed.push(`untold ${facts.untold.join(", ")}`);
-	// The part of the two queues a keyboard can clear now, counted rather than listed: the ids are
-	// already in `approve`/`review`, and a third list would be the same cards twice.
 	if (facts.requested.length > 0) owed.push(`${facts.requested.length} presented`);
-	const body = owed.length === 0 ? "nothing to sign" : owed.join(" · ");
-	if (pool === "") return fitLine(`Yours: ${body}.`, MAX_LEAD_CLAUSE_CHARS);
-	const room = MAX_LEAD_CLAUSE_CHARS - pool.length - " · ".length;
-	return fitLine(`Yours: ${fitLine(body, room)} · ${pool}.`, MAX_LEAD_CLAUSE_CHARS);
+	for (const [name, ids] of [
+		["approve", facts.approve],
+		["review", facts.review],
+		["untold", facts.untold],
+	] as const) {
+		if (ids.length === 0) continue;
+		const shown = countedList(ids, { most: MAX_OWED_IDS, room: MAX_LEAD_CLAUSE_CHARS, tail: (rest) => ` +${rest}` });
+		owed.push(`${name} ${shown}`);
+	}
+	return `OWED: ${owed.length === 0 ? "nothing to sign" : owed.join(" · ")}.`;
+}
+
+/**
+ * The third line: each card parked on a person, with the decision it waits on.
+ *
+ * The block's `note` is the errand's own statement, and it is where a person is named when one is:
+ * a block records what it waits for, not an assignee, so a note that names nobody prints nothing
+ * rather than an owner this build guessed.
+ */
+function decideLine(blocked: readonly BlockedFact[]): string {
+	if (blocked.length === 0) return "DECIDE: nothing is parked on a person.";
+	const cards = blocked.map((card) => `${card.ref} — ${fitLine(card.why, MAX_BLOCKED_WHY_CHARS)}`);
+	const body = countedList(cards, {
+		most: MAX_BLOCKED_SHOWN,
+		// The label and the stop are the line's, so the list spends what is left of its budget.
+		room: MAX_LEAD_BLOCKED_CHARS - "DECIDE: ".length - 1,
+		separator: " · ",
+		tail: (rest) => ` +${rest} more`,
+	});
+	return `DECIDE: ${body}.`;
+}
+
+/**
+ * The fourth line: a count for everything the three above left out, and the two doors.
+ *
+ * Counts and no ids, because an id that did not fit the line above does not fit here either; the
+ * door is named because this line is the one a reader follows when the line was not enough. The
+ * pool rides here rather than in OWED: nobody has taken those cards, and taking one is not only the
+ * seat's move.
+ */
+function moreLine(facts: LeadFacts): string {
+	const hidden = (total: number, cap: number): number => Math.max(0, total - Math.min(total, cap));
+	const parts: string[] = [];
+	const oweApprove = hidden(facts.approve.length, MAX_OWED_IDS);
+	if (oweApprove > 0) parts.push(`approve +${oweApprove}`);
+	const oweReview = hidden(facts.review.length, MAX_OWED_IDS);
+	if (oweReview > 0) parts.push(`review +${oweReview}`);
+	const oweUntold = hidden(facts.untold.length, MAX_OWED_IDS);
+	if (oweUntold > 0) parts.push(`untold +${oweUntold}`);
+	const parked = hidden(facts.blocked.length, MAX_BLOCKED_SHOWN);
+	if (parked > 0) parts.push(`decide +${parked}`);
+	const mail = facts.peers.filter((peer) => peer.includes(" unread")).length;
+	parts.push(facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} with mail)` : ""}`);
+	parts.push(`unclaimed ${facts.unclaimed.length}`);
+	return `MORE: ${parts.join(" · ")} · \`board state\` for the ids · \`/lead\` gives it back.`;
 }
 
 /**
@@ -347,41 +446,6 @@ export function countedList(ids: readonly string[], options: CountedList): strin
 	// No id fits: the count alone is what is left, and it is the fact that says the board has more.
 	// Trimmed, because the caller puts its own label before whatever this returns.
 	return options.tail(ids.length).trimStart();
-}
-
-/**
- * The pool, capped: the cards nobody has taken, then a count of the rest.
- *
- * Three ids because the seat's next move on any of them is the same offer or assignment, and the
- * count is the fact the line could not carry otherwise: a board of forty reads as a board of forty.
- */
-function poolClause(ids: readonly string[]): string {
-	if (ids.length === 0) return "";
-	return countedList(ids, {
-		prefix: "unclaimed ",
-		most: MAX_POOL_IDS,
-		room: MAX_LEAD_POOL_CHARS,
-		tail: (rest) => ` +${rest} more`,
-	});
-}
-
-/**
- * What is parked on a person: each card, the decision it waits on, then a count of the rest.
- *
- * The tail is counted before the cards are fitted, so `+2 more` is never the half that the ceiling
- * takes: a reader who is told two cards and a count goes looking, and one who is told nothing goes
- * nowhere.
- */
-function blockedLine(blocked: readonly BlockedFact[]): string {
-	const cards = blocked.map((card) => `${card.ref} — ${fitLine(card.why, MAX_BLOCKED_WHY_CHARS)}`);
-	// The label and the closing stop are the line's, so the list spends what is left of the budget.
-	const body = countedList(cards, {
-		most: MAX_BLOCKED_SHOWN,
-		room: MAX_LEAD_BLOCKED_CHARS - "Blocked: ".length - 1,
-		separator: " · ",
-		tail: (rest) => ` +${rest} more`,
-	});
-	return `Blocked: ${body}.`;
 }
 
 /** Whether a stored message is the line this module injected. */
