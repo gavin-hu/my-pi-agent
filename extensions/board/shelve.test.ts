@@ -81,7 +81,7 @@ describe("the shelf in the round", () => {
 		expect(listed.details.round?.shelved.map((card) => card.id)).toEqual([id]);
 		expect(listed.details.round?.unassigned.map((card) => card.id)).toEqual(["2"]);
 		const text = resultText(listed);
-		expect(text).toContain("1 unassigned · 1 shelved");
+		expect(text).toContain("0 ready · 1 unassigned · 1 shelved");
 		expect(text).toContain(`shelved (1): #${id} backlog`);
 	});
 

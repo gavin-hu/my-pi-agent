@@ -257,6 +257,7 @@ const liveTemplate = String.raw`(function () {
     }
     view.round = {
       owners: owners,
+      ready: expand(round.ready),
       unassigned: expand(round.unassigned),
       shelved: expand(round.shelved),
       unplanned: expand(round.unplanned),

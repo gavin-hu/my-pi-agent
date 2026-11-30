@@ -110,6 +110,7 @@ describe("a card row at a narrow width", () => {
 		const due = longCard({ id: "7" });
 		const round: RoundSummary = {
 			owners: [{ label: "api-core", cards: [due], done: [] }],
+			ready: [],
 			unassigned: [],
 			shelved: [],
 			unplanned: [],

@@ -501,8 +501,9 @@ sentences module would import the decisions it answers for.
 ### round.ts
 
 The lead's rollup computed from the cards alone: `buildRound` with `RoundSummary` /
-`RoundGroup` over owners, unassigned, unplanned (a contract still missing a line, or a plan
-never recorded), unapproved, unreviewed (every card in `execute` until somebody has
+`RoundGroup` over owners, the pool's three parts — `ready` (a contract that is whole and
+approved and nothing open still waits on), unassigned, and shelved — unplanned (a contract
+still missing a line, or a plan never recorded), unapproved, unreviewed (every card in `execute` until somebody has
 spot-checked it, so the second gate is owed from the lane change rather than from a clock),
 blocked, unwritten (`UNWRITTEN_MS`, half an hour), and done. It reads nothing but the cards,
 so the board works with `session-bus` unloaded; a session that is merely idle is a bus fact

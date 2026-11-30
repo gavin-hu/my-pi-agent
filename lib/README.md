@@ -94,7 +94,7 @@ ladder rather than one flat namespace.
 | [`workflow/land.ts`](./workflow/land.ts) | The landing verb: `landCard`, `parseNumstat`, `RunGit`. |
 | [`workflow/stale-rule.ts`](./workflow/stale-rule.ts) | `RULE_SOURCES`, `digestOf`, `staleRule`. |
 | [`workflow/suite-declarations.ts`](./workflow/suite-declarations.ts) | What a merge may delete: `declaredSuites`, `EXTENSION_SUITES`, `suiteFileOf`, `SuiteOwner`, `DeclaredSuite`, `withoutComments`, `literalBody`, `extensionGroups`. |
-| [`workflow/round.ts`](./workflow/round.ts) | The lead's round: `gateOf`, `unassigned`. |
+| [`workflow/round.ts`](./workflow/round.ts) | The lead's round: `gateOf`, `ready`, `unassigned`. |
 | [`workflow/round-text.ts`](./workflow/round-text.ts) | The round's rows: `withLiveOwner`, `LEAD_ROUND`, `teamPhrase`. |
 | [`workflow/skipped.ts`](./workflow/skipped.ts) | The sentence for the card files a board refused. |
 | [`workflow/teammates.ts`](./workflow/teammates.ts) | The Team tab's rows: `ViewTeammate`, `TeammateRow`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
