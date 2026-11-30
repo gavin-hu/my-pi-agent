@@ -85,9 +85,7 @@ describe("the standing line", () => {
 
 	test("says a lapsed lease as a lapse, not as a term", () => {
 		// The term is the fact a reader decides on: four minutes left is a renewal, and a lapse is a take.
-		expect(first({ kind: "held", holder: "gavin", left: -2 * 60_000, mine: true })).toContain(
-			"lapsed 2m ago",
-		);
+		expect(first({ kind: "held", holder: "gavin", left: -2 * 60_000, mine: true })).toContain("lapsed 2m ago");
 	});
 
 	test("tells nobody-holds-it from a record that cannot be read", () => {
@@ -187,7 +185,11 @@ describe("leadFacts", () => {
 	const NOW = 1_000_000;
 
 	/** A session whose board is `cards` and whose bus is `roster`: the reads this one makes. */
-	function sessionOf(cards: ReturnType<typeof numberedCard>[], roster: RosterSession[] | undefined, dir = "/nonexistent-seat") {
+	function sessionOf(
+		cards: ReturnType<typeof numberedCard>[],
+		roster: RosterSession[] | undefined,
+		dir = "/nonexistent-seat",
+	) {
 		return {
 			// `scan` is the only store method `leadFacts` calls, and `dir` is the one path it reads for the
 			// lease: a directory with no `seat.json` is the ordinary "nobody holds it".
