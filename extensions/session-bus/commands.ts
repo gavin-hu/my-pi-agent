@@ -20,9 +20,9 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/errors.ts";
 import { formatAge, parseAge, sanitizeLine } from "../../lib/format.ts";
-import { formatClean, formatDrop, formatForget, formatJoin, formatStatus, formatUnaccounted } from "./format.ts";
+import { formatClean, formatDrop, formatForget, formatWatch, formatStatus, formatUnaccounted } from "./format.ts";
 import { COMMAND_NAME, FORGET_WORD, MESSAGE_TTL_MS, forgetCommand } from "./protocol.ts";
-import type { SessionBus } from "./runtime.ts";
+import type { SessionChannel } from "./api.ts";
 
 /** How often the open board re-reads the bus. */
 const BOARD_POLL_MS = 1_000;
@@ -35,7 +35,7 @@ const BOARD_POLL_MS = 1_000;
  * record fresh, so a poll never has to write. Both reads are read-only: the
  * snapshot neither prunes nor refreshes, and the peek neither consumes nor marks.
  */
-function createBoardReader(bus: SessionBus): (screen: SessionsScreen) => Promise<void> {
+function createBoardReader(bus: SessionChannel): (screen: SessionsScreen) => Promise<void> {
 	let busy = false;
 	return async (screen) => {
 		if (busy) return;
@@ -55,7 +55,7 @@ function createBoardReader(bus: SessionBus): (screen: SessionsScreen) => Promise
 type SessionsScreen = InstanceType<typeof import("./view/session-list.ts")["SessionListComponent"]>;
 
 /** Open the TUI board, and resolve when it closes. */
-async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext, bus: SessionBus): Promise<void> {
+async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext, bus: SessionChannel): Promise<void> {
 	// The board is the TUI's: the text paths below and registration load neither it
 	// nor the dock screen's poll loop.
 	const { withPolledScreen } = await import("../../lib/screen-session.ts");
@@ -77,11 +77,12 @@ async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext
 				board: first,
 				theme: screen.theme,
 				callbacks: {
-					toggleWatch: async (armed) => {
-						// The board's toggle is the same act as a join, so it says the same thing.
-						const joined = await bus.join({ listen: !armed });
+					toggleWatch: async (mode) => {
+						// The mode is the bus's to set, and it refuses when this session has no record: a
+						// read surface may change how mail reaches it, never whether it is on the bus.
+						const watching = await bus.watchMode(mode);
 						if (holder.screen) await reader(holder.screen);
-						return formatJoin(joined.label, joined.watching);
+						return formatWatch(watching);
 					},
 					releaseClaim: async (path) => {
 						const released = await bus.releaseStored(path);
@@ -113,7 +114,7 @@ type DoorAnswer = { text: string; kind: "info" | "warning" };
  */
 async function doorRun(
 	ctx: ExtensionCommandContext,
-	bus: SessionBus,
+	bus: SessionChannel,
 	run: () => Promise<DoorAnswer | undefined>,
 ): Promise<void> {
 	try {
@@ -131,7 +132,7 @@ function toneOf(kept: number): DoorAnswer["kind"] {
 }
 
 /** The board and the listing: what every word that is not a word of the table falls through to. */
-async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: SessionBus): Promise<void> {
+async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: SessionChannel): Promise<void> {
 	await doorRun(ctx, bus, async () => {
 		if (ctx.mode === "tui") {
 			await openSessionsScreen(pi, ctx, bus);
@@ -148,7 +149,7 @@ async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: Session
  * ends mail at: a bare `clean` can only remove what the TTL would have removed anyway, and a
  * stricter one says so. It sweeps this session's inbox and never a peer's, and it never joins.
  */
-async function cleanOwn(ctx: ExtensionCommandContext, bus: SessionBus, args: readonly string[]): Promise<void> {
+async function cleanOwn(ctx: ExtensionCommandContext, bus: SessionChannel, args: readonly string[]): Promise<void> {
 	await doorRun(ctx, bus, async () => {
 		const spec = args[0];
 		const ms = spec === undefined ? MESSAGE_TTL_MS : parseAge(spec);
@@ -180,7 +181,11 @@ async function cleanOwn(ctx: ExtensionCommandContext, bus: SessionBus, args: rea
  * what a drop may touch, refusing any id a record's inbox still holds, so the answer names both
  * what went and what stayed.
  */
-async function dropUnaccounted(ctx: ExtensionCommandContext, bus: SessionBus, ids: readonly string[]): Promise<void> {
+async function dropUnaccounted(
+	ctx: ExtensionCommandContext,
+	bus: SessionChannel,
+	ids: readonly string[],
+): Promise<void> {
 	await doorRun(ctx, bus, async () => {
 		if (ids.length === 0) {
 			const status = await bus.status();
@@ -205,7 +210,11 @@ async function dropUnaccounted(ctx: ExtensionCommandContext, bus: SessionBus, id
  * A bare verb frees nothing and names the syntax: a gone row is already on the board, so there is
  * nothing to reveal the way a bare `drop` reveals mail with no row at all.
  */
-async function forgetStopped(ctx: ExtensionCommandContext, bus: SessionBus, names: readonly string[]): Promise<void> {
+async function forgetStopped(
+	ctx: ExtensionCommandContext,
+	bus: SessionChannel,
+	names: readonly string[],
+): Promise<void> {
 	await doorRun(ctx, bus, async () => {
 		if (names.length === 0) {
 			return {
@@ -231,7 +240,7 @@ interface DoorWord {
 	word: string;
 	argument: string;
 	what: string;
-	run: (ctx: ExtensionCommandContext, bus: SessionBus, args: readonly string[]) => Promise<void>;
+	run: (ctx: ExtensionCommandContext, bus: SessionChannel, args: readonly string[]) => Promise<void>;
 }
 
 /**
@@ -263,7 +272,7 @@ type Completion = { value: string; label: string };
  * labels a stopped session left behind — so they are read from the snapshot rather than typed
  * back from memory.
  */
-async function argumentsFor(bus: SessionBus, word: string): Promise<string[]> {
+async function argumentsFor(bus: SessionChannel, word: string): Promise<string[]> {
 	if (word === "clean") return [...CLEAN_AGES];
 	const status = await bus.snapshot();
 	if (word === "drop") return (status.unaccounted?.messages ?? []).map((entry) => entry.message.id);
@@ -279,7 +288,7 @@ async function argumentsFor(bus: SessionBus, word: string): Promise<string[]> {
  * this may never do is throw: everything unanswered — and a bus that has not started — reads as
  * "nothing to offer", which leaves the typed text alone.
  */
-async function completions(bus: SessionBus, prefix: string): Promise<Completion[] | null> {
+async function completions(bus: SessionChannel, prefix: string): Promise<Completion[] | null> {
 	try {
 		const text = prefix.trimStart();
 		const [head = "", ...rest] = text.split(/\s+/);
@@ -298,7 +307,7 @@ async function completions(bus: SessionBus, prefix: string): Promise<Completion[
 	}
 }
 
-export function registerCommands(pi: ExtensionAPI, bus: SessionBus): void {
+export function registerCommands(pi: ExtensionAPI, bus: SessionChannel): void {
 	pi.registerCommand(COMMAND_NAME, {
 		description: `Open the bus board: sessions, unread mail, and path claims; ${SESSIONS_WORDS.map((entry) => `${entry.word} ${entry.argument} ${entry.what}`).join("; ")}`,
 		getArgumentCompletions: (prefix: string) => completions(bus, prefix),

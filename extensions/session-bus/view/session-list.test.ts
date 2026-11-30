@@ -113,7 +113,7 @@ describe("the /sessions screen", () => {
 	interface Events {
 		renders: number;
 		closed: boolean;
-		toggles: boolean[];
+		toggles: string[];
 		releases: string[];
 	}
 
@@ -126,9 +126,11 @@ describe("the /sessions screen", () => {
 			board: initial,
 			theme: fakeTheme,
 			callbacks: {
-				toggleWatch: async (armed) => {
-					recorded.toggles.push(armed);
-					return armed ? "Inbox watch off." : "Inbox watch on.";
+				toggleWatch: async (mode) => {
+					recorded.toggles.push(mode);
+					return mode === "off"
+						? "Not listening: mail waits in the inbox."
+						: "Listening: new messages appear at your next turn.";
 				},
 				releaseClaim: async (path) => {
 					recorded.releases.push(path);
@@ -287,8 +289,8 @@ describe("the /sessions screen", () => {
 		const view = screen(snapshot(busBoard()), recorded);
 		view.handleInput("w");
 		await Promise.resolve();
-		expect(recorded.toggles).toEqual([false]);
-		expect(view.render(80).join("\n")).toContain("Inbox watch on.");
+		expect(recorded.toggles).toEqual(["on"]);
+		expect(view.render(80).join("\n")).toContain("Listening: new messages appear at your next turn.");
 	});
 
 	test("closes on q and repaints only when the board changed", () => {
@@ -306,7 +308,7 @@ describe("the /sessions screen", () => {
 
 	test("names each scope's empty state, and says how to join", () => {
 		const view = screen(snapshot(busStatus([])), events());
-		expect(view.render(80).join("\n")).toContain("No sessions on this bus yet. Press w to join and listen.");
+		expect(view.render(80).join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
 		view.handleInput("\t");
 		expect(view.render(80).join("\n")).toContain("No unread mail.");
 		view.handleInput("\t");

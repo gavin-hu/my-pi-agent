@@ -12,9 +12,9 @@ editing — and the board refuses a write outside the card's `paths` in `execute
   picks the label peers address. `/team join` is a person's door, and joining is explicit — the
   board opens empty, and an addressable action (`send`, `claim`, `w`) puts a working session on it.
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
-  idle. A board or team join asks for `wake`, and `listen: false` is the one opt-out.
-- **Waiting mail**: a listening session's turn starts with the count until `inbox` clears it.- **Claims are all-or-nothing**, on a file or a directory prefix, and they expire
-  with the session.
+  idle. `w` on the board cycles off, on, and wake; `/team join` wakes a session as it joins it.
+- **Waiting mail**: a listening session's turn starts with the count until `inbox` clears it.
+- **Claims are all-or-nothing**, on a file or a directory prefix, and they expire with the session.
 
 ## What you can do
 
@@ -30,8 +30,8 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Free a stopped session's name | `/sessions forget <label\|id>…` — its record and claims go now, and its unread mail becomes unaccounted for `drop` |
 | Claim files before editing | `session claim paths ["src/api"]` |
 | Release a claim, or take a peer's | `session release paths ["src/api"]`, or `x` on the board; with `holder tom`, from the seat |
-| Be woken by mail | a board/team join asks for it; a session that joined without `wake` waits for its next turn |
-| Stop listening | `w`, on the board |
+| Be woken by mail | `/team join` asks for it; `w` on the board sets how mail reaches you |
+| Choose the listen mode | `w`, on the board — off, on, then wake; it never joins you |
 
 ## Try it
 

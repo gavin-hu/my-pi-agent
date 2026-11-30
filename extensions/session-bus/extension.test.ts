@@ -152,7 +152,7 @@ describe("session-bus extension", () => {
 		await bus.stop();
 	});
 
-	test("a fresh session joins from the board's w", async () => {
+	test("a fresh session is refused by the board's w", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx, command } = setup(dir);
 		if (!command) throw new Error("sessions command not registered");
@@ -162,14 +162,14 @@ describe("session-bus extension", () => {
 		await command.handler("", ctx);
 		const mounted = board.component();
 		// Opening the board is a read: the bus it draws lists nobody, itself included.
-		expect(mounted.render(80).join("\n")).toContain("No sessions on this bus yet. Press w to join and listen.");
-		expect(await createBusStore({ dir }).sessions()).toEqual([]);
+		expect(mounted.render(80).join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
 
-		// `w` is the one act the board offers that also joins, so it is how a TUI
-		// session gets on the bus without a tool call.
+		// `w` sets how mail reaches a session that is already on the bus. One with no record is
+		// refused rather than joined: `/team join` is the door, and a read surface must not put
+		// a session there by turning its mail on.
 		mounted.handleInput("w");
-		await waitFor(() => mounted.render(80).join("\n").includes('On the bus as "frontend", listening'));
-		expect((await createBusStore({ dir }).sessions()).map((session) => session.label)).toEqual(["frontend"]);
+		await waitFor(() => mounted.render(80).join("\n").includes("not on the bus"));
+		expect(await createBusStore({ dir }).sessions()).toEqual([]);
 		await bus.stop();
 	});
 
