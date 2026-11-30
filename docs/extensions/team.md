@@ -29,7 +29,7 @@ own inbox's files.
 | Take a card yourself | `board claim 5` |
 | Ask a peer a question | `team ask to billing-core question "what is left on #4?"` |
 | See the round | `/team` in the terminal, or the board's Team tab |
-| See who is here, and what each holds | `/team who` — one row per session, `- none` for an empty group; `/team who billing-core` for one, and `assign`/`ask` resolve a name through its slot |
+| See who is here, and what each holds | `/team who` — one row per session, `- none` for an empty group; `/team who billing-core` for one, and `assign`/`ask` resolve a name to the record the bus lists |
 | Join the team | `/team join billing-core` names yourself, `/team join` for a `team.teammates` name, `/team help` for the words |
 | Leave the team | `/team exit` — drops this session's bus record and its claims, refusing while a card or the seat is yours |
 
@@ -92,6 +92,14 @@ on the `/sessions` board stops it listening.
 the grants it joined with and when it took them — and that file is the teammate the bar and `/team who` name.
 Liveness is the bus's rule, so a `gone` holder's slot is released by the next join that takes it; a live or quiet
 one is refused by name, with `--take` as the door that replaces it in one write.
+
+**A name resolves to the record the bus lists.** `assign` and `ask` take a teammate's name and answer with the
+session the roster says is running under it: the slot's holder while the bus still carries it, the live record that
+answers to the name when the bus no longer carries the slot's holder, and nobody when two live records share it —
+that refusal names both ids rather than picking one. A name is derived at every start, so a session that renames
+leaves its slot behind: the slot is a claim on the name, never evidence that the session it names is still there.
+Retirement is a write, not a read — the next join that takes the name frees a gone holder, and a person retires
+the label otherwise.
 
 **Retiring a label.** `/team retire <label> --because <why> --ask <who>` bars a name for good: the refusal
 names the reason and the person, and only `/team lift <label>` frees it. Both are the seat's verbs; a session
