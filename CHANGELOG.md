@@ -24,6 +24,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a batch session's refusal names an arbitrary card, not the one it is about (#1050)
+
 - `scripts`: site hero: chrome.webp prints the pack version and no command writes it — stale since 0.29.0 (#1034)
 
 - `file-browse`: a renderer that never returns wedges the whole agent: page rendering runs synchronously on the only event loop (#1037)
