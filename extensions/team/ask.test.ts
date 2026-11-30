@@ -57,6 +57,41 @@ describe("ask", () => {
 		expect(board.sent.map((entry) => entry.to)).toEqual(["s-billing-core"]);
 	});
 
+	test("a slot outlived by its session never answers: the live record carrying the name does", async () => {
+		// #1080: the seat renamed, its old slot stayed on disk holding a dead id, and the name reached
+		// that corpse while a live session answered to it — the slot is the claim, not the truth.
+		const board = harness();
+		const store = await board.store();
+		const taken = await takeStanding({
+			dir: store.dir,
+			lockDir: store.lockDir(),
+			now: 1,
+			label: "billing-core",
+			holder: { id: "s-corpse", label: "billing-core" },
+			roster: undefined,
+			grants: [],
+		});
+		if (!taken.ok) throw new Error(taken.error);
+		expect((await board.call({ action: "ask", to: "billing-core", question: "any blockers?" })).isError).toBeFalsy();
+		expect(board.sent.map((entry) => entry.to)).toEqual(["s-billing-core"]);
+	});
+
+	test("refuses a name two live records answer to, naming both ids and sending nothing", async () => {
+		// #925's rule at the board's own resolution: the two records are named rather than guessed between.
+		const board = harness({
+			peers: [
+				{ id: "s-one", label: "billing-core", listening: true },
+				{ id: "s-two", label: "billing-core", listening: true },
+			],
+		});
+		const result = await board.call({ action: "ask", to: "billing-core", question: "any blockers?" });
+		expect(result.isError).toBe(true);
+		expect(resultText(result)).toContain(
+			'the ask did not reach billing-core: the label "billing-core" is ambiguous: s-one, s-two; use a session id.',
+		);
+		expect(board.sent).toEqual([]);
+	});
+
 	test("a join that does not land refuses the question, and sends nothing", async () => {
 		const { call, sent } = harness({ joinFails: "the session bus is not loaded" });
 		const result = await call({ action: "ask", to: "billing-core", question: "any blockers?" });
@@ -74,7 +109,9 @@ describe("ask", () => {
 		const result = await call({ action: "ask", to: "billing-core", question: "is #162 ready for review?" });
 		expect(result.isError).toBeFalsy();
 		expect(sent).toHaveLength(1);
-		expect(sent[0]).toMatchObject({ kind: "ask", to: "billing-core" });
+		// The name resolves to the record that answers it, so the transport is the peer's id — the same
+		// one `assign` records as the owner. The result still prints the name a person typed.
+		expect(sent[0]).toMatchObject({ kind: "ask", to: "s-billing-core" });
 		// The one kind with no protocol of its own: the ask names itself, the reply target is written
 		// out, and the peer is told nothing is waiting on it. This roster holds no record of the asker,
 		// so the route has to say it is a label — the fallback, admitted rather than disguised.
