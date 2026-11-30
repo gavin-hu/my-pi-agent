@@ -11,6 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { SEAT_CHANGED_CHANNEL } from "../../lib/events.ts";
 import { LEASE_MS, readSeat, type SeatLease } from "../../lib/workflow/seat-lease.ts";
+import { busActorOf } from "../../lib/workflow/session.ts";
 import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
@@ -40,7 +41,7 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 			return { dir: store.dir, lockDir: store.lockDir() };
 		},
 		holder: async (ctx) => {
-			const me = await harness.runtime.who(ctx as never, ctx.cwd);
+			const me = busActorOf(await harness.runtime.who(ctx as never, ctx.cwd));
 			return me.id === undefined ? { label: me.label } : { id: me.id, label: me.label };
 		},
 		// The notice itself is proved in `extensions/team/seat.test.ts`, where a bus is a seam; here
@@ -52,7 +53,7 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		runtime,
 		ctx: harness.ctx,
 		cwd: harness.cwd,
-		label: async () => (await harness.runtime.who(harness.ctx, harness.cwd)).label,
+		label: async () => (await harness.runtime.who(harness.ctx, harness.cwd)).address,
 		lease: async () => {
 			const read = await readSeat((await harness.runtime.store(harness.cwd)).dir);
 			return read.kind === "lease" ? read.lease : undefined;

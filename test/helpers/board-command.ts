@@ -72,24 +72,27 @@ export function fakeBoardPage(): { page: BoardPage; calls: string[] } {
 	return { page, calls };
 }
 
-/** A team join that records what it was asked, and answers with `answer`. */
+/**
+ * A team join that records what it was asked, and answers with `answer`.
+ *
+ * It records the request rather than a label: a join asks for a watch and nothing about the
+ * address, which the bus derives (card #1059). The answer's label is the address it landed on.
+ */
 export function fakeBoardTeam(
-	answer: (label: string | undefined) => JoinResult = (label) => ({
+	answer: (wake: boolean | undefined) => JoinResult = () => ({
 		ok: true,
-		label: label ?? "team-agent-slead",
+		label: "team-agent-slead",
 		watching: { armed: true, wake: true },
 	}),
 ) {
-	const labels: Array<string | undefined> = [];
 	const inputs: Array<TeamJoinInput | undefined> = [];
 	const team: TeamJoin = {
 		join: async (_ctx, input) => {
-			labels.push(input?.label);
 			inputs.push(input);
-			return answer(input?.label);
+			return answer(input?.wake);
 		},
 	};
-	return { team, labels, inputs };
+	return { team, inputs };
 }
 
 /**
@@ -130,7 +133,7 @@ export function fakeBoardSession(name = "team-agent-slead"): BoardSession & {
 		now: () => 0,
 		// A page's words name no machine: this board reads no identity.
 		host: async () => undefined,
-		who: async () => ({ id: "s-lead", label: seat ?? name }),
+		who: async () => ({ id: "s-lead", name: seat ?? name, address: name }),
 		serving: () => seat,
 		serve: (label) => {
 			seat = label;

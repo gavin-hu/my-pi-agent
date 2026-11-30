@@ -39,7 +39,7 @@ function allSuites(): string[] {
 /** Every declared suite past the bar, at its height: debt, and a height only falls. */
 const LONG_SUITES: Record<string, number> = {
 	"extensions/board/page.test.ts": 521,
-	"extensions/board/tools.test.ts": 1211,
+	"extensions/board/tools.test.ts": 1210,
 	"extensions/board/view/behaviour.test.ts": 730,
 	"extensions/board/view/pages.test.ts": 617,
 	"extensions/bytefly/block/block.test.ts": 561,
@@ -69,11 +69,10 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/question/view/question-screen.test.ts": 665,
 	"extensions/rewind/state/runtime.test.ts": 909,
 	"extensions/rewind/transport/store.test.ts": 628,
-	"extensions/session-bus/extension.test.ts": 401,
 	// #799's cases — the mark, the unmarked quiet, and the pair that holds the listing and the refusal
 	// together — took this suite past the bar, and they belong with the listing they assert.
 	"extensions/session-bus/format.test.ts": 413,
-	"extensions/session-bus/runtime.test.ts": 959,
+	"extensions/session-bus/runtime.test.ts": 956,
 	"extensions/subagent/agents.test.ts": 438,
 	"extensions/subagent/extension.test.ts": 740,
 	"extensions/subagent/render.test.ts": 599,

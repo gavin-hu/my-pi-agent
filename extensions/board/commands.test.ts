@@ -64,10 +64,11 @@ function stalePage(dropped: StaleDrop = "dropped"): { page: BoardPage; calls: st
 
 describe("/board", () => {
 	test("opens the page on the Board tab, and joins the team as the seat", async () => {
-		const { team, labels } = fakeBoardTeam();
+		const { team, inputs } = fakeBoardTeam();
 		const { notifications } = await run("", { page: fakeBoardPage().page, team });
-		// Opening the page is the lead's one action: the seat is the label it lands on.
-		expect(labels).toEqual(["team-lead"]);
+		// Opening the page is the lead's one action, and the join asks for the watch: the seat's name
+		// is the board's role, and no request carries it (card #1059).
+		expect(inputs).toEqual([{ wake: true }]);
 		expect(notifications.at(-1)).toBe(
 			"board: team-lead serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · on the team as team-lead, listening",
 		);
@@ -75,12 +76,12 @@ describe("/board", () => {
 
 	test("opening the page again asks the bus once, now that it holds the seat", async () => {
 		const session = fakeBoardSession();
-		const { team, labels } = fakeBoardTeam();
+		const { team, inputs } = fakeBoardTeam();
 		await run("", { session, team });
 		// What the first join wrote on the bus: from here the record, not the page, is the fact.
 		session.recorded("team-lead");
 		await run("", { session, team });
-		expect(labels).toEqual(["team-lead"]);
+		expect(inputs).toEqual([{ wake: true }]);
 	});
 
 	test("repeats a disarmed join, so opening the page cannot turn mail back on", async () => {
@@ -92,20 +93,20 @@ describe("/board", () => {
 			watching: { armed: false, wake: false },
 		}));
 		const { notifications } = await run("", { session, team });
-		expect(inputs).toEqual([{ label: "team-lead", listen: false }]);
+		expect(inputs).toEqual([{ listen: false }]);
 		// And the line says what the bus holds, rather than claiming a watch nobody has.
 		expect(notifications.at(-1)).toContain("on the team as team-lead, not listening");
 	});
 
-	test("a viewer joins under its own label, because the seat is somebody else's", async () => {
-		const { team, labels } = fakeBoardTeam(() => ({
+	test("a viewer joins under its own address, because the seat is somebody else's", async () => {
+		const { team, inputs } = fakeBoardTeam(() => ({
 			ok: true,
 			label: "team-agent-slead",
 			watching: { armed: true, wake: false },
 		}));
 		const { notifications, session } = await run("", { page: attachedPage(), team });
 		// A page somebody else serves is nobody's seat here: the session keeps its own name.
-		expect(labels).toEqual(["team-agent-slead"]);
+		expect(inputs).toEqual([{ wake: true }]);
 		expect(session.serving()).toBeUndefined();
 		expect(notifications.at(-1)).toBe(
 			"board: team-lead is serving this repository on :4812 — viewing · open http://127.0.0.1:4812/?token=view · on the team as team-agent-slead, listening",

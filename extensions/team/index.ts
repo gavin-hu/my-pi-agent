@@ -96,6 +96,12 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 		} catch {
 			return;
 		}
+		// Best-effort **on purpose**, and not the same swallow as `who`'s or `slotTarget`'s (card #1059):
+		// this feeds the footer's chip, which is derived state. `who` naming a session over a board it
+		// cannot read, or `assign` leaving an owner unresolved, writes a fact somebody is owed mail for;
+		// a turn that failed here would take a working session down with a chip. So a read that throws
+		// announces nothing rather than failing the turn, and the store's own open above is the other
+		// half of the same rule.
 		const { readStandings, slotNameOf } = await import("../../lib/workflow/standing.ts");
 		const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
 		// The id is the whole answer here: a holder with no id is one this turn cannot prove it is, so the

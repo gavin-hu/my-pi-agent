@@ -9,6 +9,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { MAX_MESSAGE_TEXT } from "../../lib/session-mail.ts";
+import { takeStanding } from "../../lib/workflow/standing.ts";
 import { type Peer } from "../../lib/session-tool.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";
@@ -34,7 +35,26 @@ describe("ask", () => {
 		const result = await board.call({ action: "ask", to: "billing-core", question: "any blockers?" });
 		expect(result.isError).toBeFalsy();
 		expect(board.sent).toHaveLength(1);
-		expect(board.joined).toEqual([self.label]);
+		expect(board.joined).toEqual([self.address]);
+	});
+
+	test("a teammate's name reaches the slot's holder, so the answer goes to a live session", async () => {
+		const board = harness();
+		const store = await board.store();
+		const taken = await takeStanding({
+			dir: store.dir,
+			lockDir: store.lockDir(),
+			now: 1,
+			label: "tom",
+			holder: { id: "s-billing-core", label: "billing-core" },
+			roster: undefined,
+			grants: [],
+		});
+		if (!taken.ok) throw new Error(taken.error);
+		expect((await board.call({ action: "ask", to: "tom", question: "any blockers?" })).isError).toBeFalsy();
+		// A name is the board's word and an address is the bus's (card #1059): the send goes to the
+		// holder's id, while the result still prints the name the lead typed.
+		expect(board.sent.map((entry) => entry.to)).toEqual(["s-billing-core"]);
 	});
 
 	test("a join that does not land refuses the question, and sends nothing", async () => {
@@ -61,7 +81,7 @@ describe("ask", () => {
 		const ask = result.details.askId ?? "?";
 		expect(ask).toMatch(/^a[0-9a-f]{6}$/);
 		expect(sent[0]?.text).toContain(`Ask ${ask}: is #162 ready for review?`);
-		expect(sent[0]?.text).toContain(`session send to "${self.label}" (the label`);
+		expect(sent[0]?.text).toContain(`session send to "${self.address}" (the label`);
 		expect(sent[0]?.text).toContain(`re: ${ask}`);
 		expect(resultText(result)).toContain(`Asked billing-core — ask ${ask}.`);
 		expect(resultText(result)).toContain("nothing is waiting on it");
@@ -79,7 +99,7 @@ describe("ask", () => {
 		const mine = self.id ?? "s-7f3a91c2";
 		peers.push(
 			{ id: "s-billing-core", label: "billing-core", listening: true },
-			{ id: mine, label: self.label, listening: true },
+			{ id: mine, label: self.address, listening: true },
 		);
 		const result = await call({ action: "ask", to: "billing-core", question: "any blockers?" });
 		const ask = result.details.askId ?? "?";
@@ -111,7 +131,7 @@ describe("ask", () => {
 		const { call, me, sent } = harness();
 		const self = await me();
 		expect(resultText(await call({ action: "ask", question: "hello?" }))).toContain("ask needs a peer");
-		const own = await call({ action: "ask", to: self.label, question: "hello?" });
+		const own = await call({ action: "ask", to: self.name, question: "hello?" });
 		expect(resultText(own)).toContain("the round already says what you hold");
 		expect(sent).toEqual([]);
 	});

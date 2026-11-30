@@ -24,13 +24,13 @@ describe("/team join's slot", () => {
 	test("refuses a label a person retired, naming the reason and who to ask", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			const { team, labels } = fakeTeam();
+			const { team, inputs } = fakeTeam();
 			const command = joinCommand(board, team);
 			await retiredSlot(board, "billing-core", "left after #1005", "gavin", NOW);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join billing-core", ctx);
 			// Nothing was renamed: the slot is refused before the bus is asked.
-			expect(labels).toEqual([]);
+			expect(inputs).toEqual([]);
 			expect(notifications.at(-1)).toBe(
 				'team: not on the team — the label "billing-core" is retired (left after #1005) — ask gavin to lift it.',
 			);
@@ -58,11 +58,11 @@ describe("/team join's slot", () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
 			await heldLabels(board, ["tom"], NOW);
 			await heldSlot(board, "billing-core", "tom", NOW);
-			const { team, labels } = fakeTeam();
+			const { team, inputs } = fakeTeam();
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join billing-core", ctx);
-			expect(labels).toEqual([]);
+			expect(inputs).toEqual([]);
 			expect(notifications.at(-1)).toContain("is held by tom (live); `--take` replaces it");
 		});
 	});

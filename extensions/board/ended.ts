@@ -19,7 +19,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { cardRef, holds } from "../../lib/workflow/card.ts";
 import { LANE_RULES } from "../../lib/workflow/lanes.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { listOf } from "../../lib/format.ts";
 import { presenceOf } from "../../lib/session-roster.ts";
 
@@ -47,7 +47,7 @@ function listed(items: readonly string[]): string {
  */
 export async function releaseEnded(session: SweepSession, ctx: ExtensionContext): Promise<string | undefined> {
 	try {
-		const me = await session.who(ctx, ctx.cwd);
+		const me = actorOf(await session.who(ctx, ctx.cwd));
 		const store = await session.store(ctx.cwd);
 		const roster = await session.roster(ctx.cwd);
 		// No bus is the single-session board: nobody else owns a card, so there is nothing to sweep.

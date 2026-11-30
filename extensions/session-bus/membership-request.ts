@@ -15,10 +15,8 @@
  * leaving.
  *
  * The answer always comes: every path here returns a result, including a failure, so a caller never
- * waits on a listener that threw. A caller that asks for `name` also gets Pi's session name, because
- * `/team join <label>` is the one door that means "call me this from now on"; the footer draws the
- * roster label after every join either way, so a plain join changes the name on the bar without
- * renaming the session.
+ * waits on a listener that threw. A join writes the watch the request asks for and nothing about the
+ * address: that is derived from what the session is, and a teammate's name belongs to its slot.
  *
  * The claim is the answer, not the result: the bus starts and joins asynchronously, so this answers
  * with the promise and stays claimed while it runs — which is what keeps the caller's fallback from

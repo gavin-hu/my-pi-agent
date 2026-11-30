@@ -1,12 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
-	defaultLabel,
 	lapseNotice,
 	lapsedOwners,
 	normalizeAbout,
 	normalizeAction,
 	normalizeKind,
-	normalizeLabel,
 	normalizeLimit,
 	normalizePaths,
 	normalizeReplyTo,
@@ -21,14 +19,6 @@ import { INBOX_BUDGET } from "./format.ts";
 import { MAX_MESSAGE_TEXT } from "../../lib/session-mail.ts";
 
 describe("labels and actions", () => {
-	test("normalizes a label and falls back when empty", () => {
-		expect(normalizeLabel("  front\tend  ", "session")).toBe("front end");
-		expect(normalizeLabel("   ", "session")).toBe("session");
-	});
-	test("uses the cwd basename as the default label", () => {
-		expect(defaultLabel({ cwd: "/repo/frontend", id: "s1" })).toBe("frontend");
-		expect(defaultLabel({ sessionName: "named", cwd: "/repo/frontend", id: "s1" })).toBe("named");
-	});
 	test("shortens an id for display", () => {
 		expect(shortId("abcdef123456")).toBe("123456");
 	});
@@ -127,7 +117,7 @@ describe("claim targets", () => {
 		expect(resolveRecipients(sessions, "BACKEND", "s1")).toEqual({ recipients: [sessions[1]] });
 		expect(resolveRecipients(sessions, "*", "s1")).toEqual({ recipients: [sessions[1]] });
 	});
-	test("names an ambiguous label and a name no record holds, in one sentence each", () => {
+	test("names an ambiguous address and a name no record holds, in one sentence each", () => {
 		const sessions = [
 			{ id: "s1", label: "same" },
 			{ id: "s2", label: "same" },
@@ -135,7 +125,11 @@ describe("claim targets", () => {
 		expect(resolveRecipients(sessions, "same", "s3")).toEqual({
 			error: 'the label "same" is ambiguous; use a session id.',
 		});
-		expect(resolveRecipients(sessions, "missing", "s1")).toEqual({ error: 'no active session "missing".' });
+		// A name is not an address any more (card #1059), so the miss says which door reaches one.
+		expect(resolveRecipients(sessions, "missing", "s1")).toEqual({
+			error:
+				'no active session "missing"; a teammate\'s name is not an address — `team ask` or `team assign` reaches it.',
+		});
 	});
 });
 

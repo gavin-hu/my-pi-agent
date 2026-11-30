@@ -15,7 +15,7 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { cardRef, holds } from "../../lib/workflow/card.ts";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession, busActorOf } from "../../lib/workflow/session.ts";
 import {
 	createDeliver,
 	createTeamJoin,
@@ -23,10 +23,9 @@ import {
 	type Deliver,
 	type JoinResult,
 	type TeamJoin,
-	type TeamJoinInput,
 	type TeamLeave,
 } from "../../lib/session-tool.ts";
-import { isTeammate, labelKey, sessionNameOf } from "../../lib/session-label.ts";
+import { isTeammate, labelKey } from "../../lib/session-label.ts";
 import {
 	formatJoined,
 	formatLeft,
@@ -137,64 +136,55 @@ export function registerCommands(
 					.join(" ")
 					.trim();
 				const me = await session.who(ctx, ctx.cwd);
+				const seen = busActorOf(me);
 				const door = await standing();
-				// A typed label is checked against its slot before anything is renamed: a join that landed
-				// and then found the label retired would leave this session under a name it cannot hold.
+				// A typed label is checked against its slot before the bus is asked at all: a join that
+				// landed and then found the label retired would leave this session holding nothing.
 				if (label !== "") {
-					const refusal = await door.joinRefusal({ session, ctx, me, label, take });
+					const refusal = await door.joinRefusal({ session, ctx, me: seen, label, take });
 					if (refusal !== undefined) {
 						ctx.ui.notify(formatNotJoined(refusal), "warning");
 						return;
 					}
 				}
-				// A typed label is the one naming action: it is also Pi's session name, which is what
-				// `/team join` is for. With no label the team names the session when it can — see
-				// `unnamedJoin` — and the join renames nothing, because a name the file already lists is the
-				// team's, not the user's.
-				const asked: JoinAsk = label === "" ? await unnamedJoin(session, ctx) : typedJoin(label);
-				// The bus arms `on` when a join asks no `wake`, and keeps an armed record's mode otherwise, so
-				// the wake every `/team join` owes is asked once here, where no door can forget it.
-				const joined = await team.join(ctx, { ...asked.input, wake: true });
+				// A join names nothing: the bus derives the address, and a typed label is the slot the name
+				// is held in. A bare join holds the name the team already gives this session.
+				const slot = label === "" ? me.name : label;
+				const joined = await team.join(ctx, { wake: true });
 				// The standing is the session's, not this command's: `/board status` reports the team
 				// whichever door put it there, and a typed label is the one door that always asks.
 				session.team.record(joined);
 				if (!joined.ok) {
-					ctx.ui.notify(joinedLine(joined, joinNote(asked.picked)), "warning");
+					ctx.ui.notify(joinedLine(joined, slot), "warning");
 					return;
 				}
 				const teammates = await session.store(ctx.cwd).then(
 					(store) => store.config().teammates,
 					() => [],
 				);
-				const recorded = await door.recordJoin({
-					session,
-					ctx,
-					me: { ...me, label: joined.label },
-					label: joined.label,
-					take,
-					teammates,
-				});
+				const recorded = await door.recordJoin({ session, ctx, me: seen, label: slot, take, teammates });
 				const displaced = recorded.displaced?.holder?.label;
 				let took = "";
 				if (displaced !== undefined) {
 					// The one notice a take owes: whoever took the label says so, and the slot's grants went with
 					// the record they were on.
 					const sent = await deliver
-						.send(ctx, { kind: "event", to: displaced, text: door.takenNotice(joined.label, me.label) })
+						.send(ctx, { kind: "event", to: displaced, text: door.takenNotice(slot, me.name) })
 						.catch(() => ({ ok: false as const, error: "the bus refused" }));
 					took = sent.ok
 						? ` Took it from ${displaced}, who was told.`
 						: ` Took it from ${displaced}, and could not tell them: ${sent.error}`;
 				}
-				const all = [recorded.clause ?? "", took.trim(), joinNote(asked.picked) ?? ""].filter((each) => each !== "");
+				const picked = label === "" && isTeammate(slot, teammates) ? slot : undefined;
+				const all = [recorded.clause ?? "", took.trim(), joinNote(picked) ?? ""].filter((each) => each !== "");
 				ctx.ui.notify(
-					joinedLine(joined, all.length === 0 ? undefined : all.join(" ")),
+					joinedLine(joined, slot, all.length === 0 ? undefined : all.join(" ")),
 					recorded.level === "warning" ? "warning" : "info",
 				);
 				return;
 			}
 			if (word === "retire" || word === "lift") {
-				const me = await session.who(ctx, ctx.cwd);
+				const me = busActorOf(await session.who(ctx, ctx.cwd));
 				const door = await standing();
 				const answer =
 					word === "retire"
@@ -262,14 +252,14 @@ async function leaveTeam(
 	// The slot goes with the record: a label nobody holds is a missing file, and a session that left
 	// must not leave one behind that bars the next holder.
 	const door = await import("./standing.ts");
-	const kept = await door.forgetJoin({ session, ctx, me, label: left.label });
+	const kept = await door.forgetJoin({ session, ctx, me: busActorOf(me) });
 	const line = formatLeft(left.label, left.released);
 	return { text: kept === undefined ? line : `${line} Its standing was kept: ${kept}`, level: "info" };
 }
 
 /** What holds this session on the team, each with the verb that frees it. */
 async function leaveBlockers(session: BoardSession, ctx: ExtensionCommandContext): Promise<LeaveBlocker[]> {
-	const me = await session.who(ctx, ctx.cwd);
+	const me = actorOf(await session.who(ctx, ctx.cwd));
 	const blockers: LeaveBlocker[] = [];
 	if (me.seat === true) {
 		blockers.push({
@@ -288,47 +278,6 @@ async function leaveBlockers(session: BoardSession, ctx: ExtensionCommandContext
 	return blockers;
 }
 
-/** What a `/team join` asks the bus for, and the project name a bare one took when it took one. */
-interface JoinAsk {
-	input: TeamJoinInput;
-	/** The `team.teammates` name this join picked; absent when it kept a name or drew one. */
-	picked?: string;
-}
-
-/**
- * What a typed `/team join` asks for: the label it was given.
- *
- * The one naming action, so nothing here rests on the project's list: the join lands on what the
- * person typed. It writes the bus record and the slot, and nothing else — Pi's session title is
- * the transcript owner's, and a `/resume` that listed a teammate name would be a copy that
- * outlived the team (card #1057).
- */
-function typedJoin(label: string): JoinAsk {
-	return { input: { label } };
-}
-
-/**
- * What a bare `/team join` asks for: nothing, when Pi already names the session and the bus can
- * derive that; else the name this session answers to — the record a claim wrote, the seat, or the
- * first free name the project's team lists, and the drawn one only when that list can give none.
- *
- * That choice is `who`'s, so this door reads it rather than drawing a second copy: the list is asked
- * once more only to say where the name came from. A name the project lists is the team's, not the
- * user's, so `name` is never set here: only a typed label is meant to rename the footer.
- */
-async function unnamedJoin(session: BoardSession, ctx: ExtensionCommandContext): Promise<JoinAsk> {
-	if ((sessionNameOf(ctx) ?? "").trim() !== "") return { input: {} };
-	const who = await session.who(ctx, ctx.cwd);
-	// The store's own team, because that is the list `who` drew from: a fresh read could name a team
-	// the draw never saw. A store that will not open leaves the note off rather than failing a join.
-	const team = await session.store(ctx.cwd).then(
-		(store) => store.config().teammates,
-		() => undefined,
-	);
-	const picked = isTeammate(who.label, team ?? []) ? who.label : undefined;
-	return { input: { label: who.label }, ...(picked === undefined ? {} : { picked }) };
-}
-
 /**
  * Put the name this join made onto the team, then tell a bar to re-read it.
  *
@@ -342,7 +291,7 @@ async function unnamedJoin(session: BoardSession, ctx: ExtensionCommandContext):
  * `/team join`'s line: who this session is on the team, what the bar will draw, or why it is on
  * none.
  */
-export function joinedLine(result: JoinResult, note?: string): string {
+export function joinedLine(result: JoinResult, name: string, note?: string): string {
 	if (!result.ok) return formatNotJoined(result.error);
-	return formatJoined(result.label, result.watching, note);
+	return formatJoined(name, result.watching, note);
 }

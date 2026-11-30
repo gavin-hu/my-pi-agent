@@ -13,12 +13,12 @@ import { memberOf } from "../../lib/json.ts";
 import type { ClaimRecord } from "./types.ts";
 
 /**
- * The label rules live in `lib/` because a label is shared vocabulary: the board
- * records one on a card it claims, and `session-bus` settles the one it is
- * addressed by. Re-exported here so every module in this extension keeps
- * importing its rules from the protocol they belong to.
+ * The address rules live in `lib/` because an address is shared vocabulary: the board records one
+ * on a card it claims, and `session-bus` settles the one it is reached by. The two symbols this
+ * protocol's modules still read are re-exported here; the rest a module imports where it needs it
+ * (card #1059).
  */
-export { defaultLabel, MAX_LABEL, normalizeLabel, shortId } from "../../lib/session-label.ts";
+export { MAX_LABEL, shortId } from "../../lib/session-label.ts";
 import { labelKey } from "../../lib/session-label.ts";
 import { type PeerRow, addressable, lookupPeer } from "../../lib/session-roster.ts";
 
@@ -323,10 +323,14 @@ export function resolveRecipients(
 	const stopped = (peer: PeerRow | undefined): boolean => peer !== undefined && peer.state === "gone";
 	if (found.peer === undefined) {
 		const key = labelKey(target);
+		const gone = rows.some((row) => row.state === "gone" && labelKey(row.label) === key);
 		return {
-			error: rows.some((row) => row.state === "gone" && labelKey(row.label) === key)
+			// A name is not an address any more (card #1059): the bus addresses what a session *is*, so
+			// a miss is either a stale address or a teammate's name typed here, and the second one has
+			// a door of its own worth naming.
+			error: gone
 				? `no active session "${target}" — its process is gone.`
-				: `no active session "${target}".`,
+				: `no active session "${target}"; a teammate's name is not an address — \`team ask\` or \`team assign\` reaches it.`,
 		};
 	}
 	// The sender is its own recipient whatever its record says, which is what a note to itself is.
