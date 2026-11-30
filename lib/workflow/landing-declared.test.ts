@@ -14,10 +14,15 @@ import {
 	declaredAbsent,
 	declaredAfterReview,
 	declaredContradicts,
+	declaredOtherCard,
+	declaredUnnamed,
+	instructionFor,
+	landedBeforeExecute,
 	landedVerdict,
 	landedWithoutSpotCheck,
 	landingFor,
 	landingGate,
+	type LandingVerdict,
 	resolveLanding,
 	resolveLanded,
 } from "./landing.ts";
@@ -191,11 +196,50 @@ describe("a card whose merge the chain declares", () => {
 		expect(resolveLanded(twice, ID)?.sha).toBe(LATER);
 	});
 
-	test("says nothing when no commit declares the card, or the one that does came too early", () => {
+	test("says nothing when no commit declares the card, and refuses one that came too early until an instruction answers it", () => {
 		expect(resolveLanded(LANE, ID)).toBeUndefined();
 		expect(landedVerdict(LANE, ID)).toEqual({ none: true });
+		// The merge is there and names this card, but it predates the card's own `execute`: the order
+		// #641 refuses for a review, and the one a hand merge leaves behind (#1072).
 		const early = proof(handMerged.chain, REVIEWED, { since: CARRIED_AT + 1 });
 		expect(resolveLanded(early, ID)).toBeUndefined();
-		expect(landingGate(ID, undefined, early)).toBeUndefined();
+		expect(landingGate(ID, undefined, early)).toBe(landedBeforeExecute("main", ID, CARRIED));
+		expect(landingGate(ID, undefined, early, "merged by hand")).toBeUndefined();
+		expect(landedVerdict(early, ID)).toEqual({
+			refusal: landedBeforeExecute("main", ID, CARRIED),
+			shape: "landed",
+			landed: { sha: CARRIED },
+		});
+	});
+
+	test("takes a named sha only when one commit carries it and it declares this card", () => {
+		expect(landedVerdict(handMerged, ID, CARRIED.slice(0, 7))).toMatchObject({
+			shape: "landed",
+			landed: { sha: CARRIED },
+		});
+		// A sha the branch does not hold, and the base's commit — which declares nobody.
+		expect(landedVerdict(handMerged, ID, PLAIN)).toEqual({
+			refusal: declaredUnnamed("main", PLAIN, 0, ID),
+			shape: "declared",
+		});
+		expect(landedVerdict(handMerged, ID, BASE.slice(0, 7))).toEqual({
+			refusal: declaredOtherCard("main", BASE, ID),
+			shape: "declared",
+		});
+	});
+
+	test("answers a reason for the order, and refuses one for a name that failed", () => {
+		const card = closingCard(CORE);
+		const closed = (verdict?: LandingVerdict) =>
+			instructionFor({ card, raw: "merged by hand", actor: CORE, lead: LEAD.label, target: "done", verdict });
+		// The order is a shape the instruction closes; a name that failed is not, so its own sentence stands.
+		expect(closed(landedVerdict(handMerged, ID))).toEqual({ text: "merged by hand" });
+		expect(closed({ refusal: declaredUnnamed("main", PLAIN, 0, ID), shape: "declared" })).toEqual({
+			error: declaredUnnamed("main", PLAIN, 0, ID),
+		});
+		// And an absence is an absence: it says so rather than blaming a window.
+		expect(closed({ none: true })).toMatchObject({
+			error: expect.stringContaining("nothing on the chain declares it"),
+		});
 	});
 });
