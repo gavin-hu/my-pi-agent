@@ -65,6 +65,19 @@ describe("diff rendering", () => {
 		expect((highlighted.match(/bf-diff-line--del/g) ?? []).length).toBe(1);
 	});
 
+	test("renders a lockfile's signed number in a YAML hunk", () => {
+		// code-review diffs reach the same tokenizer as the file page: a removed lockfile line put a
+		// `+` before a digit, which used to stall the whole render.
+		const html = renderDiffLines(
+			[
+				{ kind: "hunk", text: "@@ -1 +1 @@" },
+				{ kind: "del", text: "    resolution: {integrity: sha512-k0hagDDq/6w4v+0Sp4w", oldNo: 1 },
+			],
+			"yaml",
+		);
+		expect(html).toContain(`w4v<span class="tok-number">+0</span>Sp4w`);
+	});
+
 	test("draws a whole file's gutter as one number and no sign", () => {
 		// The file view: a file's old and new sides are the same number, so the second column and
 		// the sign column would be blanks. The number it keeps is the new one.
