@@ -21,6 +21,7 @@
 /** The actions the tool accepts, in the order the description lists them. */
 export const BOARD_ACTIONS = [
 	"list",
+	"state",
 	"add",
 	"claim",
 	"release",
@@ -52,6 +53,7 @@ export type BoardActionKind = "read" | "write";
  */
 export const BOARD_ACTION_KIND: Record<BoardAction, BoardActionKind> = {
 	list: "read",
+	state: "read",
 	add: "write",
 	claim: "write",
 	release: "write",
@@ -87,6 +89,7 @@ export type BoardActionEffect = "state" | "work";
  */
 export const BOARD_ACTION_EFFECT: Record<BoardAction, BoardActionEffect> = {
 	list: "state",
+	state: "state",
 	add: "state",
 	claim: "state",
 	release: "state",
@@ -116,13 +119,12 @@ export const BOARD_READ_ACTIONS: readonly BoardAction[] = BOARD_ACTIONS.filter(
 );
 
 /**
- * The reads as one phrase — `` `list` reads ``, or `` `list` or `archive` read `` — for the
- * refusal that tells a model which action it may still use.
+ * The reads as one phrase — `` `list` and `state` read `` — for the refusal that tells a model
+ * which actions it may still use.
  *
- * The list is a parameter so both branches are testable: today exactly one action reads, so
- * a sentence that inflected off the exported table could only ever ship its singular half
- * tested. The phrase stays "or", not a comma list, because the reads are expected to stay
- * few — one is the common case, and a second is a deliberate change to the policy.
+ * The list is a parameter so both branches are testable, and the plural is the live one since
+ * `state` joined the table: a refusal naming one action would be a policy the tool no longer has.
+ * The phrase stays "or", not a comma list, because the reads are expected to stay few.
  */
 export function readActionsText(actions: readonly BoardAction[] = BOARD_READ_ACTIONS): string {
 	const named = actions.map((action) => `\`${action}\``).join(" or ");
