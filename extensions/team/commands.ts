@@ -234,8 +234,8 @@ async function leaveWord(
 ): Promise<{ text: string; level: "info" | "warning" }> {
 	// Loaded from the handler, the way the round and the standing's door are: `/team exit` is not on
 	// the path a session pays for at registration.
-	const { formatStillOn, leaveTeam } = await import("../../lib/workflow/leave.ts");
-	const facts = await leaveTeam({ session, ctx, leave });
+	const { formatReleased, formatStillOn, leaveTeam } = await import("../../lib/workflow/leave.ts");
+	const facts = await leaveTeam({ session, ctx, leave, door: "team" });
 	switch (facts.kind) {
 		case "blocked":
 			return { text: formatStillOn(facts.blockers), level: "warning" };
@@ -244,7 +244,9 @@ async function leaveWord(
 		case "absent":
 			return { text: formatNotJoined("nothing to leave"), level: "info" };
 		case "gone": {
-			const line = formatLeft(facts.label, facts.released);
+			// The claims are the leave's sentence, so the two doors print them the same way.
+			const freed = formatReleased(facts.released);
+			const line = freed === undefined ? formatLeft(facts.label) : `${formatLeft(facts.label)} ${freed}`;
 			return {
 				text: facts.kept === undefined ? line : `${line} Its standing was kept: ${facts.kept}`,
 				level: "info",

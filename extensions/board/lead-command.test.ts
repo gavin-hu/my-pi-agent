@@ -1,17 +1,19 @@
 /**
  * `/lead` — the mode's one door, both ways.
  *
- * A toggle is only safe if it cannot be blind: these cases are about the three answers it gives (free
- * or lapsed takes, mine gives back, another session's is the door's own sentence), the two words that
- * fix a direction, and the one flag that displaces rather than refuses. The seat's own behaviour —
- * the lease, the name, the ticket — is `lead-name.test.ts`'s and `lead-slot.test.ts`'s; this suite is
- * the words and the line.
+ * One word and one flag: these cases are the answers it gives — a free seat taken, a held seat given
+ * back with the team, a card that refuses the way out, `--take` for a live holder — and the words it
+ * no longer takes. The seat's own behaviour is `lead-name.test.ts`'s and `lead-slot.test.ts`'s, the
+ * membership `seat.test.ts`'s; this suite is the words and the line.
  */
 
 import { describe, expect, test } from "bun:test";
 import { fakeLeadDoor } from "../../test/helpers/board-command.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { runLead } from "./lead-command.ts";
+
+/** A leave that went through: the team said who left, and what came back. */
+const GONE = { kind: "gone" as const, label: "gavin", released: ["lib/workflow/leave.ts"] };
 
 /** One call, with the door and the bus a case names. */
 async function call(args: string, options: { door?: ReturnType<typeof fakeLeadDoor>; bus?: boolean } = {}) {
@@ -29,38 +31,55 @@ describe("the /lead toggle", () => {
 		expect(answer.text).toBe("lead mode on · seat: gavin · lease 30m · `/lead` to write.");
 	});
 
-	test("a bare word again gives it back, naming the name it puts back", async () => {
-		const { door, answer } = await call("", { door: fakeLeadDoor({ held: true, ticket: "tom" }) });
+	test("the same word again gives the seat back and leaves the team", async () => {
+		const { door, answer } = await call("", { door: fakeLeadDoor({ held: true, facts: GONE }) });
 
 		expect(door.calls).toEqual(["leave"]);
-		expect(answer.text).toBe("lead mode off · back under the name tom");
+		expect(answer.tone).toBe("info");
+		expect(answer.text).toBe("lead mode off · off the team as gavin · Released: lib/workflow/leave.ts.");
 	});
 
-	test("a leftover is the line's to carry: the mode ends whether the bus kept the name or not", async () => {
+	test("a session the bus never had says so, and the mode still ends", async () => {
+		const { answer } = await call("", { door: fakeLeadDoor({ held: true, facts: { kind: "absent" } }) });
+
+		expect(answer.text).toBe("lead mode off · the bus had no record of this session");
+	});
+
+	test("a bus that refused the leave is a clause in the warning tone, not a stuck mode", async () => {
 		const { answer } = await call("", {
-			door: fakeLeadDoor({ held: true, ticket: "tom", leftover: "tom is held by a live session" }),
+			door: fakeLeadDoor({ held: true, facts: { kind: "failed", error: "the session bus is not loaded" } }),
 		});
 
+		expect(answer.tone).toBe("warning");
+		expect(answer.text).toBe("lead mode off · the team was not left (the session bus is not loaded)");
+	});
+
+	test("a card this session holds refuses the way out, with the verb that frees it", async () => {
+		const { answer } = await call("", {
+			door: fakeLeadDoor({ held: true, blocked: [{ reason: "#1067 execute is yours", door: "board release 1067" }] }),
+		});
+
+		expect(answer.tone).toBe("warning");
+		expect(answer.text).toBe("team: still on the team — #1067 execute is yours.\n  board release 1067");
+	});
+
+	test("a seat that moved under the toggle says the session was not seated", async () => {
+		const { answer } = await call("", { door: fakeLeadDoor({ held: true, was: false, facts: GONE }) });
+
 		expect(answer.text).toBe(
-			"lead mode off · back under the name tom · the bus kept the name (tom is held by a live session)",
+			"lead mode off · this session was not seated · off the team as gavin · Released: lib/workflow/leave.ts.",
 		);
 	});
 
-	test("`on` on a seat this session holds renews rather than toggling its owner out", async () => {
-		const { door, answer } = await call("on", { door: fakeLeadDoor({ held: true }) });
-
-		expect(door.calls).toEqual(["enter"]);
-		expect(answer.tone).toBe("info");
-	});
-
-	test("`off` on a seat nobody here holds moves nothing and says so", async () => {
-		const { door, answer } = await call("off");
+	test("`--take` on a held seat is refused, because the toggle's other direction is the way out", async () => {
+		const { door, answer } = await call("--take", { door: fakeLeadDoor({ held: true }) });
 
 		expect(door.calls).toEqual([]);
-		expect(answer.text).toContain("no seat to leave");
+		expect(answer.tone).toBe("warning");
+		expect(answer.text).toContain("`--take` takes the seat, and this session has it");
 	});
 
-	test("`--take` is the on direction, and displaces rather than refuses", async () => {
+	test("`--take` on a free seat is the on direction, and displaces rather than refuses", async () => {
 		const { door } = await call("--take");
 
 		expect(door.calls).toEqual(["enter steal"]);
@@ -73,28 +92,21 @@ describe("the /lead toggle", () => {
 		expect(answer.text).toBe("seat: mike holds it, 14m left.");
 	});
 
-	test("`off --take` is refused: the flag is the other direction's", async () => {
-		const { door, answer } = await call("off --take", { door: fakeLeadDoor({ held: true }) });
+	test("the directions are gone: `on` is refused with the words this door does take", async () => {
+		const { door, answer } = await call("on");
 
 		expect(door.calls).toEqual([]);
-		expect(answer.text).toContain("`--take` is the on direction");
+		expect(answer.text).toContain('"on" is not a word this door takes');
+		expect(answer.text).toContain("`/lead` or `/lead --take`");
 	});
 
-	test("one direction at a time", async () => {
-		const { answer } = await call("on off");
+	test("`off` is refused the same way, so one grammar answers both", async () => {
+		const { answer } = await call("off", { door: fakeLeadDoor({ held: true }) });
 
-		expect(answer.text).toContain("one direction at a time");
+		expect(answer.text).toContain('"off" is not a word this door takes');
 	});
 
-	test("a word the door does not take is refused by name, with the grammar", async () => {
-		const { door, answer } = await call("toggle");
-
-		expect(door.calls).toEqual([]);
-		expect(answer.text).toContain('"toggle" is not a word this door takes');
-		expect(answer.text).toContain("`/lead on|off`");
-	});
-
-	test("a seat with no bus is refused before anything moves, because it could not sign", async () => {
+	test("a seat with no bus is refused before anything moves, because it could not join or sign", async () => {
 		const { door, answer } = await call("", { bus: false });
 
 		expect(door.calls).toEqual([]);

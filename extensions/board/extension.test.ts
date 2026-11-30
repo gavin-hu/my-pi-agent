@@ -152,7 +152,7 @@ describe("the board extension", () => {
 		});
 	});
 
-	test("`/lead off` drops the lease, so the next call writes whatever the branch says", async () => {
+	test("`/lead` again drops the lease, so the next call writes whatever the branch says", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			const session = seatSession();
@@ -167,7 +167,11 @@ describe("the board extension", () => {
 
 			// The mode's own door, typed in the session. The branch is this double's array and takes no
 			// write — tonight's state, where the off-switch said it worked and the leash stayed on.
-			await command.handler("off", fakeCtx({ branch: SEAT }).ctx);
+			// The toggle: the seat is held, so this is the way out — and the team goes with it, which this
+			// session has no bus for: the stand-down still happens, and the line says what did not.
+			const made = fakeCtx({ branch: SEAT });
+			await command.handler("", made.ctx);
+			expect(made.notifications.at(-1)).toContain("the team was not left (the session bus is not loaded)");
 			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toBeUndefined();
 			expect(fake.entries.at(-1)?.customType).toBe(LEAD_MODE_ENTRY_TYPE);
 			expect((fake.entries.at(-1)?.data as { enabled?: unknown }).enabled).toBe(false);

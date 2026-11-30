@@ -27,15 +27,13 @@ import { messageOf } from "../../lib/errors.ts";
 import { createDeliver, type Deliver } from "../../lib/session-tool.ts";
 import { type TeamState, teamLine } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
+import type { LeaveAnswer } from "./runtime.ts";
 
 /** The command's name, which is also the word a user types. */
 export const BOARD_COMMAND = "board";
 
 /** The lead mode's own door, beside the page's: one command each, so neither word grows a dialect. */
 export const LEAD_COMMAND = "lead";
-
-/** The words `/lead` takes beside the bare toggle: the two directions and the one displacement. */
-export const LEAD_WORDS = ["on", "off", "--take"] as const;
 
 /** One flag a word accepts: its spelling, what it takes, and what a missing value says. */
 export interface BoardFlag {
@@ -167,8 +165,8 @@ function say(ctx: ExtensionCommandContext, line: Line): void {
 }
 
 /**
- * The seat's door, as `/lead` needs it: the one question the toggle asks, its two directions, and the
- * ticket the branch carries. All of them live in `index.ts`, where the runtime is loaded on first use —
+ * The seat's door, as `/lead` needs it: the one question the toggle asks, its two directions, and what
+ * giving it back answered. All of them live in `index.ts`, where the runtime is loaded on first use —
  * the command stays words.
  */
 export interface LeadDoor {
@@ -176,10 +174,11 @@ export interface LeadDoor {
 	held(ctx: ExtensionContext): Promise<boolean>;
 	/** Enter, displacing a live holder when `steal`: the line to show, or the sentence that refused. */
 	enter(ctx: ExtensionCommandContext, options: { steal: boolean }): Promise<string>;
-	/** Leave: the lease, the tool set and the name, with the reason when the bus kept it. */
-	leave(ctx: ExtensionCommandContext): Promise<{ was: boolean; leftover?: string }>;
-	/** The name to give back, as the branch wrote it when the seat was taken. */
-	ticket(ctx: ExtensionContext): Promise<string | undefined>;
+	/**
+	 * Give it back: the blockers that refuse it with the seat untouched, or the leave's facts. The team
+	 * goes with the seat, and the slot is the leave's to drop.
+	 */
+	leave(ctx: ExtensionCommandContext): Promise<LeaveAnswer>;
 }
 
 /** Everything a word acts on: the page, the session behind it, and the doors the caller handed in. */
