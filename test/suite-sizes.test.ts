@@ -69,7 +69,7 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/question/view/question-screen.test.ts": 665,
 	"extensions/rewind/state/runtime.test.ts": 909,
 	"extensions/rewind/transport/store.test.ts": 628,
-	"extensions/session-bus/extension.test.ts": 403,
+	"extensions/session-bus/extension.test.ts": 401,
 	// #799's cases — the mark, the unmarked quiet, and the pair that holds the listing and the refusal
 	// together — took this suite past the bar, and they belong with the listing they assert.
 	"extensions/session-bus/format.test.ts": 425,
