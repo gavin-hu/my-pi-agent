@@ -18,8 +18,10 @@ import { cardRef, holds } from "../../lib/workflow/card.ts";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import {
+	createDeliver,
 	createTeamJoin,
 	createTeamLeave,
+	type Deliver,
 	type JoinResult,
 	type TeamJoin,
 	type TeamJoinInput,
@@ -42,13 +44,13 @@ export const TEAM_COMMAND = "team";
 /**
  * The words the command accepts besides the round itself.
  *
- * `who` and `join` take a label, so the completer continues past either word; `help` prints
- * {@link TEAM_USAGE} instead of reading the board.
+ * `who`, `join`, `retire` and `lift` take a label, so the completer continues past any of them;
+ * `help` prints {@link TEAM_USAGE} instead of reading the board.
  */
-export const TEAM_WORDS = ["who", "join", "exit", "help"] as const;
+export const TEAM_WORDS = ["who", "join", "exit", "retire", "lift", "help"] as const;
 
 /** The words that take a label, so a completion continues into one and the usage says so. */
-const LABEL_WORDS = new Set<string>(["who", "join"]);
+const LABEL_WORDS = new Set<string>(["who", "join", "retire", "lift"]);
 
 /**
  * What the command does, in the words a reader needs after a typo.
@@ -61,17 +63,23 @@ export const TEAM_USAGE = [
 	"  /team                  the round: who holds what, and what needs a decision",
 	"  /team who [<label>]    who is here, one row per session; one session when a label is named",
 	"  /team join [<label>]   join the team as <label>; a bare join keeps this session's name",
+	"  /team join <label> --take  take a label a live peer holds; it is told, and grants nothing",
 	"  /team exit            leave the team: drop this session's record and its claims",
+	"  /team retire <label> --because <why> --ask <who>   bar a label; the seat's verb",
+	"  /team lift <label>    free a retired label, so it can be joined again",
 	"  /team help             these words",
 ].join("\n");
 
 export function registerCommands(
 	pi: ExtensionAPI,
 	session: BoardSession,
-	deps: { team?: TeamJoin; leave?: TeamLeave } = {},
+	deps: { team?: TeamJoin; leave?: TeamLeave; deliver?: Deliver } = {},
 ): void {
 	const team = deps.team ?? createTeamJoin(pi);
 	const leaving = deps.leave ?? createTeamLeave(pi);
+	// One send, for the one notice a `--take` owes: injected so a suite can read what a displaced
+	// holder was told without a bus to answer.
+	const deliver = deps.deliver ?? createDeliver(pi);
 	// The completer is given no command context, and `ExtensionAPI` carries no cwd, so the root it
 	// reads is the one Pi hands the session here: a resumed session's cwd lives in its header rather
 	// than in the process, so `process.cwd()` would name the wrong repository for a moved checkout.
@@ -79,6 +87,14 @@ export function registerCommands(
 	pi.on("session_start", (_event, ctx) => {
 		root = ctx.cwd;
 	});
+	/**
+	 * The standing's door, loaded by the first join that asks for it rather than at registration.
+	 *
+	 * `lib/workflow/standing.ts` is a store file plus the roster read, and a session that never joins
+	 * should not pay for either — the same reason `round.ts` is reached from its handler here.
+	 */
+	let standingDoor: Promise<typeof import("./standing.ts")> | undefined;
+	const standing = (): Promise<typeof import("./standing.ts")> => (standingDoor ??= import("./standing.ts"));
 	pi.registerCommand(TEAM_COMMAND, {
 		// The line and the guideline are the same sentence: `/team` is where a lead reads the round, and
 		// `lib/workflow/round-text.ts` owns what it is called.
@@ -116,7 +132,22 @@ export function registerCommands(
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
 			const [word = "", ...rest] = args.trim().split(/\s+/).filter(Boolean);
 			if (word === "join") {
-				const label = rest.join(" ").trim();
+				const take = rest.includes("--take");
+				const label = rest
+					.filter((each) => each !== "--take")
+					.join(" ")
+					.trim();
+				const me = await session.who(ctx, ctx.cwd);
+				const door = await standing();
+				// A typed label is checked against its slot before anything is renamed: a join that landed
+				// and then found the label retired would leave this session under a name it cannot hold.
+				if (label !== "") {
+					const refusal = await door.joinRefusal({ session, ctx, me, label, take });
+					if (refusal !== undefined) {
+						ctx.ui.notify(formatNotJoined(refusal), "warning");
+						return;
+					}
+				}
 				// A typed label is the one naming action: it is also Pi's session name, which is what
 				// `/team join` is for. With no label the team names the session when it can — see
 				// `unnamedJoin` — and the join renames nothing, because a name the file already lists is the
@@ -128,14 +159,55 @@ export function registerCommands(
 				// The standing is the session's, not this command's: `/board status` reports the team
 				// whichever door put it there, and a typed label is the one door that always asks.
 				session.team.record(joined);
+				if (!joined.ok) {
+					ctx.ui.notify(joinedLine(joined, joinNote(undefined, asked.picked)), "warning");
+					return;
+				}
 				// The bar draws a name only while the repository's team holds it, so the join that just
 				// renamed this session is what puts that name on the list: otherwise the one door meant
 				// to name the footer would leave the chip empty and say nothing about why.
-				const named = joined.ok && label !== "" ? await nameTheBar(pi, ctx.cwd, joined.label) : undefined;
-				ctx.ui.notify(
-					joinedLine(joined, joinNote(named, asked.picked)),
-					joined.ok && named?.ok !== false ? "info" : "warning",
+				const named = label !== "" ? await nameTheBar(pi, ctx.cwd, joined.label) : undefined;
+				const teammates = await session.store(ctx.cwd).then(
+					(store) => store.config().teammates,
+					() => [],
 				);
+				const recorded = await door.recordJoin({
+					session,
+					ctx,
+					me: { ...me, label: joined.label },
+					label: joined.label,
+					take,
+					teammates,
+				});
+				const displaced = recorded.displaced?.holder?.label;
+				let took = "";
+				if (displaced !== undefined) {
+					// The one notice a take owes: whoever took the label says so, and the slot's grants went with
+					// the record they were on.
+					const sent = await deliver
+						.send(ctx, { kind: "event", to: displaced, text: door.takenNotice(joined.label, me.label) })
+						.catch(() => ({ ok: false as const, error: "the bus refused" }));
+					took = sent.ok
+						? ` Took it from ${displaced}, who was told.`
+						: ` Took it from ${displaced}, and could not tell them: ${sent.error}`;
+				}
+				const all = [recorded.clause ?? "", took.trim(), joinNote(named, asked.picked) ?? ""].filter(
+					(each) => each !== "",
+				);
+				ctx.ui.notify(
+					joinedLine(joined, all.length === 0 ? undefined : all.join(" ")),
+					recorded.level === "warning" || named?.ok === false ? "warning" : "info",
+				);
+				return;
+			}
+			if (word === "retire" || word === "lift") {
+				const me = await session.who(ctx, ctx.cwd);
+				const door = await standing();
+				const answer =
+					word === "retire"
+						? await door.retireVerb({ session, ctx, me, words: rest })
+						: await door.liftVerb({ session, ctx, me, words: rest });
+				ctx.ui.notify(answer.text, answer.level);
 				return;
 			}
 			if (word === "exit") {
@@ -183,12 +255,18 @@ async function leaveTeam(
 ): Promise<{ text: string; level: "info" | "warning" }> {
 	const blockers = await leaveBlockers(session, ctx);
 	if (blockers.length > 0) return { text: formatStillOn(blockers), level: "warning" };
+	const me = await session.who(ctx, ctx.cwd);
 	const left = await leave.leave(ctx);
 	if (!left.ok) return { text: formatNotLeft(left.error), level: "warning" };
 	// No label is a session that was already off the team: the answer the person asked for, and no
 	// name to give up because it had none.
 	if (left.label === undefined) return { text: formatNotJoined("nothing to leave"), level: "info" };
-	return { text: formatLeft(left.label, left.released), level: "info" };
+	// The slot goes with the record: a label nobody holds is a missing file, and a session that left
+	// must not leave one behind that bars the next holder.
+	const door = await import("./standing.ts");
+	const kept = await door.forgetJoin({ session, ctx, me, label: left.label });
+	const line = formatLeft(left.label, left.released);
+	return { text: kept === undefined ? line : `${line} Its standing was kept: ${kept}`, level: "info" };
 }
 
 /** What holds this session on the team, each with the verb that frees it. */

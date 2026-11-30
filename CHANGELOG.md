@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `team`: /team join takes a standing with liveness, not a config name (#1046)
+
 - `board`: a seat is a leased role in the store, not a mode on the branch (#1040)
 
 ### Changed
@@ -23,6 +25,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: a batch session's refusal names an arbitrary card, not the one it is about (#1050)
 
 - `scripts`: site hero: chrome.webp prints the pack version and no command writes it — stale since 0.29.0 (#1034)
 
