@@ -284,6 +284,7 @@ const WORKING: Record<TeamAction, string> = {
 	assign: "Handing over…",
 	offer: "Offering…",
 	ask: "Asking…",
+	seat: "Taking the seat…",
 };
 
 export function formatWorking(action: TeamAction): string {

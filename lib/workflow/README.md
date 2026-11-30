@@ -431,11 +431,10 @@ peer resolves is worse than no name at all.
 
 The seat a page is served as: `SEAT_ID_PREFIX` (`board:`) and `pageActor`, the actor a page
 reads as. A page outlives the session that opened it, so it needs one name for its whole
-life and one id derived from it, and the name is `team.lead` because the two questions have
-one answer: the page belongs to the lead, and serving it is how a session becomes the lead.
-The name arrives normalized by `config.ts`, so there is no second label rule here and no
-default name — a constant would be a second answer to what the config already says. The page
-writes nothing, so the id decides no ownership.
+life and one id derived from it, and the name is `team.lead`, so a page and the role are one
+word. What makes a session the lead is `seat-lease.ts`'s record, not the page: the page is a
+view. The name arrives normalized by `config.ts`, so there is no second label rule here and no
+default name. The page writes nothing, so the id decides no ownership.
 
 ### signs.ts
 
