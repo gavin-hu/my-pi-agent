@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import { readSeat, takeSeat, type SeatHolder } from "../../lib/workflow/seat-lease.ts";
+import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { createLeadRuntime, LEAD_ALLOWED_TOOLS, LEAD_PHRASING, type LeadDeps } from "./runtime.ts";
@@ -132,6 +132,12 @@ function caseDeps(
 	};
 }
 
+/** The lease the board's store holds, as a case reads it. */
+async function leaseOf(dir: string): Promise<SeatLease | undefined> {
+	const read = await readSeat(dir);
+	return read.kind === "lease" ? read.lease : undefined;
+}
+
 /** A branch the seat is recorded on, as one entry. */
 function seatBranch(removed: string[] = ["write"]): unknown[] {
 	return [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true, removed } }];
@@ -221,16 +227,34 @@ describe("lead runtime — the lease", () => {
 	});
 
 	test("renews once half the term is spent, and not on every turn", async () => {
-		const { runtime, ctx, deps, entries } = caseDeps({ active: ["read", "write"] });
+		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"] });
 		await runtime.acquire(ctx);
-		const written = entries.length;
-		// A turn inside the quiet half writes nothing at all: no record, no branch entry.
+		const taken = await leaseOf(deps.dir);
+		// A turn inside the quiet half writes no record: the lease is where a renewal lands, and the
+		// branch the acquire wrote already agrees, so neither moves.
 		await runtime.reconcile(ctx);
 		await runtime.reconcile(ctx);
-		expect(entries.length).toBe(written);
+		expect((await leaseOf(deps.dir))?.renewedAt).toBe(taken?.renewedAt);
 		deps.at(NOW + 16 * 60_000);
 		await runtime.reconcile(ctx);
 		expect(runtime.isEnabled()).toBe(true);
+		expect((await leaseOf(deps.dir))?.renewedAt).toBe(NOW + 16 * 60_000);
+	});
+
+	test("writes the branch off again after a /tree restores a stale seat entry", async () => {
+		// The defect this case exists for: `/board exit` writes `{enabled:false}`, a `/tree` hops back
+		// to a branch whose last mode entry is `lead`, and the store holds no seat. A process-level
+		// memory of what was announced would answer "already written" and leave `holdsSeat` true for
+		// every door that reads it — the peer release and both sign gates among them.
+		const branch = seatBranch();
+		const { runtime, ctx, entries } = caseDeps({ branch });
+		await runtime.reconcile(ctx);
+		expect(runtime.isEnabled()).toBe(false);
+		expect((entries.at(-1)?.data as { enabled?: unknown }).enabled).toBe(false);
+		// The double never adopts the entry, so a second pass is the same disagreement again — and it
+		// is written again, which is the retry a `/tree` after an exit depends on.
+		await runtime.reconcile(ctx);
+		expect(entries.filter((entry) => (entry.data as { enabled?: unknown }).enabled === false)).toHaveLength(2);
 	});
 });
 

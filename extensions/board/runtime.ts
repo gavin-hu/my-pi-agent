@@ -162,14 +162,6 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	let removed: string[] = [];
 	/** The store's last word on a seat this session does not hold, for the turn line. */
 	let aside: string | undefined;
-	/**
-	 * What this process last wrote to the branch, so a turn does not write it again.
-	 *
-	 * The entry is a view of the store, and a host that accepted it does not need a second copy;
-	 * a write that never landed is also not retried on every turn — the process already knows
-	 * which mode it is in, and the next start reads the store and writes the truth once.
-	 */
-	let announced: boolean | undefined;
 
 	const setStatus = (ctx: ExtensionContext): void => {
 		ctx.ui.setStatus(STATUS_KEYS.leadMode, enabled ? `${GLYPHS.lead} lead` : undefined);
@@ -199,13 +191,18 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			tools.leave(removed, { reAdd: options.reAdd ?? branch.mode === "lead" });
 			removed = [];
 		}
-		if ((branch.mode === "lead") !== next && announced !== next) {
+		// Written every time the branch disagrees, and never "once per process": a `/tree` back to a
+		// branch that named the seat before it was dropped restores exactly that disagreement, and the
+		// only repair is this write — a process-level memory of what it announced would suppress the
+		// one case the entry exists for. A write the host accepted changes the branch, so the next
+		// pass finds nothing to say; one that did not land is retried on the next turn, which is the
+		// behaviour a lost write wants.
+		if ((branch.mode === "lead") !== next) {
 			pi.appendEntry(
 				LEAD_MODE_ENTRY_TYPE,
 				(next ? { enabled, removed } : { enabled: false }) satisfies { enabled: boolean; removed?: string[] },
 			);
 		}
-		announced = next;
 		setStatus(ctx);
 	};
 
