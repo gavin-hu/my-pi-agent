@@ -335,7 +335,6 @@ describe("the handler the model meets", () => {
 			const seated = await boardAt({
 				branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
 			});
-			seated.harness.runtime.serve("team-lead");
 			const refused = await seated.call("write", { path: "extensions/board/write-gate.ts" });
 			expect(refused?.reason).toContain("Lead mode holds the seat");
 			expect(refused?.reason).not.toContain("is in plan");

@@ -347,8 +347,6 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 		planDir: async () => {
 			throw new Error("the factory must not read the plan store");
 		},
-		serving: () => undefined,
-		serve: () => {},
 		team: { last: () => undefined, record: () => {} },
 		cross: async () => {
 			throw new Error("the factory must not cross a lane");

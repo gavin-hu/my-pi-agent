@@ -61,9 +61,8 @@ describe("/board", () => {
 	test("opens the page on the Board tab, and is a view", async () => {
 		const session = fakeBoardSession();
 		const { notifications } = await run("", { page: fakeBoardPage().page, session });
-		// Nothing about the seat moves: the session serves no seat, and the line says only what the page
-		// is and how to reach it — no team clause, because opening a page joins nothing (#1053).
-		expect(session.serving()).toBeUndefined();
+		// The line says only what the page is and how to reach it — no team clause, because opening a page
+		// joins nothing (#1053), and no seat, because the seat is `/lead`'s (#1065).
 		expect(notifications.at(-1)).toBe(
 			"board: team-lead serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc",
 		);

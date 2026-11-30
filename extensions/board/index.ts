@@ -324,9 +324,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			seatWatching = true;
 		}
 		const next = ctx.sessionManager.getSessionId();
-		// The seat is a role this process serves a page as, so a name kept in this closure must not
-		// outlive the session that earned it: `/resume` switches sessions in-process.
-		if (sessionId !== "" && next !== sessionId) session.serve(undefined);
 		sessionId = next;
 		read = false;
 		heldNow = undefined;
