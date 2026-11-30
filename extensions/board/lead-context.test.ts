@@ -17,6 +17,7 @@ import {
 	countedList,
 	leadFacts,
 	LEAD_CONTEXT_MARKER,
+	type LeadRead,
 	MAX_LEAD_CHARS,
 	MAX_LEAD_LINES,
 	type LeadFacts,
@@ -196,6 +197,12 @@ describe("buildLeadContext", () => {
 describe("leadFacts", () => {
 	const NOW = 1_000_000;
 
+	/** The facts a read answered, or the sentence it failed on — the one branch every case here takes. */
+	function factsOf(read: LeadRead): LeadFacts {
+		if ("error" in read) throw new Error(`the read raised: ${read.error}`);
+		return read.facts;
+	}
+
 	/** A session whose board is `cards` and whose bus is `roster`: the reads this one makes. */
 	function sessionOf(
 		cards: ReturnType<typeof numberedCard>[],
@@ -220,29 +227,31 @@ describe("leadFacts", () => {
 
 	test("reads the round's blocked and untold groups, and the seat's own inbox", async () => {
 		const { ctx } = fakeCtx({ sessionId: "s-seat", cwd: "/repo" });
-		const facts = await leadFacts(
-			sessionOf(
-				[
-					numberedCard("853", { lane: "blocked", blocked: block }),
-					// A signed card nobody was told about: `told` absent is the bus never taking the message.
-					numberedCard("852", {
-						lane: "execute",
-						planPath: "plan.md",
-						review: { by: "gavin", at: NOW },
-					}),
-				],
-				[
-					{ id: "s-seat", label: "gavin", mode: "tui", lastSeen: NOW, mail: 2 },
-					{ id: "s-peer", label: "tom", mode: "tui", lastSeen: NOW, mail: 0 },
-				],
+		const facts = factsOf(
+			await leadFacts(
+				sessionOf(
+					[
+						numberedCard("853", { lane: "blocked", blocked: block }),
+						// A signed card nobody was told about: `told` absent is the bus never taking the message.
+						numberedCard("852", {
+							lane: "execute",
+							planPath: "plan.md",
+							review: { by: "gavin", at: NOW },
+						}),
+					],
+					[
+						{ id: "s-seat", label: "gavin", mode: "tui", lastSeen: NOW, mail: 2 },
+						{ id: "s-peer", label: "tom", mode: "tui", lastSeen: NOW, mail: 0 },
+					],
+				),
+				ctx,
 			),
-			ctx,
 		);
-		expect(facts?.blocked).toEqual([{ ref: "#853", why: block.note }]);
-		expect(facts?.untold).toEqual(["#852"]);
-		expect(facts?.mail).toBe(2);
+		expect(facts.blocked).toEqual([{ ref: "#853", why: block.note }]);
+		expect(facts.untold).toEqual(["#852"]);
+		expect(facts.mail).toBe(2);
 		// The seat's own row is not a peer: it is the seat.
-		expect(facts?.peers).toEqual(["tom"]);
+		expect(facts.peers).toEqual(["tom"]);
 	});
 
 	test("a board and a bus it cannot read are no line rather than a failed turn", async () => {
@@ -254,13 +263,15 @@ describe("leadFacts", () => {
 			roster: async () => [],
 			now: () => NOW,
 		} satisfies Pick<BoardSession, "store" | "roster" | "now">;
-		expect(await leadFacts(blind, ctx)).toBeUndefined();
+		// The line is dropped (the caller does that), and the reason travels: the step names the store the
+		// read was opening, so a refusal can print what raised instead of blaming the cards (#1079).
+		expect(await leadFacts(blind, ctx)).toEqual({ error: "opening the store at /repo: no store" });
 	});
 
 	test("no bus is no mail, not a silent zero about an inbox nobody could read", async () => {
 		const { ctx } = fakeCtx({ sessionId: "s-seat", cwd: "/repo" });
-		const facts = await leadFacts(sessionOf([], undefined), ctx);
-		expect(facts?.mail).toBe(0);
-		expect(facts?.peers).toEqual([]);
+		const facts = factsOf(await leadFacts(sessionOf([], undefined), ctx));
+		expect(facts.mail).toBe(0);
+		expect(facts.peers).toEqual([]);
 	});
 });
