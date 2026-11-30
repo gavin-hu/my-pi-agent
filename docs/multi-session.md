@@ -99,7 +99,8 @@ record carries the name, the mail, the watch, the claims and the card across the
 | a card | one session, by its id | released, reclaimed, or closed |
 | the two signatures | the lead, never a session holding the card | written on the card |
 | a path claim | one session | released, or that session ends — and, for a claim from another machine, when that machine's heartbeat stops |
-| a label | one session | its heartbeat stops and ten minutes pass |
+| a label | one session — the standing it joined | its heartbeat stops and ten minutes pass, or the next join takes it with `--take` |
+| a retired label | a person — the seat's `/team retire` | only `/team lift`, by the same seat |
 | an inbox message | one recipient | read, or after 24 hours |
 
 ## A stopped owner

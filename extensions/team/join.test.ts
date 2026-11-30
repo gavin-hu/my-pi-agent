@@ -12,50 +12,17 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { agentLabel } from "../../lib/session-label.ts";
-import type { JoinResult, TeamJoin } from "../../lib/session-tool.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
+import { fakeTeam, heldLabels, joinCommand } from "../../test/helpers/team-join.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
-import { createFakePi, type FakePiOptions } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { registerCommands, TEAM_COMMAND } from "./commands.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 const NOW = 1_760_000_000_000;
-
-/** A team join that records what it was asked and answers with `answer`. */
-function fakeTeam(
-	answer: (label: string | undefined) => JoinResult = (label) => ({
-		ok: true,
-		label: label ?? "billing-lead",
-		watching: { armed: true, wake: false },
-	}),
-) {
-	const labels: Array<string | undefined> = [];
-	const naming: Array<boolean | undefined> = [];
-	const wakes: Array<boolean | undefined> = [];
-	const team: TeamJoin = {
-		join: async (_ctx, input) => {
-			labels.push(input?.label);
-			naming.push(input?.name);
-			wakes.push(input?.wake);
-			return answer(input?.label);
-		},
-	};
-	return { team, labels, naming, wakes };
-}
-
-/** The registered command over a fresh host, so a case runs it by its own words. */
-function joinCommand(board: ReturnType<typeof boardHarness>, team?: TeamJoin, host: FakePiOptions = {}) {
-	const fake = createFakePi(host);
-	registerCommands(fake.pi, board.runtime, team === undefined ? {} : { team });
-	const command = fake.commands.get(TEAM_COMMAND);
-	if (!command) throw new Error("the team command was not registered");
-	return command;
-}
 
 /** The project document at `cwd`, written the way the board reads it. */
 function project(cwd: string, document: unknown): void {
@@ -78,12 +45,6 @@ function projectTeam(cwd: string): readonly string[] | undefined {
 /** A project whose team is `teammates`, signed by `lead` when the case needs one. */
 function teamProject(cwd: string, teammates: readonly string[], lead?: string): void {
 	project(cwd, { team: { ...(lead === undefined ? {} : { lead }), teammates } });
-}
-
-/** Put `labels` on this repository's bus, the way another session's join would. */
-async function heldLabels(board: ReturnType<typeof boardHarness>, labels: readonly string[]): Promise<void> {
-	const dir = await board.runtime.busDir(board.cwd);
-	for (const label of labels) writeBusRecord(dir, { id: `s-${label}`, label, lastSeen: NOW });
 }
 
 describe("/team join", () => {
@@ -133,7 +94,7 @@ describe("/team join", () => {
 		// The name a session joins under is the bar's vocabulary now, so the join is what puts it on
 		// the team: the label a person types is one the footer can draw.
 		expect(notifications.at(-1)).toBe(
-			"team: on the team as billing-core, listening. team.teammates now holds it, so the bar names you.",
+			"team: on the team as billing-core, listening. teammate · free: gavin, tom, jack +2 · 0 unread · `/team exit` to leave. team.teammates now holds it, so the bar names you.",
 		);
 		// A project that states no team writes the roster it joined, the loader's default five included:
 		// a file holding only the new name would drop the rest.
@@ -154,7 +115,7 @@ describe("/team join", () => {
 			const { ctx, notifications, notices } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join lily", ctx);
 			expect(notifications.at(-1)).toBe(
-				"team: on the team as lily, listening. team.teammates now holds it, so the bar names you.",
+				"team: on the team as lily, listening. teammate · free: gavin, tom, jack +2 · 0 unread · `/team exit` to leave. team.teammates now holds it, so the bar names you.",
 			);
 			expect(notices.at(-1)?.kind).toBe("info");
 			// A project that named no team gets the default roster with the one name after it: the file
@@ -184,7 +145,9 @@ describe("/team join", () => {
 			await command.handler("join lily", ctx);
 			// The bar names the session either way, so a sentence here would be about a change
 			// that never happened.
-			expect(notifications.at(-1)).toBe("team: on the team as lily, listening.");
+			expect(notifications.at(-1)).toBe(
+				"team: on the team as lily, listening. teammate · free: gavin · 0 unread · `/team exit` to leave.",
+			);
 			expect(projectTeam(board.cwd)).toEqual(["gavin", "lily"]);
 		});
 	});
@@ -221,7 +184,7 @@ describe("/team join", () => {
 			// name this command chose to put on the team either.
 			expect(naming).toEqual([undefined]);
 			expect(notifications.at(-1)).toBe(
-				"team: on the team as tom, listening. Team name from `team.teammates` — `/team join <label>` picks another.",
+				"team: on the team as tom, listening. teammate · free: gavin, jack, mike +1 · 0 unread · `/team exit` to leave. Team name from `team.teammates` — `/team join <label>` picks another.",
 			);
 			expect(existsSync(join(board.cwd, ".pi", "bytefly.json"))).toBe(false);
 		});
@@ -241,7 +204,9 @@ describe("/team join", () => {
 			expect(labels).toEqual([drawn]);
 			expect(naming).toEqual([undefined]);
 			// Nothing was picked, so the line says nothing about where a name came from.
-			expect(notifications.at(-1)).toBe(`team: on the team as ${drawn}, listening.`);
+			expect(notifications.at(-1)).toBe(
+				`team: on the team as ${drawn}, listening. teammate · no free name · 0 unread · \`/team exit\` to leave.`,
+			);
 		});
 	});
 
@@ -257,7 +222,9 @@ describe("/team join", () => {
 			// already said what it is called.
 			expect(labels).toEqual([undefined]);
 			expect(naming).toEqual([undefined]);
-			expect(notifications.at(-1)).toBe("team: on the team as billing-lead, listening.");
+			expect(notifications.at(-1)).toBe(
+				"team: on the team as billing-lead, listening. teammate · free: tom · 0 unread · `/team exit` to leave.",
+			);
 		});
 	});
 
@@ -267,7 +234,7 @@ describe("/team join", () => {
 			// A name the project signs with is not a name a session may take, and a name another record
 			// holds waits for the pruner: `sam` is the first one this join can have.
 			teamProject(board.cwd, ["gavin", "tom", "sam"], "gavin");
-			await heldLabels(board, ["tom"]);
+			await heldLabels(board, ["tom"], NOW);
 			const { team, labels, naming } = fakeTeam();
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
@@ -276,7 +243,7 @@ describe("/team join", () => {
 			// The name is the team's, so the chip is already its: nothing to rename, nothing to write.
 			expect(naming).toEqual([undefined]);
 			expect(notifications.at(-1)).toBe(
-				"team: on the team as sam, listening. Team name from `team.teammates` — `/team join <label>` picks another.",
+				"team: on the team as sam, listening. teammate · free: gavin · 0 unread · `/team exit` to leave. Team name from `team.teammates` — `/team join <label>` picks another.",
 			);
 			expect(projectTeam(board.cwd)).toEqual(["gavin", "tom", "sam"]);
 		});
@@ -295,15 +262,20 @@ describe("/team join", () => {
 			] as const) {
 				const board = boardHarness({ now: NOW, project: false, track: temps.track });
 				teamProject(board.cwd, teammates, "gavin");
-				await heldLabels(board, held);
+				await heldLabels(board, held, NOW);
 				const { team, labels, naming } = fakeTeam();
 				const command = joinCommand(board, team);
 				const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 				await command.handler("join", ctx);
 				expect(labels).toEqual([drawn]);
 				expect(naming).toEqual([undefined]);
-				// Nothing was picked, so the line says nothing about where a name came from.
-				expect(notifications.at(-1)).toBe(`team: on the team as ${drawn}, listening.`);
+				// Nothing was picked, so the line says nothing about where a name came from — only what the
+				// pool still holds, which is the list less the names this case has somebody holding.
+				const freeNames = teammates.filter((name) => !new Set<string>(held).has(name));
+				const pool = freeNames.length === 0 ? "no free name" : `free: ${freeNames.join(", ")}`;
+				expect(notifications.at(-1)).toBe(
+					`team: on the team as ${drawn}, listening. teammate · ${pool} · 0 unread · \`/team exit\` to leave.`,
+				);
 			}
 		});
 	});
@@ -320,7 +292,9 @@ describe("/team join", () => {
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
 			expect(labels).toEqual(["ops-helper"]);
-			expect(notifications.at(-1)).toBe("team: on the team as ops-helper, listening.");
+			expect(notifications.at(-1)).toBe(
+				"team: on the team as ops-helper, listening. teammate · free: tom · 0 unread · `/team exit` to leave.",
+			);
 		});
 	});
 
