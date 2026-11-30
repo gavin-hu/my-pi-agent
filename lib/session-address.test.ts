@@ -1,17 +1,15 @@
 /**
- * The shared label rules: the cap, the one-line flattening, and the fallback
- * chain a session betrays its name with.
+ * The shared label rules: the cap, the one-line flattening, and the address a session is
+ * reached by.
  *
  * These live in `lib/` because the board records a label on a card and
- * `session-bus` settles the one a session is addressed by, so the two must agree
- * character for character — a card that names `billing core` while the bus
- * answers to `billing-core` cannot be assigned.
+ * `session-bus` addresses one, so the two must agree character for character — a card that
+ * names `billing core` while the bus answers to `billing-core` cannot be assigned.
  */
 
 import { describe, expect, test } from "bun:test";
 import {
 	agentLabel,
-	checkoutNames,
 	defaultLabel,
 	isTeammate,
 	LABEL_KEY_JS,
@@ -179,87 +177,34 @@ describe("isTeammate", () => {
 	});
 });
 
-describe("checkoutNames", () => {
-	const trees = [
-		{ path: "/repo/my-pi-agent", branch: "main" },
-		{ path: "/repo/my-pi-agent/.pi/worktrees/peer-shutdown", branch: "worktree-peer-shutdown" },
-	];
-
-	test("names every checkout by its directory and its branch", () => {
-		expect([...checkoutNames(trees)].sort()).toEqual([
-			"main",
-			"my-pi-agent",
-			"peer-shutdown",
-			"worktree-peer-shutdown",
-		]);
-	});
-
-	test("names the branch without the default worktree prefix, both ways", () => {
-		// A directory is the name a session actually borrows; the branch is here because a
-		// join once stamped the branch into Pi's name, and `/resume` keeps that longer.
-		expect(checkoutNames([{ path: "/elsewhere", branch: "worktree-billing" }])).toEqual(
-			new Set(["elsewhere", "worktree-billing", "billing"]),
-		);
-	});
-
-	test("compares without case, the way a label is addressed", () => {
-		expect(checkoutNames([{ path: "/repo/Frontend", branch: "Worktree-UI" }])).toEqual(
-			new Set(["frontend", "worktree-ui", "ui"]),
-		);
-	});
-
-	test("a path with no last segment names nothing", () => {
-		expect(checkoutNames([{ path: "/" }])).toEqual(new Set());
-	});
-});
-
 describe("defaultLabel", () => {
-	const worktree = [
-		{ path: "/repo/my-pi-agent", branch: "main" },
-		{ path: "/repo/my-pi-agent/.pi/worktrees/peer-shutdown", branch: "worktree-peer-shutdown" },
-	];
-
-	test("prefers the Pi session name", () => {
-		expect(defaultLabel({ sessionName: "billing lead", cwd: "/repo/somewhere", id: "id-1" })).toBe("billing lead");
+	test("prefers the title Pi holds for the session", () => {
+		expect(defaultLabel("billing lead", "01a22c82-1e38-7319-bed1-60da4e4a7647")).toBe("billing lead");
 	});
 
-	test("falls back to the working directory's basename", () => {
-		expect(defaultLabel({ cwd: "/repo/my-pi-agent", id: "id-1" })).toBe("my-pi-agent");
-		expect(defaultLabel({ sessionName: "   ", cwd: "/repo/my-pi-agent", id: "id-1" })).toBe("my-pi-agent");
-	});
-
-	test("names the repository, not the worktree it sits in", () => {
-		expect(
-			defaultLabel({ cwd: "/repo/my-pi-agent/.pi/worktrees/peer-shutdown", id: "id-1", checkouts: worktree }),
-		).toBe("my-pi-agent");
-		// A subdirectory of the checkout is the same repository as its root.
-		expect(defaultLabel({ cwd: "/repo/my-pi-agent/lib", id: "id-1", checkouts: worktree })).toBe("my-pi-agent");
-	});
-
-	test("declines a session name that merely repeats a checkout", () => {
-		for (const sessionName of ["peer-shutdown", "worktree-peer-shutdown", "Peer-Shutdown"]) {
-			expect(
-				defaultLabel({ sessionName, cwd: "/repo/my-pi-agent", id: "id-1", checkouts: worktree }),
-				sessionName,
-			).toBe("my-pi-agent");
+	test("a blank title is no title, so the id answers", () => {
+		for (const blank of [undefined, "", "   ", "\n"]) {
+			expect(defaultLabel(blank, "01a22c82-1e38-7319-bed1-60da4e4a7647"), String(blank)).toBe(
+				"01a22c82-1e38-7319-bed1-60da4e4a7647",
+			);
 		}
 	});
 
-	test("keeps a name that is not a checkout's", () => {
-		expect(defaultLabel({ sessionName: "billing-core", cwd: "/repo/my-pi-agent", checkouts: worktree })).toBe(
-			"billing-core",
-		);
+	test("the id is answered whole, past the cap a typed name is held to", () => {
+		// A truncated id is an address `send` cannot resolve, so the id is not a name that
+		// can be shortened to keep a row one line.
+		const id = "0123456789abcdef".repeat(3);
+		expect(id.length).toBeGreaterThan(40);
+		expect(defaultLabel(undefined, id)).toBe(id);
 	});
 
-	test("falls back to `session` when there is no name and no directory to borrow", () => {
-		expect(defaultLabel({ cwd: "/", id: "session-9191" })).toBe("session");
+	test("`session` when the host reports neither", () => {
+		expect(defaultLabel(undefined, undefined)).toBe("session");
+		expect(defaultLabel("", "  ")).toBe("session");
 	});
 
-	test("a windows path borrows its last segment too", () => {
-		expect(defaultLabel({ cwd: "C:\\work\\billing", id: "id-1" })).toBe("billing");
-	});
-
-	test("ends on the id when even the repository has no name", () => {
-		expect(defaultLabel({ cwd: "/", id: "session-9191", checkouts: [{ path: "/" }] })).toBe("session");
+	test("a title is flattened and capped like every label", () => {
+		expect(defaultLabel("  billing\nlead  ", "id-1")).toBe("billing lead");
+		expect(defaultLabel("x".repeat(60), "id-1")).toBe("x".repeat(40));
 	});
 });

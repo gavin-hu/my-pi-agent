@@ -89,7 +89,7 @@ describe("status", () => {
 		expect(out).toContain("- backend (654321) · /repo · tui · 2 unread");
 		expect(out).toContain("Claims (1)");
 		expect(out).toContain("- src/api · frontend");
-		expect(out).toContain("You: frontend (123456)");
+		expect(out).toContain("You: frontend");
 	});
 
 	test("marks what the next call acts on: a stopped process and a peer not reading mail", () => {

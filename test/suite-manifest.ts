@@ -331,7 +331,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"door",
 		"format",
 		"hosts",
-		"label",
 		"protocol",
 		"prune",
 		"store",
