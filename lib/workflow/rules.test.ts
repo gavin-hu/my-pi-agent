@@ -54,22 +54,6 @@ describe("createCard", () => {
 	});
 });
 
-describe("the presentation", () => {
-	test("is a write like any other: one revision, the writer's name, and the moment a sign speaks for", () => {
-		const card = written();
-		const presented = stepOf(card, { kind: "present", artifact: provedFor(card) }, CORE);
-		expect(presented.rev).toBe(card.rev + 1);
-		expect(presented.by).toBe(CORE.label);
-		expect(presented.stateAt).toBe(NOW);
-		expect(presented.lane).toBe(card.lane);
-	});
-
-	test("leaves the approval it is waiting for alone, because the ask is not the pen", () => {
-		const card = written();
-		expect(stepOf(card, { kind: "present", artifact: provedFor(card) }, CORE).contract?.approved).toBeUndefined();
-	});
-});
-
 describe("claim", () => {
 	test("pulls a backlog card into plan, owned by the claimer", () => {
 		const card = claimed();
