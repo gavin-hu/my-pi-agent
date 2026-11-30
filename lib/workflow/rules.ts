@@ -71,6 +71,27 @@ export interface Actor {
 export type Place = "board" | "archive";
 
 /**
+ * The fields a write may set without moving the moment a signature speaks for.
+ *
+ * A card-shaped field is one no run could see: `title` names the card, `paths` its hints, `priority`
+ * how urgent it is, `dependsOn` what it waits for — and a note is a message about the card. The
+ * contract's command reads a tree, so none of them can change what a spot-check or an approval
+ * covered. Everything else is state: a lane, a contract, a sign, an owner, a block, a landing.
+ *
+ * `type` is deliberately absent: it chooses the CHANGELOG section `land` writes, so an edit to it
+ * keeps the write stale exactly as a lane move does. `breaking` is a marker the bullet draws, and it is
+ * not named by the card that asked for this rule.
+ */
+const BOOKKEEPING_FIELDS: ReadonlySet<string> = new Set([
+	"notes",
+	"notesDropped",
+	"title",
+	"paths",
+	"priority",
+	"dependsOn",
+]);
+
+/**
  * The name the bus shows for a holder's session id, when the caller could read it.
  *
  * A refusal that names a holder prints this rather than the label the card record captured: a
@@ -440,14 +461,16 @@ function write(card: Card, actor: Actor, now: number, fields: Partial<Card>): Ca
 	// every reader of "when was this last touched" compares against it. Every other moment a write
 	// keeps — a note's `at`, the transition log's, the sign's — is the caller's own.
 	const updatedAt = Math.max(card.updatedAt, now);
-	// `stateAt` is the moment a signature speaks for, and a note is not one: it is a message about
-	// the card rather than a change to it, so a landing note filed between the spot-check and the
-	// close must not stale the run. A write that changes anything else marks it, and the two fields
-	// move together for every write but that one.
+	// `stateAt` is the moment a signature speaks for, and a write that cannot change what a sign
+	// covers is not one: a note is a message about the card, and an edit naming only its title, its
+	// paths, its priority or a link changes nothing the contract's command could see, so neither
+	// moves the mark. The decision is here because this is the one moment a write's own fields are
+	// known — a card keeps the result, never the operation, so a reader comparing `stateAt` cannot
+	// tell an edit from a move, which is why the comparison is not the place to ask.
 	const before = card.stateAt ?? card.updatedAt;
-	const notedOnly =
-		fields.notes !== undefined && Object.keys(fields).every((key) => key === "notes" || key === "notesDropped");
-	const stateAt = notedOnly ? before : Math.max(before, now);
+	const touched = Object.keys(fields);
+	const bookkeeping = touched.length > 0 && touched.every((key) => BOOKKEEPING_FIELDS.has(key));
+	const stateAt = bookkeeping ? before : Math.max(before, now);
 	const next: Card = { ...card, ...fields, ...transition, rev: card.rev + 1, updatedAt, stateAt, by: actor.label };
 	// `owner: undefined` must clear the field rather than store a key holding it, so a
 	// released card reads back exactly like one that was never claimed. Only an

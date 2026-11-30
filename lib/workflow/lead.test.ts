@@ -304,7 +304,9 @@ describe("the stamp a repeat makes", () => {
 		// which used to leave the stamp where it was and so could never satisfy the gate it was told
 		// to satisfy. The write also spends the presentation, so the repeat is a fresh ask first.
 		const signed = at(presented(verifying(), NOW + 1), { kind: "review" }, NOW + 1);
-		const edited = at(signed, { kind: "edit", title: "a different outcome" }, NOW + 2, CORE);
+		// The write is the kind's, which is a state write: it chooses the CHANGELOG section `land` writes,
+		// so it outgrows the run as a lane move does (card #1078).
+		const edited = at(signed, { kind: "edit", type: "bug" }, NOW + 2, CORE);
 		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 3, boardOf(edited)))).toContain(
 			"was written after its spot-check",
 		);
@@ -333,7 +335,7 @@ describe("the stamp a repeat makes", () => {
 	test("owes the owner the message again, because the stamp it replaces was heard", () => {
 		const signed = at(presented(executing(), NOW + 1), { kind: "review" }, NOW + 1);
 		const heard = at(signed, { kind: "announced", notice: "review" }, NOW + 2);
-		const edited = at(heard, { kind: "edit", title: "a different outcome" }, NOW + 3, CORE);
+		const edited = at(heard, { kind: "edit", type: "bug" }, NOW + 3, CORE);
 		const again = applyOp(presented(edited, NOW + 4), { kind: "review" }, PERSON, NOW + 4, boardOf(edited));
 		expect(again.ok && again.notice).toBe("review");
 		// The fresh stamp has no `told`: the owner is told once more, and the next write after it is
