@@ -200,6 +200,26 @@ function recordOf(roster: readonly RosterSession[], holder: StandingHolder): Ros
 }
 
 /**
+ * The name whose slot this session holds, from standings the caller already read.
+ *
+ * A slot names its holder by id when both sides have one, and answers nothing when more than one
+ * could fit: a name drawn from two records is a guess, and a caller with no answer draws the
+ * address it already has. A retired slot names nobody — it is a tombstone, not a holder.
+ */
+export function slotNameOf(
+	standings: readonly Standing[],
+	holder: { id?: string; label: string },
+): string | undefined {
+	const slots = standings.filter(
+		(standing) =>
+			standing.kind === "teammate" && standing.holder !== undefined && sameHolder(standing.holder, holder),
+	);
+	const byId = holder.id === undefined ? [] : slots.filter((standing) => standing.holder?.id === holder.id);
+	const found = byId.length > 0 ? byId : slots;
+	return found.length === 1 ? found[0]?.label : undefined;
+}
+
+/**
  * What a slot is doing at one moment, from the roster the caller read.
  *
  * `retired` is a person's decision and outranks any holder; `free` is a file with nobody on it; the

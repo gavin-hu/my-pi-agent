@@ -224,11 +224,18 @@ export function registerCommands(
 			const store = await session.store(ctx.cwd);
 			const [cards, roster] = await Promise.all([store.list(), session.roster(ctx.cwd)]);
 			const now = session.now();
+			// The slots are read where the listing is, because the name a row draws is the team's and not the
+			// bus's: a page that pays a readdir per repaint is the risk this seam avoids, and a command that
+			// prints once can afford the one read.
+			const { readStandings } = await import("../../lib/workflow/standing.ts");
+			const standings = word === "who" ? (await readStandings(store.dir)).standings : [];
 			// Loaded here rather than at registration: a session that never prints the round pays nothing
 			// for it, which is what keeps this entry's module count where the budget holds it.
 			const { roundText, whoText } = await import("./round.ts");
 			ctx.ui.notify(
-				word === "who" ? whoText(cards, now, roster, rest.join(" ").trim()) : roundText(cards, now, roster),
+				word === "who"
+					? whoText(cards, now, roster, rest.join(" ").trim(), standings)
+					: roundText(cards, now, roster),
 				"info",
 			);
 		},
