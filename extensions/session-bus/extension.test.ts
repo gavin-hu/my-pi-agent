@@ -60,8 +60,7 @@ describe("a board's join request", () => {
 			pi.events.emit(TEAM_JOIN_REQUEST, { ctx, input: { label: "billing-core" }, respond: resolve });
 		});
 		expect(await answered).toEqual({ ok: true, label: "billing-core", watching: { armed: true, wake: false } });
-		// The record is the bus's; Pi's session name belongs to the transcript's owner, so a join leaves it
-		// alone and `/resume` can never list a teammate (card #1057).
+		// Pi's session name is the transcript owner's, so a join leaves it alone (card #1057).
 		expect(pi.getSessionName()).toBeUndefined();
 		await bus.stop();
 	});
