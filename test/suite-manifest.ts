@@ -131,6 +131,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/team-mail",
 		"view/queue",
 		"view/queue-row-facts",
+		"view/owner-join",
 		"seat",
 	],
 	context: ["report", "view/context-report", "extension"],

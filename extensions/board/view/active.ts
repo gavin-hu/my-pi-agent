@@ -27,10 +27,16 @@
  * the card face and the terminal share, so a blocked card is described one way everywhere.
  */
 
-export function activeJs(rules: { decisionLabels: string; sameLabel: string; labelKey: string }): string {
+export function activeJs(rules: {
+	decisionLabels: string;
+	sameLabel: string;
+	sameOwner: string;
+	labelKey: string;
+}): string {
 	return activeTemplate
 		.replace("__DECISION_LABEL__", rules.decisionLabels)
 		.replace("__SAME_LABEL__", rules.sameLabel)
+		.replace("__SAME_OWNER__", rules.sameOwner)
 		.replace("__LABEL_KEY__", rules.labelKey);
 }
 
@@ -49,6 +55,8 @@ const activeTemplate = String.raw`(function () {
   var DECISION_LABEL = __DECISION_LABEL__;
 
 __SAME_LABEL__
+
+__SAME_OWNER__
 
 __LABEL_KEY__
 
@@ -145,17 +153,22 @@ __LABEL_KEY__
   board.decisionsOf = decisionsOf;
 
   /** The labels of the sessions whose process is gone, in the roster's own spelling. */
+  /**
+   * The labels of the sessions whose process is gone, in the roster's own spelling.
+   *
+   * Keyed by every word a card's owner may carry: its id (#925), and both of the row's own — the
+   * team's name and the bus's address — because a card records whichever word its write knew (#1081).
+   * The label stays written as the value, because that is what the queue draws.
+   */
   function goneLabels(view) {
     var roster = view.teammates;
     var gone = labelMap();
     if (roster === undefined) return gone;
     for (var i = 0; i < roster.length; i++) {
-      // Keyed by the id a card's owner carries (#925): two sessions may hold one name, so a label key
-      // would free one session's cards when a different session's process died. The label stays written
-      // as the value, because that is what the queue draws.
       if (roster[i].state === "gone") {
         gone[roster[i].id] = roster[i].label;
         gone[labelKey(roster[i].label)] = roster[i].label;
+        if (roster[i].name !== undefined) gone[labelKey(roster[i].name)] = roster[i].label;
       }
     }
     return gone;
@@ -180,9 +193,10 @@ __LABEL_KEY__
    * read and a screen reader never hears. The dot keeps only the colour: the word is the state, and
    * the dot agrees with it.
    */
-  function ownerMeta(view, label) {
+  function ownerMeta(view, owner) {
     var wrap = el("span", N.owner);
-    var state = ownerState(view, label);
+    var state = ownerState(view, owner);
+    var label = owner.label;
     var said = label + ", " + (board.stateWord[state] || state);
     wrap.setAttribute("title", said);
     wrap.setAttribute("aria-label", said);
@@ -268,7 +282,7 @@ __LABEL_KEY__
     meta.title = entry.why;
     title.setAttribute("aria-describedby", meta.id);
     facts.appendChild(meta);
-    facts.appendChild(card.owner ? ownerMeta(view, card.owner.label) : el("span", N.owner));
+    facts.appendChild(card.owner ? ownerMeta(view, card.owner) : el("span", N.owner));
     // An ask whose sentence carries the age keeps no stamp: one age, printed once. The sentence
     // is the row's own fact, and a stamp beside it printed the same minutes twice.
     if (entry.kind !== "unwritten") facts.appendChild(board.stamp(card.updatedAt, undefined, true));
@@ -318,18 +332,24 @@ __LABEL_KEY__
   }
 
   /** What the bus says about one owner, for the dot beside their name on a mission card. */
-  function ownerState(view, label) {
-    var row = teammateOf(view, label);
+  function ownerState(view, owner) {
+    var row = teammateOf(view, owner);
     if (row !== undefined) return row.state;
     return view.teammates === undefined ? "unknown" : "absent";
   }
 
-  /** The roster row for one label, or nothing: a name is case-insensitive when it is a send target. */
-  function teammateOf(view, label) {
+  /**
+   * The roster row a card's owner is, or nothing.
+   *
+   * The pair each side recorded decides, never one word: a card records the word its write knew —
+   * the team's name for a claim, the bus's address for a resolved handoff — while a row carries the
+   * team's name beside the address, and the id above both (#1081, sameOwner).
+   */
+  function teammateOf(view, owner) {
     var roster = view.teammates;
     if (roster === undefined) return undefined;
     for (var i = 0; i < roster.length; i++) {
-      if (sameLabel(roster[i].label, label)) return roster[i];
+      if (sameOwner(owner, roster[i])) return roster[i];
     }
     return undefined;
   }
@@ -343,7 +363,7 @@ __LABEL_KEY__
    * it has.
    */
   function holderBusy(view, card) {
-    var row = card.owner === undefined ? undefined : teammateOf(view, card.owner.label);
+    var row = card.owner === undefined ? undefined : teammateOf(view, card.owner);
     return row !== undefined && row.working === true;
   }
 

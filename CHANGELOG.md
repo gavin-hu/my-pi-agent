@@ -54,6 +54,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: the page's owner dot compares an address with a name (#1081)
+
 - `board`: a sign request tells the lead by address, not by name (#1082)
 
 - `board`: a state refusal carries the error it swallowed (#1079)
