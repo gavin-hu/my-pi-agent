@@ -41,7 +41,7 @@ Two sessions, one repository. In the first:
 /lead
 ```
 
-It joins as the lead and takes the seat; in the second, `board claim` joins it under its own name. From the lead:
+It joins as the lead and takes the seat; in the second, `board claim` refuses until the session joins, and names the door. From the lead:
 
 ```text
 team assign 4 to billing-core
@@ -82,7 +82,7 @@ owner's card is reclaimable; one held by a session with no record is not — a l
 the same. A message to a quiet or not-listening peer says so: written is not heard. `/team who` prints that answer
 as rows — `live (n)`, `quiet (n)`, `not on the bus (n)`, `gone (n)`, nothing elided — and `/team who <label>`
 answers for one by address or slot name alike; two records under one name are refused there, naming both ids.
-The round closes with `2 of 4 sessions live — /team who lists them`. **Joining.** `/lead` puts a session on the team as the lead (`team.lead`) and takes the seat; `/board` is the page alone. Another session takes a name with `/team join <label>`, or a bare one for the first free `team.teammates` name, the id-derived `team-agent-` name when none is free. That name is the slot the join writes; the bus's address is derived from Pi's title, the repository and
+The round closes with `2 of 4 sessions live — /team who lists them`. **Joining.** `/lead` puts a session on the team as the lead (`team.lead`) and takes the seat; `/board` is the page alone and joins nobody — its line names `/team join`, or this seat, when the session has no record. Another session takes a name with `/team join <label>`, or a bare one for the first free `team.teammates` name, the id-derived `team-agent-` name when none is free. That name is the slot the join writes; the bus's address is derived from Pi's title, the repository and
 the id, and **no door sets one** — a join never renames a session, and `/sessions` shows the address beside the name.
 A recordless board session is named the same way, so card and join agree; a join writes the record and the slot, never
 the transcript title. A team join asks for `wake`, so a handoff, an ask, or a sign starts an idle teammate's turn; `w`
