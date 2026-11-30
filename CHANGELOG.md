@@ -30,6 +30,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: the Needs-you column's cases wait on the ask row, and assert the card it names (#1063)
+
 - `board`: an empty changelog is refused, and the race that emptied it is named (#1084)
 
 - `board`: the page reads the team and names /team join instead of joining (#1053)
@@ -53,6 +55,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: a crashed local owner's cards are pooled at once, not at the TTL's end (#1092)
+
+- `board`: a bus read through a session names this machine, so a local row is not foreign (#1088)
 
 - `board`: a reload re-seats the lead at session start, not its first turn (#1091)
 

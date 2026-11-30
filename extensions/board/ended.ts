@@ -24,7 +24,7 @@ import { listOf } from "../../lib/format.ts";
 import { presenceOf } from "../../lib/session-roster.ts";
 
 /** What a sweep needs of the session, so a suite drives it without a bus. */
-export type SweepSession = Pick<BoardSession, "store" | "who" | "roster" | "now">;
+export type SweepSession = Pick<BoardSession, "store" | "who" | "ownRoster" | "now">;
 
 /** `a and b`, never `a, and b`: a bullet in the first turn is one sentence, and two is the common case. */
 function listed(items: readonly string[]): string {
@@ -49,7 +49,10 @@ export async function releaseEnded(session: SweepSession, ctx: ExtensionContext)
 	try {
 		const me = actorOf(await session.who(ctx, ctx.cwd));
 		const store = await session.store(ctx.cwd);
-		const roster = await session.roster(ctx.cwd);
+		// Read with this machine named: `gone` is a verdict on a *process*, and a read that names none
+		// marks every hosted record foreign, which skips its pid and leaves a crashed owner `live` for
+		// its whole heartbeat TTL — the ten minutes this sweep exists to cut short.
+		const roster = await session.ownRoster(ctx.cwd);
 		// No bus is the single-session board: nobody else owns a card, so there is nothing to sweep.
 		if (roster === undefined) return undefined;
 		const { cards } = await store.scan();
