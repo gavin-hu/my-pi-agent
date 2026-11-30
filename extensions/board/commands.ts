@@ -25,7 +25,7 @@ import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { messageOf } from "../../lib/errors.ts";
 import { createDeliver, type Deliver } from "../../lib/session-tool.ts";
-import { type TeamState, teamLine } from "./join.ts";
+import { boardTeamClause } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
 import type { LeaveAnswer } from "./runtime.ts";
 
@@ -245,11 +245,10 @@ const runDelegate: Runner = async (door, ctx, _row, parsed) => {
 
 const runStatus: Runner = async (door, ctx, row, parsed) => {
 	if (parsed.extra.length > 0) return say(ctx, { text: extraRefusal(row), tone: "warning" });
-	// The bus's record answers first: a disarm on the `/sessions` board never reaches this
-	// session, so the remembered standing is only the answer when the bus cannot give one.
-	const { teamStatus } = await import("../../lib/workflow/join.ts");
-	const [state, me] = await Promise.all([teamStatus(door.session, ctx), door.session.who(ctx, ctx.cwd)]);
-	say(ctx, { text: statusLine(await door.page.status(), state, me.name), tone: "info" });
+	// One read for the whole line: the clause answers which team this session is on, or the door it is
+	// sent to, and the page's own status says the rest.
+	const clause = await boardTeamClause({ session: door.session, ctx, pi: door.pi });
+	say(ctx, { text: statusLine(await door.page.status(), clause), tone: "info" });
 };
 
 const runStop: Runner = async (door, ctx, row, parsed) => {
@@ -345,12 +344,15 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
 	// A failed start has already said why.
 	if (started.kind === "failed") return;
 	// The address is on the line because the browser is not the only way in: a machine with no default
-	// browser prints it here, and a tab closed by mistake is one command from being opened again.
+	// browser prints it here, and a tab closed by mistake is one command from being opened again. The
+	// team clause rides the same line: a session on no team is told where the door is rather than
+	// carried through it, which is what #1053 took off this door.
+	const clause = await boardTeamClause({ session: door.session, ctx, pi: door.pi });
 	say(ctx, {
 		text:
 			started.kind === "attached"
-				? `board: ${started.seat} is serving this repository on :${started.port} — viewing · open ${started.url}`
-				: `board: ${started.seat} serving ${started.repo} on :${started.port} · open ${started.url}`,
+				? `board: ${started.seat} is serving this repository on :${started.port} — viewing · open ${started.url}${clause}`
+				: `board: ${started.seat} serving ${started.repo} on :${started.port} · open ${started.url}${clause}`,
 		tone: "info",
 	});
 }
@@ -484,21 +486,21 @@ function leadDoor(word: string, who: Pick<Actor, "label">, lead: Lead): string |
 	return `/board ${word} is the lead's: this session is ${who.label} and team.lead is ${lead} — ask ${lead} with \`session send\``;
 }
 
-/** One line for `/board status`, and `name` is the team's word because the status answers with the address. */
-export function statusLine(status: BoardPageStatus, team?: TeamState, name?: string): string {
+/** One line for `/board status`, and `clause` is the team's word because a status answers with the page. */
+export function statusLine(status: BoardPageStatus, clause = ""): string {
 	if (status.running) {
 		const watching = plural(status.watchers ?? 0, "tab");
-		return `board: ${status.seat} serving ${status.repo} on :${status.port} · ${watching} watching · ${status.where}${teamLine(team, name)}`;
+		return `board: ${status.seat} serving ${status.repo} on :${status.port} · ${watching} watching · ${status.where}${clause}`;
 	}
 	if (status.stale === true) {
-		return `board: watching ${status.seat} on :${status.port} — that note answers nobody; /board stop drops it${teamLine(team, name)}`;
+		return `board: watching ${status.seat} on :${status.port} — that note answers nobody; /board stop drops it${clause}`;
 	}
 	if (status.attached === true) {
-		return `board: watching ${status.seat} on :${status.port} — nothing to stop here${teamLine(team, name)}`;
+		return `board: watching ${status.seat} on :${status.port} — nothing to stop here${clause}`;
 	}
 	// The team outlives the page: a session that claimed a card is on it with no page open, so
 	// the line says which team this session is on whichever door put it there.
-	return `board: not running — /board opens it${teamLine(team, name)}`;
+	return `board: not running — /board opens it${clause}`;
 }
 
 /**

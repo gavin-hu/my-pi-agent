@@ -37,7 +37,7 @@ import { hasErrorCode, messageOf } from "../errors.ts";
 import { FILE_MODE, ensurePrivateDir } from "../json.ts";
 import { type EffectClass, EFFECT_CLASSES } from "../policy.ts";
 import { labelKey } from "../session-address.ts";
-import { type RosterSession, type RosterState, rosterStateOf } from "../session-roster.ts";
+import { type PeerRow, type RosterSession, type RosterState, rosterStateOf } from "../session-roster.ts";
 import { type BoardLock, lockBoard } from "./lock.ts";
 import { removeIfProven } from "./proven-remove.ts";
 import { type Skip } from "./read.ts";
@@ -233,6 +233,56 @@ export function slotNamed(standings: readonly Standing[], name: string): Standin
 	return standings.find(
 		(standing) => standing.kind === "teammate" && standing.holder !== undefined && labelKey(standing.label) === key,
 	);
+}
+
+/** What a typed name reaches: one session, the ids a name two live records share, or nobody. */
+export type NamedHolder =
+	| { kind: "holder"; holder: StandingHolder }
+	| { kind: "ambiguous"; ids: readonly string[] }
+	| { kind: "none" };
+
+/**
+ * The session a typed name reaches: the slot's holder while the bus lists it, the live record that
+ * carries the name when the bus does not, and nobody when neither answers.
+ *
+ * A slot is a claim on a name, and since #1077 a name is derived at every start rather than inherited
+ * — so a session that renames leaves its old slot behind holding a holder that is nobody. Read alone,
+ * that slot answers for the corpse: `team ask to: "my-pi-agent"` addressed an id dead ten hours while
+ * the live seat carried the name. So the slot is read against the roster the caller already has: a
+ * holder the roster calls `gone` answers nobody, the live record carrying the name answers instead,
+ * and two live records that share it are `ambiguous` — #925's rule, refused by the caller naming both
+ * ids rather than guessed between.
+ *
+ * The slot still settles a tie it is part of: a live holder that carries the name is the session that
+ * took it, so it answers beside a second live record rather than being lost to it. Nothing here
+ * writes — a slot outlived by its session is retired by the next take of the label, which is
+ * `takeStanding`'s own `freed`, or by a person.
+ *
+ * A roster that cannot be read (`undefined`) is not evidence against the slot: the answer is the
+ * slot's, and the bus's own resolution refuses an id nobody holds in its own words.
+ */
+export function holderNamed(
+	standings: readonly Standing[],
+	rows: readonly PeerRow[] | undefined,
+	name: string,
+): NamedHolder {
+	const slot = slotNamed(standings, name);
+	if (rows === undefined) {
+		return slot?.holder === undefined ? { kind: "none" } : { kind: "holder", holder: slot.holder };
+	}
+	const key = labelKey(name);
+	const live = rows.filter((row) => row.state !== "gone");
+	const carriers = live.filter((row) => labelKey(row.label) === key);
+	const heldId = slot?.holder?.id;
+	const held = heldId === undefined ? undefined : live.find((row) => row.id === heldId);
+	const one = (row: PeerRow): NamedHolder => ({
+		kind: "holder",
+		holder: { id: row.id, label: slot?.label ?? row.label },
+	});
+	if (carriers.length === 1) return one(carriers[0] as PeerRow);
+	if (carriers.length === 0) return held === undefined ? { kind: "none" } : one(held);
+	const settles = held === undefined ? undefined : carriers.find((row) => row.id === held.id);
+	return settles === undefined ? { kind: "ambiguous", ids: carriers.map((row) => row.id) } : one(settles);
 }
 
 /**
