@@ -96,6 +96,7 @@ ladder rather than one flat namespace.
 | [`workflow/round.ts`](./workflow/round.ts) | The lead's round: `gateOf`, `unassigned`. |
 | [`workflow/round-text.ts`](./workflow/round-text.ts) | The round's rows: `withLiveOwner`, `LEAD_ROUND`, `teamPhrase`. |
 | [`workflow/skipped.ts`](./workflow/skipped.ts) | The sentence for the card files a board refused. |
+| [`workflow/teammates.ts`](./workflow/teammates.ts) | The Team tab's rows: `ViewTeammate`, `TeammateRow`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot: the shape a client knows. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names and the one run a spot-check records: `runVerification` (a shell in the card's directory, bounded and tree-killed, its output tail kept for the refusal), `verifiedCommand`, `verifySpotCheck` for both sign doors, and `shaOf` for the commit the sign carries. |
