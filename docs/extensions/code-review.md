@@ -108,6 +108,9 @@ anyway. A surviving row anchors to its marked new number; a deleted line's ref s
   diff lines per file — which is also the whole-file view's cap, and it names the total when
   the read was whole. The page says what a cap left out. A conflicted file is listed and
   says it is unmerged — there are no rows to comment on until it is resolved.
+- A diff whose highlight scan runs out of steps is drawn plain, with one note under the
+  rows. The comparison, the line numbers and the comments are untouched: what the budget
+  costs is the colour, so a lockfile's scan cannot hold the page open.
 - In a repository with no commits yet, `staged` and `worktree` still render a page;
   `change`, `branch`, `last` and `uncommitted` name the commit they are missing.
 - The page needs `git`, `serve`, and a local browser; without `serve` the tool says
