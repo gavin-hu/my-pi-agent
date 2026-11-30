@@ -58,18 +58,25 @@ const feedTemplate = String.raw`(function () {
     return worst;
   }
 
-  /** Who a message waits for: one name, or all (3) with every name on the hover. */
+  /**
+   * Who a message waits for: one name, or all (3) with every name on the hover.
+   *
+   * The name is the team's word and the address rides beside it on the hover, because the inbox holds
+   * the address a peer sends to and the row is read by the name a person knows.
+   */
   function recipients(to) {
     var node = el("span", N.mailTo);
     node.appendChild(dot(worstOf(to)));
     if (to.length === 1) {
-      node.appendChild(document.createTextNode(to[0].label));
+      var named = board.nameOf(board.view, to[0]);
+      node.appendChild(document.createTextNode(named));
+      if (named !== to[0].label) node.title = "Addressed to " + board.addressed(board.view, to[0]) + ".";
       return node;
     }
     node.appendChild(document.createTextNode("all (" + to.length + ")"));
     var names = [];
     for (var i = 0; i < to.length; i++) {
-      names.push(to[i].label + " (" + (to[i].state === undefined ? "no bus" : to[i].state) + ")");
+      names.push(board.addressed(board.view, to[i]) + " (" + (to[i].state === undefined ? "no bus" : to[i].state) + ")");
     }
     node.title = names.join(", ");
     return node;
@@ -83,7 +90,7 @@ const feedTemplate = String.raw`(function () {
     var body = el("div", N.mailBody);
     row.appendChild(body);
     var line = el("div", "bf-row__meta");
-    line.appendChild(el("span", N.mailFrom, message.fromLabel));
+    line.appendChild(el("span", N.mailFrom, board.nameOf(board.view, { label: message.fromLabel })));
     var arrow = el("span", N.mailArrow, "\u2192");
     arrow.setAttribute("aria-hidden", "true");
     line.appendChild(arrow);
@@ -92,8 +99,14 @@ const feedTemplate = String.raw`(function () {
     line.appendChild(chipNode({ label: message.kind, tone: "muted" }));
     line.appendChild(board.stamp(message.at, undefined, true));
     body.appendChild(line);
-    // The text is the reason to open it, and it never fits a row: on the hover, whole.
-    row.title = message.fromLabel + " \u2192 " + message.to.map(function (each) { return each.label; }).join(", ") + ": " + message.text;
+    // The text is the reason to open it, and it never fits a row: on the hover, whole — with both words
+    // for every session it names, because this is the one line that has room for the address.
+    row.title =
+      board.addressed(board.view, { label: message.fromLabel }) +
+      " \u2192 " +
+      message.to.map(function (each) { return board.addressed(board.view, each); }).join(", ") +
+      ": " +
+      message.text;
     return row;
   }
 
