@@ -7,16 +7,17 @@
  * `lib/tool-names.ts` — two copies would be two copies of the details-shape
  * knowledge, and a bus that renamed a field would be broken in one of them.
  *
- * There are two transports, and the difference is the context, not the caller's
- * choice: `join` travels as an in-process request on `pi.events` because a *command*
- * context has no `ctx.executeTool` — the same constraint `lib/mode-entry.ts` exists
- * for — `peers` is a nested tool call, and `send` is whichever its context allows: the
- * nested call from a tool, where the bus's own validation and hooks run, and the same
- * request from a command, so `/board approve` can tell a card's owner its gate was
- * signed. A path claim and a release are the same pair, and their second transport is
- * `before_agent_start`'s: a board re-claims a resumed session's paths from an event
- * handler, which has no nested call either. One function either way, so a caller never
- * has to know which it is holding.
+ * There is one transport: `pi.events`. Pi hands an extension three kinds of context — a
+ * tool's, a command's, and an event handler's — and only the first has `ctx.executeTool`, so
+ * a nested call is the one thing a caller cannot count on. `join`, `leave`, `send`, the
+ * roster, and the claim/release pair each ask a channel instead, and the bus answers with the
+ * shapes in this module: no caller reads a tool result, so no caller validates half of a
+ * `details` record it cannot see the other half of.
+ *
+ * The request also carries the two doors with no nested call at all: `/board approve` tells a
+ * card's owner its gate was signed through the send channel — `lib/mode-entry.ts` exists for
+ * the same gap — and `before_agent_start` re-claims a resumed session's paths through the
+ * claim channel.
  *
  * Every function returns a result and none throws: "the bus is not loaded", "a plan
  * is open", and "that label is taken" are all answers a caller reports, not reasons
@@ -26,12 +27,12 @@
  * `session-roster.ts`, which is what works when the bus is not loaded at all.
  */
 
-import type { ExtensionAPI, ExtensionContext, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type BusAnswer, requestOverBus } from "./bus-request.ts";
 import { messageOf } from "./errors.ts";
 import { sanitizeLine } from "./format.ts";
 import type { MessageKind } from "./session-mail.ts";
-import { type PeerRow, type RosterState } from "./session-roster.ts";
+import type { PeerRow } from "./session-roster.ts";
 import { SESSION_TOOL } from "./tool-names.ts";
 
 /** Whether a session is listening for mail, and whether it raises a turn. */
@@ -135,19 +136,21 @@ export function sendOutcome(sent: { delivered: readonly string[]; failed: readon
 /**
  * The one bus seam a door uses: one send, and the sessions the bus lists.
  *
- * `board` and `team` each need both halves and each takes this as its injection point, so a suite
- * fakes one shape rather than two wrappers calling the same function.
+ * `team` asks both halves; `board` takes this for the send and reads a card's peers from
+ * `session-roster.ts`, because a board whose bus is not loaded still draws the team. One
+ * injection point either way, so a suite fakes one shape rather than two wrappers over one call,
+ * and both methods take any context — a command's as readily as a tool's.
  */
 export interface Deliver {
 	send(ctx: ExtensionContext, input: SendInput): Promise<SendResult>;
-	peers(ctx: ExtensionToolContext): Promise<Peer[] | undefined>;
+	peers(ctx: ExtensionContext): Promise<Peer[] | undefined>;
 }
 
 /** The production seam, bound to one extension's `pi`. */
 export function createDeliver(pi: Pick<ExtensionAPI, "events" | "getAllTools">): Deliver {
 	return {
 		send: (ctx, input) => send(pi, ctx, input),
-		peers: (ctx) => listPeers(ctx),
+		peers: (ctx) => listPeers(pi, ctx),
 	};
 }
 
@@ -165,41 +168,15 @@ export interface SendInput {
 }
 
 /**
- * What a send asks of the bus when the caller holds a context with no `executeTool`.
+ * What a send asks of the bus: the caller's context, the message, and the door it answers on.
  *
- * The bus starts through this context, so a command's send is the tool's send with one hop
- * in between, and the answer is the same {@link SendResult} either way.
+ * The bus starts through this context, so a command's send is a tool's send with one hop in
+ * between, and the answer is the same {@link SendResult} either way.
  */
 export interface SessionSendRequest {
 	ctx: ExtensionContext;
 	input: SendInput;
 	respond(result: BusAnswer<SendResult>): void;
-}
-
-/** One nested call's answer: the details on success, the sentence on failure. */
-type Answer = { details: Record<string, unknown> } | { error: string };
-
-/**
- * Call the `session` tool once.
- *
- * A nested call reports failure in its result rather than by rejecting; a rejection
- * is still caught, because a bus that is not registered at all throws before the
- * tool runs and the caller deserves the sentence rather than an exception.
- */
-async function call(ctx: ExtensionToolContext, args: Record<string, unknown>): Promise<Answer> {
-	const outcome = await ctx.executeTool(SESSION_TOOL, args).catch((error: unknown) => ({
-		isError: true as const,
-		result: { content: [{ type: "text", text: messageOf(error) }], details: undefined },
-	}));
-	if (outcome.isError) return { error: nestedMessage(outcome.result) };
-	const details = outcome.result.details;
-	return { details: typeof details === "object" && details !== null ? (details as Record<string, unknown>) : {} };
-}
-
-/** The message a failed nested call carries, or a sentence that says only that it failed. */
-function nestedMessage(result: { content?: Array<{ type: string; text?: string }> } | undefined): string {
-	const text = result?.content?.find((block) => block.type === "text")?.text;
-	return text !== undefined && text !== "" ? text.replace(/^Error:\s*/, "") : NO_ANSWER_ERROR;
 }
 
 /**
@@ -233,10 +210,40 @@ export const NO_BUS_ERROR = "the session bus is not loaded";
  * What a caller is told when the bus is loaded and did not answer within the handshake's bound.
  *
  * The other half of {@link NO_BUS_ERROR}: that one names an extension to turn on, and this one is
- * reached only when it is already on, so it says what happened rather than what to switch on. It is
- * also the fallback a failed nested call carries, so one sentence covers both paths.
+ * reached only when it is already on, so it says what happened rather than what to switch on.
  */
 export const NO_ANSWER_ERROR = "the session bus did not answer.";
+
+/** The three answers a request makes when no listener can answer it. */
+interface Refusals<T> {
+	/** A bus that is off: nobody was listening on the channel. */
+	unclaimed(): T;
+	/** A listener that claimed the request and then threw. */
+	failed(error: unknown): T;
+	/** A listener that claimed the request and never answered it, past the handshake's bound. */
+	timedOut(): T;
+}
+
+/**
+ * The refusal every sentence-bearing verb shares, written once.
+ *
+ * Six channels answering these three differently would be six sentences a caller cannot compare,
+ * and the five that report one all report `{ ok: false, error }`: the guarantee this cast relies on
+ * is stated by each of them, so the refusal is spelled here rather than five times.
+ */
+function refusals<T>(): Refusals<T> {
+	const refuse = (error: string): T => ({ ok: false, error }) as T;
+	return {
+		unclaimed: () => refuse(NO_BUS_ERROR),
+		failed: (error) => refuse(messageOf(error)),
+		timedOut: () => refuse(NO_ANSWER_ERROR),
+	};
+}
+
+/** The roster's own: a bus that cannot answer is nothing to say, which is not an empty team. */
+function silence(): Refusals<Peer[] | undefined> {
+	return { unclaimed: () => undefined, failed: () => undefined, timedOut: () => undefined };
+}
 
 /**
  * Whether the `session` tool is loaded at all.
@@ -270,9 +277,7 @@ export async function join(
 	return requestOverBus<JoinResult, TeamJoinRequest>(pi, {
 		channel: TEAM_JOIN_REQUEST,
 		payload: (respond) => ({ ctx, input, respond }),
-		unclaimed: () => ({ ok: false, error: NO_BUS_ERROR }),
-		failed: (error) => ({ ok: false, error: messageOf(error) }),
-		timedOut: () => ({ ok: false, error: NO_ANSWER_ERROR }),
+		...refusals<JoinResult>(),
 	});
 }
 
@@ -330,10 +335,24 @@ export async function leave(
 	return requestOverBus<LeaveResult, TeamLeaveRequest>(pi, {
 		channel: TEAM_LEAVE_REQUEST,
 		payload: (respond) => ({ ctx, respond }),
-		unclaimed: () => ({ ok: false, error: NO_BUS_ERROR }),
-		failed: (error) => ({ ok: false, error: messageOf(error) }),
-		timedOut: () => ({ ok: false, error: NO_ANSWER_ERROR }),
+		...refusals<LeaveResult>(),
 	});
+}
+
+/** EventBus channel on which a caller asks `session-bus` for the sessions it lists. */
+export const SESSION_STATUS_REQUEST = "my-pi-agent/session-status/request";
+
+/**
+ * What the roster asks of the bus: the caller's context — the bus starts through it, as it does
+ * for a join — and the door the rows answer on.
+ *
+ * The answer is {@link Peer}, not the bus's `SessionStatus`: `listening` is `watching.armed`
+ * flattened by the session that owns the record, so a caller never flattens a field it only reads
+ * over a channel.
+ */
+export interface SessionStatusRequest {
+	ctx: ExtensionContext;
+	respond(result: BusAnswer<Peer[] | undefined>): void;
 }
 
 /**
@@ -345,98 +364,36 @@ export async function leave(
  * A caller renders "the record does not say" differently from "nobody is here", so a
  * failed read is not an empty list.
  */
-export async function listPeers(ctx: ExtensionToolContext): Promise<Peer[] | undefined> {
-	const answer = await call(ctx, { action: "status" });
-	if ("error" in answer) return undefined;
-	const status = answer.details.status;
-	if (typeof status !== "object" || status === null) return undefined;
-	const sessions = (status as { sessions?: unknown }).sessions;
-	if (!Array.isArray(sessions)) return undefined;
-	// Loaded here rather than at the top: `session-files.ts` is the bus's own file layer, and a
-	// static import of it from this module would reach every entry's registration graph.
-	const { watchingOf } = await import("./session-files.ts");
-	const peers: Peer[] = [];
-	for (const entry of sessions) {
-		if (typeof entry !== "object" || entry === null) continue;
-		const { id, label, watching, state: liveness } = entry as Record<string, unknown>;
-		if (typeof id !== "string" || typeof label !== "string") continue;
-		const watch = watchingOf(watching);
-		const livenessState = stateOf(liveness);
-		peers.push({
-			id,
-			label,
-			...(livenessState === undefined ? {} : { state: livenessState }),
-			...(watch === undefined ? {} : { listening: watch.armed }),
-		});
-	}
-	return peers;
-}
-
-/** A session's liveness as the status payload spells it, or nothing when it spells something else. */
-function stateOf(value: unknown): RosterState | undefined {
-	return value === "live" || value === "quiet" || value === "gone" ? value : undefined;
-}
-
-/**
- * `ctx` as a tool context, when it is one.
- *
- * `executeTool` is the whole difference between the two kinds — a tool context has it, a
- * command context does not — so its presence is what makes a nested call possible.
- */
-function toolContext(ctx: ExtensionContext): ExtensionToolContext | undefined {
-	const candidate = ctx as Partial<ExtensionToolContext>;
-	return typeof candidate.executeTool === "function" ? (ctx as ExtensionToolContext) : undefined;
+export async function listPeers(
+	pi: Pick<ExtensionAPI, "events" | "getAllTools">,
+	ctx: ExtensionContext,
+): Promise<Peer[] | undefined> {
+	if (!busLoaded(pi)) return undefined;
+	return requestOverBus<Peer[] | undefined, SessionStatusRequest>(pi, {
+		channel: SESSION_STATUS_REQUEST,
+		payload: (respond) => ({ ctx, respond }),
+		...silence(),
+	});
 }
 
 /**
  * Send one message, and report the labels a message file was written for.
  *
- * A tool's context calls the `session` tool, which is the bus's own validation and hooks; a
- * command's asks the bus over {@link SESSION_SEND_REQUEST}, because it cannot. Neither throws.
+ * One channel whatever context the caller holds: the bus starts through it and settles the
+ * message's own fields in one place, so a tool's send and a command's are the same call. Never
+ * throws.
  */
 export async function send(
 	pi: Pick<ExtensionAPI, "events" | "getAllTools">,
 	ctx: ExtensionContext,
 	input: SendInput,
 ): Promise<SendResult> {
-	const nested = toolContext(ctx);
-	if (nested !== undefined) return nestedSend(nested, input);
 	if (!busLoaded(pi)) return { ok: false, error: NO_BUS_ERROR };
 	return requestOverBus<SendResult, SessionSendRequest>(pi, {
 		channel: SESSION_SEND_REQUEST,
 		payload: (respond) => ({ ctx, input, respond }),
-		unclaimed: () => ({ ok: false, error: NO_BUS_ERROR }),
-		failed: (error) => ({ ok: false, error: messageOf(error) }),
-		timedOut: () => ({ ok: false, error: NO_ANSWER_ERROR }),
+		...refusals<SendResult>(),
 	});
-}
-
-/** The nested `session send`, as a tool's context makes it. */
-async function nestedSend(ctx: ExtensionToolContext, input: SendInput): Promise<SendResult> {
-	const answer = await call(ctx, {
-		action: "send",
-		kind: input.kind,
-		to: input.to,
-		text: input.text,
-		...(input.key === undefined ? {} : { key: input.key }),
-		...(input.replyTo === undefined ? {} : { replyTo: input.replyTo }),
-		...(input.about === undefined ? {} : { about: input.about }),
-	});
-	if ("error" in answer) return { ok: false, error: answer.error };
-	const labels = (value: unknown): string[] =>
-		Array.isArray(value) ? value.filter((label): label is string => typeof label === "string") : [];
-	const failed = answer.details.failed;
-	return {
-		ok: true,
-		delivered: labels(answer.details.delivered),
-		failed: Array.isArray(failed)
-			? failed.flatMap((entry) => {
-					if (typeof entry !== "object" || entry === null) return [];
-					const { label, error } = entry as Record<string, unknown>;
-					return typeof label === "string" && typeof error === "string" ? [{ label, error }] : [];
-				})
-			: [],
-	};
 }
 
 /** EventBus channel on which a caller asks `session-bus` to claim paths for it. */
@@ -485,11 +442,10 @@ export interface SessionReleaseRequest {
 /**
  * Claim paths for this session, as the board holds the files a card names.
  *
- * Two transports, and the context decides: a tool's context makes the nested call, where the
- * bus's own validation and hooks run, and any other asks {@link SESSION_CLAIM_REQUEST} — the
- * board's re-claim runs in `before_agent_start`, which has no `executeTool`, and that gap is
- * what made it answer "needs a tool context" and do nothing. The empty list short-circuits,
- * because most cards name no paths and the bus's answer would be "Nothing claimed." either way.
+ * One transport, and it is the one the board's re-claim needs: it runs in `before_agent_start`,
+ * which has no `executeTool`, and that gap is what once made it answer "needs a tool context" and
+ * do nothing. The empty list short-circuits, because most cards name no paths and the bus's answer
+ * would be "Nothing claimed." either way.
  */
 export async function claimPaths(
 	pi: Pick<ExtensionAPI, "events" | "getAllTools">,
@@ -501,9 +457,7 @@ export async function claimPaths(
 	return requestOverBus<ClaimPathsResult, SessionClaimRequest>(pi, {
 		channel: SESSION_CLAIM_REQUEST,
 		payload: (respond) => ({ ctx, paths: [...paths], respond }),
-		unclaimed: () => ({ ok: false, error: NO_BUS_ERROR }),
-		failed: (error) => ({ ok: false, error: messageOf(error) }),
-		timedOut: () => ({ ok: false, error: NO_ANSWER_ERROR }),
+		...refusals<ClaimPathsResult>(),
 	});
 }
 
@@ -518,8 +472,6 @@ export async function releasePaths(
 	return requestOverBus<ReleasePathsResult, SessionReleaseRequest>(pi, {
 		channel: SESSION_RELEASE_REQUEST,
 		payload: (respond) => ({ ctx, paths: [...paths], respond }),
-		unclaimed: () => ({ ok: false, error: NO_BUS_ERROR }),
-		failed: (error) => ({ ok: false, error: messageOf(error) }),
-		timedOut: () => ({ ok: false, error: NO_ANSWER_ERROR }),
+		...refusals<ReleasePathsResult>(),
 	});
 }

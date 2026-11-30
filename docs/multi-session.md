@@ -34,9 +34,8 @@ files      board's Team tab ───► ~/.pi/agent/repos/<repo-id>/session-bus
            the queue with the bus extension switched off
 
 requests   board, team ───► lib/session-tool.ts
-                              ├─ a tool context: a nested `session` call
-                              └─ any other: `pi.events`, bounded by lib/bus-request.ts
-           ───► membership-request.ts · claim-request.ts · send-request.ts ───► runtime
+                              └─ every verb is `pi.events`, bounded by lib/bus-request.ts
+           ───► requests.ts ───► runtime
 ```
 
 - **Only the bus writes the bus.** A card's paths, a join, and a handoff all reach
