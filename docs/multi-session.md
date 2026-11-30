@@ -64,9 +64,9 @@ requests   board, team ───► lib/session-tool.ts
    signature. The write that makes the contract whole tells the lead in its
    inbox, so the sign is a wake-up rather than a poll — a board/team join asks for
    `wake`, so that message starts the lead's turn.
-5. **Claim the files before editing.** `session claim paths ["docs/"]` is
-   all-or-nothing: if one path conflicts, nothing is claimed, and a peer sees what
-   is held rather than discovering it in a merge. It is visibility, not a lock:
+5. **Claim the files before editing.** A claim is the card's: `board move <id> execute`
+   claims the `paths` it names, all-or-nothing — if one conflicts, nothing is claimed, and a
+   peer sees what is held rather than discovering it in a merge. It is visibility, not a lock:
    nothing refuses the write it warns about, and the three gates below say which one does.
 6. **Work, and read the mail.** `session inbox` at coordination points — a
    handoff, a question, an event from a peer. To wait on one, arm `join` with
