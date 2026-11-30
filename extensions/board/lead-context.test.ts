@@ -14,6 +14,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
 import {
 	buildLeadContext,
+	countedList,
 	leadFacts,
 	LEAD_CONTEXT_MARKER,
 	MAX_LEAD_CHARS,
@@ -22,6 +23,8 @@ import {
 } from "./context.ts";
 
 const EMPTY: LeadFacts = {
+	// The lease is read on every turn, so an empty fact set still says what the record said.
+	standing: { kind: "absent" },
 	approve: [],
 	requested: [],
 	review: [],
@@ -32,93 +35,167 @@ const EMPTY: LeadFacts = {
 	peers: [],
 };
 
-describe("buildLeadContext", () => {
-	test("opens with the marker and always names the hatch", () => {
-		const lines = buildLeadContext(EMPTY).split("\n");
-		expect(lines[0]).toStartWith(LEAD_CONTEXT_MARKER);
-		expect(lines.at(-1)).toContain("/lead");
-		expect(lines.length).toBeLessThanOrEqual(MAX_LEAD_LINES);
+describe("countedList", () => {
+	const more = (rest: number): string => ` +${rest} more`;
+	const twelve = Array.from({ length: 12 }, (_, index) => `#${100 + index}`);
+
+	test("shows the ids that fit and counts the rest", () => {
+		// The room decides, and the tail is reserved before the ids are: three fit here, and the count
+		// says how many did not rather than an ellipsis hiding them.
+		expect(countedList(twelve, { room: 28, tail: more })).toBe("#100, #101, #102 +9 more");
 	});
 
-	test("says nothing to sign and no peers live rather than naming empty lists", () => {
+	test("a group of one prints its id and no count", () => {
+		// A count of zero is noise, which is the rule the blocked tail already followed.
+		expect(countedList(["#7"], { room: 20, tail: more })).toBe("#7");
+	});
+
+	test("the cap wins where the room would allow more", () => {
+		// The pool's three ids are the seat's next move rather than as much as fits.
+		expect(countedList(twelve, { room: 200, most: 3, tail: more })).toBe("#100, #101, #102 +9 more");
+	});
+
+	test("a room too small for one id still prints the count", () => {
+		// A group that does not fit prints `+N`, never nothing: the count is the one fact the line could
+		// not otherwise carry, and the caller's label is what this string follows.
+		expect(countedList(twelve, { room: 2, tail: more })).toBe("+12 more");
+	});
+});
+
+describe("the standing line", () => {
+	/** One line of the seat's block, from the facts the turn read. */
+	const first = (standing: LeadFacts["standing"]): string =>
+		buildLeadContext({ ...EMPTY, standing }).split("\n")[0] ?? "";
+
+	test("names the holder, the term left, and the grants the mode carries", () => {
+		const line = first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true });
+		expect(line).toStartWith(LEAD_CONTEXT_MARKER);
+		expect(line).toContain("seat: gavin · 14m left");
+		// The grants are the mode's constant, so the line cannot advertise a surface the policy lost.
+		expect(line).toContain("grants none, session, board");
+		// The charter is stated nowhere else, and a seat that reads only ids still has to know it.
+		expect(line).toContain("code is a card");
+	});
+
+	test("says who holds it when the record is not this session's", () => {
+		expect(first({ kind: "held", holder: "tom", left: 14 * 60_000, mine: false })).toContain(
+			"seat: tom holds it, 14m left",
+		);
+	});
+
+	test("says a lapsed lease as a lapse, not as a term", () => {
+		// The term is the fact a reader decides on: four minutes left is a renewal, and a lapse is a take.
+		expect(first({ kind: "held", holder: "gavin", left: -2 * 60_000, mine: true })).toContain("lapsed 2m ago");
+	});
+
+	test("tells nobody-holds-it from a record that cannot be read", () => {
+		// One is an invitation to take the seat; the other is a thing to report rather than fill.
+		expect(first({ kind: "absent" })).toContain("seat: nobody holds it");
+		expect(first({ kind: "unreadable" })).toContain("seat: the record cannot be read");
+	});
+});
+
+describe("buildLeadContext", () => {
+	const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
+	/** A full board: every group past its cap, a long decision each, and peers with mail. */
+	const full: LeadFacts = {
+		standing: { kind: "held", holder: "gavin", left: 14 * 60_000, mine: true },
+		approve: many,
+		requested: many,
+		review: many,
+		untold: many,
+		unclaimed: many,
+		blocked: many.map((ref) => ({ ref, why: "x".repeat(200) })),
+		mail: 12,
+		peers: many.map((_, index) => `peer-${index}${index % 2 === 0 ? " (quiet) 3 unread" : ""}`),
+	};
+
+	test("is four lines in one order, empty or full", () => {
+		// The order is the contract: who you are, what you owe, what a person owes, where the rest is.
+		for (const facts of [EMPTY, full]) {
+			const lines = buildLeadContext(facts).split("\n");
+			expect(lines).toHaveLength(4);
+			expect(lines[0]).toStartWith(LEAD_CONTEXT_MARKER);
+			expect(lines[1]).toStartWith("OWED:");
+			expect(lines[2]).toStartWith("DECIDE:");
+			expect(lines[3]).toStartWith("MORE:");
+		}
+	});
+
+	test("says an empty board rather than printing empty lists", () => {
 		const text = buildLeadContext(EMPTY);
-		expect(text).toContain("Yours: nothing to sign.");
-		expect(text).toContain("Peers: no peers live.");
-		// Nothing parked spends no line on it, and an empty inbox says nothing at all.
-		expect(text).not.toContain("Blocked:");
+		expect(text).toContain("OWED: nothing to sign.");
+		expect(text).toContain("DECIDE: nothing is parked on a person.");
+		// The counts line still says how empty, and still names both doors.
+		expect(text).toContain("MORE: peers none · unclaimed 0");
+		expect(text).toContain("`board state`");
+		// An empty inbox says nothing at all.
 		expect(text).not.toContain("unread");
 	});
 
-	test("names the seat's own mail, its two signatures, and the signs nobody was told", () => {
-		const text = buildLeadContext({
-			...EMPTY,
-			mail: 2,
-			approve: ["#12"],
-			requested: [],
-			review: ["#9"],
-			untold: ["#3"],
-			peers: ["tom"],
-		});
-		expect(text).toContain("Yours: 2 unread · approve #12 · review #9 · untold #3.");
-		expect(text).toContain("Peers: tom.");
-		expect(text.split("\n")).toHaveLength(4);
+	test("names the seat's own mail and the three groups only it can sign", () => {
+		const text = buildLeadContext({ ...EMPTY, mail: 2, approve: ["#12"], review: ["#9"], untold: ["#3"] });
+		// Cheapest first: the mail, then a keystroke, a read, a run and a re-sign.
+		expect(text).toContain("OWED: 2 unread · approve #12 · review #9 · untold #3.");
 	});
 
-	test("caps the pool so forty untaken cards cannot clip the signature queue off the line", () => {
-		const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
-		const text = buildLeadContext({ ...EMPTY, approve: ["#12"], unclaimed: many });
-		const yours = text.split("\n")[1] ?? "";
-		// The two halves that matter survive: the signature, and a count of the pool it cannot list.
-		expect(yours).toContain("approve #12");
-		expect(yours).toContain("unclaimed #100, #101, #102");
-		expect(yours).toContain("+37 more");
-		expect(yours).not.toContain("#103");
+	test("counts the approvals it could not name, on the line that carries the rest", () => {
+		const twelve = Array.from({ length: 12 }, (_, index) => `#${100 + index}`);
+		const text = buildLeadContext({ ...EMPTY, approve: twelve });
+		const owed = text.split("\n")[1] ?? "";
+		// Two ids fit the group's cap, and the count is what a reader acts on for the rest.
+		expect(owed).toContain("approve #100, #101 +10");
+		expect(owed).not.toContain("#102");
+		expect(text.split("\n")[3]).toContain("approve +10");
 	});
 
-	test("names each blocked card with the decision it waits on, then counts the rest", () => {
-		const one = buildLeadContext({
-			...EMPTY,
-			blocked: [{ ref: "#853", why: "gavin owes the seat's refusal a ruling" }],
-		});
-		expect(one).toContain("Blocked: #853 — gavin owes the seat's refusal a ruling.");
-		// A count of zero is noise: the tail appears only when it counts.
+	test("names each parked card with its decision, then counts the rest on both lines", () => {
+		const one = buildLeadContext({ ...EMPTY, blocked: [{ ref: "#853", why: "gavin owes a ruling" }] });
+		expect(one).toContain("DECIDE: #853 — gavin owes a ruling.");
+		// A count of zero is noise: it appears only when it counts.
 		expect(one).not.toContain("+0 more");
 
 		const three = buildLeadContext({
 			...EMPTY,
 			blocked: ["#1", "#2", "#3"].map((ref) => ({ ref, why: "a person decides" })),
 		});
-		expect(three).toContain("#1 — a person decides · #2 — a person decides +1 more.");
-		expect(three).not.toContain("#3");
+		const decide = three.split("\n")[2] ?? "";
+		expect(decide).toContain("#1 — a person decides · #2 — a person decides +1 more.");
+		expect(decide).not.toContain("#3");
+		expect(three.split("\n")[3]).toContain("decide +1");
 	});
 
-	test("clips a long decision inside the ceiling instead of cutting the hatch off", () => {
-		const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
-		const text = buildLeadContext({ ...EMPTY, approve: many, review: many, unclaimed: many, peers: many });
+	test("keeps the fullest board inside the ceiling, with the doors on the last line", () => {
+		const text = buildLeadContext(full);
 		expect(text.length).toBeLessThanOrEqual(MAX_LEAD_CHARS);
-		expect(text.split("\n")).toHaveLength(4);
-		// The lists clip, and the line that says how to leave is still the last one.
+		expect(text.split("\n")).toHaveLength(MAX_LEAD_LINES);
+		// A long decision is clipped inside the cap, and nothing on the line is silently lost: the
+		// counts line repeats every group the three above left out.
 		expect(text).toContain("…");
-		expect(text.split("\n").at(-1)).toContain("/lead");
-
-		const parked = buildLeadContext({
-			...EMPTY,
-			blocked: Array.from({ length: 10 }, (_, index) => ({ ref: `#${index}`, why: "x".repeat(200) })),
-		});
-		expect(parked.length).toBeLessThanOrEqual(MAX_LEAD_CHARS);
-		expect(parked.split("\n").at(-1)).toContain("/lead");
+		for (const counted of ["approve +38", "review +38", "untold +38", "decide +38", "peers 40", "unclaimed 40"]) {
+			expect(text).toContain(counted);
+		}
+		const last = text.split("\n")[3] ?? "";
+		expect(last).toContain("`board state`");
+		expect(last).toContain("/lead");
 	});
 });
 
 describe("leadFacts", () => {
 	const NOW = 1_000_000;
 
-	/** A session whose board is `cards` and whose bus is `roster`: the two reads this one makes. */
-	function sessionOf(cards: ReturnType<typeof numberedCard>[], roster: RosterSession[] | undefined) {
+	/** A session whose board is `cards` and whose bus is `roster`: the reads this one makes. */
+	function sessionOf(
+		cards: ReturnType<typeof numberedCard>[],
+		roster: RosterSession[] | undefined,
+		dir = "/nonexistent-seat",
+	) {
 		return {
-			// `scan` is the only store method `leadFacts` calls, which is the whole of what it is handed.
+			// `scan` is the only store method `leadFacts` calls, and `dir` is the one path it reads for the
+			// lease: a directory with no `seat.json` is the ordinary "nobody holds it".
 			store: async () =>
 				({
+					dir,
 					scan: async () => ({ cards, skipped: [], bytes: 0 }),
 					archivedCount: async () => 0,
 				}) as unknown as BoardStore,
