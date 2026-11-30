@@ -197,8 +197,10 @@ export interface BoardView {
 	home: string;
 }
 
-/** One rollup group on the wire: the label, and the ids of the cards it holds. */
+/** One rollup group on the wire: the label, the session id it keys on, and the ids of its cards. */
 export interface WireRoundGroup {
+	/** The session's id, absent only for an owner a card recorded before ids existed (#925). */
+	id?: string;
 	label: string;
 	cards: string[];
 	done: string[];
@@ -408,6 +410,7 @@ export function boardWire(view: BoardView): BoardWire {
 		...view,
 		round: {
 			owners: view.round.owners.map((group) => ({
+				...(group.id === undefined ? {} : { id: group.id }),
 				label: group.label,
 				cards: ids(group.cards),
 				done: ids(group.done),
