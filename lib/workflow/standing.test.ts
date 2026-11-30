@@ -11,10 +11,11 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import type { RosterSession } from "../session-roster.ts";
+import type { PeerRow, RosterSession } from "../session-roster.ts";
 import {
 	asStanding,
 	dropStanding,
+	holderNamed,
 	liftStanding,
 	readStanding,
 	readStandings,
@@ -276,5 +277,88 @@ describe("slotNameOf", () => {
 		// A name drawn from two records is a guess, and the caller already has an address to draw.
 		const twice = [slot("one", MIKE), slot("two", MIKE)];
 		expect(slotNameOf(twice, MIKE)).toBeUndefined();
+	});
+});
+
+describe("holderNamed", () => {
+	/** A slot filed under `label`, held by a session the roster is the only lever for. */
+	const slot = (label: string, holder: StandingHolder): Standing => ({
+		v: STANDING_VERSION,
+		label,
+		kind: "teammate",
+		grants: [],
+		holder,
+		since: NOW,
+		lastSeen: NOW,
+	});
+	/** A roster row as a verb is handed one: `state` is already judged, so no pid has to lie. */
+	const peer = (id: string, label: string, state?: PeerRow["state"]): PeerRow => ({
+		id,
+		label,
+		...(state === undefined ? {} : { state }),
+	});
+
+	test("answers the record carrying the name when the slot's holder is gone", () => {
+		// The reported bug: a slot outlived by its session answered with the corpse while a live
+		// record carried the name (#1080).
+		const standings = [slot("mike", { id: "s-corpse", label: "mike" })];
+		expect(holderNamed(standings, [peer("s-live", "mike", "live")], "mike")).toEqual({
+			kind: "holder",
+			holder: { id: "s-live", label: "mike" },
+		});
+	});
+
+	test("answers the slot while the bus lists its holder, and spells the slot's label", () => {
+		const standings = [slot("Billing-Core", { id: "s-mike", label: "mike" })];
+		expect(holderNamed(standings, [peer("s-mike", "billing-core", "live")], "billing-core")).toEqual({
+			kind: "holder",
+			holder: { id: "s-mike", label: "Billing-Core" },
+		});
+	});
+
+	test("refuses two live records sharing a name, naming both ids", () => {
+		// #925's rule, one store over: a name two records answer to is refused, never guessed between.
+		const rows = [peer("s-a", "billing", "live"), peer("s-b", "billing", "quiet")];
+		expect(holderNamed([], rows, "billing")).toEqual({ kind: "ambiguous", ids: ["s-a", "s-b"] });
+	});
+
+	test("answers the live holder that carries the name when a second live record shares it", () => {
+		// The slot is the record of who took the name, so it settles a tie it is part of.
+		const standings = [slot("billing", { id: "s-a", label: "billing" })];
+		const rows = [peer("s-a", "billing", "live"), peer("s-b", "billing", "live")];
+		expect(holderNamed(standings, rows, "billing")).toEqual({ kind: "holder", holder: { id: "s-a", label: "billing" } });
+	});
+
+	test("does not let a holder that renamed away settle a name two live records share", () => {
+		// The slot is live, but its session carries another name now, so it is no witness to this one.
+		const standings = [slot("billing", { id: "s-old", label: "billing-old" })];
+		const rows = [
+			peer("s-old", "billing-old", "live"),
+			peer("s-a", "billing", "live"),
+			peer("s-b", "billing", "live"),
+		];
+		expect(holderNamed(standings, rows, "billing")).toEqual({ kind: "ambiguous", ids: ["s-a", "s-b"] });
+	});
+
+	test("answers the holder by id when no record carries the name any more", () => {
+		const standings = [slot("billing", { id: "s-old", label: "billing-old" })];
+		const rows = [peer("s-old", "billing-old", "live")];
+		expect(holderNamed(standings, rows, "billing")).toEqual({ kind: "holder", holder: { id: "s-old", label: "billing" } });
+	});
+
+	test("answers nobody for a gone holder nothing else carries, and for a name no record holds", () => {
+		const standings = [slot("mike", { id: "s-corpse", label: "mike" })];
+		expect(holderNamed(standings, [peer("s-corpse", "mike", "gone")], "mike")).toEqual({ kind: "none" });
+		expect(holderNamed([], [peer("s-a", "billing", "live")], "mike")).toEqual({ kind: "none" });
+	});
+
+	test("keeps the slot's answer when the roster cannot be read", () => {
+		// A bus that cannot be read is not evidence against a working name.
+		const standings = [slot("mike", { id: "s-corpse", label: "mike" })];
+		expect(holderNamed(standings, undefined, "mike")).toEqual({
+			kind: "holder",
+			holder: { id: "s-corpse", label: "mike" },
+		});
+		expect(holderNamed([], undefined, "mike")).toEqual({ kind: "none" });
 	});
 });
