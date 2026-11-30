@@ -18,6 +18,7 @@ import { join, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { SHELL_IMAGES, siteImages } from "../scripts/docs-assets.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
+import { imageSize } from "./helpers/image.ts";
 import { textOf } from "./helpers/scan.ts";
 
 const root = join(import.meta.dir, "..");
@@ -118,28 +119,6 @@ function isRelative(target: string): boolean {
 function pageTargets(path: string): string[] {
 	const text = readFileSync(join(docs, path), "utf-8");
 	return [...text.matchAll(/\]\(([^)\s]+)\)|(?:href|src)="([^"]+)"/g)].map((match) => match[1] ?? match[2] ?? "");
-}
-
-/**
- * A PNG's or WebP's pixel size, read from its header. Enough for the one
- * derivative the site serves; a format that appears later returns `undefined`
- * and fails the case rather than passing silently.
- */
-function imageSize(file: string): { width: number; height: number } | undefined {
-	const bytes = readFileSync(file);
-	if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-		return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-	}
-	if (bytes.subarray(0, 4).toString("ascii") !== "RIFF") return undefined;
-	const chunk = bytes.subarray(12, 16).toString("ascii");
-	if (chunk === "VP8X") {
-		return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3) };
-	}
-	if (chunk === "VP8L") {
-		const bits = bytes.readUInt32LE(21);
-		return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff) };
-	}
-	return undefined;
 }
 
 describe("the navigation table", () => {
@@ -551,9 +530,9 @@ describe("the pageviews the site counts", () => {
 
 describe("the assets the site shows", () => {
 	/**
-	 * Pictures the site serves in a lighter form than the one the capture scripts
-	 * write: a recapture leaves the derivative stale, so its shape is checked
-	 * against the source rather than its bytes.
+	 * Pictures the site serves in a lighter form. `capture:screens` writes the hero's webp beside
+	 * its PNG, so the copy gate proves `docs/` holds it byte for byte — not that it came from it,
+	 * which needs an encoder CI has no browser. A copy proves nothing about a picture's shape.
 	 */
 	const DERIVATIVES: ReadonlyArray<[derivative: string, source: string]> = [
 		["assets/screens/chrome.webp", "assets/screens/chrome.png"],
