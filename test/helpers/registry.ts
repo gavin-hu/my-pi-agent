@@ -10,7 +10,7 @@
  * breaks the build on both sides instead of leaving a stale string behind.
  */
 
-import { TODO_TOOL as todo } from "../../lib/tool-names.ts";
+import { GIT_TOOL as git, TODO_TOOL as todo } from "../../lib/tool-names.ts";
 import { BOARD_TOOL as board } from "../../extensions/board/types.ts";
 import { TEAM_TOOL as team } from "../../extensions/team/types.ts";
 import { TOOL_NAME as question } from "../../extensions/question/tools.ts";
@@ -33,6 +33,7 @@ import { WORKTREE_TOOL } from "../../extensions/worktree/tools.ts";
 /** Every tool this package registers, with the extension that owns it. */
 export const REGISTERED: ReadonlyArray<{ extension: string; name: string }> = [
 	{ extension: "board", name: board },
+	{ extension: "board", name: git },
 	{ extension: "team", name: team },
 	{ extension: "question", name: question },
 	{ extension: "file-read", name: readDoc },

@@ -10,6 +10,7 @@ it, and Pi's own built-in tools are not repeated here.
 |---|---|---|
 | `board` | [board](./extensions/board.md) | The shared feature board: cards, lanes, and the two signatures. |
 | `code_review` | [code-review](./extensions/code-review.md) | Serve a diff as a review page, read what the reviewer sent, and close it. |
+| `git` | [board](./extensions/board.md) | Read-only git inspection for the seat: status, diff, log, show, and the object readers. |
 | `goal` | [goal](./extensions/goal.md) | The session's one objective, kept in view and restated before each turn. |
 | `job` | [job](./extensions/job.md) | Start a long shell command, then read its log, wait on it, or kill it. |
 | `memory` | [memory](./extensions/memory.md) | Durable notes for later sessions, as markdown you can edit. |

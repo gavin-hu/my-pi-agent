@@ -34,6 +34,7 @@ import {
 	BASH_TOOL,
 	BOARD_TOOL,
 	EDIT_TOOL,
+	GIT_TOOL,
 	GOAL_TOOL,
 	JOB_TOOL,
 	PLAN_TOOL,
@@ -101,6 +102,7 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	ls: { class: "none" },
 	[READ_DOC_TOOL]: { class: "none" },
 	[RUN_DOCTOR_TOOL]: { class: "none" },
+	[GIT_TOOL]: { class: "none" },
 	[WEB_SEARCH_TOOL]: { class: "none" },
 	[WEB_FETCH_TOOL]: { class: "none" },
 	[TODO_TOOL]: { class: "none" },
@@ -262,8 +264,8 @@ export interface Role {
 	/** The classes this role admits. */
 	grants: readonly EffectClass[];
 	/**
-	 * Tools it keeps active but judges itself, per call: the seat's git shell and its pinned child,
-	 * plan's action-read board. A judged tool is never admitted by its class.
+	 * Tools it keeps active but judges itself, per call: the seat's pinned child, plan's
+	 * action-read board and its shell. A judged tool is never admitted by its class.
 	 */
 	judged?: readonly string[];
 	/**
@@ -279,7 +281,7 @@ export interface Role {
  * The three roles, as the extensions state them.
  *
  * Each is the list it replaced, expressed as grants: the seat's seventeen names are
- * `none ∪ session ∪ board` minus three it declines, plus the two it judges; plan's are `none` plus
+ * `none ∪ session ∪ board` minus three it declines, plus the one it judges; plan's are `none` plus
  * the three it judges; rewind's are `none`. `test/effects.test.ts` asserts each admitted set against
  * the list it replaced, name by name, so a grant that widened would fail there rather than in a
  * model's turn.
@@ -287,7 +289,7 @@ export interface Role {
 export const ROLES: Readonly<Record<"seat" | "planning" | "reading", Role>> = {
 	seat: {
 		grants: ["none", "session", "board"],
-		judged: [BASH_TOOL, SUBAGENT_TOOL],
+		judged: [SUBAGENT_TOOL],
 		deny: [MEMORY_TOOL, OPEN_PATH_TOOL, CODE_REVIEW_TOOL],
 	},
 	planning: { grants: ["none"], judged: [BASH_TOOL, SUBAGENT_TOOL, BOARD_TOOL], annotations: true },

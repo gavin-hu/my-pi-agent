@@ -72,11 +72,35 @@ export const WRITE_TOOL = "write";
 export const EDIT_TOOL = "edit";
 
 /**
- * The `bash` tool. Both modes keep it only so read-only git stays possible, and
+ * The `bash` tool. Plan mode keeps it only so read-only git stays possible, and
  * `lib/git/read-command.ts` is the one body that decides — so the name is here rather
  * than spelled once per guard.
  */
 export const BASH_TOOL = "bash";
+
+/**
+ * The seat's read-only `git` tool. `board` registers it, `lib/policy.ts` classifies it, and the
+ * seat's `MODE_TOOLS` activates it, so the name lives here rather than in the extension alone.
+ */
+export const GIT_TOOL = "git";
+
+/**
+ * The read-only verbs the `git` tool may run. The schema (`extensions/board/tools.ts`) and the
+ * argv builder (`lib/git/read.ts`) both read this one list, so a verb cannot be declared in one
+ * place and built in another.
+ */
+export const GIT_VERBS = [
+	"show",
+	"log",
+	"diff",
+	"blame",
+	"status",
+	"ls-tree",
+	"cat-file",
+	"rev-parse",
+	"merge-base",
+	"describe",
+] as const;
 
 /**
  * The `job` tool. It runs a background command, so the board's write gate judges it by the action a
