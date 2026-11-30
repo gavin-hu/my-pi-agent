@@ -185,6 +185,6 @@ export async function moveProofs(
 				? landingVerdict(proof, reviewed, card.id, declared)
 				: proof === undefined
 					? ({ none: true } as const)
-					: landedVerdict(proof, card.id);
+					: landedVerdict(proof, card.id, declared);
 	return { ...(artifact === undefined ? {} : { artifact }), ...(landed === undefined ? {} : { landed }) };
 }
