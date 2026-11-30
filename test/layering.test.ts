@@ -125,6 +125,13 @@ function offenders(from: string, forbidden: readonly string[]): string[] {
 		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — ${from} may not reach that layer`);
 }
 
+/** Edges from the floor's slot join into the workflow domain, which is the direction #1089 removed. */
+function domainReachers(edges: readonly Edge[]): string[] {
+	return edges
+		.filter((edge) => edge.to.startsWith("lib/workflow/"))
+		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — the slot join is the floor`);
+}
+
 describe("the dependency layers", () => {
 	test("the bus is the floor: no workflow rule and no other extension", () => {
 		// A bus that knew a card, or another extension, could not be the transport the other two
@@ -134,6 +141,19 @@ describe("the dependency layers", () => {
 			.filter((name) => name !== "session-bus")
 			.map((name) => `extensions/${name}/`);
 		expect(offenders("session-bus", [...others, "lib/workflow/"])).toEqual([]);
+	});
+
+	test("the slot join is the floor: it reaches no workflow module, value or type", () => {
+		// #1089 moved the join here so the bus can name a session. A value back into the domain would
+		// load a rule on the bus's start path, and a type would put the edge on the floor's own import
+		// line — the one thing #1090 must not have to reason about.
+		expect(domainReachers(edgesIn(join(libDir, "session-slots.ts")))).toEqual([]);
+	});
+
+	test("that rule bites, so a case nobody has seen fail is not a gate", () => {
+		expect(domainReachers([{ file: "lib/session-slots.ts", line: 9, to: "lib/workflow/standing.ts" }])).toEqual([
+			"lib/session-slots.ts:9: imports lib/workflow/standing.ts — the slot join is the floor",
+		]);
 	});
 
 	test("team uses the domain and never board", () => {

@@ -21,7 +21,7 @@ import { settle } from "../../test/helpers/process.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
 import { UNWRITTEN_MS } from "../../lib/workflow/round.ts";
-import { readStandings, STANDINGS_DIR_NAME } from "../../lib/workflow/standing.ts";
+import { readSlots, STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { drawnOf } from "../../test/helpers/fixtures/board.ts";
@@ -71,8 +71,8 @@ async function page(roster?: RosterSession[], slots?: "unreadable") {
 			dir: join(store.dir, STANDINGS_DIR_NAME),
 			read: async () => {
 				slotReads.count += 1;
-				if (slots === "unreadable") throw new Error("the standings are not there");
-				return (await readStandings(store.dir)).standings;
+				if (slots === "unreadable") throw new Error("the slots are not there");
+				return (await readSlots(store.dir)).slots;
 			},
 		},
 	});
@@ -176,7 +176,7 @@ describe("the page's snapshot", () => {
 		// The name is the team's, and the address stays on the row for the join and the tooltip.
 		expect(first.teammates?.map((mate) => [mate.name, mate.label])).toEqual([["sam", "my-pi-agent-51d173"]]);
 		expect(second.teammates?.map((mate) => mate.name)).toEqual(["sam"]);
-		// One standings read for two frames: a slot is a file renamed into `standings/`, so its
+		// One slots read for two frames: a slot is a file renamed into `slots/`, so its
 		// directory is the question a frame asks, not the records themselves.
 		expect(next.slots()).toBe(1);
 	});
@@ -197,14 +197,14 @@ describe("the page's snapshot", () => {
 		expect(after.sig).not.toBe(before.sig);
 	});
 
-	test("draws the address when no slot holds the session, which is every board without standings", async () => {
+	test("draws the address when no slot holds the session, which is every board without slots", async () => {
 		const roster = [{ id: "s-sam", label: "my-pi-agent-51d173", mode: "tui", lastSeen: NOW, mail: 0 }];
 		const next = await page(roster);
 		expect((await next.snapshot.view()).teammates?.map((mate) => mate.name)).toEqual(["my-pi-agent-51d173"]);
 	});
 
 	test("draws the address when the slots cannot be read, rather than dropping the frame", async () => {
-		// A name is a courtesy and a frame is the page: a standings directory that vanished under a
+		// A name is a courtesy and a frame is the page: a slots directory that vanished under a
 		// running page must leave rows spelled the bus's way, not a tab that stopped moving.
 		const roster = [{ id: "s-sam", label: "my-pi-agent-51d173", mode: "tui", lastSeen: NOW, mail: 0 }];
 		const next = await page(roster, "unreadable");

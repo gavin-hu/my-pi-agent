@@ -1,0 +1,25 @@
+/**
+ * The surfaces a call can land on, as a vocabulary: the six classes a tool is filed under.
+ *
+ * Here rather than in `lib/policy.ts` because two different questions are built on it, and only one
+ * of them is a policy: `policy.ts` decides *which grant admits a call*, and consults the board's own
+ * action table to do it (`./workflow/actions.ts`, a domain rule), while a slot's standing records the
+ * `grants` a session joined with — a fact the floor must be able to read without loading a rule. A
+ * grid that lives beside the admission decision cannot be imported by the bus, which is the whole
+ * reason the slot join moved to the floor (#1089).
+ *
+ * Value-only, and no state: one list, and the type that reads a member of it.
+ */
+
+/**
+ * The six surfaces a call can land on.
+ *
+ * `none` is the model's own context and nothing else; `session` is this session's state outside that
+ * context — a plan file, a memory store, the user's editor; `board` is the board's and the bus's
+ * records, in the agent directory; `tree` is a working tree, through a file tool or a child; `remote`
+ * is a third party; `process` is a process this session starts.
+ */
+export const EFFECT_CLASSES = ["none", "session", "board", "tree", "remote", "process"] as const;
+
+/** One surface a call can land on. */
+export type EffectClass = (typeof EFFECT_CLASSES)[number];

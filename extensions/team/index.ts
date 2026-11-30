@@ -94,11 +94,11 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 		// a turn that failed here would take a working session down with a chip. So a read that throws
 		// announces nothing rather than failing the turn, and the store's own open above is the other
 		// half of the same rule.
-		const { readStandings, slotNameOf } = await import("../../lib/workflow/standing.ts");
-		const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
+		const { readSlots, slotNameOf } = await import("../../lib/session-slots.ts");
+		const { slots } = await readSlots(store.dir).catch(() => ({ slots: [] }));
 		// The id is the whole answer here: a holder with no id is one this turn cannot prove it is, so the
 		// empty label matches nothing and the footer keeps what it had.
-		const name = slotNameOf(standings, { id, label: "" });
+		const name = slotNameOf(slots, { id, label: "" });
 		return name === undefined ? { id } : { id, name };
 	};
 	/**
