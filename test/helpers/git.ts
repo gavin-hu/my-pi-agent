@@ -100,6 +100,18 @@ async function git(args: string[], cwd: string): Promise<ExecResult> {
 /** The production `RunGit` seam, over the suite's own git process. */
 export const runGit: RunGit = (args, options) => execP("git", args, { cwd: options.cwd, env: options.env });
 
+/**
+ * One git call a case's setup cannot afford to lose: the failed command throws with git's words.
+ *
+ * A setup step that silently did nothing is a case that lies, so the assertion that follows would
+ * report the wrong cause — the one shape every suite that builds history keeps re-declaring.
+ */
+export async function gitOk(args: string[], cwd: string): Promise<string> {
+	const result = await git(args, cwd);
+	if (result.code !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+	return result.stdout.trim();
+}
+
 /** Create a temp git repo with one commit. */
 export async function makeRepo(prefix = "pi-test-"): Promise<string> {
 	const dir = mkdtempSync(join(tmpdir(), prefix));

@@ -12,9 +12,12 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Card } from "../../lib/workflow/card.ts";
+import { landingGate, landingVerdict } from "../../lib/workflow/landing.ts";
 import { landCard } from "../../lib/workflow/land.ts";
+import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { execP, makeRepoWithRemote, makeTempTracker, runGit } from "../../test/helpers/git.ts";
+import { landedChain } from "./proof.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -102,5 +105,31 @@ describe("a landing in a real repository", () => {
 		expect((await git(["rev-parse", "origin/main"], repo)).trim()).toBe(before);
 		// And the branch's own copy is untouched: nothing was written to it, and nothing landed from it.
 		expect(await git(["show", `${sha}:CHANGELOG.md`], repo)).toContain("a bullet the branch typed itself");
+	});
+
+	test("closes in the same turn, naming a merge its own bullet did not move (#1070)", async () => {
+		const { repo, sha, branch } = await readyRepo();
+		const answer = await land(repo, sha, branch);
+		if ("error" in answer) throw new Error(answer.error);
+		// The card as it stood when the landing ran: a spot-check of the branch tip, in the branch's tree.
+		const signed: Card = {
+			...CARD,
+			lane: "execute",
+			log: [{ lane: "execute", at: 0, by: "a-peer" }],
+			review: {
+				by: "gavin",
+				at: 0,
+				verified: { cmd: "bun run check", exit: 0, at: 0, root: repo, branch, sha },
+			},
+		};
+		// A host whose git calls are real, so the close reads the repository the landing wrote.
+		const host = createFakePi({ exec: (command, args, options) => execP(command, args, options) }).pi;
+		const proof = await landedChain({ read: async () => signed, root: () => repo }, signed.id, host);
+		// The one line a landing writes is not the review's change, so the merge still carries it whole.
+		expect(proof?.moved).toBeUndefined();
+		expect(landingGate(signed.id, sha, proof)).toBeUndefined();
+		expect(proof === undefined ? undefined : landingVerdict(proof, sha, signed.id)).toEqual({
+			landing: { sha: answer.merge },
+		});
 	});
 });
