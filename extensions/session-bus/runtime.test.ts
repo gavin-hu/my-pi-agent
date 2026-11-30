@@ -87,7 +87,7 @@ describe("registration", () => {
 		expect(read.sessions).toEqual([]);
 		expect(await store.sessions()).toEqual([]);
 		// A name joins, in any mode.
-		await worker.join({ label: "backend", listen: false });
+		await worker.join({ listen: false });
 		expect((await store.sessions()).map((session) => session.label)).toEqual(["backend"]);
 		await terminal.stop();
 		await worker.stop();
@@ -228,20 +228,17 @@ describe("claims and labels", () => {
 		await below.stop();
 	});
 
-	test("joins under a unique label", async () => {
+	test("joins under the address each session's title derives", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const now = () => 1_000;
 		const first = bus(dir, "/repo/frontend", now);
 		const second = bus(dir, "/repo/backend", now);
 		await acting(first, context("/repo/frontend", "s1", "frontend"));
 		await acting(second, context("/repo/backend", "s2", "backend"));
-		expect((await first.join({ label: "ui", listen: false })).label).toBe("ui");
-		// The refusal names the session that holds it: the label it holds is the one asked for,
-		// so the id is the only part of "who" the caller did not already know.
-		await expect(second.join({ label: "ui", listen: false })).rejects.toThrow(
-			'the label "ui" is already in use by session s1',
-		);
-		expect((await second.status()).me.label).toBe("backend");
+		// The address is what the session *is*: no door picks it (card #1059), so two sessions with two
+		// titles cannot collide on one.
+		expect((await first.join({ listen: false })).label).toBe("frontend");
+		expect((await second.join({ listen: false })).label).toBe("backend");
 		await first.stop();
 		await second.stop();
 	});
@@ -591,17 +588,17 @@ describe("labels", () => {
 		await peer.stop();
 	});
 
-	test("a name taken past the TTL is one session, not an address two answer to", async () => {
+	test("a record past the TTL is pruned by the next join, so no address answers twice", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const store = createBusStore({ dir });
 		await store.ensure();
-		// Past the TTL the record no longer reserves the name, and the join's prune deletes it, so
-		// `lead` is one session rather than the two a `send` cannot choose between.
+		// Past the TTL the record is gone whatever name it held, so a send resolves the one session that
+		// is still there rather than choosing between two.
 		await store.writeSession({ ...stale("dead", "lead"), pid: 4242, lastSeen: 1_000 });
 		const peer = bus(dir, "/repo", () => 601_001);
 		await acting(peer, context("/repo", "s9", "peer"));
-		await peer.join({ label: "lead", listen: false });
-		expect((await store.sessions()).map((row) => row.label)).toEqual(["lead"]);
+		await peer.join({ listen: false });
+		expect((await store.sessions()).map((row) => row.label)).toEqual(["peer"]);
 		await peer.stop();
 	});
 
@@ -703,8 +700,8 @@ describe("labels", () => {
 		await acting(second, context("/repo", "s2", "two"));
 		// Either rename may be refused or yield; neither may leave two sessions named lead.
 		await Promise.all([
-			first.join({ label: "lead", listen: false }).catch(() => "refused"),
-			second.join({ label: "lead", listen: false }).catch(() => "refused"),
+			first.join({ listen: false }).catch(() => "refused"),
+			second.join({ listen: false }).catch(() => "refused"),
 		]);
 		const labels = (await createBusStore({ dir }).sessions()).map((session) => session.label);
 		expect(new Set(labels).size).toBe(2);
@@ -858,7 +855,7 @@ describe("heartbeat", () => {
 		// A headless session joins by naming itself, which is not the join-bus path,
 		// so the heartbeat has to be armed here too or it goes stale while idle.
 		await named.start(context("/repo", "s1", "lead", "json"));
-		await named.join({ label: "lead", listen: false });
+		await named.join({ listen: false });
 		expect(ticks).toHaveLength(1);
 		// A later reader must not arm a second ticker.
 		await named.status();

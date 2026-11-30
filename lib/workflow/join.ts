@@ -35,9 +35,8 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../errors.ts";
-import { sanitizeLine } from "../format.ts";
-import { sameLabel, sessionIdOf } from "../session-label.ts";
-import { type RosterSession, type RosterState, rosterStateOf } from "../session-roster.ts";
+import { sessionIdOf } from "../session-label.ts";
+import { type RosterSession, rosterStateOf } from "../session-roster.ts";
 import {
 	busLoaded,
 	type JoinResult,
@@ -149,15 +148,10 @@ function ownRecord(record: Pick<RosterSession, "pid" | "startToken" | "foreign">
  * behind: the bus's sentence says what happened, and a door that printed `/team join` over
  * every one of them would send a reader at the wrong door half the time.
  */
-export async function joinTeam(
-	session: JoinSession,
-	team: TeamJoin,
-	ctx: ExtensionContext,
-	label: string,
-): Promise<TeamState> {
+export async function joinTeam(session: JoinSession, team: TeamJoin, ctx: ExtensionContext): Promise<TeamState> {
 	const standing = session.team.last();
 	const answer = await rosterAnswer(session, ctx);
-	if (answer.kind === "held" && answer.here && sameLabel(answer.held.label, label)) {
+	if (answer.kind === "held" && answer.here) {
 		// A record that answers for its own watch is one fact: armed-and-waking needs no request, and
 		// `armed: false` is the user's `listen: false`, which a team door never turns back on. A
 		// record that says nothing is not a third answer but no answer yet — the boot write lands
@@ -167,78 +161,18 @@ export async function joinTeam(
 		if (watch !== undefined && (watch.armed !== true || watch.wake))
 			return stateOfHeld(answer.held, standingOf(standing));
 	}
-	// No word from the bus keeps a standing that landed, with one exception. A host with no session
-	// id has no record to look for at all, and a standing under another name is the one a guess
-	// could rename — both keep what landed. A roster that would not read, under the very name being
-	// asked for, is the case this door must still spend: it cannot rename anything, and the standing
-	// cannot promise the watch this join exists to check.
-	if (answer.kind === "unknown" && standing?.ok === true) {
-		if (answer.why === "no-session-id" || !sameLabel(standing.label, label)) return standingOf(standing);
-	}
-	const joined = await ask(
-		team,
-		ctx,
-		askAgain(standing, label, answer.kind === "held" ? answer.held.watching : undefined),
-	);
+	// No word from the bus keeps a standing that landed: neither a host with no session id nor a
+	// roster that would not read is evidence against the watch the standing already promises.
+	if (answer.kind === "unknown" && standing?.ok === true) return standingOf(standing);
+	const joined = await ask(team, ctx, askAgain(standing, answer.kind === "held" ? answer.held.watching : undefined));
 	session.team.record(joined);
 	if (joined.ok) return standingOf(joined);
-	return { error: joined.error, ...(await fixOf(session, ctx, joined.error, label)) };
-}
-
-/**
- * What a reader can do about a join that did not land, when the failure says.
- *
- * Two of the three shapes have an answer, and both are the opposite of the door a refusal
- * names by habit. With no bus loaded, `/team join` refuses in the very same words: the
- * extension is off. With the name held, this session takes another one — and a lead that does
- * so stops being the lead, because the gates compare the label rather than an identity.
- * Anything else the bus says is its own sentence, with no advice grafted onto it.
- */
-async function fixOf(
-	session: JoinSession,
-	ctx: ExtensionContext,
-	error: string,
-	label: string,
-): Promise<{ fix?: string }> {
-	if (error === NO_BUS_ERROR) return { fix: "Turn the `session-bus` extension on in `/bytefly`." };
-	const held = await heldLabel(session, ctx, label);
-	return held === undefined ? {} : { fix: heldFix(held, label) };
-}
-
-/**
- * A name another record holds, in the two shapes the bus leaves it in.
- *
- * `takenLabels` reserves a record for the heartbeat's TTL, so the holder is either a running
- * session — which nothing but its own stop frees — or a dead one the bus still remembers,
- * whose name comes back on its own. Both end in the same warning, because the other way past
- * a held name is the one door that renames, and renaming is what costs a lead its signature.
- */
-function heldFix(state: RosterState, label: string): string {
-	const rename = "a lead that renames loses its signature, because the gates compare `team.lead` by label";
-	// The name a person can free is the one they typed: `/sessions forget` is a command of the bus
-	// this refusal comes from, so the sentence spells it out rather than pointing at a tool call.
-	return state === "gone"
-		? `The bus forgets that record when its heartbeat ages out, or a person runs \`/sessions forget ${sanitizeLine(label)}\`; joining under another name works now, though ${rename}.`
-		: `Only that session stopping frees the name, or join under another name now, though ${rename}.`;
-}
-
-/**
- * What the bus still holds under `label`, when it is not this session's own record.
- *
- * Asked after a refusal and answered from the files, because the bus's error names the holder
- * and this needs the one fact it leaves out: whether that holder is still running. A roster
- * that cannot be read is no evidence either way, so the failure keeps its reason and no advice.
- */
-async function heldLabel(session: JoinSession, ctx: ExtensionContext, label: string): Promise<RosterState | undefined> {
-	const id = sessionIdOf(ctx);
-	let roster: RosterSession[] | undefined;
-	try {
-		roster = await session.roster(ctx.cwd);
-	} catch {
-		return undefined;
-	}
-	const record = roster?.find((entry) => entry.id !== id && sameLabel(entry.label, label));
-	return record === undefined ? undefined : rosterStateOf(record, session.now());
+	// The bus's own sentence, plus the one door that helps when it is not loaded at all: with the
+	// extension off, `/team join` refuses in the very same words, so the advice is the switch.
+	return {
+		error: joined.error,
+		...(joined.error === NO_BUS_ERROR ? { fix: "Turn the `session-bus` extension on in `/bytefly`." } : {}),
+	};
 }
 
 /**
@@ -398,8 +332,8 @@ async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promis
  * because a team door is how work reaches this session, and an armed watch that cannot wake it
  * still needs a human turn.
  */
-function askAgain(standing: JoinResult | undefined, label: string, watching?: Watching): TeamJoinInput {
+function askAgain(standing: JoinResult | undefined, watching?: Watching): TeamJoinInput {
 	const choice = watching ?? (standing?.ok === true ? standing.watching : undefined);
-	if (choice !== undefined && !choice.armed) return { label, listen: false };
-	return { label, wake: true };
+	if (choice !== undefined && !choice.armed) return { listen: false };
+	return { wake: true };
 }

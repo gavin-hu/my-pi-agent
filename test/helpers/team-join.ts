@@ -8,32 +8,36 @@
  */
 
 import { type Deliver, type JoinResult, type TeamJoin, type TeamJoinInput } from "../../lib/session-tool.ts";
-import { takeStanding, retireStanding } from "../../lib/workflow/standing.ts";
+import { readStandings, retireStanding, takeStanding } from "../../lib/workflow/standing.ts";
 import { TEAM_COMMAND, registerCommands } from "../../extensions/team/commands.ts";
 import { boardHarness } from "./board.ts";
 import { writeBusRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
 
-/** A team join that records what it was asked and answers with `answer`. */
+/**
+ * A team join that records what it was asked and answers with `answer`.
+ *
+ * A join names nothing (card #1059): the address is the bus's derived word, so the answer carries
+ * the one the fake landed on and the record the cases read is `address`.
+ */
 export function fakeTeam(
-	answer: (label: string | undefined) => JoinResult = (label) => ({
+	answer: (wake: boolean | undefined) => JoinResult = () => ({
 		ok: true,
-		label: label ?? "billing-lead",
+		label: "billing-lead",
 		watching: { armed: true, wake: false },
 	}),
+	address = "billing-lead",
 ) {
-	const labels: Array<string | undefined> = [];
 	const inputs: TeamJoinInput[] = [];
 	const wakes: Array<boolean | undefined> = [];
 	const team: TeamJoin = {
 		join: async (_ctx, input = {}) => {
-			labels.push(input.label);
 			inputs.push(input);
 			wakes.push(input.wake);
-			return answer(input.label);
+			return answer(input.wake);
 		},
 	};
-	return { team, labels, inputs, wakes };
+	return { team, inputs, wakes, address };
 }
 
 /** The `/team` command over one harness, with the join and the notice send injected. */
@@ -69,6 +73,12 @@ export async function heldLabels(
 ): Promise<void> {
 	const dir = await board.runtime.busDir(board.cwd);
 	for (const label of labels) writeBusRecord(dir, { id: `s-${label}`, label, lastSeen: now });
+}
+
+/** The names this board holds slots under, the way the round reads them. */
+export async function heldSlotNames(board: ReturnType<typeof boardHarness>): Promise<string[]> {
+	const store = await board.runtime.store(board.cwd);
+	return (await readStandings(store.dir)).standings.map((standing) => standing.label);
 }
 
 /** A slot on this board, held by `holder`, written the way a join writes one. */

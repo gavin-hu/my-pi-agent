@@ -67,7 +67,7 @@ describe("leaving the bus", () => {
 		const owner = createSessionBus({} as ExtensionAPI, bus);
 		const { ctx: ownerCtx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await owner.start(ownerCtx);
-		await owner.join({ label: "tom", listen: false });
+		await owner.join({});
 		await owner.claim(["src/a.ts"]);
 
 		// The other pane: the same id, a process that is not the row's owner.
@@ -108,7 +108,7 @@ describe("leaving the bus", () => {
 		});
 		const { ctx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await bus.start(ctx);
-		await bus.join({ label: "tom", wake: true });
+		await bus.join({ wake: true });
 
 		await expect(bus.leave()).rejects.toThrow(/not writable/);
 
@@ -124,7 +124,7 @@ describe("leaving the bus", () => {
 		expect(before).toBe("s2");
 
 		await tom.bus.leave();
-		await tom.bus.join({ label: "tom", listen: false });
+		await tom.bus.join({});
 
 		const after = await tom.bus.status();
 		expect(after.onBus).toBe(true);
@@ -139,7 +139,7 @@ describe("leaving the bus", () => {
 		const dir = scratchDir(temps, "pi-leave-");
 		const tom = session(dir, "/repo/peer", "s2", "tom");
 		await tom.bus.start(tom.ctx);
-		await tom.bus.join({ label: "tom", wake: true });
+		await tom.bus.join({ wake: true });
 		expect(tom.bus.wantsWake()).toBe(true);
 
 		await tom.bus.leave();
@@ -166,7 +166,7 @@ describe("the leave request", () => {
 
 	test("answers what the bus gave up, and the session reads as off the bus", async () => {
 		const { pi, bus, ctx } = await mounted(scratchDir(temps, "pi-leave-"));
-		await bus.join({ label: "tom", listen: false });
+		await bus.join({});
 		await bus.claim(["src/a.ts"]);
 
 		const answered = new Promise<LeaveResult>((resolve) => {

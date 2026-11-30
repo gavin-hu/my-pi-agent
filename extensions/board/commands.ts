@@ -20,7 +20,7 @@ import { isLead, personActor, type Sign, signMark } from "../../lib/workflow/sig
 import type { Actor, CardOp } from "../../lib/workflow/rules.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
 import { plural } from "../../lib/format.ts";
-import { type BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { resolveEffectiveCwd } from "../../lib/env.ts";
@@ -339,7 +339,7 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
 	// page pays nothing for it: it asks when the bus does not hold this session under the seat's
 	// name, and repeats a disarmed watch as the disarmed join the user asked for.
 	const { joinTeam } = await import("../../lib/workflow/join.ts");
-	const joined = await joinTeam(door.session, door.team, ctx, (await door.session.who(ctx, ctx.cwd)).label);
+	const joined = await joinTeam(door.session, door.team, ctx);
 	// The address is on the line because the browser is not the only way in: a machine
 	// with no default browser prints it here, and a tab closed by mistake is one
 	// command from being opened again.
@@ -505,10 +505,10 @@ async function leadWrite(
 ): Promise<LeadWrite | { refused: string }> {
 	const store = await door.session.store(ctx.cwd);
 	const lead = store.config().lead;
-	const who = await door.session.who(ctx, ctx.cwd);
-	const refused = leadDoor(word, who, lead);
+	const me = actorOf(await door.session.who(ctx, ctx.cwd));
+	const refused = leadDoor(word, me, lead);
 	if (refused !== undefined) return { refused };
-	return { store, lead, actor: lead === "" ? personActor() : who };
+	return { store, lead, actor: lead === "" ? personActor() : me };
 }
 
 /**

@@ -19,6 +19,7 @@ import { LEAD_MODE_ENTRY_TYPE, PLAN_MODE_ENTRY_TYPE } from "../../lib/mode-state
 import { JOB_TOOL, WATCH_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -314,7 +315,7 @@ describe("the handler the model meets", () => {
 		await withEnv(ENABLED, async () => {
 			const next = await boardAt();
 			const store = await next.harness.runtime.store(next.harness.cwd);
-			const me = await next.harness.runtime.who(next.harness.ctx, next.harness.cwd);
+			const me = actorOf(await next.harness.runtime.who(next.harness.ctx, next.harness.cwd));
 			await store.mutate(next.card.id, { kind: "release" }, me, next.harness.now);
 			expect(await next.call("write", { path: "a.ts" })).toBeUndefined();
 		});

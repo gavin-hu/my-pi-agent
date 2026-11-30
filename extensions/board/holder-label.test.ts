@@ -14,6 +14,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { boardHarness } from "../../test/helpers/board.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { agentLabel } from "../../lib/session-label.ts";
 import { heldBy } from "../../lib/workflow/lead.ts";
@@ -92,7 +93,7 @@ describe("a holder's name", () => {
 	test("the row a write returns names the holder the caller resolved, and stores nothing", async () => {
 		const board = harness();
 		const store = await board.runtime.store(board.ctx.cwd);
-		const me = await board.runtime.who(board.ctx, board.ctx.cwd);
+		const me = actorOf(await board.runtime.who(board.ctx, board.ctx.cwd));
 		const card = await store.create(
 			{ title: "a card", paths: [], type: "bug", breaking: false, priority: "normal" },
 			me,

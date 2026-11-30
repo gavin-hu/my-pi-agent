@@ -2,19 +2,19 @@
  * The name a session holds on the bus: who else has it, yielding it, and how a refusal names its
  * holder.
  *
- * One job, so the runtime keeps its lifecycle and this keeps the vocabulary: a label is a send
- * target, a card's owner, and the name the bar draws, and every one of those is settled here. The
- * seams are the runtime's own facts handed over at the start that built them — the record this
- * process serves, the store it was written to, and the clock and TTL a name's window is measured in.
+ * One job, so the runtime keeps its lifecycle and this keeps the vocabulary: an address is a send
+ * target and the name a record is read by, and settling a collision is the one thing that changes
+ * it. No door chooses one (card #1059), so yield is the only edit here. The seams are the runtime's
+ * own facts handed over at the start that built them — the record this process serves, the store it
+ * was written to, and the clock and TTL a name's window is measured in.
  *
  * Loaded with `await import()` by the start that needs it, like `own-record.ts`: a session that
  * never joins pays nothing for the name it would not have settled, and `session-bus`'s entry stays
  * at its module budget.
  */
 
-import type { RosterState } from "../../lib/session-roster.ts";
 import { labelKey, MAX_LABEL } from "../../lib/session-label.ts";
-import { forgetCommand, shortId } from "./protocol.ts";
+import { shortId } from "./protocol.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 
@@ -30,39 +30,31 @@ export interface LabelSeams {
 	store: BusStore;
 	/** The record this process serves: the row a `/new` keeps. */
 	record: SessionRecord;
-	/** What one record says about its session, for a refusal's wording. */
-	stateOf: (session: SessionRecord) => RosterState;
 	now: () => number;
 	/** How long a name stays its taker's, the window `store.pruneRecords` keeps a record for. */
 	sessionTtlMs: number;
 }
 
-/** The name this session holds, and the four ways it is read or changed. */
+/** The name this session holds, and the two ways it is read or yielded. */
 export interface SessionLabels {
 	/** The labels other sessions hold, and the record holding each. */
 	taken(mine: string): Promise<Map<string, SessionRecord>>;
 	/** Yield a name a rival already holds; answers whether it yielded, for the caller that saves. */
 	settle(): Promise<boolean>;
-	/** The holder as a refusal names it: which session, and what it is now. */
-	heldBy(holder: SessionRecord): string;
 }
 
 export function createLabels(seams: LabelSeams): SessionLabels {
-	const { store, record, stateOf, now, sessionTtlMs } = seams;
+	const { store, record, now, sessionTtlMs } = seams;
 
 	async function taken(mine: string): Promise<Map<string, SessionRecord>> {
 		const sessions = await store.sessions();
 		const taken = new Map<string, SessionRecord>();
-		// Every record the bus is still keeping, not only a live one. A label is what a session
-		// is addressed by, and `team.lead` is a name whose signature decides whether a card may
-		// be executed or finished — so a name stays its taker's while the bus remembers the
-		// session, which is the same window `store.pruneRecords` keeps the record for. A session that
-		// crashed a minute ago therefore holds its name instead of leaving it to whoever joins
-		// next.
-		//
-		// The window is the pruner's own, asked here rather than read off `stateOf`: a record
-		// past the TTL holds nothing, because the next read deletes it — and a session that
-		// yielded to one would spend its life suffixed by a row that no longer exists.
+		// Every record the bus is still keeping, not only a live one. An address is what a session is
+		// reached by, so one stays its holder's while the bus remembers the session, which is the same
+		// window `store.pruneRecords` keeps the record for: a session that crashed a minute ago holds
+		// its address instead of leaving it to whoever joins next. The window is the pruner's own, so
+		// a record past the TTL holds nothing — the next read deletes it, and a session that yielded to
+		// one would spend its life suffixed by a row that no longer exists.
 		const at = now();
 		for (const session of sessions) {
 			if (session.id !== mine && at - session.lastSeen <= sessionTtlMs) taken.set(labelKey(session.label), session);
@@ -89,20 +81,5 @@ export function createLabels(seams: LabelSeams): SessionLabels {
 		return yields > 0;
 	}
 
-	/**
-	 * The label's holder as a refusal names it: which session, and what it is now.
-	 *
-	 * A label held by a record that cannot answer reads as a bug unless the sentence says so —
-	 * the name is kept because the bus still remembers the session, and it gives the name back
-	 * when the heartbeat ages out and a read prunes the record.
-	 */
-	function heldBy(holder: SessionRecord): string {
-		// Only two states can arrive: `taken` reserves a record inside the TTL the prune
-		// goes by, so a holder is live or its process is gone.
-		return stateOf(holder) === "gone"
-			? `held by session ${holder.id}, which is not running — the bus forgets it when its heartbeat ages out, or a person runs \`${forgetCommand(holder.label)}\``
-			: `already in use by session ${holder.id}`;
-	}
-
-	return { taken, settle, heldBy };
+	return { taken, settle };
 }
