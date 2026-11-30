@@ -22,6 +22,18 @@ export const VARIANT_FIXTURES: ToolFixture[] = [
 		},
 	},
 	{
+		name: "session-join-refused",
+		tool: "session",
+		group: "package",
+		label: "a membership action the tool does not have (the door is `/team join`)",
+		args: { action: "join", label: "billing-lead" },
+		result: {
+			content: [{ type: "text", text: 'unknown action "join".' }],
+			details: { action: "status", error: 'unknown action "join".' },
+			isError: true,
+		},
+	},
+	{
 		name: "read_doc-running",
 		tool: "read_doc",
 		group: "package",
