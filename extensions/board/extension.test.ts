@@ -284,10 +284,14 @@ describe("the board extension", () => {
 			records: Array<{ id: string; label: string; lastSeen: number }>,
 			board?: { dir: string; lockDir: string },
 		): BoardSession {
+			const recordsOf = async () => records.map((record) => ({ ...record, mode: "tui", mail: 0 }));
 			return {
 				...stubSession(board === undefined ? { now: NOW } : { board, now: NOW }),
 				now: () => NOW,
-				roster: async () => records.map((record) => ({ ...record, mode: "tui", mail: 0 })),
+				// Both, because membership asks the host-named read: a double that answered only `roster`
+				// would be read through the stub's own refusal and look like a session off the team.
+				roster: recordsOf,
+				ownRoster: recordsOf,
 			};
 		}
 

@@ -337,7 +337,7 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 			throw new Error("the factory must not read the bus");
 		},
 		ownRoster: async () => {
-			throw new Error("the factory must not read the bus");
+			throw new Error("a stub names no machine: override `ownRoster`, not `roster`, for a membership case");
 		},
 		bus: async () => {
 			throw new Error("the factory must not read the bus");
