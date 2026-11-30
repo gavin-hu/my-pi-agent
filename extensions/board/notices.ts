@@ -6,10 +6,11 @@
  * shared `Deliver` seam, and record that the bus took it where the card has a field for it.
  *
  * Three facts make the result honest. Who: the peer the roster lists under the card's owner, the
- * live record of the lead's label, or everyone but this session for an offer. Whether it will be
- * read: a record with its watch off reads at its next turn rather than being woken. And when: only
- * a write that owes a notice delivers one — `steps.ts` says which, and a repeat delivers only while
- * the card says it was never heard.
+ * live record of the lead's name — else the session holding the seat, whose label is the address a
+ * name is not — or everyone but this session for an offer. Whether it will be read: a record with
+ * its watch off reads at its next turn rather than being woken. And when: only a write that owes a
+ * notice delivers one — `steps.ts` says which, and a repeat delivers only while the card says it
+ * was never heard.
  *
  * Delivery comes after the write, so a bus that fails costs a line on the result and never the
  * state it reports.
@@ -22,12 +23,13 @@ import { notToldLine } from "../../lib/workflow/lead.ts";
 import { owesAnnouncement } from "../../lib/workflow/signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "../../lib/workflow/notice.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";
+import type { SeatHolder } from "../../lib/workflow/seat-lease.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import { messageOf } from "../../lib/errors.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
 import { ALARM_REASON, peerAlarm } from "../../lib/session-roster.ts";
 import { type Deliver, type SendInput } from "../../lib/session-tool.ts";
-import { type Recipient, recipientOf } from "./recipient.ts";
+import { type Recipient, leadRecipient, recipientOf } from "./recipient.ts";
 
 /**
  * What a notice did, and the clause the result carries for it.
@@ -66,6 +68,12 @@ export interface DeliveryRequest {
 	note?: string;
 	/** The merge a landing made, for the `land` row's sentence. */
 	merged?: string;
+	/**
+	 * The seat's holder, when the caller read the lease: the fallback a lead's name has when no record
+	 * answers it, since a holder is recorded as an address. Plumbing between the doors and this
+	 * module — the request a card records carries no seat.
+	 */
+	seat?: SeatHolder;
 	ctx: ExtensionContext;
 	deliver: Deliver;
 	audience?: Audience;
@@ -91,6 +99,15 @@ export async function deliverNotice(request: DeliveryRequest): Promise<Delivery>
 	const roster = await rosterOf(request.audience);
 	const now = request.audience?.now?.() ?? 0;
 	const recipient = recipientFor(notice.audience, request, roster, now);
+	// Only the lead's role can answer nothing — every other one names a card's owner, whose own word
+	// stands — and a board that names no lead returned above. So this is a name no record answers and
+	// no lease holds, and a bare name is what the bus refuses: say what the board knows instead.
+	if (recipient === undefined) {
+		return {
+			line: `  ${notToldLine(request.lead, "no live session answers to that name, and no session holds the seat")}`,
+			delivered: false,
+		};
+	}
 	const input: SendInput = {
 		kind: notice.kind,
 		to: recipient.to,
@@ -161,15 +178,15 @@ export function owesNotice(card: Card, kind: NoticeKind, actor: Actor, lead: Lea
 	return owesAnnouncement(card, kind, actor, lead);
 }
 
-/** Who one notice is for, resolved by role. */
+/** Who one notice is for, resolved by role, or nothing when the lead's is a role no session holds. */
 function recipientFor(
 	audience: "owner" | "lead" | "others" | "former-owner",
 	request: DeliveryRequest,
 	roster: readonly RosterSession[] | undefined,
 	now: number,
-): Recipient {
+): Recipient | undefined {
 	if (audience === "others") return { to: "*", label: "everyone else" };
-	if (audience === "lead") return recipientOf({ label: request.lead }, roster, now);
+	if (audience === "lead") return leadRecipient(request.lead, roster, now, request.seat);
 	// `owner` and `former-owner` both name the card's owner: the reclaim passes the card as it was,
 	// so the role says why the sentence is addressed there rather than who.
 	return recipientOf(request.card.owner ?? { label: request.lead }, roster, now);
