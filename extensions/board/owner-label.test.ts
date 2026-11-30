@@ -72,6 +72,34 @@ describe("a listing's owner label", () => {
 		expect(resultText(await call({ action: "list", query: DERIVED }))).toContain("No cards match.");
 	});
 
+	test("prints the team's word when a slot holds the owner", async () => {
+		// Since #1077 a record's label is the session's title or its id verbatim, so a listing handed the
+		// records alone prints a machine's word. The slot is the name a reader is owed (#1083), read where
+		// the listing is; the card still records the word its claim wrote.
+		const { board, call, rename } = peerBoard();
+		const store = await board.runtime.store(board.ctx.cwd);
+		await call({ action: "add", title: "One" });
+		const claimed = await call({ action: "claim", card: "1" });
+		// A session the team can name is one the bus holds and a slot names: the record first, then the
+		// slot, which is the order a join writes them in.
+		await rename(DERIVED);
+		const { takeStanding } = await import("../../lib/workflow/standing.ts");
+		await takeStanding({
+			dir: store.dir,
+			lockDir: store.lockDir(),
+			now: NOW,
+			label: "kate",
+			holder: { id: PEER_ID, label: DERIVED },
+			roster: await board.runtime.roster(board.ctx.cwd),
+		});
+		const listed = await call({ action: "list" });
+		expect(resultText(listed)).toContain("· kate");
+		expect(resultText(listed)).not.toContain(`· ${DERIVED}`);
+		// Read, never written: the name is the reader's copy of the record, at the claim's revision.
+		expect((await store.read("1"))?.owner).toEqual({ id: PEER_ID, label: DERIVED });
+		expect((await store.read("1"))?.rev).toBe(claimed.details.card?.rev);
+	});
+
 	test("is the first free name the team lists, before the id-derived one", async () => {
 		const { call } = boardTool({
 			now: NOW,
