@@ -37,10 +37,6 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 		lines: 616,
 		why: "one codec: the marker grammar and its escapes",
 	},
-	"lib/workflow/standing.ts": {
-		lines: 618,
-		why: "one record and its verbs: the standing file, the states it can be read as, and the writes that move one under the board's lock",
-	},
 	// The frame's teammate half left this ledger with #925: `lib/workflow/teammates.ts` owns the roster
 	// rows and their signature now, and the total below falls by this file's old height.
 };
@@ -51,7 +47,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
  * or leaves the ledger: naming one is the alternative to splitting it, so its height
  * arrives with the entry rather than out of another module's slack.
  */
-const LONG_MODULE_TOTAL = 2993;
+const LONG_MODULE_TOTAL = 2375;
 
 /** One scanned module: its repository path, and its height. */
 interface ModuleSize {

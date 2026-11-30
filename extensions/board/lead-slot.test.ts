@@ -12,15 +12,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	holderOf,
-	readStanding,
-	readStandings,
-	sameHolder,
-	slotNameOf,
-	takeStanding,
-	type StandingFile,
-} from "../../lib/workflow/standing.ts";
+import { takeStanding, type StandingFile } from "../../lib/workflow/standing.ts";
+import { holderOf, readStanding, readSlots, sameHolder, slotNameOf } from "../../lib/session-slots.ts";
 import { busActorOf } from "../../lib/workflow/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { takeName } from "./lead-slot.ts";
@@ -55,7 +48,7 @@ describe("taking the lead's name", () => {
 		// team's word, which no roster row answers to.
 		expect(written?.label).toBe(busActorOf(who).label);
 		// The two readers that would have missed it: the name a session wears, and the slot an exit drops.
-		expect(slotNameOf((await readStandings(store.dir)).standings, holder)).toBe(LEAD);
+		expect(slotNameOf((await readSlots(store.dir)).slots, holder)).toBe(LEAD);
 	});
 
 	test("releases the name it held, because two slots draw no name at all", async () => {
@@ -65,7 +58,7 @@ describe("taking the lead's name", () => {
 
 		expect(await takeName({ session: harness.runtime, ctx: harness.ctx, name: LEAD })).toEqual({});
 
-		const held = (await readStandings(store.dir)).standings.filter(
+		const held = (await readSlots(store.dir)).slots.filter(
 			(slot) => slot.holder !== undefined && sameHolder(slot.holder, holder),
 		);
 		expect(held.map((slot) => slot.label)).toEqual([LEAD]);

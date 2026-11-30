@@ -469,9 +469,10 @@ async function slotTarget(
 ): Promise<{ owner?: CardOwner; refusal?: string }> {
 	// Uncaught, for `who`'s reason: a slots read that throws is a board this call cannot answer for, and
 	// a name left unresolved is a card whose owner nobody is told about. The verb refuses instead.
-	const { readStandings, holderNamed } = await import("../../lib/workflow/standing.ts");
-	const { standings } = await readStandings(store.dir);
-	const named = holderNamed(standings, rows, name);
+	const { holderNamed } = await import("../../lib/workflow/standing.ts");
+	const { readSlots } = await import("../../lib/session-slots.ts");
+	const { slots } = await readSlots(store.dir);
+	const named = holderNamed(slots, rows, name);
 	if (named.kind === "ambiguous") return { refusal: ambiguousLabel(name, named.ids) };
 	if (named.kind === "none") return {};
 	const { holder } = named;

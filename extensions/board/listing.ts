@@ -44,7 +44,7 @@ function cardFiltersRefusal(args: BoardArgs, fields: readonly (keyof BoardArgs)[
  * The roster as the rows a listing prints, with the team's word where a slot holds one.
  *
  * Both the board and the archive read their owner words through this, so one listing cannot name a
- * session two ways. `namedRows` is the same body the page's snapshot uses; the standings read is the
+ * session two ways. `namedRows` is the same body the page's snapshot uses; the slots read is the
  * board's own and its failure is not a reason to answer nothing — the records are what a bus with no
  * slots always printed.
  */
@@ -53,9 +53,9 @@ async function named(
 	roster: readonly RosterSession[] | undefined,
 ): Promise<readonly TeammateRow[] | undefined> {
 	if (roster === undefined) return undefined;
-	const { namedRows, readStandings } = await import("../../lib/workflow/standing.ts");
-	const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
-	return namedRows(roster, standings);
+	const { namedRows, readSlots } = await import("../../lib/session-slots.ts");
+	const { slots } = await readSlots(store.dir).catch(() => ({ slots: [] }));
+	return namedRows(roster, slots);
 }
 
 /** `list`: the board, one card, the lead's rollup, or the archive. */
@@ -73,7 +73,7 @@ export async function read(
 	// leaves the label the card kept. A decision that follows: `query` matches the live name, so the
 	// dead one matches nothing — the rename is the board saying it no longer answers to it.
 	//
-	// The team's word is the one a reader is owed (#1083), and it lives in `standings/`, not on the bus
+	// The team's word is the one a reader is owed (#1083), and it lives in `slots/`, not on the bus
 	// record: since #1077 that record's label is the session's title or its id verbatim. Read once per
 	// listing, best effort — a slots directory that will not read leaves the record's word, which is
 	// what this printed before, rather than an owner nobody can address.

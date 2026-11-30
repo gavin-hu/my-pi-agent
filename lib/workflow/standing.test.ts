@@ -13,33 +13,33 @@ import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import type { PeerRow, RosterSession } from "../session-roster.ts";
 import {
-	asStanding,
 	dropStanding,
 	holderNamed,
 	liftStanding,
-	namedRows,
-	readStanding,
-	readStandings,
 	releaseOtherSlots,
 	retireStanding,
-	standingsDir,
 	standingState,
+	type StandingFile,
+	takeStanding,
+} from "./standing.ts";
+import {
+	asStanding,
+	namedRows,
+	readStanding,
+	readSlots,
+	standingsDir,
 	STANDING_VERSION,
 	type Standing,
-	type StandingFile,
 	type StandingHolder,
 	sameHolder,
 	slotNameOf,
-	takeStanding,
-} from "./standing.ts";
-
+} from "../session-slots.ts";
 const ROOT = mkdtempSync(join(tmpdir(), "pi-standing-"));
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 const NOW = 1_000_000;
 /**
- * A holder that is genuinely running: a case may not fake a live pid, because the roster's own rule
- * asks the process table, and a fake pid reads `gone` however fresh the heartbeat looks.
+ * A holder that is genuinely running: the roster asks the process table, so a fake pid reads `gone`.
  */
 const MIKE: StandingHolder = { id: "s-mike", label: "mike", pid: process.pid };
 const TOM: StandingHolder = { id: "s-tom", label: "tom", pid: process.pid };
@@ -72,7 +72,7 @@ describe("the record", () => {
 	test("a board nobody has joined on has no slots at all", async () => {
 		const file = board("empty");
 		expect(await readStanding(file.dir, "mike")).toEqual({ kind: "none" });
-		expect(await readStandings(file.dir)).toEqual({ standings: [], unreadable: [] });
+		expect(await readSlots(file.dir)).toEqual({ slots: [], unreadable: [] });
 		expect(standingState(undefined, [], NOW)).toBe("free");
 	});
 
@@ -180,7 +180,7 @@ describe("taking a slot", () => {
 		expect(refused.ok).toBe(false);
 		expect(refused.ok ? "" : refused.error).toContain("the standing cannot be read");
 		expect(readFileSync(join(standingsDir(file.dir), "mike.json"), "utf-8")).toBe("{ not json");
-		expect((await readStandings(file.dir)).unreadable.map((skip) => skip.file)).toEqual(["mike.json"]);
+		expect((await readSlots(file.dir)).unreadable.map((skip) => skip.file)).toEqual(["mike.json"]);
 	});
 });
 
@@ -229,11 +229,11 @@ describe("one name to a session", () => {
 		await takeStanding({ ...file, label: "core", holder: MIKE, roster: [], grants: [] });
 		// The state two renames leave: one session, two records, and a reader that draws neither name.
 		expect(readdirSync(standingsDir(file.dir)).sort()).toEqual(["core.json", "mike.json"]);
-		expect(slotNameOf((await readStandings(file.dir)).standings, MIKE)).toBeUndefined();
+		expect(slotNameOf((await readSlots(file.dir)).slots, MIKE)).toBeUndefined();
 		expect(await releaseOtherSlots(file, MIKE, "core")).toEqual({ released: ["mike"], refused: [] });
 		expect(readdirSync(standingsDir(file.dir))).toEqual(["core.json"]);
 		// The name the take wrote is the one the page and the terminal now draw.
-		expect(slotNameOf((await readStandings(file.dir)).standings, MIKE)).toBe("core");
+		expect(slotNameOf((await readSlots(file.dir)).slots, MIKE)).toBe("core");
 	});
 
 	test("leaves another session's slot, and a retired one, exactly where they are", async () => {
@@ -254,8 +254,8 @@ describe("the reading", () => {
 		await takeStanding({ ...file, label: "tom", holder: TOM, roster: [], grants: [] });
 		await takeStanding({ ...file, label: "gavin", holder: { label: "gavin" }, roster: [], grants: [] });
 		writeFileSync(join(standingsDir(file.dir), "zz.json"), "[]");
-		const read = await readStandings(file.dir);
-		expect(read.standings.map((standing) => standing.label)).toEqual(["gavin", "tom"]);
+		const read = await readSlots(file.dir);
+		expect(read.slots.map((standing) => standing.label)).toEqual(["gavin", "tom"]);
 		expect(read.unreadable).toEqual([{ file: "zz.json", why: "it is not a standing this build understands" }]);
 	});
 
@@ -291,11 +291,11 @@ describe("slotNameOf", () => {
 	});
 
 	test("names the session a slot holds, by id when both sides have one", () => {
-		const standings = [slot("billing-core", MIKE), slot("docs-core", { id: "s-docs", label: "docs" })];
-		expect(slotNameOf(standings, { id: "s-mike", label: "mike" })).toBe("billing-core");
+		const slots = [slot("billing-core", MIKE), slot("docs-core", { id: "s-docs", label: "docs" })];
+		expect(slotNameOf(slots, { id: "s-mike", label: "mike" })).toBe("billing-core");
 		// The address is the fallback a holder without an id is matched by: a record written by a build
 		// that never reported one still names its session.
-		expect(slotNameOf(standings, { label: "docs" })).toBe("docs-core");
+		expect(slotNameOf(slots, { label: "docs" })).toBe("docs-core");
 	});
 
 	test("answers nothing for a session no slot holds, a retired one, or two that could fit", () => {
@@ -356,16 +356,16 @@ describe("holderNamed", () => {
 	test("answers the record carrying the name when the slot's holder is gone", () => {
 		// The reported bug: a slot outlived by its session answered with the corpse while a live
 		// record carried the name (#1080).
-		const standings = [slot("mike", { id: "s-corpse", label: "mike" })];
-		expect(holderNamed(standings, [peer("s-live", "mike", "live")], "mike")).toEqual({
+		const slots = [slot("mike", { id: "s-corpse", label: "mike" })];
+		expect(holderNamed(slots, [peer("s-live", "mike", "live")], "mike")).toEqual({
 			kind: "holder",
 			holder: { id: "s-live", label: "mike" },
 		});
 	});
 
 	test("answers the slot while the bus lists its holder, and spells the slot's label", () => {
-		const standings = [slot("Billing-Core", { id: "s-mike", label: "mike" })];
-		expect(holderNamed(standings, [peer("s-mike", "billing-core", "live")], "billing-core")).toEqual({
+		const slots = [slot("Billing-Core", { id: "s-mike", label: "mike" })];
+		expect(holderNamed(slots, [peer("s-mike", "billing-core", "live")], "billing-core")).toEqual({
 			kind: "holder",
 			holder: { id: "s-mike", label: "Billing-Core" },
 		});
@@ -379,9 +379,9 @@ describe("holderNamed", () => {
 
 	test("answers the live holder that carries the name when a second live record shares it", () => {
 		// The slot is the record of who took the name, so it settles a tie it is part of.
-		const standings = [slot("billing", { id: "s-a", label: "billing" })];
+		const slots = [slot("billing", { id: "s-a", label: "billing" })];
 		const rows = [peer("s-a", "billing", "live"), peer("s-b", "billing", "live")];
-		expect(holderNamed(standings, rows, "billing")).toEqual({
+		expect(holderNamed(slots, rows, "billing")).toEqual({
 			kind: "holder",
 			holder: { id: "s-a", label: "billing" },
 		});
@@ -389,30 +389,30 @@ describe("holderNamed", () => {
 
 	test("does not let a holder that renamed away settle a name two live records share", () => {
 		// The slot is live, but its session carries another name now, so it is no witness to this one.
-		const standings = [slot("billing", { id: "s-old", label: "billing-old" })];
+		const slots = [slot("billing", { id: "s-old", label: "billing-old" })];
 		const rows = [peer("s-old", "billing-old", "live"), peer("s-a", "billing", "live"), peer("s-b", "billing", "live")];
-		expect(holderNamed(standings, rows, "billing")).toEqual({ kind: "ambiguous", ids: ["s-a", "s-b"] });
+		expect(holderNamed(slots, rows, "billing")).toEqual({ kind: "ambiguous", ids: ["s-a", "s-b"] });
 	});
 
 	test("answers the holder by id when no record carries the name any more", () => {
-		const standings = [slot("billing", { id: "s-old", label: "billing-old" })];
+		const slots = [slot("billing", { id: "s-old", label: "billing-old" })];
 		const rows = [peer("s-old", "billing-old", "live")];
-		expect(holderNamed(standings, rows, "billing")).toEqual({
+		expect(holderNamed(slots, rows, "billing")).toEqual({
 			kind: "holder",
 			holder: { id: "s-old", label: "billing" },
 		});
 	});
 
 	test("answers nobody for a gone holder nothing else carries, and for a name no record holds", () => {
-		const standings = [slot("mike", { id: "s-corpse", label: "mike" })];
-		expect(holderNamed(standings, [peer("s-corpse", "mike", "gone")], "mike")).toEqual({ kind: "none" });
+		const slots = [slot("mike", { id: "s-corpse", label: "mike" })];
+		expect(holderNamed(slots, [peer("s-corpse", "mike", "gone")], "mike")).toEqual({ kind: "none" });
 		expect(holderNamed([], [peer("s-a", "billing", "live")], "mike")).toEqual({ kind: "none" });
 	});
 
 	test("keeps the slot's answer when the roster cannot be read", () => {
 		// A bus that cannot be read is not evidence against a working name.
-		const standings = [slot("mike", { id: "s-corpse", label: "mike" })];
-		expect(holderNamed(standings, undefined, "mike")).toEqual({
+		const slots = [slot("mike", { id: "s-corpse", label: "mike" })];
+		expect(holderNamed(slots, undefined, "mike")).toEqual({
 			kind: "holder",
 			holder: { id: "s-corpse", label: "mike" },
 		});
