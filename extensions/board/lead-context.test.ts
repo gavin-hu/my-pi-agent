@@ -14,6 +14,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
 import {
 	buildLeadContext,
+	countedList,
 	leadFacts,
 	LEAD_CONTEXT_MARKER,
 	MAX_LEAD_CHARS,
@@ -31,6 +32,33 @@ const EMPTY: LeadFacts = {
 	mail: 0,
 	peers: [],
 };
+
+describe("countedList", () => {
+	const more = (rest: number): string => ` +${rest} more`;
+	const twelve = Array.from({ length: 12 }, (_, index) => `#${100 + index}`);
+
+	test("shows the ids that fit and counts the rest", () => {
+		// The room decides, and the tail is reserved before the ids are: three fit here, and the count
+		// says how many did not rather than an ellipsis hiding them.
+		expect(countedList(twelve, { room: 28, tail: more })).toBe("#100, #101, #102 +9 more");
+	});
+
+	test("a group of one prints its id and no count", () => {
+		// A count of zero is noise, which is the rule the blocked tail already followed.
+		expect(countedList(["#7"], { room: 20, tail: more })).toBe("#7");
+	});
+
+	test("the cap wins where the room would allow more", () => {
+		// The pool's three ids are the seat's next move rather than as much as fits.
+		expect(countedList(twelve, { room: 200, most: 3, tail: more })).toBe("#100, #101, #102 +9 more");
+	});
+
+	test("a room too small for one id still prints the count", () => {
+		// A group that does not fit prints `+N`, never nothing: the count is the one fact the line could
+		// not otherwise carry, and the caller's label is what this string follows.
+		expect(countedList(twelve, { room: 2, tail: more })).toBe("+12 more");
+	});
+});
 
 describe("buildLeadContext", () => {
 	test("opens with the marker and always names the hatch", () => {

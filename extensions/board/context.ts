@@ -312,6 +312,44 @@ function yoursLine(facts: LeadFacts): string {
 }
 
 /**
+ * A list fitted to its room, with the count of what it could not show.
+ *
+ * The tail is reserved before the ids are fitted, so it is never the part the ceiling takes: a
+ * reader told three ids and a count goes looking, one told nothing goes nowhere. A group whose
+ * first id does not fit still carries its count, because the count is the fact the line could not
+ * otherwise say.
+ */
+export interface CountedList {
+	/** A word before the ids — `unclaimed ` — or nothing. */
+	prefix?: string;
+	/** The join between ids: `, ` for a run of refs, ` · ` for a list of sentences. */
+	separator?: string;
+	/** Most ids it may show, whatever the room; absent spends the room alone. */
+	most?: number;
+	/** The whole, tail included, in characters. */
+	room: number;
+	/** The tail for `rest` ids left out — ` +2 more` — so each list counts its own kind. */
+	tail: (rest: number) => string;
+}
+
+/** One list, fitted; see {@link CountedList}. */
+export function countedList(ids: readonly string[], options: CountedList): string {
+	const prefix = options.prefix ?? "";
+	const separator = options.separator ?? ", ";
+	const most = Math.min(ids.length, options.most ?? ids.length);
+	const text = (shown: number): string => {
+		const rest = ids.length - shown;
+		return `${prefix}${ids.slice(0, shown).join(separator)}${rest === 0 ? "" : options.tail(rest)}`;
+	};
+	for (let shown = most; shown >= 0; shown -= 1) {
+		if (text(shown).length <= options.room) return text(shown);
+	}
+	// No id fits: the count alone is what is left, and it is the fact that says the board has more.
+	// Trimmed, because the caller puts its own label before whatever this returns.
+	return options.tail(ids.length).trimStart();
+}
+
+/**
  * The pool, capped: the cards nobody has taken, then a count of the rest.
  *
  * Three ids because the seat's next move on any of them is the same offer or assignment, and the
@@ -319,10 +357,12 @@ function yoursLine(facts: LeadFacts): string {
  */
 function poolClause(ids: readonly string[]): string {
 	if (ids.length === 0) return "";
-	const shown = ids.slice(0, MAX_POOL_IDS);
-	const rest = ids.length - shown.length;
-	const tail = rest === 0 ? "" : ` +${rest} more`;
-	return fitLine(`unclaimed ${shown.join(", ")}${tail}`, MAX_LEAD_POOL_CHARS);
+	return countedList(ids, {
+		prefix: "unclaimed ",
+		most: MAX_POOL_IDS,
+		room: MAX_LEAD_POOL_CHARS,
+		tail: (rest) => ` +${rest} more`,
+	});
 }
 
 /**
@@ -333,12 +373,15 @@ function poolClause(ids: readonly string[]): string {
  * nowhere.
  */
 function blockedLine(blocked: readonly BlockedFact[]): string {
-	const shown = blocked.slice(0, MAX_BLOCKED_SHOWN);
-	const rest = blocked.length - shown.length;
-	const tail = rest === 0 ? "" : ` +${rest} more`;
-	const room = MAX_LEAD_BLOCKED_CHARS - "Blocked: ".length - tail.length - 1;
-	const cards = shown.map((card) => `${card.ref} — ${fitLine(card.why, MAX_BLOCKED_WHY_CHARS)}`);
-	return `Blocked: ${fitLine(cards.join(" · "), room)}${tail}.`;
+	const cards = blocked.map((card) => `${card.ref} — ${fitLine(card.why, MAX_BLOCKED_WHY_CHARS)}`);
+	// The label and the closing stop are the line's, so the list spends what is left of the budget.
+	const body = countedList(cards, {
+		most: MAX_BLOCKED_SHOWN,
+		room: MAX_LEAD_BLOCKED_CHARS - "Blocked: ".length - 1,
+		separator: " · ",
+		tail: (rest) => ` +${rest} more`,
+	});
+	return `Blocked: ${body}.`;
 }
 
 /** Whether a stored message is the line this module injected. */
