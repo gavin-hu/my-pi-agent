@@ -332,8 +332,8 @@ export function requestRefusal(card: Card): string | undefined {
  * second presentation, which is what keeps "somebody signed this" from being read off a request
  * nobody answered.
  */
-export function answered(contract: Contract | undefined): Contract | undefined {
-	if (contract?.request === undefined) return contract;
+export function answered(contract: Contract): Contract {
+	if (contract.request === undefined) return contract;
 	const signed = { ...contract };
 	delete signed.request;
 	return signed;

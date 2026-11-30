@@ -145,9 +145,10 @@ describe("the request a sign answers", () => {
 	test("a sign clears the presentation it answered, and a card without one is left alone", () => {
 		const card = written();
 		const presented = stepOf(card, presentOf(card), CORE);
-		expect(answered(presented.contract)?.request).toBeUndefined();
-		expect(answered(presented.contract)?.goal).toBe(presented.contract?.goal);
-		expect(answered(undefined)).toBeUndefined();
+		const asked = presented.contract as NonNullable<typeof presented.contract>;
+		expect(asked.request).toBeDefined();
+		expect(answered(asked).request).toBeUndefined();
+		expect(answered(asked).goal).toBe(asked.goal);
 	});
 });
 
