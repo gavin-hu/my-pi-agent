@@ -13,9 +13,8 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, holds } from "../../lib/workflow/card.ts";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
-import { actorOf, type BoardSession, busActorOf } from "../../lib/workflow/session.ts";
+import { type BoardSession, busActorOf } from "../../lib/workflow/session.ts";
 import {
 	createDeliver,
 	createTeamJoin,
@@ -26,15 +25,7 @@ import {
 	type TeamLeave,
 } from "../../lib/session-tool.ts";
 import { isTeammate, labelKey } from "../../lib/session-label.ts";
-import {
-	formatJoined,
-	formatLeft,
-	formatNotJoined,
-	formatNotLeft,
-	formatStillOn,
-	joinNote,
-	type LeaveBlocker,
-} from "./format.ts";
+import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote } from "./format.ts";
 
 /** The command's name, which is also the word a user types. */
 export const TEAM_COMMAND = "team";
@@ -194,7 +185,7 @@ export function registerCommands(
 				return;
 			}
 			if (word === "exit") {
-				const { text, level } = await leaveTeam(session, ctx, leaving);
+				const { text, level } = await leaveWord(session, ctx, leaving);
 				ctx.ui.notify(text, level);
 				return;
 			}
@@ -229,53 +220,37 @@ export function registerCommands(
 }
 
 /**
- * `/team exit`: what still holds this session on the team, then the leave itself.
+ * `/team exit`: the leave `lib/workflow/leave.ts` asks for, in this door's words.
  *
- * Both refusals are read before the bus is asked, and each names the door that frees it. A card the
- * exit would strand is the first: a card whose owner the bus has no record of waits for a person,
- * because a peer may only take a quiet or gone owner's. The seat is the second: the next sign a
- * seated lead makes would put the session back on the bus the exit had just cleared.
+ * The order — the blockers, the bus, the slot — belongs to the body, so a refusal leaves the team
+ * and the standing exactly as they were. What stays here is what only `/team exit` says: the refused
+ * card names the store's door, the seat names the lead's, and the line a leave earns ends with the
+ * standing it kept.
  */
-async function leaveTeam(
+async function leaveWord(
 	session: BoardSession,
 	ctx: ExtensionCommandContext,
 	leave: TeamLeave,
 ): Promise<{ text: string; level: "info" | "warning" }> {
-	const blockers = await leaveBlockers(session, ctx);
-	if (blockers.length > 0) return { text: formatStillOn(blockers), level: "warning" };
-	const me = await session.who(ctx, ctx.cwd);
-	const left = await leave.leave(ctx);
-	if (!left.ok) return { text: formatNotLeft(left.error), level: "warning" };
-	// No label is a session that was already off the team: the answer the person asked for, and no
-	// name to give up because it had none.
-	if (left.label === undefined) return { text: formatNotJoined("nothing to leave"), level: "info" };
-	// The slot goes with the record: a label nobody holds is a missing file, and a session that left
-	// must not leave one behind that bars the next holder.
-	const door = await import("./standing.ts");
-	const kept = await door.forgetJoin({ session, ctx, me: busActorOf(me) });
-	const line = formatLeft(left.label, left.released);
-	return { text: kept === undefined ? line : `${line} Its standing was kept: ${kept}`, level: "info" };
-}
-
-/** What holds this session on the team, each with the verb that frees it. */
-async function leaveBlockers(session: BoardSession, ctx: ExtensionCommandContext): Promise<LeaveBlocker[]> {
-	const me = actorOf(await session.who(ctx, ctx.cwd));
-	const blockers: LeaveBlocker[] = [];
-	if (me.seat === true) {
-		blockers.push({
-			reason: "this session holds the board's seat",
-			door: "/lead off — gives the seat back, and the page is not touched.",
-		});
+	// Loaded from the handler, the way the round and the standing's door are: `/team exit` is not on
+	// the path a session pays for at registration.
+	const { formatStillOn, leaveTeam } = await import("../../lib/workflow/leave.ts");
+	const facts = await leaveTeam({ session, ctx, leave });
+	switch (facts.kind) {
+		case "blocked":
+			return { text: formatStillOn(facts.blockers), level: "warning" };
+		case "failed":
+			return { text: formatNotLeft(facts.error), level: "warning" };
+		case "absent":
+			return { text: formatNotJoined("nothing to leave"), level: "info" };
+		case "gone": {
+			const line = formatLeft(facts.label, facts.released);
+			return {
+				text: facts.kept === undefined ? line : `${line} Its standing was kept: ${facts.kept}`,
+				level: "info",
+			};
+		}
 	}
-	const store = await session.store(ctx.cwd);
-	for (const card of await store.list()) {
-		if (card.lane === "done" || !holds(card, me)) continue;
-		blockers.push({
-			reason: `${cardRef(card.id)} ${card.lane} is yours`,
-			door: `board release ${card.id} — with no record, only the lead can take it back.`,
-		});
-	}
-	return blockers;
 }
 
 /**
