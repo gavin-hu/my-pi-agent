@@ -18,12 +18,10 @@ import {
 	bench,
 	claimedWithContract,
 	flushFixture,
-	LEAD,
 	NOW,
 	runner,
-	type Sent,
+	seal,
 	type Session,
-	signBus,
 	signPlan as writePlan,
 } from "../../test/helpers/board-signs.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
@@ -58,8 +56,10 @@ async function running(who: { lead: Session; peer: Session }, verify?: string): 
 	if (verify !== undefined) {
 		await agreed(who.peer.call({ action: "contract", card: "1", path: await writePlan(who.peer), verify }));
 	}
-	// The lead signs the wording, then the holder moves it: the gates a run sits behind.
+	// The lead presents the wording and the person signs it, then the holder moves it: the gates a run
+	// sits behind, in the one order they now take.
 	await agreed(who.lead.call({ action: "approve", card: "1" }));
+	await seal(who.peer);
 	await agreed(who.peer.call({ action: "move", card: "1", lane: "execute" }));
 }
 
@@ -76,14 +76,15 @@ describe("a spot-check whose contract names a command", () => {
 		// The record is the run's — the command, its exit, its moment, the tree it ran in, and what
 		// the gate answered — and the card is what the store ended up with.
 		const root = (await who.lead.board.runtime.store(who.lead.board.ctx.cwd)).root();
-		expect(reviewed.details.card?.review?.verified).toEqual({
+		expect(reviewed.details.card?.contract?.request?.verified).toEqual({
 			cmd: VERIFY,
 			exit: 0,
 			at: NOW,
 			root,
 			sizeGates: { skipped: NO_SIZE_GATES },
 		});
-		expect(reviewed.details.card?.review?.by).toBe(LEAD);
+		// No signature is written: the call is the ask, and the card keeps the run for whoever signs.
+		expect(reviewed.details.card?.review).toBeUndefined();
 	});
 
 	test("runs and records the gate a repository keeps, and says it did", async () => {
@@ -96,7 +97,7 @@ describe("a spot-check whose contract names a command", () => {
 		const reviewed = await who.lead.call({ action: "review", card: "1" });
 		expect(reviewed.isError).toBeFalsy();
 		expect(run.ran).toEqual([SIZE_GATES, VERIFY]);
-		expect(reviewed.details.card?.review?.verified?.sizeGates).toEqual({ ran: true });
+		expect(reviewed.details.card?.contract?.request?.verified?.sizeGates).toEqual({ ran: true });
 		// No clause for it: the run line names the command, and only a gate that did not run is news.
 		expect(resultText(reviewed)).not.toContain("size gates");
 	});
@@ -140,6 +141,7 @@ describe("a spot-check whose contract names a command", () => {
 		const who = bench({ verify: runner() });
 		await running(who, VERIFY);
 		expect((await who.lead.call({ action: "review", card: "1" })).isError).toBeFalsy();
+		await seal(who.peer, "1", "review");
 		// A write after the sign: the bench's clock is fixed, so the later moment is the store's.
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
 		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
@@ -155,6 +157,7 @@ describe("a spot-check whose contract names a command", () => {
 		const who = bench({ verify: runner() });
 		await running(who, VERIFY);
 		expect((await who.lead.call({ action: "review", card: "1" })).isError).toBeFalsy();
+		await seal(who.peer, "1", "review");
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
 		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
 		expect((await store.mutate("1", { kind: "note", text: "Landed: merge 11e73df7" }, me, NOW + 1)).ok).toBe(true);
@@ -174,18 +177,15 @@ describe("a spot-check whose contract names a command", () => {
 			clock.at += 5_000;
 			return outcome;
 		};
-		const sent: Sent[] = [];
-		const who = bench({ verify: slow, notify: signBus({ sent }) }, { clock: () => clock.at });
+		const who = bench({ verify: slow }, { clock: () => clock.at });
 		await running(who, VERIFY);
 		const reviewed = await who.lead.call({ action: "review", card: "1" });
 		expect(reviewed.isError).toBeFalsy();
 		expect(ran.ran).toEqual([VERIFY]);
-		// Three moments, one fact: the sign, the record that its owner was told, and the field the
-		// `done` gate reads. A reading taken at the top of the call would put the first two five
-		// seconds behind the evidence they carry, and make `signStale` compare a stale half.
-		expect(reviewed.details.card?.review?.at).toBe(NOW + 5_000);
-		expect(reviewed.details.card?.review?.told?.at).toBe(NOW + 5_000);
-		expect(reviewed.details.card?.updatedAt).toBe(NOW + 5_000);
+		// The moment the run finished is the moment the presentation is stamped: a reading taken at the
+		// top of the call would put the ask five seconds behind the evidence it carries, and `signStale`
+		// would then let a person sign a run the card had already outgrown.
+		expect(reviewed.details.card?.contract?.request?.at).toBe(NOW + 5_000);
 	});
 
 	test("at the root, the sign records the tree it ran in and says so", async () => {
@@ -197,9 +197,9 @@ describe("a spot-check whose contract names a command", () => {
 		const reviewed = await who.lead.call({ action: "review", card: "1" });
 		const root = (await who.lead.board.runtime.store(who.lead.board.ctx.cwd)).root();
 		expect(run.cwds).toEqual([root]);
-		expect(reviewed.details.card?.review?.verified?.root).toBe(root);
+		expect(reviewed.details.card?.contract?.request?.verified?.root).toBe(root);
 		// The bench has no git, so there is no commit: the tree is still the one it ran in.
-		expect(reviewed.details.card?.review?.verified?.sha).toBeUndefined();
+		expect(reviewed.details.card?.contract?.request?.verified?.sha).toBeUndefined();
 		expect(resultText(reviewed)).toContain(`ran \`${VERIFY}\` in ${root} (exit 0)`);
 		// The sign says which gate did not run, because nothing else on the card can say it (#481).
 		expect(resultText(reviewed)).toContain(`size gates: skipped (${NO_SIZE_GATES})`);
@@ -216,7 +216,7 @@ describe("a spot-check whose contract names a command", () => {
 		// Compared as resolved paths: the temp root is a symlink on macOS, so the spelling the
 		// environment carries and the one git prints are not the same string.
 		expect(run.cwds.map((cwd) => realpathSync.native(cwd))).toEqual([realpathSync.native(worktree)]);
-		expect(reviewed.details.card?.review?.verified).toEqual({
+		expect(reviewed.details.card?.contract?.request?.verified).toEqual({
 			cmd: VERIFY,
 			exit: 0,
 			at: NOW,
@@ -227,9 +227,9 @@ describe("a spot-check whose contract names a command", () => {
 		});
 		// The worktree shares the checkout's git directory, and is not where that directory's parent is:
 		// the record says which tree it was by naming a branch, and claims no checkout at all.
-		expect(reviewed.details.card?.review?.verified?.checkout).toBeUndefined();
+		expect(reviewed.details.card?.contract?.request?.verified?.checkout).toBeUndefined();
 		// And the checkout's commit is nowhere in the record.
-		expect(reviewed.details.card?.review?.verified?.sha).not.toBe(CHECKOUT_SHA);
+		expect(reviewed.details.card?.contract?.request?.verified?.sha).not.toBe(CHECKOUT_SHA);
 	});
 
 	test("in the checkout, the record says so, because a path does not", async () => {
@@ -239,7 +239,7 @@ describe("a spot-check whose contract names a command", () => {
 		await running(who, VERIFY);
 		const reviewed = await who.lead.call({ action: "review", card: "1" });
 		expect(run.cwds.map((cwd) => realpathSync.native(cwd))).toEqual([realpathSync.native(main)]);
-		expect(reviewed.details.card?.review?.verified).toEqual({
+		expect(reviewed.details.card?.contract?.request?.verified).toEqual({
 			cmd: VERIFY,
 			exit: 0,
 			at: NOW,

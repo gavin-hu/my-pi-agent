@@ -22,6 +22,7 @@ import type { SessionPresence } from "../session-roster.ts";
 import { artifactRefusal } from "./artifact.ts";
 import { type Card, type CardOwner, cardRef, holds, laneSince, MAX_NOTES, normalizeNote, owesHandoff } from "./card.ts";
 import type { BoardConfig } from "./config.ts";
+import { LANE_RULES } from "./lanes.ts";
 import {
 	contractApproved,
 	type Contract,
@@ -340,13 +341,64 @@ export function answered(contract: Contract): Contract {
 }
 
 /**
+ * Why this session may not present the sign its card owes, or `undefined` when it may.
+ *
+ * One body for the two callers that ask before any work: {@link present} under the write, and the run
+ * a presentation carries, which refuses before it starts a process. The order is the order a reader
+ * meets them — the lane, then who may ask, then whether the gate is already open, then the contract
+ * the request lives on, then the account it carries — because a refusal worth reading names the first
+ * thing wrong rather than the last.
+ */
+export function presentGate(
+	card: Card,
+	sign: "approve" | "review",
+	actor: Actor,
+	config: BoardConfig,
+	note?: unknown,
+): string | undefined {
+	const ref = cardRef(card.id);
+	// The word decides which lane owes it, and says so in the sentence its own step would give: a
+	// review asked for in `plan` is not an approval that lost its plan proof.
+	if (sign === "approve" && card.lane !== "plan") {
+		return LANE_RULES[card.lane].terminal
+			? `${ref} is done; its contract is closed.`
+			: `${ref} is in ${card.lane}; a contract is approved in plan.`;
+	}
+	if (sign === "review") {
+		if (LANE_RULES[card.lane].terminal) return `${ref} is done; it cannot be reviewed.`;
+		if (card.lane !== "execute") return `${ref} is in ${card.lane}; finished work is spot-checked in execute.`;
+	}
+	if (!holds(card, actor) && !isLead(actor, config.lead)) {
+		return `${ref} is presented by its holder or the lead, and this session is ${actor.label}.`;
+	}
+	const contract = card.contract;
+	if (sign === "approve") {
+		if (contractApproved(contract)) return `${ref}'s contract is already approved.`;
+		const missing = missingContractFields(contract);
+		// One refusal for both shapes, as `approve` writes it: a card with no contract names every
+		// line, and one with a blank line names the blank one.
+		if (contract === undefined || missing.length > 0) {
+			const gaps = missing.length === 0 ? "" : `: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} missing`;
+			return `${ref} has no contract to present yet${gaps}.`;
+		}
+	} else if (currentReview(card) !== undefined) {
+		return `${ref} is already spot-checked.`;
+	}
+	// A card in execute always carries the contract it was executed against, but a file edited by hand
+	// may not, and the request has nowhere to live without one.
+	if (contract === undefined) return `${ref} has no contract, so there is nothing to present a run against.`;
+	if (note !== undefined) {
+		const parsed = normalizeNote(note);
+		if ("error" in parsed) return parsed.error;
+	}
+	return undefined;
+}
+
+/**
  * Record what a session presented for the sign this card owes: the run, the account, and who asked.
  *
- * The order of the refusals is the order a reader meets them: the lane decides whether there is a
- * sign to ask for at all, then who may ask, then whether the gate is already open, then what the sign
- * will cover — the contract and its plan for an approval, the execution's own spot-check for a
- * review — and only then the two things the caller hands in. A run it cannot read is refused rather
- * than dropped, because a presentation that silently lost its evidence is a person signing a claim.
+ * The gate is {@link presentGate}; this adds the two things only a caller can hand in — the plan an
+ * approval covers, and the run a review keeps — and writes both onto the contract the sign will read.
  */
 export function present(
 	card: Card,
@@ -355,31 +407,16 @@ export function present(
 	now: number,
 	config: BoardConfig,
 ): Prepared {
+	const refused = presentGate(card, op.sign, actor, config, op.text);
+	if (refused !== undefined) return { error: refused };
 	const ref = cardRef(card.id);
-	if (card.lane !== "plan" && card.lane !== "execute") {
-		return { error: `${ref} is in ${card.lane}; a signature is presented in plan or execute.` };
-	}
-	if (!holds(card, actor) && !isLead(actor, config.lead)) {
-		return { error: `${ref} is presented by its holder or the lead, and this session is ${actor.label}.` };
-	}
-	const contract = card.contract;
-	if (card.lane === "plan") {
-		if (contractApproved(contract)) return { error: `${ref}'s contract is already approved.` };
-		const missing = missingContractFields(contract);
-		// One refusal for both shapes, as `approve` writes it: a card with no contract names every
-		// line, and one with a blank line names the blank one.
-		if (contract === undefined || missing.length > 0) {
-			const gaps = missing.length === 0 ? "" : `: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} missing`;
-			return { error: `${ref} has no contract to present yet${gaps}.` };
-		}
+	const contract = card.contract as Contract;
+	// The plan is the approval's to prove: a spot-check is about work already done, and the `done`
+	// move proves the plan then, so a review pays nothing for it.
+	if (op.sign === "approve") {
 		const unproved = artifactRefusal(card, op.artifact);
 		if (unproved !== undefined) return { error: unproved };
-	} else if (currentReview(card) !== undefined) {
-		return { error: `${ref} is already spot-checked.` };
 	}
-	// A card in execute always carries the contract it was executed against, but a file edited by hand
-	// may not, and the request has nowhere to live without one.
-	if (contract === undefined) return { error: `${ref} has no contract, so there is nothing to present a run against.` };
 	if (op.verified !== undefined && !isVerification(op.verified)) {
 		return { error: `${ref}'s presentation carries a run this board cannot read.` };
 	}

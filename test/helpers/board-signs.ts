@@ -16,6 +16,7 @@ import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";
 import { makeTempTracker } from "./git.ts";
 import { agentLabel } from "../../lib/session-label.ts";
+import type { Card } from "../../lib/workflow/card.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { VerifyOutcome, VerifyRun } from "../../lib/workflow/verify.ts";
 import { registerTools } from "../../extensions/board/tools.ts";
@@ -149,6 +150,22 @@ export async function signPlan(who: Session): Promise<string> {
 	const path = join(dir, "one.md");
 	writeFileSync(path, "# One\n");
 	return path;
+}
+
+/**
+ * The person's sign, through the store: the pen a bench with no command door still has to reach.
+ *
+ * The tool presents and the keyboard signs, so a fixture that needs a *signed* card writes this one
+ * write as the person — the same op `/board approve` and `/board review` make.
+ */
+export async function seal(who: Session, id = "1", sign: "approve" | "review" = "approve", at = NOW): Promise<Card> {
+	const store = await who.board.runtime.store(who.board.ctx.cwd);
+	const { personActor } = await import("../../lib/workflow/signs.ts");
+	const card = await store.read(id);
+	const artifact = card?.planPath === undefined ? {} : { artifact: { record: card.planPath } };
+	const signed = await store.mutate(id, { kind: sign, ...(sign === "approve" ? artifact : {}) }, personActor(), at);
+	if (!signed.ok) throw new Error(signed.error);
+	return signed.card;
 }
 
 /** A card claimed by the peer, its contract written — the state a sign acts on. */

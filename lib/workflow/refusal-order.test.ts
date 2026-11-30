@@ -112,7 +112,7 @@ describe("a presentation's gate", () => {
 			refusal(
 				applyOp(
 					card,
-					{ kind: "present", artifact: proof.artifact, text: "x".repeat(MAX_NOTE + 2) },
+					{ kind: "present", sign: "approve", artifact: proof.artifact, text: "x".repeat(MAX_NOTE + 2) },
 					OTHER,
 					NOW,
 					boardOf(card),
@@ -124,17 +124,19 @@ describe("a presentation's gate", () => {
 
 	test("refuses a lane that owes no sign before the account is read", () => {
 		const card = created();
-		expect(refusal(applyOp(card, { kind: "present", text: "x".repeat(MAX_NOTE + 2) }, CORE, NOW, boardOf(card)))).toBe(
-			"#4 is in backlog; a signature is presented in plan or execute.",
-		);
+		expect(
+			refusal(
+				applyOp(card, { kind: "present", sign: "review", text: "x".repeat(MAX_NOTE + 2) }, CORE, NOW, boardOf(card)),
+			),
+		).toBe("#4 is in backlog; finished work is spot-checked in execute.");
 	});
 
 	test("asks for the contract before it proves the plan, because a card without one has no plan to lose", () => {
 		const card = claimed();
 		const proof = counting();
-		expect(refusal(applyOp(card, { kind: "present", artifact: proof.artifact }, CORE, NOW, boardOf(card)))).toContain(
-			"has no contract to present yet",
-		);
+		expect(
+			refusal(applyOp(card, { kind: "present", sign: "approve", artifact: proof.artifact }, CORE, NOW, boardOf(card))),
+		).toContain("has no contract to present yet");
 		expect(proof.asked()).toBe(0);
 	});
 });

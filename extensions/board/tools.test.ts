@@ -20,6 +20,7 @@ import { NOT_ON_TEAM } from "../../lib/workflow/join.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
+import { signAsPerson } from "../../test/helpers/board.ts";
 import { advance, TEST_CONTRACT } from "../../test/helpers/board-flow.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { type FakeCtxOptions } from "../../test/helpers/context.ts";
@@ -66,6 +67,9 @@ function harness(
 		tool,
 		ctx: board.ctx,
 		runtime: board.runtime,
+		/** The pen a case reaches without a keyboard: `/board`'s one op, as the person. */
+		sign: async (id: string, kind: "approve" | "review" = "approve", at = NOW) =>
+			signAsPerson(await board.runtime.store(board.ctx.cwd), id, kind, at),
 		/** Run one action. */
 		async call(args: Record<string, unknown>) {
 			return (await tool.execute("call-1", args, undefined, undefined, board.ctx)) as {
@@ -804,15 +808,13 @@ describe("the flow: contract, approval, spot-check", () => {
 		await lead.call({ action: "add", title: "One" });
 		await peer.call({ action: "claim", card: "1" });
 		await peer.call({ action: "contract", card: "1", path: await writePlan(peer), ...LINES });
-		// The holder cannot approve its own wording, and the move is refused before it.
-		expect(resultText(await peer.call({ action: "approve", card: "1" }))).toContain(
-			"Its contract is signed by somebody who does not hold it.",
-		);
+		// The holder may present, and the sign is the person's: the move waits for the pen.
+		expect((await peer.call({ action: "approve", card: "1" })).isError).toBeFalsy();
 		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
 			"is not approved yet",
 		);
-		const approved = await lead.call({ action: "approve", card: "1" });
-		expect(approved.details.card?.contract?.approved?.by).toBe(LEAD);
+		const approved = await peer.sign("1");
+		expect(approved.ok && approved.card.contract?.approved?.by).toBe(LEAD);
 		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain("#1 execute");
 	});
 
@@ -853,7 +855,8 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.call({ action: "claim", card: "1" });
 		const plan = await writePlan(peer);
 		await peer.call({ action: "contract", card: "1", path: plan, ...LINES });
-		await lead.call({ action: "approve", card: "1" });
+		await peer.call({ action: "approve", card: "1" });
+		await peer.sign("1");
 		unlinkSync(plan);
 		const refused = await peer.call({ action: "move", card: "1", lane: "execute" });
 		expect(refused.isError).toBe(true);
@@ -864,7 +867,9 @@ describe("the flow: contract, approval, spot-check", () => {
 		const again = await writePlan(peer, "again.md");
 		const recontracted = await peer.call({ action: "contract", card: "1", path: again });
 		expect(recontracted.details.card?.contract?.approved).toBeUndefined();
-		await lead.call({ action: "approve", card: "1" });
+		expect(recontracted.details.card?.contract?.request).toBeUndefined();
+		await peer.call({ action: "approve", card: "1" });
+		await peer.sign("1");
 		const moved = await peer.call({ action: "move", card: "1", lane: "execute" });
 		expect(moved.details.card?.lane).toBe("execute");
 	});
@@ -880,9 +885,11 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.call({ action: "claim", card: "1" });
 		const plan = await writePlan(peer);
 		await peer.call({ action: "contract", card: "1", path: plan, ...LINES });
-		await lead.call({ action: "approve", card: "1" });
+		await peer.call({ action: "approve", card: "1" });
+		await peer.sign("1");
 		await peer.call({ action: "move", card: "1", lane: "execute" });
-		await lead.call({ action: "review", card: "1" });
+		await peer.call({ action: "review", card: "1" });
+		await peer.sign("1", "review");
 		unlinkSync(plan);
 		const refused = await peer.call({ action: "move", card: "1", lane: "done" });
 		expect(refused.isError).toBe(true);
@@ -899,12 +906,14 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.call({ action: "claim", card: "1" });
 		const first = await writePlan(peer, "first.md");
 		await peer.call({ action: "contract", card: "1", path: first, ...LINES });
-		await lead.call({ action: "approve", card: "1" });
+		await peer.call({ action: "approve", card: "1" });
+		await peer.sign("1");
 		// The same three lines, a different file: what the peer read is not what would run.
 		const second = await writePlan(peer, "second.md");
 		const recontracted = await peer.call({ action: "contract", card: "1", path: second });
 		expect(recontracted.details.card?.planPath).toBe("second.md");
 		expect(recontracted.details.card?.contract?.approved).toBeUndefined();
+		expect(recontracted.details.card?.contract?.request).toBeUndefined();
 		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
 			"is not approved yet",
 		);
@@ -918,67 +927,17 @@ describe("the flow: contract, approval, spot-check", () => {
 		await lead.call({ action: "add", title: "One" });
 		await peer.call({ action: "claim", card: "1" });
 		await peer.call({ action: "contract", card: "1", path: await writePlan(peer), ...LINES });
-		await lead.call({ action: "approve", card: "1" });
+		await peer.call({ action: "approve", card: "1" });
+		await peer.sign("1");
 		await peer.call({ action: "move", card: "1", lane: "execute" });
-		expect(resultText(await peer.call({ action: "review", card: "1" }))).toContain(
-			"A card is spot-checked by somebody who does not hold it.",
-		);
+		// The lead may present a run, and the close still waits for the pen: an ask is not a sign.
+		expect((await lead.call({ action: "review", card: "1" })).details.card?.review).toBeUndefined();
 		expect(resultText(await peer.call({ action: "move", card: "1", lane: "done" }))).toContain(
 			"has no spot-check recorded",
 		);
-		await lead.call({ action: "review", card: "1" });
+		await peer.call({ action: "review", card: "1" });
+		await peer.sign("1", "review");
 		expect((await peer.call({ action: "move", card: "1", lane: "done" })).details.card?.lane).toBe("done");
-	});
-});
-
-describe("the whole flow, two sessions", () => {
-	test("walks claim, contract, approval, execute, review, done, and refuses the gate it skips", async () => {
-		const cwd = temps.track(tempDir("pi-repo-"));
-		const agentDir = temps.track(tempDir("pi-agent-"));
-		const board = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
-		await board.call({ action: "add", title: "One" });
-
-		// The claim is the last call with no plan behind it, and it says so.
-		const claimed = await peer.call({ action: "claim", card: "1" });
-		expect(claimed.details.card?.lane).toBe("plan");
-		expect(resultText(claimed)).toContain("next: design it in plan mode");
-
-		// No contract yet: `execute` names the contract, not the plan.
-		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
-			"its contract needs goal, acceptance, scopeOut, and verify",
-		);
-
-		const plan = await writePlan(peer, "the-plan.md");
-		const contracted = await peer.call({
-			action: "contract",
-			card: "1",
-			path: plan,
-			goal: "An order is stored once",
-			acceptance: "A retry leaves one order",
-			scopeOut: "No refunds",
-			verify: "bun run check",
-		});
-		expect(contracted.details.card?.planPath).toBe("the-plan.md");
-		expect(resultText(contracted)).toContain("approved: nobody yet");
-
-		// The holder's own signature is refused; the lead's opens the gate.
-		expect(resultText(await peer.call({ action: "approve", card: "1" }))).toContain(
-			"signed by somebody who does not hold it",
-		);
-		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
-			"is not approved yet",
-		);
-		expect((await board.call({ action: "approve", card: "1" })).details.card?.contract?.approved?.by).toBe(LEAD);
-		expect((await peer.call({ action: "move", card: "1", lane: "execute" })).details.card?.lane).toBe("execute");
-
-		// Finished work needs somebody else's look, and the plan must have survived.
-		expect(resultText(await peer.call({ action: "move", card: "1", lane: "done" }))).toContain(
-			"has no spot-check recorded",
-		);
-		expect((await board.call({ action: "review", card: "1" })).details.card?.review?.by).toBe(LEAD);
-		const done = await peer.call({ action: "move", card: "1", lane: "done" });
-		expect(done.details.card?.lane).toBe("done");
 	});
 });
 

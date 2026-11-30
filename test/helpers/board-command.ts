@@ -177,13 +177,13 @@ export async function executableWith(board: Awaited<ReturnType<typeof signingBoa
 	};
 	await board.store.mutate(board.id, contract, board.me, 1_000);
 	// The holder presents and the person signs: a session's label is a name the record keeps, not a pen.
-	await board.store.mutate(board.id, { kind: "present", artifact: { record: board.plan } }, board.me, 1_000);
 	await board.store.mutate(
 		board.id,
-		{ kind: "approve", artifact: { record: board.plan } },
-		PERSON,
+		{ kind: "present", sign: "approve", artifact: { record: board.plan } },
+		board.me,
 		1_000,
 	);
+	await board.store.mutate(board.id, { kind: "approve", artifact: { record: board.plan } }, PERSON, 1_000);
 	await board.store.mutate(
 		board.id,
 		{ kind: "move", lane: "execute", artifact: { record: board.plan } },

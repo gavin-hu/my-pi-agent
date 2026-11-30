@@ -22,15 +22,16 @@ afterAll(flushFixture);
 const NOT_TOLD = " · team-agent-slead was not told (the session bus is not loaded)";
 
 describe("a board that names no lead", () => {
-	test("refuses a session's sign with the sentence that names the person", async () => {
+	test("presents only for the holder, and records the person as the name a sign would keep", async () => {
 		const board = bench({}, { lead: "" });
 		await claimedWithContract(board);
+		// Nobody is the lead on this board, so the holder is the only session that may ask: a stranger
+		// is told so, and the ask it cannot make writes nothing.
 		const refused = await board.lead.call({ action: "approve", card: "1" });
-		// The session's own generated label is in the sentence, so the rule is asserted by its words.
-		expect(resultText(refused)).toContain("#1's contract is a person's to sign");
-		expect(resultText(refused)).toEndWith("The sign records the person.");
-		// The refusal is a reading, not a write: the card keeps the contract it had.
-		expect((await board.peer.call({ action: "list", card: "1" })).details.card?.contract?.approved).toBeUndefined();
+		expect(resultText(refused)).toContain("#1 is presented by its holder or the lead");
+		const asked = await board.peer.call({ action: "approve", card: "1" });
+		expect(asked.details.card?.contract?.request?.by).toBe("team-agent-s-peer");
+		expect(asked.details.card?.contract?.approved).toBeUndefined();
 	});
 
 	test("still signs both gates as the person, which is the one door an unset lead leaves", async () => {
@@ -48,6 +49,14 @@ describe("a board that names no lead", () => {
 			board.me,
 			1_000,
 		);
+		// The holder presents, and the person's word signs it: on a board with no lead the record has
+		// only the person to name.
+		await board.store.mutate(
+			board.id,
+			{ kind: "present", sign: "approve", artifact: { record: board.plan } },
+			board.me,
+			1_000,
+		);
 		expect(await board.say("approve 1")).toBe(`board: #1 approved by you${NOT_TOLD}`);
 		// The approval opens `execute` even though no session is the lead: the person's sign is the
 		// gate, and a board with none named is not a board that cannot move.
@@ -61,6 +70,14 @@ describe("a board that names no lead", () => {
 				)
 			).ok,
 		).toBe(true);
+		// The review's run is the presentation's, and its tree is the one the tool would have named.
+		const root = board.store.root();
+		await board.store.mutate(
+			board.id,
+			{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: 1_000, root } },
+			board.me,
+			1_000,
+		);
 		expect(await board.say("review 1")).toContain("board: #1 reviewed by you");
 		// Recorded under the person's own label, because there is no lead's name to lend — and with the
 		// run the contract named, which the sign keeps as its evidence.

@@ -28,6 +28,7 @@ import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { type HolderFact } from "../../lib/workflow/signs.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
+import { ranClause } from "../../lib/workflow/round-text.ts";
 import { CLAIM_NEXT, formatCard, formatDropped } from "./format.ts";
 import { refusal } from "./result.ts";
 import type { BoardArgs } from "./schema.ts";
@@ -257,7 +258,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 		return module.spotCheck({
 			card,
 			actor: me,
-			lead: store.config().lead,
+			config: store.config(),
 			// The note the sign will carry: the gate refuses one the card cannot keep before the
 			// command starts, so a too-long note costs no run.
 			note: args.note,
@@ -427,16 +428,24 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 				const artifact = action === "approve" ? (await proofOf(store, args.card)).artifact : undefined;
 				const evidence = action === "review" ? await verifiedFor(store, args.card, args.root) : undefined;
 				if (evidence !== undefined && "error" in evidence) return refusal(action, me, evidence.error);
+				// The moment the ask is stamped: read after the run, because the presentation is evidence
+				// for a card at this moment — a reading taken before the command would stamp the ask before
+				// the run it carries, and `signStale` would let a person sign a card that moved during it.
+				const at = runtime.now();
+				const ran = ranClause(evidence?.verified);
 				return await write(
 					{
 						kind: "present",
+						sign: action,
 						text: args.note,
 						...(artifact === undefined ? {} : { artifact }),
 						...(evidence === undefined ? {} : { verified: evidence.verified }),
 					},
 					// The word that turns the report into a signature, said where the reader is: a person's
-					// keystroke is the only pen, and this call cannot pretend to be one.
-					{ next: `a person signs it: \`/board ${action} ${String(args.card)}\`` },
+					// keystroke is the only pen, and this call cannot pretend to be one. What ran is printed
+					// beside it, because the run is the evidence the person is being asked to weigh.
+					{ next: `presented${ran} · a person signs it: \`/board ${action} ${String(args.card)}\`` },
+					at,
 				);
 			}
 			case "edit": {

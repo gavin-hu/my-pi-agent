@@ -18,7 +18,8 @@ import {
 	PERSON,
 	refusal,
 	VERIFY,
-	verifying,} from "../../test/helpers/fixtures/board-rules.ts";
+	verifying,
+} from "../../test/helpers/fixtures/board-rules.ts";
 import { type Card } from "./card.ts";
 import { type BoardConfig, boardConfig } from "./config.ts";
 import { askLead, type Lead, leadName } from "./contract.ts";
@@ -296,7 +297,7 @@ describe("the stamp a repeat makes", () => {
 	const run = (moment: number) => ({ cmd: VERIFY, exit: 0, at: moment });
 	/** A card whose spot-check a session presented at `moment`, as the tool's call would. */
 	const presented = (from: Card, moment: number) =>
-		at(from, { kind: "present", verified: run(moment) }, moment, CORE);
+		at(from, { kind: "present", sign: "review", verified: run(moment) }, moment, CORE);
 
 	test("re-makes a sign the card has outgrown, so `done` can open again", () => {
 		// The sequence that stuck #416: sign, a write, a refusal naming "review again", and a repeat

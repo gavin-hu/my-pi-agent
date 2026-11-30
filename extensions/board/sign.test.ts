@@ -10,7 +10,6 @@
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { cardFile } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -23,8 +22,7 @@ import {
 	signingBoard,
 } from "../../test/helpers/board-command.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
-import { runner } from "../../test/helpers/board-signs.ts";
-import { noSizeGatesSentence, SIZE_GATES, SIZE_GATE_FILES } from "../../lib/workflow/verify.ts";
+import { noSizeGatesSentence, SIZE_GATE_FILES } from "../../lib/workflow/verify.ts";
 import type { Deliver } from "../../lib/session-tool.ts";
 import { BOARD_COMMAND, registerCommands } from "./commands.ts";
 
@@ -60,26 +58,48 @@ const NO_SIZE_GATES = noSizeGatesSentence([...SIZE_GATE_FILES]);
 /** The four lines a case writes, and no more: the plan is what the call varies. */
 const LINES = { goal: "g", acceptance: "a", scopeOut: "s", verify: VERIFY };
 
+/** The run a session presents: the contract's own command, taken in the board's tree. */
+function runIn(root: string, extra: Record<string, unknown> = {}) {
+	return { cmd: VERIFY, exit: 0, at: 1_000, root, sizeGates: { skipped: NO_SIZE_GATES }, ...extra };
+}
+
+/**
+ * The ask a person's word answers: the holder presents the card, and the sign names no plan of its own.
+ *
+ * A sign is no longer a report — the run and the plan are the presentation's — so every case that means
+ * to sign says what it presented first, exactly as the tool's call would.
+ */
+async function present(board: Awaited<ReturnType<typeof signingBoard>>, id = "1", verified?: unknown) {
+	// A run means a review's ask; no run means the approval's, which carries the plan it covers.
+	const ask =
+		verified === undefined
+			? { kind: "present" as const, sign: "approve" as const, artifact: { record: board.plan } }
+			: { kind: "present" as const, sign: "review" as const, verified };
+	await board.store.mutate(id, ask, board.me, 1_000);
+}
+
 /** The contract op a case writes for the plan `plan`. */
 function contractOp(plan: string) {
 	return { kind: "contract" as const, artifact: { record: plan }, ...LINES };
 }
 
 describe("/board approve and /board review", () => {
-	test("signs the contract as the lead's session, which does not hold the card", async () => {
+	test("signs the contract the session presented, and records the person's mark", async () => {
 		const board = await signingBoard();
 		const store = board.store;
 		await store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
+		await present(board);
 		expect(await board.say("approve 1")).toBe(`board: #1 approved by team-lead${NOT_TOLD}`);
-		// The line names the session that signed; the card records that name and no person's mark,
-		// because a session wrote it and the id behind the mark is a session's.
-		expect((await store.read(board.id))?.contract?.approved).toEqual({ by: LEAD, at: 1_000 });
+		// The line names the lead the record keeps, and the mark says the key wrote it: a session could
+		// not have, because the ask is the most it can do.
+		expect((await store.read(board.id))?.contract?.approved).toEqual({ by: LEAD, at: 1_000, person: true });
 		board.temps.flush();
 	});
 
 	test("says nothing about a close when the word is an approval", async () => {
 		const board = await signingBoard();
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
+		await present(board);
 		reviewedInPlan(board);
 		// An approval has no instruction to record, so the clause is the review's alone: the line
 		// prints the sign the lead made and nothing about a gate it never used.
@@ -87,77 +107,27 @@ describe("/board approve and /board review", () => {
 		board.temps.flush();
 	});
 
-	test("runs the contract's command as the lead, and says what ran", async () => {
-		const run = runner();
-		const board = await signingBoard({ verify: run });
+	test("signs the run a session presented, and says what ran", async () => {
+		const board = await signingBoard();
 		await executableWith(board);
-		// The tree rides the line too: a lead signing from a worktree needs to see which tree ran.
+		// The tree rides the line too: a person signing from a worktree needs to see which tree ran.
 		const root = board.store.root();
+		await present(board, board.id, runIn(root));
 		// The tree keeps no `test/`, so the gate is skipped and the line says so (#481).
 		expect(await board.say("review 1")).toBe(
 			`board: #1 reviewed by team-lead · ran \`${VERIFY}\` in ${root} (exit 0) · size gates: skipped (${NO_SIZE_GATES})${NOT_TOLD}`,
 		);
-		expect(run.ran).toEqual([VERIFY]);
-		// The record is the run's, written by the lead's own door, and it names the tree and the skip.
-		expect((await board.store.read(board.id))?.review?.verified).toEqual({
-			cmd: VERIFY,
-			exit: 0,
-			at: 1_000,
-			root,
-			sizeGates: { skipped: NO_SIZE_GATES },
-		});
+		// The record is the run's — the one the session presented — and it names the tree and the skip.
+		expect((await board.store.read(board.id))?.review?.verified).toEqual(runIn(root));
 		board.temps.flush();
 	});
 
-	test("runs the check in the tree --root names, and records it", async () => {
-		const seen: string[] = [];
-		const board = await signingBoard({
-			verify: async (_cmd, cwd) => {
-				seen.push(cwd);
-				return { exit: 0, output: "", killed: false };
-			},
-		});
-		await executableWith(board);
-		const tree = join(board.cwd, "card-tree");
-		expect(await board.say(`review 1 --root ${tree}`)).toContain(`in ${tree}`);
-		// The run is the tree `--root` names — and the gate is asked of that same tree, which keeps no
-		// `test/`, so it is skipped there rather than in whichever repository the reviewer stood in (#481).
-		expect(seen).toEqual([tree]);
-		expect((await board.store.read(board.id))?.review?.verified?.sizeGates).toEqual({ skipped: NO_SIZE_GATES });
-		board.temps.flush();
-	});
-
-	test("refuses --root with no tree", async () => {
+	test("refuses a review nobody presented, naming the call that asks", async () => {
 		const board = await signingBoard();
-		expect(await board.say("review 1 --root")).toBe("board: review --root needs a tree");
-		board.temps.flush();
-	});
-
-	test("a red command is a line, not a sign, and the card is left alone", async () => {
-		// The gates pass and the card's own line is the red one: the sentence must be the card's, since
-		// a red gate is a different refusal with a different owner.
-		const inner = runner({ exit: 1, output: "3 tests failed" });
-		const run = Object.assign(
-			async (command: string, cwd: string) =>
-				command === SIZE_GATES ? { exit: 0, output: "", killed: false } : inner(command, cwd),
-			{ ran: inner.ran, cwds: inner.cwds },
-		);
-		const board = await signingBoard({ verify: run });
 		await executableWith(board);
-		const line = await board.say("review 1");
-		expect(line).toContain(`\`${VERIFY}\` exited 1`);
-		expect((await board.store.read(board.id))?.review).toBeUndefined();
-		board.temps.flush();
-	});
-
-	test("refuses the lead's own card, which it has to release first", async () => {
-		// One session, one card, and no door: this word used to sign around the holder rule by
-		// writing as the person, and now it is the session's sign like any other.
-		const board = await signingBoard({ holder: "lead" });
-		expect(await board.say("approve 1")).toBe(
-			"board: #1 is held by team-lead. Release the card before signing it: the pen is not also the holder's.",
+		expect(await board.say("review 1")).toBe(
+			"board: #1 has nothing presented: `board` action `review` presents it, and this word signs it.",
 		);
-		expect((await board.store.read(board.id))?.contract).toBeUndefined();
 		board.temps.flush();
 	});
 
@@ -190,6 +160,7 @@ describe("/board approve and /board review", () => {
 		const { notify, sent } = toldBy({ ok: true });
 		const board = await signingBoard({ notify });
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
+		await present(board);
 		expect(await board.say("approve 1")).toBe("board: #1 approved by team-lead · told team-agent-slead");
 		// The owner is addressed by id, which survives a rename, and the message is the tool's.
 		expect(sent.map((input) => [input.kind, input.to])).toEqual([["event", "s-holder"]]);
@@ -209,6 +180,7 @@ describe("/board approve and /board review", () => {
 			watching: { armed: false, wake: false },
 		});
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
+		await present(board);
 		expect(await board.say("approve 1")).toBe(
 			"board: #1 approved by team-lead · told team-agent-slead (not listening: it reads this at its next turn)",
 		);
@@ -218,6 +190,7 @@ describe("/board approve and /board review", () => {
 	test("a message that cannot be written costs the clause, never the sign", async () => {
 		const board = await signingBoard({ notify: toldBy({ ok: false, error: "the bus refused the write" }).notify });
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
+		await present(board);
 		expect(await board.say("approve 1")).toBe(
 			"board: #1 approved by team-lead · team-agent-slead was not told (the bus refused the write)",
 		);
@@ -244,6 +217,7 @@ describe("/board approve and /board review", () => {
 		};
 		const board = await signingBoard({ notify });
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
+		await present(board);
 		expect(await board.say("approve 1")).toContain("was not told");
 		expect((await board.store.read(board.id))?.contract?.approved?.told).toBeUndefined();
 
@@ -261,6 +235,7 @@ describe("/board approve and /board review", () => {
 		const board = await signingBoard({ notify });
 		const store = board.store;
 		await store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
+		await present(board);
 		await board.say("approve 1");
 		expect(await board.say("approve 1")).toBe("board: #1 is already approved by team-lead");
 		// A repeated sign writes nothing, so it tells nobody — the rule the tool follows too.
@@ -349,11 +324,22 @@ describe("/board review --override", () => {
 	/** A card this fixture finished through the gate, with its sign taken back off afterward. */
 	async function closedByHand(board: Awaited<ReturnType<typeof signingBoard>>, me: typeof board.me) {
 		await board.store.mutate(board.id, contractOp(board.plan), me, 1_000);
-		await board.store.mutate(board.id, { kind: "approve", artifact: { record: board.plan } }, { label: LEAD }, 1_000);
+		await board.store.mutate(
+			board.id,
+			{ kind: "present", sign: "approve", artifact: { record: board.plan } },
+			me,
+			1_000,
+		);
+		await board.store.mutate(
+			board.id,
+			{ kind: "approve", artifact: { record: board.plan } },
+			{ id: "person:you", label: "you" },
+			1_000,
+		);
 		await board.store.mutate(board.id, { kind: "move", lane: "execute", artifact: { record: board.plan } }, me, 1_000);
 		await board.store.mutate(
 			board.id,
-			{ kind: "present", verified: { cmd: "bun run check", exit: 0, at: 1_000 } },
+			{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: 1_000 } },
 			{ label: LEAD },
 			1_000,
 		);

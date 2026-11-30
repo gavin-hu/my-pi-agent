@@ -164,12 +164,12 @@ export function approved(owner: Actor = CORE): Card {
 
 /** A card whose contract the holder presented for the signature it owes. */
 export function presentedApproval(card: Card, by: Actor = CORE): Card {
-	return stepOf(card, { kind: "present", artifact: provedFor(card) }, by);
+	return stepOf(card, { kind: "present", sign: "approve", artifact: provedFor(card) }, by);
 }
 
 /** A card whose spot-check a session presented, so a person's sign has an ask to answer. */
 export function presentedReview(card: Card, verified: unknown, by: Actor = CORE): Card {
-	return stepOf(card, { kind: "present", ...(verified === undefined ? {} : { verified }) }, by);
+	return stepOf(card, { kind: "present", sign: "review", ...(verified === undefined ? {} : { verified }) }, by);
 }
 
 /** A card executing: past the contract gate. */
