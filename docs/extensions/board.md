@@ -80,7 +80,7 @@ writes the sign. A session's label is never a pen; `team.lead` (default `gavin`)
 is the one name a card file can give somebody with no session. A card nobody presented is refused, naming the call that
 asks; a sign refuses one presented before the card moved. `/board delegate <id> [15m]` lends the session that presented one
 card's pen, once, until it lapses, and the sign it writes records `delegated`. The seat is unread here — `/lead` is the tool
-list and the lease, not the pen — and the sign says who heard it: quiet, not listening, or not told, sent again if untold.
+list and the lease, not the pen — and the sign says who heard it: quiet, not listening, or not told, sent again if untold. The contract's own notice — the one saying a wording is ready to approve — is addressed to the lead's live record, else to the session holding the seat, whose holder is recorded by address; a `team.lead` that is a person's name and answers neither reaches nobody, which costs the one clause naming both and records no `told`.
 
 **Lead mode.** `/lead` is the mode's one door, both ways: it joins the team, takes the seat on the project's lead
 name, and the same word leaves the team and gives the seat back; `--take` displaces a live holder rather than
