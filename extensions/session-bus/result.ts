@@ -75,53 +75,6 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
 			}
 			return sections.length > 0 ? { kind: "sections", sections } : undefined;
 		}
-		case "claim": {
-			const conflicts = details.conflicts ?? [];
-			if (conflicts.length > 0) {
-				return {
-					kind: "sections",
-					sections: [
-						section(
-							conflicts.map((claim) => ({ kind: "claim", claim })),
-							"Conflicts",
-						),
-					],
-				};
-			}
-			const claimed = details.claimed ?? [];
-			if (claimed.length === 0) return undefined;
-			return {
-				kind: "sections",
-				sections: [
-					section(
-						claimed.map((label) => ({ kind: "result", label, tone: "ok" })),
-						"Claimed",
-					),
-				],
-			};
-		}
-		case "release": {
-			const released = details.released ?? [];
-			const notOwned = details.notOwned ?? [];
-			const sections: TailSection<BusRow>[] = [];
-			if (released.length > 0) {
-				sections.push(
-					section(
-						released.map((label) => ({ kind: "result", label, tone: "ok" })),
-						"Released",
-					),
-				);
-			}
-			if (notOwned.length > 0) {
-				sections.push(
-					section(
-						notOwned.map((label) => ({ kind: "result", label, tone: "warn" })),
-						"Not yours",
-					),
-				);
-			}
-			return sections.length > 0 ? { kind: "sections", sections } : undefined;
-		}
 		case "send": {
 			const delivered = details.delivered ?? [];
 			const failed = details.failed ?? [];
@@ -196,34 +149,6 @@ export function collapsedLine(theme: Theme, details: SessionDetails): string {
 			if (unreadable.length > 0) cells.push(paint(theme, "warn", plural(unreadable.length, "unreadable file")));
 			if (cells.length > 0) return cells.join(paint(theme, "faint", sep));
 			return paint(theme, "meta", details.action === "read" ? "Nothing to read" : "Inbox empty");
-		}
-		case "claim": {
-			const conflicts = details.conflicts ?? [];
-			if (conflicts.length > 0) {
-				const [first] = conflicts;
-				const more = conflicts.length - 1;
-				const path = first ? sanitizeLine(first.path) : "a path";
-				const owner = first ? sanitizeLine(first.ownerLabel) : "a peer";
-				return paint(
-					theme,
-					"warn",
-					`${plural(conflicts.length, "conflict")}${sep}${path} held by ${owner}${more > 0 ? ` +${more} more` : ""}`,
-				);
-			}
-			const claimed = details.claimed ?? [];
-			if (claimed.length === 0) return paint(theme, "meta", "Claimed nothing");
-			return paint(theme, "ok", `Claimed ${claimed.map((path) => sanitizeLine(path)).join(", ")}`);
-		}
-		case "release": {
-			const released = details.released ?? [];
-			const notOwned = details.notOwned ?? [];
-			const parts: string[] = [];
-			if (released.length > 0)
-				parts.push(paint(theme, "ok", `Released ${released.map((path) => sanitizeLine(path)).join(", ")}`));
-			if (notOwned.length > 0) {
-				parts.push(paint(theme, "warn", `Not yours: ${notOwned.map((path) => sanitizeLine(path)).join(", ")}`));
-			}
-			return parts.length > 0 ? parts.join(paint(theme, "faint", sep)) : paint(theme, "meta", "Nothing to release");
 		}
 	}
 }

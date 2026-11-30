@@ -118,10 +118,11 @@ export interface SessionMembership {
 }
 
 /**
- * What every reader, sender, and claimant may do, and the lifecycle every caller runs.
+ * What every reader, sender, and watcher may do, and the lifecycle every caller runs.
  *
- * No membership: `join` and `leave` are {@link SessionMembership}'s, so the tool that coordinates
- * sessions is handed this half and stops there.
+ * No membership and no claims: `join`/`leave` are {@link SessionMembership}'s and
+ * `claim`/`release` {@link SessionClaims}'s, so a surface handed this half can neither put a
+ * session on the bus nor take a path on it.
  */
 export interface SessionChannel {
 	/**
@@ -208,14 +209,6 @@ export interface SessionChannel {
 	 * model, and `inbox` stays the one call that removes a body.
 	 */
 	read(limit?: number): Promise<InboxPeek>;
-	claim(paths: unknown): Promise<{ claimed: string[]; conflicts: ClaimConflict[] }>;
-	/**
-	 * Release this session's claims, or — with `holder` — move a live peer's claims to this session.
-	 *
-	 * The second form is the seat's move, and it answers in the same two lists: what changed hands
-	 * and what the named peer did not hold (#835).
-	 */
-	release(paths: unknown, holder?: string): Promise<{ released: string[]; notOwned: string[] }>;
 	/** Whether the armed watch asked for a triggered turn; the settle retry reads it. */
 	wantsWake(): boolean;
 	/** A run began: stamp the record, so a peer reads this session as at work. */
@@ -232,5 +225,18 @@ export interface SessionChannel {
 	set onWake(callback: (() => void) | undefined);
 }
 
-/** Both halves, as `runtime.ts` answers them: a caller takes the one it is entitled to. */
-export interface SessionBus extends SessionChannel, SessionMembership {}
+/**
+ * The claims half: what a path lock costs, held only by the doors that make one.
+ *
+ * Apart from the channel for the reason membership is: a claim that exists without a card is a
+ * lock nobody can trace to work, so the surface handed to the `session` tool carries neither verb.
+ * The board asks these over its own request channels, which is a program's door.
+ */
+export interface SessionClaims {
+	claim(paths: unknown): Promise<{ claimed: string[]; conflicts: ClaimConflict[] }>;
+	/** Release this session's own claims. A peer's are freed by its stopping, or by `board reclaim`. */
+	release(paths: unknown): Promise<{ released: string[]; notOwned: string[] }>;
+}
+
+/** All three halves, as `runtime.ts` answers them: a caller takes the one it is entitled to. */
+export interface SessionBus extends SessionChannel, SessionMembership, SessionClaims {}

@@ -183,34 +183,6 @@ export const SESSION_FIXTURES: ToolFixture[] = [
 		},
 	},
 	{
-		name: "session-claim",
-		tool: "session",
-		group: "package",
-		label: "a claim refused because a peer holds the path",
-		args: { action: "claim", paths: ["src/api"] },
-		options: { expanded: true },
-		result: {
-			content: [{ type: "text", text: "src/api is owned by backend (fedcba654321)." }],
-			details: {
-				action: "claim",
-				claimed: [],
-				conflicts: [{ path: "src/api", owner: "fedcba654321", ownerLabel: "backend" }],
-			},
-		},
-	},
-	{
-		name: "session-release",
-		tool: "session",
-		group: "package",
-		label: "a release that named one path it does not own",
-		args: { action: "release", paths: ["src/http", "src/api"] },
-		options: { expanded: true },
-		result: {
-			content: [{ type: "text", text: "Released: src/http.\nNot yours: src/api." }],
-			details: { action: "release", released: ["src/http"], notOwned: ["src/api"] },
-		},
-	},
-	{
 		name: "todo",
 		group: "package",
 		label: "the item the session is on; the list is one expand away",

@@ -585,15 +585,9 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			return requireStore().claimAll(storedPaths(me, rawPaths), me.id, me.label, now());
 		},
 
-		async release(rawPaths, holder) {
+		async release(rawPaths) {
 			const me = await memberRecord();
-			const bus = requireStore();
-			const paths = storedPaths(me, rawPaths);
-			if (holder === undefined) return releaseClaimed(paths, (path) => bus.release(path, me.id));
-			const peer = (await bus.sessions()).find((entry) => entry.label === holder && entry.id !== me.id);
-			if (peer === undefined) throw new Error(`no live session labelled "${holder}" holds claims to take.`);
-			const { moved: released, notHeld: notOwned } = await bus.transfer(paths, peer.id, me.id, me.label, now());
-			return { released, notOwned };
+			return releaseClaimed(storedPaths(me, rawPaths), (path) => requireStore().release(path, me.id));
 		},
 	};
 }
