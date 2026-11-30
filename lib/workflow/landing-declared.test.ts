@@ -14,11 +14,28 @@ import {
 	declaredAbsent,
 	declaredAfterReview,
 	declaredContradicts,
+	landedVerdict,
+	landedWithoutSpotCheck,
 	landingFor,
 	landingGate,
 	resolveLanding,
+	resolveLanded,
 } from "./landing.ts";
-import { CARRIED, ID, LANE, LATER, LATER_AT, PLAIN, commit, proof } from "../../test/helpers/fixtures/landing-chain.ts";
+import {
+	BASE,
+	BASE_AT,
+	CARRIED,
+	CARRIED_AT,
+	ID,
+	LANE,
+	LATER,
+	LATER_AT,
+	PLAIN,
+	REVIEWED,
+	ROOT,
+	commit,
+	proof,
+} from "../../test/helpers/fixtures/landing-chain.ts";
 
 /**
  * The landing a card names for itself (#814's shape, #828's rule).
@@ -135,5 +152,50 @@ describe("the landing a close may name", () => {
 
 	test("is nobody's answer when nobody asked", () => {
 		expect(asked({ raw: undefined })).toBeUndefined();
+	});
+});
+
+/**
+ * A card whose merge the chain declares and whose sign was never written (#1070).
+ *
+ * The hand-merged card: its work is in the base, so no tree carries a commit past it and no
+ * spot-check can be taken. `land` writes the card's id at the end of the merge subject, so the chain
+ * still names the landing — and that answer is what the instruction door stands in for.
+ */
+describe("a card whose merge the chain declares", () => {
+	// One merge, declared for this card, inside the card's own execution.
+	const handMerged = proof([
+		commit(BASE, BASE_AT, [ROOT], "chore(repo): the base the branch was cut from"),
+		commit(CARRIED, CARRIED_AT, [BASE, REVIEWED], `merge(board): a card lands by hand (#${ID})`),
+	]);
+
+	test("names the merge, and reads the close as the instruction's", () => {
+		expect(resolveLanded(handMerged, ID)?.sha).toBe(CARRIED);
+		expect(landingGate(ID, undefined, handMerged)).toBe(landedWithoutSpotCheck("main", ID, CARRIED));
+		expect(landingGate(ID, undefined, handMerged, "merged by hand at ba3f55c2")).toBeUndefined();
+	});
+
+	test("hands the write a refusal that carries the merge the instruction records", () => {
+		expect(landedVerdict(handMerged, ID)).toEqual({
+			refusal: landedWithoutSpotCheck("main", ID, CARRIED),
+			shape: "landed",
+			landed: { sha: CARRIED },
+		});
+	});
+
+	test("names the newest merge when the card landed twice", () => {
+		const twice = proof([
+			...handMerged.chain,
+			commit(LATER, LATER_AT, [CARRIED, ROOT], `merge(board): the same card again (#${ID})`),
+		]);
+		expect(resolveLanded(twice, ID)?.sha).toBe(LATER);
+	});
+
+	test("says nothing when no commit declares the card, or the one that does came too early", () => {
+		expect(resolveLanded(LANE, ID)).toBeUndefined();
+		expect(landedVerdict(LANE, ID)).toEqual({ none: true });
+		const early = proof(handMerged.chain, REVIEWED, { since: CARRIED_AT + 1 });
+		expect(resolveLanded(early, ID)).toBeUndefined();
+		expect(landingGate(ID, undefined, early)).toBeUndefined();
 	});
 });

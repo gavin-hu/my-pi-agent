@@ -21,6 +21,7 @@ import { messageOf } from "../../lib/errors.ts";
 import { type ArtifactProof, planForExecute } from "../../lib/workflow/artifact.ts";
 import {
 	type LandingCommit,
+	landedVerdict,
 	landingVerdict,
 	type LandingProof,
 	type LandingVerdict,
@@ -74,7 +75,9 @@ export async function provedPlan(
  * second rule.
  *
  * `undefined` is a card with no landing to prove: no sign naming a commit, or a repository whose
- * read succeeded and came back empty. A read that **failed** throws instead, naming the command,
+ * read succeeded and came back empty. A card whose sign named no commit is still read, because the
+ * chain can declare the merge it landed by (#1070); `landedVerdict` is what that answer means. A
+ * read that **failed** throws instead, naming the command,
  * the repository and git's own words — a refusal can be argued with, a failed read cannot, and the
  * sentence used to blame the branch for a read that never happened.
  */
@@ -86,8 +89,8 @@ export async function landedChain(
 ): Promise<LandingProof | undefined> {
 	const id = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = id === undefined ? undefined : await store.read(id);
-	const reviewed = card === undefined ? undefined : card.review?.verified?.sha;
-	if (id === undefined || card === undefined || reviewed === undefined) return undefined;
+	if (id === undefined || card === undefined) return undefined;
+	const reviewed = card.review?.verified?.sha;
 	// The git readers and their runner load here rather than at registration: a board that never
 	// closes a card pays nothing for them, and the entry's static graph stays where it was.
 	const { defaultBranch, firstParentChainOrThrow, carriedBy, resolvedByMerge } = await import("../../lib/git/read.ts");
@@ -98,6 +101,9 @@ export async function landedChain(
 	// A chain that could not be read is an exception, not a refusal: `[]` from a successful read is a
 	// repository with nothing to land, and only the strict door can tell the two apart.
 	const chain = await firstParentChainOrThrow(runGit, root, branch).catch((error: unknown) => {
+		// A card with no sign has nothing this read could prove: `none` is the answer it gave before the
+		// chain was read for it at all, and a repository git cannot read is no evidence either way.
+		if (reviewed === undefined) return [];
 		throw new Error(`the landing read failed: \`git log --first-parent ${branch}\` in ${root} — ${messageOf(error)}`);
 	});
 	if (chain.length === 0) return undefined;
@@ -105,14 +111,18 @@ export async function landedChain(
 	// its merge is continuing, so the landing has to be allowed to sit between the two entries.
 	const since = workStartedAt(card);
 	// Which merges carry the reviewed commit, asked once: the rule is resolved twice — for the diff
-	// and again under the write's lock — and a question asked twice is two chances to disagree.
-	const carriers = new Map(
-		await Promise.all(
-			chain
-				.filter((commit) => commit.parents.length > 1 && commit.at >= since)
-				.map(async (commit) => [commit.sha, await carriedBy(runGit, root, commit.parents, reviewed)] as const),
-		),
-	);
+	// and again under the write's lock — and a question asked twice is two chances to disagree. A card
+	// that records no commit asks nothing: its chain is read for the merge it declares (#1070).
+	const carriers =
+		reviewed === undefined
+			? new Map<string, boolean>()
+			: new Map(
+					await Promise.all(
+						chain
+							.filter((commit) => commit.parents.length > 1 && commit.at >= since)
+							.map(async (commit) => [commit.sha, await carriedBy(runGit, root, commit.parents, reviewed)] as const),
+					),
+				);
 	// An ancestry that could not be read is not "no merge carries it": the close is refused rather
 	// than guessed, and the refusal now names the read — the generic sentence blamed a branch that
 	// had read perfectly well.
@@ -123,6 +133,7 @@ export async function landedChain(
 		);
 	}
 	const carries = (commit: LandingCommit): boolean => carriers.get(commit.sha) === true;
+	if (reviewed === undefined) return { branch, chain, since, carries };
 	const check = resolveLanding({ branch, chain, since, carries }, reviewed, id, declared);
 	if ("error" in check) return { branch, chain, since, carries };
 	// A landing the card named is checked against the review, not against the merge's own diff: the
@@ -165,13 +176,15 @@ export async function moveProofs(
 	const card = id === undefined ? undefined : await store.read(id);
 	const reviewed = card?.review?.verified?.sha;
 	// A close this caller cannot read a card for hands no verdict at all, which the gate refuses as
-	// unchecked. `none` is only ever "nothing to prove": a run that named no commit, or a branch with
-	// nothing on it — the tool's own resolution, which this card does not change.
+	// unchecked. `none` is only ever "nothing to prove": a branch with nothing on it, or a card whose
+	// chain declares no merge — `landedVerdict`'s answer, not this function's.
 	const landed =
 		card === undefined
 			? undefined
-			: reviewed === undefined || proof === undefined
-				? ({ none: true } as const)
-				: landingVerdict(proof, reviewed, card.id, declared);
+			: reviewed !== undefined && proof !== undefined
+				? landingVerdict(proof, reviewed, card.id, declared)
+				: proof === undefined
+					? ({ none: true } as const)
+					: landedVerdict(proof, card.id);
 	return { ...(artifact === undefined ? {} : { artifact }), ...(landed === undefined ? {} : { landed }) };
 }

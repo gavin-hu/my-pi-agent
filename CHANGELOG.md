@@ -42,6 +42,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a landed card closes by override when the chain names its merge (#1070)
+
 - `board`: /lead joins the team before it takes the seat (#1067)
 
 - `board`: a batch session's refusal names an arbitrary card, not the one it is about (#1050)
