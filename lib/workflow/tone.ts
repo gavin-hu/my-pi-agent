@@ -58,6 +58,7 @@ export const REASON_TONE: Record<ReasonKind, BoardTone> = {
 	offered: "muted",
 	shelved: "muted",
 	contract: "warn",
+	requested: "warn",
 	approval: "warn",
 	executing: "muted",
 	review: "warn",
@@ -73,8 +74,8 @@ export const REASON_TONE: Record<ReasonKind, BoardTone> = {
  * `KIND_RANK` object in the bundle and a hand-written set of `[data-kind]` rules in the
  * stylesheet — which is how `gone` came to be ranked second and drawn quietest.
  *
- * The page's queue files four of these — `gone`, `untold`, `approval`, `unwritten` — because a
- * row is a move only the seat can finish; the other five are what a card owes its own holder, and
+ * The page's queue files four of these — `gone`, `untold`, `requested`, `unwritten` — because a
+ * row is a move only the seat can finish; the others are what a card owes its own holder, and
  * the transcript's rollup is the surface that counts them. The table stays whole: the rank is one
  * order whichever subset a surface draws, and a kind that files again needs no new word.
  */
@@ -82,6 +83,7 @@ export const DECISION_KINDS = [
 	"blocked",
 	"gone",
 	"untold",
+	"requested",
 	"approval",
 	"review",
 	"waiting",
@@ -108,6 +110,7 @@ export const DECISION_LABEL: Record<DecisionKind, string> = {
 	blocked: "blocked",
 	gone: "owner gone",
 	untold: "not told",
+	requested: "presented",
 	approval: "needs approval",
 	review: "needs review",
 	waiting: "waits",
@@ -151,6 +154,7 @@ export const DECISION_TONE: Record<DecisionKind, BoardTone> = {
 	blocked: "danger",
 	gone: "danger",
 	untold: "warn",
+	requested: "warn",
 	approval: "warn",
 	review: "warn",
 	waiting: "dim",

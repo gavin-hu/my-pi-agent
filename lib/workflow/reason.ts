@@ -19,7 +19,7 @@
 
 import { ageWords, pageSource } from "../format.ts";
 import { type Card, laneSince } from "./card.ts";
-import { currentReview } from "./signs.ts";
+import { currentReview, signStale } from "./signs.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
 export const REASON_KINDS = [
@@ -29,6 +29,7 @@ export const REASON_KINDS = [
 	"offered",
 	"shelved",
 	"contract",
+	"requested",
 	"approval",
 	"executing",
 	"review",
@@ -120,6 +121,12 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 		if (missing.length > 0) {
 			return { kind: "contract", text: "no contract yet — missing " + missing.join(", ") };
 		}
+		// The ask, in this body rather than a helper: `reasonFor` is spliced into the page whole, and the
+		// one rule a request has for going stale is `signStale`'s, which the bundle already carries.
+		const ask = card.contract === undefined ? undefined : card.contract.request;
+		if (ask !== undefined && !signStale(card, ask)) {
+			return { kind: "requested", text: "presented by " + ask.by + " — a person signs" };
+		}
 		const approved = card.contract === undefined ? undefined : card.contract.approved;
 		if (approved === undefined) return { kind: "approval", text: "contract ready — needs approval" };
 		// A card planned before the plan was required: its contract names no artifact, which
@@ -148,6 +155,10 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 			return { kind: "review", text: "spot-checked by " + card.review.by + when + " — review again" };
 		}
 		if (card.planPath === undefined) return { kind: "contract", text: "no plan recorded" };
+		const ask = card.contract === undefined ? undefined : card.contract.request;
+		if (ask !== undefined && !signStale(card, ask)) {
+			return { kind: "requested", text: "presented by " + ask.by + " — a person signs" };
+		}
 		return { kind: "executing", text: "executing — no spot-check yet" };
 	}
 	const who = card.owner === undefined ? "" : " by " + card.owner.label;

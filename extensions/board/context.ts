@@ -193,6 +193,8 @@ export interface LeadFacts {
 	approve: readonly string[];
 	/** Executions waiting for the seat's spot-check. */
 	review: readonly string[];
+	/** Cards a session presented, which a person can sign now: the part of the two queues above. */
+	requested: readonly string[];
 	/**
 	 * Signs, and handoffs, the bus never took: the owner has not heard, so the only retry is the
 	 * seat's own signature again.
@@ -229,6 +231,7 @@ export async function leadFacts(
 			approve: round.unapproved.map((card) => cardRef(card.id)),
 			review: round.unreviewed.map((card) => cardRef(card.id)),
 			untold: round.untold.map((card) => cardRef(card.id)),
+			requested: round.requested.map((card) => cardRef(card.id)),
 			unclaimed: round.unassigned.map((card) => cardRef(card.id)),
 			blocked: round.blocked.map((card) => ({ ref: cardRef(card.id), why: blockedWhy(card) })),
 			// The roster is the one reader of "written and not told", and the seat's own row is the
@@ -299,6 +302,9 @@ function yoursLine(facts: LeadFacts): string {
 	if (facts.approve.length > 0) owed.push(`approve ${facts.approve.join(", ")}`);
 	if (facts.review.length > 0) owed.push(`review ${facts.review.join(", ")}`);
 	if (facts.untold.length > 0) owed.push(`untold ${facts.untold.join(", ")}`);
+	// The part of the two queues a keyboard can clear now, counted rather than listed: the ids are
+	// already in `approve`/`review`, and a third list would be the same cards twice.
+	if (facts.requested.length > 0) owed.push(`${facts.requested.length} presented`);
 	const body = owed.length === 0 ? "nothing to sign" : owed.join(" · ");
 	if (pool === "") return fitLine(`Yours: ${body}.`, MAX_LEAD_CLAUSE_CHARS);
 	const room = MAX_LEAD_CLAUSE_CHARS - pool.length - " · ".length;

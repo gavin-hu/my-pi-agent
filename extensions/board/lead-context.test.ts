@@ -21,7 +21,16 @@ import {
 	type LeadFacts,
 } from "./context.ts";
 
-const EMPTY: LeadFacts = { approve: [], review: [], untold: [], unclaimed: [], blocked: [], mail: 0, peers: [] };
+const EMPTY: LeadFacts = {
+	approve: [],
+	requested: [],
+	review: [],
+	untold: [],
+	unclaimed: [],
+	blocked: [],
+	mail: 0,
+	peers: [],
+};
 
 describe("buildLeadContext", () => {
 	test("opens with the marker and always names the hatch", () => {
@@ -45,6 +54,7 @@ describe("buildLeadContext", () => {
 			...EMPTY,
 			mail: 2,
 			approve: ["#12"],
+			requested: [],
 			review: ["#9"],
 			untold: ["#3"],
 			peers: ["tom"],

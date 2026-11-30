@@ -362,6 +362,7 @@ describe("the board tool surface", () => {
 		const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
 		const line = buildLeadContext({
 			approve: many,
+			requested: many,
 			review: many,
 			untold: many,
 			unclaimed: many,
