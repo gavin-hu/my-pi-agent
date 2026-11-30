@@ -48,7 +48,7 @@ ladder rather than one flat namespace.
 | [`path.ts`](./path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
 | [`pdf.ts`](./pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: `pdfGuidance`, `PdfUnavailableError`, `pdfTextFromResult`, and the lazy `extractPdfText` (an injected extractor wins), so a missing package and a merged-pages result read the same way through either surface. |
 | [`pi-invocation.ts`](./pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent` and bytefly's doctor surface. |
-| [`policy.ts`](./policy.ts) | The read-only policy: `createReadOnlyPolicy`, `readOnlyHint`, `WORKSPACE_READERS`, `isBoardRead`, `isBoardWork`, `isSubagentWork`. |
+| [`policy.ts`](./policy.ts) | A call's effect: `EFFECTS`, `EFFECT_CLASSES`, `effectOf`, `ROLES`, `createRolePolicy`, `WORKSPACE_READERS`, `isBoardRead`, `isBoardWork`, `isSubagentWork`. |
 | [`mode-state.ts`](./mode-state.ts) | The branch's one mode: `SessionMode`, `SESSION_MODES`, `isSessionMode`, `PLAN_MODE_ENTRY_TYPE`, `LEAD_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`, `mayEnter`. |
 | [`mode-entry.ts`](./mode-entry.ts) | A mode's entry and its refusals: `READ_ONLY_SUMMARY`, `PLAN_CONSENT`, `planConsent`, `PLAN_ENTER_REQUEST`, `PLAN_TOGGLE_REQUEST`, `PLAN_LEAVE_REQUEST`, `PlanModeRequest`, `isPlanExtensionLoaded`, `requestPlanMode`, `requestPlanToggle`, `requestPlanLeave`, `LeashedMode`, `modeRefusal`. |
 | [`rails.ts`](./rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |

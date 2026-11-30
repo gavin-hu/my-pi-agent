@@ -12,11 +12,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: one effect-class table decides what any role may call (#1041)
+
 - `session-bus`: /team join is the only word that opens the bus (#1051)
 
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `scripts`: site hero: chrome.webp prints the pack version and no command writes it — stale since 0.29.0 (#1034)
 
 - `file-browse`: a renderer that never returns wedges the whole agent: page rendering runs synchronously on the only event loop (#1037)
 
