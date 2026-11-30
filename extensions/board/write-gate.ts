@@ -107,19 +107,20 @@ export function writeRefusal(held: readonly Card[], call: GateCall, deps: GateDe
 		const scoped = call.tool === WRITE_TOOL || call.tool === EDIT_TOOL;
 		return scoped ? scopeRefusal(executing, call.input, deps.root) : undefined;
 	}
-	// Nothing is in execute, so the card is on its way there and the work is not this session's to
-	// start yet. The first card is named because a session holds one card; a second would be a bug
-	// the lane cap already refuses.
-	const card = live[0];
-	if (call.tool === WRITE_TOOL || call.tool === EDIT_TOOL) return laneRefusal(card, "a file write");
+	// Nothing is in execute, so every card held is on its way there and the work is not this
+	// session's to start yet. The whole set is named rather than one of them: `board.wip.perOwner`
+	// may be above one, and the gate cannot tell which card a call means, so a sentence about a
+	// chosen card would answer a call about a different one.
+	const cards = live;
+	if (call.tool === WRITE_TOOL || call.tool === EDIT_TOOL) return laneRefusal(cards, "a file write");
 	if (call.tool === SUBAGENT_TOOL) {
 		const unpinned = deps.pinSubagent(call.input);
-		return unpinned === undefined ? undefined : subagentRefusal(card, unpinned);
+		return unpinned === undefined ? undefined : subagentRefusal(cards, unpinned);
 	}
-	if (call.tool === BASH_TOOL) return shellRefusal(card, call.input);
-	if (call.tool === POWERSHELL_TOOL) return laneRefusal(card, "a PowerShell command");
+	if (call.tool === BASH_TOOL) return shellRefusal(cards, call.input);
+	if (call.tool === POWERSHELL_TOOL) return laneRefusal(cards, "a PowerShell command");
 	const judged = ACTION_JUDGED[call.tool];
-	if (judged !== undefined) return runsAction(call.input, judged) ? laneRefusal(card, judged.what) : undefined;
+	if (judged !== undefined) return runsAction(call.input, judged) ? laneRefusal(cards, judged.what) : undefined;
 	return undefined;
 }
 
@@ -154,21 +155,81 @@ function scopeRefusal(executing: readonly Card[], input: unknown, root: string):
 }
 
 /** The refusal for a `bash` call the lane does not allow, or `undefined` when it is read-only git. */
-function shellRefusal(card: Card, input: unknown): string | undefined {
+function shellRefusal(cards: readonly Card[], input: unknown): string | undefined {
 	// The one body plan mode also runs: an empty command, the git grammar, and the approved command
-	// written back onto the call.
-	const reason = readOnlyBashRefusal(input, BOARD_PHRASING, `${routeSentence(card)} ${exitSentence(card)}`);
+	// written back onto the call. Its sentence names no card, and a batch's door clause names none
+	// either, so the set is named here — one card is already named by the door that ends the sentence.
+	const subject = subjectOf(cards);
+	const state = cards.length === 1 ? "" : `${subject.state}. `;
+	const reason = readOnlyBashRefusal(input, BOARD_PHRASING, `${state}${subject.route} ${subject.exit}`);
 	return reason === undefined ? undefined : `board: ${capitalized(reason)}`;
 }
 
 /** The refusal for a `subagent` the lane cannot pin read-only. */
-function subagentRefusal(card: Card, unpinned: string): string {
-	return `board: ${cardRef(card.id)} is in ${card.lane}; ${unpinned} ${routeSentence(card)} ${exitSentence(card)}`;
+function subagentRefusal(cards: readonly Card[], unpinned: string): string {
+	const subject = subjectOf(cards);
+	return `board: ${subject.state}; ${unpinned} ${subject.route} ${subject.exit}`;
 }
 
-/** The whole refusal for a call the card's lane does not allow. */
-function laneRefusal(card: Card, what: string): string {
-	return `board: ${cardRef(card.id)} is in ${card.lane}; ${what} needs the card in execute. ${routeSentence(card)} ${exitSentence(card)}`;
+/** The whole refusal for a call the cards' lane does not allow. */
+function laneRefusal(cards: readonly Card[], what: string): string {
+	const subject = subjectOf(cards);
+	return `board: ${subject.state}; ${what} needs the card in execute. ${subject.route} ${subject.exit}`;
+}
+
+/**
+ * What a refusal says about the cards it is about: their state, the route to `execute`, and the way
+ * out of holding them.
+ *
+ * One card reads exactly as it always has, because that is the case the settings default to and the
+ * sentences are a surface a suite pins. Several are named together: the lane cap is a setting, so a
+ * session may hold a batch, and the sentence has no card to pick — the door is named instead of one
+ * card's route.
+ */
+interface Subject {
+	/** `#928 is in plan`, `#928 and #929 are in plan`, `#928 is in plan and #929 is in blocked`. */
+	state: string;
+	/** What still stands between the cards and `execute`. */
+	route: string;
+	/** The escape hatch. */
+	exit: string;
+}
+
+/** The door a batch names, since there is no single card to move. */
+const MOVE_ASKS = "Move the one you are working with `board move <id> execute`";
+
+/** The other half of that door: one whose contract nobody approved is not movable yet. */
+const NEEDS_CONTRACT = "a card nobody approved needs `contract` first";
+
+/** The batch's escape hatch: one release per card the session is not working. */
+const RELEASE_ASKS = "Or `board release <id>` for the card you are not working.";
+
+function subjectOf(cards: readonly Card[]): Subject {
+	const only = cards.length === 1 ? cards[0] : undefined;
+	if (only !== undefined) {
+		return { state: `${cardRef(only.id)} is in ${only.lane}`, route: routeSentence(only), exit: exitSentence(only) };
+	}
+	const approved = cards.every((card) => card.contract?.approved !== undefined);
+	return {
+		state: laneClause(cards),
+		route: approved ? `${MOVE_ASKS}.` : `${MOVE_ASKS}; ${NEEDS_CONTRACT}.`,
+		exit: RELEASE_ASKS,
+	};
+}
+
+/** The set's lanes: one clause when they agree, one per card when they do not. */
+function laneClause(cards: readonly Card[]): string {
+	const lane = cards[0]?.lane;
+	const agreed = lane !== undefined && cards.every((card) => card.lane === lane);
+	if (agreed) return `${listed(cards.map((card) => cardRef(card.id)))} are in ${lane}`;
+	return listed(cards.map((card) => `${cardRef(card.id)} is in ${card.lane}`));
+}
+
+/** `a`, `a and b`, `a, b and c` — the clauses a sentence names together. */
+function listed(parts: readonly string[]): string {
+	const last = parts[parts.length - 1];
+	if (last === undefined || parts.length === 1) return parts.join("");
+	return `${parts.slice(0, -1).join(", ")} and ${last}`;
 }
 
 /** What still stands between the card and execute, as the one clause that ends the refusal. */
