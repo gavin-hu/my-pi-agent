@@ -295,6 +295,24 @@ describe("the name a card's owner shows", () => {
 		expect(liveLabelOf({ id: "s-core", label: "team-agent-score" }, roster)).toBe("bob");
 	});
 
+	test("answers the team's word when the caller read a slot", () => {
+		// Since #1077 a record's label is the session's title or its id verbatim, so it names the session
+		// the way a machine does. A caller that read `standings/` hands the slot, and that is what a
+		// reader is owed: `kate`, not `my-pi-agent-51d173` (#1083). A caller with no slot leaves `name`
+		// out and keeps the word it always printed.
+		const roster = [
+			{ id: "s-core", label: "my-pi-agent-51d173", name: "kate" },
+			{ id: "s-plain", label: "my-pi-agent-1d173" },
+		];
+		expect(liveLabelOf({ id: "s-core", label: "my-pi-agent-51d173" }, roster)).toBe("kate");
+		expect(liveLabelOf({ id: "s-plain", label: "my-pi-agent-1d173" }, roster)).toBe("my-pi-agent-1d173");
+	});
+
+	test("names the card's owner by the team's word", () => {
+		const named = withLiveOwner(claimed(), [{ id: "s-core", label: "my-pi-agent-51d173", name: "kate" }]);
+		expect(named.owner).toEqual({ id: "s-core", label: "kate" });
+	});
+
 	test("keeps the card's label when no record names the id", () => {
 		const roster = [{ id: "s-other", label: "bob" }];
 		// A pruned record, or a session that never joined: the bus has no word, so the card's stands.
