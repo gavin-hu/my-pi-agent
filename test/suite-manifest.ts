@@ -320,6 +320,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"round",
 		"teammate",
 		"tools",
+		"who",
 	],
 	todo: ["lag-reminder", "runtime", "tools", "view/todo-screen"],
 	watch: ["files", "format", "logs", "pattern", "runtime", "tools", "stray-field", "view/watch-screen"],

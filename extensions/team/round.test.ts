@@ -357,18 +357,6 @@ describe("whoText", () => {
 		expect(whoText([], NOW, roster, "billing-core")).toBe("team: billing-core — idle · live · not listening");
 	});
 
-	test("refuses a name two records hold, naming both ids rather than printing one row", () => {
-		// Two sessions may hold one address now (#925): a lookup that printed the first row would be
-		// answering about the other one, so the sentence hands the reader the ids instead.
-		const twins = [
-			{ id: "s-one", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 },
-			{ id: "s-two", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 },
-		];
-		expect(whoText([], NOW, twins, "billing-core")).toBe(
-			'team: "billing-core" names 2 sessions — use one of their ids: s-one, s-two',
-		);
-	});
-
 	test("names a session from the slot that holds it, and answers to either word", () => {
 		const roster = [mate("profile-7", NOW)];
 		const slots = [slot("billing-core", "s-profile-7")];
