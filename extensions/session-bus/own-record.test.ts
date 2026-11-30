@@ -17,7 +17,6 @@ import { createBusStore } from "./store.ts";
 import { recordFacts, rosterStateOf, SESSION_TTL_MS } from "../../lib/session-roster.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
-import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { sessionRecord } from "../../test/helpers/bus.ts";
 
@@ -36,10 +35,8 @@ const LEFT = "left-behind";
 function started(overrides: Partial<StartFacts> = {}) {
 	const dir = scratchDir(temps, "pi-own-record-");
 	const store = createBusStore({ dir, host: HOST });
-	const { pi } = createFakePi({ exec: async () => ({ stdout: "", stderr: "", code: 1 }) });
 	const { ctx } = fakeCtx({ cwd: "/repo", sessionId: "new-session", sessionName: "jack" });
 	const facts: StartFacts = {
-		pi,
 		store,
 		context: ctx as ExtensionContext,
 		id: "new-session",
@@ -49,7 +46,6 @@ function started(overrides: Partial<StartFacts> = {}) {
 		reason: "new",
 		cwd: "/repo",
 		repoRoot: "/repo",
-		fromGit: false,
 		now: NOW,
 		...overrides,
 	};
@@ -84,14 +80,24 @@ describe("the record a start serves", () => {
 		expect(record.startedAt).toBe(NOW);
 	});
 
-	test("a `/new` start serves the row the previous transcript left, name and watch with it", async () => {
+	test("a session Pi has not titled is addressed by its id", async () => {
+		const id = "01a22c82-1e38-7319-bed1-60da4e4a7647";
+		const { ctx: untitled } = fakeCtx({ cwd: "/repo", sessionId: id });
+		const { facts } = started({ context: untitled as ExtensionContext, id });
+		const { record } = await startRecord(facts);
+		expect(record.label).toBe(id);
+	});
+
+	test("a `/new` start serves the row the previous transcript left, its watch with it", async () => {
 		const { store, facts } = started();
 		await leftBehind(store);
 
 		const { record, served } = await startRecord(facts);
 		expect(served).toBe(true);
 		expect(record.id).toBe("old-session");
-		expect(record.label).toBe("tom");
+		// The address is this start's own, derived from the transcript it holds: a served row keeps its
+		// id, mail, watch and age, and never its word (card #1077).
+		expect(record.label).toBe("jack");
 		expect(record.watching).toEqual({ armed: true, wake: true });
 		expect(record.seenMail).toEqual(["m1"]);
 		// The record began when it began: the Team tab must not draw this peer as new.
@@ -122,9 +128,9 @@ describe("the record a start serves", () => {
 		// Adopted, not served: a reload must not put a session on the bus on the strength of a restart.
 		expect(served).toBe(false);
 		expect(record.id).toBe("new-session");
-		// The name a peer already addresses, and the moment it began: Pi calls this transcript `jack`,
-		// and the start must not put that, or this clock, over the row.
-		expect(record.label).toBe("own");
+		// The transcript's title, and the moment it began: the name is derived at every start (card
+		// #1077), so Pi's word for this transcript replaces the one the row held; the clock is the row's.
+		expect(record.label).toBe("jack");
 		expect(record.startedAt).toBe(50);
 		// Only the membership and the age are the row's; the process is this one.
 		expect(record.pid).toBe(PID);
@@ -132,7 +138,7 @@ describe("the record a start serves", () => {
 	});
 
 	for (const reason of ["startup", "reload", "resume", "fork", undefined] as const) {
-		test(`a \`${reason}\` start keeps the name and start time of the row its session id already has`, async () => {
+		test(`a \`${reason}\` start keeps the start time and watch of the row its session id already has`, async () => {
 			const { store, facts } = started({ reason });
 			await store.writeSession({
 				...sessionRecord(facts.id, NOW - 10),
@@ -145,7 +151,7 @@ describe("the record a start serves", () => {
 			const { record, served } = await startRecord(facts);
 			expect(served).toBe(false);
 			expect(record.id).toBe(facts.id);
-			expect(record.label).toBe("custom");
+			expect(record.label).toBe("jack");
 			expect(record.startedAt).toBe(500);
 			// The row's watch pair goes with the name, so the first save after a start cannot erase it
 			// before a join writes the mode again.

@@ -28,6 +28,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `session-bus`: a name is the record's id, derived at read (#1077)
+
 - `session-bus`: the label module is named for the address it holds (#1064)
 
 - `team`: the leave is one body, shared by /team exit and /lead (#1068)

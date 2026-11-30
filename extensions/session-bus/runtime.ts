@@ -145,7 +145,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// fails toward minting one.
 			const { startRecord } = await import("./own-record.ts");
 			const started = await startRecord({
-				pi,
 				store,
 				context,
 				id,
@@ -155,7 +154,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 				reason,
 				cwd,
 				repoRoot: repo?.root ?? cwd,
-				fromGit: repo?.fromGit === true,
 				now: now(),
 			});
 			record = started.record;
