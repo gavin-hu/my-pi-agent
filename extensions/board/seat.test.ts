@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { SEAT_CHANGED_CHANNEL } from "../../lib/events.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import type { TeamJoin, TeamJoinInput, TeamLeave } from "../../lib/session-tool.ts";
+import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { LEASE_MS, readSeat, takeSeat, type SeatLease } from "../../lib/workflow/seat-lease.ts";
 import { actorOf, busActorOf } from "../../lib/workflow/session.ts";
 import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";
@@ -333,5 +334,65 @@ describe("the seat and the team", () => {
 
 		// The record a `/resume` loses is asked for again, which is what heals a seated session.
 		expect(joins).toHaveLength(1);
+	});
+});
+
+/**
+ * A session that starts on a lead branch, before any turn has run.
+ *
+ * A `/reload`, a resume and a `/tree` hop all build this factory from scratch while the branch and
+ * the store still say the seat is on, so the start's own reconcile is what puts the mode back.
+ */
+describe("a session that starts on its branch's seat", () => {
+	const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
+
+	/** The factory a reload builds: nothing driven yet, and the set the host carried plus what it re-activated. */
+	async function reloaded(peer?: { id: string; label: string }) {
+		const clock = { now: NOW };
+		const harness = boardHarness({
+			track: temps.track,
+			clock: () => clock.now,
+			now: NOW,
+			branch: SEAT,
+			lead: "team-lead",
+		});
+		if (peer === undefined) await takeSeatFor(harness);
+		else {
+			const store = await harness.runtime.store(harness.cwd);
+			await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: peer });
+		}
+		harness.fake.pi.setActiveTools(["read", "bash", "write", "edit", "job", "todo"]);
+		board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording() });
+		return harness;
+	}
+
+	/** The host's event, on a factory nothing has driven. */
+	async function emit(harness: Awaited<ReturnType<typeof reloaded>>, event: string): Promise<void> {
+		for (const handler of harness.fake.handlers.get(event) ?? []) await handler({ type: event }, harness.ctx);
+	}
+
+	test("a reload re-seats the lead at the start, before any turn", async () => {
+		const harness = await reloaded();
+		await emit(harness, "session_start");
+
+		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
+		// The tools a reload re-activates go back with the same write that draws the chip.
+		expect(harness.fake.pi.getActiveTools()).not.toContain("job");
+		expect(harness.fake.pi.getActiveTools()).not.toContain("bash");
+	});
+
+	test("a tree jump onto a lead branch takes the store's seat from a fresh factory", async () => {
+		const harness = await reloaded();
+		await emit(harness, "session_tree");
+
+		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
+	});
+
+	test("a reload whose lease a peer took starts unseated, and the branch says so", async () => {
+		const harness = await reloaded({ id: "s-peer", label: "mike" });
+		await emit(harness, "session_start");
+
+		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: undefined });
+		expect(harness.fake.entries.at(-1)?.data).toMatchObject({ enabled: false });
 	});
 });
