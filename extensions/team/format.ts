@@ -8,7 +8,6 @@
  */
 
 import { type Card, cardRef } from "../../lib/workflow/card.ts";
-import type { AddTeammateResult } from "../../lib/workflow/config.ts";
 import { teamPhrase } from "../../lib/workflow/round-text.ts";
 import { sanitizeLine } from "../../lib/format.ts";
 import { ALARM_REASON } from "../../lib/session-roster.ts";
@@ -78,20 +77,12 @@ export function formatStillOn(blockers: readonly LeaveBlocker[]): string {
 }
 
 /**
- * What the join line says after the name: the bar's verdict on a typed label, else where a bare
- * join's name came from.
+ * What the join line says after the name: where a bare join's name came from.
  *
- * One function because a join makes at most one of the two facts — a typed label is the one door that
- * writes the team, a picked one is read from it — and a line saying both would be about a change the
- * reader did not make and a choice they did not make either. Nothing when the team already held a
- * typed name: the bar names the session either way, and a second sentence would be about a change
- * that did not happen.
+ * Nothing when a typed label named the session, or when the draw had nothing to explain: the line
+ * already names the session, and a second sentence would be about a choice the reader did not make.
  */
-export function joinNote(named: AddTeammateResult | undefined, picked: string | undefined): string | undefined {
-	if (named !== undefined) {
-		if (!named.ok) return `The bar will not name you: ${named.reason}.`;
-		return named.changed ? "team.teammates now holds it, so the bar names you." : undefined;
-	}
+export function joinNote(picked: string | undefined): string | undefined {
 	if (picked === undefined) return undefined;
 	return "Team name from `team.teammates` — `/team join <label>` picks another.";
 }

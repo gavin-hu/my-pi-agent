@@ -10,12 +10,10 @@
  * either extension because a label is a shared vocabulary: it is displayed, it is a
  * send target, and it is stored in a card file that outlives one session.
  *
- * No state: one read answers one caller, and the only I/O is {@link readSessionLabel}'s walk of the
- * bus when a footer asks for a name it was not told.
+ * No state and no I/O: every reader is handed the facts it compares, so a footer, a page and a card
+ * file can each ask the same question about a name without this module opening anything.
  */
 
-import { readdir } from "node:fs/promises";
-import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { pageSource, sanitizeLine } from "./format.ts";
 
@@ -162,38 +160,6 @@ export function sessionIdOf(ctx: Pick<ExtensionContext, "sessionManager">): stri
 }
 
 /**
- * `pi.events` channel: a session settled the label its peers address it by.
- *
- * Here rather than in `lib/events.ts`, the way `lib/mode-entry.ts` and `lib/http/mount.ts`
- * keep their own: a label is this module's vocabulary, and both sides of the channel — the
- * bus that settles one and the footer that draws it — already load this module, so the
- * literal costs a registration graph nothing and cannot be re-typed on one side.
- */
-export const SESSION_LABEL_CHANNEL = "my-pi-agent/session-label";
-
-/**
- * Payload on {@link SESSION_LABEL_CHANNEL}: one session's name on the bus.
- *
- * Emitted by `session-bus` whenever it settles or yields a label, and read by bytefly's
- * footer, which draws it instead of Pi's own session name: the two part company the moment
- * the board seats a session under the page's role, or a collision appends an id. The
- * id rides along because the channel reaches every session in the process, and only the one
- * named here is the reader's own.
- */
-export interface SessionLabelEvent {
-	/**
-	 * The Pi id of the transcript the label is drawn on — the id its own footer compares against.
-	 *
-	 * Not the bus record's: a `/new` replaces the transcript inside the process, and the record it
-	 * serves keeps the id the previous one minted, while the reader has only what `sessionIdOf`
-	 * answers now.
-	 */
-	id: string;
-	/** The name another session addresses this one by. */
-	label: string;
-}
-
-/**
  * The automatic label, before uniqueness is applied.
  *
  * The bus appends a suffix when two live sessions share one; that decision belongs
@@ -259,72 +225,4 @@ export function checkoutNames(trees: Iterable<Checkout>): Set<string> {
 		if (branch.startsWith(WORKTREE_BRANCH_PREFIX)) names.add(branch.slice(WORKTREE_BRANCH_PREFIX.length));
 	}
 	return names;
-}
-
-/**
- * The label one `sessions/` directory holds for `id`, when `accept` takes what the record names.
- *
- * The strictness is the roster's, because the guard is: a file missing the fields the bus writes is
- * debris, and a `half` record in front of the real one must not name the session. The id the caller
- * asked for is still this function's own check — the file name is a digest, so a record that
- * disagrees with the id asked about is not the one being looked for.
- */
-async function labelIn(
-	sessions: string,
-	id: string,
-	accept: (homes: readonly string[]) => boolean,
-): Promise<string | undefined> {
-	const { parseSessionRecord, readDocuments } = await import("./session-files.ts");
-	const { records } = await readDocuments(sessions, parseSessionRecord);
-	for (const record of records) {
-		if (record.id !== id) continue;
-		const homes = [record.cwd, record.repoRoot].filter((path) => path !== "");
-		if (accept(homes)) return record.label;
-	}
-	return undefined;
-}
-
-/**
- * One session's own label, found by the id it belongs to.
- *
- * The record is filed under the repository's store, which a caller without a board store would have
- * to resolve with git first — and a footer asking for a name that may not exist should not cost two
- * subprocesses at every session start. So the stores are walked instead and the record is matched on
- * its id: a session id belongs to one session, so the first record that names it answers.
- *
- * Two trees, in this order. `repos/<id>/session-bus/` is where every joined session writes, and it
- * answers first by id alone. `<agent-dir>/session-bus/<key>/` is the spelling #771 replaced: it is
- * read for one release, only when the caller names its `cwd`, and only for a record whose own `cwd`
- * or `repoRoot` is that same directory — because that tree holds *every* repository's key, and a walk
- * that took the first id match could answer with a stranger's label. Without a `cwd` the flat tree is
- * not read at all, which is the honest answer rather than a guess.
- *
- * Every miss is ordinary: a machine with no bus, or with records for other sessions only, answers
- * `undefined` rather than an error.
- */
-export async function readSessionLabel(
-	agentDir: string,
-	id: string,
-	options: { cwd?: string } = {},
-): Promise<string | undefined> {
-	const { BUS_DIR_NAME, SESSIONS_DIR_NAME } = await import("./session-files.ts");
-	const { reposRoot } = await import("./repo-key.ts");
-	// Loaded here rather than imported: `job` reads a label and reaches no other path, so a static edge
-	// would cost its registration graph a module for a call it never makes.
-	const { realPathOfNearest } = await import("./path.ts");
-	const stores = reposRoot(agentDir);
-	for (const store of await readdir(stores).catch(() => [] as string[])) {
-		const label = await labelIn(join(stores, store, BUS_DIR_NAME, SESSIONS_DIR_NAME), id, () => true);
-		if (label !== undefined) return label;
-	}
-	if (options.cwd === undefined) return undefined;
-	const mine = realPathOfNearest(options.cwd);
-	const flat = join(agentDir, BUS_DIR_NAME);
-	for (const key of await readdir(flat).catch(() => [] as string[])) {
-		const label = await labelIn(join(flat, key, SESSIONS_DIR_NAME), id, (homes) =>
-			homes.some((home) => realPathOfNearest(home) === mine),
-		);
-		if (label !== undefined) return label;
-	}
-	return undefined;
 }

@@ -171,7 +171,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// transcript's id goes with it: a served `/new` keeps the row's older one, and the channel
 			// names the transcript the reader is drawing.
 			const { createLabels } = await import("./labels.ts");
-			labels = createLabels({ pi, store, record, sessionId: id, stateOf, now, sessionTtlMs });
+			labels = createLabels({ store, record, stateOf, now, sessionTtlMs });
 			const { createRecordWriter } = await import("./record.ts");
 			writer = createRecordWriter({ store: () => store, record: () => record, joined: () => joined }, options.stderr);
 			await writer.adopt();
@@ -181,9 +181,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// claims a card is worked under — ten quiet minutes later.
 			if (started.served) {
 				await joinBus();
-				// The row kept the name; the transcript Pi holds did not. A minted start names nobody,
-				// because naming it would put a session that never joined on the bar.
-				labels.nameTranscript();
+				// Nothing is written to the transcript: the title a `/new` replaced is the owner's, and the
+				// row a peer sends to is this record (card #1057).
 			}
 		})();
 		try {
@@ -211,7 +210,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		await writer.save();
 		if (await labels.settle()) await writer.save();
 		if (identity) await store.writeHost(identity, now());
-		labels.publish();
 		joined = true;
 		armHeartbeat();
 	}
@@ -226,13 +224,13 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// stopped listening polls nothing: this write is where that set is trimmed, so it cannot
 			// grow with every message the session ever read.
 			await writer.trim();
-			// A heartbeat that resumed after a long pause can find its label taken; the tick is
-			// where a revived session notices and yields, before the one write carries both.
-			const yielded = await labels.settle();
+			// A heartbeat that resumed after a long pause can find its label taken; the tick is where a
+			// revived session notices and yields.
+			// A revived session notices a name a rival took while it was gone, before the one write carries both.
+			await labels.settle();
 			await writer.save();
 			// The machine's row beats with the session: a claim lapses on it.
 			if (identity) await store.writeHost(identity, now());
-			if (yielded) labels.publish();
 			// The one prune that opens inbox files rides the clock the message TTL is measured in, so no
 			// action pays for mail nobody waits on; a peer's inbox is that peer's to end.
 			await store.pruneMail({ now: now(), messageTtlMs, own: record.id });
@@ -363,7 +361,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		// a rival can only yield to a record it can read, so a settle before the write keeps both.
 		await writer.save();
 		if (await labels.settle()) await writer.save();
-		labels.publish();
 		joined = true;
 		armHeartbeat();
 		return record.label;
@@ -460,7 +457,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// `joined` is false, so a poll writes nothing — while a disarm taken before it would hand
 			// back a session on the bus whose mail nothing polls, and a disarm drops the mode.
 			mailWatch.stop();
-			labels?.withdraw();
 			return { ...(wasOnBus ? { label: me.label } : {}), released };
 		},
 

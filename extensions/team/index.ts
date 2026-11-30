@@ -18,6 +18,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
+import type { TeammateEvent } from "../../lib/events.ts";
 import { createTeamJoin, createTeamLeave, type TeamJoin, type TeamLeave } from "../../lib/session-tool.ts";
 import { TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
@@ -55,10 +56,59 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	 */
 	let memberModule: Promise<typeof import("../../lib/workflow/join.ts")> | undefined;
 	let memberTools: MemberTools | undefined;
+	/**
+	 * The name this session was last announced as, so a turn republishes only a change.
+	 *
+	 * The bar holds one string and asks it every frame: a publisher that emitted the same name on
+	 * every turn would make a footer re-render for nothing, and one that emitted nothing would leave
+	 * a chip from the slot this session no longer holds.
+	 */
+	let announced: { id: string; name?: string } | undefined;
+	/** The channel module, loaded on the first announcement and never at registration. */
+	let eventsModule: Promise<typeof import("../../lib/events.ts")> | undefined;
+	const announceTeammate = async (event: TeammateEvent): Promise<void> => {
+		const { TEAMMATE_CHANNEL } = await (eventsModule ??= import("../../lib/events.ts"));
+		pi.events.emit(TEAMMATE_CHANNEL, event);
+	};
+	/**
+	 * Tell the bar which teammate slot this transcript holds, from the one store the team reads.
+	 *
+	 * The name is the slot's, so the team is the only layer that can answer it (card #1057): the bus
+	 * has an address and Pi has a title, and a footer that drew either as a teammate would be reading
+	 * one layer's word as another's. A store that cannot be opened or read announces nothing rather
+	 * than clearing a chip the session may still have earned.
+	 */
+	const announce = async (ctx: ExtensionContext, on: boolean): Promise<void> => {
+		const id = ctx.sessionManager.getSessionId();
+		// No record is no slot: a session the bus does not hold has no name to draw. A store that will not
+		// open is the same answer rather than a failed turn — the bar is derived state, and a repository
+		// with no board yet must still start.
+		if (!on) {
+			if (announced !== undefined && announced.name !== undefined) {
+				announced = { id };
+				await announceTeammate(announced);
+			}
+			return;
+		}
+		let store: Awaited<ReturnType<typeof session.store>>;
+		try {
+			store = await session.store(ctx.cwd);
+		} catch {
+			return;
+		}
+		const { readStandings, slotNameOf } = await import("../../lib/workflow/standing.ts");
+		const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
+		// The id is the whole answer here: a holder with no id is one this turn cannot prove it is, so the
+		// empty label matches nothing and the footer keeps what it had.
+		const name = slotNameOf(standings, { id, label: "" });
+		if (announced?.id === id && announced.name === name) return;
+		announced = { id, ...(name === undefined ? {} : { name }) };
+		await announceTeammate(announced);
+	};
 	const offerTools = async (ctx: ExtensionContext): Promise<void> => {
 		const module = await (memberModule ??= import("../../lib/workflow/join.ts"));
 		memberTools ??= module.createMemberTools(pi, session, [TEAM_TOOL], { solo: false });
-		await memberTools.sync(ctx);
+		await announce(ctx, await memberTools.sync(ctx));
 	};
 
 	// The two lifecycle points this entry did not have before the tool had an audience. Both ask the
