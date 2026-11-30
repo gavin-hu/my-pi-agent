@@ -111,7 +111,7 @@ __LABEL_KEY__
     var gone = goneLabels(view);
     add(
       round.owners.reduce(function (cards, group) {
-        return gone[labelKey(group.label)] === undefined ? cards : cards.concat(group.cards);
+        return gone[group.id || labelKey(group.label)] === undefined ? cards : cards.concat(group.cards);
       }, []),
       function (card) { return (card.owner ? card.owner.label : "its owner") + " is not running \u2014 the card is free"; },
       "gone"
@@ -150,7 +150,13 @@ __LABEL_KEY__
     var gone = labelMap();
     if (roster === undefined) return gone;
     for (var i = 0; i < roster.length; i++) {
-      if (roster[i].state === "gone") gone[labelKey(roster[i].label)] = roster[i].label;
+      // Keyed by the id a card's owner carries (#925): two sessions may hold one name, so a label key
+      // would free one session's cards when a different session's process died. The label stays written
+      // as the value, because that is what the queue draws.
+      if (roster[i].state === "gone") {
+        gone[roster[i].id] = roster[i].label;
+        gone[labelKey(roster[i].label)] = roster[i].label;
+      }
     }
     return gone;
   }

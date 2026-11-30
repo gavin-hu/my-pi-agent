@@ -110,15 +110,24 @@ export function whoText(
 	const here = whoIsHere(cards, now, roster, standings);
 	if (label !== "") {
 		const asked = labelKey(label);
-		for (const { state, head } of SECTIONS) {
-			// Either word answers: a lead who types the teammate's name and one who types the bus's
-			// address are asking about one session, and a lookup that took only the address would deny
-			// the name the listing had just printed.
-			const row = here[state].find(
-				(candidate) => labelKey(candidate.label) === asked || labelKey(candidate.name ?? "") === asked,
-			);
-			if (row !== undefined) return `team: ${row.line} · ${head}${row.silent ? " · not listening" : ""}`;
+		// Either word answers: a lead who types the teammate's name and one who types the bus's
+		// address are asking about one session, and a lookup that took only the address would deny
+		// the name the listing had just printed.
+		const matches = SECTIONS.flatMap(({ state, head }) =>
+			here[state]
+				.filter((candidate) => labelKey(candidate.label) === asked || labelKey(candidate.name ?? "") === asked)
+				.map((row) => ({ head, row })),
+		);
+		// Two records may hold one name (#925), and answering with the first row would be answering a
+		// different question: the sentence names both ids, the way `/sessions forget` words it.
+		if (matches.length > 1) {
+			const ids = matches.flatMap(({ row }) => (row.id === undefined ? [] : [row.id]));
+			const how = ids.length === matches.length ? `use one of their ids: ${ids.join(", ")}` : "/team who lists them";
+			return `team: "${label}" names ${plural(matches.length, "session")} — ${how}`;
 		}
+		const found = matches[0];
+		if (found !== undefined)
+			return `team: ${found.row.line} · ${found.head}${found.row.silent ? " · not listening" : ""}`;
 		return `team: no session or owner named "${label}" — /team who lists who is here`;
 	}
 	return [
@@ -168,6 +177,11 @@ function stalledLines(cards: readonly Card[], roster: readonly RosterSession[] |
 export interface PresenceRow {
 	/** The bus's address for the session, which is what a `/team who <label>` question matches. */
 	label: string;
+	/**
+	 * The session's id, when the caller has one: two records may hold one address now (#925), so a
+	 * question a name cannot settle is answered by naming the ids rather than by picking the first row.
+	 */
+	id?: string;
 	/** The teammate's name, when a slot holds this session; absent draws the address instead. */
 	name?: string;
 	/** `billing-core — #4 execute`, from `holdingLine`: the phrase both words print. */
@@ -207,6 +221,7 @@ function presenceGroups(
 		const name = slotNameOf(standings, id === undefined ? { label } : { id, label });
 		return {
 			label,
+			...(id === undefined ? {} : { id }),
 			...(name === undefined ? {} : { name }),
 			line: holdingLine(name ?? label, held.get(labelKey(label)) ?? []),
 			silent,
