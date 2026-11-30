@@ -326,24 +326,26 @@ describe("holderNamed", () => {
 		// The slot is the record of who took the name, so it settles a tie it is part of.
 		const standings = [slot("billing", { id: "s-a", label: "billing" })];
 		const rows = [peer("s-a", "billing", "live"), peer("s-b", "billing", "live")];
-		expect(holderNamed(standings, rows, "billing")).toEqual({ kind: "holder", holder: { id: "s-a", label: "billing" } });
+		expect(holderNamed(standings, rows, "billing")).toEqual({
+			kind: "holder",
+			holder: { id: "s-a", label: "billing" },
+		});
 	});
 
 	test("does not let a holder that renamed away settle a name two live records share", () => {
 		// The slot is live, but its session carries another name now, so it is no witness to this one.
 		const standings = [slot("billing", { id: "s-old", label: "billing-old" })];
-		const rows = [
-			peer("s-old", "billing-old", "live"),
-			peer("s-a", "billing", "live"),
-			peer("s-b", "billing", "live"),
-		];
+		const rows = [peer("s-old", "billing-old", "live"), peer("s-a", "billing", "live"), peer("s-b", "billing", "live")];
 		expect(holderNamed(standings, rows, "billing")).toEqual({ kind: "ambiguous", ids: ["s-a", "s-b"] });
 	});
 
 	test("answers the holder by id when no record carries the name any more", () => {
 		const standings = [slot("billing", { id: "s-old", label: "billing-old" })];
 		const rows = [peer("s-old", "billing-old", "live")];
-		expect(holderNamed(standings, rows, "billing")).toEqual({ kind: "holder", holder: { id: "s-old", label: "billing" } });
+		expect(holderNamed(standings, rows, "billing")).toEqual({
+			kind: "holder",
+			holder: { id: "s-old", label: "billing" },
+		});
 	});
 
 	test("answers nobody for a gone holder nothing else carries, and for a name no record holds", () => {
