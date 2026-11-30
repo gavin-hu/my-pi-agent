@@ -140,7 +140,9 @@ describe("who", () => {
 		await recordOnBus(runtime, "/repo/billing", { id: "s-1", label: "" });
 		const blank = await runtime.who(ctx, "/repo/billing");
 		expect(blank.name).toBe("tom");
-		expect(blank.address).toBe("billing");
+		// A blank one names like no record at all: the address falls back to the id rather than
+		// leaving a blank one (cards #1059, #1077).
+		expect(blank.address).toBe("s-1");
 	});
 
 	test("names a session with no record from the first team.teammates name nobody holds", async () => {
@@ -153,8 +155,8 @@ describe("who", () => {
 		const { ctx } = fakeCtx({ cwd, sessionId: "s-1" });
 		const who = await runtime.who(ctx, cwd);
 		expect(who).toMatchObject({ id: "s-1", name: "sam" });
-		// The address is the directory the project is in, since this session has no title: derived, never
-		// the drawn name.
+		// The address is the session's own id, since it has no title: derived from the session, never
+		// the drawn name (card #1077).
 		expect(who.address).not.toBe("sam");
 	});
 
@@ -187,11 +189,11 @@ describe("who", () => {
 		}
 	});
 
-	test("keeps the readable chain for a host that reports no id", async () => {
+	test("names a host that reports no id by its title, else `session`", async () => {
 		const runtime = openSession(agentDir);
 		const named = fakeCtx({ cwd: "/repo/billing", sessionId: "", sessionName: "billing-core" });
-		// With no id there is no record and no slot, so the two words are one: the title, else the
-		// directory.
+		// With no id there is no record and no slot, so the two words are one: the title, else the last
+		// word a name can be.
 		expect(await runtime.who(named.ctx, "/repo/billing")).toEqual({
 			name: "billing-core",
 			address: "billing-core",
@@ -199,8 +201,8 @@ describe("who", () => {
 		const anonymous = fakeCtx({ cwd: "/repo/billing", sessionId: "" });
 		const who = await runtime.who(anonymous.ctx, "/repo/billing");
 		expect(who.id).toBeUndefined();
-		expect(who.name).toBe("billing");
-		expect(who.address).toBe("billing");
+		expect(who.name).toBe("session");
+		expect(who.address).toBe("session");
 	});
 
 	test("fails closed when the slots cannot be read, rather than naming a session nobody answers to", async () => {
