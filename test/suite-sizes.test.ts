@@ -107,7 +107,7 @@ const LONG_SUITES: Record<string, number> = {
 	"test/release.test.ts": 633,
 	"test/settings-coverage.test.ts": 492,
 	"test/shared-helpers.test.ts": 628,
-	"test/site-docs.test.ts": 829,
+	"test/site-docs.test.ts": 808,
 	"test/theme.test.ts": 560,
 	"test/wait-budget.test.ts": 489,
 };
@@ -124,7 +124,7 @@ const LONG_SUITES: Record<string, number> = {
  * `any` ban's pass moved eight suites' doubles into `test/helpers/` for the same reason and took
  * 124 more off it.
  */
-const LONG_SUITE_TOTAL = 47318;
+const LONG_SUITE_TOTAL = 47297;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 

@@ -9,8 +9,10 @@
  *
  * So the set is read from the pages, never typed here: an image a page references is
  * copied from the repository's own `assets/`, and a file under `docs/assets/` that no page
- * references is removed. A reference with no source is the site's own asset — the
- * `chrome.webp` derivative — and is left alone.
+ * references is removed. A reference with no source under `assets/` is reported and left
+ * alone — a file the site owns rather than a copy of one. No page does that today: the
+ * front page's webp is written beside the PNG it comes from, which is what stopped the
+ * derivative naming an old version (#1034).
  */
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
