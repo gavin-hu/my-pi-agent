@@ -293,6 +293,7 @@ export function fakeLeadDoor(was = true): LeadDoor & { calls: string[] } {
 		calls,
 		enter: async () => {
 			calls.push("enter");
+			return "seat: gavin · lease 30m · `/board exit` to write.";
 		},
 		exit: async () => {
 			calls.push("exit");

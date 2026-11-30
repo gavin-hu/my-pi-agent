@@ -19,7 +19,7 @@ import {
 } from "../../lib/session-tool.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
-import { boardHarness, cardFile } from "../../test/helpers/board.ts";
+import { boardHarness, cardFile, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -242,6 +242,8 @@ describe("the factory's turn", () => {
 				branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
 			});
 			harness.fake.pi.registerTool({ name: "session" });
+			// The seat is a lease now, so a seated case writes one: the branch entry alone arms nothing.
+			await takeSeatFor(harness);
 			const session = { ...harness.runtime, serving: () => "team-lead" };
 			board(harness.fake.pi, { session, page: pageWithNoRecording() });
 			const [starter] = harness.fake.handlers.get("before_agent_start") ?? [];

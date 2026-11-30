@@ -16,7 +16,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
 import { requestMount } from "../../lib/http/mount.ts";
-import { busLoaded, createTeamJoin, type TeamJoin } from "../../lib/session-tool.ts";
+import { busLoaded, createDeliver, createTeamJoin, type TeamJoin } from "../../lib/session-tool.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
@@ -25,7 +25,7 @@ import { type BoardSession, openBoardSession } from "../../lib/workflow/session.
 import { type LeadDoor, registerCommands } from "./commands.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
-import type { LeadRuntime } from "./runtime.ts";
+import type { LeadDeps, LeadRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 
 export interface BoardDeps {
@@ -58,6 +58,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// one would be two constructions of the same seam. A command cannot call a tool, so the
 	// object is a request over `pi.events` either way.
 	const team = deps.team ?? createTeamJoin(pi);
+	// The bus seam a seat's displacement owes its notice to: one construction, so the two doors that
+	// tell a peer something reach every session's inbox the same way.
+	const deliver = createDeliver(pi);
 	/** The session the page serves as; the mount lands on this session's one server. */
 	let sessionId = "";
 	/**
@@ -95,8 +98,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * to go stale when the branch moves under it.
 	 */
 	const lead = async (ctx: ExtensionContext): Promise<LeadRuntime> => {
-		leadRuntime ??= (await (leadModule ??= import("./runtime.ts"))).createLeadRuntime(pi);
-		leadRuntime.reconcile(ctx, session.serving() !== undefined);
+		leadRuntime ??= (await (leadModule ??= import("./runtime.ts"))).createLeadRuntime(pi, leadDeps);
+		// The store decides and the branch follows: a turn, a `/resume` and a `/tree` all come through
+		// here, so a seat the store has taken away cannot outlive it in a branch entry.
+		await leadRuntime.reconcile(ctx);
 		return leadRuntime;
 	};
 	/**
@@ -109,16 +114,37 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * which is what makes asking it free: the module is already outside this entry's static graph, so
 	 * two more questions cost the entry nothing until a door is asked.
 	 */
-	const seatHeld = async (ctx: ExtensionContext): Promise<LeadRuntime | undefined> => {
+	const seatHeld = async (ctx: ExtensionContext, changed = false): Promise<LeadRuntime | undefined> => {
 		// A session that never served a page pays nothing for the seat: the reader is deferred, and
-		// the runtime is loaded only when the branch asks for it or one already exists to answer for
-		// itself — a branch that lost the seat still has a tool set and a chip to put back.
+		// the runtime is loaded only when the branch asks for it, one already exists to answer for
+		// itself, or another extension has just written the record (`changed`) — which is what makes
+		// `team seat take` a seat by the next turn rather than the next restart.
 		if (leadRuntime === undefined) {
 			const { holdsSeat } = await (branchState ??= import("../../lib/mode-state.ts"));
-			if (!holdsSeat(ctx.sessionManager.getBranch())) return undefined;
+			if (!changed && !holdsSeat(ctx.sessionManager.getBranch())) return undefined;
 		}
 		const runtime = await lead(ctx);
 		return runtime.isEnabled() ? runtime : undefined;
+	};
+	/**
+	 * What the seat needs from this session: where the lease lies, who this session is, and the bus a
+	 * displacement owns a notice to. Handed in rather than reached for, so the runtime keeps no store
+	 * of its own and a suite drives it without a repository.
+	 */
+	const leadDeps: LeadDeps = {
+		board: async (cwd) => {
+			const store = await session.store(cwd);
+			return { dir: store.dir, lockDir: store.lockDir() };
+		},
+		holder: async (ctx) => {
+			const actor = await session.who(ctx, ctx.cwd);
+			return actor.id === undefined ? { label: actor.label } : { id: actor.id, label: actor.label };
+		},
+		notify: async (ctx, to, text) => {
+			const sent = await deliver.send(ctx, { kind: "event", to, text });
+			return sent.ok ? undefined : sent.error;
+		},
+		now: () => session.now(),
 	};
 	const leadDoor: LeadDoor = {
 		async enter(ctx) {
@@ -129,21 +155,27 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 				const { requestPlanLeave } = await import("../../lib/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
-			(await lead(ctx)).enable(ctx);
+			return (await lead(ctx)).acquire(ctx);
 		},
 		async exit(ctx) {
-			// The reconcile may have already stood the seat down — a page that closed, a branch that
-			// moved on — so the answer is whether it was on when the line was typed. `/board exit`
-			// reports a seat it ended rather than one it found already off.
-			const before = leadRuntime?.isEnabled() ?? false;
-			const runtime = await lead(ctx);
-			const was = before || runtime.isEnabled();
-			if (runtime.isEnabled()) runtime.disable(ctx);
-			return was;
+			// The reconcile may have already stood the seat down — a lease another session took, a record
+			// that cannot be read — so the answer is whether it was on when the line was typed.
+			return (await lead(ctx)).drop(ctx);
 		},
 	};
 	registerTools(pi, session);
 	registerCommands(pi, session, page, { team, lead: leadDoor });
+
+	/**
+	 * A seat another extension wrote: the mode is read again at the next turn start.
+	 *
+	 * This extension arms itself when it takes the lease, and reads the branch on a resume — but the
+	 * round's `team seat` writes the same record without touching either, so it says so here rather
+	 * than making every turn open a store to find out. The listener is taken at the session's start
+	 * and the channel is loaded there: registration pays for nothing a turn does not need.
+	 */
+	let seatChanged = false;
+	let seatWatching = false;
 
 	/**
 	 * The model's tool list, as the team's own question: `board` is offered while this session is on
@@ -255,6 +287,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
+		if (!seatWatching) {
+			const { SEAT_CHANGED_CHANNEL } = await import("../../lib/events.ts");
+			pi.events.on(SEAT_CHANGED_CHANNEL, () => {
+				seatChanged = true;
+			});
+			seatWatching = true;
+		}
 		const next = ctx.sessionManager.getSessionId();
 		// The seat is a role this process serves a page as, so a name kept in this closure must not
 		// outlive the session that earned it: `/resume` switches sessions in-process.
@@ -299,7 +338,12 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// The seat's line is paid every turn, because the round moves and the hatch has to be
 		// in front of the model before it meets a refusal. It replaces the once-per-session
 		// line rather than stacking with it: one `board-context` message is kept.
-		const holding = await seatHeld(ctx);
+		const holding = await seatHeld(ctx, seatChanged);
+		seatChanged = false;
+		// The store's one word about a seat this session does not hold: who has it, or why the record
+		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next
+		// `team seat take` acts on rather than a silence.
+		const away = holding === undefined ? leadRuntime?.situation() : undefined;
 		// After the seat's reconcile and before its early return: the reconcile writes the active set,
 		// so a sync that ran first would be overwritten, and one after the return would never run for
 		// a lead — those are the two ways this ordering goes wrong.
@@ -322,7 +366,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// while the session is on no team, and the turn it joins still gets the card line.
 		if (!offered) {
 			const door = await (contextModule ??= import("./context.ts"));
-			return { message: { customType: door.BOARD_CONTEXT_TYPE, content: door.doorContext(), display: false } };
+			const content = away === undefined ? door.doorContext() : `seat: ${away}\n${door.doorContext()}`;
+			return { message: { customType: door.BOARD_CONTEXT_TYPE, content, display: false } };
 		}
 		if (read) return undefined;
 		const context = await (contextModule ??= import("./context.ts"));
@@ -349,8 +394,11 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 					);
 		// In the order the writes happened: the sweep, then the re-claim.
 		const notes = [swept, reclaimed].filter((note): note is string => note !== undefined);
-		const content = context.buildBoardContext(held, notes);
-		return content === undefined
+		const line = context.buildBoardContext(held, notes);
+		const content = [away === undefined ? undefined : `seat: ${away}`, line]
+			.filter((part): part is string => part !== undefined)
+			.join("\n");
+		return content === ""
 			? undefined
 			: { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
 	});
