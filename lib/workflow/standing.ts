@@ -189,6 +189,16 @@ export function sameHolder(a: StandingHolder, b: StandingHolder): boolean {
 	return both ? a.id === b.id : labelKey(a.label) === labelKey(b.label);
 }
 
+/**
+ * The notice a displaced holder is owed when another session takes its name.
+ *
+ * Here rather than beside the join that first printed it, because the board's seat takes a name by
+ * the same write (#1065): two sessions displacing a teammate must say so the same way.
+ */
+export function takenNotice(label: string, taker: string): string {
+	return `${taker} took the label "${label}" — \`/team join ${label}\` takes it back.`;
+}
+
 /** The roster row a holder is read as: the id when it has one, else the one label that matches. */
 function recordOf(roster: readonly RosterSession[], holder: StandingHolder): RosterSession | undefined {
 	if (holder.id !== undefined) {

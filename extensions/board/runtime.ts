@@ -45,6 +45,8 @@ import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { notToldLine } from "../../lib/workflow/lead.ts";
+import { takenNotice } from "../../lib/workflow/standing.ts";
+import type { NameAnswer } from "./lead-slot.ts";
 import {
 	dropSeat,
 	handedNotice,
@@ -98,7 +100,14 @@ export interface LeadDeps {
 	 * lead that cannot sign — which is why the name is taken before the lease and given back with it.
 	 * `undefined` is the bus saying it landed.
 	 */
-	rename(ctx: ExtensionContext, to: string): Promise<string | undefined>;
+	/**
+	 * Give this session the name `to`, answering why it did not land when it could not, and who it
+	 * displaced when it did. `take` displaces a live holder of that name.
+	 *
+	 * The name travels with the seat: a sign is decided by the name, so a seat under another one is a
+	 * lead that cannot sign — which is why the name is taken before the lease and given back with it.
+	 */
+	name(ctx: ExtensionContext, to: string, options?: { take?: boolean }): Promise<NameAnswer>;
 	/** The one notice a displacement owes: a reason when it did not land, `undefined` when it did. */
 	notify(ctx: ExtensionContext, to: string, text: string): Promise<string | undefined>;
 	/** The session's clock, so a suite owns the lease's term. */
@@ -203,7 +212,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	 * and the label is a separate truth the line carries on its own.
 	 */
 	const unname = async (ctx: ExtensionContext, as: string | undefined): Promise<string | undefined> =>
-		as === undefined ? undefined : deps.rename(ctx, as);
+		as === undefined ? undefined : (await deps.name(ctx, as)).refused;
 
 	/** The store, this session's name, and the lease as it lies — one read for one door. */
 	const seatNow = async (
@@ -254,11 +263,16 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// line leaves a branch saying "on, was tom", and the next reconcile stands it down and gives the
 			// name back. The tool set narrows with it, so a refused name widens it again below.
 			apply(true, ctx, { as });
-			const refused = await deps.rename(ctx, lead);
-			if (refused !== undefined) {
+			const answered = await deps.name(ctx, lead, { take: options.steal === true });
+			if (answered.refused !== undefined) {
 				// Nothing was renamed, so there is no name to give back: only the mode and the tool set undo.
 				apply(false, ctx, { reAdd: true });
-				return `seat: not taken — ${refused}`;
+				return `seat: not taken — ${answered.refused}`;
+			}
+			if (answered.displaced !== undefined) {
+				// A name taken from a session that is still working is the one take that owes a notice, and it
+				// is owed by the same seam a seat displacement uses.
+				await deps.notify(ctx, answered.displaced, takenNotice(lead, holder.label)).catch(() => "the bus refused");
 			}
 			const answer = await takeSeat({ ...board, now: deps.now(), holder, steal: options.steal === true });
 			if (!answer.ok) {
@@ -352,9 +366,9 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// can give it back: an entry written before this build carries none and says so rather than
 			// guessing at a name to rejoin.
 			if (next) {
-				const refused = await deps.rename(ctx, lead);
-				if (refused !== undefined) {
-					aside = `the lead's name did not land (${refused})`;
+				const answered = await deps.name(ctx, lead);
+				if (answered.refused !== undefined) {
+					aside = `the lead's name did not land (${answered.refused})`;
 					next = false;
 				}
 			} else {

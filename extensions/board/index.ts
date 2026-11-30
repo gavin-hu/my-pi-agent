@@ -16,7 +16,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
 import { requestMount } from "../../lib/http/mount.ts";
-import { busLoaded, createDeliver, createTeamJoin, NO_BUS_ERROR, type TeamJoin } from "../../lib/session-tool.ts";
+import { busLoaded, createDeliver, createTeamJoin, type TeamJoin } from "../../lib/session-tool.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
@@ -142,16 +142,12 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const me = busActorOf(await session.who(ctx, ctx.cwd));
 			return me.id === undefined ? { label: me.label } : { id: me.id, label: me.label };
 		},
-		// The name is the seat's other half, and `joinTeam` is the one door that renames — the same door
-		// the page's open asks, so a second construction would be two answers to what a session is called.
-		// A board with no bus behind it is a solo work list, so an unanswered join is not a refusal: the
-		// seat still works, it just has nobody to write to.
-		rename: async (ctx, to) => {
-			const { joinTeam } = await import("../../lib/workflow/join.ts");
-			const state = await joinTeam(session, team, ctx, to);
-			if (!("error" in state)) return undefined;
-			return state.error === NO_BUS_ERROR ? undefined : state.error;
-		},
+		// The name is the seat's other half, and a slot is the only way a session is named now (#1059):
+		// `lead-slot.ts` releases the slots this session held and takes the one asked for, so `/lead` moves
+		// the name exactly as `/team join` does. Loaded here, like the round, so a session that never takes
+		// the seat pays nothing for it.
+		name: async (ctx, to, options) =>
+			(await import("./lead-slot.ts")).takeName({ session, ctx, name: to, take: options?.take === true }),
 		notify: async (ctx, to, text) => {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });
 			return sent.ok ? undefined : sent.error;
