@@ -17,7 +17,7 @@ import { presenceOf, type RosterSession, rosterStateOf } from "../../lib/session
 import { type Card, cardRef } from "../../lib/workflow/card.ts";
 import { buildRound, type RoundSummary } from "../../lib/workflow/round.ts";
 import { formatRound, holdingLine, withLiveOwner } from "../../lib/workflow/round-text.ts";
-import { type Standing, slotNameOf } from "../../lib/workflow/standing.ts";
+import { type Standing, slotNameOf } from "../../lib/session-slots.ts";
 import type { TeammateRow } from "../../lib/workflow/teammates.ts";
 
 /**

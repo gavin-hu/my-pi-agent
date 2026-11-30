@@ -11,7 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { STANDINGS_DIR_NAME, takeStanding } from "../../lib/workflow/standing.ts";
+import { takeStanding } from "../../lib/workflow/standing.ts";
+import { STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { NOW, type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";
@@ -87,7 +88,7 @@ describe("assign", () => {
 		// Enlisted first: the member record is written through `who`, which reads the slots itself.
 		await board.enlist();
 		const store = await board.store();
-		// A file where the slots' directory goes: `readStandings` answers a missing one with `[]`, so this
+		// A file where the slots' directory goes: `readSlots` answers a missing one with `[]`, so this
 		// is a board the verb cannot answer for — and an unresolved name would be a card nobody is told of.
 		mkdirSync(store.dir, { recursive: true });
 		writeFileSync(join(store.dir, STANDINGS_DIR_NAME), "");

@@ -14,6 +14,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { textResult } from "../../lib/tool-result.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
+import type { LeadFacts, LeadRead } from "./context.ts";
 import { refusal } from "./result.ts";
 import type { BoardDetails } from "./types.ts";
 
@@ -29,6 +30,49 @@ export function stateUnreadable(error: string): string {
 	return `the seat's read raised, so there is no state to print — ${error}. That is one read, not a verdict on the board: \`board list\` reads the same store`;
 }
 
+/**
+ * What `state` says when the answer is not a shape this build reads.
+ *
+ * The sentence above is for a read that raised; this one is for the shape a session gets when its
+ * modules are halves of two builds — a `/reload` keeps a module another extension already loaded
+ * (#672), so this module and `context.ts` can be two vintages of one signature. A field read off
+ * the older half is a `TypeError` naming no file, which is what a seat process reported twice at
+ * `713b4543`; naming the restart is all that door can honestly say, because the board is fine and
+ * this process is not.
+ */
+export function stateStale(): string {
+	return "the seat's read answered a shape this build does not know — a session carrying half of one build, not a board with nothing on it. Restart the session, then `board state` again";
+}
+
+/** What a stale answer narrows to, beside the two halves `leadFacts` answers in this build. */
+export type SeatAnswer = LeadRead | { stale: true };
+
+/** The fields `leadState` reads: the narrowing is what the renderer needs, not a schema. */
+const FACTS_FIELDS = ["approve", "review", "untold", "requested", "pool", "ready", "blocked", "peers"] as const;
+
+/**
+ * The seat's read, trusted no further than the fields the renderer reads.
+ *
+ * The value arrives from a module this one did not just compile, which is why it is narrowed here —
+ * at the boundary — rather than assumed at the first use. Anything else is `stale`: not an empty
+ * state, and not a thrown `TypeError` naming a property of nothing.
+ */
+export function seatAnswer(raw: unknown): SeatAnswer {
+	if (typeof raw !== "object" || raw === null) return { stale: true };
+	// A cast that names its guarantee: the two keys this build's `leadFacts` can answer, each of
+	// which is checked below before anything is read from it.
+	const answer = raw as { error?: unknown; facts?: unknown };
+	if (typeof answer.error === "string") return { error: answer.error };
+	if (typeof answer.facts !== "object" || answer.facts === null) return { stale: true };
+	const carried = answer.facts as Partial<Record<keyof LeadFacts, unknown>>;
+	const standing = carried.standing as { kind?: unknown } | undefined;
+	if (typeof carried.mail !== "number") return { stale: true };
+	if (typeof standing !== "object" || standing === null || typeof standing.kind !== "string") return { stale: true };
+	if (!FACTS_FIELDS.every((field) => Array.isArray(carried[field]))) return { stale: true };
+	// Every field read above is present and of its type, which is the guarantee this cast names.
+	return { facts: answer.facts as LeadFacts };
+}
+
 /** What the read needs: the session, its context, and the actor a refusal answers as. */
 export interface StateInput {
 	runtime: BoardSession;
@@ -36,10 +80,20 @@ export interface StateInput {
 	me: BoardDetails["me"];
 }
 
-/** The four sections, unfitted, or the refusal that names the read that raised. */
-export async function readState(input: StateInput): Promise<ReturnType<typeof textResult<BoardDetails>>> {
+/** What the door reads the facts through, so a case can answer a shape this build cannot make. */
+type ReadAnswer = (context: typeof import("./context.ts")) => Promise<unknown>;
+
+/**
+ * The four sections, unfitted, or the refusal that says why there is none: the read raised, or it
+ * answered a shape this build does not know.
+ */
+export async function readState(
+	input: StateInput,
+	answer: ReadAnswer = (context) => context.leadFacts(input.runtime, input.ctx),
+): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	const context = await import("./context.ts");
-	const read = await context.leadFacts(input.runtime, input.ctx);
-	if ("error" in read) return refusal("state", input.me, stateUnreadable(read.error));
-	return textResult(context.leadState(read.facts), { action: "state", me: input.me });
+	const read = seatAnswer(await answer(context));
+	if ("facts" in read) return textResult(context.leadState(read.facts), { action: "state", me: input.me });
+	if ("stale" in read) return refusal("state", input.me, stateStale());
+	return refusal("state", input.me, stateUnreadable(read.error));
 }
