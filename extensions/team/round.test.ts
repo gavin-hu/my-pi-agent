@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { minuteOldCards } from "../../test/helpers/fixtures/board.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
-import { STANDING_VERSION, type Standing } from "../../lib/workflow/standing.ts";
+import { STANDING_VERSION, type Standing } from "../../lib/session-slots.ts";
 import type { TeammateRow } from "../../lib/workflow/teammates.ts";
 import { MAX_ROUND_LINES, type PresenceRow, roundText, whoIsHere, whoText } from "./round.ts";
 

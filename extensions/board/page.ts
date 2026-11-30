@@ -232,10 +232,10 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		 * holds the store; a seat no slot holds keeps the note's word, which still names the page.
 		 */
 		const seatWord = async (pointer: PagePointer): Promise<string> => {
-			const { readStandings, slotNameOf } = await import("../../lib/workflow/standing.ts");
-			// A standings directory nobody can read is not a reason to answer nothing.
-			const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
-			return slotNameOf(standings, pointer.seat) ?? pointer.seat.label;
+			const { readSlots, slotNameOf } = await import("../../lib/session-slots.ts");
+			// A slots directory nobody can read is not a reason to answer nothing.
+			const { slots } = await readSlots(store.dir).catch(() => ({ slots: [] }));
+			return slotNameOf(slots, pointer.seat) ?? pointer.seat.label;
 		};
 		/** Watch the page another session serves: its note is the URL, its seat the name. */
 		const attach = async (pointer: PagePointer): Promise<PageStart> => {
@@ -276,7 +276,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		try {
 			// The slots a teammate's name comes from, loaded here rather than at registration: a page is the
 			// only surface that draws every session at once, and the module owns the board's lock.
-			const { readStandings, standingsDir } = await import("../../lib/workflow/standing.ts");
+			const { readSlots, standingsDir } = await import("../../lib/session-slots.ts");
 			// One snapshot for this page's life: the watch pushes on every event, so the pile it holds is
 			// read again only when `cards/` moved, and the cache goes with the page.
 			const snapshot = createSnapshot({
@@ -290,7 +290,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				// snapshot's own stamp, which is what keeps it from being a read per frame.
 				standings: {
 					dir: standingsDir(store.dir),
-					read: async () => (await readStandings(store.dir)).standings,
+					read: async () => (await readSlots(store.dir)).slots,
 				},
 			});
 			const started = await createBoardServer({

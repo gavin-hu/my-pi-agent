@@ -17,7 +17,7 @@ import { testMountSource } from "../../test/helpers/serve.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { servedPage } from "../../test/helpers/board-page.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
-import { STANDINGS_DIR_NAME } from "../../lib/workflow/standing.ts";
+import { STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
 import { createBoardPage } from "./page.ts";
 
 const temps = makeTempTracker();

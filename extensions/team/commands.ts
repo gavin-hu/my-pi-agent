@@ -232,14 +232,14 @@ export function registerCommands(
 			// bus's: a page that pays a readdir per repaint is the risk this seam avoids, and a command that
 			// prints once can afford the one read. Both words share it now (#1083): the round's owner lines
 			// printed the record's label where `/team who` printed the slot, so `/team` disagreed with itself.
-			const { namedRows, readStandings } = await import("../../lib/workflow/standing.ts");
-			const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
-			const named = roster === undefined ? undefined : namedRows(roster, standings);
+			const { namedRows, readSlots } = await import("../../lib/session-slots.ts");
+			const { slots } = await readSlots(store.dir).catch(() => ({ slots: [] }));
+			const named = roster === undefined ? undefined : namedRows(roster, slots);
 			// Loaded here rather than at registration: a session that never prints the round pays nothing
 			// for it, which is what keeps this entry's module count where the budget holds it.
 			const { roundText, whoText } = await import("./round.ts");
 			ctx.ui.notify(
-				word === "who" ? whoText(cards, now, named, rest.join(" ").trim(), standings) : roundText(cards, now, named),
+				word === "who" ? whoText(cards, now, named, rest.join(" ").trim(), slots) : roundText(cards, now, named),
 				"info",
 			);
 		},
