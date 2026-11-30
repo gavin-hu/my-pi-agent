@@ -336,6 +336,9 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 		roster: async () => {
 			throw new Error("the factory must not read the bus");
 		},
+		ownRoster: async () => {
+			throw new Error("the factory must not read the bus");
+		},
 		bus: async () => {
 			throw new Error("the factory must not read the bus");
 		},

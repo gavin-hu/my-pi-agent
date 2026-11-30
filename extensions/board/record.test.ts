@@ -43,6 +43,7 @@ function board() {
 		planDir: (cwd: string) => harness.runtime.planDir(cwd),
 		busDir: (cwd: string) => harness.runtime.busDir(cwd),
 		roster: (cwd: string) => harness.runtime.roster(cwd),
+		ownRoster: (cwd: string) => harness.runtime.ownRoster(cwd),
 		bus: (cwd: string) => harness.runtime.bus(cwd),
 		holder: (cwd: string, card: Card) => harness.runtime.holder(cwd, card),
 		holderLabel: (cwd: string, raw: string | undefined) => harness.runtime.holderLabel(cwd, raw),

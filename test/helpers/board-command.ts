@@ -115,6 +115,9 @@ export function fakeBoardSession(name = "team-agent-slead"): BoardSession & {
 } {
 	let standing: JoinResult | undefined;
 	const roster: RosterSession[] = [];
+	// One read for both words: this fixture names no machine (`host` below), so the roster it seeds is
+	// all this session can vouch for either way.
+	const readRoster = async (): Promise<RosterSession[] | undefined> => (roster.length === 0 ? undefined : roster);
 	return {
 		// The page's words open no store and read no clock of their own.
 		store: () => {
@@ -129,7 +132,8 @@ export function fakeBoardSession(name = "team-agent-slead"): BoardSession & {
 		busDir: async () => {
 			throw new Error("the page's words must not read the bus directory");
 		},
-		roster: async () => (roster.length === 0 ? undefined : roster),
+		roster: readRoster,
+		ownRoster: readRoster,
 		// `reclaim` is the tool's, and the one caller: no `board` word reads a holder's record.
 		holder: async () => undefined,
 		holderLabel: async () => undefined,
