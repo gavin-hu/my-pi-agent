@@ -15,8 +15,9 @@ import { gonePlans } from "../../lib/workflow/artifact.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
 import type { Skip } from "../../lib/workflow/read.ts";
-import { boardWire, buildView, type BoardWire } from "../../lib/workflow/view.ts";
-import type { TeamRead } from "../../lib/session-roster.ts";
+import type { Standing } from "../../lib/workflow/standing.ts";
+import { boardWire, buildView, type BoardWire, type TeammateRow } from "../../lib/workflow/view.ts";
+import type { RosterSession, TeamRead } from "../../lib/session-roster.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
@@ -46,6 +47,15 @@ export interface SnapshotContext {
 	 * working directory — and a name a card records means nothing until it is joined to it.
 	 */
 	planDir: () => Promise<string>;
+	/**
+	 * The board's standings, and the directory they live in.
+	 *
+	 * A thunk because a slot is a file: the frame is built from facts the caller read, and this
+	 * module never opens the board's directory. The directory rides along so {@link createSnapshot}
+	 * can ask its mtime — the cheap question *did a slot move* — without importing the module that
+	 * owns the path.
+	 */
+	standings: { dir: string; read: () => Promise<readonly Standing[]> };
 }
 
 /** A pile already read: the cards, the files the reader refused, and the bytes they take. */
@@ -58,6 +68,10 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// has never recorded anything — the page cannot act on the difference.
 	const { roster, waiting, hosts } = await context.bus();
 	const host = await context.host();
+	// The team's word for each session, when the slots could be read: a standings read that failed
+	// leaves the rows spelled as the bus spells them, because a name is a courtesy and a frame
+	// nobody builds is the page frozen.
+	const named = roster === undefined ? undefined : await namedOf(roster, context.standings.read).catch(() => roster);
 	// One read of the pile answers every question a frame asks: the cards, the files it refused,
 	// and the bytes they occupy. Asking `list` and `skipped` separately parsed every card twice,
 	// once a second, for as long as a tab is open.
@@ -84,11 +98,30 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			// its lead must point the tab at the row its gates will answer.
 			lead: context.store.config().lead,
 			waiting,
-			...(roster === undefined ? {} : { roster }),
+			...(named === undefined ? {} : { roster: named }),
 			...(hosts === undefined ? {} : { hosts }),
 			...(host === undefined ? {} : { host }),
 		}),
 	);
+}
+
+/**
+ * The bus's records with the team's word for each, from the slots the caller read.
+ *
+ * `standing.ts` is reached with `import()`: what this needs is one pure rule over two lists, and a
+ * static import would put the board's lock and its store in the page's module graph for a name.
+ */
+async function namedOf(
+	roster: readonly RosterSession[],
+	read: () => Promise<readonly Standing[]>,
+): Promise<TeammateRow[]> {
+	const [standings, { slotNameOf }] = await Promise.all([read(), import("../../lib/workflow/standing.ts")]);
+	return roster.map((session) => {
+		const name = slotNameOf(standings, session);
+		// Absent rather than the address: a row with no slot says so by naming nothing, and the frame
+		// draws the address it already carries.
+		return name === undefined ? session : { ...session, name };
+	});
 }
 
 /** One page's frames, and the pile they share while nothing is written. */
@@ -127,24 +160,43 @@ export const PILE_RESYNC_FRAMES = 30;
  * for ever: a pile that has served {@link PILE_RESYNC_FRAMES} frames is read again, so a filesystem
  * whose stamp cannot move behind a write cannot leave the page showing yesterday's board. Nothing is
  * evicted: the cache is one page's, and it dies with the page.
+ *
+ * The standings are held the same way and for the same reason: a slot is a file renamed into
+ * `standings/`, so that directory's mtime answers *did a name move* without reading a file per
+ * slot every second — and the frame's signature carries the names, so a missed read is a frame the
+ * page never saw.
  */
 export function createSnapshot(context: SnapshotContext): Snapshot {
 	/** The last pile read, the stamp it was read under, and the frames it has served since. */
 	let kept: (Pile & { stamp: number | undefined; frames: number }) | undefined;
-	const stampOf = async (): Promise<number | undefined> =>
-		stat(join(context.store.dir, CARDS_DIR_NAME))
+	/** The last standings read, and the same pair about it. */
+	let slots: { stamp: number | undefined; frames: number; standings: readonly Standing[] } | undefined;
+	const stampOf = async (dir: string): Promise<number | undefined> =>
+		stat(dir)
 			.then((info) => info.mtimeMs)
 			.catch(() => undefined);
+	/** The standings, read again only when a slot moved or the pile's own patience runs out. */
+	const standingsOf = async (): Promise<readonly Standing[]> => {
+		const stamp = await stampOf(context.standings.dir);
+		const reused =
+			slots !== undefined && stamp !== undefined && slots.stamp === stamp && slots.frames < PILE_RESYNC_FRAMES;
+		if (reused && slots !== undefined) {
+			slots.frames += 1;
+			return slots.standings;
+		}
+		slots = { stamp, frames: 0, standings: await context.standings.read() };
+		return slots.standings;
+	};
 	return {
 		async view() {
-			const stamp = await stampOf();
+			const stamp = await stampOf(join(context.store.dir, CARDS_DIR_NAME));
 			const reused =
 				kept !== undefined && stamp !== undefined && kept.stamp === stamp && kept.frames < PILE_RESYNC_FRAMES;
 			if (reused && kept !== undefined) kept.frames += 1;
 			else kept = { stamp, frames: 0, ...(await context.store.scan()) };
 			// The read pile is handed over rather than reached for through `kept`, so the frame cannot
 			// see a stamp without its cards.
-			return viewOf(context, kept);
+			return viewOf({ ...context, standings: { ...context.standings, read: standingsOf } }, kept);
 		},
 	};
 }

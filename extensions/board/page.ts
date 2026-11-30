@@ -223,13 +223,30 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		const lead = store.config().lead;
 		if (lead === "") return failed(new Error("no lead is named — set `team.lead` in bytefly.json, then `/board`"));
 		const seat = pageActor(lead);
+		/**
+		 * The name a note's seat answers to now: the slot that holds it, or the note's own word.
+		 *
+		 * A note spells its seat as a label it wrote, and a page from before #1065 wrote the bus's address
+		 * there — so a viewer that printed the note's word and its session's name in one sentence read
+		 * `board: my-pi-agent serving … · team: gavin`. The slot is asked once, where this page already
+		 * holds the store; a seat no slot holds keeps the note's word, which still names the page.
+		 */
+		const seatWord = async (pointer: PagePointer): Promise<string> => {
+			const { readStandings, slotNameOf } = await import("../../lib/workflow/standing.ts");
+			// A standings directory nobody can read is not a reason to answer nothing.
+			const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
+			return slotNameOf(standings, pointer.seat) ?? pointer.seat.label;
+		};
 		/** Watch the page another session serves: its note is the URL, its seat the name. */
-		const attach = (pointer: PagePointer): PageStart => {
-			attachedTo = pointer;
+		const attach = async (pointer: PagePointer): Promise<PageStart> => {
+			const seat = await seatWord(pointer);
+			// The pointer in hand keeps the note's token and port; only its seat is replaced by the name
+			// that seat answers to, so `status` and `stop` read one vocabulary from one place.
+			attachedTo = { ...pointer, seat: { ...pointer.seat, label: seat } };
 			openPage(urlOf(pointer));
 			return {
 				kind: "attached",
-				seat: pointer.seat.label,
+				seat,
 				port: pointer.port,
 				url: urlOf(pointer),
 				repo: store.name(),
@@ -239,7 +256,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		// Somebody may already serve this repository: a note beside the cards says so, and
 		// only the page answering it is one to attach to.
 		const existing = await readPointer(store.dir);
-		if (existing !== undefined && (await probePage(existing, deps.probe))) return attach(existing);
+		if (existing !== undefined && (await probePage(existing, deps.probe))) return await attach(existing);
 		attachedTo = undefined;
 		const actor = () => seat;
 		const now = () => runtime.now();
@@ -257,6 +274,9 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			ctx.ui.notify(`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
 		};
 		try {
+			// The slots a teammate's name comes from, loaded here rather than at registration: a page is the
+			// only surface that draws every session at once, and the module owns the board's lock.
+			const { readStandings, standingsDir } = await import("../../lib/workflow/standing.ts");
 			// One snapshot for this page's life: the watch pushes on every event, so the pile it holds is
 			// read again only when `cards/` moved, and the cache goes with the page.
 			const snapshot = createSnapshot({
@@ -266,6 +286,12 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				bus: () => runtime.bus(ctx.cwd),
 				host: () => runtime.host(),
 				planDir: () => runtime.planDir(ctx.cwd),
+				// A row's name is a slot, so the page reads the directory that holds them — under the
+				// snapshot's own stamp, which is what keeps it from being a read per frame.
+				standings: {
+					dir: standingsDir(store.dir),
+					read: async () => (await readStandings(store.dir)).standings,
+				},
 			});
 			const started = await createBoardServer({
 				mount: deps.mount,
@@ -316,7 +342,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				// This session serves nothing after all: the close is the one every door uses, and its
 				// note clear is a no-op for a note this call never wrote.
 				await closeRunning();
-				return attach(outcome.pointer);
+				return await attach(outcome.pointer);
 			}
 			if (outcome.kind === "written" && outcome.took !== undefined) {
 				const dead = outcome.took;
