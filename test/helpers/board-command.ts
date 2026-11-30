@@ -86,7 +86,7 @@ export function fakeBoardPage(): { page: BoardPage; calls: string[] } {
 export function fakeBoardTeam(
 	answer: (wake: boolean | undefined) => JoinResult = () => ({
 		ok: true,
-		label: "team-agent-slead",
+		label: "agent-slead",
 		watching: { armed: true, wake: true },
 	}),
 ) {
@@ -109,7 +109,7 @@ export function fakeBoardTeam(
  * that is the state a first open is in; `recorded` puts the live record a real join would
  * have written, which is the other half of the rule the join asks.
  */
-export function fakeBoardSession(name = "team-agent-slead"): BoardSession & {
+export function fakeBoardSession(name = "agent-slead"): BoardSession & {
 	/** Put a live record on the bus for this session, as a join would have written it. */
 	recorded(label?: string, watching?: { armed: boolean; wake: boolean }): void;
 } {
@@ -217,7 +217,7 @@ export async function signingBoard(
 	// and the line is typed in the session the lead's name answers to. One id for both would make every
 	// sign its own holder's, which is the refusal this fixture has to be able to ask for instead.
 	const seat = options.seat === undefined ? (lead === "" ? null : lead) : options.seat;
-	const me = { id: "s-holder", label: "team-agent-slead" };
+	const me = { id: "s-holder", label: "agent-slead" };
 	const leadSession = { id: "s-command", label: seat ?? lead };
 	const store = await harness.runtime.store(harness.ctx.cwd);
 	// The command's own context, made early because the slot names *its* session: the holder a standing
