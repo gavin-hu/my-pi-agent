@@ -161,24 +161,23 @@ function findQuote(line: string, from: number, quote: string): number {
 	return -1;
 }
 
-/** Consume a numeric literal (hex, decimal, fraction, exponent, BigInt). */
+/** Consume a numeric literal (hex, decimal, fraction, exponent, BigInt), sign included. */
 function readNumber(line: string, from: number): number {
-	let i = from;
+	let i = line[from] === "+" || line[from] === "-" ? from + 1 : from;
 	if (line[i] === "0" && (line[i + 1] === "x" || line[i + 1] === "X")) {
 		i += 2;
 		while (i < line.length && (isHex(line[i]) || line[i] === "_")) i++;
-		if (line[i] === "n") i++;
-		return i;
-	}
-	while (i < line.length && (isDigit(line[i]) || line[i] === "_")) i++;
-	if (line[i] === ".") {
-		i++;
+	} else {
 		while (i < line.length && (isDigit(line[i]) || line[i] === "_")) i++;
-	}
-	if (line[i] === "e" || line[i] === "E") {
-		i++;
-		if (line[i] === "+" || line[i] === "-") i++;
-		while (i < line.length && isDigit(line[i])) i++;
+		if (line[i] === ".") {
+			i++;
+			while (i < line.length && (isDigit(line[i]) || line[i] === "_")) i++;
+		}
+		if (line[i] === "e" || line[i] === "E") {
+			i++;
+			if (line[i] === "+" || line[i] === "-") i++;
+			while (i < line.length && isDigit(line[i])) i++;
+		}
 	}
 	if (line[i] === "n") i++;
 	return i;

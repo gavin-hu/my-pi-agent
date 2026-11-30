@@ -26,7 +26,7 @@ const MAX_MODULE_LINES = 600;
  */
 const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 	"lib/highlight.ts": {
-		lines: 1000,
+		lines: 999,
 		why: "one tokenizer per language over a shared escape-first scan",
 	},
 	"lib/requirements.ts": {
@@ -43,7 +43,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
  * The named modules' total, written down so raising one height has to lower
  * another. It falls whenever a module shrinks; it never rises.
  */
-const LONG_MODULE_TOTAL = 2420;
+const LONG_MODULE_TOTAL = 2419;
 
 /** One scanned module: its repository path, and its height. */
 interface ModuleSize {
