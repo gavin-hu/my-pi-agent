@@ -20,6 +20,7 @@ import {
 	namedRows,
 	readStanding,
 	readStandings,
+	releaseOtherSlots,
 	retireStanding,
 	standingsDir,
 	standingState,
@@ -218,6 +219,32 @@ describe("leaving, retiring and lifting", () => {
 		expect((await liftStanding(file)).ok).toBe(true);
 		expect(await readStanding(file.dir, "mike")).toEqual({ kind: "none" });
 		expect((await liftStanding(file)).ok).toBe(false);
+	});
+});
+
+describe("one name to a session", () => {
+	test("releases the slots a rename left behind, and keeps the one it took", async () => {
+		const file = board("release");
+		await takeStanding({ ...file, holder: MIKE, roster: [], grants: [] });
+		await takeStanding({ ...file, label: "core", holder: MIKE, roster: [], grants: [] });
+		// The state two renames leave: one session, two records, and a reader that draws neither name.
+		expect(readdirSync(standingsDir(file.dir)).sort()).toEqual(["core.json", "mike.json"]);
+		expect(slotNameOf((await readStandings(file.dir)).standings, MIKE)).toBeUndefined();
+		expect(await releaseOtherSlots(file, MIKE, "core")).toEqual({ released: ["mike"], refused: [] });
+		expect(readdirSync(standingsDir(file.dir))).toEqual(["core.json"]);
+		// The name the take wrote is the one the page and the terminal now draw.
+		expect(slotNameOf((await readStandings(file.dir)).standings, MIKE)).toBe("core");
+	});
+
+	test("leaves another session's slot, and a retired one, exactly where they are", async () => {
+		const file = board("release-others");
+		await takeStanding({ ...file, label: "tom", holder: TOM, roster: [], grants: [] });
+		await takeStanding({ ...file, holder: MIKE, roster: [], grants: [] });
+		await takeStanding({ ...file, label: "old", holder: MIKE, roster: [], grants: [] });
+		await retireStanding({ ...file, label: "spare", why: "why", ask: "gavin", roster: [] });
+		// No keep at all: this is the sweep a door runs when it wrote no new name.
+		expect(await releaseOtherSlots(file, MIKE, undefined)).toEqual({ released: ["mike", "old"], refused: [] });
+		expect(readdirSync(standingsDir(file.dir)).sort()).toEqual(["spare.json", "tom.json"]);
 	});
 });
 
