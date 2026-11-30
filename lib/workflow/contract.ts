@@ -463,14 +463,6 @@ export function isContract(value: unknown): value is Contract {
 // --- The two gates, as words -------------------------------------------------
 
 /**
- * What a refusal says when the project names no lead: the key that names one.
- *
- * One phrase because four sentences continue it, and a project that has not named its lead yet
- * should read one instruction in all four rather than four paraphrases of it.
- */
-const NO_LEAD = "and this board names none: set `team.lead` in `bytefly.json`";
-
-/**
  * The lead as a sentence names it: the team's word, or the key that would name one — never an
  * empty parenthesis, which reads as a bug rather than as a setting to fix.
  */
@@ -488,11 +480,11 @@ export function askLead(lead: Lead): string {
 
 /** The words one sign is refused with, wherever the refusal is written. */
 export interface SignWords {
-	/** What a session that is not the lead is told. */
+	/** What a session with no pen of its own is told: the keyboard, and the word that lends it one. */
 	readonly notSigner: (id: string, actor: Pick<Actor, "label">, lead: Lead) => string;
-	/** What a holder that is not the lead is told. */
+	/** What a holder that cannot sign is told. */
 	readonly holder: string;
-	/** What a holder that is the lead has to do first. */
+	/** What a holder that carries the lead's label has to do first. */
 	readonly release: string;
 	/** What the move gate says when nobody has signed: the way out, naming the lead. */
 	readonly missing: (id: string, lead: Lead) => string;
@@ -538,30 +530,22 @@ export const TELL_FIELDS: Record<NoticeField, ToldField> = {
 export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	approve: {
 		notSigner: (id, actor, lead) =>
-			lead === ""
-				? `#${id}'s contract is signed by the lead, ${NO_LEAD}, or the person signs it with \`/board approve ${id}\`.`
-				: `#${id}'s contract is signed by the lead (${lead}), and this session is ${actor.label} — ${askLead(lead)}, or type \`/board approve ${id}\` there.`,
-		holder: "Its contract is signed by the lead, who does not hold it.",
-		release: "A lead releases a card before signing it.",
+			`#${id}'s contract is a person's to sign: \`/board approve ${id}\` at the keyboard, or \`/board delegate ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
+		holder: "Its contract is signed by somebody who does not hold it.",
+		release: "Release the card before signing it: the pen is not also the holder's.",
 		missing: (id, lead) =>
-			lead === ""
-				? `#${id} is in plan; its contract is not approved yet, ${NO_LEAD}, or the person approves it with \`/board approve ${id}\`.`
-				: `#${id} is in plan; its contract is not approved yet. The lead (${lead}) approves with \`approve\` or \`/board approve ${id}\` (${askLead(lead)}).`,
+			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and ${lead === "" ? "the person" : lead} signs with \`/board approve ${id}\`.`,
 		signed: (card, by) =>
 			`Signature: #${card.id} "${card.title}" — its contract is approved by ${by}.\n` +
-			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs the lead's \`review\`.`,
+			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs a person's \`review\`.`,
 	},
 	review: {
 		notSigner: (id, actor, lead) =>
-			lead === ""
-				? `#${id} is spot-checked by the lead, ${NO_LEAD}, or the person signs with \`/board review ${id}\`.`
-				: `#${id} is spot-checked by the lead (${lead}), and this session is ${actor.label} — ${askLead(lead)}, or type \`/board review ${id}\` there.`,
-		holder: "A card is spot-checked by the lead, who does not hold it.",
-		release: "A lead releases a card before spot-checking it.",
+			`#${id} is a person's to spot-check: \`/board review ${id}\` at the keyboard, or \`/board delegate ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
+		holder: "A card is spot-checked by somebody who does not hold it.",
+		release: "Release the card before spot-checking it: the pen is not also the holder's.",
 		missing: (id, lead) =>
-			lead === ""
-				? `#${id} has no spot-check recorded, ${NO_LEAD}, or the person records one with \`/board review ${id}\`.`
-				: `#${id} has no spot-check recorded. The lead (${lead}) records one with \`review\` or \`/board review ${id}\` (${askLead(lead)}).`,
+			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and ${lead === "" ? "the person" : lead} signs with \`/board review ${id}\`.`,
 		// Two signs, two announcements: a spot-check opens the last move, while one made by
 		// instruction is already the close, so telling its owner that `done` is open would send it
 		// after a move its card made before the sign existed.

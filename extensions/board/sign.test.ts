@@ -155,7 +155,7 @@ describe("/board approve and /board review", () => {
 		// writing as the person, and now it is the session's sign like any other.
 		const board = await signingBoard({ holder: "lead" });
 		expect(await board.say("approve 1")).toBe(
-			"board: #1 is held by team-lead. A lead releases a card before signing it.",
+			"board: #1 is held by team-lead. Release the card before signing it: the pen is not also the holder's.",
 		);
 		expect((await board.store.read(board.id))?.contract).toBeUndefined();
 		board.temps.flush();

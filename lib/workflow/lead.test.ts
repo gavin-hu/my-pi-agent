@@ -124,10 +124,10 @@ describe("signRefusal", () => {
 
 	test("a session that is not the lead is told whose signature the gate takes, and how to ask", () => {
 		expect(signRefusal(CARD, PEER, LEAD, "approve")).toBe(
-			"#4's contract is signed by the lead (team-lead), and this session is api-core — ask team-lead with `session send`, or type `/board approve 4` there.",
+			"#4's contract is a person's to sign: `/board approve 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records team-lead.",
 		);
 		expect(signRefusal(CARD, PEER, LEAD, "review")).toBe(
-			"#4 is spot-checked by the lead (team-lead), and this session is api-core — ask team-lead with `session send`, or type `/board review 4` there.",
+			"#4 is a person's to spot-check: `/board review 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records team-lead.",
 		);
 	});
 
@@ -135,10 +135,10 @@ describe("signRefusal", () => {
 		// The sentence a project sees before it has stated its team: the way out is the setting, or
 		// the person at the keyboard — never a peer to ask, because there is nobody to ask.
 		expect(signRefusal(CARD, PEER, "", "approve")).toBe(
-			"#4's contract is signed by the lead, and this board names none: set `team.lead` in `bytefly.json`, or the person signs it with `/board approve 4`.",
+			"#4's contract is a person's to sign: `/board approve 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records the person.",
 		);
 		expect(signRefusal(CARD, PEER, "", "review")).toBe(
-			"#4 is spot-checked by the lead, and this board names none: set `team.lead` in `bytefly.json`, or the person signs with `/board review 4`.",
+			"#4 is a person's to spot-check: `/board review 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records the person.",
 		);
 		// The person is still the one door the gate accepts.
 		expect(signRefusal(CARD, personActor(), "", "approve")).toBeUndefined();
@@ -147,26 +147,30 @@ describe("signRefusal", () => {
 
 describe("holderRefusal", () => {
 	test("a lead is told to release the card, and another holder is told whose sign it is", () => {
-		expect(holderRefusal(THE_LEAD, LEAD, "approve")).toBe("A lead releases a card before signing it.");
-		expect(holderRefusal(THE_LEAD, LEAD, "review")).toBe("A lead releases a card before spot-checking it.");
-		expect(holderRefusal(PEER, LEAD, "approve")).toBe("Its contract is signed by the lead, who does not hold it.");
-		expect(holderRefusal(PEER, LEAD, "review")).toBe("A card is spot-checked by the lead, who does not hold it.");
+		expect(holderRefusal(THE_LEAD, LEAD, "approve")).toBe(
+			"Release the card before signing it: the pen is not also the holder's.",
+		);
+		expect(holderRefusal(THE_LEAD, LEAD, "review")).toBe(
+			"Release the card before spot-checking it: the pen is not also the holder's.",
+		);
+		expect(holderRefusal(PEER, LEAD, "approve")).toBe("Its contract is signed by somebody who does not hold it.");
+		expect(holderRefusal(PEER, LEAD, "review")).toBe("A card is spot-checked by somebody who does not hold it.");
 	});
 });
 
 describe("missingSign", () => {
 	test("a lane that needs a sign names both ways to give it, and the channel that reaches the lead", () => {
 		expect(missingSign(CARD, LEAD, "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board approve 4` (ask team-lead with `session send`).",
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and team-lead signs with `/board approve 4`.",
 		);
 		expect(missingSign(CARD, LEAD, "review")).toBe(
-			"#4 has no spot-check recorded. The lead (team-lead) records one with `review` or `/board review 4` (ask team-lead with `session send`).",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and team-lead signs with `/board review 4`.",
 		);
 	});
 
 	test("with no lead named, it is the person's door that opens the lane", () => {
 		expect(missingSign(CARD, "", "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet, and this board names none: set `team.lead` in `bytefly.json`, or the person approves it with `/board approve 4`.",
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and the person signs with `/board approve 4`.",
 		);
 	});
 });
@@ -208,7 +212,7 @@ describe("the words a refusal prints", () => {
 describe("signedText", () => {
 	test("the owner is told who signed and the move the sign unlocked", () => {
 		expect(signedText(CARD, "approve", THE_LEAD.label)).toBe(
-			'Signature: #4 "feature 4" — its contract is approved by Team-Lead.\nNext: `execute` is open — board action "move" with lane "execute", while the lane has room. `done` still needs the lead\'s `review`.',
+			'Signature: #4 "feature 4" — its contract is approved by Team-Lead.\nNext: `execute` is open — board action "move" with lane "execute", while the lane has room. `done` still needs a person\'s `review`.',
 		);
 		expect(signedText(CARD, "review", THE_LEAD.label)).toBe(
 			'Signature: #4 "feature 4" — spot-checked by Team-Lead.\nNext: the lead merges the branch and pushes; then `done` is open — board action "move" with lane "done", and it records the merge that carried this review.',

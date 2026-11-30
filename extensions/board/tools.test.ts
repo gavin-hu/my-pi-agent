@@ -805,7 +805,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.call({ action: "contract", card: "1", path: await writePlan(peer), ...LINES });
 		// The holder cannot approve its own wording, and the move is refused before it.
 		expect(resultText(await peer.call({ action: "approve", card: "1" }))).toContain(
-			"Its contract is signed by the lead, who does not hold it.",
+			"Its contract is signed by somebody who does not hold it.",
 		);
 		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
 			"is not approved yet",
@@ -920,7 +920,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		await lead.call({ action: "approve", card: "1" });
 		await peer.call({ action: "move", card: "1", lane: "execute" });
 		expect(resultText(await peer.call({ action: "review", card: "1" }))).toContain(
-			"A card is spot-checked by the lead, who does not hold it.",
+			"A card is spot-checked by somebody who does not hold it.",
 		);
 		expect(resultText(await peer.call({ action: "move", card: "1", lane: "done" }))).toContain(
 			"has no spot-check recorded",
@@ -963,7 +963,7 @@ describe("the whole flow, two sessions", () => {
 
 		// The holder's own signature is refused; the lead's opens the gate.
 		expect(resultText(await peer.call({ action: "approve", card: "1" }))).toContain(
-			"signed by the lead, who does not hold it",
+			"signed by somebody who does not hold it",
 		);
 		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
 			"is not approved yet",

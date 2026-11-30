@@ -22,13 +22,13 @@ afterAll(flushFixture);
 const NOT_TOLD = " · team-agent-slead was not told (the session bus is not loaded)";
 
 describe("a board that names no lead", () => {
-	test("refuses a session's sign with the sentence that names the setting", async () => {
+	test("refuses a session's sign with the sentence that names the person", async () => {
 		const board = bench({}, { lead: "" });
 		await claimedWithContract(board);
 		const refused = await board.lead.call({ action: "approve", card: "1" });
-		expect(resultText(refused)).toEndWith(
-			"#1's contract is signed by the lead, and this board names none: set `team.lead` in `bytefly.json`, or the person signs it with `/board approve 1`.",
-		);
+		// The session's own generated label is in the sentence, so the rule is asserted by its words.
+		expect(resultText(refused)).toContain("#1's contract is a person's to sign");
+		expect(resultText(refused)).toEndWith("The sign records the person.");
 		// The refusal is a reading, not a write: the card keeps the contract it had.
 		expect((await board.peer.call({ action: "list", card: "1" })).details.card?.contract?.approved).toBeUndefined();
 	});
