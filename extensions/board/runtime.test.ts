@@ -109,9 +109,9 @@ function caseDeps(
 			return { dir, lockDir, lead: GAVIN.label };
 		},
 		holder: async () => options.holder ?? GAVIN,
-		rename: async (_ctx, to) => {
+		name: async (_ctx, to) => {
 			renamed.push(to);
-			return undefined;
+			return {};
 		},
 		notify: async (_ctx, to, text) => {
 			told.push(`${to}: ${text}`);

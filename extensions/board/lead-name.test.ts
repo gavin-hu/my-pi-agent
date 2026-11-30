@@ -45,10 +45,10 @@ async function seatCase(options: { branch?: unknown[]; refuse?: string; seat?: b
 	const deps: LeadDeps = {
 		board: async () => ({ dir, lockDir, lead: LEAD.label }),
 		holder: async () => TOM,
-		rename: async (_ctx, to) => {
-			if (to === options.refuse) return `${to} is held by a live session`;
+		name: async (_ctx, to) => {
+			if (to === options.refuse) return { refused: `${to} is held by a live session` };
 			renamed.push(to);
-			return undefined;
+			return {};
 		},
 		notify: async () => undefined,
 		now: () => NOW,

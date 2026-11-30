@@ -257,10 +257,8 @@ function freedLine(freed: Standing): string {
 	return `Freed "${freed.label}" from ${freed.holder?.label ?? "a session"}, which is gone.`;
 }
 
-/** The notice a displaced holder is owed when another session takes its label. */
-export function takenNotice(label: string, taker: string): string {
-	return `${taker} took the label "${label}" — \`/team join ${label}\` takes it back.`;
-}
+/** The notice a displaced holder is owed when another session takes its label: `lib/workflow/standing.ts`'s. */
+export { takenNotice } from "../../lib/workflow/standing.ts";
 
 /** The labels a bare join may still take: the project's list, less every name somebody holds. */
 export function freeNames(
