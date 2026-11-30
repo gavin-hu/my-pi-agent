@@ -70,7 +70,7 @@ describe("/board", () => {
 		// is the board's role, and no request carries it (card #1059).
 		expect(inputs).toEqual([{ wake: true }]);
 		expect(notifications.at(-1)).toBe(
-			"board: team-lead serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · on the team as team-agent-slead, listening",
+			"board: team-lead serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · on the team as team-lead, listening",
 		);
 	});
 
