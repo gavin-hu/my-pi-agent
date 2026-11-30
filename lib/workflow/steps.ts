@@ -43,17 +43,8 @@ import {
 import type { LandingVerdict } from "./landing.ts";
 import { breakingOf, normalizeBreaking, normalizeType } from "./kind.ts";
 import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "./lanes.ts";
-import {
-	heldBy,
-	holderRefusal,
-	mayMove,
-	missingSign,
-	seatTakes,
-	signNote,
-	signRefusal,
-	spotCheckRefusal,
-} from "./lead.ts";
-import { appendNote, owesAnnouncement, signedAs, signMark } from "./signs.ts";
+import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
+import { appendNote, owesAnnouncement, signedAs, signMark, signNote } from "./signs.ts";
 import { ownerRefusal, type WipLimits, wipRefusal } from "./limits.ts";
 import { owesHandoff } from "./card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
