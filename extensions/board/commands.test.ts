@@ -113,9 +113,7 @@ describe("/board", () => {
 		const session = fakeBoardSession();
 		session.recorded("agent-slead");
 		const { notifications } = await run("status", { session, bus: true });
-		expect(notifications.at(-1)).toBe(
-			"board: not running — /board opens it · on the team as agent-slead, listening",
-		);
+		expect(notifications.at(-1)).toBe("board: not running — /board opens it · on the team as agent-slead, listening");
 	});
 
 	test("does not repeat a join the bus no longer holds, and names the door instead", async () => {
