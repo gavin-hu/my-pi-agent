@@ -15,7 +15,15 @@ import { join } from "node:path";
 import { tempDir } from "../test/helpers/env.ts";
 import { makeTempTracker } from "../test/helpers/git.ts";
 import { BUS_DIR_NAME, HOSTS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "./session-files.ts";
-import { recordFacts, presenceOf, readRoster, readTeam, rosterStateOf, SESSION_TTL_MS, sessionRow } from "./session-roster.ts";
+import {
+	recordFacts,
+	presenceOf,
+	readRoster,
+	readTeam,
+	rosterStateOf,
+	SESSION_TTL_MS,
+	sessionRow,
+} from "./session-roster.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
