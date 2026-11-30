@@ -2,10 +2,15 @@
  * The `session` tool.
  *
  * One action-shaped tool keeps the prompt surface small: status, send, read, inbox,
- * claim, release, join. The runtime owns file I/O and lifecycle; this
+ * claim, release. The runtime owns file I/O and lifecycle; this
  * module only validates the action, calls the runtime, and hands the result to
  * the shared presentation module — one collapsed line, or the board's rows on
  * expand.
+ *
+ * Membership is not here. The bus's `join` and `leave` live on its member half, which this
+ * module is never handed, so a tool call cannot name the label peers address or decide whether
+ * its own turn is raised by mail — the two facts that are the channel's shape rather than the
+ * task's. `/team join` is the door a person has, and the description says so once.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -20,7 +25,6 @@ import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/tui
 import {
 	formatClaim,
 	formatInbox,
-	formatJoin,
 	formatRead,
 	formatRelease,
 	formatSend,
@@ -40,7 +44,7 @@ import {
 } from "./protocol.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
-import type { SessionBus } from "./runtime.ts";
+import type { SessionChannel } from "./api.ts";
 import type { SessionDetails } from "./types.ts";
 
 export { TOOL_NAME };
@@ -56,7 +60,7 @@ export { TOOL_NAME };
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
 export const SessionParams = Type.Object({
-	action: StringEnum(["status", "send", "inbox", "read", "claim", "release", "join"] as const, {
+	action: StringEnum(["status", "send", "inbox", "read", "claim", "release"] as const, {
 		description: "`status` joins nothing; `inbox` consumes, `read` keeps.",
 	}),
 	to: Type.Optional(
@@ -100,36 +104,22 @@ export const SessionParams = Type.Object({
 	limit: Type.Optional(
 		Type.Integer({ minimum: 1, maximum: 50, description: "Messages shown or consumed; default 20." }),
 	),
-	wake: Type.Optional(
-		Type.Boolean({
-			description: "With join: mail raises one turn per burst when idle; omitted waits.",
-		}),
-	),
-	listen: Type.Optional(
-		Type.Boolean({ description: "With join: false joins without listening; mail waits for `inbox`." }),
-	),
-	label: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description: "With join: the name peers address, e.g. `billing-lead`.",
-		}),
-	),
 });
 
 type SessionArgs = Static<typeof SessionParams>;
 
-/** What the tool is and what it guarantees: the verbs and their objects. */
+/** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
 	"Coordinate parallel Pi sessions: `status` (sessions, unread, claims), " +
-	"`send` (a label/id, or `*` for an event), `inbox`/`read`, `claim`/`release` (paths), " +
-	"`join` (listening)";
+	"`send` (a label/id, or `*` for an event), `inbox`/`read`, `claim`/`release` (paths). " +
+	"Joining the bus is a person's command: `/team join`.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
-export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, inbox, claim, release, join.";
+export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, inbox, claim, release.";
 
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
-	"Mail waits in an inbox until its session runs, so give a peer `join` with `wake` and end the turn — a `sleep` holds the very turn that would report it.",
+	"Mail waits in an inbox until its session runs, so end the turn after a send — a `sleep` holds the very turn that would report it.",
 	"Claim the paths you will edit before changing them; release them when done.",
 	'Send `kind: "event"` for contract, build, or test changes another session needs.',
 	"Never put credentials or secrets in a session-bus message.",
@@ -141,10 +131,6 @@ export const SESSION_GUIDELINES = [
  * identity of the call.
  */
 function callSubject(action: string, args: Record<string, unknown>): string {
-	if (action === "join") {
-		const label = typeof args.label === "string" ? args.label.trim() : "";
-		return label ? `join ${label}` : "join";
-	}
 	if (action === "send") {
 		const to = typeof args.to === "string" ? args.to.trim() : "";
 		// The envelope rides the call line, because a reference is the one field a retry changes: two
@@ -166,7 +152,7 @@ function callSubject(action: string, args: Record<string, unknown>): string {
 	return `${action} ${first}${rest.length > 0 ? ` +${rest.length}` : ""}`;
 }
 
-export function registerTools(pi: ExtensionAPI, bus: SessionBus): void {
+export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Session bus",
@@ -276,23 +262,6 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus): void {
 							action,
 							released: result.released,
 							notOwned: result.notOwned,
-						});
-					}
-					case "join": {
-						const label = typeof args.label === "string" ? args.label.trim() : "";
-						const joined = await bus.join({
-							...(label === "" ? {} : { label }),
-							...(args.wake === undefined ? {} : { wake: args.wake }),
-							...(args.listen === undefined ? {} : { listen: args.listen }),
-						});
-						// A label is the bus's name and Pi's session name in one act, so the footer,
-						// `/resume`, and the record a peer addresses agree. A bare join derives its
-						// label from the name Pi already shows and must not rename it back.
-						if (label !== "") pi.setSessionName(joined.label);
-						return textResult(formatJoin(joined.label, joined.watching), {
-							action,
-							label: joined.label,
-							watching: joined.watching,
 						});
 					}
 				}

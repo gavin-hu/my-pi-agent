@@ -7,9 +7,10 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 <img src="../../assets/screens/session.png" alt="The /sessions screen: a counts summary, session rows with unread and claim counts, and the focused session's working directory, claims, and identity" width="1840" height="476">
 
 - **Local and pull-based.** Files under the agent directory — no service, no network.
-- **Joining is explicit.** The board opens empty; a session appears only when it
-  joins, which every `session` action except `status` does — `/board` and
-  `/team join` join too.
+- **The tool is not a member.** The bus is the transport under `/team` and `/board`: the `session`
+  tool reads, sends, and claims, and it is never handed the bus's `join` or `leave`, so no tool call
+  picks the label peers address. `/team join` is a person's door, and joining is explicit — the
+  board opens empty, and an addressable action (`send`, `claim`, `w`) puts a working session on it.
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
   idle. A board or team join asks for `wake`, and `listen: false` is the one opt-out.
 - **Waiting mail**: a listening session's turn starts with the count until `inbox` clears it.- **Claims are all-or-nothing**, on a file or a directory prefix, and they expire
@@ -20,7 +21,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | What you want | What to do |
 |---|---|
 | See who is working here | `/sessions` — the board, or the listing outside the TUI |
-| Join under a name | `/team join billing-core`, or `session join` |
+| Join under a name | `/team join billing-core` |
 | Message one session | `session send to billing-web text "the API route is free"` |
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
 | Read your mail | `session inbox`, or `session read` to show it and keep it (the waiting line counts files, so `read` leaves it) |
@@ -29,7 +30,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Free a stopped session's name | `/sessions forget <label\|id>…` — its record and claims go now, and its unread mail becomes unaccounted for `drop` |
 | Claim files before editing | `session claim paths ["src/api"]` |
 | Release a claim, or take a peer's | `session release paths ["src/api"]`, or `x` on the board; with `holder tom`, from the seat |
-| Be woken by mail | a board/team join asks for it; `session join wake: true` for a bare session |
+| Be woken by mail | a board/team join asks for it; a session that joined without `wake` waits for its next turn |
 | Stop listening | `w`, on the board |
 
 ## Try it
@@ -51,8 +52,8 @@ frees a stopped session's name. `Tab` completes the words and their arguments; a
 **Actions.** `session status` reads without joining; `session send` writes one message per
 recipient — `key` folds a resend into the waiting copy, `replyTo` names the message it answers, and
 `about` is what it concerns (a card's `#673`); `session claim`/`release` hold and drop claims — with
-`holder`, the seat moves a live peer's claims instead ([`multi-session`](../multi-session.md#a-stopped-owner));
-`session join` puts this session on the bus, with `wake` and `listen`.
+`holder`, the seat moves a live peer's claims instead ([`multi-session`](../multi-session.md#a-stopped-owner)).
+Joining is not an action: `/team join` puts this session on the bus, with `wake` and `listen`.
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
 block the sender; a `handoff` names the work it assigns. A message may carry the
@@ -114,7 +115,7 @@ outside the store, because a replicated identity would arrive as the other machi
 - Same machine and OS user only: any process with your file access can read or rewrite it, with no
 authentication between sessions; the [agent directory](../security.md#the-agent-directory) is trusted input.
 - A replicated store shows another machine's sessions and machines, and nothing more: mail reaches the sessions here.
-- Pull-based for a bare `session join`: a message waits for a session that is not listening. A board
+- Pull-based for a session that joined without `wake`: a message waits for it. A board
 or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in an idle teammate.
 - Reading is not joining: `/sessions` shows a board you are not on until you join or act.
 - Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its

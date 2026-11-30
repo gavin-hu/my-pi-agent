@@ -83,7 +83,46 @@ export interface LeaveOutcome {
 	released: string[];
 }
 
-export interface SessionBus {
+/**
+ * The member half: the two writes that put this session on the bus and take it off it.
+ *
+ * Apart from the channel on purpose. A label and a wake mode are the shape of the channel a task
+ * runs on, not a decision inside it, so the half that sets them is handed to the two doors that
+ * mean membership — `/team join`'s request and the commands — and never to a tool. A surface that
+ * does not receive it cannot join, which is the boundary stated as a type instead of a rule.
+ */
+export interface SessionMembership {
+	/**
+	 * Join the team: join the bus, name this session when given a label, and listen for
+	 * mail unless `listen` is false. One action, because they are one act — a session on
+	 * the bus that will not hear mail is on it, but not on the team.
+	 */
+	join(input: {
+		label?: string;
+		wake?: boolean;
+		listen?: boolean;
+	}): Promise<{ label: string; watching: WatchingState }>;
+	/**
+	 * Leave the team without ending the process: the row goes, its claims go, the watch stops.
+	 *
+	 * The answer says what was given up. The start is kept — the store, the record's id, and what a
+	 * card names — so a later `join` re-adds the same row under the same id rather than a stranger's;
+	 * `stop` stays the host's door and does this at the end of a process.
+	 *
+	 * Refused when another pane with this session id owns the row — a `/resume` in a second pane
+	 * registers one id twice, and the one leaving must not strip the one still working — and a failed
+	 * write leaves the session as it was rather than as a row nobody beats.
+	 */
+	leave(): Promise<LeaveOutcome>;
+}
+
+/**
+ * What every reader, sender, and claimant may do, and the lifecycle every caller runs.
+ *
+ * No membership: `join` and `leave` are {@link SessionMembership}'s, so the tool that coordinates
+ * sessions is handed this half and stops there.
+ */
+export interface SessionChannel {
 	/**
 	 * Load this session's records, adopting the row this session already has, or serving the one a
 	 * `/new` left behind.
@@ -101,18 +140,6 @@ export interface SessionBus {
 	 * what it held.
 	 */
 	stop(event?: SessionShutdownEvent): Promise<void>;
-	/**
-	 * Leave the team without ending the process: the row goes, its claims go, the watch stops.
-	 *
-	 * The answer says what was given up. The start is kept — the store, the record's id, and what a
-	 * card names — so a later `join` re-adds the same row under the same id rather than a stranger's;
-	 * `stop` stays the host's door and does this at the end of a process.
-	 *
-	 * Refused when another pane with this session id owns the row — a `/resume` in a second pane
-	 * registers one id twice, and the one leaving must not strip the one still working — and a failed
-	 * write leaves the session as it was rather than as a row nobody beats.
-	 */
-	leave(): Promise<LeaveOutcome>;
 	status(): Promise<SessionStatus>;
 	/** The live bus, read only: no record refresh, no prune. */
 	snapshot(): Promise<SessionStatus>;
@@ -180,16 +207,6 @@ export interface SessionBus {
 	 * and what the named peer did not hold (#835).
 	 */
 	release(paths: unknown, holder?: string): Promise<{ released: string[]; notOwned: string[] }>;
-	/**
-	 * Join the team: join the bus, name this session when given a label, and listen for
-	 * mail unless `listen` is false. One action, because they are one act — a session on
-	 * the bus that will not hear mail is on it, but not on the team.
-	 */
-	join(input: {
-		label?: string;
-		wake?: boolean;
-		listen?: boolean;
-	}): Promise<{ label: string; watching: WatchingState }>;
 	/** Whether the armed watch asked for a triggered turn; the settle retry reads it. */
 	wantsWake(): boolean;
 	/** A run began: stamp the record, so a peer reads this session as at work. */
@@ -205,3 +222,6 @@ export interface SessionBus {
 	/** Set what to call when new mail arrives and this session asked to be woken. */
 	set onWake(callback: (() => void) | undefined);
 }
+
+/** Both halves, as `runtime.ts` answers them: a caller takes the one it is entitled to. */
+export interface SessionBus extends SessionChannel, SessionMembership {}

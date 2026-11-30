@@ -412,7 +412,7 @@ a card under a name peers no longer resolve, while a page opening on a session t
 as a teammate renames it to the seat. The record decides and the standing only fills in when
 the roster cannot be read, and then only where a guess could not rename: a standing under
 another name, or a host that reports no session id. Under the name being asked for an
-unreadable roster spends the join, because a session joined through `/session join` never
+unreadable roster spends the join, because a session joined through `/team join` never
 asked a board door, and a standing cannot promise the watch this door exists to check. The
 record also has to be this process's own, which the roster answer settles where the record is
 read — by machine, then pid, then start token, since another machine's pid names a local
@@ -526,7 +526,7 @@ what a named session is doing from one body.
 The last thing it carries is the name itself. `withLiveOwner` / `liveLabelOf` label a card's
 owner from the roster's record for its **id**, and hand the card back unchanged when no record
 names it. A card records the label its write knew, and a rename moves the record rather than the
-card — `/team join`, `/session join`, and a rename in Pi all do — so a label is a word a reader
+card — `/team join` and a rename in Pi both do — so a label is a word a reader
 must not take for an identity: `holds` compares ids first, and a sign is addressed by the id for
 the same reason. Resolved once per read, before anything groups or joins by a label: the page's
 snapshot, `board`'s listing, and `/team`'s round each map the cards they were handed, and a card
