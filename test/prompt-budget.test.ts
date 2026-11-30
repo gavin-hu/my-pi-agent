@@ -163,7 +163,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// the signed one plus its `CHANGELOG.md` bullet (+71) — paid for by the step list `land` no longer
 	// restates, and by `move`, `claim`, `contract`, `approve`, `shelve` and `review` each giving up a
 	// word they said twice.
-	{ tool: "board", max: 6_181, guidelines: 361, longest: 150 },
+	// 6,181 → 6,131 at #1042: `approve` and `review` say "presents" and name the word that signs,
+	// and `review` gives up `override` — a close by instruction is the keyboard's, so the tool's
+	// schema no longer offers one.
+	{ tool: "board", max: 6_131, guidelines: 361, longest: 150 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
@@ -362,6 +365,7 @@ describe("the board tool surface", () => {
 		const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
 		const line = buildLeadContext({
 			approve: many,
+			requested: many,
 			review: many,
 			untold: many,
 			unclaimed: many,

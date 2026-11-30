@@ -233,10 +233,17 @@ export async function seedStore(directory: string, planDir: string, now = Date.n
 				at + 3_500,
 			);
 		}
-		// The gates are the lead's, or the person's when the lead owns the card.
+		// The gates are the person's: the holder presents, and the keyboard signs.
 		if (spec.lane === "execute" || spec.lane === "done") {
-			const approver = owner.label === LEAD.label ? personActor() : LEAD;
+			const approver = personActor();
 			const proof = await recorded(card);
+			card = await step(
+				card,
+				"present",
+				{ kind: "present", sign: "approve", ...(proof === undefined ? {} : { artifact: proof }) },
+				owner,
+				at + 3_700,
+			);
 			card = await step(
 				card,
 				"approve",
@@ -258,10 +265,12 @@ export async function seedStore(directory: string, planDir: string, now = Date.n
 			);
 		}
 		if (spec.lane === "done") {
-			const reviewer = owner.label === LEAD.label ? personActor() : LEAD;
-			// The contract names a command, so the seed's sign carries the run that answers for it.
+			const reviewer = personActor();
+			// The contract names a command, so the seed's presentation carries the run that answers for it,
+			// and the sign is the person's answer to that ask.
 			const run = { cmd: "bun run check", exit: 0, at: at + 4_200 };
-			card = await step(card, "review", { kind: "review", verified: run }, reviewer, at + 4_200);
+			card = await step(card, "present", { kind: "present", sign: "review", verified: run }, owner, at + 4_200);
+			card = await step(card, "review", { kind: "review" }, reviewer, at + 4_200);
 			card = await step(card, "announced review", { kind: "announced", notice: "review" }, reviewer, at + 4_300);
 			const move = await recorded(card);
 			// The seed's sign names no commit, so the close is the one a run outside a repository makes:

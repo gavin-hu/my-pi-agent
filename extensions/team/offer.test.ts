@@ -30,8 +30,8 @@ describe("offer", () => {
 		expect(sent[0]?.text).toContain("is unclaimed");
 		expect(sent[0]?.text).toContain("Note: whoever is free");
 		// A claimer meets the same two gates, so the broadcast names them too.
-		expect(sent[0]?.text).toContain(`needs the lead (${SUITE_LEAD}) to \`approve\` the contract`);
-		expect(sent[0]?.text).toContain("`done` needs the lead's `review`");
+		expect(sent[0]?.text).toContain(`needs the contract \`approve\`d`);
+		expect(sent[0]?.text).toContain("`done` needs a `review`");
 		// One write, and only the offer: the card is unowned, still to do, and its one
 		// change is the moment it was offered — which is what a lead reads instead of
 		// guessing whether anybody looked.

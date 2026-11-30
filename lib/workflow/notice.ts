@@ -224,9 +224,16 @@ export function offerText(card: Card, lead: Lead, note?: string): string {
 	return clipText(lines.join("\n"), MAX_MESSAGE_TEXT);
 }
 
-/** The moves a card has left, and which of them the peer may make itself. */
+/**
+ * The moves a card has left, and which of them the peer may make itself.
+ *
+ * The two gates are a person's, so the sentence names the ask rather than a role: a session presents
+ * the card with \`board\` action \`approve\`/\`review\`, and whoever holds the keyboard signs it. The lead
+ * is still the name the record keeps, which is why it is the name the sentence prints.
+ */
 function signatureLine(lead: Lead): string {
-	return `Its three moves: \`blocked\` is yours to set; \`execute\` needs the lead (${leadName(lead)}) to \`approve\` the contract, and \`done\` needs the lead's \`review\` — ${askLead(lead)} when each is ready.`;
+	const signer = lead === "" ? "the person" : lead;
+	return `Its three moves: \`blocked\` is yours to set; \`execute\` needs the contract \`approve\`d, and \`done\` needs a \`review\` — present each with \`board\` and ${signer} signs it at the keyboard.`;
 }
 
 /** The actor a handoff names: the peer the bus lists, else the label that was asked for. */

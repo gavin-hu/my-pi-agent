@@ -119,6 +119,13 @@ __LABEL_KEY__
     // The notice is on the card and never landed: a sign or a handoff, and the page sees a card
     // without the field that tells them apart, so the sentence names both remedies.
     add(round.untold, function () { return "its notice was never announced \u2014 sign or assign again to send it"; }, "untold");
+    // A card a session presented: the one row whose remedy is a keystroke a person can type now, and
+    // the reason it sits above the two queues that also count it.
+    add(
+      round.requested,
+      function (card) { return "presented \u2014 " + why(card, "a person signs with /board approve|review") ; },
+      "requested"
+    );
     // A complete contract nobody has read is the seat's decision, and the one the flow stops on.
     add(round.unapproved, function (card) { return why(card, "contract ready \u2014 needs approval"); }, "approval");
     // The one ask that is a judgement rather than a record, and the one whose subject is an age,

@@ -19,11 +19,15 @@ import {
 	boardOf,
 	claimed,
 	CORE,
+	created,
 	executing,
 	LEAD,
+	PERSON,
 	NOW,
+	OTHER,
 	proved,
 	refusal,
+	written,
 } from "../../test/helpers/fixtures/board-rules.ts";
 import { MAX_NOTE } from "./card.ts";
 import { MAX_CONTRACT } from "./contract.ts";
@@ -34,21 +38,21 @@ describe("a review's note", () => {
 	const card = executing();
 
 	test("is asked before the run, so a note the card cannot keep refuses", () => {
-		expect(reviewGate(card, LEAD, LEAD.label, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
+		expect(reviewGate(card, PERSON, LEAD.label, NOW, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: `note is ${MAX_NOTE + 2} characters; the limit is ${MAX_NOTE} — trim 2.`,
 		});
 	});
 
 	test("is not the first word: the gate's own refusal still answers before it", () => {
 		const planned = approved();
-		expect(reviewGate(planned, LEAD, LEAD.label, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
+		expect(reviewGate(planned, PERSON, LEAD.label, NOW, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: "#4 is in plan; finished work is spot-checked in execute.",
 		});
 	});
 
 	test("leaves a sign the card can take alone, as an absent one does", () => {
-		expect(reviewGate(card, LEAD, LEAD.label, undefined, "the check is green")).toEqual({});
-		expect(reviewGate(card, LEAD, LEAD.label)).toEqual({});
+		expect(reviewGate(card, PERSON, LEAD.label, NOW, undefined, "the check is green")).toEqual({});
+		expect(reviewGate(card, PERSON, LEAD.label, NOW)).toEqual({});
 	});
 });
 
@@ -85,5 +89,54 @@ describe("a block's sentence", () => {
 				),
 			),
 		).toBe(`blockedBy is ${MAX_BLOCKED + 3} characters; the limit is ${MAX_BLOCKED} — trim 3.`);
+	});
+});
+
+describe("a presentation's gate", () => {
+	/** The stat a door hands in as a thunk, so a case can count whether the plan was ever read. */
+	function counting() {
+		let asked = 0;
+		return {
+			asked: () => asked,
+			artifact: () => {
+				asked += 1;
+				return proved();
+			},
+		};
+	}
+
+	test("asks who is asking before it reads anything, so a stranger costs no stat", () => {
+		const card = written();
+		const proof = counting();
+		expect(
+			refusal(
+				applyOp(
+					card,
+					{ kind: "present", sign: "approve", artifact: proof.artifact, text: "x".repeat(MAX_NOTE + 2) },
+					OTHER,
+					NOW,
+					boardOf(card),
+				),
+			),
+		).toContain("is presented by its holder or the lead");
+		expect(proof.asked()).toBe(0);
+	});
+
+	test("refuses a lane that owes no sign before the account is read", () => {
+		const card = created();
+		expect(
+			refusal(
+				applyOp(card, { kind: "present", sign: "review", text: "x".repeat(MAX_NOTE + 2) }, CORE, NOW, boardOf(card)),
+			),
+		).toBe("#4 is in backlog; finished work is spot-checked in execute.");
+	});
+
+	test("asks for the contract before it proves the plan, because a card without one has no plan to lose", () => {
+		const card = claimed();
+		const proof = counting();
+		expect(
+			refusal(applyOp(card, { kind: "present", sign: "approve", artifact: proof.artifact }, CORE, NOW, boardOf(card))),
+		).toContain("has no contract to present yet");
+		expect(proof.asked()).toBe(0);
 	});
 });

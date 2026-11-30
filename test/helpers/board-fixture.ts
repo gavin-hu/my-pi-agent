@@ -13,6 +13,7 @@
 
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";
+import { personActor } from "../../lib/workflow/signs.ts";
 import { advance } from "./board-flow.ts";
 
 /** The two sessions the fixture's cards belong to. */
@@ -77,7 +78,14 @@ export async function seedWorkingBoard(store: BoardStore, now: number): Promise<
 		now - 119_500,
 	);
 	await store.mutate(doing.id, { kind: "note", text: "no retries yet" }, CORE, now - 118_000);
-	await store.mutate(doing.id, { kind: "approve", artifact: { record: WORKING_PLAN } }, LEAD, now - 118_500);
+	// The holder presents and the person signs, which is the only order a gate takes now.
+	await store.mutate(
+		doing.id,
+		{ kind: "present", sign: "approve", artifact: { record: WORKING_PLAN } },
+		CORE,
+		now - 118_600,
+	);
+	await store.mutate(doing.id, { kind: "approve", artifact: { record: WORKING_PLAN } }, personActor(), now - 118_500);
 	await store.mutate(
 		doing.id,
 		{ kind: "move", lane: "execute", artifact: { record: WORKING_PLAN } },

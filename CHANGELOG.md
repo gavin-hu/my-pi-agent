@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: an unattended seat requests a signature; only a person grants one (#1042)
+
 - `board`: /lead opens and closes the lead mode, and /board is only the page (#1065)
 
 - `session-bus`: an address is derived from the session, never chosen for it (#1059)

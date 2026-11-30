@@ -12,7 +12,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { BoardStore } from "../../lib/workflow/store.ts";
-import { bench, claimedWithContract, flushFixture, PEER, type Sent, signBus } from "../../test/helpers/board-signs.ts";
+import { bench, claimedWithContract, flushFixture, LEAD, type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 
@@ -37,24 +37,22 @@ function failsRecord(store: BoardStore): BoardStore {
 }
 
 describe("a record that could not be written", () => {
-	test("is worded by the tool, and the card still owes the message", async () => {
+	test("is never reached by a presentation, because an ask tells nobody", async () => {
+		// The failure this fixture manufactures is a *message* whose record would not land. A session
+		// presenting a card sends no message, so the door that writes one is the keyboard's alone —
+		// `sign.test.ts` holds that half — and the store's `announced` op is never asked for here.
 		const sent: Sent[] = [];
 		const who = bench({ notify: signBus({ sent }) }, { wrapStore: failsRecord });
 		await claimedWithContract(who);
-		// The contract's own announcement is setup; this case is the sign's message.
 		sent.length = 0;
-		const approved = await who.lead.call({ action: "approve", card: "1" });
-		expect(approved.isError).toBeFalsy();
-		// The message went — the owner is not left in the dark about a sign that happened.
-		expect(sent).toHaveLength(1);
-		expect(resultText(approved)).toContain(`told ${PEER}`);
-		// The record did not, and the line says which half failed rather than pretending.
-		expect(resultText(approved)).toContain(`(not recorded: ${FAILED})`);
-		// The card reads as never told, which is what makes the signer's repeat the retry.
-		expect(approved.details.card?.contract?.approved?.told).toBeUndefined();
+		const asked = await who.lead.call({ action: "approve", card: "1" });
+		expect(asked.isError).toBeFalsy();
+		expect(sent).toEqual([]);
+		expect(resultText(asked)).toContain("a person signs it");
+		expect(asked.details.card?.contract?.request?.by).toBe(LEAD);
 	});
 
-	test("is worded the same by the lead's door", async () => {
+	test("is the sign's business, and the tool has no sign to write", async () => {
 		const sent: Sent[] = [];
 		const next = await signingBoard({ notify: signBus({ sent }), wrapStore: failsRecord });
 		await next.store.mutate(
@@ -70,12 +68,8 @@ describe("a record that could not be written", () => {
 			next.me,
 			1_000,
 		);
-		const line = await next.say("approve 1");
-		expect(sent).toHaveLength(1);
-		// One body words this, so the two doors cannot drift: the door's own prefix, and then the same
-		// "told … (not recorded: …)" clause the tool prints, with only the peer's name differing.
-		expect(line).toContain("board: #1 approved by team-lead · told ");
-		expect(line).toContain(`(not recorded: ${FAILED})`);
-		next.temps.flush();
+		sent.length = 0;
+		expect(await next.say("approve 1")).toContain("has nothing presented");
+		expect(sent).toEqual([]);
 	});
 });
