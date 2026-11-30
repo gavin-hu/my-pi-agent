@@ -77,7 +77,7 @@ not read is refused, naming the verb that takes it — `offer` takes no `to`, an
 
 **Who is who.** `/team` lists who is live, who is live but not listening, who is quiet (a heartbeat past ten
 minutes), and who is absent from the bus — an owner a card names that no record answers. A label nobody answers to
-cannot be handed a card, and a rename is one row: a card is named by the record its owner's **id** names. A quiet
+cannot be handed a card, and a rename is one row: a card is named by the record its owner's **id** names, and by the team's word where a slot holds it — `kate`, never the record's own label, which since #1077 is a title or an id. A quiet
 owner's card is reclaimable; one held by a session with no record is not — a live session that never joined looks
 the same. A message to a quiet or not-listening peer says so: written is not heard. `/team who` prints that answer
 as rows — `live (n)`, `quiet (n)`, `not on the bus (n)`, `gone (n)`, nothing elided — and `/team who <label>`
