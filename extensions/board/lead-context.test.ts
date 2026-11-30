@@ -29,7 +29,8 @@ const EMPTY: LeadFacts = {
 	requested: [],
 	review: [],
 	untold: [],
-	unclaimed: [],
+	pool: [],
+	ready: [],
 	blocked: [],
 	mail: 0,
 	peers: [],
@@ -104,7 +105,8 @@ describe("buildLeadContext", () => {
 		requested: many,
 		review: many,
 		untold: many,
-		unclaimed: many,
+		pool: many,
+		ready: many,
 		blocked: many.map((ref) => ({ ref, why: "x".repeat(200) })),
 		mail: 12,
 		peers: many.map((_, index) => `peer-${index}${index % 2 === 0 ? " (quiet) 3 unread" : ""}`),
@@ -127,7 +129,7 @@ describe("buildLeadContext", () => {
 		expect(text).toContain("OWED: nothing to sign.");
 		expect(text).toContain("DECIDE: nothing is parked on a person.");
 		// The counts line still says how empty, and still names both doors.
-		expect(text).toContain("MORE: peers none · unclaimed 0");
+		expect(text).toContain("MORE: peers none · pool 0");
 		expect(text).toContain("`board state`");
 		// An empty inbox says nothing at all.
 		expect(text).not.toContain("unread");
@@ -165,6 +167,14 @@ describe("buildLeadContext", () => {
 		expect(three.split("\n")[3]).toContain("decide +1");
 	});
 
+	test("names the ready half of the pool, and leaves the pool's count alone when nothing is ready", () => {
+		// The two are one fact read twice: how much is out there, and how much of it may be started.
+		const some = buildLeadContext({ ...EMPTY, pool: ["#1", "#2", "#3", "#4"], ready: ["#3", "#4"] });
+		expect(some.split("\n")[3]).toContain("pool 4 (2 ready)");
+		// A board with nothing signed prints what it printed before the count existed.
+		expect(buildLeadContext({ ...EMPTY, pool: ["#1", "#2"] }).split("\n")[3]).toContain("pool 2 ·");
+	});
+
 	test("keeps the fullest board inside the ceiling, with the doors on the last line", () => {
 		const text = buildLeadContext(full);
 		expect(text.length).toBeLessThanOrEqual(MAX_LEAD_CHARS);
@@ -172,9 +182,11 @@ describe("buildLeadContext", () => {
 		// A long decision is clipped inside the cap, and nothing on the line is silently lost: the
 		// counts line repeats every group the three above left out.
 		expect(text).toContain("…");
-		for (const counted of ["approve +38", "review +38", "untold +38", "decide +38", "peers 40", "unclaimed 40"]) {
+		for (const counted of ["approve +38", "review +38", "untold +38", "decide +38", "peers 40", "pool 40"]) {
 			expect(text).toContain(counted);
 		}
+		// The ready half rides inside the pool's count, which is what the ceiling was measured with.
+		expect(text).toContain("pool 40 (40 ready)");
 		const last = text.split("\n")[3] ?? "";
 		expect(last).toContain("`board state`");
 		expect(last).toContain("/lead");

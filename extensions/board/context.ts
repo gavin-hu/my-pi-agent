@@ -219,8 +219,21 @@ export interface LeadFacts {
 	 * seat's own signature again.
 	 */
 	untold: readonly string[];
-	/** Cards nobody has taken. */
-	unclaimed: readonly string[];
+	/**
+	 * Cards nobody has taken: the pool's work, ready or not — a shelved card is not work to pick up.
+	 *
+	 * Named `pool` rather than `unclaimed` because a ready card is unclaimed too: the word is the
+	 * board's own, and the split below is inside it rather than beside it.
+	 */
+	pool: readonly string[];
+	/**
+	 * The part of {@link pool} a session may start tonight: a contract that is whole and approved, a
+	 * plan file to execute against, and nothing open the card still waits on.
+	 *
+	 * The line counts it inside the pool rather than beside it, because both are unclaimed and the seat
+	 * is reading how much is out there and how much of it could be taken — not two lists to add up.
+	 */
+	ready: readonly string[];
 	/** Cards parked on a decision, and what each waits on. */
 	blocked: readonly BlockedFact[];
 	/** Messages in the seat's own inbox that nothing has told it about. */
@@ -265,7 +278,8 @@ export async function leadFacts(
 			review: round.unreviewed.map((card) => cardRef(card.id)),
 			untold: round.untold.map((card) => cardRef(card.id)),
 			requested: round.requested.map((card) => cardRef(card.id)),
-			unclaimed: round.unassigned.map((card) => cardRef(card.id)),
+			pool: [...round.ready, ...round.unassigned].map((card) => cardRef(card.id)),
+			ready: round.ready.map((card) => cardRef(card.id)),
 			blocked: round.blocked.map((card) => ({ ref: cardRef(card.id), why: blockedWhy(card) })),
 			// The roster is the one reader of "written and not told", and the seat's own row is the
 			// only place its inbox is counted: a seat that was never told reads zero, like a session
@@ -365,7 +379,10 @@ export function leadState(facts: LeadFacts): string {
 			: ["DECIDE:", ...facts.blocked.map((card) => `  ${card.ref} \u2014 ${card.why}`)].join("\n"),
 		[
 			`MORE: peers ${facts.peers.length === 0 ? "none" : facts.peers.join(" · ")}`,
-			`unclaimed ${facts.unclaimed.length === 0 ? "none" : facts.unclaimed.join(", ")}`,
+			`pool ${facts.pool.length === 0 ? "none" : facts.pool.join(", ")}`,
+			// The line counts the ready half inside the pool; the door names it, because an id the count
+			// left implicit is the one thing this section exists to hand over whole.
+			`ready ${facts.ready.length === 0 ? "none" : facts.ready.join(", ")}`,
 			"`/lead` gives it back.",
 		].join(" · "),
 	];
@@ -437,10 +454,21 @@ function moreLine(facts: LeadFacts): string {
 	if (parked > 0) parts.push(`decide +${parked}`);
 	const mail = facts.peers.filter((peer) => peer.includes(" unread")).length;
 	parts.push(
-		facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} with mail)` : ""}`,
+		facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} mail)` : ""}`,
 	);
-	parts.push(`unclaimed ${facts.unclaimed.length}`);
-	return `MORE: ${parts.join(" · ")} · \`board state\` for the ids · \`/lead\` gives it back.`;
+	parts.push(`pool ${facts.pool.length}${readyClause(facts)}`);
+	return `MORE: ${parts.join(" · ")} · \`board state\` for ids · \`/lead\` gives it back.`;
+}
+
+/**
+ * The ready half of the pool, as a clause on the pool's count: ` (3 ready)`, or nothing.
+ *
+ * A board with nothing signed prints its pool exactly as it did before the count existed, and the part
+ * that *may be started* is the only thing the line adds. Parked here rather than inline because the
+ * door below prints the same half as its own clause, and one wording is what keeps them agreeing.
+ */
+function readyClause(facts: LeadFacts): string {
+	return facts.ready.length === 0 ? "" : ` (${facts.ready.length} ready)`;
 }
 
 /**
@@ -452,7 +480,7 @@ function moreLine(facts: LeadFacts): string {
  * otherwise say.
  */
 export interface CountedList {
-	/** A word before the ids — `unclaimed ` — or nothing. */
+	/** A word before the ids — `pool ` — or nothing. */
 	prefix?: string;
 	/** The join between ids: `, ` for a run of refs, ` · ` for a list of sentences. */
 	separator?: string;

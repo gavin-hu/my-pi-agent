@@ -64,7 +64,8 @@ describe("the state a clipped line points at", () => {
 			requested: [],
 			review: [],
 			untold: [],
-			unclaimed: [],
+			pool: [],
+			ready: [],
 			blocked: [],
 			mail: 0,
 			peers: [],
@@ -86,7 +87,8 @@ describe("the state a clipped line points at", () => {
 			requested: [],
 			review: [],
 			untold: [],
-			unclaimed: [],
+			pool: [],
+			ready: [],
 			blocked: [],
 			mail: 0,
 			peers: [],
@@ -101,15 +103,19 @@ describe("the state a clipped line points at", () => {
 			requested: [],
 			review: [],
 			untold: [],
-			unclaimed: ["#7", "#8"],
+			pool: ["#7", "#8"],
+			ready: ["#8"],
 			blocked: [{ ref: "#853", why: "gavin owes the seat's refusal a ruling" }],
 			mail: 2,
 			peers: ["tom 3 unread", "sam"],
 		});
 		// The line clips a decision to 60 characters; this one is whole.
 		expect(state).toContain("  #853 — gavin owes the seat's refusal a ruling");
+		// The ready half of the pool is named by id here, where the line only counts it.
+		expect(state).toContain("pool #7, #8");
+		expect(state).toContain("ready #8");
 		expect(state).toContain("peers tom 3 unread · sam");
-		expect(state).toContain("unclaimed #7, #8");
+		expect(state).toContain("pool #7, #8");
 		expect(state).toContain("nobody holds it");
 	});
 });
