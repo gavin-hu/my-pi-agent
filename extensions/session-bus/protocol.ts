@@ -20,7 +20,7 @@ import type { ClaimRecord } from "./types.ts";
  */
 export { MAX_LABEL, shortId } from "../../lib/session-address.ts";
 import { labelKey } from "../../lib/session-address.ts";
-import { type PeerRow, addressable, lookupPeer } from "../../lib/session-roster.ts";
+import { ambiguousLabel, type PeerRow, addressable, lookupPeer } from "../../lib/session-roster.ts";
 
 export const TOOL_NAME = SESSION_TOOL;
 export const COMMAND_NAME = "sessions";
@@ -317,7 +317,7 @@ export function resolveRecipients(
 	if (found.ambiguous !== undefined) {
 		// Two records may hold one name now (#925), so the refusal names both ids rather than guessing: a
 		// label is a word, and the only thing that tells one of them from the other is what it addresses.
-		return { error: `the label "${target}" is ambiguous: ${found.ambiguous.join(", ")}; use a session id.` };
+		return { error: ambiguousLabel(target, found.ambiguous) };
 	}
 	// A name no live record holds and a name only a stopped record holds are different facts: one is a
 	// typo to retype, the other a name to drop. Only a **label** reaches this branch — `lookupPeer`'s
