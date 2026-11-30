@@ -314,7 +314,11 @@ export function resolveRecipients(
 		return recipients.length === 0 ? { error: "there are no other active sessions." } : { recipients };
 	}
 	const found = lookupPeer(rows, { id: target, label: target }, from);
-	if (found.ambiguous !== undefined) return { error: `the label "${target}" is ambiguous; use a session id.` };
+	if (found.ambiguous !== undefined) {
+		// Two records may hold one name now (#925), so the refusal names both ids rather than guessing: a
+		// label is a word, and the only thing that tells one of them from the other is what it addresses.
+		return { error: `the label "${target}" is ambiguous: ${found.ambiguous.join(", ")}; use a session id.` };
+	}
 	// A name no live record holds and a name only a stopped record holds are different facts: one is a
 	// typo to retype, the other a name to drop. Only a **label** reaches this branch — `lookupPeer`'s
 	// last step answers a stopped record by its id, so an id spelling arrives with a peer below — and
