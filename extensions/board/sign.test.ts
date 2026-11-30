@@ -356,10 +356,11 @@ describe("/board review --override", () => {
 		await board.store.mutate(board.id, { kind: "move", lane: "execute", artifact: { record: board.plan } }, me, 1_000);
 		await board.store.mutate(
 			board.id,
-			{ kind: "review", verified: { cmd: "bun run check", exit: 0, at: 1_000 } },
+			{ kind: "present", verified: { cmd: "bun run check", exit: 0, at: 1_000 } },
 			{ label: LEAD },
 			1_000,
 		);
+		await board.store.mutate(board.id, { kind: "review" }, { id: "person:you", label: "you" }, 1_000);
 		await board.store.mutate(
 			board.id,
 			{ kind: "move", lane: "done", artifact: { record: board.plan }, landed: { none: true } },
