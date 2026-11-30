@@ -74,3 +74,32 @@ describe("the listening field a join writes", () => {
 		await backend.stop();
 	});
 });
+
+describe("the page's mode setter", () => {
+	test("sets all three modes on a session that is already on the bus", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const { frontend } = await pair(dir);
+		expect(await frontend.watchMode("on")).toEqual({ armed: true, wake: false });
+		expect(await frontend.watchMode("wake")).toEqual({ armed: true, wake: true });
+		expect(await frontend.watchMode("off")).toEqual({ armed: false, wake: false });
+		// The record is the fact a peer reads, so the setter writes it rather than only the watch.
+		expect((await createBusStore({ dir }).session("s1"))?.watching).toEqual({ armed: false, wake: false });
+		await frontend.stop();
+	});
+
+	test("refuses a session with no record, and never joins it", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const bus = createSessionBus({} as ExtensionAPI, {
+			dir,
+			repo: { root: "/repo", key: "shared" },
+			now: () => 1_000,
+			heartbeatMs: 0,
+			watchMs: 0,
+		});
+		await bus.start(context("s1", "frontend"));
+		await expect(bus.watchMode("wake")).rejects.toThrow("/team join");
+		expect((await bus.status()).onBus).toBe(false);
+		expect(await createBusStore({ dir }).sessions()).toEqual([]);
+		await bus.stop();
+	});
+});

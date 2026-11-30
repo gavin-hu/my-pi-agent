@@ -16,7 +16,15 @@ import { busClaim, busSession, busStatus } from "../../../test/helpers/fixtures/
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { formatStatus } from "../format.ts";
 import { shortId } from "../protocol.ts";
-import { markOf, sessionFacts, sessionDetailBlock, sessionRows, sessionRowLine, watchWords } from "../rows.ts";
+import {
+	markOf,
+	nextWatchMode,
+	sessionFacts,
+	sessionDetailBlock,
+	sessionRows,
+	sessionRowLine,
+	watchWords,
+} from "../rows.ts";
 
 const NOW = 1_800_000_000_000;
 const MINUTE = 60_000;
@@ -70,6 +78,16 @@ describe("the facts a record says", () => {
 		expect(watchWords({ armed: false, wake: false })).toBe("not listening");
 		expect(watchWords({ armed: true, wake: false })).toBe("watch on");
 		expect(watchWords({ armed: true, wake: true })).toBe("watch wake");
+	});
+
+	test("cycles the listen mode upward, and back to off from the loudest", () => {
+		// The board's `w` is the one surface that sets this, so the order is the vocabulary's: a
+		// session with no watch starts at `on`, the loudest step is `wake`, and the last press stops
+		// — which keeps one press between a person and a session that raises turns.
+		expect(nextWatchMode(undefined)).toBe("on");
+		expect(nextWatchMode({ armed: false, wake: false })).toBe("on");
+		expect(nextWatchMode({ armed: true, wake: false })).toBe("wake");
+		expect(nextWatchMode({ armed: true, wake: true })).toBe("off");
 	});
 });
 

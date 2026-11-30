@@ -23,11 +23,13 @@ import {
 	type SessionRow,
 	claimRowLine,
 	messageRowLine,
+	nextWatchMode,
 	sessionFacts,
 	sessionDetailBlock,
 	sessionRowLine,
 	sessionRows,
 	summaryCells,
+	type WatchSetting,
 	watchChip,
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, ClaimRecord } from "../types.ts";
@@ -53,7 +55,7 @@ const SCOPE_TITLE: Readonly<Record<BoardScope, string>> = {
 };
 
 const SCOPE_EMPTY: Readonly<Record<BoardScope, string>> = {
-	sessions: "No sessions on this bus yet. Press w to join and listen.",
+	sessions: "No sessions on this bus yet. `/team join` puts you on it.",
 	inbox: "No unread mail.",
 	claims: "No claims.",
 };
@@ -97,8 +99,8 @@ function boardKey(board: BoardSnapshot | undefined): string {
 }
 
 export interface SessionListCallbacks {
-	/** Arm (or disarm) this session's inbox watch, returning the line to show. */
-	toggleWatch(armed: boolean): Promise<string>;
+	/** Set this session's listen mode, returning the line to show. */
+	toggleWatch(mode: WatchSetting): Promise<string>;
 	/** Release one of this session's claims, returning the line to show. */
 	releaseClaim(path: string): Promise<string>;
 }
@@ -377,15 +379,14 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	}
 
 	private watchHint(): ScreenHint {
-		return this.board?.status.watching
-			? { text: "w watch off", color: "warn" }
-			: { text: "w watch on", color: "accent" };
+		const next = nextWatchMode(this.board?.status.watching);
+		if (next === "off") return { text: "w watch off", color: "warn" };
+		return { text: next === "wake" ? "w watch wake" : "w watch on", color: "accent" };
 	}
 
 	private toggleWatch(): void {
-		const armed = this.board?.status.watching !== undefined;
 		void this.callbacks
-			.toggleWatch(armed)
+			.toggleWatch(nextWatchMode(this.board?.status.watching))
 			.then((line) => this.notify(line))
 			.catch((error) => this.notify(messageOf(error)));
 	}

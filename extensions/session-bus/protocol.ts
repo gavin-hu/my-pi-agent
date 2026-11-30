@@ -62,6 +62,9 @@ import type { SessionMode } from "../../lib/session-files.ts";
  * extension keeps importing its protocol's vocabulary from its protocol.
  */
 export type { SessionMode };
+/** The refusal every door says when this session has no record on the bus. */
+export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts it on.";
+
 type SessionAction = "status" | "send" | "inbox" | "read" | "claim" | "release";
 /**
  * The mail's kinds, and the field they are written in, are `lib/session-mail.ts`'s — the one

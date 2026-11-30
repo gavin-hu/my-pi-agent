@@ -1,13 +1,6 @@
 /**
- * Session-bus lifecycle and operations.
- *
- * No mode joins on start: a session is invisible until it names itself or takes an action that makes
- * it addressable (`send`, `claim`, `join`, `watch`), and reading — the board and `status` — never
- * joins, because a reader is not a member. The runtime owns the heartbeat, keeps no module-level
- * state, and uses the common git directory so worktrees of one repository share one bus.
- *
- * A wake that arrives while the agent is running is queued and raised by the extension's reporter
- * once the run settles; the watch itself — the poll, the queue, the reported set — is `mail-watch.ts`.
+ * Session-bus lifecycle and operations: one started session, the record it keeps, and what it
+ * answers. Reading never joins; the watch itself — queue and reported set — is `mail-watch.ts`.
  */
 
 import { join } from "node:path";
@@ -29,7 +22,7 @@ import { isPidAlive, startTokenOf } from "../../lib/spawn.ts";
 import { defaultInterval } from "../../lib/timer.ts";
 import type { SessionBus, SessionBusOptions } from "./api.ts";
 import type { SessionLabels } from "./labels.ts";
-import { createMailWatch, recordWatch, storedWatchMode } from "./mail-watch.ts";
+import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import type { RecordWriter } from "./record.ts";
 import {
 	lapseNotice,
@@ -39,6 +32,7 @@ import {
 	normalizeLabel,
 	normalizeLimit,
 	normalizePaths,
+	NOT_ON_BUS,
 	resolveRecipients,
 	settleSend,
 } from "./protocol.ts";
@@ -316,6 +310,16 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		}
 	}
 
+	/** The one watch write both doors make: the mode, the record, then the save. */
+	async function applyWatch(me: SessionRecord, input: { wake?: boolean; stop?: boolean }): Promise<WatchingState> {
+		if (!writer) throw new Error("session bus is not started.");
+		const watching = await mailWatch.watch(input);
+		recordWatch(me, watching);
+		// `armed: false` is what `team` reports as "not listening", so the record is written on every path.
+		await writer.save();
+		return watching;
+	}
+
 	async function prepare(): Promise<void> {
 		// A call that lands while the session's start is still settling waits for it: the channel
 		// starts the bus without blocking the reload, so the first tool or command is the reader.
@@ -391,22 +395,17 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			record = undefined;
 		},
 
-		// Join, name, and listen as one act: the name is validated before a watch is armed, so a
-		// refused label leaves the record and the watch exactly as they were.
+		// Join, name, and listen as one act: a refused label leaves the record and the watch as they were.
 		async join(input) {
 			const me = await currentRecord();
-			if (!writer) throw new Error("session bus is not started.");
 			const label = input.label === undefined ? me.label : await rename(input.label);
-			// `listen: false` is the one way to be on the bus without mail: the record stays,
-			// so a peer can still address this session, and only the watch is turned off.
-			const watching =
-				input.listen === false ? await mailWatch.watch({ stop: true }) : await mailWatch.watch({ wake: input.wake });
-			// Written on every join, disarmed included, so a peer reads it from disk instead of
-			// asking: `armed: false` is the fact `team` reports as "not listening", and the
-			// field's absence is only ever a record older than this line.
-			recordWatch(me, watching);
-			await writer.save();
+			const watching = await applyWatch(me, input.listen === false ? { stop: true } : { wake: input.wake });
 			return { label, watching };
+		},
+		// The page's door onto the mode, not a join: a session with no record is refused, not minted.
+		async watchMode(mode) {
+			if (!record || !joined) throw new Error(NOT_ON_BUS);
+			return await applyWatch(record, mode === "off" ? { stop: true } : { wake: mode === "wake" });
 		},
 		inboxDepth: () => mailWatch.size(),
 		wantsWake: () => mailWatch.wantsWake(),
