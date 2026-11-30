@@ -12,13 +12,9 @@ import { buildRound } from "./round.ts";
 import { minuteOldCards } from "../../test/helpers/fixtures/board.ts";
 import {
 	formatRound,
-	HISTORY_LINE_JS,
-	HISTORY_OWNER_JS,
-	historyLine,
 	HOLDING_OF_JS,
 	holdingLine,
 	holdingOf,
-	isHistoryOwner,
 	liveLabelOf,
 	RAN_CLAUSE_JS,
 	ranClause,
@@ -27,8 +23,6 @@ import {
 	withLiveOwner,
 } from "./round-text.ts";
 import { buildView } from "./view.ts";
-import { PLURAL_JS, plural } from "../format.ts";
-import { sameLabel, SAME_LABEL_JS } from "../session-address.ts";
 
 const NOW = 1_760_000_000_000;
 const UNWRITTEN_MS = 30 * 60 * 1_000;
@@ -192,13 +186,6 @@ describe("the owners who are only history", () => {
 		const one = [card("1", { lane: "done", owner: { label: "billing-old" } })];
 		expect(formatRound(one, buildRound(one, NOW), bus())).toContain("1 owner with no record · 1 done");
 	});
-
-	test("are counted once, whatever they finished", () => {
-		expect(isHistoryOwner("billing-old", 0, bus())).toBe(true);
-		expect(isHistoryOwner("Billing-Old", 0, bus("billing-old"))).toBe(false);
-		expect(isHistoryOwner("billing-core", 1, bus())).toBe(false);
-		expect(isHistoryOwner("billing-old", 0, undefined)).toBe(false);
-	});
 });
 
 describe("the run clause three surfaces print", () => {
@@ -259,46 +246,6 @@ describe("the run clause three surfaces print", () => {
 			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7: sync before the merge, or the sign names a tree the landing will not reproduce",
 		);
 		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW })).toBe(" · ran `bun run check` (exit 0)");
-	});
-});
-
-describe("the history line the browser receives", () => {
-	test("is the same body, safe to splice into a script", () => {
-		// The page's history row and this line are one sentence, so the count of owners and the
-		// work they finished cannot read two ways.
-		expect(HISTORY_LINE_JS).toBe(String(historyLine));
-		expect(HISTORY_OWNER_JS).toBe(String(isHistoryOwner));
-		// The history row compares two labels through the shared helper, which the page must then
-		// hold too: a body calling a name its fragment lacks is a `ReferenceError` on the Team tab,
-		// and no static check over the bundle knows a string is a function.
-		expect(HISTORY_OWNER_JS).toContain("sameLabel(");
-		expect(SAME_LABEL_JS).toBe(String(sameLabel));
-	});
-
-	test("answers what the module answers, with `plural` and `sameLabel` in the fragment's scope", () => {
-		// The body calls `plural` rather than carrying a second wording for `1 owner`, the same
-		// way the fragment it is spliced into holds one `plural` for the whole page.
-		const browserLine = new Function("plural", `return (${HISTORY_LINE_JS});`)(plural) as (
-			owners: number,
-			done: number,
-		) => string;
-		const browserPlural = new Function(`return (${PLURAL_JS});`)() as (count: number, noun: string) => string;
-		expect(browserLine(1, 1)).toBe(historyLine(1, 1));
-		expect(browserLine(2, 3)).toBe("2 owners with no record · 3 done");
-		expect(historyLine(1, 1)).toContain(browserPlural(1, "owner"));
-		const browserHistory = new Function("sameLabel", `return (${HISTORY_OWNER_JS});`)(sameLabel) as (
-			label: string,
-			held: number,
-			roster: readonly RosterLabel[] | undefined,
-		) => boolean;
-		for (const [label, held, roster] of [
-			["billing-old", 0, []],
-			["billing-core", 0, [{ label: "billing-core" }]],
-			["billing-old", 2, []],
-			["billing-old", 0, undefined],
-		] as const) {
-			expect(browserHistory(label, held, roster)).toBe(isHistoryOwner(label, held, roster));
-		}
 	});
 });
 

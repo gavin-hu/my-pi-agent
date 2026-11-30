@@ -14,6 +14,13 @@ import { type RosterSession, type RosterState, rosterStateOf } from "../session-
 /** One session on the repository's bus, as the Team tab lists it. */
 export interface ViewTeammate {
 	/**
+	 * The session's id: what a join keys on, now that two sessions may hold one name (#925).
+	 *
+	 * A card's owner carries an id too, so a row and the cards under it pair by identity rather than by
+	 * the word they happen to share — the label stays the row's title and its tooltip.
+	 */
+	id: string;
+	/**
 	 * The team's name for the session: the slot that holds it, or the bus's address when none does.
 	 *
 	 * The page draws this, because it is the word every other surface settled on (#1059): `/team`,
@@ -99,6 +106,7 @@ export function teammatesOf(
 			// every row carries, so a fragment never has to know which half it was handed.
 			const name = session.name ?? session.label;
 			return {
+				id: session.id,
 				name,
 				label: session.label,
 				state,
@@ -133,15 +141,16 @@ export function refusedSuffix(names: readonly string[] | undefined): string {
 	return names === undefined || names.length === 0 ? "" : `:${names.join("+")}`;
 }
 
-/** What a frame must know about the roster; `seen` is left out on purpose. */
-export function rosterSignature(teammates: readonly ViewTeammate[] | undefined): string {
+/** What a frame must know about the roster; `seen` is left out on purpose. */ export function rosterSignature(
+	teammates: readonly ViewTeammate[] | undefined,
+): string {
 	if (teammates === undefined) return "";
 	return (
 		"|" +
 		teammates
 			.map(
 				(teammate) =>
-					`${teammate.label}:${teammate.name}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${String(teammate.lead)}${refusedSuffix(teammate.refused)}`,
+					`${teammate.id}:${teammate.label}:${teammate.name}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${String(teammate.lead)}${refusedSuffix(teammate.refused)}`,
 			)
 			.join(",")
 	);
