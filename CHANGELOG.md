@@ -50,6 +50,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a bookkeeping edit does not drop a live spot-check (#1078)
+
 - `board`: a claim's refusal names the doors that actually free it (#1071)
 
 - `board`: a close runs the code on disk, or names the process that predates it (#1074)
