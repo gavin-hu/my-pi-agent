@@ -352,9 +352,9 @@ opened on first use and remembered, because the repository lookup shells out to 
 open is not remembered, so one bad read does not outlive the call that hit it.
 
 The identity is two words, and they are not interchangeable (#1059). `SessionName.name` is the
-team's — the seat while this session serves the page, else the slot that holds it, else the
-first free `team.teammates` name, else the id-derived one — and `actorOf` is what a card op is
-made as, so a card records the name. `SessionName.address` is the bus's, derived from Pi's
+team's — the slot that holds this session, else the first free `team.teammates` name, else the
+id-derived one, and no page is read for it (#1065) — and `actorOf` is what a card op is made as,
+so a card records the name. `SessionName.address` is the bus's, derived from Pi's
 title, the repository and the id, and `busActorOf` is what a standing or a seat lease records,
 because that is the word a notice reaches. The Pi session id rides both, and it is what keeps a
 card held across a transcript reset. The row `who` reads the id off is the id's own first, then

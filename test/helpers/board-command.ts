@@ -109,11 +109,9 @@ export function fakeBoardTeam(
  * have written, which is the other half of the rule the join asks.
  */
 export function fakeBoardSession(name = "team-agent-slead"): BoardSession & {
-	seat(): string | undefined;
 	/** Put a live record on the bus for this session, as a join would have written it. */
 	recorded(label?: string, watching?: { armed: boolean; wake: boolean }): void;
 } {
-	let seat: string | undefined;
 	let standing: JoinResult | undefined;
 	const roster: RosterSession[] = [];
 	return {
@@ -137,16 +135,11 @@ export function fakeBoardSession(name = "team-agent-slead"): BoardSession & {
 		now: () => 0,
 		// A page's words name no machine: this board reads no identity.
 		host: async () => undefined,
-		who: async () => ({ id: "s-lead", name: seat ?? name, address: name }),
-		serving: () => seat,
-		serve: (label) => {
-			seat = label;
-		},
+		who: async () => ({ id: "s-lead", name, address: name }),
 		// No bus on this board: a crossing would be a request the page's words never make.
 		cross: async () => undefined,
 		team: { last: () => standing, record: (result) => void (standing = result) },
-		seat: () => seat,
-		recorded: (label = seat ?? name, watching = { armed: true, wake: true }) => {
+		recorded: (label = name, watching = { armed: true, wake: true }) => {
 			roster.push({ id: "s-lead", label, mode: "tui", lastSeen: 0, mail: 0, watching });
 		},
 	};
@@ -216,13 +209,30 @@ export async function signingBoard(
 	const lead = options.lead ?? SIGNING_LEAD;
 	const harness = boardHarness({ now: 1_000, lead });
 	// Two sessions, because the gate and the holder rule are two questions: the card belongs to a peer,
-	// and the line is typed in the session that serves the page — the lead's. One id for both would make
-	// every sign its own holder's, which is the refusal this fixture has to be able to ask for instead.
+	// and the line is typed in the session the lead's name answers to. One id for both would make every
+	// sign its own holder's, which is the refusal this fixture has to be able to ask for instead.
 	const seat = options.seat === undefined ? (lead === "" ? null : lead) : options.seat;
-	harness.runtime.serve(seat ?? undefined);
 	const me = { id: "s-holder", label: "team-agent-slead" };
 	const leadSession = { id: "s-command", label: seat ?? lead };
 	const store = await harness.runtime.store(harness.ctx.cwd);
+	// The command's own context, made early because the slot names *its* session: the holder a standing
+	// records is the address of the id the line is typed under.
+	const { ctx, notifications } = fakeCtx({ cwd: harness.ctx.cwd, sessionId: "s-command" });
+	// The command's session wears the lead's name the only way a name exists now: the slot it holds
+	// (#1059). A `null` seat leaves it under the draw's name, which is the peer the gate refuses.
+	if (seat !== null) {
+		const { takeStanding, holderOf } = await import("../../lib/workflow/standing.ts");
+		const { busActorOf } = await import("../../lib/workflow/session.ts");
+		const who = await harness.runtime.who(ctx, harness.ctx.cwd);
+		await takeStanding({
+			dir: store.dir,
+			lockDir: store.lockDir(),
+			now: 1_000,
+			label: seat,
+			holder: holderOf(busActorOf(who)),
+			roster: await harness.runtime.roster(harness.ctx.cwd),
+		});
+	}
 	const card = await store.create({ title: "One", paths: [] }, me, 1_000);
 	await store.mutate(card.id, { kind: "claim" }, options.holder === "lead" ? leadSession : me, 1_000);
 	// A plan file in this repository's store, which `contract` now requires.
@@ -241,7 +251,6 @@ export async function signingBoard(
 					store: async (cwd: string) => options.wrapStore?.(await harness.runtime.store(cwd)) ?? store,
 				};
 	registerCommands(fake.pi, runtime, fakeBoardPage().page, {
-		team: fakeBoardTeam().team,
 		...(options.notify === undefined ? {} : { notify: options.notify }),
 		// A contract names a command, so the doors under test run one: this seam answers without
 		// starting a process, and a case about the run passes its own.
@@ -249,7 +258,6 @@ export async function signingBoard(
 	});
 	const command = fake.commands.get(BOARD_COMMAND);
 	if (!command) throw new Error("the board command was not registered");
-	const { ctx, notifications } = fakeCtx({ cwd: harness.ctx.cwd, sessionId: "s-command" });
 	// A command's context has no `executeTool`, which is why the sign's message is a request.
 	const { executeTool: _executeTool, ...commandContext } = ctx;
 	const say = async (args: string) => {
@@ -275,18 +283,12 @@ export async function signingBoard(
  * The words suite and the page suite both type a line and read what the user was told; the page a
  * case does not hand in is the recording fake, so `calls` is what the word asked it to do.
  */
-export async function runBoard(
-	args: string,
-	options: { page?: BoardPage; team?: TeamJoin; session?: BoardSession; lead?: LeadDoor } = {},
-) {
+export async function runBoard(args: string, options: { page?: BoardPage; session?: BoardSession } = {}) {
 	const { page: recording, calls } = fakeBoardPage();
 	const target = options.page ?? recording;
 	const session = options.session ?? fakeBoardSession();
 	const fake = createFakePi();
-	registerCommands(fake.pi, session, target, {
-		...(options.team === undefined ? {} : { team: options.team }),
-		...(options.lead === undefined ? {} : { lead: options.lead }),
-	});
+	registerCommands(fake.pi, session, target);
 	const command = fake.commands.get(BOARD_COMMAND);
 	if (!command) throw new Error("the board command was not registered");
 	// The id the fixture's session reports, so the roster it seeds is the record a join left.
@@ -295,18 +297,32 @@ export async function runBoard(
 	return { calls, notifications, command, ctx, session };
 }
 
-/** The seat's door as the command needs it, for a case that only asks whether it was walked. */
-export function fakeLeadDoor(was = true): LeadDoor & { calls: string[] } {
+/**
+ * The seat's door as `/lead` needs it: a toggle whose state moves with the direction it was sent.
+ *
+ * The state has to move, because `runLead` asks twice around the move — once to choose the direction
+ * and once to say what happened — and a stub that answered the same way twice would make every entry
+ * read as a refusal.
+ */
+export function fakeLeadDoor(
+	options: { held?: boolean; was?: boolean; leftover?: string; ticket?: string; refused?: string } = {},
+): LeadDoor & { calls: string[] } {
 	const calls: string[] = [];
+	let held = options.held ?? false;
 	return {
 		calls,
-		enter: async () => {
-			calls.push("enter");
-			return "seat: gavin · lease 30m · `/board exit` to write.";
+		held: async () => held,
+		enter: async (_ctx, given) => {
+			calls.push(given.steal ? "enter steal" : "enter");
+			if (options.refused !== undefined) return options.refused;
+			held = true;
+			return "seat: gavin · lease 30m · `/lead` to write.";
 		},
-		exit: async () => {
-			calls.push("exit");
-			return was;
+		leave: async () => {
+			calls.push("leave");
+			held = false;
+			return { was: options.was ?? true, ...(options.leftover === undefined ? {} : { leftover: options.leftover }) };
 		},
+		ticket: async () => options.ticket,
 	};
 }

@@ -21,8 +21,8 @@ import { type SeatHolder, readSeat, seatState } from "../../lib/workflow/seat-le
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import {
 	type Standing,
-	type StandingHolder,
 	dropStanding,
+	holderOf,
 	liftStanding,
 	readStanding,
 	readStandings,
@@ -52,11 +52,6 @@ export async function boardOf(
 ): Promise<{ dir: string; lockDir: string } | undefined> {
 	const store = await session.store(cwd).catch(() => undefined);
 	return store === undefined ? undefined : { dir: store.dir, lockDir: store.lockDir() };
-}
-
-/** The holder a session takes a label as: its id, its label, and the process that holds it. */
-export function holderOf(me: StandingActor): StandingHolder {
-	return { ...(me.id === undefined ? {} : { id: me.id }), label: me.label, pid: process.pid };
 }
 
 /** The seat's holder, for the one question "is this session the lead". */
@@ -257,10 +252,13 @@ function freedLine(freed: Standing): string {
 	return `Freed "${freed.label}" from ${freed.holder?.label ?? "a session"}, which is gone.`;
 }
 
-/** The notice a displaced holder is owed when another session takes its label. */
-export function takenNotice(label: string, taker: string): string {
-	return `${taker} took the label "${label}" — \`/team join ${label}\` takes it back.`;
-}
+/**
+ * The notice a displaced holder is owed when another session takes its label: `lib/workflow/standing.ts`'s.
+ */
+export { takenNotice } from "../../lib/workflow/standing.ts";
+
+/** The holder a session takes a label as: `lib/workflow/standing.ts`'s, so no writer picks the wrong half. */
+export { holderOf };
 
 /** The labels a bare join may still take: the project's list, less every name somebody holds. */
 export function freeNames(

@@ -187,24 +187,6 @@ describe("who", () => {
 		}
 	});
 
-	test("names it as the seat while it serves the page, and as itself again after", async () => {
-		const runtime = openSession(temps.track(tempDir("pi-agent-")));
-		const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: "s-1" });
-		await recordOnBus(runtime, "/repo/billing", { id: "s-1", label: "core-claims" });
-		expect(runtime.serving()).toBeUndefined();
-		runtime.serve("team-lead");
-		expect(runtime.serving()).toBe("team-lead");
-		// The page a session serves is a role, so it outranks the name the team gave it — and it is
-		// still not an address: a peer sends to what the bus derived.
-		expect(await runtime.who(ctx, "/repo/billing")).toEqual({
-			id: "s-1",
-			name: "team-lead",
-			address: "core-claims",
-		});
-		runtime.serve(undefined);
-		expect((await runtime.who(ctx, "/repo/billing")).name).toBe("tom");
-	});
-
 	test("keeps the readable chain for a host that reports no id", async () => {
 		const runtime = openSession(agentDir);
 		const named = fakeCtx({ cwd: "/repo/billing", sessionId: "", sessionName: "billing-core" });
@@ -237,12 +219,11 @@ describe("who", () => {
 		const runtime = openSession(temps.track(tempDir("pi-agent-")));
 		const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: "s-1" });
 		await recordOnBus(runtime, "/repo/billing", { id: "s-1", label: "core-claims" });
-		runtime.serve("team-lead");
 		const who = await runtime.who(ctx, "/repo/billing");
-		runtime.serve(undefined);
 		// The two readers of the two words: `actorOf` is what a card is owned by, `busActorOf` what a
 		// standing or a lease records. A call site that swaps them is the bug #1059 exists to expose.
-		expect(actorOf({ ...who, seat: true })).toEqual({ id: "s-1", label: "team-lead", seat: true });
+		expect(actorOf({ ...who, seat: true })).toEqual({ id: "s-1", label: who.name, seat: true });
 		expect(busActorOf(who)).toEqual({ id: "s-1", label: "core-claims" });
+		expect(who.name).not.toBe("core-claims");
 	});
 });

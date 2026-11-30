@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: /lead opens and closes the lead mode, and /board is only the page (#1065)
+
 - `session-bus`: an address is derived from the session, never chosen for it (#1059)
 
 - `team`: the teammate's name lives in its slot, and a join writes no title (#1057)

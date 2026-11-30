@@ -36,7 +36,7 @@ function view(over: Partial<Parameters<typeof buildView>[0]> = {}) {
 }
 
 describe("the snapshot the mission control reads", () => {
-	test("marks the lead from the config, not from the seat that serves the page", () => {
+	test("marks the lead from the config, not from the seat a session holds", () => {
 		const marked = view({
 			lead: "Team-Lead",
 			roster: [
