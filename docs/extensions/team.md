@@ -120,7 +120,7 @@ puts the session back under the same id, and the tool returns with it at the nex
 ## Limits
 
 - A card somebody already holds is not assignable: `board reclaim` it, then assign.
-- An offer is advice — a card can stay offered indefinitely, counted as unassigned; one set aside first is never offered, so `board unshelve` it, or claim it.
+- An offer is advice — a card can stay offered indefinitely, counted as unassigned until its contract is signed, when it becomes `ready`; one set aside first is never offered, so `board unshelve` it, or claim it.
 - Ownership does not claim paths: the peer still claims the files it edits through `session`.
 - The lead's name is a slot, not a person: it reaches whichever session `/lead` puts in the seat.
 
