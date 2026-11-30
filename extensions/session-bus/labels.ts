@@ -1,6 +1,6 @@
 /**
- * The name a session holds on the bus: who else has it, yielding it, publishing it, and how a
- * refusal names its holder.
+ * The name a session holds on the bus: who else has it, yielding it, and how a refusal names its
+ * holder.
  *
  * One job, so the runtime keeps its lifecycle and this keeps the vocabulary: a label is a send
  * target, a card's owner, and the name the bar draws, and every one of those is settled here. The
@@ -12,9 +12,8 @@
  * at its module budget.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { RosterState } from "../../lib/session-roster.ts";
-import { labelKey, MAX_LABEL, SESSION_LABEL_CHANNEL } from "../../lib/session-label.ts";
+import { labelKey, MAX_LABEL } from "../../lib/session-label.ts";
 import { forgetCommand, shortId } from "./protocol.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
@@ -27,19 +26,10 @@ function suffixLabel(label: string, id: string): string {
 
 /** What the start knows about the name it just took, and what it may write it to. */
 export interface LabelSeams {
-	/** The host's event bus, which is how a settled label reaches the bar. */
-	pi: Pick<ExtensionAPI, "events">;
 	/** The bus whose other records hold the names this one may not take. */
 	store: BusStore;
 	/** The record this process serves: the row a `/new` keeps. */
 	record: SessionRecord;
-	/**
-	 * The Pi id of the transcript on screen, which is what the channel names.
-	 *
-	 * Not `record.id`: a served `/new` keeps the row the previous transcript minted, and the footer
-	 * that draws the name has only its own id to match against.
-	 */
-	sessionId: string;
 	/** What one record says about its session, for a refusal's wording. */
 	stateOf: (session: SessionRecord) => RosterState;
 	now: () => number;
@@ -53,16 +43,12 @@ export interface SessionLabels {
 	taken(mine: string): Promise<Map<string, SessionRecord>>;
 	/** Yield a name a rival already holds; answers whether it yielded, for the caller that saves. */
 	settle(): Promise<boolean>;
-	/** Tell the footer what peers address this session by. */
-	publish(): void;
-	/** Tell the footer that peers address this session by nothing: it has left the bus. */
-	withdraw(): void;
 	/** The holder as a refusal names it: which session, and what it is now. */
 	heldBy(holder: SessionRecord): string;
 }
 
 export function createLabels(seams: LabelSeams): SessionLabels {
-	const { pi, store, record, sessionId, stateOf, now, sessionTtlMs } = seams;
+	const { store, record, stateOf, now, sessionTtlMs } = seams;
 
 	async function taken(mine: string): Promise<Map<string, SessionRecord>> {
 		const sessions = await store.sessions();
@@ -104,32 +90,6 @@ export function createLabels(seams: LabelSeams): SessionLabels {
 	}
 
 	/**
-	 * Tell the footer what peers address this session by.
-	 *
-	 * Nothing else can say what a label is: the bus settles it, yields it on a collision, and
-	 * gives it to a caller that asked for a name. The footer draws it in place of Pi's own
-	 * session name, which the terminal knows but a card, a handoff, and `/team` do not.
-	 *
-	 * The id is the transcript's, because that is the only one the reader has: the far side of a
-	 * `/new` is a new transcript over the same row, and a reader keyed on the row drops its own name.
-	 */
-	function publish(): void {
-		// A host with no event bus has no listener: the footer it would feed keeps Pi's own name.
-		pi.events?.emit(SESSION_LABEL_CHANNEL, { id: sessionId, label: record.label });
-	}
-
-	/**
-	 * Take the name off the footer, because the session it named is on no bus now.
-	 *
-	 * The channel carries the empty label rather than nothing: the reader draws a chip only for a name
-	 * the team holds, so `""` is the one answer that clears one, and a leave needs no second
-	 * vocabulary in the footer.
-	 */
-	function withdraw(): void {
-		pi.events?.emit(SESSION_LABEL_CHANNEL, { id: sessionId, label: "" });
-	}
-
-	/**
 	 * The label's holder as a refusal names it: which session, and what it is now.
 	 *
 	 * A label held by a record that cannot answer reads as a bug unless the sentence says so —
@@ -144,5 +104,5 @@ export function createLabels(seams: LabelSeams): SessionLabels {
 			: `already in use by session ${holder.id}`;
 	}
 
-	return { taken, settle, publish, withdraw, heldBy };
+	return { taken, settle, heldBy };
 }

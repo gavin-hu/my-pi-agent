@@ -18,7 +18,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import sessionBus from "./index.ts";
 import { createSessionBus } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
-import { SESSION_LABEL_CHANNEL, type SessionLabelEvent } from "../../lib/session-label.ts";
 import { SESSION_TTL_MS } from "../../lib/session-roster.ts";
 import { busMessage, landMessage } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -84,17 +83,13 @@ async function reset(from: ReturnType<ReturnType<typeof world>["open"]>) {
 }
 
 describe("a `/new` on a running bus", () => {
-	test("the served transcript is the one the label channel names, and Pi's title is left to itself", async () => {
+	test("the served row keeps the name, and the transcript Pi holds is left to itself", async () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
 		await before.bus.join({ label: "tom", listen: false });
 
-		// The transcript the reset leaves, as its own footer would subscribe to it: the id it has is the
-		// only one it can match a published name against.
 		const after = land.open("s-new");
-		const published: SessionLabelEvent[] = [];
-		after.pi.events.on(SESSION_LABEL_CHANNEL, (event: unknown) => published.push(event as SessionLabelEvent));
 		await reset(before);
 		await emit(after.pi, "session_start", { type: "session_start", reason: "new" }, after.ctx);
 		await after.bus.start(after.ctx);
@@ -102,7 +97,6 @@ describe("a `/new` on a running bus", () => {
 		// The row is the process's, and keeps the id the previous transcript minted; the name goes to the
 		// transcript on screen, which is the one whose footer is listening.
 		expect((await after.bus.status()).me).toEqual({ id: "s-old", label: "tom" });
-		expect(published.at(-1) ?? undefined).toEqual({ id: "s-new", label: "tom" });
 		// Pi's title is the transcript owner's, so a served start writes nothing to it: the row is the team's
 		// fact, and `/resume` is where a person's own name shows (card #1057).
 		expect(after.pi.getSessionName()).toBeUndefined();

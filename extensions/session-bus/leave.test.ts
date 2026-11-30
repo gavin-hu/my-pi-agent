@@ -13,7 +13,6 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { SESSION_LABEL_CHANNEL, type SessionLabelEvent } from "../../lib/session-label.ts";
 import { type LeaveResult, TEAM_LEAVE_REQUEST } from "../../lib/session-tool.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
@@ -145,28 +144,6 @@ describe("leaving the bus", () => {
 
 		await tom.bus.leave();
 		expect(tom.bus.wantsWake()).toBe(false);
-	});
-
-	test("takes the name off the bar, because the session it named is on no bus", async () => {
-		const fake = createFakePi();
-		const seen: string[] = [];
-		fake.pi.events.on(SESSION_LABEL_CHANNEL, (event: unknown) => seen.push((event as SessionLabelEvent).label));
-		const bus = createSessionBus(fake.pi as ExtensionAPI, {
-			dir: scratchDir(temps, "pi-leave-"),
-			repo: { root: "/repo/peer", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const { ctx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
-		await bus.start(ctx);
-		await bus.join({ label: "tom", listen: false });
-		// The join published the name; what a leave owes is the answer that clears it, which the
-		// footer draws as no chip at all because the team holds no such name.
-		seen.length = 0;
-
-		await bus.leave();
-		expect(seen).toEqual([""]);
 	});
 });
 
