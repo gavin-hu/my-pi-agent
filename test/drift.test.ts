@@ -181,8 +181,13 @@ describe("the contributor guide", () => {
 	 * entry doc did: one more caveat per gate, until the flow at the top is a wall nobody
 	 * reads. 2303 words today, ceiling 2303, and it may only fall — a trim lowers this number
 	 * in the same commit.
+	 *
+	 * Raised once, for the staging rule (#1084): a file-mutating edit and the `git add` that stages
+	 * it are never issued in one parallel tool block. The rule is 46 words because the accident it
+	 * prevents deletes a file the checkout still holds, and its detail lives in the troubleshooting
+	 * row this paragraph links rather than here.
 	 */
-	const CEILING = 2303;
+	const CEILING = 2349;
 
 	test("CONTRIBUTING.md holds its word ceiling", () => {
 		const source = readFileSync(join(repo, "CONTRIBUTING.md"), "utf-8");
