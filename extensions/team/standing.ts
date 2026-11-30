@@ -1,7 +1,8 @@
 /**
  * `/team join`'s standing, and the lead's two verbs over a retired label.
  *
- * The record is `lib/workflow/standing.ts`'s: one file per label in the board's store, holding the
+ * The record is `lib/session-slots.ts`'s and the verbs are `lib/workflow/standing.ts`'s: one file per
+ * label in the board's store, holding the
  * holder, the grants it joined with and a retirement's reason and person. This file is the door —
  * what a join asks before it renames anything, what its line says afterwards, and the one notice a
  * displaced holder is owed. It is loaded from the handler rather than at registration, the way

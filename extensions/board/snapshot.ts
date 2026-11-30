@@ -108,7 +108,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 /**
  * The bus's records with the team's word for each, from the slots the caller read.
  *
- * `standing.ts` is reached with `import()`: what this needs is one pure rule over two lists, and a
+ * `session-slots.ts` is reached with `import()`: what this needs is one pure rule over two lists, and a
  * static import would put the board's lock and its store in the page's module graph for a name.
  */
 async function namedOf(

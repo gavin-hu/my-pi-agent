@@ -88,7 +88,7 @@ describe("assign", () => {
 		// Enlisted first: the member record is written through `who`, which reads the slots itself.
 		await board.enlist();
 		const store = await board.store();
-		// A file where the slots' directory goes: `readStandings` answers a missing one with `[]`, so this
+		// A file where the slots' directory goes: `readSlots` answers a missing one with `[]`, so this
 		// is a board the verb cannot answer for — and an unresolved name would be a card nobody is told of.
 		mkdirSync(store.dir, { recursive: true });
 		writeFileSync(join(store.dir, STANDINGS_DIR_NAME), "");
