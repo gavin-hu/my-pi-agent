@@ -100,6 +100,14 @@ export interface BoardBrowserOptions {
 	/** The bus's records to draw, or nothing at all for a page with no bus here. */
 	roster?: (now: number) => RosterSession[];
 	/**
+	 * The team's word for a record, by the address the record carries.
+	 *
+	 * The page reads a name from the board's `standings/`, and this helper's board is a fixture with
+	 * none: a suite that asks what a row is *called* states the slots instead, which is the whole of
+	 * what that mapping would have carried.
+	 */
+	names?: ReadonlyMap<string, string>;
+	/**
 	 * A bus directory the page reads its roster and its mail queue from.
 	 *
 	 * A case about who is here and what is waiting draws the rows it hands over; a case about
@@ -189,11 +197,21 @@ export async function openBoardBrowser(options: BoardBrowserOptions): Promise<Bo
 	const store = createStore(directory, { config });
 	await store.ensure();
 	await options.seed(store, options.now());
+	/** The roster with the names the suite stated, or the records exactly as it handed them over. */
+	const named = (now: number): RosterSession[] => {
+		const rows = options.roster?.(now) ?? [];
+		const names = options.names;
+		if (names === undefined) return rows;
+		return rows.map((row) => {
+			const name = names.get(row.label);
+			return name === undefined ? row : { ...row, name };
+		});
+	};
 	const server = await serveBoardPage({
 		store,
 		now: options.now,
 		...(options.display === undefined ? {} : { display: options.display }),
-		...(options.roster === undefined ? {} : { roster: options.roster }),
+		...(options.roster === undefined && options.names === undefined ? {} : { roster: named }),
 		...(options.bus === undefined ? {} : { bus: options.bus }),
 		...(options.host === undefined ? {} : { host: options.host }),
 		...(options.periods === undefined ? {} : { periods: options.periods }),

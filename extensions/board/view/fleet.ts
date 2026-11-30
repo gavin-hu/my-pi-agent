@@ -111,14 +111,21 @@ __HISTORY_LINE__
     card.setAttribute("data-state", agent.state);
     if (agent.you) card.setAttribute("data-you", "1");
     if (agent.lead) card.setAttribute("data-lead", "1");
-    var mark = el("span", "bf-row__mark " + N.monogram, monogram(agent.label));
+    // The team's word for the session, and the bus's when a frame carried none: a row is read by its
+    // name, and a frame from a build before #1060 has only the address.
+    var name = agent.name === undefined ? agent.label : agent.name;
+    var mark = el("span", "bf-row__mark " + N.monogram, monogram(name));
     mark.setAttribute("aria-hidden", "true");
     card.appendChild(mark);
     var body = el("div", N.agentBody);
     card.appendChild(body);
 
     var head = el("div", N.agentHead);
-    head.appendChild(el("span", N.agentName, agent.label));
+    var title = el("span", N.agentName, name);
+    // The address stays reachable without being the row's heading: it is what a peer sends to, and
+    // the one spelling session send answers whatever the team calls the session.
+    if (name !== agent.label) title.title = "Addressed as " + agent.label + " on the bus.";
+    head.appendChild(title);
     // The state is the last fact on the name's line, at the row's edge: tags are labels a
     // reader scans once, and a state is the one word compared from row to row.
     head.appendChild(statePill(agent));
@@ -308,7 +315,7 @@ __HISTORY_LINE__
         ids.push(agent.cards.live[i].id + ":" + agent.cards.live[i].rev + ":" + agent.cards.live[i].updatedAt);
       }
       return [
-        agent.label, agent.state, agent.working ? 1 : 0, agent.lead ? 1 : 0, agent.you ? 1 : 0,
+        agent.label, agent.name, agent.state, agent.working ? 1 : 0, agent.lead ? 1 : 0, agent.you ? 1 : 0,
         agent.mail, agent.listening, ids.join("+"), agent.cards.done.length
       ].join(",");
     }
