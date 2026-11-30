@@ -24,7 +24,7 @@ import {
 	SAME_LABEL_JS,
 	shortId,
 	TEAM_AGENT_PREFIX,
-} from "./session-label.ts";
+} from "./session-address.ts";
 
 describe("normalizeLabel", () => {
 	test("collapses whitespace and trims", () => {

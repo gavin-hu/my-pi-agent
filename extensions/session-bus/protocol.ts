@@ -18,8 +18,8 @@ import type { ClaimRecord } from "./types.ts";
  * protocol's modules still read are re-exported here; the rest a module imports where it needs it
  * (card #1059).
  */
-export { MAX_LABEL, shortId } from "../../lib/session-label.ts";
-import { labelKey } from "../../lib/session-label.ts";
+export { MAX_LABEL, shortId } from "../../lib/session-address.ts";
+import { labelKey } from "../../lib/session-address.ts";
 import { type PeerRow, addressable, lookupPeer } from "../../lib/session-roster.ts";
 
 export const TOOL_NAME = SESSION_TOOL;

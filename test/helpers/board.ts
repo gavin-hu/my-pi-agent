@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { SHARED_CONFIG_FILE } from "../../lib/config.ts";
-import { agentLabel } from "../../lib/session-label.ts";
+import { agentLabel } from "../../lib/session-address.ts";
 import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { takeSeat } from "../../lib/workflow/seat-lease.ts";

@@ -15,7 +15,7 @@ import { advance } from "../../test/helpers/board-flow.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { agentLabel } from "../../lib/session-label.ts";
+import { agentLabel } from "../../lib/session-address.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

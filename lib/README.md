@@ -105,7 +105,7 @@ ladder rather than one flat namespace.
 | [`session-roster.ts`](./session-roster.ts) | The bus read as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
 | [`session-mail.ts`](./session-mail.ts) | The bus's mail as data: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
 | [`session-tool.ts`](./session-tool.ts) | The `session` tool as callers use it: `join`, `leave`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
-| [`session-label.ts`](./session-label.ts) | The name a session is addressed by: `MAX_LABEL`, `normalizeLabel`, `shortId`, `defaultLabel`, `checkoutNames`, `agentLabel`, `normalizeTeammates`, `isTeammate`, `labelKey`, `sameLabel`, `readSessionLabel`. |
+| [`session-address.ts`](./session-address.ts) | The name a session is addressed by: `MAX_LABEL`, `normalizeLabel`, `shortId`, `defaultLabel`, `checkoutNames`, `agentLabel`, `normalizeTeammates`, `isTeammate`, `labelKey`, `sameLabel`, `readSessionLabel`. |
 | [`requirements.ts`](./requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
 | [`child.ts`](./child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
 | [`shell.ts`](./shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |

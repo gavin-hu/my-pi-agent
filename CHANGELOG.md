@@ -26,6 +26,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `session-bus`: the label module is named for the address it holds (#1064)
+
 - `team`: the leave is one body, shared by /team exit and /lead (#1068)
 
 - `session-bus`: a claim names a card, and only the board makes one (#1055)

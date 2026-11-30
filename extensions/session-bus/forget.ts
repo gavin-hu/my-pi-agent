@@ -16,7 +16,7 @@
  * command pays nothing for it, and the entry's static graph does not move.
  */
 
-import { labelKey } from "../../lib/session-label.ts";
+import { labelKey } from "../../lib/session-address.ts";
 import type { RosterState } from "../../lib/session-roster.ts";
 import type { BusStore } from "./store.ts";
 import type { ForgetResult, KeptForget, SessionRecord } from "./types.ts";
