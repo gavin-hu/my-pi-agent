@@ -148,10 +148,11 @@ describe("the person's door", () => {
 		// The run is the fixture's: this suite is about the door starting none, not about the seam.
 		await next.store.mutate(
 			next.id,
-			{ kind: "review", verified: { cmd: VERIFY, exit: 0, at, root: next.cwd } },
-			person,
+			{ kind: "present", verified: { cmd: VERIFY, exit: 0, at, root: next.cwd } },
+			next.me,
 			at,
 		);
+		await next.store.mutate(next.id, { kind: "review" }, person, at);
 		await next.store.mutate(
 			next.id,
 			{ kind: "move", lane: "done", artifact: { record: next.plan }, landed: { none: true } },
