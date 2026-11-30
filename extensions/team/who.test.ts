@@ -19,9 +19,7 @@ function mate(id: string, label: string): RosterSession {
 
 describe("whoText's single-name question", () => {
 	test("answers a name one record holds, with that record's row", () => {
-		expect(whoText([], NOW, [mate("s-core", "billing-core")], "billing-core")).toBe(
-			"team: billing-core — idle · live",
-		);
+		expect(whoText([], NOW, [mate("s-core", "billing-core")], "billing-core")).toBe("team: billing-core — idle · live");
 	});
 
 	test("refuses a name two records hold, naming both ids rather than printing one row", () => {

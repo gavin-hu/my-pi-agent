@@ -126,7 +126,8 @@ export function whoText(
 			return `team: "${label}" names ${plural(matches.length, "session")} — ${how}`;
 		}
 		const found = matches[0];
-		if (found !== undefined) return `team: ${found.row.line} · ${found.head}${found.row.silent ? " · not listening" : ""}`;
+		if (found !== undefined)
+			return `team: ${found.row.line} · ${found.head}${found.row.silent ? " · not listening" : ""}`;
 		return `team: no session or owner named "${label}" — /team who lists who is here`;
 	}
 	return [
