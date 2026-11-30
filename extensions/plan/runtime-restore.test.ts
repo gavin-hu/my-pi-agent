@@ -101,7 +101,7 @@ describe("plan runtime — branch restore", () => {
 
 describe("plan runtime — the seat's door", () => {
 	/**
-	 * A lead-mode entry: the branch a session serving the page opens on, and the one state this mode
+	 * A lead-mode entry: the branch a seated session opens on, and the one state this mode
 	 * must not land on top of. The mode is read from the branch, so a resumed session is refused as
 	 * surely as one that just took the seat.
 	 */

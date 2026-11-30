@@ -2,7 +2,7 @@
  * The `land` door: the seat's verdicts around `lib/workflow/land.ts`'s fixed argv.
  *
  * Three questions are asked here rather than in the verb, because they are the board's own
- * records and not git's: is this session serving the page, is the card in `execute`, and does its
+ * records and not git's: does this session hold the seat, is the card in `execute`, and does its
  * current spot-check name a tree. What is left is git, and the card's own words — the scope its
  * title names and the section its `type` earns — which the verb derives and refuses rather than
  * guesses. A refusal carries the card it left alone, the way every other board refusal does.
@@ -75,7 +75,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	if (me.seat !== true) {
 		return {
 			kind: "refused",
-			error: `Only a session serving the page lands a card: \`/board\` takes the seat, and this session is ${me.label} — a landing from a shell is \`git merge\` by hand.`,
+			error: `Only a session holding the seat lands a card: \`/lead\` takes it, and this session is ${me.label} — a landing from a shell is \`git merge\` by hand.`,
 		};
 	}
 	const id = normalizeCardId(raw ?? "");

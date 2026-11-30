@@ -7,13 +7,13 @@
  * identity however many sessions have served it.
  *
  * That name is `team.lead` — the lead's team name, read by `config.ts` — so a page's identity and
- * the role's are one word. What makes a session the lead is the lease (`seat-lease.ts`), not the
- * page: the page is a view, and a session serving one under this name asks for the lease under it.
+ * the role's are one word. What makes a session the lead is the lease (`seat-lease.ts`), never a page:
+ * the page is a view, served under this name and granting nothing (#1065).
  *
- * The page writes nothing, so the id decides no ownership: it is what the page's own roster and
- * the `you` chip are read against, and it keeps a page's reads the same across a handover. The
- * board's tools write as the session — which is why the label is shared with the session
- * serving the page and the ids are not.
+ * The page writes nothing, so the id decides no ownership: it is what the page's own roster and the
+ * `you` chip are read against, and it keeps a page's reads the same across a handover. The label is a
+ * role's — one per page, whatever session serves it — and an id is a session's; the board's tools
+ * write as the session, which is why a card records the id and a page records the name.
  */
 
 import type { Lead } from "./contract.ts";

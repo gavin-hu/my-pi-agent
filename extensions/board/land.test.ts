@@ -282,7 +282,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
-		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("`/board` takes the seat") });
+		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("`/lead` takes it") });
 	});
 
 	test("refuses a card that is not in execute, and hands the card back", async () => {

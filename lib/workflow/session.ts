@@ -57,7 +57,7 @@ export interface TeamStanding {
 /**
  * Who a board call is made as, in the two words the layers no longer share.
  *
- * `name` is the team's word for this session — the seat, the slot that holds it, the first name
+ * `name` is the team's word for this session — the slot that holds it, the first name
  * the project's list leaves free, and the id's tail only when it leaves none — so a card's owner,
  * a round's row and a footer's chip all say it. `address` is the bus's own, derived from what the
  * session *is* (Pi's title, the repository, the id) and never chosen: `session`'s `to` and the
@@ -347,9 +347,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			const id = sessionIdOf(ctx);
 			// The seat is lead mode, composed here because this is the one place a session's own answer
 			// is built: the two doors a lead has without holding a card — opening `execute` and taking a
-			// card back — read it (`leadAuthority`), and a session that serves the page under its own
-			// name is a peer at both without it (#825). Deferred and cached in this closure, so a
-			// session with no seat pays one load of a small pure module and nothing after that.
+			// card back — read it (`leadAuthority`), and a session holding the lease under any name is a
+			// lead at both without it (#825, #1065). Deferred and cached in this closure, so a session
+			// with no seat pays one load of a small pure module and nothing after that.
 			const { holdsSeat } = await (modeState ??= import("../mode-state.ts"));
 			const seatHeld = holdsSeat(ctx.sessionManager.getBranch());
 			const named = (name: string, address: string, holder: string | undefined): SessionName => ({
