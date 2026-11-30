@@ -239,6 +239,31 @@ describe("onTeam", () => {
 		});
 		expect(await onTeam(session, ctx)).toBe(false);
 	});
+
+	test("is true for the row this process serves, which a `/new` kept under the previous id", async () => {
+		// The defect: the record outlives the transcript, so the id this context reports names no row
+		// while the pid in one is this process's. A case holding only one of those two answers cannot
+		// fail on the code before the fix, which is why the roster here is the served row and the
+		// context is the id after the reset.
+		const { session, ctx, busDir, asked } = joinHarness(temps);
+		writeBusRecord(busDir, { id: "before-a-new", label: LABEL, lastSeen: NOW, pid: process.pid });
+		expect(await onTeam(session, ctx)).toBe(true);
+		expect(asked).toEqual([]);
+	});
+
+	test("is false for a row whose pid is this process's number but whose machine is another's", async () => {
+		// A stranger's pid names a local process by coincidence. The read names this machine (`HOST`),
+		// so the row is foreign and the pid half of `sessionRow` must not answer for it.
+		const { session, ctx, busDir } = joinHarness(temps);
+		writeBusRecord(busDir, {
+			id: "before-a-new",
+			label: LABEL,
+			lastSeen: NOW,
+			pid: process.pid,
+			host: "another-machine",
+		});
+		expect(await onTeam(session, ctx)).toBe(false);
+	});
 });
 
 describe("createMemberTools", () => {
@@ -282,6 +307,16 @@ describe("createMemberTools", () => {
 		pi.setActiveTools(["read"]);
 		await tools.sync(ctx);
 		expect(active()).toEqual(["read"]);
+	});
+
+	test("offers `board` to the session whose row a `/new` kept", async () => {
+		// The acceptance in its own words: the tool a reset pane is offered comes from the same answer
+		// the doors gate on, so a served row is not only `onTeam`'s truth but the tool list's.
+		const { session, ctx, busDir } = joinHarness(temps);
+		const { pi, active } = host(true);
+		writeBusRecord(busDir, { id: "before-a-new", label: LABEL, lastSeen: NOW, pid: process.pid });
+		await createMemberTools(pi, session, ["board"], { solo: false }).sync(ctx);
+		expect(active()).toEqual(["read", "board"]);
 	});
 });
 
