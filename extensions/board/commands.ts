@@ -1,14 +1,15 @@
 /**
- * `/board` — the page's one entry point, and the lead's door to the two signs.
+ * `/board` — the page's one entry point, and the person's pen for the two gates.
  *
  * `team` opens the page on the Team tab, `status` prints one line, `stop` closes the page and moves
- * no grant, and `approve <id>` / `review <id>` sign the two gates while `archive` folds finished cards
- * away. The three are the lead's: the gate reads the label of the session that typed the line, which
- * is the lead's own while that session holds the seat — `/lead` is the door that holds it — and a
- * board naming no lead has nobody to read, so the person's sign is the one door it keeps. Everything
- * else opens the page. One row per word (`BOARD_WORDS`) carries its spelling, its sign and its flags,
- * so the help, the completer and the parser cannot spell the vocabulary differently; the lifecycle is
- * `page.ts`'s, so the idle grace and `session_shutdown` close this same server.
+ * no grant, `approve <id>` / `review <id>` sign what a session presented, `delegate <id> [15m]` lends
+ * one session the pen, and `archive` folds finished cards away. The signs are the keyboard's: a `/`
+ * word is a keystroke, which is the one fact this host can read as attendance, so the label the
+ * session carries is what the record *keeps* and never what admits a sign. The sweep alone still
+ * reads the lead (`leadDoor`), because folding finished cards away is a role rather than a judgement.
+ * Everything else opens the page. One row per word (`BOARD_WORDS`) carries its spelling, its sign and
+ * its flags, so the help, the completer and the parser cannot spell the vocabulary differently; the
+ * lifecycle is `page.ts`'s, so the idle grace and `session_shutdown` close this same server.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -222,7 +223,7 @@ const runArchive: Runner = async (door, ctx, row, parsed) => {
 	const read = boundOf(parsed.flags.get(AGE_FLAG.name));
 	if (!read.ok) return say(ctx, { text: `board: ${read.error}`, tone: "warning" });
 	// The sweep writes as the session that asked for it, by the same rule the two signs follow:
-	// the lead's own label, or the person's when the board names no lead to write as.
+	// the lead's own label, or the person's own where the board names no lead to write as.
 	const write = await leadWrite(door, ctx, row.word);
 	if ("refused" in write) return say(ctx, { text: `board: ${write.refused}`, tone: "warning" });
 	const swept = await sweepFinished(write.store, write.actor, door.session.now(), undefined, read.bound);
@@ -403,8 +404,8 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
 	// What ran is the one fact a person at a keyboard cannot see in the card: the sign's own words,
 	// in the one sentence the tool's card and the page's dialog print.
 	const evidence = ranClause(result.card.review?.verified) + landedClause(result.card.landed);
-	// The name the sign records: the lead's own label on a gated write, and the person's pronoun only
-	// on a board that names no lead to write as.
+	// The name the sign records: the lead's own, because that is the name a card file can give somebody
+	// who has no session, and the person's own label only where the board names no lead to lend.
 	const by = signMark(actor, lead).by;
 	const text = result.changed
 		? `board: ${cardRef(id)} ${done} by ${by}${how}${evidence}`
@@ -473,11 +474,11 @@ async function leadWrite(
 /**
  * Whether the session that typed the word may use the lead's door, or the line refusing it.
  *
- * The page's session is the lead — `/board` sets the seat from its own answer — so a sign or a sweep
- * typed there is the lead's, and one typed in any other session is somebody's else. A board that
- * names no lead has no door to check and keeps the person's sign, which is why an unset lead passes.
- * The sentence names the session, the lead and the message that reaches it, because the way out is
- * the lead's own keyboard rather than another spelling of the same word here.
+ * The sweep is the one word left on this door: folding finished cards away is a role, while a
+ * signature is a person's judgement and the keyboard is the only thing that can give one. A board that
+ * names no lead has no door to check, which is why an unset lead passes. The sentence names the
+ * session, the lead and the message that reaches it, because the way out is the lead's own keyboard
+ * rather than another spelling of the same word here.
  */
 function leadDoor(word: string, who: Pick<Actor, "label">, lead: Lead): string | undefined {
 	if (lead === "" || isLead(who, lead)) return undefined;

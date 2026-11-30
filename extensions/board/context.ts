@@ -277,7 +277,7 @@ function blockedWhy(card: Card): string {
  */
 export function buildLeadContext(facts: LeadFacts): string {
 	const lines = [
-		`${LEAD_CONTEXT_MARKER} You hold the seat: sign, dispatch, and ticket; code is a card.`,
+		`${LEAD_CONTEXT_MARKER} You hold the seat: present, dispatch, and ticket; code is a card.`,
 		yoursLine(facts),
 	];
 	if (facts.blocked.length > 0) lines.push(blockedLine(facts.blocked));
