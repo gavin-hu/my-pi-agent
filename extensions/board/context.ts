@@ -257,7 +257,9 @@ export async function leadFacts(
 								kind: "held",
 								holder: seat.lease.holder.label,
 								left: seat.lease.leaseUntil - now,
-								...(self === undefined || seat.lease.holder.id === undefined ? {} : { mine: seat.lease.holder.id === self }),
+								...(self === undefined || seat.lease.holder.id === undefined
+									? {}
+									: { mine: seat.lease.holder.id === self }),
 							},
 			approve: round.unapproved.map((card) => cardRef(card.id)),
 			review: round.unreviewed.map((card) => cardRef(card.id)),
@@ -307,12 +309,7 @@ function blockedWhy(card: Card): string {
  * line it reads before it acts.
  */
 export function buildLeadContext(facts: LeadFacts): string {
-	return [
-		standingLine(facts.standing),
-		owedLine(facts),
-		decideLine(facts.blocked),
-		moreLine(facts),
-	].join("\n");
+	return [standingLine(facts.standing), owedLine(facts), decideLine(facts.blocked), moreLine(facts)].join("\n");
 }
 
 /**
@@ -439,7 +436,9 @@ function moreLine(facts: LeadFacts): string {
 	const parked = hidden(facts.blocked.length, MAX_BLOCKED_SHOWN);
 	if (parked > 0) parts.push(`decide +${parked}`);
 	const mail = facts.peers.filter((peer) => peer.includes(" unread")).length;
-	parts.push(facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} with mail)` : ""}`);
+	parts.push(
+		facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} with mail)` : ""}`,
+	);
 	parts.push(`unclaimed ${facts.unclaimed.length}`);
 	return `MORE: ${parts.join(" · ")} · \`board state\` for the ids · \`/lead\` gives it back.`;
 }
