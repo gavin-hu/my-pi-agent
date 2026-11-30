@@ -12,6 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `session-bus`: only a join makes a session addressable (#1054)
+
 - `session-bus`: the /sessions watch toggle toggles listening, never joins (#1052)
 
 - `board`: one effect-class table decides what any role may call (#1041)

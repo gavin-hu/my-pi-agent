@@ -56,6 +56,14 @@ async function peerOn(dir: string, id: string, label: string) {
 	return peer;
 }
 
+/** The asking session, on the bus: a request writes as a member, so the sender must have joined. */
+async function senderOn(dir: string, id: string, label: string) {
+	const sender = commandSession(dir, id, label);
+	await sender.bus.start(sender.ctx);
+	await sender.bus.join({ label, listen: false });
+	return sender;
+}
+
 /** Ask the bus to send, the way `lib/session-tool.ts` asks for a command context. */
 function ask(pi: ExtensionAPI, ctx: ExtensionContext, input: SendInput): Promise<SendResult> {
 	return new Promise<SendResult>((resolve) => {
@@ -67,7 +75,7 @@ function ask(pi: ExtensionAPI, ctx: ExtensionContext, input: SendInput): Promise
 describe("a send request", () => {
 	test("writes the message into the peer's inbox and reports the label it wrote for", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const sender = commandSession(dir, "s1", "team-lead");
+		const sender = await senderOn(dir, "s1", "team-lead");
 		const peer = await peerOn(dir, "s2", "api-core");
 
 		expect(await ask(sender.pi, sender.ctx, { kind: "event", to: "api-core", text: "#4 approved" })).toEqual({
@@ -87,7 +95,7 @@ describe("a send request", () => {
 
 	test("a fan-out names the peer it could not write for, and keeps the message for the rest", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const sender = commandSession(dir, "s1", "team-lead");
+		const sender = await senderOn(dir, "s1", "team-lead");
 		const reachable = await peerOn(dir, "s2", "api-core");
 		const blocked = await peerOn(dir, "s3", "api-web");
 		blockInbox(dir, "s3");
@@ -104,7 +112,7 @@ describe("a send request", () => {
 
 	test("reaching nobody is a refusal, so a caller never reads it as told", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const sender = commandSession(dir, "s1", "team-lead");
+		const sender = await senderOn(dir, "s1", "team-lead");
 		const blocked = await peerOn(dir, "s2", "api-core");
 		blockInbox(dir, "s2");
 
@@ -118,7 +126,7 @@ describe("a send request", () => {
 
 	test("a send the bus refuses is its sentence, not a rejection", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const sender = commandSession(dir, "s1", "team-lead");
+		const sender = await senderOn(dir, "s1", "team-lead");
 		expect(await ask(sender.pi, sender.ctx, { kind: "event", to: "", text: "signed" })).toEqual({
 			ok: false,
 			error: "to is required.",

@@ -9,8 +9,8 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 - **Local and pull-based.** Files under the agent directory — no service, no network.
 - **The tool is not a member.** The bus is the transport under `/team` and `/board`: the `session`
   tool reads, sends, and claims, and it is never handed the bus's `join` or `leave`, so no tool call
-  picks the label peers address. `/team join` is a person's door, and joining is explicit — the
-  board opens empty, and an addressable action (`send`, `claim`, `w`) puts a working session on it.
+  picks the label peers address. Joining is explicit — the board opens empty, and only `/team join`
+  puts a session on it: `send`, `claim`, and the rest refuse a session that has not been through it.
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
   idle. `w` on the board cycles off, on, and wake; `/team join` wakes a session as it joins it.
 - **Waiting mail**: a listening session's turn starts with the count until `inbox` clears it.

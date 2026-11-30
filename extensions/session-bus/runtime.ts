@@ -216,10 +216,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		armHeartbeat();
 	}
 
-	/**
-	 * Start the heartbeat once, whoever joins: `joinBus` on the first addressable
-	 * action, and `rename`, which is a join of its own.
-	 */
+	/** Start the heartbeat once: `joinBus` and `rename`, which is a join of its own. */
 	function armHeartbeat(): void {
 		if (heartbeatMs <= 0 || stopHeartbeat) return;
 		stopHeartbeat = writer?.startBeat(heartbeatMs, interval, async () => {
@@ -267,8 +264,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	 * Forget the sessions the TTL has taken, so a label and the row holding it leave together.
 	 *
 	 * A label is reserved for the window this keeps, so the claim and the prune are one call:
-	 * `prepare` joins first and forgets here, which is what leaves a name free and its row gone
-	 * at the same moment — and one label over one session, rather than two a `send` must refuse.
+	 * the prune runs with the fetch that refuses an unjoined session, which is what leaves a name
+	 * free and its row gone at the same moment.
 	 *
 	 * Records and claims only: this runs before every action, and the inbox sweep is the one part
 	 * of the prune whose cost is the whole bus, so the heartbeat carries that half instead.
@@ -320,18 +317,23 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		return watching;
 	}
 
-	async function prepare(): Promise<void> {
-		// A call that lands while the session's start is still settling waits for it: the channel
-		// starts the bus without blocking the reload, so the first tool or command is the reader.
-		await ensureReady();
-		await joinBus();
-		await pruneStaleRecords();
-	}
-
 	async function currentRecord(): Promise<SessionRecord> {
-		await prepare();
+		// A call that lands while the start is still settling waits for it, so the first call is the reader.
+		await ensureReady();
+		await pruneStaleRecords();
 		if (!record) throw new Error("session bus is not started.");
 		return record;
+	}
+
+	/**
+	 * The record, and this session on the bus: fetching one must not be what joins, or every verb
+	 * that writes would also join.
+	 */
+	async function memberRecord(): Promise<SessionRecord> {
+		// Asked before the record is fetched: fetching it refreshes and saves this session's row, which
+		// is a fact a peer reads, so a refused verb must not leave one behind on its way to refusing.
+		if (!joined) throw new Error(NOT_ON_BUS);
+		return await currentRecord();
 	}
 
 	function storedPaths(me: SessionRecord, raw: unknown): string[] {
@@ -398,6 +400,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		// Join, name, and listen as one act: a refused label leaves the record and the watch as they were.
 		async join(input) {
 			const me = await currentRecord();
+			await joinBus();
 			const label = input.label === undefined ? me.label : await rename(input.label);
 			const watching = await applyWatch(me, input.listen === false ? { stop: true } : { wake: input.wake });
 			return { label, watching };
@@ -423,7 +426,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		// row's id stay, so the next join re-adds the same id (a card is owned by it) rather than
 		// minting a stranger's.
 		async leave() {
-			// Not `prepare()`: that joins first, which is the one thing a leave must not do.
 			await ensureReady();
 			if (!store || !record) return { released: [] };
 			const me = record;
@@ -464,8 +466,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 
 		async status() {
 			if (!store || !record) throw new Error("session bus is not started.");
-			// A reader does not join: an unjoined session prunes and reads, and is not
-			// listed by the act of looking. Only an addressable action joins.
+			// A reader does not join: an unjoined session prunes and reads, and is not listed by looking.
 			if (!joined) {
 				const sets = await pruneSets();
 				await store.pruneRecords({
@@ -512,7 +513,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		},
 
 		async send(input) {
-			const me = await currentRecord();
+			const me = await memberRecord();
 			if (!store) throw new Error("session bus is not started.");
 			// The send's own words are the protocol's: settled in one place, so the refusals keep their
 			// order and their sentences whatever door the send came through.
@@ -547,7 +548,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		},
 
 		async inbox(limit) {
-			const me = await currentRecord();
+			const me = await memberRecord();
 			if (!store) throw new Error("session bus is not started.");
 			const { messages } = await store.inbox(me.id, normalizeLimit(limit));
 			// Mail read before its notice fired is never announced afterwards.
@@ -572,7 +573,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		 * why no notice repeats them; the files stay where `inbox` can still consume them.
 		 */
 		async read(limit) {
-			const me = await currentRecord();
+			const me = await memberRecord();
 			if (!store) throw new Error("session bus is not started.");
 			const page = await store.peek(me.id, { limit: normalizeLimit(limit) });
 			mailWatch.markReported(page.mail.map((message) => message.id));
@@ -580,12 +581,12 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		},
 
 		async claim(rawPaths) {
-			const me = await currentRecord();
+			const me = await memberRecord();
 			return requireStore().claimAll(storedPaths(me, rawPaths), me.id, me.label, now());
 		},
 
 		async release(rawPaths, holder) {
-			const me = await currentRecord();
+			const me = await memberRecord();
 			const bus = requireStore();
 			const paths = storedPaths(me, rawPaths);
 			if (holder === undefined) return releaseClaimed(paths, (path) => bus.release(path, me.id));
