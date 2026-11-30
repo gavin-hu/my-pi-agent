@@ -52,16 +52,17 @@ describe("a board's join request", () => {
 		await bus.stop();
 	});
 
-	test("names Pi's session too when the caller asks for it", async () => {
+	test("answers the caller without naming the transcript, whatever it asks to join as", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx } = setup(dir);
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		const answered = new Promise<JoinResult>((resolve) => {
-			pi.events.emit(TEAM_JOIN_REQUEST, { ctx, input: { label: "billing-core", name: true }, respond: resolve });
+			pi.events.emit(TEAM_JOIN_REQUEST, { ctx, input: { label: "billing-core" }, respond: resolve });
 		});
 		expect(await answered).toEqual({ ok: true, label: "billing-core", watching: { armed: true, wake: false } });
-		// `/team join <label>` is the one door that means "call me this from now on".
-		expect(pi.getSessionName()).toBe("billing-core");
+		// The record is the bus's; Pi's session name belongs to the transcript's owner, so a join leaves it
+		// alone and `/resume` can never list a teammate (card #1057).
+		expect(pi.getSessionName()).toBeUndefined();
 		await bus.stop();
 	});
 

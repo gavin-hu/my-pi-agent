@@ -84,7 +84,7 @@ async function reset(from: ReturnType<ReturnType<typeof world>["open"]>) {
 }
 
 describe("a `/new` on a running bus", () => {
-	test("the served transcript is the one the label channel names, and Pi's title with it", async () => {
+	test("the served transcript is the one the label channel names, and Pi's title is left to itself", async () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
@@ -103,9 +103,9 @@ describe("a `/new` on a running bus", () => {
 		// transcript on screen, which is the one whose footer is listening.
 		expect((await after.bus.status()).me).toEqual({ id: "s-old", label: "tom" });
 		expect(published.at(-1) ?? undefined).toEqual({ id: "s-new", label: "tom" });
-		// Pi's title is an entry in the transcript's own file, so the reset cleared it and the served start
-		// is what puts it back: without it a `/resume` of this id starts from the repository's name.
-		expect(after.pi.getSessionName()).toBe("tom");
+		// Pi's title is the transcript owner's, so a served start writes nothing to it: the row is the team's
+		// fact, and `/resume` is where a person's own name shows (card #1057).
+		expect(after.pi.getSessionName()).toBeUndefined();
 	});
 
 	test("the row it kept is still the session's own, with its claims, after a peer's prune past the TTL", async () => {
