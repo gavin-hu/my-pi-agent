@@ -94,13 +94,6 @@ export interface LeadDeps {
 	/** Who this session is, as the name a sign records and the id that outlives a rename. */
 	holder(ctx: ExtensionContext): Promise<SeatHolder>;
 	/**
-	 * Put this session on the bus under `to`, answering why it did not land when it could not.
-	 *
-	 * The name travels with the seat: a sign is decided by the label, so a seat under another name is a
-	 * lead that cannot sign — which is why the name is taken before the lease and given back with it.
-	 * `undefined` is the bus saying it landed.
-	 */
-	/**
 	 * Give this session the name `to`, answering why it did not land when it could not, and who it
 	 * displaced when it did. `take` displaces a live holder of that name.
 	 *

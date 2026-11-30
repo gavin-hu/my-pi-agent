@@ -13,12 +13,12 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "../../lib/session-label.ts";
 import {
 	dropStanding,
+	holderOf,
 	readStandings,
 	sameHolder,
 	takeStanding,
-	type StandingHolder,
 } from "../../lib/workflow/standing.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import { busActorOf, type BoardSession } from "../../lib/workflow/session.ts";
 
 /** What one rename did: why it did not land, and who it displaced when it did. */
 export interface NameAnswer {
@@ -47,13 +47,10 @@ export async function takeName(input: {
 }): Promise<NameAnswer> {
 	const store = await input.session.store(input.ctx.cwd);
 	// One `who()` for the whole call: it reads the standings on every ask now, so a second one here
-	// would pay for the same readdir twice.
+	// would pay for the same readdir twice. The holder is the **address** — what a standing records and
+	// a seat lease records — so `slotNameOf` can find this session again.
 	const who = await input.session.who(input.ctx, input.ctx.cwd);
-	const holder: StandingHolder = {
-		...(who.id === undefined ? {} : { id: who.id }),
-		label: who.name,
-		pid: process.pid,
-	};
+	const holder = holderOf(busActorOf(who));
 	const file = { dir: store.dir, lockDir: store.lockDir(), now: input.session.now() };
 	const { standings } = await readStandings(store.dir);
 	for (const slot of standings) {
