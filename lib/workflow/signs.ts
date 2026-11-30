@@ -26,12 +26,13 @@ import { LANE_RULES } from "./lanes.ts";
 import {
 	contractApproved,
 	type Contract,
+	isSign,
 	isVerification,
 	type Lead,
 	missingContractFields,
 	TELL_FIELDS,
 	type Sign as SignRecord,
-	type SignRequest,
+	type Verification,
 } from "./contract.ts";
 import type { Actor, CardOp, Prepared } from "./rules.ts";
 
@@ -68,6 +69,18 @@ export function isPerson(actor: Pick<Actor, "id">): boolean {
  */
 export function signMark(actor: Actor, lead: Lead): Pick<SignRecord, "by" | "person"> {
 	return isPerson(actor) ? { by: lead === "" ? PERSON_LABEL : lead, person: true } : { by: actor.label };
+}
+
+/**
+ * The mark a sign carries: the person's own, or a session's under the grant it spent.
+ *
+ * A delegated sign names the session that wrote it and the person whose pen it used, because those are
+ * two different facts a reader has to be able to tell apart afterwards. It carries no `person` mark:
+ * the key did not write it, and reading it back as the person's is the confusion this card exists to end.
+ */
+export function penMark(actor: Actor, lead: Lead, now: number): Pick<SignRecord, "by" | "person" | "delegated"> {
+	if (isPerson(actor)) return signMark(actor, lead);
+	return { by: actor.label, delegated: { by: lead === "" ? PERSON_LABEL : lead, at: now } };
 }
 
 /**
@@ -294,6 +307,85 @@ export function announced(
 
 // --- The presentation -------------------------------------------------------
 
+/** A pen lent to one session: which card, which sign, and when it lapses.
+ *
+ * The id is the grant's identity and the label is what the person was shown — the pair a session is
+ * addressed by, so a rename reads as the same holder while a stranger wearing the name does not. The
+ * word is the lane's at the moment of the grant: an approval's pen and a spot-check's are different
+ * pens, and one never stands for the other.
+ */
+export interface Delegation {
+	/** The session's id: the one identity a label cannot wear. */
+	id: string;
+	/** The name the person saw when they granted it, for the record and the refusal. */
+	label: string;
+	/** The signature it buys. */
+	sign: "approve" | "review";
+	/** When it was granted, on the board's clock. */
+	at: number;
+	/** When it lapses, on the board's clock. */
+	until: number;
+}
+
+/**
+ * Whether `value` is a grant this build can act on: an identity, a name, a sign, and two moments.
+ *
+ * A malformed grant is refused with the record rather than tolerated, because the alternative is a pen
+ * whose expiry nobody can read — and the deadline is the whole of what makes a delegation scoped.
+ */
+export function isDelegation(value: unknown): value is Delegation {
+	if (typeof value !== "object" || value === null) return false;
+	const grant = value as Record<string, unknown>;
+	return (
+		typeof grant.id === "string" &&
+		grant.id !== "" &&
+		typeof grant.label === "string" &&
+		grant.label !== "" &&
+		(grant.sign === "approve" || grant.sign === "review") &&
+		typeof grant.at === "number" &&
+		Number.isInteger(grant.at) &&
+		typeof grant.until === "number" &&
+		Number.isInteger(grant.until)
+	);
+}
+
+/**
+ * What a session presents: the half of a sign a presenter may write, and the pen is not in it.
+ *
+ * A request is a sign without the marks only a pen can add — no `person`, no `delegated`, no `told`, no
+ * `byInstruction` — so the two staleness rules read one shape: `signStale` takes a sign and is handed
+ * this unchanged, and a request that outlived the card's own state stops speaking by the same compare.
+ */
+export interface SignRequest {
+	/** The session's id, when the host reports one: what a delegation names. */
+	id?: string;
+	/** The presenter's name, as the card records it. */
+	by: string;
+	/** When the ask was made. */
+	at: number;
+	/** The run the presenter's own call made, when there was one. */
+	verified?: Verification;
+}
+
+/**
+ * Whether `value` is a presentation this build can trust: a sign whose pen nothing has touched.
+ *
+ * Asked of a hand-edited card as well as of a write, through the one validator a sign already has, so a
+ * request cannot become a signature by gaining a mark in the file: `person`, `delegated`, `told` and
+ * `byInstruction` are each the pen's, and a request carrying one would read as a sign.
+ */
+export function isSignRequest(value: unknown): value is SignRequest {
+	if (!isSign(value)) return false;
+	const request = value as SignRequest;
+	if (request.id !== undefined && (typeof request.id !== "string" || request.id === "")) return false;
+	return (
+		value.person === undefined &&
+		value.delegated === undefined &&
+		value.told === undefined &&
+		value.byInstruction === undefined
+	);
+}
+
 /** The word a lane's sign is named by, or `undefined` in a lane that owes none. */
 export function signOfLane(card: Card): "approve" | "review" | undefined {
 	if (card.lane === "plan") return "approve";
@@ -334,10 +426,64 @@ export function requestRefusal(card: Card): string | undefined {
  * nobody answered.
  */
 export function answered(contract: Contract): Contract {
-	if (contract.request === undefined) return contract;
+	if (contract.request === undefined && contract.delegation === undefined) return contract;
 	const signed = { ...contract };
 	delete signed.request;
+	// The pen goes with the ask it answered: a grant outliving the sign it bought would be a second
+	// signature waiting to happen.
+	delete signed.delegation;
 	return signed;
+}
+
+/**
+ * The grant that lets this session sign this card now, or `undefined` when it has none.
+ *
+ * Three facts, and all three are the grant's: the session's id (never its name), the word it buys, and
+ * a deadline still ahead. An expired grant is no grant — the whole point of lending one is that it
+ * lapses — so this is one compare against the board's clock and no expiry sweep anywhere.
+ */
+export function grantFor(card: Card, actor: Actor, sign: "approve" | "review", now: number): Delegation | undefined {
+	const grant = card.contract?.delegation;
+	if (grant === undefined || actor.id === undefined) return undefined;
+	if (grant.id !== actor.id || grant.sign !== sign || grant.until <= now) return undefined;
+	return grant;
+}
+
+/** How long one delegation may last: a person's word for a task, not an open pen. */
+export const DELEGATION_MINUTES = { default: 15, least: 1, most: 60 } as const;
+
+/**
+ * Lend one session the pen for one card and one word, or say why not.
+ *
+ * The session is the one that presented — the person is looking at that ask, so they name nobody — and
+ * the word is the lane's, because a card owes one signature at a time. The term is bounded: a pen that
+ * outlives the task is the role this card exists to take away.
+ */
+export function delegate(card: Card, op: Extract<CardOp, { kind: "delegate" }>, actor: Actor, now: number): Prepared {
+	if (!isPerson(actor)) {
+		return {
+			error: `${cardRef(card.id)}'s pen is a person\'s to lend: \`/board delegate ${card.id}\` at the keyboard.`,
+		};
+	}
+	const nothing = requestRefusal(card);
+	if (nothing !== undefined) return { error: nothing };
+	const request = card.contract?.request;
+	const sign = signOfLane(card);
+	if (request === undefined || sign === undefined)
+		return { error: `${cardRef(card.id)} owes no signature to lend a pen for.` };
+	if (request.id === undefined) {
+		return {
+			error: `${cardRef(card.id)} was presented by a session with no id, so a delegation cannot name it — present it again from a session the board can address.`,
+		};
+	}
+	const minutes = op.minutes ?? DELEGATION_MINUTES.default;
+	if (!Number.isInteger(minutes) || minutes < DELEGATION_MINUTES.least || minutes > DELEGATION_MINUTES.most) {
+		return {
+			error: `a delegation lasts between ${DELEGATION_MINUTES.least} and ${DELEGATION_MINUTES.most} minutes, and ${String(op.minutes)} is not one.`,
+		};
+	}
+	const grant: Delegation = { id: request.id, label: request.by, sign, at: now, until: now + minutes * 60_000 };
+	return { changed: true, fields: { contract: { ...(card.contract as Contract), delegation: grant } } };
 }
 
 /**
@@ -423,6 +569,7 @@ export function present(
 	const noted = signNote(card, op.text, actor, now);
 	if ("error" in noted) return { error: noted.error };
 	const request: SignRequest = {
+		...(actor.id === undefined ? {} : { id: actor.id }),
 		by: actor.label,
 		at: now,
 		...(op.verified === undefined ? {} : { verified: op.verified }),

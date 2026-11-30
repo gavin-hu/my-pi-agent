@@ -35,10 +35,11 @@ import {
 	isPerson,
 	laneReview,
 	answered,
+	grantFor,
 	owesAnnouncement,
 	requestRefusal,
+	penMark,
 	type Sign,
-	signMark,
 	signNote,
 	signedAs,
 } from "./signs.ts";
@@ -50,8 +51,8 @@ import {
  * keyboard is the one hand the gate accepts. A session's label is not a pen — it was, until #1042,
  * which is why the lead's name is what a sign *records* and never what one is admitted by.
  */
-export function signRefusal(card: Card, actor: Actor, lead: Lead, sign: Sign): string | undefined {
-	if (isPerson(actor)) return undefined;
+export function signRefusal(card: Card, actor: Actor, lead: Lead, sign: Sign, now: number): string | undefined {
+	if (isPerson(actor) || grantFor(card, actor, sign, now) !== undefined) return undefined;
 	return SIGN_WORDS[sign].notSigner(card.id, actor, lead);
 }
 
@@ -272,6 +273,7 @@ export function reviewGate(
 	card: Card,
 	actor: Actor,
 	lead: Lead,
+	now: number,
 	override?: unknown,
 	note?: unknown,
 	ownerLabel?: string,
@@ -287,7 +289,7 @@ export function reviewGate(
 		return { error: `${cardRef(card.id)} is in ${card.lane}; an override signs a card that is already done.` };
 	}
 	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal(actor, lead, "review")}` };
-	const wrongSigner = signRefusal(card, actor, lead, "review");
+	const wrongSigner = signRefusal(card, actor, lead, "review", now);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and
@@ -318,7 +320,7 @@ export function review(
 	ownerLabel?: string,
 ): Prepared {
 	// `reviewGate` is asked again under the lock: a door cannot record a sign it skipped.
-	const gate = reviewGate(card, actor, config.lead, override, text, ownerLabel);
+	const gate = reviewGate(card, actor, config.lead, now, override, text, ownerLabel);
 	if ("error" in gate) return { error: gate.error };
 	const instruction = gate.instruction;
 	// A sign answers a presentation, and an override is the one pen that does not need one: it is a
@@ -361,8 +363,8 @@ export function review(
 	const signedAt = Math.max(now, card.updatedAt);
 	const stamp =
 		instruction === undefined
-			? { ...signMark(actor, config.lead), at: signedAt }
-			: { ...signMark(actor, config.lead), at: signedAt, byInstruction: instruction };
+			? { ...penMark(actor, config.lead, now), at: signedAt }
+			: { ...penMark(actor, config.lead, now), at: signedAt, byInstruction: instruction };
 	// The run rides the stamp it is evidence for. A re-made sign takes this call's run, because the
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };

@@ -33,6 +33,10 @@ import type { Actor } from "./rules.ts";
 /** The lead's team name: the label a signature has to carry, and the identity a card file records. */
 export type Lead = string;
 
+// The ask and the grant are `signs.ts`'s, because a presentation is; this module validates the record
+export type { Delegation, SignRequest } from "./signs.ts";
+import { type Delegation, isSignRequest, type SignRequest } from "./signs.ts";
+
 /**
  * The keys every contract file states, in the order a reader names them.
  *
@@ -107,16 +111,6 @@ export interface Sign {
 	 */
 	verified?: Verification;
 }
-
-/**
- * What a session presents: the half of a sign a presenter may write, and the pen is not in it.
- *
- * A request is a `Sign` without the marks only a pen can add — no `person`, no `delegated`, no
- * `told`, no `byInstruction` — so the two staleness rules read one shape: `signStale` takes a sign
- * and is handed this unchanged, and a request that outlived the card's own state stops speaking by
- * the same compare an old signature does.
- */
-export type SignRequest = Pick<Sign, "by" | "at" | "verified">;
 
 /**
  * One run of a contract's acceptance command, as the sign records it.
@@ -209,6 +203,15 @@ export interface Contract {
 	verify?: string;
 	/** Who approved this wording, and when. Absent until somebody who does not hold the card reads it. */
 	approved?: Sign;
+	/**
+	 * The one pen a person has lent this card, while it lasts: one session, one card, one sign.
+	 *
+	 * It rides the contract for the reason the request does — a changed line drops both by
+	 * construction, so a wording nobody read cannot keep a pen — and the sign that spends it clears it
+	 * in the same write. There is no second file: the card is already locked, replicated and read under
+	 * one rule, and a grant is a fact about this card.
+	 */
+	delegation?: Delegation;
 	/**
 	 * What a session presented for the sign this card owes, while no pen has written it yet.
 	 *
@@ -324,23 +327,6 @@ export function isSign(value: unknown): value is Sign {
 	if (sign.byInstruction === undefined) return true;
 	const reason = normalizeInstruction(sign.byInstruction);
 	return !("error" in reason) && reason.text === sign.byInstruction;
-}
-
-/**
- * Whether `value` is a presentation this build can trust: a sign whose pen nothing has touched.
- *
- * Asked of a hand-edited card as well as of a write, through the one validator a sign already has,
- * so a request cannot become a signature by gaining a mark in the file: `person`, `delegated`, `told`
- * and `byInstruction` are each the pen's, and a request carrying one would read as a sign.
- */
-export function isSignRequest(value: unknown): value is SignRequest {
-	if (!isSign(value)) return false;
-	return (
-		value.person === undefined &&
-		value.delegated === undefined &&
-		value.told === undefined &&
-		value.byInstruction === undefined
-	);
 }
 
 /**

@@ -51,8 +51,10 @@ export interface BoardFlag {
 export interface BoardWord {
 	/** The word itself, lowercased: what the handler parses and the completer offers. */
 	word: string;
-	/** The sign, on the two words that write one — who are also the only words taking a card. */
+	/** The sign, on the two words that write one. */
 	sign?: Sign;
+	/** Whether the word names a card; a sign's row need not say so, because its sign implies it. */
+	card?: true;
 	/** The flags it accepts; absent when it takes none, which refuses every flag by name. */
 	flags?: readonly BoardFlag[];
 	/** What the word does, given its row and the words that row's grammar read. */
@@ -91,7 +93,7 @@ function parseWords(
 		const name = token.toLowerCase();
 		if (!name.startsWith("--")) {
 			// The card is the first bare word on a sign; any other bare word is one nothing takes.
-			if (row.sign !== undefined && card === undefined) card = name;
+			if (takesCard(row) && card === undefined) card = name;
 			else extra.push(token);
 			continue;
 		}
@@ -117,7 +119,12 @@ function refuseFlag(row: BoardWord, name: string): string {
 
 /** The whole line refusing words the row does not take — where the parser's errors are fragments. */
 function extraRefusal(row: BoardWord): string {
-	return `board: ${row.word} takes ${row.sign === undefined ? "no words" : "one card"} — try ${usageOf(row)}`;
+	return `board: ${row.word} takes ${takesCard(row) ? "one card" : "no words"} — try ${usageOf(row)}`;
+}
+
+/** Whether a row names a card: the two signs do by their sign, and `delegate` says so outright. */
+function takesCard(row: BoardWord): boolean {
+	return row.sign !== undefined || row.card === true;
 }
 
 function writtenOf(flag: BoardFlag): string {
@@ -125,7 +132,7 @@ function writtenOf(flag: BoardFlag): string {
 }
 
 function cardSlotOf(row: BoardWord): string {
-	return row.sign === undefined ? "" : " <id>";
+	return takesCard(row) ? " <id>" : "";
 }
 
 function spelledOf(row: BoardWord): string {
@@ -151,7 +158,7 @@ function wordHelp(): string {
 }
 
 /** A line for the person, and the tone it is shown in: a failure is not the same news as a sign. */
-type Line = { text: string; tone: "info" | "warning" | "error" };
+export type Line = { text: string; tone: "info" | "warning" | "error" };
 
 /** Tell the person one line, in the tone it is news in. */
 function say(ctx: ExtensionCommandContext, line: Line): void {
@@ -175,7 +182,7 @@ export interface LeadDoor {
 }
 
 /** Everything a word acts on: the page, the session behind it, and the doors the caller handed in. */
-interface Door {
+export interface Door {
 	pi: ExtensionAPI;
 	session: BoardSession;
 	page: BoardPage;
@@ -229,6 +236,13 @@ function runSign(sign: Sign): Runner {
 	};
 }
 
+const runDelegate: Runner = async (door, ctx, _row, parsed) => {
+	// One word's grammar, loaded by the word: a board that never delegates pays nothing for a module it
+	// would not use, and the entry's registration graph stays where it is.
+	const { delegateLine } = await import("./delegate.ts");
+	say(ctx, await delegateLine(door, ctx, parsed));
+};
+
 const runStatus: Runner = async (door, ctx, row, parsed) => {
 	if (parsed.extra.length > 0) return say(ctx, { text: extraRefusal(row), tone: "warning" });
 	// The bus's record answers first: a disarm on the `/sessions` board never reaches this
@@ -273,6 +287,7 @@ export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "archive", flags: [AGE_FLAG], run: runArchive },
 	{ word: "approve", sign: "approve", run: runSign("approve") },
 	{ word: "review", sign: "review", flags: [OVERRIDE_FLAG], run: runSign("review") },
+	{ word: "delegate", card: true, run: runDelegate },
 	{ word: "status", run: runStatus },
 	{ word: "stop", run: runStop },
 	{ word: "team", run: runTeam },

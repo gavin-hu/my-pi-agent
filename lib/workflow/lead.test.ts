@@ -119,16 +119,16 @@ describe("signRefusal", () => {
 	test("the person signs, and a session with the lead's label is told what a hand needs", () => {
 		// The label was a pen until #1042. It is not one: it is the name the sign records, and a session
 		// that wears it is refused with the same sentence any other session reads.
-		expect(signRefusal(CARD, personActor(), LEAD, "approve")).toBeUndefined();
-		expect(signRefusal(CARD, personActor(), LEAD, "review")).toBeUndefined();
-		expect(signRefusal(CARD, THE_LEAD, LEAD, "approve")).toContain("is a person's to sign");
+		expect(signRefusal(CARD, personActor(), LEAD, "approve", NOW)).toBeUndefined();
+		expect(signRefusal(CARD, personActor(), LEAD, "review", NOW)).toBeUndefined();
+		expect(signRefusal(CARD, THE_LEAD, LEAD, "approve", NOW)).toContain("is a person's to sign");
 	});
 
 	test("a session that is not the lead is told whose signature the gate takes, and how to ask", () => {
-		expect(signRefusal(CARD, PEER, LEAD, "approve")).toBe(
+		expect(signRefusal(CARD, PEER, LEAD, "approve", NOW)).toBe(
 			"#4's contract is a person's to sign: `/board approve 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records team-lead.",
 		);
-		expect(signRefusal(CARD, PEER, LEAD, "review")).toBe(
+		expect(signRefusal(CARD, PEER, LEAD, "review", NOW)).toBe(
 			"#4 is a person's to spot-check: `/board review 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records team-lead.",
 		);
 	});
@@ -136,14 +136,14 @@ describe("signRefusal", () => {
 	test("with no lead named, the refusal names the key and keeps the person's door", () => {
 		// The sentence a project sees before it has stated its team: the way out is the setting, or
 		// the person at the keyboard — never a peer to ask, because there is nobody to ask.
-		expect(signRefusal(CARD, PEER, "", "approve")).toBe(
+		expect(signRefusal(CARD, PEER, "", "approve", NOW)).toBe(
 			"#4's contract is a person's to sign: `/board approve 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records the person.",
 		);
-		expect(signRefusal(CARD, PEER, "", "review")).toBe(
+		expect(signRefusal(CARD, PEER, "", "review", NOW)).toBe(
 			"#4 is a person's to spot-check: `/board review 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records the person.",
 		);
 		// The person is still the one door the gate accepts.
-		expect(signRefusal(CARD, personActor(), "", "approve")).toBeUndefined();
+		expect(signRefusal(CARD, personActor(), "", "approve", NOW)).toBeUndefined();
 	});
 });
 

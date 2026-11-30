@@ -18,7 +18,7 @@ import { fakeBoardSession, pageWithNoRecording, runBoard as run } from "../../te
 import { BOARD_COMMAND, BOARD_WORDS, type BoardWord, registerCommands } from "./commands.ts";
 
 /** The card slot a word takes, as a user writes it: the signs are the two that take one. */
-const slot = (entry: BoardWord): string => (entry.sign === undefined ? "" : " <id>");
+const slot = (entry: BoardWord): string => (entry.sign === undefined && entry.card !== true ? "" : " <id>");
 /** A word as the warning lists it: the word and its card slot, never its flags. */
 const short = (entry: BoardWord): string => `/board ${entry.word}${slot(entry)}`;
 /** A word as the description carries it: the same, with its flags spelled out. */
@@ -30,12 +30,14 @@ describe("/board's words", () => {
 		// The vocabulary is the user-facing contract, so it is literal here: the card verb, the sweep
 		// flag, the two signs with theirs, then the page's own words. The sign is the card slot, so a
 		// row that names one names the other — and a sign takes no `--root`, because the tree is the
-		// presentation's and the door starts no process to point at one.
+		// presentation's and the door starts no process to point at one. `delegate` is the third word
+		// taking a card: it lends a session the pen for the ask on it.
 		expect(BOARD_WORDS.map((entry) => long(entry))).toEqual([
 			"next",
 			"archive --older-than <age>",
 			"approve <id>",
 			"review <id> --override <why>",
+			"delegate <id>",
 			"status",
 			"stop",
 			"team",

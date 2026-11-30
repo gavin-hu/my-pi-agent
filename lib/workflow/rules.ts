@@ -40,7 +40,7 @@ import type { BoardIndex } from "./links.ts";
 import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 
 import type { NoticeField } from "./contract.ts";
-import { announced, type HolderFact, present } from "./signs.ts";
+import { announced, delegate, type HolderFact, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 import { approve, contractOp } from "./steps.ts";
@@ -148,6 +148,14 @@ export type CardOp =
 	 * none, because a sign vouches for a run somebody made rather than for one it might make.
 	 */
 	| ({ kind: "review"; text?: unknown; override?: unknown } & HolderLabel)
+	/**
+	 * Lend one session the pen for the ask it presented: the person's word, and theirs alone.
+	 *
+	 * `minutes` is the term, bounded by `DELEGATION_MINUTES`; absent is the default. The session and the
+	 * word are not arguments — they are the presentation's and the lane's, because that is what the
+	 * person is looking at when they type the word.
+	 */
+	| { kind: "delegate"; minutes?: number }
 	/**
 	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
 	 *
@@ -365,6 +373,8 @@ function prepare(
 			return review(card, actor, now, config, op.text, op.override, op.ownerLabel);
 		case "present":
 			return present(card, op, actor, now, config);
+		case "delegate":
+			return delegate(card, op, actor, now);
 		case "edit":
 			return edit(card, op, actor, board);
 		case "reclaim":

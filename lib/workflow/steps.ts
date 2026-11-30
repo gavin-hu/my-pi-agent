@@ -44,7 +44,7 @@ import type { LandingVerdict } from "./landing.ts";
 import { breakingOf, normalizeBreaking, normalizeType } from "./kind.ts";
 import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "./lanes.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
-import { answered, appendNote, owesAnnouncement, requestRefusal, signedAs, signMark, signNote } from "./signs.ts";
+import { answered, appendNote, owesAnnouncement, penMark, requestRefusal, signedAs, signNote } from "./signs.ts";
 import { ownerRefusal, type WipLimits, wipRefusal } from "./limits.ts";
 import { owesHandoff } from "./card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
@@ -362,7 +362,7 @@ export function approve(
 	if (card.lane !== "plan") return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
 	if (holds(card, actor))
 		return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal(actor, config.lead, "approve")}` };
-	const wrongSigner = signRefusal(card, actor, config.lead, "approve");
+	const wrongSigner = signRefusal(card, actor, config.lead, "approve", now);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The ask is owed while the gate is open. A sign that is already there is this signer's own, and a
 	// repeat of it is the retry its message needs rather than a second signature: refusing it would
@@ -397,7 +397,7 @@ export function approve(
 	// signed *and* still waiting for somebody to sign it.
 	const approval = signed
 		? {}
-		: { contract: { ...answered(contract), approved: { ...signMark(actor, config.lead), at: now } } };
+		: { contract: { ...answered(contract), approved: { ...penMark(actor, config.lead, now), at: now } } };
 	return { changed: true, fields: { ...approval, ...noted.fields }, ...(owes ? { notice: "approve" as const } : {}) };
 }
 
