@@ -15,7 +15,7 @@ import type { FakePiOptions } from "./fakes.ts";
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";
 import { makeTempTracker } from "./git.ts";
-import { agentLabel } from "../../lib/session-label.ts";
+import { agentLabel } from "../../lib/session-address.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { VerifyOutcome, VerifyRun } from "../../lib/workflow/verify.ts";

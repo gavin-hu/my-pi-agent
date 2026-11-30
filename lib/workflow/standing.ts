@@ -36,7 +36,7 @@ import { join } from "node:path";
 import { hasErrorCode, messageOf } from "../errors.ts";
 import { FILE_MODE, ensurePrivateDir } from "../json.ts";
 import { type EffectClass, EFFECT_CLASSES } from "../policy.ts";
-import { labelKey } from "../session-label.ts";
+import { labelKey } from "../session-address.ts";
 import { type RosterSession, type RosterState, rosterStateOf } from "../session-roster.ts";
 import { type BoardLock, lockBoard } from "./lock.ts";
 import { removeIfProven } from "./proven-remove.ts";

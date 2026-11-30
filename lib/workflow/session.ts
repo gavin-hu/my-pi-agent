@@ -27,7 +27,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../env.ts";
 import { PLANS_DIR_NAME } from "../plans/paths.ts";
 import type { HostIdentity } from "../session-files.ts";
-import { agentLabel, defaultLabel, labelKey, normalizeLabel, sessionIdOf, sessionNameOf } from "../session-label.ts";
+import { agentLabel, defaultLabel, labelKey, normalizeLabel, sessionIdOf, sessionNameOf } from "../session-address.ts";
 import { presenceOf, type RosterSession, readRoster, readTeam, type TeamRead, sessionRow } from "../session-roster.ts";
 import type { JoinResult } from "../session-tool.ts";
 import { type Card, normalizeCardId } from "./card.ts";

@@ -514,7 +514,7 @@ export const LIB_SUITES: readonly string[] = [
 	"http/serve",
 	"http/sink",
 	"http/token",
-	"session-label",
+	"session-address",
 	"tui/columns",
 	"tui/design-page",
 	"tui/glyphs",

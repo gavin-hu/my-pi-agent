@@ -1,5 +1,5 @@
 /**
- * The session label: the one name another session addresses this one by.
+ * The session address: the one name another session addresses this one by.
  *
  * Two vocabularies share this module, and neither copies the other. `session-bus`
  * settles its own label for a session that did not ask for one — the Pi session name,

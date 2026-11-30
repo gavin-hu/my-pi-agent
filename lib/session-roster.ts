@@ -31,7 +31,7 @@
 
 import { join } from "node:path";
 import type { WaitingPage } from "./session-mail.ts";
-import { sameLabel } from "./session-label.ts";
+import { sameLabel } from "./session-address.ts";
 import type { HostRecord } from "./session-files.ts";
 import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "./spawn.ts";
 

@@ -8,7 +8,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { agentLabel } from "../../lib/session-label.ts";
+import { agentLabel } from "../../lib/session-address.ts";
 import { signAsPerson } from "../../test/helpers/board.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
