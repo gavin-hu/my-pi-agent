@@ -414,10 +414,14 @@ grow with whatever the command printed.
 
 The one join every door asks for, so a claim through `board` and one through `team` cannot
 answer it differently, and neither can the page. `JoinSession` is the standing, the clock,
-and the roster — all the rule reads — and `joinTeam` asks while the roster holds no `live`
-record of this session here: a standing stays true after the bus stops, the TTL prunes the
-record, or `/resume` takes the seat over, so a claim that trusted it would write a card under a
-name peers no longer resolve. A join asks for a watch and nothing else — the address is the
+and this machine's roster read — all the rule reads, and the read is the host-named one
+(`ownRoster`), because the pid half of the answer means nothing over rows no machine vouches
+for — and `joinTeam` asks while the roster holds no `live` record of this session: the row its
+id names, else the row this process serves, because a `/new` keeps the record and hands the
+transcript a new id (#915, #1056). A standing stays true after the bus stops, the TTL prunes
+the record, or `/resume` takes the seat over, so a claim that trusted it would write a card
+under a name peers no longer resolve. A join asks for a watch and nothing else — the address is
+the
 bus's derived word and no door names one (#1059) — so a record already held here with a watch
 worth keeping is the whole answer. The record decides and the standing only fills in when the
 roster cannot be read: an unreadable roster is no evidence against the watch the standing
