@@ -156,7 +156,13 @@ export type CardOp =
 	 * board can read. `artifact` is the plan proof an approval's presentation covers, as `approve`
 	 * hands one in.
 	 */
-	| ({ kind: "present"; text?: unknown; artifact?: ArtifactProof; verified?: unknown } & HolderLabel)
+	| ({
+			kind: "present";
+			sign: "approve" | "review";
+			text?: unknown;
+			artifact?: ArtifactProof;
+			verified?: unknown;
+	  } & HolderLabel)
 	// Every field but `kind` is optional, and an absent one is left as it was: the page
 	// sends the three it can show, and omitting a link must not clear it.
 	| ({

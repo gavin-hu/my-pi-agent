@@ -33,7 +33,8 @@ import {
 	stepOf,
 	VERIFY,
 	verifying,
-	written,} from "../../test/helpers/fixtures/board-rules.ts";
+	written,
+} from "../../test/helpers/fixtures/board-rules.ts";
 
 describe("a spot-check of a card whose contract names a command", () => {
 	/** The run a case records: the contract's own command, unless the case is about another. */
@@ -62,15 +63,7 @@ describe("a spot-check of a card whose contract names a command", () => {
 	test("refuses a run for a command the contract does not name", () => {
 		const card = verifying();
 		expect(
-			refusal(
-				applyOp(
-					presentedReview(card, run("bun test")),
-					{ kind: "review" },
-					PERSON,
-					NOW,
-					boardOf(card),
-				),
-			),
+			refusal(applyOp(presentedReview(card, run("bun test")), { kind: "review" }, PERSON, NOW, boardOf(card))),
 		).toContain(`contract names \`${VERIFY}\`, not \`bun test\``);
 	});
 
@@ -78,9 +71,7 @@ describe("a spot-check of a card whose contract names a command", () => {
 		const card = verifying();
 		// The check doing its job is not a signature: a red command leaves the card unreviewed.
 		expect(
-			refusal(
-				applyOp(presentedReview(card, run(VERIFY, 1)), { kind: "review" }, PERSON, NOW, boardOf(card)),
-			),
+			refusal(applyOp(presentedReview(card, run(VERIFY, 1)), { kind: "review" }, PERSON, NOW, boardOf(card))),
 		).toContain(`\`${VERIFY}\` exited 1`);
 	});
 
@@ -98,11 +89,7 @@ describe("the run a done move reads", () => {
 	test("passes over the announcement the sign owes, which is the sign's own write", () => {
 		// #398's announcement lands after the review and bumps `updatedAt` past `review.at`: reading
 		// the card's own clock alone would refuse the golden path.
-		const signed = stepOf(
-			presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }),
-			{ kind: "review" },
-			PERSON,
-		);
+		const signed = stepOf(presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }), { kind: "review" }, PERSON);
 		const announced = accepted(
 			applyOp(signed, { kind: "announced", notice: "review" }, PERSON, NOW + 1, boardOf(signed)),
 		).card;
@@ -111,11 +98,7 @@ describe("the run a done move reads", () => {
 	});
 
 	test("refuses a card whose state moved after the spot-check", () => {
-		const signed = stepOf(
-			presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }),
-			{ kind: "review" },
-			PERSON,
-		);
+		const signed = stepOf(presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }), { kind: "review" }, PERSON);
 		const edited = accepted(
 			applyOp(signed, { kind: "edit", title: "a different outcome" }, CORE, NOW + 1, boardOf(signed)),
 		).card;
@@ -125,11 +108,7 @@ describe("the run a done move reads", () => {
 	});
 
 	test("refuses a state write added after the announcement too, which is a later write again", () => {
-		const signed = stepOf(
-			presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }),
-			{ kind: "review" },
-			PERSON,
-		);
+		const signed = stepOf(presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }), { kind: "review" }, PERSON);
 		const announced = accepted(
 			applyOp(signed, { kind: "announced", notice: "review" }, PERSON, NOW + 1, boardOf(signed)),
 		).card;
@@ -145,11 +124,7 @@ describe("the run a done move reads", () => {
 		// The flow #644 refused: the lead asks for the merge on the record, the note moves
 		// `updatedAt`, and `done` must still open — a note is a message about the card, not a
 		// change to what was checked.
-		const signed = stepOf(
-			presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }),
-			{ kind: "review" },
-			PERSON,
-		);
+		const signed = stepOf(presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }), { kind: "review" }, PERSON);
 		const announced = accepted(
 			applyOp(signed, { kind: "announced", notice: "review" }, PERSON, NOW + 1, boardOf(signed)),
 		).card;
@@ -238,7 +213,11 @@ describe("approve", () => {
 			PERSON,
 		);
 		expect(card.contract?.approved).toEqual({ by: LEAD.label, at: NOW, person: true });
-		expect(card.notes.at(-1)).toEqual({ by: PERSON.label, at: NOW, text: "The acceptance is thin, the plan is sound." });
+		expect(card.notes.at(-1)).toEqual({
+			by: PERSON.label,
+			at: NOW,
+			text: "The acceptance is thin, the plan is sound.",
+		});
 	});
 
 	test("refuses a note it cannot record, and signs nothing", () => {
@@ -304,7 +283,11 @@ describe("review", () => {
 
 	test("records the note the spot-checker wrote", () => {
 		const started = executing();
-		const card = stepOf(presentedReview(started, RUN), { kind: "review", text: "Ships; the docs line is still wrong." }, PERSON);
+		const card = stepOf(
+			presentedReview(started, RUN),
+			{ kind: "review", text: "Ships; the docs line is still wrong." },
+			PERSON,
+		);
 		expect(card.review).toMatchObject({ by: LEAD.label, at: NOW });
 		expect(card.notes.at(-1)).toEqual({ by: PERSON.label, at: NOW, text: "Ships; the docs line is still wrong." });
 	});
@@ -317,11 +300,7 @@ describe("a spot-check made by instruction", () => {
 	}
 
 	test("signs a finished card nobody signed, and keeps the line saying why", () => {
-		const card = stepOf(
-			closedByHand(),
-			{ kind: "review", override: "Closed on my instruction for 0.22.0." },
-			PERSON,
-		);
+		const card = stepOf(closedByHand(), { kind: "review", override: "Closed on my instruction for 0.22.0." }, PERSON);
 		expect(card.review).toEqual({
 			by: CONFIG.lead,
 			at: NOW,
@@ -336,9 +315,9 @@ describe("a spot-check made by instruction", () => {
 			"override needs the one line saying why.",
 		);
 		const running = executing();
-		expect(refusal(applyOp(running, { kind: "review", override: "shipped anyway" }, PERSON, NOW, boardOf(running)))).toBe(
-			"#4 is in execute; an override signs a card that is already done.",
-		);
+		expect(
+			refusal(applyOp(running, { kind: "review", override: "shipped anyway" }, PERSON, NOW, boardOf(running))),
+		).toBe("#4 is in execute; an override signs a card that is already done.");
 	});
 
 	test("keeps the holder out, and never rewrites a sign already there", () => {

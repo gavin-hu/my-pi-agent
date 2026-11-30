@@ -34,7 +34,7 @@ const run = (cmd = VERIFY, exit = 0) => ({ cmd, exit, at: NOW, sha: "1d3a8ce3" }
 
 /** The op that presents `card`, with the proof its lane's sign covers. */
 function presentOf(card: Card, extra: Record<string, unknown> = {}) {
-	return { kind: "present" as const, artifact: provedFor(card), ...extra };
+	return { kind: "present" as const, sign: "approve" as const, artifact: provedFor(card), ...extra };
 }
 
 describe("a presentation", () => {
@@ -60,7 +60,7 @@ describe("a presentation", () => {
 
 	test("a review's presentation carries the run and leaves the spot-check to the pen", () => {
 		const card = verifying();
-		const presented = stepOf(card, { kind: "present", verified: run() }, CORE);
+		const presented = stepOf(card, { kind: "present", sign: "review", verified: run() }, CORE);
 		expect(presented.contract?.request?.verified).toEqual(run());
 		expect(presented.review).toBeUndefined();
 	});
@@ -74,8 +74,8 @@ describe("a presentation", () => {
 
 	test("refuses a lane that owes no signature, naming the lane", () => {
 		const card = created();
-		expect(refusal(applyOp(card, { kind: "present" }, CORE, NOW, boardOf(card)))).toBe(
-			"#4 is in backlog; a signature is presented in plan or execute.",
+		expect(refusal(applyOp(card, { kind: "present", sign: "review" }, CORE, NOW, boardOf(card)))).toBe(
+			"#4 is in backlog; finished work is spot-checked in execute.",
 		);
 	});
 
@@ -85,26 +85,28 @@ describe("a presentation", () => {
 			"#4's contract is already approved.",
 		);
 		const done = reviewed();
-		expect(refusal(applyOp(done, { kind: "present" }, CORE, NOW, boardOf(done)))).toBe("#4 is already spot-checked.");
+		expect(refusal(applyOp(done, { kind: "present", sign: "review" }, CORE, NOW, boardOf(done)))).toBe(
+			"#4 is already spot-checked.",
+		);
 	});
 
 	test("refuses a contract that is not written, naming the lines the sign would cover", () => {
 		const card = claimed();
-		expect(refusal(applyOp(card, { kind: "present" }, CORE, NOW, boardOf(card)))).toContain(
+		expect(refusal(applyOp(card, { kind: "present", sign: "approve" }, CORE, NOW, boardOf(card)))).toContain(
 			"has no contract to present yet: goal, acceptance, scopeOut, verify are missing",
 		);
 	});
 
 	test("refuses a presentation whose plan the caller did not prove", () => {
 		const card = written();
-		expect(refusal(applyOp(card, { kind: "present" }, CORE, NOW, boardOf(card)))).toContain("plan");
+		expect(refusal(applyOp(card, { kind: "present", sign: "review" }, CORE, NOW, boardOf(card)))).toContain("plan");
 	});
 
 	test("refuses a run this build cannot read, rather than presenting a claim without evidence", () => {
 		const card = verifying();
-		expect(refusal(applyOp(card, { kind: "present", verified: { cmd: VERIFY } }, CORE, NOW, boardOf(card)))).toBe(
-			"#4's presentation carries a run this board cannot read.",
-		);
+		expect(
+			refusal(applyOp(card, { kind: "present", sign: "review", verified: { cmd: VERIFY } }, CORE, NOW, boardOf(card))),
+		).toBe("#4's presentation carries a run this board cannot read.");
 	});
 
 	test("a lane names its sign, and a lane without one names nothing", () => {
@@ -155,7 +157,7 @@ describe("the request a sign answers", () => {
 describe("the presentation", () => {
 	test("is a write like any other: one revision, the writer's name, and the moment a sign speaks for", () => {
 		const card = written();
-		const presented = stepOf(card, { kind: "present", artifact: provedFor(card) }, CORE);
+		const presented = stepOf(card, { kind: "present", sign: "approve", artifact: provedFor(card) }, CORE);
 		expect(presented.rev).toBe(card.rev + 1);
 		expect(presented.by).toBe(CORE.label);
 		expect(presented.stateAt).toBe(NOW);
@@ -164,6 +166,8 @@ describe("the presentation", () => {
 
 	test("leaves the approval it is waiting for alone, because the ask is not the pen", () => {
 		const card = written();
-		expect(stepOf(card, { kind: "present", artifact: provedFor(card) }, CORE).contract?.approved).toBeUndefined();
+		expect(
+			stepOf(card, { kind: "present", sign: "approve", artifact: provedFor(card) }, CORE).contract?.approved,
+		).toBeUndefined();
 	});
 });

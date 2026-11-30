@@ -22,7 +22,8 @@ import {
 	PERSON,
 	presentedReview,
 	refusal,
-	stepOf,} from "../../test/helpers/fixtures/board-rules.ts";
+	stepOf,
+} from "../../test/helpers/fixtures/board-rules.ts";
 
 describe("a contract stored before the fourth line was required", () => {
 	test("still reads, and owes the line the gate asks for", () => {
@@ -32,7 +33,9 @@ describe("a contract stored before the fourth line was required", () => {
 
 	test("signs on a reader's sentence, because there is no command to run", () => {
 		// The record a stored card carries: evidence was never asked of it, and nothing invents one.
-		expect(stepOf(presentedReview(legacyCard(), undefined), { kind: "review" }, PERSON).review?.verified).toBeUndefined();
+		expect(
+			stepOf(presentedReview(legacyCard(), undefined), { kind: "review" }, PERSON).review?.verified,
+		).toBeUndefined();
 	});
 
 	test("is refused a run, because a command the card never promised proves nothing", () => {

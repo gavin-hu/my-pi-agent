@@ -26,7 +26,8 @@ import {
 	provedFor,
 	refusal,
 	reviewed,
-	stepOf,} from "../../test/helpers/fixtures/board-rules.ts";
+	stepOf,
+} from "../../test/helpers/fixtures/board-rules.ts";
 
 /** The fact a caller reads off the bus about `owner`, once it has looked. */
 function holderOf(owner: { id?: string; label: string }, state: SessionPresence): HolderFact {
@@ -167,7 +168,7 @@ describe("the spot-check it keeps", () => {
 		const asked = accepted(
 			applyOp(
 				executingAgain,
-				{ kind: "present", verified: { cmd: "bun run check", exit: 0, at: NOW + 5 } },
+				{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: NOW + 5 } },
 				CORE,
 				NOW + 5,
 				boardOf(executingAgain),

@@ -101,7 +101,7 @@ export async function advance(store: BoardStore, id: string, lane: Lane, who: Se
 		// An approval covers the plan the card names, so the seed proves what the record holds —
 		// the same fact the tool would have proved from the file.
 		const proof = written.planPath === undefined ? {} : { artifact: { record: written.planPath } };
-		const asked = await store.mutate(id, { kind: "present", ...proof }, who.owner, now);
+		const asked = await store.mutate(id, { kind: "present", sign: "approve", ...proof }, who.owner, now);
 		if (!asked.ok) fail(asked.error);
 		const result = await store.mutate(id, { kind: "approve", ...proof }, personActor(), now);
 		if (!result.ok) fail(result.error);
@@ -118,7 +118,7 @@ export async function advance(store: BoardStore, id: string, lane: Lane, who: Se
 		const run = who.run ?? (named === undefined ? undefined : { cmd: named, exit: 0, at: now });
 		const asked = await store.mutate(
 			id,
-			{ kind: "present", ...(run === undefined ? {} : { verified: run }) },
+			{ kind: "present", sign: "review", ...(run === undefined ? {} : { verified: run }) },
 			who.owner,
 			now,
 		);

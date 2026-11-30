@@ -262,7 +262,7 @@ async function executable(claims: Claims): Promise<{
 	// the gate the tool's own case in `signs.test.ts` proves, and a label is not a pen.
 	const store = await board.runtime.store(board.ctx.cwd);
 	const proof = await provedPlan(board.runtime, board.ctx.cwd, store, "1");
-	await store.mutate("1", { kind: "present", artifact: proof }, { id: "s-peer", label: LEAD }, NOW);
+	await store.mutate("1", { kind: "present", sign: "approve", artifact: proof }, { id: "s-peer", label: LEAD }, NOW);
 	const approved = await store.mutate("1", { kind: "approve", artifact: proof }, personActor(), NOW);
 	if (!approved.ok) throw new Error(`the lead could not sign: ${approved.error}`);
 	return { cwd: board.ctx.cwd, agentDir: board.agentDir, runtime: board.runtime, call };
@@ -331,7 +331,7 @@ describe("the crossing the tool reports", () => {
 		// A spot-check with no commit named: this repository is not git, so the close owes no landing.
 		await store.mutate(
 			"1",
-			{ kind: "present", verified: { cmd: "bun run check", exit: 0, at: NOW } },
+			{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: NOW } },
 			{ label: LEAD },
 			NOW,
 		);

@@ -73,7 +73,7 @@ describe("a card's clock", () => {
 		// and the remedy that refusal prints is this same sign, made again at the same clock.
 		await store.mutate(
 			card.id,
-			{ kind: "present", verified: { cmd: "bun run check", exit: 0, at: NOW } },
+			{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: NOW } },
 			LEAD,
 			NOW + 5_000,
 		);

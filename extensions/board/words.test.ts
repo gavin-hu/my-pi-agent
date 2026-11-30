@@ -29,12 +29,13 @@ describe("/board's words", () => {
 	test("names every word it accepts, in the order a user meets them", () => {
 		// The vocabulary is the user-facing contract, so it is literal here: the card verb, the sweep
 		// flag, the two signs with theirs, then the page's own words. The sign is the card slot, so a
-		// row that names one names the other.
+		// row that names one names the other — and a sign takes no `--root`, because the tree is the
+		// presentation's and the door starts no process to point at one.
 		expect(BOARD_WORDS.map((entry) => long(entry))).toEqual([
 			"next",
 			"archive --older-than <age>",
 			"approve <id>",
-			"review <id> --root <tree> --override <why>",
+			"review <id> --override <why>",
 			"status",
 			"stop",
 			"team",
@@ -55,7 +56,7 @@ describe("/board's words", () => {
 		// The scan is the row's, so a mistyped flag is refused rather than read as a card's tail and
 		// silently dropped: the sign would go through while the person believed it had applied.
 		const { notifications } = await run("review 4 --rote x");
-		expect(notifications.at(-1)).toBe("board: review takes no --rote — try --root <tree>, --override <why>");
+		expect(notifications.at(-1)).toBe("board: review takes no --rote — try --override <why>");
 	});
 
 	test("refuses any flag on a word that declares none", async () => {
@@ -65,8 +66,9 @@ describe("/board's words", () => {
 	});
 
 	test("refuses a flag whose value was left off, before any store is opened", async () => {
-		const { notifications } = await run("review 4 --root");
-		expect(notifications.at(-1)).toBe("board: review --root needs a tree");
+		// `--override` is the review's only flag now, so it is the one whose value can go missing.
+		const { notifications } = await run("review 4 --override");
+		expect(notifications.at(-1)).toBe("board: review --override needs the one line saying why");
 	});
 
 	test("refuses a word the row does not take", async () => {

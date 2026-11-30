@@ -321,11 +321,12 @@ describe("the archive result", () => {
 		await call({ action: "archive", card: card.id });
 		// A card set aside is history: the three operations that used to apply to one are refused,
 		// and each names the one that is left. The refusal is the pile's, asked before any step, so
-		// it stands even where the step would have refused for a reason of its own (`review` here).
+		// it stands even where the step would have refused for a reason of its own (`review` here,
+		// which has nothing presented to sign).
 		for (const args of [
 			{ action: "note", card: card.id, note: "late" },
 			{ action: "edit", card: card.id, title: "Restated" },
-			{ action: "review", card: card.id, override: "closed on my instruction" },
+			{ action: "review", card: card.id },
 		]) {
 			const refused = await call(args);
 			expect(refused.details.error).toBe(
