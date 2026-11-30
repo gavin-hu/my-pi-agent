@@ -342,6 +342,40 @@ function term(left: number): string {
 }
 
 /**
+ * The same four sections, unfitted: the door line 4 names.
+ *
+ * Every id, every parked card with its whole decision, every peer with its mail, and the pool — the
+ * line's caps are what this undoes. It is printed only when asked for, so a turn pays the short line
+ * and a reader who needs the rest pays for the detail: that is the invariant the two together keep,
+ * that nothing on the line is unobtainable, so a clipped line is an inconvenience and not a gap.
+ */
+export function leadState(facts: LeadFacts): string {
+	const owed: string[] = [];
+	if (facts.mail > 0) owed.push(`${facts.mail} unread`);
+	if (facts.requested.length > 0) owed.push(`${facts.requested.length} presented: ${facts.requested.join(", ")}`);
+	for (const [name, ids] of [
+		["approve", facts.approve],
+		["review", facts.review],
+		["untold", facts.untold],
+	] as const) {
+		if (ids.length > 0) owed.push(`${name} ${ids.join(", ")}`);
+	}
+	const sections = [
+		standingLine(facts.standing),
+		`OWED: ${owed.length === 0 ? "nothing to sign" : owed.join(" · ")}.`,
+		facts.blocked.length === 0
+			? "DECIDE: nothing is parked on a person."
+			: ["DECIDE:", ...facts.blocked.map((card) => `  ${card.ref} \u2014 ${card.why}`)].join("\n"),
+		[
+			`MORE: peers ${facts.peers.length === 0 ? "none" : facts.peers.join(" · ")}`,
+			`unclaimed ${facts.unclaimed.length === 0 ? "none" : facts.unclaimed.join(", ")}`,
+			"`/lead` gives it back.",
+		].join(" · "),
+	];
+	return sections.join("\n");
+}
+
+/**
  * The second line: what only the seat can finish, cheapest to unblock first.
  *
  * A presented card is one keystroke, an approval is a contract to read, a spot-check is a command

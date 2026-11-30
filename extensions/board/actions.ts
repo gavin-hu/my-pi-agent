@@ -200,6 +200,18 @@ let notices: Promise<typeof import("./notices.ts")> | undefined;
 let proofModule: Promise<typeof import("./proof.ts")> | undefined;
 // And for the landing door: one verb, its own module, loaded the first time the seat lands a card.
 let landModule: Promise<typeof import("./land-action.ts")> | undefined;
+// And for `state`: the seat's line and its fuller view are one module, so the action loads the same
+// body the turn already pays for — a session that asks for the state is a session that has the line.
+let contextModule: Promise<typeof import("./context.ts")> | undefined;
+
+/**
+ * What `state` says when the board it would print could not be read.
+ *
+ * A refusal rather than an empty state: the line a turn carries is dropped when the board is
+ * unreadable, and a door that printed the same emptiness would read as a board with nothing on it.
+ */
+export const STATE_UNREADABLE =
+	"the board could not be read, so there is no state to print — ask again when the store answers";
 
 /** What one call hands its dispatch: the tool's seams, the session it answers, and the arguments. */
 export interface ActionInput {
@@ -284,7 +296,9 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 		// — one shows the roster it already read, the other makes a card nobody holds yet — so they pay
 		// nothing for it, and a bus that cannot answer leaves it absent for the rules to fall back.
 		const ownerLabel =
-			action === "list" || action === "add" ? undefined : await runtime.holderLabel(ctx.cwd, args.card);
+			action === "list" || action === "add" || action === "state"
+				? undefined
+				: await runtime.holderLabel(ctx.cwd, args.card);
 		const labelled = ownerLabel === undefined ? {} : { ownerLabel };
 		// One writer for every operation that names a card: the label rides both the op, which the rules
 		// read, and the report, which prints the row — so a case cannot write one half and forget the
@@ -312,6 +326,16 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 			}
 			case "add":
 				return await add(store, me, args, now);
+			case "state": {
+				// The four sections the seat's turn line carries, unfitted: one reader for both, so the line
+				// and the door it names cannot describe one board two ways.
+				const context = await (contextModule ??= import("./context.ts"));
+				const facts = await context.leadFacts(runtime, ctx);
+				// A board nobody could read is a refusal with no state in it, rather than a line about a
+				// board this call did not see.
+				if (facts === undefined) return refusal("state", me, STATE_UNREADABLE);
+				return textResult(context.leadState(facts), { action: "state", me });
+			}
 			case "claim": {
 				// A card's owner is a name peers resolve, so a claim belongs to a session the bus holds. The
 				// question is the same one the tool list asks, asked again here because membership can go

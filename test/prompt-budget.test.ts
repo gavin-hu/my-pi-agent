@@ -166,7 +166,12 @@ const CEILINGS: readonly Ceiling[] = [
 	// 6,181 → 6,131 at #1042: `approve` and `review` say "presents" and name the word that signs,
 	// and `review` gives up `override` — a close by instruction is the keyboard's, so the tool's
 	// schema no longer offers one.
-	{ tool: "board", max: 6_131, guidelines: 361, longest: 150 },
+	// 6,131 → 6,098 at #1045: `state` joined the verbs (+119 for its sentence, its place in the verb
+	// list and the action enum) and was paid for by three cuts — guideline 1's "`approve` gates that,
+	// `review` gates `done`, both signs are the lead's" (−75), the `blocker` parameter's "a blocked
+	// card resumes in `plan`…" (−88, the move refusal prints the targets), and `card`'s "for one
+	// card" (−14) less the 11 that sentence needed to say `state` reads no card.
+	{ tool: "board", max: 6_098, guidelines: 361, longest: 150 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
