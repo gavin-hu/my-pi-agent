@@ -66,6 +66,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"land",
 		"land-changelog",
 		"land-hotspot",
+		"land-seat",
 		"landed",
 		"landing",
 		"landing-squash",

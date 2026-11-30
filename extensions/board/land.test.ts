@@ -22,6 +22,8 @@ import {
 	REVIEWED,
 } from "../../test/helpers/land-git.ts";
 import { landCardDoor } from "./land-action.ts";
+import type { LandSeat, LandStore } from "./land-action.ts";
+import { SEAT_VERSION, type SeatHolder, type SeatRead } from "../../lib/workflow/seat-lease.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import { type LandRow, parseNumstat } from "../../lib/workflow/land.ts";
 import { landScope, landSubject } from "../../lib/workflow/land-subject.ts";
@@ -248,9 +250,29 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		},
 	} as Partial<Card>);
 
-	/** A board the door can read: one card, and the lead's name. */
-	function board(card: Card | undefined) {
-		return { store: async () => ({ read: async () => card, config: () => ({ lead: "gavin" }) }) };
+	/** A lease that names `label`, live at the suite's clock. */
+	function leased(label: string): SeatRead {
+		return {
+			kind: "lease",
+			lease: { v: SEAT_VERSION, holder: { label }, acquiredAt: 0, renewedAt: 0, leaseUntil: 10_000 },
+		};
+	}
+
+	/**
+	 * The two fakes the door is handed: the board it reads, and the lease that names the caller.
+	 *
+	 * The holder is the caller's, not `me`'s, because the door never reads `me` for the gate — that is the
+	 * whole of #1069: the store's record decides, and `me` only words the refusal.
+	 */
+	function seated(
+		card: Card | undefined,
+		holder: SeatHolder = { label: "gavin" },
+		read: SeatRead = leased("gavin"),
+	): { runtime: { store: () => Promise<LandStore> }; seat: () => Promise<LandSeat> } {
+		return {
+			runtime: { store: async () => ({ read: async () => card, config: () => ({ lead: "gavin" }) }) },
+			seat: async () => ({ read, holder, now: 0 }),
+		};
 	}
 
 	/** `pi.exec` as the door's seam, answering from the same script the unit cases use. */
@@ -271,18 +293,18 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		};
 	}
 
-	test("refuses a session that is not the seat, naming the door that is open", async () => {
+	test("refuses a session the lease does not name, naming the door that replaces it", async () => {
 		const { pi, notify } = host(cleanLanding());
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			runtime: board(EXECUTED),
+			...seated(EXECUTED, { label: "tom" }),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
-		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("`/lead` takes it") });
+		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("`team seat take`") });
 	});
 
 	test("refuses a card that is not in execute, and hands the card back", async () => {
@@ -291,7 +313,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			runtime: board(card),
+			...seated(card),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
 			me: { label: "gavin", seat: true },
@@ -305,7 +327,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			runtime: board(boardCard("1", { lane: "execute" })),
+			...seated(boardCard("1", { lane: "execute" })),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
 			me: { label: "gavin", seat: true },
@@ -319,7 +341,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			runtime: board(EXECUTED),
+			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
 			me: { label: "gavin", seat: true },
@@ -339,7 +361,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		await landCardDoor({
 			pi,
 			notify,
-			runtime: board(EXECUTED),
+			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
 			me: { label: "gavin", seat: true },
@@ -358,7 +380,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			runtime: board(EXECUTED),
+			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
 			me: { label: "gavin", seat: true },
