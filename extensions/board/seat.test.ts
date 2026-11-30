@@ -9,12 +9,18 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { SEAT_CHANGED_CHANNEL } from "../../lib/events.ts";
-import { LEASE_MS, readSeat, type SeatLease } from "../../lib/workflow/seat-lease.ts";
-import { busActorOf } from "../../lib/workflow/session.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import type { TeamJoin, TeamJoinInput, TeamLeave } from "../../lib/session-tool.ts";
+import { LEASE_MS, readSeat, takeSeat, type SeatLease } from "../../lib/workflow/seat-lease.ts";
+import { actorOf, busActorOf } from "../../lib/workflow/session.ts";
 import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
+import { fakeCtx } from "../../test/helpers/context.ts";
+import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import board from "./index.ts";
 import { createLeadRuntime, type LeadRuntime } from "./runtime.ts";
@@ -47,6 +53,11 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		// This fixture never asks for the name to move: the lease is the subject here, and the slot a rename
 		// travels through is proved in `lead-name.test.ts`.
 		name: async () => ({}),
+		// The team is a seam with no wire here too: `lead-name.test.ts` owns the name, and the team's own
+		// cases drive the factory below.
+		join: async () => undefined,
+		leaveBlockers: async () => [],
+		leave: async () => ({ kind: "absent" }),
 		// The notice itself is proved in `extensions/team/seat.test.ts`, where a bus is a seam; here
 		// the line says whether it landed, which is the fact a reader acts on.
 		notify: async () => "no bus in this fixture",
@@ -173,5 +184,154 @@ describe("the seat and the offer", () => {
 		const active = await factory(true);
 		expect(active).toContain("plan");
 		expect(active).toContain("board");
+	});
+});
+
+/**
+ * The seat and the team, as one toggle.
+ *
+ * `/lead` is one word over two records: the bus's membership and the board's lease. These cases drive
+ * the factory's own wiring — the join seam reads the roster, the leave seam is `lib/workflow/leave.ts`
+ * — over a fake transport, so what they assert is the order of the three writes and the line the
+ * person reads.
+ */
+describe("the seat and the team", () => {
+	/** The branch a session holds the seat on, as the reconcile reads it. */
+	const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
+
+	/** A board with the bus loaded, the seat free, and a transport that records what it was asked. */
+	async function teamFixture(options: { joined?: boolean; refuseJoin?: string } = {}) {
+		const clock = { now: NOW };
+		const harness = boardHarness({ track: temps.track, clock: () => clock.now, lead: "team-lead" });
+		// The tool a loaded bus is: `busLoaded` reads the registered names, not the active set.
+		harness.fake.pi.registerTool({ name: "session" });
+		if (options.joined === true) {
+			writeJoinedRecord(await harness.runtime.busDir(harness.ctx.cwd), {
+				id: harness.ctx.sessionManager.getSessionId(),
+				label: "team-lead",
+				lastSeen: NOW,
+			});
+		}
+		const joins: Array<TeamJoinInput | undefined> = [];
+		/** Whether a lease was still on disk when the leave ran: the seat must go first. */
+		const leaves: boolean[] = [];
+		// The bus a join writes: the record is what `onTeam` reads, so a transport that did not write one
+		// would be asked twice for the same join and the cases would prove the wrong thing.
+		const busDir = await harness.runtime.busDir(harness.ctx.cwd);
+		const team: TeamJoin = {
+			join: async (_ctx, input) => {
+				joins.push(input);
+				if (options.refuseJoin !== undefined) return { ok: false, error: options.refuseJoin };
+				writeJoinedRecord(busDir, {
+					id: harness.ctx.sessionManager.getSessionId(),
+					label: "team-lead",
+					lastSeen: clock.now,
+				});
+				return { ok: true, label: "team-lead", watching: { armed: true, wake: true } };
+			},
+		};
+		const leave: TeamLeave = {
+			leave: async (ctx) => {
+				const store = await harness.runtime.store(ctx.cwd);
+				leaves.push((await readSeat(store.dir)).kind === "lease");
+				return { ok: true, label: "team-lead", released: ["lib/workflow/leave.ts"] };
+			},
+		};
+		board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), team, leave });
+		for (const start of harness.fake.handlers.get("session_start") ?? []) await start({}, harness.ctx);
+		const command = harness.fake.pi.commands.get("lead");
+		if (command === undefined) throw new Error("the factory registered no /lead");
+		/** One `/lead`, on the branch the case names, answering with the ctx that records notifications. */
+		const lead = async (branch: unknown[] = []) => {
+			const made = fakeCtx({ cwd: harness.cwd, sessionId: harness.ctx.sessionManager.getSessionId(), branch });
+			await command.handler("", made.ctx);
+			return { lines: made.notifications, ctx: made.ctx };
+		};
+		const dir = async () => (await harness.runtime.store(harness.cwd)).dir;
+		return { harness, joins, leaves, lead, dir };
+	}
+
+	test("a straight `/lead` joins the team once, and takes the seat under it", async () => {
+		const { joins, lead } = await teamFixture();
+		const { lines } = await lead();
+
+		// One join, with the wake a lead's mail needs, and the seat held afterwards.
+		expect(joins).toHaveLength(1);
+		expect(joins[0]?.wake).toBe(true);
+		expect(lines.at(-1)).toContain("lead mode on · seat: ");
+	});
+
+	test("a session the roster already holds is not asked again", async () => {
+		const { joins, lead } = await teamFixture({ joined: true });
+		await lead();
+
+		expect(joins).toEqual([]);
+	});
+
+	test("a refused join takes no seat: no lease and no mode", async () => {
+		const { harness, lead, dir } = await teamFixture({ refuseJoin: "the label is retired" });
+		const { lines } = await lead();
+
+		expect(lines.at(-1)).toContain("seat: not taken — the label is retired");
+		expect((await readSeat(await dir())).kind).toBe("none");
+		expect(harness.fake.entries.filter((entry) => entry.customType === LEAD_MODE_ENTRY_TYPE)).toEqual([]);
+	});
+
+	test("the way out leaves the team, and the lease is already down when it does", async () => {
+		const { harness, leaves, lead, dir } = await teamFixture();
+		await takeSeatFor(harness);
+		const { lines } = await lead(SEAT);
+
+		expect(leaves).toEqual([false]);
+		expect((await readSeat(await dir())).kind).toBe("none");
+		expect(lines.at(-1)).toContain("lead mode off · off the team as team-lead · Released: lib/workflow/leave.ts.");
+	});
+
+	test("a card this session holds refuses the way out, and the seat is untouched", async () => {
+		const { harness, leaves, lead, dir } = await teamFixture();
+		const store = await harness.runtime.store(harness.cwd);
+		// The owner the leave will compare against: the name a card op is written as, not a guess at it.
+		const me = actorOf(await harness.runtime.who(harness.ctx, harness.cwd));
+		const owner = { ...(me.id === undefined ? {} : { id: me.id }), label: me.label };
+		mkdirSync(join(store.dir, "cards"), { recursive: true });
+		writeFileSync(
+			// The reader takes `0001.json` and up: a card file is named at four digits (#1 is `0001`).
+			join(store.dir, "cards", "0001.json"),
+			JSON.stringify(boardCard("1", { lane: "execute", title: "Mine", owner })),
+		);
+		await takeSeatFor(harness);
+		// When the lease was taken, which is what a stand-down or a re-take would move: the refusal must
+		// leave it exactly as it was.
+		const seated = await readSeat(await dir());
+		const taken = seated.kind === "lease" ? seated.lease.acquiredAt : -1;
+		expect(taken).not.toBe(-1);
+		const { lines } = await lead(SEAT);
+
+		expect(lines.at(-1)).toContain("#1 execute is yours");
+		expect(leaves).toEqual([]);
+		const lease = await readSeat(await dir());
+		expect(lease.kind === "lease" ? lease.lease.acquiredAt : -1).toBe(taken);
+	});
+
+	test("a seat another session took stands this one down, and leaves the team alone", async () => {
+		const { harness, leaves, dir } = await teamFixture();
+		const store = await harness.runtime.store(harness.cwd);
+		await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: "s-peer", label: "mike" } });
+		harness.fake.pi.events.emit(SEAT_CHANGED_CHANNEL, {});
+		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
+
+		// The seat went to a peer: this session stands down, and a stand-down is not a leave.
+		expect(leaves).toEqual([]);
+		expect((await readSeat(await dir())).kind).toBe("lease");
+	});
+
+	test("a seat the branch already holds is put back on the team at turn start", async () => {
+		const { harness, joins } = await teamFixture();
+		await takeSeatFor(harness);
+		harness.fake.pi.events.emit(SEAT_CHANGED_CHANNEL, {});
+		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
+
+		// The record a `/resume` loses is asked for again, which is what heals a seated session.
+		expect(joins).toHaveLength(1);
 	});
 });

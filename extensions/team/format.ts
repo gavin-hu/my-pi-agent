@@ -41,14 +41,14 @@ export function formatNotJoined(reason: string): string {
 }
 
 /**
- * What `/team exit` gave up: the name it was addressed by, and the claims that went back.
+ * What `/team exit` gave up: the name it was addressed by.
  *
  * The label is said to be free, because that is the fact a session comes back for: nothing else on
- * the bus holds the name it just left.
+ * the bus holds the name it just left. The claims it freed are the leave's own sentence, appended by
+ * the door that holds the facts (`leaveWord`), so `/lead`'s line says them the same way.
  */
-export function formatLeft(label: string, released: readonly string[]): string {
-	const line = `team: ${sanitizeLine(label)} is off the team — its record is gone and the label is free.`;
-	return released.length === 0 ? line : `${line} Released: ${namesOf(released)}.`;
+export function formatLeft(label: string): string {
+	return `team: ${sanitizeLine(label)} is off the team — its record is gone and the label is free.`;
 }
 
 /** `/team exit` did not land, and the bus's own sentence says why. */
