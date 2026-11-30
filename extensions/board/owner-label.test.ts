@@ -15,7 +15,7 @@ import { advance } from "../../test/helpers/board-flow.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { agentLabel } from "../../lib/session-address.ts";
+import { defaultLabel } from "../../lib/session-address.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -23,7 +23,7 @@ afterAll(() => temps.flush());
 const NOW = 100_000;
 const PEER_ID = "s-peer";
 /** The name the claim writes: what this session's id derives while the bus holds no record. */
-const DERIVED = agentLabel(PEER_ID);
+const DERIVED = defaultLabel(undefined, PEER_ID);
 
 /** A board worked as `s-peer`, and the bus record that renames it afterwards. */
 function peerBoard() {

@@ -493,6 +493,38 @@ export async function dropStanding(
 	});
 }
 
+/**
+ * Release every slot `holder` holds except `keep`, so a session answers to one name.
+ *
+ * The other half of `slotNameOf`'s rule: a reader draws nothing for a holder with two records, because
+ * a name picked from two is a guess, so a writer that renames a session has to put the old name down
+ * rather than leave it beside the new one. Two doors rename a session — the seat's `takeName` and
+ * `/team join`'s `recordJoin` — and both read this body instead of carrying a copy of the sweep.
+ *
+ * The order belongs to the caller: the seat releases before it takes, because it re-asserts its name
+ * on every turn, while a join takes first, because a join that lost its old name to a refused take
+ * would answer to nothing at all. Each release is its own locked write, so one that refuses — a slot a
+ * rival moved in between — is reported rather than forced or thrown: the take that follows is the
+ * write whose refusal the caller prints.
+ */
+export async function releaseOtherSlots(
+	file: StandingFile,
+	holder: StandingHolder,
+	keep: string | undefined,
+): Promise<{ released: readonly string[]; refused: readonly string[] }> {
+	const { standings } = await readStandings(file.dir);
+	const released: string[] = [];
+	const refused: string[] = [];
+	for (const slot of standings) {
+		if (slot.holder === undefined || !sameHolder(slot.holder, holder)) continue;
+		if (keep !== undefined && labelKey(slot.label) === labelKey(keep)) continue;
+		const dropped = await dropStanding({ ...file, label: slot.label, holder });
+		if (dropped.ok) released.push(slot.label);
+		else refused.push(slot.label);
+	}
+	return { released, refused };
+}
+
 /** Retire one label, with the reason a reader is owed and the person a session may ask. */
 export async function retireStanding(
 	file: StandingFile & { label: string; why: string; ask: string; roster: readonly RosterSession[] | undefined },

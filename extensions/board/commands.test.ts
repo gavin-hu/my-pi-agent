@@ -80,9 +80,9 @@ describe("/board", () => {
 
 	test("says which team this session is on, by the team's word", async () => {
 		const session = fakeBoardSession();
-		session.recorded("team-agent-slead");
+		session.recorded("agent-slead");
 		const { notifications } = await run("", { session, bus: true });
-		expect(notifications.at(-1)).toContain(" · on the team as team-agent-slead, listening");
+		expect(notifications.at(-1)).toContain(" · on the team as agent-slead, listening");
 	});
 
 	test("opens it on the Team tab", async () => {
@@ -111,11 +111,9 @@ describe("/board", () => {
 	test("status reads the record a join left, and the page does not need to be open", async () => {
 		// The record a real join writes is what a peer resolves; the page is not required for it.
 		const session = fakeBoardSession();
-		session.recorded("team-agent-slead");
+		session.recorded("agent-slead");
 		const { notifications } = await run("status", { session, bus: true });
-		expect(notifications.at(-1)).toBe(
-			"board: not running — /board opens it · on the team as team-agent-slead, listening",
-		);
+		expect(notifications.at(-1)).toBe("board: not running — /board opens it · on the team as agent-slead, listening");
 	});
 
 	test("does not repeat a join the bus no longer holds, and names the door instead", async () => {
@@ -123,7 +121,7 @@ describe("/board", () => {
 		// tell the person a peer can reach a session the bus has forgotten — so the line sends
 		// them to the door that would put a record back.
 		const session = fakeBoardSession();
-		session.team.record({ ok: true, label: "team-agent-slead", watching: { armed: true, wake: false } });
+		session.team.record({ ok: true, label: "agent-slead", watching: { armed: true, wake: false } });
 		const { notifications } = await run("status", { session, bus: true });
 		expect(notifications.at(-1)).toBe(
 			"board: not running — /board opens it · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",

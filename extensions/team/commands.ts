@@ -25,7 +25,7 @@ import {
 	type TeamLeave,
 } from "../../lib/session-tool.ts";
 import { isTeammate, labelKey } from "../../lib/session-address.ts";
-import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote } from "./format.ts";
+import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 
 /** The command's name, which is also the word a user types. */
 export const TEAM_COMMAND = "team";
@@ -165,11 +165,18 @@ export function registerCommands(
 					(store) => store.config().teammates,
 					() => [],
 				);
-				const recorded = await door.recordJoin({ session, ctx, me: seen, label: slot, take, teammates });
+				// A bare join writes the name the list gave it, and nothing at all when the list had none: the
+				// session then holds no slot and its address is the word every surface draws. An address written
+				// down as a slot would be a name nobody chose and nobody could type.
+				const picked = label === "" && isTeammate(slot, teammates) ? slot : undefined;
+				const recorded =
+					label !== "" || picked !== undefined
+						? await door.recordJoin({ session, ctx, me: seen, label: slot, take, teammates })
+						: undefined;
 				// After the slot is written and before the person is told: the bar reads the standing, so its
 				// announcement has to come from a store that already holds this name.
 				await announce(ctx, true);
-				const displaced = recorded.displaced?.holder?.label;
+				const displaced = recorded?.displaced?.holder?.label;
 				let took = "";
 				if (displaced !== undefined) {
 					// The one notice a take owes: whoever took the label says so, and the slot's grants went with
@@ -181,11 +188,11 @@ export function registerCommands(
 						? ` Took it from ${displaced}, who was told.`
 						: ` Took it from ${displaced}, and could not tell them: ${sent.error}`;
 				}
-				const picked = label === "" && isTeammate(slot, teammates) ? slot : undefined;
-				const all = [recorded.clause ?? "", took.trim(), joinNote(picked) ?? ""].filter((each) => each !== "");
+				const pickedNote = picked !== undefined ? joinNote(picked) : label === "" ? unnamedNote() : undefined;
+				const all = [recorded?.clause ?? "", took.trim(), pickedNote ?? ""].filter((each) => each !== "");
 				ctx.ui.notify(
 					joinedLine(joined, slot, all.length === 0 ? undefined : all.join(" ")),
-					recorded.level === "warning" ? "warning" : "info",
+					recorded?.level === "warning" ? "warning" : "info",
 				);
 				return;
 			}

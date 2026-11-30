@@ -85,7 +85,7 @@ ladder rather than one flat namespace.
 | [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
-| [`workflow/standing.ts`](./workflow/standing.ts) | A slot's standing: `Standing`, `standingState` over the roster, `slotNameOf`/`slotNamed`/`holderNamed`, and the four writes — `takeStanding`, `dropStanding`, `retireStanding`, `liftStanding`. |
+| [`workflow/standing.ts`](./workflow/standing.ts) | A slot's standing: `Standing`, `standingState` over the roster, `slotNameOf`/`slotNamed`/`holderNamed`, and the writes — `takeStanding`, `dropStanding`, `releaseOtherSlots`, `retireStanding`, `liftStanding`. |
 | [`workflow/signs.ts`](./workflow/signs.ts) | What a sign is: who may write one (`personActor`/`isPerson`, `penMark`/`signedAs`), what it records, which one still speaks (`laneReview`, `signStale`, `currentReview`, and the page's four bodies) — the presentation a person answers (`SignRequest`, `Sign.delegation`, `presentGate`, `requestRefusal`, `present`, `answered`, `grantFor`, `delegate`) — with `HolderFact` and the note cap's arithmetic. |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
@@ -107,7 +107,7 @@ ladder rather than one flat namespace.
 | [`session-roster.ts`](./session-roster.ts) | The bus read as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
 | [`session-mail.ts`](./session-mail.ts) | The bus's mail as data: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
 | [`session-tool.ts`](./session-tool.ts) | The `session` tool as callers use it: `join`, `leave`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
-| [`session-address.ts`](./session-address.ts) | The name a session is addressed by: `MAX_LABEL`, `normalizeLabel`, `shortId`, `defaultLabel`, `agentLabel`, `normalizeTeammates`, `isTeammate`, `labelKey`, `sameLabel`, `sessionNameOf`, `sessionIdOf`. |
+| [`session-address.ts`](./session-address.ts) | The name a session is addressed by: `MAX_LABEL`, `normalizeLabel`, `shortId`, `defaultLabel`, `normalizeTeammates`, `isTeammate`, `labelKey`, `sameLabel`, `sessionNameOf`, `sessionIdOf`. |
 | [`requirements.ts`](./requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
 | [`child.ts`](./child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
 | [`shell.ts`](./shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |

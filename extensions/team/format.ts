@@ -68,6 +68,16 @@ export function joinNote(picked: string | undefined): string | undefined {
 }
 
 /**
+ * What a bare join says when the team's list gave it no name to hold.
+ *
+ * The session is on the team and answers to its address, so the line names the door that gives it a
+ * name: nothing was drawn, and a reader who expected a name is owed the reason rather than a silence.
+ */
+export function unnamedNote(): string {
+	return "No free name in `team.teammates` — `/team join <label>` picks one, and the address stops being its name.";
+}
+
+/**
  * A card that was handed over, and the peers the message reached.
  *
  * `notListening` is the one fact the send cannot tell you and the record can: a peer

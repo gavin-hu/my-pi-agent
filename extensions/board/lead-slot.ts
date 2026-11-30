@@ -11,7 +11,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "../../lib/session-address.ts";
-import { dropStanding, holderOf, readStandings, sameHolder, takeStanding } from "../../lib/workflow/standing.ts";
+import { holderOf, readStandings, releaseOtherSlots, sameHolder, takeStanding } from "../../lib/workflow/standing.ts";
 import { busActorOf, type BoardSession } from "../../lib/workflow/session.ts";
 
 /** What one rename did: why it did not land, and who it displaced when it did. */
@@ -53,10 +53,9 @@ export async function takeName(input: {
 	const mine = standings.filter((slot) => slot.holder !== undefined && sameHolder(slot.holder, holder));
 	const already = mine.length === 1 && labelKey(mine[0]?.label ?? "") === labelKey(input.name);
 	if (already) return {};
-	for (const slot of mine) {
-		if (labelKey(slot.label) === labelKey(input.name)) continue;
-		await dropStanding({ ...file, label: slot.label, holder });
-	}
+	// One body with `/team join`'s release: a session that holds two slots draws no name at all, and the
+	// sweep that leaves it one is the record module's, not each door's own copy of it.
+	await releaseOtherSlots(file, holder, input.name);
 	const roster = await input.session.roster(input.ctx.cwd).catch(() => undefined);
 	const written = await takeStanding({ ...file, label: input.name, holder, roster, take: input.take === true });
 	if (!written.ok) return { refused: written.error };

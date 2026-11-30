@@ -54,6 +54,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `team`: a join holds one name, drawn from the team's list, never from the id (#1087)
+
 - `board`: a card edited after it landed has no door to done (#1076)
 
 - `board`: the page's owner dot compares an address with a name (#1081)

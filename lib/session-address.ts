@@ -4,9 +4,9 @@
  * Two vocabularies share this module, and neither copies the other. `session-bus` addresses
  * a session by the title Pi holds for it, else by its id: a name a person typed, or the one
  * fact that cannot be forgotten, guessed or shared (card #1077). The board names a session
- * for the team instead: the standing's slot, or the id-derived `team-agent-` name when the
- * session has none of its own — one name on every surface, and one that cannot drift on a
- * rename. The rules are here rather than in either extension because a label is a shared
+ * for the team instead: the standing's slot, else the first name the project's `team.teammates`
+ * list leaves free, else that same address — one name on every surface, and one that cannot
+ * drift on a rename. The rules are here rather than in either extension because a label is a shared
  * vocabulary: it is displayed, it is a send target, and it is stored in a card file that
  * outlives one session.
  *
@@ -98,24 +98,6 @@ export function sameOwner(
 
 /** The same body, as the browser receives it: the join the page's owner dot reads. */
 export const SAME_OWNER_JS = pageSource(sameOwner);
-
-/** The prefix of the team's name for a session that is not the page's seat. */
-export const TEAM_AGENT_PREFIX = "team-agent-";
-
-/**
- * The team's name for a session: the prefix and the id's tail.
- *
- * A team is addressed by id, not by a name a user chose: an id is unique, so two
- * sessions cannot settle on one name, and a rename cannot strand the card that
- * recorded it. The seat is the one name that is a role instead, and the board draws a free
- * `team.teammates` name first, so this is what a team that gives nobody leaves — a stated
- * `[]`, or every name it lists held by another session.
- */
-export function agentLabel(id: string): string {
-	// The prefix alone is already a name, so the fallback `normalizeLabel` wants is that prefix
-	// rather than a second spelling of it: the label can never be empty.
-	return normalizeLabel(`${TEAM_AGENT_PREFIX}${shortId(id)}`, TEAM_AGENT_PREFIX);
-}
 
 /** The most names a team may hold: the bar compares a session's name against each one. */
 export const MAX_TEAMMATES = 20;

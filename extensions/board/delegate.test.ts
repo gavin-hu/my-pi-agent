@@ -35,10 +35,10 @@ describe("/board delegate", () => {
 			1_000,
 		);
 		expect(await board.say("delegate 1")).toMatch(
-			/^board: #1 — team-agent-slead may `\/board approve 1` until 15 minutes \(\d\d:\d\d\), once\.$/,
+			/^board: #1 — agent-slead may `\/board approve 1` until 15 minutes \(\d\d:\d\d\), once\.$/,
 		);
 		expect((await board.store.read(board.id))?.contract?.delegation).toMatchObject({
-			label: "team-agent-slead",
+			label: "agent-slead",
 			sign: "approve",
 			until: 1_000 + 15 * 60_000,
 		});

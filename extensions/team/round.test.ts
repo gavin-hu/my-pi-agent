@@ -123,11 +123,11 @@ describe("roundText", () => {
 	test("names an owner by the record the bus holds, so a rename reads once", () => {
 		// The card records the name its claim wrote; `/team join billing-core` moved the bus record and
 		// no card, so the round has to ask the roster before it groups or compares a label.
-		const cards = [card("1", { lane: "execute", owner: { id: "s-core", label: "team-agent-score" } })];
+		const cards = [card("1", { lane: "execute", owner: { id: "s-core", label: "agent-score" } })];
 		const lines = roundText(cards, NOW, [{ ...mate("billing-core", NOW), id: "s-core" }]).split("\n");
 		expect(lines).toContain("billing-core (1 card): #1 execute");
 		// One owner, and no second one for the name the card kept — not even in the tail's count.
-		expect(lines.some((line) => line.includes("team-agent-score"))).toBe(false);
+		expect(lines.some((line) => line.includes("agent-score"))).toBe(false);
 		expect(lines.at(-1)).toBe("1 of 1 session live — /team who lists them");
 	});
 
