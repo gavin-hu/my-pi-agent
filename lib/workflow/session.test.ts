@@ -40,8 +40,8 @@ describe("team", () => {
 
 	test("keeps the label and whether mail will reach the session", () => {
 		const runtime = openSession(temps.track(tempDir("pi-agent-")));
-		runtime.team.record({ ok: true, label: "team-agent-s1", watching: { armed: true, wake: false } });
-		expect(runtime.team.last()).toMatchObject({ ok: true, label: "team-agent-s1" });
+		runtime.team.record({ ok: true, label: "agent-s1", watching: { armed: true, wake: false } });
+		expect(runtime.team.last()).toMatchObject({ ok: true, label: "agent-s1" });
 	});
 
 	test("keeps a failure, so a line can say why, and a later attempt replaces it", () => {
@@ -49,7 +49,7 @@ describe("team", () => {
 		runtime.team.record({ ok: false, error: "the session bus is not loaded" });
 		// A failure is not "on the team": a caller reads `ok` to decide whether to ask again.
 		expect(runtime.team.last()?.ok).toBe(false);
-		runtime.team.record({ ok: true, label: "team-agent-s1", watching: { armed: true, wake: false } });
+		runtime.team.record({ ok: true, label: "agent-s1", watching: { armed: true, wake: false } });
 		expect(runtime.team.last()?.ok).toBe(true);
 	});
 });

@@ -89,7 +89,7 @@ describe("a review that will be refused", () => {
 		await reviewable(who);
 		const asked = await who.peer.call({ action: "review", card: "1" });
 		expect(asked.isError).toBeFalsy();
-		expect(asked.details.card?.contract?.request?.by).toBe("team-agent-s-peer");
+		expect(asked.details.card?.contract?.request?.by).toBe(PEER_ID);
 		expect(run.ran).toEqual([VERIFY]);
 	});
 

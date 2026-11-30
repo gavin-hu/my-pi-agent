@@ -31,7 +31,7 @@ import { BOARD_COMMAND, registerCommands } from "./commands.ts";
  * `session-bus`, so nothing answers the request and the line says so instead of claiming a
  * message that was never written.
  */
-const NOT_TOLD = " · team-agent-slead was not told (the session bus is not loaded)";
+const NOT_TOLD = " · agent-slead was not told (the session bus is not loaded)";
 
 /** The name a sign records: the lead this board names, which its own session signs under. */
 const LEAD = SIGNING_LEAD;
@@ -42,7 +42,7 @@ function toldBy(answer: { ok: true } | { ok: false; error: string }) {
 	const notify: Deliver = {
 		send: async (_ctx, input) => {
 			sent.push(input);
-			return answer.ok ? { ok: true, delivered: ["team-agent-slead"], failed: [] } : answer;
+			return answer.ok ? { ok: true, delivered: ["agent-slead"], failed: [] } : answer;
 		},
 		peers: async () => undefined,
 	};
@@ -161,7 +161,7 @@ describe("/board approve and /board review", () => {
 		const board = await signingBoard({ notify });
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
-		expect(await board.say("approve 1")).toBe("board: #1 approved by team-lead · told team-agent-slead");
+		expect(await board.say("approve 1")).toBe("board: #1 approved by team-lead · told agent-slead");
 		// The owner is addressed by id, which survives a rename, and the message is the tool's.
 		expect(sent.map((input) => [input.kind, input.to])).toEqual([["event", "s-holder"]]);
 		expect(sent[0]?.text).toContain(`"One" — its contract is approved by ${LEAD}`);
@@ -175,14 +175,14 @@ describe("/board approve and /board review", () => {
 		// mail that waits for its next turn rather than raising one.
 		writeBusRecord(await board.runtime.busDir(board.cwd), {
 			id: "s-lead",
-			label: "team-agent-slead",
+			label: "agent-slead",
 			lastSeen: 1_000,
 			watching: { armed: false, wake: false },
 		});
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
 		expect(await board.say("approve 1")).toBe(
-			"board: #1 approved by team-lead · told team-agent-slead (not listening: it reads this at its next turn)",
+			"board: #1 approved by team-lead · told agent-slead (not listening: it reads this at its next turn)",
 		);
 		board.temps.flush();
 	});
@@ -192,7 +192,7 @@ describe("/board approve and /board review", () => {
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
 		expect(await board.say("approve 1")).toBe(
-			"board: #1 approved by team-lead · team-agent-slead was not told (the bus refused the write)",
+			"board: #1 approved by team-lead · agent-slead was not told (the bus refused the write)",
 		);
 		// The signature is on the card either way: a refusal here would report an unrecorded sign.
 		expect((await board.store.read(board.id))?.contract?.approved).toMatchObject({ by: LEAD });
@@ -211,7 +211,7 @@ describe("/board approve and /board review", () => {
 					return { ok: false, error: "the session bus is not loaded" };
 				}
 				sent.push(input);
-				return { ok: true, delivered: ["team-agent-slead"], failed: [] };
+				return { ok: true, delivered: ["agent-slead"], failed: [] };
 			},
 			peers: async () => undefined,
 		};
@@ -221,7 +221,7 @@ describe("/board approve and /board review", () => {
 		expect(await board.say("approve 1")).toContain("was not told");
 		expect((await board.store.read(board.id))?.contract?.approved?.told).toBeUndefined();
 
-		expect(await board.say("approve 1")).toBe("board: #1 is already approved by team-lead · told team-agent-slead");
+		expect(await board.say("approve 1")).toBe("board: #1 is already approved by team-lead · told agent-slead");
 		expect(sent).toHaveLength(1);
 		expect((await board.store.read(board.id))?.contract?.approved?.told).toEqual({ at: 1_000 });
 		// Told once is told: the third word writes nothing and says nothing.
