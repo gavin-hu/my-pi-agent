@@ -118,7 +118,8 @@ and the mail it also lost come back on their own, and the claim is the one that 
 call: they change hands rather than being dropped, so nothing is free in between for a third session
 to take, and `tom`'s own next claim is refused with a conflict naming the seat. A forgotten transfer
 blocks that peer as firmly as a deletion did; only the refusal says whose claims they are. A caller
-with no seat is refused, and `/board` starts a session attached to a board, which holds no seat.
+with no seat is refused. The seat is a lease (`team seat take`, or `/board`), so a session
+attached to a page somebody else serves holds nothing and can take the seat with one call.
 
 ## What none of them promise
 

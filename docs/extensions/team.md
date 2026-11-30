@@ -51,7 +51,8 @@ The peer is told at its next turn; the card's owner is `billing-core`, and the l
 
 ## Reference
 
-**Actions.** Three, and every one of them reaches another session. `assign` (card, `to`, `note?`) joins, records
+**Actions.** Four. Three reach another session — `assign`, `offer`, `ask` — and `seat` moves the lead's role.
+`assign` (card, `to`, `note?`) joins, records
 the owner, then sends the handoff — the owner from the one read of the team that also names the peers a message
 could not reach, so the peer reads a card that already holds it — and says whether the bus took it: `told` means
 written, not read, because mail is pruned after a day. That order is the point rather than a habit: a write no
@@ -62,7 +63,11 @@ ask the lead. A completed contract tells the lead, and `approve` tells the holde
 records only the moment it was offered, then broadcasts the card, so the first peer to claim it wins —
 the same order `assign` keeps, so the two verbs agree on which half survives a failure; `ask` (`to`,
 `question?`) sends one peer a question and writes nothing else: its own ask id, and the answering session by id,
-so a reply sets `replyTo "<id>"` and the bus prints it as `re: <id>`.
+so a reply sets `replyTo "<id>"` and the bus prints it as `re: <id>`. `seat` (`verb`, `to?`, `steal?`) takes,
+hands or drops the board's seat — the lead's leased role, which `/board` takes as it serves the page: `take`
+(the default) holds it, `hand` gives it to `to` in one write and stands this session down, `drop` leaves it and
+keeps the page; a live holder is displaced only with `steal`, and is told, as is a peer a seat is handed to.
+The mode follows on this session's next turn, because the board's runtime reads the store then.
 
 `/team`'s stalled lines name the door: `board reclaim 1, 2 — api-core stopped`, folded at five like the
 page's own queue, with `… N owners more — /board shows them` naming the surface that draws the rest —
