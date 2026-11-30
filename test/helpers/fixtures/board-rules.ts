@@ -24,8 +24,17 @@ import {
 	type OpResult,
 } from "../../../lib/workflow/rules.ts";
 
-/** The session the gates take a signature from, and the one that owns nearly every card here. */
+/** The name a person's sign records, and the team the board here names. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };
+
+/**
+ * The person at the keyboard: the one actor a gate accepts as a signer.
+ *
+ * A session's label is not a pen (#1042), so every seed below presents as a session and signs as
+ * this. The label it writes is `you`, or the lead's name when the board names one — `signMark` owns
+ * that rule, and a case about the name asks it there.
+ */
+export const PERSON: Actor = { id: "person:you", label: "you" };
 export const CORE: Actor = { id: "s-core", label: "billing-core" };
 export const OTHER: Actor = { id: "s-other", label: "billing-other" };
 export const NOW = 2_000;
@@ -143,10 +152,24 @@ export function approveOf(card: Card) {
 	return { kind: "approve" as const, artifact: provedFor(card) };
 }
 
-/** A card whose contract the lead has approved, still in `plan`. */
-export function approved(owner: Actor = CORE, approver: Actor = LEAD): Card {
+/**
+ * A card whose contract a session presented and the person signed, still in `plan`.
+ *
+ * One order, because that is the only order the gate takes now: the ask, then the pen.
+ */
+export function approved(owner: Actor = CORE): Card {
 	const card = written(owner);
-	return stepOf(card, approveOf(card), approver);
+	return stepOf(presentedApproval(card, owner), approveOf(card), PERSON);
+}
+
+/** A card whose contract the holder presented for the signature it owes. */
+export function presentedApproval(card: Card, by: Actor = CORE): Card {
+	return stepOf(card, { kind: "present", artifact: provedFor(card) }, by);
+}
+
+/** A card whose spot-check a session presented, so a person's sign has an ask to answer. */
+export function presentedReview(card: Card, verified: unknown, by: Actor = CORE): Card {
+	return stepOf(card, { kind: "present", ...(verified === undefined ? {} : { verified }) }, by);
 }
 
 /** A card executing: past the contract gate. */
@@ -163,14 +186,13 @@ export const VERIFY = "bun run check";
  * A contract line is written in `plan`, so the seed has to go back through `contract` rather than
  * hand the field to a card in a later lane: the fixture drives the operation the tool would.
  */
-export function verifying(owner: Actor = CORE, reviewer: Actor = LEAD): Card {
+export function verifying(owner: Actor = CORE): Card {
 	const card = stepOf(
 		claimed(owner),
 		{ kind: "contract", artifact: proved("plans/webhook.md"), ...CONTRACT, verify: VERIFY },
 		owner,
 	);
-	const approvedCard = stepOf(card, approveOf(card), reviewer);
-	return executing(approvedCard);
+	return executing(stepOf(presentedApproval(card, owner), approveOf(card), PERSON));
 }
 
 /** The base commit every fixture chain starts from, so a case reads one shape. */
@@ -244,10 +266,16 @@ export function closingCard(owner: Actor = CORE): Card {
 	};
 }
 
-/** A card whose work the lead has spot-checked, still in `execute`. */
-export function reviewed(owner: Actor = CORE, reviewer: Actor = LEAD): Card {
+/** A card whose work a session presented and the person spot-checked, still in `execute`. */
+export function reviewed(owner: Actor = CORE): Card {
 	const card = executing(approved(owner));
-	return stepOf(card, reviewOf(card), reviewer);
+	return stepOf(presentedReview(card, runOf(card), owner), { kind: "review" }, PERSON);
+}
+
+/** The run a card's contract names, as the session that presents it reports one. */
+export function runOf(card: Card): unknown {
+	const cmd = card.contract?.verify;
+	return cmd === undefined ? undefined : { cmd, exit: 0, at: NOW };
 }
 
 /**
@@ -284,8 +312,8 @@ export function reviewOf(card: Card) {
  * Its `review` is what a `done` move requires, so a case that needs a finished card nobody
  * signed is that field taken back off — which is the record a close outside the gate leaves.
  */
-export function finished(owner: Actor = CORE, reviewer: Actor = LEAD): Card {
-	const card = reviewed(owner, reviewer);
+export function finished(owner: Actor = CORE): Card {
+	const card = reviewed(owner);
 	// The fixture's spot-check names no commit (`reviewOf` writes no sha), so the close is the one a run
 	// outside a repository makes: nothing to prove, which is `noLanding`.
 	return stepOf(card, { kind: "move", lane: "done", artifact: provedFor(card), landed: noLanding }, owner);
@@ -299,5 +327,5 @@ export function pulled(id: string, owner: Actor): Card {
 /** A card in `plan` with its contract written and approved, ready for `execute`. */
 export function ready(id: string, owner: Actor): Card {
 	const card = stepOf(pulled(id, owner), { kind: "contract", artifact: proved(`plans/${id}.md`), ...CONTRACT }, owner);
-	return stepOf(card, approveOf(card), LEAD);
+	return stepOf(presentedApproval(card, owner), approveOf(card), PERSON);
 }

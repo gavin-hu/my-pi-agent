@@ -22,6 +22,7 @@ import {
 	created,
 	executing,
 	LEAD,
+	PERSON,
 	NOW,
 	OTHER,
 	proved,
@@ -37,21 +38,21 @@ describe("a review's note", () => {
 	const card = executing();
 
 	test("is asked before the run, so a note the card cannot keep refuses", () => {
-		expect(reviewGate(card, LEAD, LEAD.label, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
+		expect(reviewGate(card, PERSON, LEAD.label, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: `note is ${MAX_NOTE + 2} characters; the limit is ${MAX_NOTE} — trim 2.`,
 		});
 	});
 
 	test("is not the first word: the gate's own refusal still answers before it", () => {
 		const planned = approved();
-		expect(reviewGate(planned, LEAD, LEAD.label, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
+		expect(reviewGate(planned, PERSON, LEAD.label, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: "#4 is in plan; finished work is spot-checked in execute.",
 		});
 	});
 
 	test("leaves a sign the card can take alone, as an absent one does", () => {
-		expect(reviewGate(card, LEAD, LEAD.label, undefined, "the check is green")).toEqual({});
-		expect(reviewGate(card, LEAD, LEAD.label)).toEqual({});
+		expect(reviewGate(card, PERSON, LEAD.label, undefined, "the check is green")).toEqual({});
+		expect(reviewGate(card, PERSON, LEAD.label)).toEqual({});
 	});
 });
 

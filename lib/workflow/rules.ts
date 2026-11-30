@@ -142,8 +142,12 @@ export type CardOp =
 	 * `move` hands it in, so an approval cannot cover a plan file that is already gone.
 	 */
 	| ({ kind: "approve"; text?: unknown; artifact?: ArtifactProof } & HolderLabel)
-	/** Spot-check the finished work: the lead, in `execute`, and never the card's holder; `text` is noted with the sign. */
-	| ({ kind: "review"; text?: unknown; override?: unknown; verified?: unknown } & HolderLabel)
+	/**
+	 * Sign the spot-check a session presented, in `execute`: the person's, never the card's holder.
+	 * `text` is noted with the sign, and the run it records is the presentation's — this op carries
+	 * none, because a sign vouches for a run somebody made rather than for one it might make.
+	 */
+	| ({ kind: "review"; text?: unknown; override?: unknown } & HolderLabel)
 	/**
 	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
 	 *
@@ -352,7 +356,7 @@ function prepare(
 		case "approve":
 			return approve(card, op, actor, now, board, config);
 		case "review":
-			return review(card, actor, now, config, op.text, op.override, op.verified, op.ownerLabel);
+			return review(card, actor, now, config, op.text, op.override, op.ownerLabel);
 		case "present":
 			return present(card, op, actor, now, config);
 		case "edit":

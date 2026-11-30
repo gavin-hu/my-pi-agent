@@ -34,7 +34,9 @@ import {
 	isLead,
 	isPerson,
 	laneReview,
+	answered,
 	owesAnnouncement,
+	requestRefusal,
 	type Sign,
 	signMark,
 	signNote,
@@ -44,11 +46,12 @@ import {
 /**
  * Why `actor` may not sign `card`, or `undefined` when it may.
  *
- * The holder is the caller's own check: this asks only whether the actor is the person or the
- * lead, because those are the two answers the gate accepts.
+ * The holder is the caller's own check: this asks only whether the actor is the person, because a
+ * keyboard is the one hand the gate accepts. A session's label is not a pen — it was, until #1042,
+ * which is why the lead's name is what a sign *records* and never what one is admitted by.
  */
 export function signRefusal(card: Card, actor: Actor, lead: Lead, sign: Sign): string | undefined {
-	if (isPerson(actor) || isLead(actor, lead)) return undefined;
+	if (isPerson(actor)) return undefined;
 	return SIGN_WORDS[sign].notSigner(card.id, actor, lead);
 }
 
@@ -301,8 +304,9 @@ export function reviewGate(
  *
  * `override` is the other way a finished card gets a sign — somebody saying the gate was jumped: the reason
  * is required, the card already `done`, and no review on it, because the one rule it relaxes is the lane and
- * a reason is not a second signature. The sign records how it was made. `verified` is the run the signer's
- * own call made, held by {@link evidenceFor} rather than trusted.
+ * a reason is not a second signature. The sign records how it was made. The run is the one a session
+ * presented, held by {@link evidenceFor} rather than trusted — this door starts no process, because the
+ * person signing did not make the run and cannot vouch for one it did not see.
  */
 export function review(
 	card: Card,
@@ -311,15 +315,20 @@ export function review(
 	config: BoardConfig,
 	text?: unknown,
 	override?: unknown,
-	verified?: unknown,
 	ownerLabel?: string,
 ): Prepared {
 	// `reviewGate` is asked again under the lock: a door cannot record a sign it skipped.
 	const gate = reviewGate(card, actor, config.lead, override, text, ownerLabel);
 	if ("error" in gate) return { error: gate.error };
 	const instruction = gate.instruction;
-	const evidence = evidenceFor(card, config, instruction !== undefined, verified);
-	if ("error" in evidence) return { error: evidence.error };
+	// A sign answers a presentation, and an override is the one pen that does not need one: it is a
+	// close by instruction, refused by the lane and the record rather than by an ask.
+	if (instruction === undefined && signedAs(currentReview(card), actor, config.lead) === false) {
+		// The ask is owed while the gate is open: a repeat of the signer's own sign is the retry its
+		// message needs, and a card whose sign the person has not made is waiting to be asked.
+		const nothing = requestRefusal(card);
+		if (nothing !== undefined) return { error: nothing };
+	}
 	// The record on the card, whether or not it still speaks for it: an override is refused by a sign
 	// that exists, while `currentReview` decides whether this call re-makes the stamp.
 	const made = laneReview(card);
@@ -337,16 +346,16 @@ export function review(
 	// The same rule as `approve`: a sign owes its message, and a repeat owes it while untold — the
 	// only way a failed send is ever re-sent.
 	const owes = owesAnnouncement(card, "review", actor, config.lead);
-	// A repeat sign re-makes the stamp when it is saying something the card did not record yet
-	// (`noted`). A sign the card has outgrown is not `signed` at all — `currentReview` drops it — so
-	// the same call stamps afresh, which is the remedy the `done` gate's "review again" names and the
-	// one a repeat could not perform while the stale sign still read as current. Only a sign that says
-	// nothing, on a card it still speaks for, is the no-op the repeat rule keeps.
-	const redo = signed && instruction === undefined && noted.wrote;
-	// A sign that is already there and stays: nothing to stamp, and an untold one still owes its
-	// message. An override's repeat is one of these but its note is still a write, so it falls
-	// through to the note-only return below.
-	const repeat = signed && !redo;
+	// A sign that is already there writes no stamp, so it reads no run: the presentation it answered was
+	// consumed by that sign. Everything else is a stamp, and a stamp needs the run the presentation
+	// carried — which the request gate above has already refused to do without.
+	const evidence = signed ? {} : evidenceFor(card, config, instruction !== undefined, card.contract?.request?.verified);
+	if ("error" in evidence) return { error: evidence.error };
+	// A sign that is already there and still speaks for the card stands: a repeat stamps nothing, and
+	// its note lands as a note. A card the sign has outgrown is not `signed` at all — `currentReview`
+	// drops it — so that call stamps afresh, which is the remedy the `done` gate's "review again"
+	// names. `signStale` reads `stateAt`, which a note does not move, so a note never unstamps a sign.
+	const repeat = signed;
 	if (repeat && !noted.wrote) return { changed: false, fields: null, ...(owes ? { announce: true as const } : {}) };
 	// Not older than the card it signs: a stamp the card has passed can never speak for it (`signStale`).
 	const signedAt = Math.max(now, card.updatedAt);
@@ -358,14 +367,22 @@ export function review(
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };
 	// A repeat that only speaks (an override's note, a sign already there) keeps the stamp it found;
-	// a re-made one replaces it, so the card's clock can never be newer than the sign it vouches for.
+	// a fresh one replaces it, so the card's clock can never be newer than the sign it vouches for.
 	const spotCheck = repeat ? {} : { review: stamped };
+	// The sign answers the ask, so the presentation goes with it: a request left behind would read as a
+	// signature nobody wrote, and a second sign needs a second presentation.
+	const contract = card.contract === undefined ? {} : { contract: answered(card.contract) };
+	const cleared = contract.contract === card.contract ? {} : contract;
 	// A fresh stamp drops its `told`, so it owes the message its owner already heard for the sign it
-	// replaced: a re-made sign is a new fact, and the announcement is a write of its own.
-	const notice = owes || redo;
+	// replaces: a new sign is a new fact, and the announcement is a write of its own.
+	const notice = owes || !repeat;
 	// As with `approve`: a second signer's note moves the card, and the owner's message follows the
 	// stamp — or the untold sign a repeat still owes them.
-	return { changed: true, fields: { ...spotCheck, ...noted.fields }, ...(notice ? { notice: "review" as const } : {}) };
+	return {
+		changed: true,
+		fields: { ...spotCheck, ...cleared, ...noted.fields },
+		...(notice ? { notice: "review" as const } : {}),
+	};
 }
 
 /**
@@ -382,14 +399,17 @@ function evidenceFor(
 	instruction: boolean,
 	raw: unknown,
 ): { verified?: Verification } | { error: string } {
+	// An override is a close by instruction and never a check, so there is no run to read: the op that
+	// carries one is gone with #1042, and this is the one line that keeps an instruction out of the
+	// evidence the card promises.
+	if (instruction) return {};
 	if (raw === undefined) {
 		// Fail closed where a command is named: the card asked for a run, and a sign without one is
 		// the belief this gate replaced.
 		const named = card.contract?.verify;
-		if (named !== undefined && !instruction) return { error: unverifiedSpotCheck(card, named, config.lead) };
+		if (named !== undefined) return { error: unverifiedSpotCheck(card, named, config.lead) };
 		return {};
 	}
-	if (instruction) return { error: `${cardRef(card.id)}'s override carries no run; an instruction is not a check.` };
 	if (!isVerification(raw)) return { error: `${cardRef(card.id)}'s run is not a command, an exit, and a moment.` };
 	const named = card.contract?.verify;
 	if (named === undefined) {

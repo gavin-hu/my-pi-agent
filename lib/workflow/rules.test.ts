@@ -208,7 +208,7 @@ describe("the contract", () => {
 			applyOp(card, { kind: "contract", artifact: proved(), ...CONTRACT }, CORE, NOW, boardOf(card)),
 		);
 		expect(same.changed).toBe(false);
-		expect(same.card.contract?.approved).toEqual({ by: LEAD.label, at: NOW });
+		expect(same.card.contract?.approved).toEqual({ by: LEAD.label, at: NOW, person: true });
 	});
 
 	test("a changed line drops the approval, because the sign named a wording", () => {
