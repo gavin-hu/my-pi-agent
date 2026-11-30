@@ -155,4 +155,71 @@ __HISTORY_OWNER__
     // one, because a machine has no lane, no mail and no name to settle.
     return { agents: agents, history: history, roster: roster, machines: view.machines || [] };
   };
+
+  /**
+   * The joined rows for one frame, computed once.
+   *
+   * Every card and every mail row asks for a session's word, and the join is the same answer each
+   * time within a frame: a page with thirty cards and a queue would otherwise rebuild the whole
+   * roster per card. A frame arrives as a new object, so the cache cannot outlive what it describes.
+   */
+  var rowsFrame;
+  var rowsJoined;
+  function rowsOf(view) {
+    if (rowsFrame !== view) {
+      var joined = board.rosterOf(view);
+      rowsFrame = view;
+      rowsJoined = joined.agents.concat(joined.history);
+    }
+    return rowsJoined;
+  }
+
+  /**
+   * The roster row for one session, found the way a card is paired with its owner: by the id the
+   * record carries, and by a word only when the owner has no id.
+   *
+   * The id first is the whole rule. A card records the name its write knew, and a session that joined
+   * or renamed since holds a different word under the same id, so a lookup by word alone would miss a
+   * row that is right there — lib/workflow/round-text.ts resolves an owner the same way, and the page
+   * and the round must name one session the same.
+   */
+  function rowOf(view, owner) {
+    if (owner === undefined) return undefined;
+    var rows = rowsOf(view);
+    if (owner.id !== undefined) {
+      for (var i = 0; i < rows.length; i++) if (rows[i].id === owner.id) return rows[i];
+    }
+    for (var j = 0; j < rows.length; j++) {
+      // Either word a row answers to: the team's name, or the label the bus holds.
+      if (sameLabel(rows[j].label, owner.label) || sameLabel(rows[j].name, owner.label)) return rows[j];
+    }
+    return undefined;
+  }
+
+  /**
+   * The team's word for one session, or the word the card kept when nothing backs it.
+   *
+   * One resolver behind every surface that prints a session: a card's owner, a message's sender, a
+   * recipient. The page already had both words and printed whichever the surface was written with, so
+   * one board could name kate on a card and my-pi-agent-51d173 on the mail beside it.
+   */
+  board.nameOf = function (view, owner) {
+    if (owner === undefined) return "";
+    // A roster row carries its own word already; the join would tell it nothing.
+    if (owner.name !== undefined) return owner.name;
+    var row = rowOf(view, owner);
+    return row === undefined ? owner.label : row.name;
+  };
+
+  /**
+   * The hover word: the name a reader sees, and the address beside it only when the two differ.
+   *
+   * The address is what a peer sends to, so it is never dropped — it is the tooltip rather than the
+   * heading, which is the shape #1059 gave the Agents column.
+   */
+  board.addressed = function (view, owner) {
+    if (owner === undefined) return "";
+    var name = board.nameOf(view, owner);
+    return name === owner.label ? name : name + " (" + owner.label + ")";
+  };
 })();`;

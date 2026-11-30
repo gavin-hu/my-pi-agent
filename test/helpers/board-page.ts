@@ -72,6 +72,15 @@ export interface ServedBoardPageOptions {
 	/** The bus's records to draw, or nothing at all for a page with no bus here. */
 	roster?: (now: number) => RosterSession[];
 	/**
+	 * The team's word for a record, by the address the record carries.
+	 *
+	 * Applied to the roster the page ends up drawing — a suite's own rows, or the ones a bus
+	 * directory yields — because the name is a fact about the row, not about where it was read. A
+	 * fixture board has no `standings/`, so a suite that asks what a row is *called* states the slots
+	 * instead, which is the whole of what that mapping would have carried.
+	 */
+	names?: ReadonlyMap<string, string>;
+	/**
 	 * This machine's host id, for a page that draws another machine's sessions as elsewhere.
 	 *
 	 * Omitted, the frame names no machine of its own, which reads every record that names a host as
@@ -125,7 +134,7 @@ export interface ServedBoardPage {
 
 /** Serve the shipped page over `store`, with a snapshot re-read for every frame. */
 export async function serveBoardPage(options: ServedBoardPageOptions): Promise<ServedBoardPage> {
-	const { store, now, display = {}, roster, waiting, bus, host, retryMs, periods } = options;
+	const { store, now, display = {}, roster, waiting, bus, host, retryMs, periods, names } = options;
 	// What the page prints for its repository, resolved once so the document and every frame
 	// name the same board: the toolbar is named before the first frame rather than after it.
 	const repo = display.repo ?? store.name();
@@ -136,7 +145,15 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 		// A bus directory goes through the shipping read, one pass for the roster and the queue the
 		// way `/board` serves them; a suite that stubs either still draws exactly what it handed over.
 		const team = bus === undefined ? undefined : await readTeam(bus);
-		const sessions = team?.roster ?? (roster === undefined ? undefined : roster(at));
+		const read = team?.roster ?? (roster === undefined ? undefined : roster(at));
+		// Named after the read, whichever read it was: the team's word is a fact about the row.
+		const sessions =
+			read === undefined
+				? undefined
+				: read.map((row) => {
+						const name = names?.get(row.label);
+						return name === undefined ? row : { ...row, name };
+					});
 		const queue = team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), dropped: 0 });
 		// The same compaction `/board` serves: a suite that drove an uncompacted frame would be
 		// testing bytes the browser never receives.

@@ -288,11 +288,17 @@ export async function signingBoard(
  * The words suite and the page suite both type a line and read what the user was told; the page a
  * case does not hand in is the recording fake, so `calls` is what the word asked it to do.
  */
-export async function runBoard(args: string, options: { page?: BoardPage; session?: BoardSession } = {}) {
+export async function runBoard(
+	args: string,
+	options: { page?: BoardPage; session?: BoardSession; bus?: boolean } = {},
+) {
 	const { page: recording, calls } = fakeBoardPage();
 	const target = options.page ?? recording;
 	const session = options.session ?? fakeBoardSession();
-	const fake = createFakePi();
+	// A board whose bus is loaded declares the `session` tool — the one way `busLoaded` knows — because
+	// the page's own line asks that before it reads a team at all. The default is a solo board, which is
+	// what most of these cases are: no team to be on, so no clause.
+	const fake = createFakePi({ allTools: options.bus === true ? [{ name: "session" }] : [] });
 	registerCommands(fake.pi, session, target);
 	const command = fake.commands.get(BOARD_COMMAND);
 	if (!command) throw new Error("the board command was not registered");
