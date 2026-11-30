@@ -9,12 +9,11 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import {
-	addTeammate,
 	boardConfig,
 	DEFAULT_BOARD_CONFIG,
 	DEFAULT_TEAM_CONFIG,
@@ -172,112 +171,5 @@ describe("readTeamConfig", () => {
 			lead: "team-lead",
 			teammates: ["tom"],
 		});
-	});
-});
-
-/** The project document a directory holds, parsed, or `undefined` when it holds none. */
-function projectDocument(cwd: string): unknown {
-	try {
-		return JSON.parse(readFileSync(join(cwd, ".pi", "bytefly.json"), "utf-8"));
-	} catch {
-		return undefined;
-	}
-}
-
-describe("addTeammate", () => {
-	test("writes the whole team to the project's file, keeping every sibling key", () => {
-		const cwd = projectWith({ team: { lead: "jack", teammates: ["jack"] }, price: { budget: 5 } });
-		const agentDir = temps.track(tempDir("pi-board-agent-"));
-		expect(addTeammate(cwd, "lily", { agentDir })).toEqual({ ok: true, team: ["jack", "lily"], changed: true });
-		expect(projectDocument(cwd)).toEqual({
-			team: { lead: "jack", teammates: ["jack", "lily"] },
-			price: { budget: 5 },
-		});
-	});
-
-	test("reads and writes at the settings root, so a worktree's join is the checkout's team", () => {
-		const checkout = temps.track(tempDir("pi-checkout-"));
-		const worktree = temps.track(tempDir("pi-worktree-"));
-		mkdirSync(join(checkout, ".pi"), { recursive: true });
-		writeFileSync(join(checkout, ".pi", "bytefly.json"), JSON.stringify({ team: { teammates: ["api-lead"] } }));
-
-		const added = addTeammate(worktree, "lily", {
-			agentDir: temps.track(tempDir("pi-board-agent-")),
-			root: checkout,
-		});
-		// The base is the checkout's list — not the five loader defaults — and the write lands there.
-		expect(added).toEqual({ ok: true, team: ["api-lead", "lily"], changed: true });
-		expect(JSON.parse(readFileSync(join(checkout, ".pi", "bytefly.json"), "utf-8")).team.teammates).toEqual([
-			"api-lead",
-			"lily",
-		]);
-		expect(existsSync(join(worktree, ".pi", "bytefly.json"))).toBe(false);
-	});
-
-	test("takes any name, after the default team a bare project starts with", () => {
-		const cwd = projectWith({});
-		const added = addTeammate(cwd, "  Billing  Core ", { agentDir: temps.track(tempDir("pi-board-agent-")) });
-		expect(added).toEqual({
-			ok: true,
-			team: ["gavin", "tom", "jack", "mike", "sam", "billing core"],
-			changed: true,
-		});
-		// The write states the team it was given, default included, so the project owns that roster
-		// from here: a file holding only the new name would drop the other five.
-		expect(projectDocument(cwd)).toEqual({
-			team: { teammates: ["gavin", "tom", "jack", "mike", "sam", "billing core"] },
-		});
-	});
-
-	test("a name the team already holds is no edit at all", () => {
-		const cwd = projectWith({ team: { teammates: ["gavin", "jack"] } });
-		expect(addTeammate(cwd, "Jack", { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual({
-			ok: true,
-			team: ["gavin", "jack"],
-			changed: false,
-		});
-		expect(projectDocument(cwd)).toEqual({ team: { teammates: ["gavin", "jack"] } });
-	});
-
-	test("puts the new name after the team the global file states", () => {
-		const cwd = projectWith({});
-		const agentDir = agentWith({ team: { teammates: ["gavin", "jack"] } });
-		expect(addTeammate(cwd, "lily", { agentDir })).toEqual({
-			ok: true,
-			team: ["gavin", "jack", "lily"],
-			changed: true,
-		});
-		// The project layer replaces the global one key by key, so the write states the team it
-		// was given rather than only the name it added.
-		expect(projectDocument(cwd)).toEqual({ team: { teammates: ["gavin", "jack", "lily"] } });
-	});
-
-	test("a second name keeps the first, because the team is read where it is written", () => {
-		const cwd = projectWith({});
-		const agentDir = temps.track(tempDir("pi-board-agent-"));
-		addTeammate(cwd, "lily", { agentDir });
-		addTeammate(cwd, "bob", { agentDir });
-		expect(projectDocument(cwd)).toEqual({
-			team: { teammates: ["gavin", "tom", "jack", "mike", "sam", "lily", "bob"] },
-		});
-	});
-
-	test("a blank label puts nobody on the team", () => {
-		const cwd = projectWith({ team: { teammates: [] } });
-		expect(addTeammate(cwd, "   ", { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual({
-			ok: true,
-			team: [],
-			changed: false,
-		});
-		expect(projectDocument(cwd)).toEqual({ team: { teammates: [] } });
-	});
-
-	test("a document it cannot parse is a reason, not a rewrite", () => {
-		const cwd = projectWith("{ not json");
-		const added = addTeammate(cwd, "lily", { agentDir: temps.track(tempDir("pi-board-agent-")) });
-		expect(added).toMatchObject({ ok: false, why: "write-failed" });
-		if (added.ok) throw new Error("the write should have been refused");
-		expect(added.reason).toContain(join(".pi", "bytefly.json"));
-		expect(readFileSync(join(cwd, ".pi", "bytefly.json"), "utf-8")).toBe("{ not json");
 	});
 });
