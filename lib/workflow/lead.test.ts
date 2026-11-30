@@ -16,6 +16,7 @@ import {
 	executing,
 	NOW,
 	PERSON,
+	provedFor,
 	refusal,
 	VERIFY,
 	verifying,
@@ -23,6 +24,7 @@ import {
 import { type Card } from "./card.ts";
 import { type BoardConfig, boardConfig } from "./config.ts";
 import { askLead, type Lead, leadName } from "./contract.ts";
+import { landedBeforeExecute } from "./landing.ts";
 import {
 	failedSpotCheck,
 	holderRefusal,
@@ -187,7 +189,7 @@ describe("the run a spot-check records", () => {
 
 	test("a stale run says what to re-run, and why the last one stopped counting", () => {
 		expect(staleSpotCheck(CARD, "bun run check", LEAD)).toBe(
-			"#4 was written after its spot-check, so the run no longer speaks for it — run `bun run check` and review again: the lead (team-lead) with `review` or `/board review 4`.",
+			"#4 was written after its spot-check, so the run no longer speaks for it — run `bun run check` and review again: the lead (team-lead) with `review` or `/board review 4`. Where its work is already in the base there is no tree left to run: `move 4 plan` then `move 4 execute` drops the sign and keeps the contract and its approval, and `move 4 done` with `override` and the reason records the merge.",
 		);
 	});
 
@@ -318,6 +320,38 @@ describe("the stamp a repeat makes", () => {
 		expect(again.review?.at).toBe(NOW + 4);
 		expect(again.review?.verified).toEqual(run(NOW + 4));
 		expect(accepted(applyOp(again, doneOf(again), CORE, NOW + 5, boardOf(again))).card.lane).toBe("done");
+	});
+
+	test("a card whose work already landed takes the lanes the stale sentence names", () => {
+		// The card #1076 was filed on: the run cannot be re-made once the merge is in the base, so the
+		// refusal names the round-trip — and this walks that route, so the advice cannot outlive the door
+		// it points at. `move plan` is what takes the stale sign; the approval it spoke for stays.
+		const signed = at(presented(verifying(), NOW + 1), { kind: "review" }, NOW + 1);
+		const edited = at(signed, { kind: "edit", type: "bug" }, NOW + 2, CORE);
+		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 3, boardOf(edited)))).toContain("move 4 plan");
+		const planned = at(edited, { kind: "move", lane: "plan" }, NOW + 4, CORE);
+		expect(planned.review).toBeUndefined();
+		expect(planned.contract?.approved).toBeDefined();
+		const resumed = at(planned, { kind: "move", lane: "execute", artifact: provedFor(planned) }, NOW + 5, CORE);
+		// Re-entering moves the card's `since` past the merge, which is the shape an instruction closes: the
+		// verdict `landedVerdict` answers a card whose chain declares a merge older than its `execute`.
+		const merge = "9a7d2e00000000000000000000000000000000000";
+		const verdict = {
+			refusal: landedBeforeExecute("main", resumed.id, merge),
+			shape: "landed" as const,
+			landed: { sha: merge },
+		};
+		const closed = accepted(
+			applyOp(
+				resumed,
+				{ ...doneOf(resumed), landed: verdict, instruction: { text: "its work is in main" } },
+				CORE,
+				NOW + 6,
+				boardOf(resumed),
+			),
+		).card;
+		expect(closed.lane).toBe("done");
+		expect(closed.landed?.sha).toBe(merge);
 	});
 
 	test("a sign the card has not outgrown stands, and its note lands as a note", () => {
