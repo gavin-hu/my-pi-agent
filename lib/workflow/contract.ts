@@ -176,6 +176,15 @@ export interface Verification {
 	 * written before this was recorded.
 	 */
 	behind?: { base: string; sha: string };
+	/**
+	 * Whether {@link behind}'s base merges into the tree the run was taken in, when the sign got that far.
+	 *
+	 * The one fact that makes a sync after the sign pointless: the landing merges the same two trees with
+	 * `--no-ff`, so `true` is the reconciliation a holder would otherwise fetch to prove, `false` a
+	 * conflict that owes the sync *before* the sign, and absent a git that could not answer — which is no
+	 * fact, and leaves the sentence as it was (card #1073).
+	 */
+	clean?: boolean;
 }
 
 /**
@@ -350,6 +359,13 @@ export function isVerification(value: unknown): value is Verification {
 	if (run.checkout !== undefined && run.checkout !== true) return false;
 	if (run.sizeGates !== undefined && !isSizeGatesOutcome(run.sizeGates)) return false;
 	if (run.behind !== undefined && !isBehind(run.behind)) return false;
+	// A clean answer is about the two trees `behind` names: without it the boolean has no subject, so a
+	// record carrying one is this build's own mistake and not an older sign. Absent when git could not
+	// answer, which is why the field itself is optional.
+	if (run.clean !== undefined) {
+		if (typeof run.clean !== "boolean") return false;
+		if (run.behind === undefined) return false;
+	}
 	return optionalText(run.sha);
 }
 
