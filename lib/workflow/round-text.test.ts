@@ -28,7 +28,7 @@ import {
 } from "./round-text.ts";
 import { buildView } from "./view.ts";
 import { PLURAL_JS, plural } from "../format.ts";
-import { sameLabel, SAME_LABEL_JS } from "../session-label.ts";
+import { sameLabel, SAME_LABEL_JS } from "../session-address.ts";
 
 const NOW = 1_760_000_000_000;
 const UNWRITTEN_MS = 30 * 60 * 1_000;

@@ -15,7 +15,7 @@ import { openSession, projectWithTeam, recordOnBus } from "../../test/helpers/bo
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { agentLabel } from "../session-label.ts";
+import { agentLabel } from "../session-address.ts";
 import { actorOf, busActorOf } from "./session.ts";
 import { STANDINGS_DIR_NAME, takeStanding } from "./standing.ts";
 

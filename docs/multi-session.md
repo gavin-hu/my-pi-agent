@@ -26,7 +26,7 @@ one owner:
 ```text
 imports    board, team ───► lib/workflow/*
            board, team ───► lib/session-tool.ts   ◄─── session-bus
-           session-bus ───► lib/session-mail.ts · session-roster.ts · session-label.ts
+           session-bus ───► lib/session-mail.ts · session-roster.ts · session-address.ts
            session-bus ──╳► lib/workflow/*           the bus knows nothing of cards
 
 files      board's Team tab ───► ~/.pi/agent/repos/<repo-id>/session-bus/   ◄── session-bus

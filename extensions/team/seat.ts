@@ -13,7 +13,7 @@
  */
 
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { normalizeLabel } from "../../lib/session-label.ts";
+import { normalizeLabel } from "../../lib/session-address.ts";
 import type { Deliver } from "../../lib/session-tool.ts";
 import { notToldLine } from "../../lib/workflow/lead.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";

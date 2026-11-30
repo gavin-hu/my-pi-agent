@@ -19,7 +19,7 @@ import type { BoardSession } from "../../lib/workflow/session.ts";
 import { takeStanding } from "../../lib/workflow/standing.ts";
 import type { SendInput } from "../../lib/session-tool.ts";
 import type { Deliver } from "../../lib/session-tool.ts";
-import { agentLabel } from "../../lib/session-label.ts";
+import { agentLabel } from "../../lib/session-address.ts";
 import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/session-tool.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { boardHarness, boardTool } from "../../test/helpers/board.ts";

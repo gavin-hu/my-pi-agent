@@ -29,7 +29,7 @@ import type { ExtensionAPI, ExtensionContext, ExtensionToolContext, Theme } from
 import type { Static } from "typebox";
 import { attempt, messageOf } from "../../lib/errors.ts";
 import { plural, sanitizeUntrustedLine } from "../../lib/format.ts";
-import { sameLabel } from "../../lib/session-label.ts";
+import { sameLabel } from "../../lib/session-address.ts";
 import {
 	createDeliver,
 	createTeamJoin,

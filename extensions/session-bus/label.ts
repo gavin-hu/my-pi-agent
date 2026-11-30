@@ -12,7 +12,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, worktrees } from "../../lib/git/index.ts";
-import { defaultLabel, sessionNameOf } from "../../lib/session-label.ts";
+import { defaultLabel, sessionNameOf } from "../../lib/session-address.ts";
 
 /** What the bus knows about the session it is naming. */
 export interface AutoLabelFacts {
