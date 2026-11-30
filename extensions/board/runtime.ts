@@ -39,27 +39,9 @@ import { messageOf } from "../../lib/errors.ts";
 import { type ModePhrasing, readOnlyGitCommand } from "../../lib/git/read-command.ts";
 import { modeRefusal } from "../../lib/mode-entry.ts";
 import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/mode-state.ts";
-import {
-	createReadOnlyPolicy,
-	type ReadOnlyPolicy,
-	supportsReadOnlyDelegation,
-	WORKSPACE_READERS,
-} from "../../lib/policy.ts";
+import { createRolePolicy, EFFECTS, ROLES, type RolePolicy, supportsReadOnlyDelegation } from "../../lib/policy.ts";
 import { normalizeLabel } from "../../lib/session-label.ts";
-import {
-	BOARD_TOOL,
-	GOAL_TOOL,
-	PLAN_TOOL,
-	QUESTION_TOOL,
-	RUN_DOCTOR_TOOL,
-	SESSION_TOOL,
-	SUBAGENT_READ_ONLY_PARAM,
-	SUBAGENT_TOOL,
-	TEAM_TOOL,
-	TODO_TOOL,
-	WEB_FETCH_TOOL,
-	WEB_SEARCH_TOOL,
-} from "../../lib/tool-names.ts";
+import { PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { notToldLine } from "../../lib/workflow/lead.ts";
@@ -82,26 +64,18 @@ import {
 /** How the seat words a read-only git refusal, so the guard itself stays neutral. */
 export const LEAD_PHRASING: ModePhrasing = { label: "lead mode", whileDoing: "in lead mode" };
 
+/** The seat's role, built once: a grant list over the effect table, and nothing the table cannot say. */
+const SEAT_POLICY = createRolePolicy(ROLES.seat);
+
 /**
- * What the seat may call: the coordination surface and the readers, `bash` for the
- * git guard to judge, and the `plan` tool because a card's plan file is written by
- * its `write` action. Nothing else is on the list, so nothing else is allowed.
+ * What the seat may call, derived rather than written down.
+ *
+ * The role's grants — `none`, `session`, `board` — plus the two tools it judges itself (`bash` for
+ * the git grammar, `subagent` for the read-only pin), minus the three its board grant would
+ * otherwise admit and the round does not keep. A tool added to the table is admitted or refused by
+ * this derivation, so no list here can drift from the role.
  */
-export const LEAD_ALLOWED_TOOLS = [
-	...WORKSPACE_READERS,
-	TODO_TOOL,
-	GOAL_TOOL,
-	QUESTION_TOOL,
-	BOARD_TOOL,
-	TEAM_TOOL,
-	SESSION_TOOL,
-	RUN_DOCTOR_TOOL,
-	PLAN_TOOL,
-	SUBAGENT_TOOL,
-	WEB_SEARCH_TOOL,
-	WEB_FETCH_TOOL,
-	"bash",
-] as const;
+export const LEAD_ALLOWED_TOOLS: readonly string[] = Object.keys(EFFECTS).filter((name) => SEAT_POLICY.isAllowed(name));
 
 /** The one tool the seat keeps active in both modes: its own plan file's writer. */
 const MODE_TOOLS = [PLAN_TOOL];
@@ -151,10 +125,7 @@ export interface LeadRuntime {
 }
 
 export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime {
-	const policy: ReadOnlyPolicy = createReadOnlyPolicy({
-		allow: LEAD_ALLOWED_TOOLS,
-		guidance: LEAD_GUIDANCE,
-	});
+	const policy: RolePolicy = createRolePolicy(ROLES.seat, { guidance: LEAD_GUIDANCE });
 	const tools = createToolSetFilter(pi, policy, MODE_TOOLS);
 	let enabled = false;
 	// Tools this leave has to put back; a branch carries the list it hid, so a resumed
@@ -358,7 +329,11 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				(input as { command: string }).command = decision.command;
 				return undefined;
 			}
-			if (!policy.isAllowed(toolName)) return modeRefusal("lead", `using "${toolName}"`);
+			// The class decides, and a tool with no row is a gap rather than a default: the seat is a
+			// role admission, so a name nobody classified cannot be admitted by its own testimony.
+			const kind = policy.classOf(toolName, input);
+			if (kind === undefined) return modeRefusal("lead", `using "${toolName}", which has no effect class`);
+			if (!policy.admits(toolName, input)) return modeRefusal("lead", `using "${toolName}", a ${kind}-class tool`);
 			return undefined;
 		},
 	};

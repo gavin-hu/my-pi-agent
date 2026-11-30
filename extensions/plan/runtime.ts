@@ -22,7 +22,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { sanitizeLine } from "../../lib/format.ts";
 import { mayEnterFrom, PLAN_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { realPathOfNearest } from "../../lib/path.ts";
-import type { ReadOnlyPolicy } from "../../lib/policy.ts";
+import type { RolePolicy } from "../../lib/policy.ts";
 import { toolResultDetails } from "../../lib/tool-result.ts";
 import { PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/tool-names.ts";
 import { createToolSetFilter } from "../../lib/tool-set.ts";
@@ -210,7 +210,7 @@ function statusName(path: string): string {
 
 export function createPlanRuntime(
 	pi: ExtensionAPI,
-	policy: ReadOnlyPolicy,
+	policy: RolePolicy,
 	options: { entryPath?: string } = {},
 ): PlanRuntime {
 	let enabled = false;
