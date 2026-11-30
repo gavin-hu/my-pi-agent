@@ -39,6 +39,20 @@ import { buildRound, type RoundSummary } from "./round.ts";
 
 /** One session on the repository's bus, as the Team tab lists it. */
 export interface ViewTeammate {
+	/**
+	 * The team's name for the session: the slot that holds it, or the bus's address when none does.
+	 *
+	 * The page draws this, because it is the word every other surface settled on (#1059): `/team`,
+	 * the footer chip and a card's own notes name a session the same way, and an address beside them
+	 * read as a second session nobody could find.
+	 */
+	name: string;
+	/**
+	 * The bus's address for the session — `my-pi-agent-51d173` — which is what a peer sends to.
+	 *
+	 * Kept beside the name rather than replaced by it: a card owner and a folded history row join on
+	 * this key, and it is the one spelling `session send` reaches whatever the team calls the session.
+	 */
 	label: string;
 	/** `live` while its heartbeat holds, `quiet` once the record has aged out, `gone` once its process is not running. */
 	state: RosterState;
@@ -82,6 +96,16 @@ export interface ViewTeammate {
 	 */
 	lead?: true;
 }
+
+/**
+ * One bus record as the frame is handed it: the record, and the team's word for it when the caller
+ * could read a slot.
+ *
+ * The name is the caller's because settling one reads `standings/` (`slotNameOf`), and this module
+ * opens nothing: absent is the ordinary answer for a caller that never read the board's directory,
+ * and the row then draws the address, which is what every row drew before the slot existed.
+ */
+export type TeammateRow = RosterSession & { name?: string };
 
 /** One machine on the bus, as the Team tab draws it: a `hosts/` row, not this machine's. */
 export interface ViewMachine {
@@ -304,8 +328,14 @@ export interface ViewInput {
 	root: string;
 	/** The home a displayed path is shortened against; absent reads as this machine's home. */
 	home?: string;
-	/** The bus's records, when the page could read them at all. */
-	roster?: readonly RosterSession[];
+	/**
+	 * The bus's records, when the page could read them at all, each with the team's word for it.
+	 *
+	 * A name is supplied rather than derived here because a slot is a file (`standings/`), and this
+	 * module builds a frame from the facts it is handed: a caller that cannot read one leaves it out,
+	 * which draws the address exactly as this page drew every row before the slot existed.
+	 */
+	roster?: readonly TeammateRow[];
 	/**
 	 * This machine's host id, from `presence/host.json`; absent when no session here has made one.
 	 *
@@ -540,7 +570,7 @@ function machinesSuffix(machines: readonly ViewMachine[]): string {
 
 /** The roster as the page shows it, ordered so a repaint never reorders it. */
 function teammatesOf(
-	roster: readonly RosterSession[],
+	roster: readonly TeammateRow[],
 	meLabel: string,
 	lead: string | undefined,
 	now: number,
@@ -552,13 +582,17 @@ function teammatesOf(
 			// settled by asking the host about that pid — never for a record another machine wrote.
 			const state = rosterStateOf(session, now);
 			const machine = session.foreign === true && session.host !== undefined ? names.get(session.host) : undefined;
+			// The team's word when the caller read a slot, the bus's own when it could not: one name
+			// every row carries, so a fragment never has to know which half it was handed.
+			const name = session.name ?? session.label;
 			return {
+				name,
 				label: session.label,
 				state,
 				// A turn is believed only while the session that wrote it is still there: a crash
 				// mid-run leaves the stamp, and a session whose heartbeat has aged is not at work.
 				...(state === "live" && session.turnAt !== undefined ? { working: true as const } : {}),
-				...(lead !== undefined && sameLabel(session.label, lead) ? { lead: true as const } : {}),
+				...(lead !== undefined && sameLabel(name, lead) ? { lead: true as const } : {}),
 				seen: session.lastSeen,
 				mail: session.mail,
 				...(session.refused === undefined ? {} : { refused: session.refused }),
@@ -568,7 +602,7 @@ function teammatesOf(
 				...(machine === undefined ? {} : { machine }),
 				// A label is a name two machines can hold at once, so an id-less match across hosts
 				// would mark the other machine's peer as this seat.
-				you: session.foreign !== true && sameLabel(session.label, meLabel),
+				you: session.foreign !== true && sameLabel(name, meLabel),
 			};
 		})
 		.sort((a, b) => a.label.localeCompare(b.label));
@@ -592,7 +626,7 @@ function rosterSignature(teammates: readonly ViewTeammate[] | undefined): string
 		teammates
 			.map(
 				(teammate) =>
-					`${teammate.label}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${String(teammate.lead)}${refusedSuffix(teammate.refused)}`,
+					`${teammate.label}:${teammate.name}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${String(teammate.lead)}${refusedSuffix(teammate.refused)}`,
 			)
 			.join(",")
 	);
