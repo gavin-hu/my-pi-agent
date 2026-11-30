@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `file-browse`: a renderer that never returns wedges the whole agent: page rendering runs synchronously on the only event loop (#1037)
+
 - `file-browse`: YAML highlight spins forever on a sign before a digit, wedging the agent on pnpm-lock.yaml (#1036)
 
 - `scripts`: main's CI is green on Windows and against the newest published Pi again (#1035)

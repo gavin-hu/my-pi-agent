@@ -16,6 +16,18 @@
 
 import { extname } from "node:path";
 import { escapeHtml } from "./escape.ts";
+import {
+	createBudget,
+	findQuote,
+	isDigit,
+	isIdentPart,
+	isIdentStart,
+	nextNonSpace,
+	readCssName,
+	readNumber,
+	type ScanBudget,
+	spendStep,
+} from "./highlight-scan.ts";
 
 /** The languages the first-party tokenizer understands. */
 export type HighlightLanguage = "js" | "ts" | "json" | "css" | "html" | "shell" | "python" | "java" | "yaml" | "sql";
@@ -105,82 +117,17 @@ interface ScanState {
 	htmlTag: boolean;
 	/** The active Python triple-quote delimiter (`"""` or `'''`), or `""`. */
 	tripleQuote: string;
+	/** The pass's step budget; see `./highlight-scan.ts` for what a spent one means. */
+	budget: ScanBudget;
 }
 
-function createState(): ScanState {
-	return { comment: false, template: false, depth: 0, htmlComment: false, htmlTag: false, tripleQuote: "" };
+function createState(budget: ScanBudget): ScanState {
+	return { comment: false, template: false, depth: 0, htmlComment: false, htmlTag: false, tripleQuote: "", budget };
 }
 
 /** Wrap already-escaped-safe text in a token span. */
 function span(tokenClass: TokenClass, text: string): string {
 	return text.length > 0 ? `<span class="tok-${tokenClass}">${escapeHtml(text)}</span>` : "";
-}
-
-function isDigit(ch: string): boolean {
-	return ch >= "0" && ch <= "9";
-}
-
-function isHex(ch: string): boolean {
-	return isDigit(ch) || (ch >= "a" && ch <= "f") || (ch >= "A" && ch <= "F");
-}
-
-function isIdentStart(ch: string): boolean {
-	return ch === "_" || ch === "$" || (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
-}
-
-function isIdentPart(ch: string): boolean {
-	return isIdentStart(ch) || isDigit(ch);
-}
-
-/** Consume a CSS name, which additionally allows `-` (properties, at-rules). */
-function readCssName(line: string, from: number): number {
-	let i = from;
-	while (i < line.length && (isIdentPart(line[i]) || line[i] === "-")) i++;
-	return i;
-}
-
-/** The next non-space character at or after `from`, or `""` at end of line. */
-function nextNonSpace(line: string, from: number): string {
-	for (let i = from; i < line.length; i++) {
-		const ch = line[i];
-		if (ch !== " " && ch !== "\t") return ch;
-	}
-	return "";
-}
-
-/** The index of the closing `quote`, honoring `\` escapes, or `-1`. */
-function findQuote(line: string, from: number, quote: string): number {
-	for (let i = from; i < line.length; i++) {
-		const ch = line[i];
-		if (ch === "\\") {
-			i++;
-			continue;
-		}
-		if (ch === quote) return i;
-	}
-	return -1;
-}
-
-/** Consume a numeric literal (hex, decimal, fraction, exponent, BigInt), sign included. */
-function readNumber(line: string, from: number): number {
-	let i = line[from] === "+" || line[from] === "-" ? from + 1 : from;
-	if (line[i] === "0" && (line[i + 1] === "x" || line[i + 1] === "X")) {
-		i += 2;
-		while (i < line.length && (isHex(line[i]) || line[i] === "_")) i++;
-	} else {
-		while (i < line.length && (isDigit(line[i]) || line[i] === "_")) i++;
-		if (line[i] === ".") {
-			i++;
-			while (i < line.length && (isDigit(line[i]) || line[i] === "_")) i++;
-		}
-		if (line[i] === "e" || line[i] === "E") {
-			i++;
-			if (line[i] === "+" || line[i] === "-") i++;
-			while (i < line.length && isDigit(line[i])) i++;
-		}
-	}
-	if (line[i] === "n") i++;
-	return i;
 }
 
 const JS_KEYWORDS = new Set([
@@ -259,7 +206,7 @@ interface CLikeOptions {
 function scanCLike(line: string, state: ScanState, options: CLikeOptions): string {
 	let out = "";
 	let i = 0;
-	while (i < line.length) {
+	while (i < line.length && spendStep(state.budget)) {
 		if (state.comment) {
 			const end = line.indexOf("*/", i);
 			if (end === -1) return out + span("comment", line.slice(i));
@@ -395,7 +342,7 @@ const CSS_AT = /^[a-z-]+/i;
 function scanCss(line: string, state: ScanState): string {
 	let out = "";
 	let i = 0;
-	while (i < line.length) {
+	while (i < line.length && spendStep(state.budget)) {
 		if (state.comment) {
 			const end = line.indexOf("*/", i);
 			if (end === -1) return out + span("comment", line.slice(i));
@@ -476,10 +423,10 @@ function isAttrName(ch: string): boolean {
 }
 
 /** The attribute tail of an HTML tag, from `from` until `>` or end of line. */
-function scanTagTail(line: string, from: number): { html: string; i: number; closed: boolean } {
+function scanTagTail(line: string, from: number, budget: ScanBudget): { html: string; i: number; closed: boolean } {
 	let out = "";
 	let i = from;
-	while (i < line.length) {
+	while (i < line.length && spendStep(budget)) {
 		const ch = line[i];
 		if (ch === ">") return { html: out + escapeHtml(">"), i: i + 1, closed: true };
 		if (ch === "/" && line[i + 1] === ">") return { html: out + escapeHtml("/>"), i: i + 2, closed: true };
@@ -507,7 +454,7 @@ function scanTagTail(line: string, from: number): { html: string; i: number; clo
 function scanHtml(line: string, state: ScanState): string {
 	let out = "";
 	let i = 0;
-	while (i < line.length) {
+	while (i < line.length && spendStep(state.budget)) {
 		if (state.htmlComment) {
 			const end = line.indexOf("-->", i);
 			if (end === -1) return out + span("comment", line.slice(i));
@@ -517,7 +464,7 @@ function scanHtml(line: string, state: ScanState): string {
 			continue;
 		}
 		if (state.htmlTag) {
-			const tail = scanTagTail(line, i);
+			const tail = scanTagTail(line, i, state.budget);
 			out += tail.html;
 			i = tail.i;
 			if (!tail.closed) return out;
@@ -586,10 +533,10 @@ const SHELL_KEYWORDS = new Set([
 ]);
 
 /** Shell (`sh`, `bash`, `zsh`). Quotes are per-line; heredocs are not parsed. */
-function scanShell(line: string): string {
+function scanShell(line: string, budget: ScanBudget): string {
 	let out = "";
 	let i = 0;
-	while (i < line.length) {
+	while (i < line.length && spendStep(budget)) {
 		const ch = line[i];
 		if (ch === "#") return out + span("comment", line.slice(i));
 		if (ch === "'") {
@@ -684,7 +631,7 @@ const PYTHON_LITERALS = new Set(["True", "False", "None"]);
 function scanPython(line: string, state: ScanState): string {
 	let out = "";
 	let i = 0;
-	while (i < line.length) {
+	while (i < line.length && spendStep(state.budget)) {
 		if (state.tripleQuote.length > 0) {
 			const end = line.indexOf(state.tripleQuote, i);
 			if (end === -1) return out + span("string", line.slice(i));
@@ -749,11 +696,11 @@ function scanPython(line: string, state: ScanState): string {
 const YAML_LITERALS = new Set(["true", "false", "null", "yes", "no", "on", "off"]);
 
 /** YAML. A key before `:` is a property; block scalars are not carried. */
-function scanYaml(line: string): string {
+function scanYaml(line: string, budget: ScanBudget): string {
 	let out = "";
 	let i = 0;
 	let head = true;
-	while (i < line.length) {
+	while (i < line.length && spendStep(budget)) {
 		const ch = line[i];
 		if (ch === " " || ch === "\t") {
 			out += ch;
@@ -890,7 +837,7 @@ const SQL_LITERALS = new Set(["TRUE", "FALSE", "NULL"]);
 function scanSql(line: string, state: ScanState): string {
 	let out = "";
 	let i = 0;
-	while (i < line.length) {
+	while (i < line.length && spendStep(state.budget)) {
 		if (state.comment) {
 			const end = line.indexOf("*/", i);
 			if (end === -1) return out + span("comment", line.slice(i));
@@ -966,10 +913,18 @@ function scanSql(line: string, state: ScanState): string {
  * open HTML tags, CSS brace depth, Python triple-quoted strings) across them.
  * Returns one HTML string per input line, without a wrapper; empty lines stay
  * empty.
+ *
+ * `budget` is the pass's step allowance (`./highlight-scan.ts`). When it is spent the answer is
+ * every line escaped and unhighlighted, never partial markup, and `budget.spent` says which
+ * answer this is — so a call that passes no budget still gets a page, just without the note.
  */
-export function highlightLines(lines: string[], language: HighlightLanguage): string[] {
-	const state = createState();
-	return lines.map((line) => {
+export function highlightLines(
+	lines: string[],
+	language: HighlightLanguage,
+	budget: ScanBudget = createBudget(),
+): string[] {
+	const state = createState(budget);
+	const out = lines.map((line) => {
 		switch (language) {
 			case "js":
 			case "ts":
@@ -989,11 +944,12 @@ export function highlightLines(lines: string[], language: HighlightLanguage): st
 			case "python":
 				return scanPython(line, state);
 			case "yaml":
-				return scanYaml(line);
+				return scanYaml(line, budget);
 			case "sql":
 				return scanSql(line, state);
 			default:
-				return scanShell(line);
+				return scanShell(line, budget);
 		}
 	});
+	return budget.spent ? lines.map((line) => escapeHtml(line)) : out;
 }

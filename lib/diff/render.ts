@@ -14,6 +14,7 @@
 
 import { escapeHtml } from "../escape.ts";
 import { highlightLines, type HighlightLanguage } from "../highlight.ts";
+import { createBudget, HIGHLIGHT_PLAIN_NOTE, type ScanBudget } from "../highlight-scan.ts";
 import type { DiffLine } from "./parse.ts";
 
 /**
@@ -21,8 +22,11 @@ import type { DiffLine } from "./parse.ts";
  * old side (context + deleted) and the new side (context + added), so the
  * tokenizer carries state within a hunk; meta, hunk, and note lines stay plain.
  * State does not cross hunks, since the unchanged lines between them are absent.
+ *
+ * One budget is shared by both sides of every hunk: a pass that runs out is a whole diff in plain,
+ * not a highlighted hunk above a plain one.
  */
-function highlightDiffText(lines: DiffLine[], language?: HighlightLanguage): string[] {
+function highlightDiffText(lines: DiffLine[], language: HighlightLanguage | undefined, budget: ScanBudget): string[] {
 	if (!language) return lines.map((line) => escapeHtml(line.text));
 	const out: string[] = new Array(lines.length);
 	let index = 0;
@@ -49,8 +53,8 @@ function highlightDiffText(lines: DiffLine[], language?: HighlightLanguage): str
 			}
 			index++;
 		}
-		const oldHtml = highlightLines(oldDoc, language);
-		const newHtml = highlightLines(newDoc, language);
+		const oldHtml = highlightLines(oldDoc, language, budget);
+		const newHtml = highlightLines(newDoc, language, budget);
 		let oldIndex = 0;
 		let newIndex = 0;
 		for (let cursor = start; cursor < index; cursor++) {
@@ -83,6 +87,8 @@ export type DiffGutter = "diff" | "file";
 /** Options for {@link renderDiffLines}; absent is the diff's two-column gutter. */
 export interface DiffRenderOptions {
 	gutter?: DiffGutter;
+	/** Steps the highlight pass may take; absent is the shared default, `1` is a case. */
+	highlightSteps?: number;
 }
 
 /**
@@ -96,7 +102,8 @@ export function renderDiffLines(
 	language?: HighlightLanguage,
 	options: DiffRenderOptions = {},
 ): string {
-	const html = highlightDiffText(lines, language);
+	const budget = createBudget(options.highlightSteps);
+	const html = highlightDiffText(lines, language, budget);
 	const file = options.gutter === "file";
 	// Every hunk is a section so its sticky header is bounded by its own body;
 	// the section also gives the keyboard a stable, non-sticky scroll target.
@@ -119,6 +126,10 @@ export function renderDiffLines(
 			`<span class="bf-code__line bf-diff-line bf-diff-line--${line.kind}">${gutter}${marker}${html[index]}</span>`,
 		);
 	});
+	// A spent pass left every row plain, and one note inside the last hunk says why — the section
+	// keeps its own body, so the note belongs to the diff rather than outside it.
+	if (budget.spent && open)
+		out.push(`<span class="bf-code__line bf-diff-line bf-note">${escapeHtml(HIGHLIGHT_PLAIN_NOTE)}</span>`);
 	if (open) out.push("</span>");
 	return out.join("");
 }

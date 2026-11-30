@@ -87,6 +87,9 @@ moving — a worktree switch — reloads the page onto the new tree.
   lives (`/review`).
 - Files over `maxFileBytes` show a download card; images over `maxThumbBytes` get
   an icon; long listings and diffs are truncated with the cap named.
+- A file too tangled to highlight quickly is drawn as plain text with a note under it. The
+  scan spends a step budget, so a tokenizer that stops advancing costs the colour and never
+  the page: a code view, a raw Markdown view and a truncated file all still arrive.
 - It is not a static-file server: the root is confined to the session's working
   directory, and a target must resolve inside it — bar `status` and `stop`, which are commands.
 - The quick-open index skips `.git` and `node_modules`: indexing them would spend its
