@@ -18,6 +18,7 @@ import { type Card, cardRef } from "../../lib/workflow/card.ts";
 import { buildRound, type RoundSummary } from "../../lib/workflow/round.ts";
 import { formatRound, holdingLine, withLiveOwner } from "../../lib/workflow/round-text.ts";
 import { type Standing, slotNameOf } from "../../lib/workflow/standing.ts";
+import type { TeammateRow } from "../../lib/workflow/teammates.ts";
 
 /**
  * How many of the round's own lines print before it says how many it left out.
@@ -45,7 +46,7 @@ export const MAX_STALLED_LINES = 5;
  * The tail is a count and a door, not the paragraph that named every session twice: the rows are
  * `/team who`'s.
  */
-export function roundText(cards: readonly Card[], now: number, roster?: readonly RosterSession[]): string {
+export function roundText(cards: readonly Card[], now: number, roster?: readonly TeammateRow[]): string {
 	if (cards.length === 0) return "team: nothing to report — the board is empty";
 	// The name an owner is shown by is the one the bus holds now, resolved before anything groups
 	// or compares labels: a rename moves the record and no card, and the rollup, the stalled lines,

@@ -17,6 +17,7 @@ import {
 	dropStanding,
 	holderNamed,
 	liftStanding,
+	namedRows,
 	readStanding,
 	readStandings,
 	retireStanding,
@@ -277,6 +278,33 @@ describe("slotNameOf", () => {
 		// A name drawn from two records is a guess, and the caller already has an address to draw.
 		const twice = [slot("one", MIKE), slot("two", MIKE)];
 		expect(slotNameOf(twice, MIKE)).toBeUndefined();
+	});
+});
+
+describe("namedRows", () => {
+	const slot = (label: string, holder: StandingHolder): Standing => ({
+		v: STANDING_VERSION,
+		label,
+		kind: "teammate",
+		grants: [],
+		holder,
+		since: NOW,
+		lastSeen: NOW,
+	});
+
+	test("gives each session its slot's word, and leaves a record no slot holds alone", () => {
+		const kate = row({ id: "s-kate", label: "my-pi-agent-51d173" }, NOW);
+		const plain = row({ id: "s-plain", label: "my-pi-agent-1d173" }, NOW);
+		const rows = namedRows([kate, plain], [slot("kate", { id: "s-kate", label: "my-pi-agent-51d173" })]);
+		expect(rows[0]).toEqual({ ...kate, name: "kate" });
+		// Nothing to say is said by saying nothing: the record travels as the bus wrote it, not under a
+		// key a reader could mistake for a name.
+		expect(rows[1]).toBe(plain);
+	});
+
+	test("names nothing when the caller could read no slots", () => {
+		const alone = row({ id: "s-kate", label: "my-pi-agent-51d173" }, NOW);
+		expect(namedRows([alone], [])).toEqual([alone]);
 	});
 });
 
