@@ -1,10 +1,11 @@
 /**
  * Membership: who is on the team, how a session gets on it, and which tools that offers.
  *
- * Three questions, one fact. `onTeam` reads the bus's own record for this session's id and
- * answers yes or no; `joinTeam` puts a session on the team, and the doors that mean to are the
- * ones that ask it — `/team join` (the one door that renames, because a typed label is a
- * rename), and `/board` serving the seat. Every other door asks
+ * Three questions, one fact. `onTeam` reads the bus's own record for this session and answers yes or
+ * no — the row its transcript id names, else the row this process serves, because a `/new` replaces
+ * the transcript and keeps the record (#915); `joinTeam` puts a session on the team, and the doors
+ * that mean to are the ones that ask it — `/team join` (the one door that renames, because a typed
+ * label is a rename), and `/board` serving the seat. Every other door asks
  * `onTeam` first, so a card is claimed inside a team or not at all. `createMemberTools` spends
  * the same fact on the model's tool list: the tool a session is offered exists while it is on
  * the team and is absent while it is not.
@@ -36,7 +37,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../errors.ts";
 import { sessionIdOf } from "../session-label.ts";
-import { type RosterSession, rosterStateOf } from "../session-roster.ts";
+import { type RosterSession, rosterStateOf, sessionRow } from "../session-roster.ts";
 import {
 	busLoaded,
 	type JoinResult,
@@ -49,13 +50,14 @@ import { startTokenOf } from "../spawn.ts";
 import type { BoardSession } from "./session.ts";
 
 /**
- * The part of the session a join reads: where it stands, the clock, and the bus's records.
+ * The part of the session a join reads: where it stands, the clock, and this machine's roster.
  *
  * All three, because being on the team is one rule and neither caller may answer it with
  * a different roster: the standing is what the last ask did, the clock is what the roster's
- * liveness is judged by, and the records are the bus's word for this repository.
+ * liveness is judged by, and the records are the bus's word for this repository — read with this
+ * machine named, so the pid in one of them can be compared with this process at all.
  */
-export type JoinSession = Pick<BoardSession, "team" | "roster" | "now">;
+export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now">;
 
 /**
  * What a `/board` line says about the team: the name peers resolve, and whether mail will
@@ -97,7 +99,8 @@ interface Held {
  * an error: a guess either way would be a write under a name nothing backs. `unknown` says
  * which fact it is, because the two are owed different answers: a host with no session id
  * has no record to look for at all, while a roster that would not read is a record this
- * door could still be held to.
+ * door could still be held to. `held` is the row this session *is* — `sessionRow`'s answer, so
+ * the row a `/new` kept counts as this session's — and it is still asked for a live heartbeat.
  */
 type RosterAnswer =
 	| { kind: "held"; held: Held; here: boolean }
@@ -203,8 +206,8 @@ async function ask(team: TeamJoin, ctx: ExtensionContext, input: TeamJoinInput):
  *
  * A pure read of the roster — the answer is what the files say, not what a join once answered —
  * so it costs no request and can be asked at every turn. `absent` is every way of not being on
- * the team: no record, a record whose heartbeat aged out, a host with no session id, and a
- * roster that would not read. None of them is a member, and none of them throws.
+ * the team: no record of this session, a record whose heartbeat aged out, a host with no session
+ * id, and a roster that would not read. None of them is a member, and none of them throws.
  */
 export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promise<boolean> {
 	return (await rosterAnswer(session, ctx)).kind === "held";
@@ -297,17 +300,20 @@ export function createMemberTools(
  * join on a guess: a host that reports no session id has no record to look for, and a
  * roster that cannot be read says nothing about the record it holds. Neither may throw —
  * this runs after a card was written, and a claim is not undone by a bus that would not say.
+ *
+ * The roster is read with this machine named (`ownRoster`), which is what makes the pid half of
+ * `sessionRow` mean anything: through a read that names no machine every hosted row is foreign.
  */
 async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promise<RosterAnswer> {
 	const id = sessionIdOf(ctx);
 	if (id === undefined) return { kind: "unknown", why: "no-session-id" };
 	let roster: RosterSession[] | undefined;
 	try {
-		roster = await session.roster(ctx.cwd);
+		roster = await session.ownRoster(ctx.cwd);
 	} catch {
 		return { kind: "unknown", why: "unreadable" };
 	}
-	const record = roster?.find((entry) => entry.id === id);
+	const record = sessionRow(roster, { id, pid: process.pid });
 	if (record === undefined || rosterStateOf(record, session.now()) !== "live") return { kind: "absent" };
 	return {
 		kind: "held",

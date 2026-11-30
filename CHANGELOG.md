@@ -42,6 +42,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `team`: a /new pane on a served row keeps the board and the /team verbs (#1056)
+
 - `board`: a landed card closes by override when the chain names its merge (#1070)
 
 - `board`: /lead joins the team before it takes the seat (#1067)

@@ -28,7 +28,7 @@ import { resolveEffectiveCwd } from "../env.ts";
 import { PLANS_DIR_NAME } from "../plans/paths.ts";
 import type { HostIdentity } from "../session-files.ts";
 import { agentLabel, defaultLabel, labelKey, normalizeLabel, sessionIdOf, sessionNameOf } from "../session-label.ts";
-import { presenceOf, type RosterSession, readRoster, readTeam, type TeamRead } from "../session-roster.ts";
+import { presenceOf, type RosterSession, readRoster, readTeam, type TeamRead, sessionRow } from "../session-roster.ts";
 import type { JoinResult } from "../session-tool.ts";
 import { type Card, normalizeCardId } from "./card.ts";
 import type { Claims } from "./claims.ts";
@@ -156,6 +156,16 @@ export interface BoardSession {
 	 * is the caller that catches it.
 	 */
 	roster(cwd: string): Promise<RosterSession[] | undefined>;
+	/**
+	 * The roster with this machine named, so `foreign` means another machine and a pid is this one's.
+	 *
+	 * {@link roster} names no machine on purpose, because most callers ask about *names* — and a caller
+	 * that cannot name itself must treat every hosted row as a stranger's (`recordFacts`), which is the
+	 * safe answer for a name and the wrong one for a process: no pid would ever match. The two readers
+	 * that ask about a process — `who` and the join's membership — read through here, so neither can
+	 * answer "is this row mine?" over rows no machine vouches for.
+	 */
+	ownRoster(cwd: string): Promise<RosterSession[] | undefined>;
 	/**
 	 * The roster and the waiting queue from one pass over the bus.
 	 *
@@ -367,17 +377,11 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// keeps the record (#915): a peer addresses it and a card is owned by it. The id row wins,
 			// so a session that did not just reset is named exactly as it was.
 			//
-			// Read here rather than through `session.roster`, which names no machine: a row is only this
-			// process's when the pid in it is a *local* pid, and a record from another machine's bus can
-			// carry a number that coincides with this one.
-			const roster =
-				id === undefined ? undefined : await readRoster(await session.busDir(cwd), { host: await session.host() });
+			// The host-named read, so a row is only this process's when the pid in it is a *local* pid: a
+			// record another machine's bus holds can carry a number that coincides with this one.
+			const roster = id === undefined ? undefined : await session.ownRoster(cwd);
 			const pid = options.pid ?? process.pid;
-			const mine =
-				id === undefined
-					? undefined
-					: (roster?.find((entry) => entry.id === id) ??
-						roster?.find((entry) => entry.pid === pid && entry.foreign !== true));
+			const mine = id === undefined ? undefined : sessionRow(roster, { id, pid });
 			const held = normalizeLabel(mine?.label, "");
 			const address = held === "" ? derived : held;
 			// A host that reports no id has no record to look for, so it keeps the bus's own readable
@@ -414,6 +418,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 		},
 		async roster(cwd) {
 			return readRoster(await session.busDir(cwd));
+		},
+		async ownRoster(cwd) {
+			return readRoster(await session.busDir(cwd), { host: await session.host() });
 		},
 		async bus(cwd) {
 			return readTeam(await session.busDir(cwd));

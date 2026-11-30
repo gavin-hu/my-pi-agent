@@ -33,6 +33,15 @@ export const ID = "s-lead";
 /** The label a card is written as, and the name the page's seat renames. */
 export const LABEL = "billing-core";
 
+/**
+ * This machine, for the fixture's own roster read.
+ *
+ * The read is the host-named one, which is the only way a record's pid can be compared with this
+ * process: a record seeded with another `host` is foreign, and the record a case leaves alone is
+ * this machine's. A read that named no machine would mark every hosted record foreign instead.
+ */
+export const HOST = "this-machine";
+
 /** What a case may vary about the session its claim joins as. */
 export interface JoinHarnessOptions {
 	/** The standing the session already carries, or none when it has not asked yet. */
@@ -41,7 +50,7 @@ export interface JoinHarnessOptions {
 	fails?: boolean;
 	/** The sentence the bus refuses with, so the failure's own reading is the one under test. */
 	refuses?: string;
-	/** The roster the session reads; absence is the temp bus directory this harness writes. */
+	/** The host-named roster the session reads; absence is the temp bus directory this harness writes. */
 	roster?: () => Promise<RosterSession[] | undefined>;
 }
 
@@ -77,7 +86,7 @@ export function joinHarness(temps: TempTracker, options: JoinHarnessOptions = {}
 				standing = result;
 			},
 		} satisfies TeamStanding,
-		roster: options.roster ?? (() => readRoster(busDir)),
+		ownRoster: options.roster ?? (() => readRoster(busDir, { host: HOST })),
 		now: () => NOW,
 	};
 	const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: ID });
