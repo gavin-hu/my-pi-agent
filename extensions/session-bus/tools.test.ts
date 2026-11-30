@@ -46,8 +46,8 @@ describe("session tool", () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
 		const backend = session(dir, "/repo/backend", "s2", "backend");
-		await frontend.bus.start(frontend.ctx);
-		await backend.bus.start(backend.ctx);
+		await joins(frontend);
+		await joins(backend);
 
 		expect(
 			(await frontend.tool.execute("call", { action: "claim", paths: ["src/api"] }, undefined, undefined, frontend.ctx))
