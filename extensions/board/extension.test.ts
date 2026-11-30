@@ -94,13 +94,14 @@ const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 describe("the board extension", () => {
-	test("registers one tool and one command, and starts nothing", async () => {
+	test("registers one tool and the two commands, and starts nothing", async () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
 			expect([...fake.tools.keys()]).toEqual(["board", "git"]);
-			expect([...fake.commands.keys()]).toEqual(["board"]);
+			// Two doors onto one surface: the page, and the mode. Neither starts a server or a store.
+			expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
 			expect(calls).toEqual([]);
 		});
 	});
@@ -157,22 +158,22 @@ describe("the board extension", () => {
 		});
 	});
 
-	test("/board exit drops the lease, so the next call writes whatever the branch says", async () => {
+	test("`/lead off` drops the lease, so the next call writes whatever the branch says", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
-			const command = fake.commands.get("board");
+			const command = fake.commands.get("lead");
 			if (guard === undefined || command === undefined) throw new Error("the factory registered no doors");
 
 			// Armed: the branch says `lead` and this session holds the lease.
 			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toMatchObject({ block: true });
 
-			// The exit, typed in the session. The branch is this double's array and takes no write —
-			// tonight's state, where the off-switch said it worked and the leash stayed on.
-			await command.handler("exit", fakeCtx({ branch: SEAT }).ctx);
+			// The mode's own door, typed in the session. The branch is this double's array and takes no
+			// write — tonight's state, where the off-switch said it worked and the leash stayed on.
+			await command.handler("off", fakeCtx({ branch: SEAT }).ctx);
 			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toBeUndefined();
 			expect(fake.entries.at(-1)?.customType).toBe(LEAD_MODE_ENTRY_TYPE);
 			expect((fake.entries.at(-1)?.data as { enabled?: unknown }).enabled).toBe(false);
@@ -222,7 +223,7 @@ describe("the board extension", () => {
 		});
 	});
 
-	test("/board exit ends the page and drops the lease together", async () => {
+	test("/board stop ends the page and leaves the seat alone", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			const session = seatSession();
@@ -235,11 +236,11 @@ describe("the board extension", () => {
 			const { ctx, notifications } = fakeCtx({ branch: SEAT });
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
-			await command.handler("exit", ctx);
+			await command.handler("stop", ctx);
 			expect(calls).toContain("stop");
-			expect(session.served()).toBeUndefined();
-			expect(notifications.at(-1)).toBe("board: stopped · lead mode off");
-			expect(await guard(CALL, ctx)).toBeUndefined();
+			expect(notifications.at(-1)).toBe("board: stopped");
+			// The page is the page: closing it is not the mode's move, and `/lead` is the door that is.
+			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 		});
 	});
 
@@ -248,12 +249,8 @@ describe("the board extension", () => {
 			const fake = createFakePi();
 			const session = seatSession();
 			await session.seat();
-			const team = {
-				join: async () => ({ ok: true as const, label: "team-lead", watching: { armed: true, wake: true } }),
-			};
 			board(fake.pi, {
 				session,
-				team,
 				page: stubPage([], {
 					started: {
 						kind: "attached",
