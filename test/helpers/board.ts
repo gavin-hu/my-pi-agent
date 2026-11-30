@@ -16,6 +16,10 @@ import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { SHARED_CONFIG_FILE } from "../../lib/config.ts";
 import { agentLabel } from "../../lib/session-label.ts";
+import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { takeSeat } from "../../lib/workflow/seat-lease.ts";
+import type { BoardStore } from "../../lib/workflow/store.ts";
 import { openBoardSession, type BoardSession } from "../../lib/workflow/session.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
@@ -208,6 +212,11 @@ export async function guardedBoard(
 ) {
 	return await withEnv({ [ENV_DISABLED_EXTENSIONS]: "" }, async () => {
 		const harness = boardHarness({ track: options.track, branch: options.branch });
+		// A seat branch seeds the lease too: the branch is the session's view, and the store is what
+		// arms the mode now — a case about the mode that only carried the entry would arm nothing.
+		if (options.branch?.some((entry) => (entry as { customType?: unknown }).customType === LEAD_MODE_ENTRY_TYPE)) {
+			await takeSeatFor(harness);
+		}
 		const me = await harness.runtime.who(harness.ctx, harness.cwd);
 		const store = await harness.runtime.store(harness.cwd);
 		const card = await store.create(
@@ -230,6 +239,29 @@ export async function guardedBoard(
 }
 
 /**
+ * Take the seat in a harness's board, the way `/board` does, so a case about the mode starts seated.
+ *
+ * The lease is the store's, not the branch's: an entry alone narrows nothing now, so a case that
+ * wants the seat writes the record it would have taken.
+ */
+export async function takeSeatFor(harness: {
+	runtime: BoardSession;
+	ctx: Parameters<BoardSession["who"]>[0];
+	cwd: string;
+	now: number;
+}): Promise<void> {
+	const me = await harness.runtime.who(harness.ctx, harness.cwd);
+	const store = await harness.runtime.store(harness.cwd);
+	const taken = await takeSeat({
+		dir: store.dir,
+		lockDir: store.lockDir(),
+		now: harness.now,
+		holder: me.id === undefined ? { label: me.label } : { id: me.id, label: me.label },
+	});
+	if (!taken.ok) throw new Error(taken.error);
+}
+
+/**
  * The card file the store wrote for `id`, found by reading the pile rather than by
  * rebuilding its file name: the padding is the store's, and a suite that guessed it would
  * keep passing on the day the naming changed under it.
@@ -249,16 +281,52 @@ export function cardFile(agentDir: string, id: string): string {
 }
 
 /**
+ * A store that answers only what a seat asks, for a session that keeps no cards.
+ *
+ * The mode's own store is the subject of no case here — the lease is a temp directory — so this
+ * answers the four questions `reconcile` asks and refuses every write, which is what a session on
+ * a stub board would get anyway.
+ */
+function seatStore(dir: string, lockDir: string): BoardStore {
+	const refuse = (): never => {
+		throw new Error("a seat-only stub writes no card");
+	};
+	return {
+		dir,
+		key: "stub",
+		lockDir: () => lockDir,
+		config: () => DEFAULT_BOARD_CONFIG,
+		ensure: async () => {},
+		list: async () => [],
+		scan: async () => ({ cards: [], skipped: [], bytes: 0 }),
+		archived: async () => ({ cards: [], skipped: [] }),
+		archivedCount: async () => 0,
+		read: async () => undefined,
+		create: refuse,
+		mutate: refuse,
+		skipped: async () => [],
+		where: () => dir,
+		root: () => dir,
+		name: () => "stub",
+	};
+}
+
+/**
  * A session that never touches the disk: every read throws, so a factory that opens
  * one at registration fails the test that boots it rather than passing quietly.
+ *
+ * `board` is the one exception a case about the seat needs: the lease is a file, so a session
+ * that is to hold one is handed a directory to hold it in. Everything else still throws.
  */
-export function stubSession(): BoardSession {
+export function stubSession(options: { board?: { dir: string; lockDir: string }; now?: number } = {}): BoardSession {
+	const store = options.board === undefined ? undefined : seatStore(options.board.dir, options.board.lockDir);
 	return {
 		store: () => {
-			throw new Error("the factory must not open a store");
+			if (store === undefined) throw new Error("the factory must not open a store");
+			return Promise.resolve(store);
 		},
 		who: async () => ({ label: "billing-lead" }),
-		now: () => 0,
+		now: () => options.now ?? 0,
 		// No identity: a stub answers for a machine that never joined a bus.
 		host: async () => undefined,
 		busDir: async () => {

@@ -100,7 +100,7 @@ describe("a field the action does not act on", () => {
 		// caller believed it had named one of them.
 		const result = await call({ action: "offer", card: id, to: "billing-core" });
 		expect(result.isError).toBe(true);
-		expect(result.details.error).toBe("offer does not act on to: `assign` and `ask` take it.");
+		expect(result.details.error).toBe("offer does not act on to: `assign`, `ask`, and `seat` take it.");
 		expect(sent).toEqual([]);
 	});
 
@@ -109,7 +109,7 @@ describe("a field the action does not act on", () => {
 		const id = await seed();
 		const result = await call({ action: "offer", card: id, to: "billing-core", title: "x" });
 		expect(result.details.error).toBe(
-			"offer does not act on to, title: `assign` and `ask` take to; title belongs to no action.",
+			"offer does not act on to, title: `assign`, `ask`, and `seat` take to; title belongs to no action.",
 		);
 		expect(sent).toEqual([]);
 	});

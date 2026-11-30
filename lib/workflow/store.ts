@@ -111,6 +111,14 @@ export interface BoardStore {
 	 */
 	readonly key: string;
 	/**
+	 * The directory this board's write lock lives in: this machine's, outside the store.
+	 *
+	 * Handed out because a second record beside the cards — the seat's lease
+	 * (`workflow/seat-lease.ts`) — takes the same lock rather than inventing one, and a replicated
+	 * store must not carry a lock a peer on another machine would read as local.
+	 */
+	lockDir(): string;
+	/**
 	 * The settings this board works by: its WIP limits and the name its two signatures carry.
 	 *
 	 * Read once when the store opened, and handed to every operation: the page shows the same
@@ -422,6 +430,7 @@ export function createStore(
 	return {
 		dir,
 		key,
+		lockDir: () => lockDir,
 		config: () => config,
 		ensure,
 		list,
@@ -510,7 +519,7 @@ async function moveCard(from: string, to: string, id: string): Promise<void> {
  * way through there; every caller has already read what it is replacing, which is what
  * bounds what the removal can lose.
  */
-async function renameInto(source: string, target: string): Promise<void> {
+export async function renameInto(source: string, target: string): Promise<void> {
 	try {
 		await rename(source, target);
 	} catch (error) {
