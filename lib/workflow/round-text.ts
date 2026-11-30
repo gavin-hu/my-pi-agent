@@ -385,10 +385,19 @@ export function holdingLine(label: string, cards: readonly Card[]): string {
 	return label + " — " + holdingOf(cards);
 }
 
-/** What naming an owner reads of a roster row: the id a card records, and the label it answers by. */
+/** What naming an owner reads of a roster row: the id a card records, and the words it answers by. */
 export interface RosterName {
 	id: string;
 	label: string;
+	/**
+	 * The team's word for this session, when the caller could read a slot.
+	 *
+	 * Optional because settling one reads `standings/`, and a caller that never read that directory
+	 * has only the record: the page's own frame is handed both (#1053 resolves the name in the client so
+	 * the hover keeps the address), and a listing that read the slots hands `name` so the row reads
+	 * `kate`. Absent is the answer, never a guess — a caller with no slot says nothing.
+	 */
+	name?: string;
 }
 
 /**
@@ -398,11 +407,15 @@ export interface RosterName {
  * being true: `/team join <label>` and a rename in Pi both move the bus record and
  * touch no card. The id cannot move — it is what `holds` compares first, and what a sign is
  * addressed by — so the id is the identity and the label is the word a reader sees.
+ *
+ * The team's word wins over the record's when the caller supplied one: since #1077 a record's label is
+ * its title or its id verbatim, so the record alone prints `my-pi-agent-51d173` where the team calls
+ * the session `kate` (#1083). A caller that read no slots leaves `name` out and gets what it always got.
  */
 export function liveLabelOf(owner: { id?: string; label: string }, roster?: readonly RosterName[]): string {
 	if (roster === undefined || owner.id === undefined) return owner.label;
 	const record = roster.find((session) => session.id === owner.id);
-	return record === undefined ? owner.label : record.label;
+	return record === undefined ? owner.label : (record.name ?? record.label);
 }
 
 /**

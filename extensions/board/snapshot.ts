@@ -115,13 +115,11 @@ async function namedOf(
 	roster: readonly RosterSession[],
 	read: () => Promise<readonly Standing[]>,
 ): Promise<TeammateRow[]> {
-	const [standings, { slotNameOf }] = await Promise.all([read(), import("../../lib/workflow/standing.ts")]);
-	return roster.map((session) => {
-		const name = slotNameOf(standings, session);
-		// Absent rather than the address: a row with no slot says so by naming nothing, and the frame
-		// draws the address it already carries.
-		return name === undefined ? session : { ...session, name };
-	});
+	const [standings, { namedRows }] = await Promise.all([read(), import("../../lib/workflow/standing.ts")]);
+	// One body with the terminal's listings (`board list`, `/team`): the page and the transcript must name
+	// a session the same way, and two copies of this mapping is how `kate` and `my-pi-agent-51d173` came
+	// to print on two surfaces of one board.
+	return namedRows(roster, standings);
 }
 
 /** One page's frames, and the pile they share while nothing is written. */
