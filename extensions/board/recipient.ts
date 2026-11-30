@@ -16,15 +16,30 @@
  * guessing, and a record whose process stopped keeps it too, because the bus writes that record no
  * file and nothing this module could say would send one.
  *
+ * A lead is the one name this cannot be answered for alone: a project states the person's name, and
+ * since #1077 a bus record is addressed by the derivation of a session's title or id, so no record
+ * answers to the name. The fallback is the seat — its holder is recorded as an address, because a
+ * standing, a lease and a notice's audience all name a session by the word the bus resolves — and
+ * the seat's absence is the board's way of saying nothing can be reached.
+ *
  * Pure: a filter over records a caller read, and the caller's clock for the liveness rule.
  */
 
+import {
+	type PeerRow,
+	type RosterSession,
+	type RosterState,
+	peerNamed,
+	peerOf,
+	peerRowOf,
+} from "../../lib/session-roster.ts";
 import type { CardOwner } from "../../lib/workflow/card.ts";
-import { type RosterSession, type RosterState, peerOf, peerRowOf } from "../../lib/session-roster.ts";
+import type { Lead } from "../../lib/workflow/contract.ts";
+import type { SeatHolder } from "../../lib/workflow/seat-lease.ts";
 
 /** One addressee: what to send to, what to call it, and whether it is listening. */
 export interface Recipient {
-	/** What the bus is addressed with: the live record's id, else what the card itself says. */
+	/** What the bus is addressed with: the live record's id, else what the card or the seat says. */
 	to: string;
 	/** The name to report — the live record's own, so a rename is not read back as the old one. */
 	label: string;
@@ -47,16 +62,44 @@ export interface Recipient {
  */
 export function recipientOf(owner: CardOwner, roster: readonly RosterSession[] | undefined, now: number): Recipient {
 	const card: Recipient = { to: owner.id ?? owner.label, label: owner.label };
-	// One state per record rather than one per question: the row carries the liveness the rule reads.
-	const peer = peerOf(
-		roster?.map((session) => peerRowOf(session, now)),
-		owner,
-	);
-	if (peer === undefined || peer.state === "gone") return card;
+	return recipientRow(peerOf(rowsOf(roster, now), owner)) ?? card;
+}
+
+/**
+ * The session that holds the lead's role, or nothing when neither the roster nor the seat names one.
+ *
+ * The record for the name is asked first, because a board with no lease can still have its lead on
+ * the bus. That is the ordinary case and it keeps the record's own label, watch and liveness.
+ * Then the seat answers, and the holder records an address — so what leaves here is always a word
+ * the bus resolves, and a person's name is only ever the one a record already held.
+ *
+ * `undefined` is the board's word for "nothing can be reached here", and it is not a roster that
+ * could not be read: "no roster" is "cannot say", so the seat still answers, and only a name no
+ * record holds with no lease behind it leaves the caller with nobody to send to.
+ */
+export function leadRecipient(
+	lead: Lead,
+	roster: readonly RosterSession[] | undefined,
+	now: number,
+	seat?: SeatHolder,
+): Recipient | undefined {
+	const peer = recipientRow(peerNamed(rowsOf(roster, now), lead));
+	if (peer !== undefined) return peer;
+	return seat === undefined ? undefined : recipientOf(seat, roster, now);
+}
+
+/** The roster as the rows a name is resolved in, with one state per record rather than one per question. */
+function rowsOf(roster: readonly RosterSession[] | undefined, now: number): PeerRow[] | undefined {
+	return roster?.map((session) => peerRowOf(session, now));
+}
+
+/** One row as an addressee, or nothing when it is not one this build may send to. */
+function recipientRow(row: PeerRow | undefined): Recipient | undefined {
+	if (row === undefined || row.state === "gone") return undefined;
 	return {
-		to: peer.id,
-		label: peer.label,
-		...(peer.state === undefined ? {} : { state: peer.state }),
-		...(peer.listening === undefined ? {} : { listening: peer.listening }),
+		to: row.id,
+		label: row.label,
+		...(row.state === undefined ? {} : { state: row.state }),
+		...(row.listening === undefined ? {} : { listening: row.listening }),
 	};
 }

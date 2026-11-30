@@ -402,11 +402,13 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 				const file = args.path;
 				const planDir = file === undefined ? undefined : await runtime.planDir(ctx.cwd);
 				const plan = planDir === undefined || file === undefined ? undefined : () => planForContract(planDir, file);
-				// The peer is the one session that knows its wording is ready, so the same write tells the lead:
-				// resolved through the roster like a sign's addressee, and caught there, so a bus that cannot answer
-				// costs a clause and never the contract it came after.
+				// The peer is the one session that knows its wording is ready, so the same write tells the lead — by
+				// its record, else by the seat's holder, whose label is the address a team name is not. A lease this
+				// read cannot answer is no seat rather than no notice: the record is the board's, not the card's.
 				const notice = async (card: Card): Promise<{ line?: string }> => {
 					const { deliverNotice } = await (notices ??= import("./notices.ts"));
+					const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
+					const read = await readSeat(store.dir).catch(() => undefined);
 					return await deliverNotice({
 						kind: "ready",
 						card,
@@ -414,6 +416,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 						ctx,
 						deliver: deps.notify ?? createDeliver(pi),
 						audience: { roster: () => runtime.roster(ctx.cwd), now: () => runtime.now() },
+						...(read?.kind === "lease" ? { seat: read.lease.holder } : {}),
 					});
 				};
 				return await write(
