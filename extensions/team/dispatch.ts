@@ -21,21 +21,16 @@ export const DEFAULT_QUESTION = "how is it going?";
 /**
  * What an `ask` says: the question, and the one way back.
  *
- * The reply target is written out because an `ask` is the one kind with no protocol of its
- * own — the bus names the sender, but nothing in the message says a reply is wanted or where
- * it goes — and "nothing is waiting on it" is what keeps a peer from treating it as a
- * handoff. Clipped to the bus's limit like every other body here.
+ * The reply target is written out because an `ask` is the one kind with no protocol of its own,
+ * and the answer it expects is the reason the id on the wire matters: a `replyTo` that names no
+ * ask is refused (#1047), so the sentence names the ask and where the answer goes. Clipped to the
+ * bus's limit like every other body here.
  */
 export function askText(question: string, ask: string, reply: ReplyRoute): string {
-	// The route says which kind of name it is: a peer that follows a label-shaped example sends to a
-	// label and loses exactly what the id is for, and a fallback that reads like an id would be worse.
-	const where = reply.byId
-		? `"${reply.to}" (a session id, not a label)`
-		: `"${reply.to}" (the label — the bus holds no id for this session)`;
 	return clipText(
 		[
 			`Ask ${ask}: ${question}`,
-			`Reply with \`session send to ${where} replyTo "${ask}"\` — nothing is waiting on it; the bus prints it as \`re: ${ask}\`.`,
+			`Reply with \`session send to "${reply.to}" replyTo "${ask}"\` — the ask waits on that answer, and the bus prints it as \`re: ${ask}\`.`,
 		].join("\n"),
 		MAX_MESSAGE_TEXT,
 	);
@@ -53,15 +48,14 @@ export function askId(): string {
 }
 
 /**
- * Where a peer's answer goes: the asker's session id when the bus holds one, and its label when the
- * bus cannot say who the asker is.
+ * Where a peer's answer goes: the asker's own address, which the bus resolves as an id first and a
+ * label only where it holds none.
  *
- * The id is the point — it survives the asker renaming itself or its record being pruned — and
- * `byId` is what lets the sentence name which one a peer was given instead of implying an id.
+ * The id is the point — it survives the asker renaming itself or its record being pruned — and the
+ * ask's own id reaches the reply through the envelope's `key` since card #1047, so the sentence
+ * here names only where the answer goes.
  */
 export interface ReplyRoute {
 	/** The string a peer passes to `session send`. */
 	to: string;
-	/** Whether `to` is a session id rather than a label. */
-	byId: boolean;
 }
