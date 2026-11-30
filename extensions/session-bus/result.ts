@@ -144,8 +144,6 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
 			}
 			return sections.length > 0 ? { kind: "sections", sections } : undefined;
 		}
-		case "join":
-			return undefined;
 	}
 }
 
@@ -226,14 +224,6 @@ export function collapsedLine(theme: Theme, details: SessionDetails): string {
 				parts.push(paint(theme, "warn", `Not yours: ${notOwned.map((path) => sanitizeLine(path)).join(", ")}`));
 			}
 			return parts.length > 0 ? parts.join(paint(theme, "faint", sep)) : paint(theme, "meta", "Nothing to release");
-		}
-		case "join": {
-			const label = paint(theme, "ok", sanitizeLine(details.label ?? ""));
-			const state =
-				details.watching?.armed !== true
-					? paint(theme, "meta", "not listening")
-					: paint(theme, "meta", details.watching.wake === true ? "listening, wake" : "listening");
-			return `${label}${paint(theme, "faint", sep)}${state}`;
 		}
 	}
 }
