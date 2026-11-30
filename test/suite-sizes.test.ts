@@ -51,9 +51,7 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/bytefly/update/update.test.ts": 1171,
 	"extensions/file-browse/files/files.test.ts": 731,
 	"extensions/file-browse/transport/router.test.ts": 850,
-	// #1037's case spends a highlight pass at one step, so the plain page with its one note is
-	// asserted where a reader meets it: +12, and the alternative is a page case in lib/.
-	"extensions/file-browse/view/pages.test.ts": 1217,
+	"extensions/file-browse/view/pages.test.ts": 1205,
 	"extensions/plan/web-page.test.ts": 408,
 	"extensions/file-read/tool.test.ts": 678,
 	"extensions/goal/extension.test.ts": 706,
@@ -126,7 +124,7 @@ const LONG_SUITES: Record<string, number> = {
  * `any` ban's pass moved eight suites' doubles into `test/helpers/` for the same reason and took
  * 124 more off it.
  */
-const LONG_SUITE_TOTAL = 47330;
+const LONG_SUITE_TOTAL = 47318;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 

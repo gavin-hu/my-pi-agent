@@ -130,6 +130,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	"file-read": ["extract/extract", "tool"],
 	"file-browse": [
 		"view/pages",
+		"view/plain-page",
 		"view/blocks",
 		"view/chrome",
 		"view/palette",
