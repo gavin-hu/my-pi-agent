@@ -68,9 +68,11 @@ requests   board, team ───► lib/session-tool.ts
    tells the lead in its inbox, and the presentation is what the person signs, so the
    queue is a wake-up rather than a poll — a board/team join asks for `wake`.
 5. **Claim the files before editing.** A claim is the card's: `board move <id> execute`
-   claims the `paths` it names, all-or-nothing — if one conflicts, nothing is claimed, and a
-   peer sees what is held rather than discovering it in a merge. It is visibility, not a lock:
-   nothing refuses the write it warns about, and the three gates below say which one does.
+   claims the `paths` it names. The bus takes a batch all or nothing, and the board asks again
+   with what was free — so a card whose `paths` a peer holds enters `execute` holding the rest,
+   and the move's own line says how many it took and who holds the others. It is visibility,
+   not a lock: nothing refuses the write it warns about, and the three gates below say which one
+   does.
 6. **Work, and read the mail.** `session inbox` at coordination points — a
    handoff, a question, an event from a peer. To wait on one, arm `join` with
    `wake` and end the turn: a message waits in an inbox until its session runs, so
@@ -109,21 +111,21 @@ record carries the name, the mail, the watch, the claims and the card across the
 ## A stopped owner
 
 A session that stops leaves its path claims behind, and the board says so rather than implying a free
-slot: over a card whose owner stopped, it prints `9 paths stay held by jack until it stops`. **A card
-whose owner has stopped is not a card whose paths are free** — a peer reaching for one is refused by a
-conflict naming that owner, and before this door the seat could only describe the state.
+slot: over a card whose owner stopped, it prints `9 paths stay held by jack` and names the doors that
+free them. **A card whose owner has stopped is not a card whose paths are free** — a peer reaching for
+one is refused by a conflict naming that owner, and before this door the seat could only describe the
+state.
 
 A claim ends on its owner's heartbeat, too: ten minutes past it the prune takes the paths, and the
 session that ran the prune leaves the owner one notice in its inbox naming them. So a session that
 slept through the window reads what it lost instead of editing a path a peer may now hold — the row
 and the mail it also lost come back on their own, and the claim is the one that does not.
 
-`session release paths [...] holder tom`, from the seat, moves those claims to the seat in one store
-call: they change hands rather than being dropped, so nothing is free in between for a third session
-to take, and `tom`'s own next claim is refused with a conflict naming the seat. A forgotten transfer
-blocks that peer as firmly as a deletion did; only the refusal says whose claims they are. A caller
-with no seat is refused. The seat is a lease (`team seat take`, or `/board`), so a session
-attached to a page somebody else serves holds nothing and can take the seat with one call.
+A claim can change hands in one store call — `extensions/session-bus/store.ts`'s `transfer` moves it
+from one owner to another, so nothing is free in between for a third session to take — but no door
+runs it since `team`'s `claim` and `release` left the tool (#1055). So a path a stopped owner still
+holds is freed by the three doors above and by nothing else: no `session` action takes a claim, and the
+one that might — a release naming another holder — is not part of the tool's surface.
 
 ## What none of them promise
 
