@@ -17,7 +17,7 @@ promises, and the notes that explain it — and two signatures are needed before
 | What you want | What to do |
 |---|---|
 | See the board | `/board` — Board and Team tabs, live |
-| Take the seat | `/lead` — toggles: code edits are refused until `/lead` again. `/lead on\|off` say which direction and `--take` displaces a live holder; `team seat hand\|drop` moves the lease without the mode |
+| Take the seat | `/lead` — toggles: it joins the team and takes the seat, and the same word leaves the team and gives it back, refusing code edits in between. `--take` displaces a live holder; `team seat hand\|drop` moves the lease without the mode, so a session can stay a teammate |
 | Put a feature on it | `board({ action: "add", title, paths })` — a call, because `add` takes a title rather than a card id |
 | Say what kind of work it is | `type` on `add` or `edit`: `feature`, `bug`, `refactor`, `docs`, `test`, or `chore` |
 | Flag a breaking change | `breaking: true` on `add` or `edit`; `false` clears it |
@@ -57,7 +57,7 @@ Team tab raises what needs the seat: one list of the moves only it can finish �
 
 **Actions.** One tool, shaped by action: `list`, `add`, `claim`, `release`, `reclaim`, `move`, `note`, `contract`, `approve`,
 `review`, `edit`, `shelve`, `unshelve`, `archive`, `drop`. `claim` and `move` are refused while a lane is full; `claim` is also refused while the bus
-holds no live record of this session — the fact that decides whether the tool is offered at all — so it wrote nothing and names `/team join` or `/board`, while a run with no bus claims as it always has. `assign` is `team`'s verb under that rule, and one session holds one card in flight by default (`board.wip.perOwner`). `move` into `execute` or `done` re-reads the plan and refuses a
+holds no live record of this session — the fact that decides whether the tool is offered at all — so it wrote nothing and names `/team join` or `/lead`, while a run with no bus claims as it always has. `assign` is `team`'s verb under that rule, and one session holds one card in flight by default (`board.wip.perOwner`). `move` into `execute` or `done` re-reads the plan and refuses a
 card whose plan is gone. An `execute` card claims the `paths` nobody else holds; `edit` claims added paths and releases removed
 ones, claiming first so a conflict releases nothing. A contract names a `verify` command — the card's own suites, and then
 the repository's gate, `bun run check`, [as the walkthrough writes one](../tutorials/first-board.md) — and `review` runs the module and suite size gates first, then the command, in the tree `root` names, refusing the sign when either gate is red; a tree that carries no commit past the base branch is refused before either gate starts, naming the tree and pointing at `root` for the card's worktree; a tree that keeps neither gate file skips them, and the sign records the skip so a reader can tell "they held" from "they were not there". The result then names the base branch when it has moved past that tree — `origin/main moved to 20fdf9c7: sync before the merge, or the sign names a tree the landing will not reproduce` — because the sign names a tree and the landing merges it into a base that may have moved since; it refuses nothing, since a lead may sign and land in one pass while the base is steady, which is the clean form.
@@ -79,10 +79,11 @@ that name; an empty lead lets only the person sign, and serves no page. A sessio
 below — never while it holds the card, and the `/board` words gate on that label. The sign says who heard it —
 quiet, not listening, or not told — and an untold one is sent again.
 
-**Lead mode.** `/lead` is the mode's one door, both ways: it takes the seat on the project's lead name and gives it
-back, `on`/`off` say which direction, and `--take` displaces a live holder rather than refusing. The seat is a lease
-in the board's store, `<board>/seat.json`, and the bar draws `⚑ lead`; `team seat take` takes it without the mode,
-`hand` gives it to a peer and `drop` leaves it. It lapses 30 minutes after its holder stops renewing — `steal: true` displaces a live
+**Lead mode.** `/lead` is the mode's one door, both ways: it joins the team, takes the seat on the project's lead
+name, and the same word leaves the team and gives the seat back; `--take` displaces a live holder rather than
+refusing. The membership is the bus's record and the seat is a lease in the board's store, `<board>/seat.json`, and
+the bar draws `⚑ lead`; `team seat take` takes the lease without the mode, `hand` gives it to a peer and `drop`
+leaves it — the door for a lead who stays a teammate. It lapses 30 minutes after its holder stops renewing — `steal: true` displaces a live
 holder, who is told — and the page is a view, so opening, attaching or closing one changes no grant. While it holds the seat it keeps a closed allow-list, decided by effect class (`lib/policy.ts`): the readers `read`, `grep`, `find`, `ls`, `read_doc`, `run_doctor`; the board's verbs (`board`, `team`, `session`, `plan`, `todo`, `goal`,
 `question`, `subagent`); `web_search`, `web_fetch`, the `git` tool for read-only repository reads (`status`, `diff`, `log`, `show`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`) — anything outside that verb set is refused by its schema — and every other tool is refused by a sentence naming `/lead`. A tool's
 own `readOnlyHint` does not admit it, so an MCP reader is refused while the seat is held. `subagent` stays read-only, `plan` keeps `write` and `steps`

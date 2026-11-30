@@ -82,7 +82,7 @@ ladder rather than one flat namespace.
 | [`workflow/proven-remove.ts`](./workflow/proven-remove.ts) | Removing a file only when proved: `removeIfProven`. |
 | [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
 | [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `standingOf`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
-| [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveFacts`, `formatStillOn`. |
+| [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standing.ts`](./workflow/standing.ts) | A slot's standing: `Standing`, `standingState` over the roster, `slotNameOf`/`slotNamed`, and the four writes — `takeStanding`, `dropStanding`, `retireStanding`, `liftStanding`. |

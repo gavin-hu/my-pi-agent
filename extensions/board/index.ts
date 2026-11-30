@@ -16,13 +16,20 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
 import { requestMount } from "../../lib/http/mount.ts";
-import { busLoaded, createDeliver } from "../../lib/session-tool.ts";
+import {
+	busLoaded,
+	createDeliver,
+	createTeamJoin,
+	createTeamLeave,
+	type TeamJoin,
+	type TeamLeave,
+} from "../../lib/session-tool.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { busActorOf, type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
-import { type LeadDoor, LEAD_COMMAND, LEAD_WORDS, registerCommands } from "./commands.ts";
+import { type LeadDoor, LEAD_COMMAND, registerCommands } from "./commands.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
 import type { LeadDeps, LeadRuntime } from "./runtime.ts";
@@ -38,6 +45,9 @@ export interface BoardDeps {
 	 * a suite that hands in `session` of its own carries the seam there instead.
 	 */
 	claims?: Claims;
+	/** Test seam: the team's join and leave doors, so a suite drives `/lead` without a bus. */
+	team?: TeamJoin;
+	leave?: TeamLeave;
 }
 
 /**
@@ -52,9 +62,11 @@ export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, TEAM_TOOL, SESSION_T
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	if (!isExtensionEnabled("board")) return;
 	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
-	// The bus seam a seat's displacement owes its notice to: one construction, so the two doors that
-	// tell a peer something reach every session's inbox the same way.
+	// The bus seams a seat owes the team: the notice a displacement sends, and the membership the toggle
+	// joins and leaves. One construction each, so every door reaches the bus the same way.
 	const deliver = createDeliver(pi);
+	const team = deps.team ?? createTeamJoin(pi);
+	const leaving = deps.leave ?? createTeamLeave(pi);
 	/** The session the page serves as; the mount lands on this session's one server. */
 	let sessionId = "";
 	/**
@@ -137,11 +149,30 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			return me.id === undefined ? { label: me.label } : { id: me.id, label: me.label };
 		},
 		// The name is the seat's other half, and a slot is the only way a session is named now (#1059):
-		// `lead-slot.ts` releases the slots this session held and takes the one asked for, so `/lead` moves
-		// the name exactly as `/team join` does. Loaded here, like the round, so a session that never takes
-		// the seat pays nothing for it.
+		// `lead-slot.ts` releases the slots this session held and takes the one asked for — the same step
+		// `/team join` takes, under the name the seat writes as. Loaded here, like the round, so a session
+		// that never takes the seat pays nothing for it.
 		name: async (ctx, to, options) =>
 			(await import("./lead-slot.ts")).takeName({ session, ctx, name: to, take: options?.take === true }),
+		// The team, the other way (#1067): a session reachable by nobody is not a lead. Asked from the roster
+		// rather than thrown every turn, because a record whose watch the person disarmed is their setting and
+		// a reconcile that re-asked it would rewrite it. `undefined` is not a refusal — a board with no bus is
+		// a solo work list, and the seat still works, it just has nobody to write to.
+		join: async (ctx) => {
+			if (!busLoaded(pi)) return undefined;
+			const { joinTeam, onTeam } = await import("../../lib/workflow/join.ts");
+			return (await onTeam(session, ctx)) ? undefined : joinTeam(session, team, ctx);
+		},
+		// Off the team is `lib/workflow/leave.ts`'s, shared with `/team exit`: the blockers first with the
+		// seat waived — this door is the one giving it back — and the leave itself after the seat is down.
+		leaveBlockers: async (ctx) => {
+			const { leaveBlockers } = await import("../../lib/workflow/leave.ts");
+			return leaveBlockers({ session, cwd: ctx.cwd, name: await session.who(ctx, ctx.cwd), door: "lead" });
+		},
+		leave: async (ctx) => {
+			const { leaveTeam } = await import("../../lib/workflow/leave.ts");
+			return leaveTeam({ session, ctx, leave: leaving, door: "lead" });
+		},
 		notify: async (ctx, to, text) => {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });
 			return sent.ok ? undefined : sent.error;
@@ -166,12 +197,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		},
 		async leave(ctx) {
 			// The reconcile may have already stood the seat down — a lease another session took, a record
-			// that cannot be read — so the answer says what happened, and the leftover is the bus's.
+			// that cannot be read — so the answer says what happened, and the bus's facts ride with it.
 			return (await lead(ctx)).drop(ctx);
-		},
-		async ticket(ctx) {
-			const { lastModeState } = await (branchState ??= import("../../lib/mode-state.ts"));
-			return lastModeState(ctx.sessionManager.getBranch()).as;
 		},
 	};
 	registerTools(pi, session);
@@ -181,13 +208,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// registration graph keeps its room.
 	pi.registerCommand(LEAD_COMMAND, {
 		description:
-			"Toggle lead mode: take the board's seat under the project's lead name, or give it back. `on`/`off` say which direction, `--take` displaces a live holder.",
-		getArgumentCompletions: (prefix) => {
-			const text = prefix.trimStart().toLowerCase();
-			if (text.includes(" ")) return null;
-			const items = LEAD_WORDS.filter((word) => word.startsWith(text));
-			return items.length > 0 ? items.map((value) => ({ value, label: value })) : null;
-		},
+			"Toggle lead mode: take the board's seat under the project's lead name and join the team, or give it back and leave the team. `--take` displaces a live holder.",
 		handler: async (args, ctx) => {
 			const { runLead } = await import("./lead-command.ts");
 			const answer = await runLead({ door: leadDoor, ctx, bus: busLoaded(pi) }, args);
