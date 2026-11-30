@@ -11,13 +11,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "../../lib/session-label.ts";
-import {
-	dropStanding,
-	holderOf,
-	readStandings,
-	sameHolder,
-	takeStanding,
-} from "../../lib/workflow/standing.ts";
+import { dropStanding, holderOf, readStandings, sameHolder, takeStanding } from "../../lib/workflow/standing.ts";
 import { busActorOf, type BoardSession } from "../../lib/workflow/session.ts";
 
 /** What one rename did: why it did not land, and who it displaced when it did. */
@@ -36,6 +30,9 @@ export interface NameAnswer {
  * guess. A release that fails is not the rename's failure: the take is what answers, and the mode's
  * ticket still names the slot to put back.
  *
+ * A name this session already holds is no write at all: a seated session re-asserts its name on every
+ * turn, and a store rewritten every turn is a file a sync client fights over.
+ *
  * `take` displaces a live holder of the name, which is `/lead --take` and nothing else: a seat that
  * quietly took a working session's name would rename a peer mid-turn.
  */
@@ -53,8 +50,10 @@ export async function takeName(input: {
 	const holder = holderOf(busActorOf(who));
 	const file = { dir: store.dir, lockDir: store.lockDir(), now: input.session.now() };
 	const { standings } = await readStandings(store.dir);
-	for (const slot of standings) {
-		if (slot.holder === undefined || !sameHolder(slot.holder, holder)) continue;
+	const mine = standings.filter((slot) => slot.holder !== undefined && sameHolder(slot.holder, holder));
+	const already = mine.length === 1 && labelKey(mine[0]?.label ?? "") === labelKey(input.name);
+	if (already) return {};
+	for (const slot of mine) {
 		if (labelKey(slot.label) === labelKey(input.name)) continue;
 		await dropStanding({ ...file, label: slot.label, holder });
 	}

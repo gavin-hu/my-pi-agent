@@ -235,7 +235,6 @@ export async function signingBoard(
 					store: async (cwd: string) => options.wrapStore?.(await harness.runtime.store(cwd)) ?? store,
 				};
 	registerCommands(fake.pi, runtime, fakeBoardPage().page, {
-		team: fakeBoardTeam().team,
 		...(options.notify === undefined ? {} : { notify: options.notify }),
 		// A contract names a command, so the doors under test run one: this seam answers without
 		// starting a process, and a case about the run passes its own.
@@ -269,18 +268,12 @@ export async function signingBoard(
  * The words suite and the page suite both type a line and read what the user was told; the page a
  * case does not hand in is the recording fake, so `calls` is what the word asked it to do.
  */
-export async function runBoard(
-	args: string,
-	options: { page?: BoardPage; team?: TeamJoin; session?: BoardSession; lead?: LeadDoor } = {},
-) {
+export async function runBoard(args: string, options: { page?: BoardPage; session?: BoardSession } = {}) {
 	const { page: recording, calls } = fakeBoardPage();
 	const target = options.page ?? recording;
 	const session = options.session ?? fakeBoardSession();
 	const fake = createFakePi();
-	registerCommands(fake.pi, session, target, {
-		...(options.team === undefined ? {} : { team: options.team }),
-		...(options.lead === undefined ? {} : { lead: options.lead }),
-	});
+	registerCommands(fake.pi, session, target);
 	const command = fake.commands.get(BOARD_COMMAND);
 	if (!command) throw new Error("the board command was not registered");
 	// The id the fixture's session reports, so the roster it seeds is the record a join left.
@@ -289,18 +282,32 @@ export async function runBoard(
 	return { calls, notifications, command, ctx, session };
 }
 
-/** The seat's door as the command needs it, for a case that only asks whether it was walked. */
-export function fakeLeadDoor(was = true): LeadDoor & { calls: string[] } {
+/**
+ * The seat's door as `/lead` needs it: a toggle whose state moves with the direction it was sent.
+ *
+ * The state has to move, because `runLead` asks twice around the move — once to choose the direction
+ * and once to say what happened — and a stub that answered the same way twice would make every entry
+ * read as a refusal.
+ */
+export function fakeLeadDoor(
+	options: { held?: boolean; was?: boolean; leftover?: string; ticket?: string; refused?: string } = {},
+): LeadDoor & { calls: string[] } {
 	const calls: string[] = [];
+	let held = options.held ?? false;
 	return {
 		calls,
-		enter: async () => {
-			calls.push("enter");
-			return "seat: gavin · lease 30m · `/board exit` to write.";
+		held: async () => held,
+		enter: async (_ctx, given) => {
+			calls.push(given.steal ? "enter steal" : "enter");
+			if (options.refused !== undefined) return options.refused;
+			held = true;
+			return "seat: gavin · lease 30m · `/lead` to write.";
 		},
-		exit: async () => {
-			calls.push("exit");
-			return was;
+		leave: async () => {
+			calls.push("leave");
+			held = false;
+			return { was: options.was ?? true, ...(options.leftover === undefined ? {} : { leftover: options.leftover }) };
 		},
+		ticket: async () => options.ticket,
 	};
 }
