@@ -58,7 +58,9 @@ requests   board, team ───► lib/session-tool.ts
 2. **Put the work on the board.** `board add` lands a card in `backlog`, where
    nobody holds it.
 3. **Take one card.** `board claim 4` moves it to `plan` for this session, or the
-   lead hands it over with `team assign 4 to billing-core`.
+   lead hands it over with `team assign 4 to billing-core`. A card designed, signed and
+   then released back to the pool is `ready`: `board list round: true` names those ids, so
+   a session taking the board over picks up tonight's work without the day's conversation.
 4. **Design, present, then sign.** The owner records the plan and its contract, then
    presents them with `board` action `approve`; a card reaches `execute` only when a
    person signs that ask with `/board approve 4`, and `/board delegate 4 15m` can lend

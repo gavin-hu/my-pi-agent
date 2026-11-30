@@ -46,7 +46,7 @@ export const LEAD_ROUND = "The lead's round: who holds what, and what needs a de
  * One count in the rollup's headline: the words a reader gets, and what they count.
  *
  * `kind` is set on the counts a person acts on — the six groups a card waits on somebody for. The
- * rest (the owners, the feature count, the pool's two halves, the history) are what the board is
+ * rest (the owners, the feature count, the pool's three parts, the history) are what the board is
  * made of rather than what it asks, so a surface that shows a decision drops every entry without
  * one. The word carries its own number: the headline and the block's collapsed line are one
  * sentence, and a second wording of one count is the drift this table is here to stop.
@@ -73,6 +73,14 @@ export function roundTally(cards: readonly Card[], round: RoundSummary): RoundTa
 	return [
 		{ word: plural(round.owners.length, "owner"), label: "owner", count: round.owners.length, cards: [] },
 		{ word: plural(cards.length, "feature"), label: "feature", count: cards.length, cards },
+		{
+			// The pool's first part, and the only one a claim would be admitted for: a reader who has to
+			// choose tonight's work reads this rather than a list it has to filter by contract.
+			word: `${round.ready.length} ready`,
+			label: "ready",
+			count: round.ready.length,
+			cards: round.ready,
+		},
 		{
 			word: `${round.unassigned.length} unassigned`,
 			label: "unassigned",
@@ -185,6 +193,7 @@ export function formatRound(cards: readonly Card[], round: RoundSummary, roster?
 		lines.push(listed === "" ? `${group.label} (${counts})` : `${group.label} (${counts}): ${listed}`);
 	}
 	if (history > 0) lines.push(historyLine(history, finished));
+	lines.push(...group("ready", round.ready));
 	lines.push(...group("unassigned", round.unassigned));
 	// Beside the pool it came out of, and never instead of it: the shelf is a count a reader can
 	// act on, so a card set aside is one line away rather than gone.

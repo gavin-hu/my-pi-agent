@@ -170,8 +170,8 @@ const CEILINGS: readonly Ceiling[] = [
 	// list and the action enum) and was paid for by three cuts — guideline 1's "`approve` gates that,
 	// `review` gates `done`, both signs are the lead's" (−75), the `blocker` parameter's "a blocked
 	// card resumes in `plan`…" (−88, the move refusal prints the targets), and `card`'s "for one
-	// card" (−14) less the 11 that sentence needed to say `state` reads no card.
-	{ tool: "board", max: 6_098, guidelines: 361, longest: 150 },
+	// card" (−14) less the 11 that sentence needed to say `state` reads no card. 6,098 → 6,066 at #1049: `ready` joined `list`'s group list (+7), paid by `state`'s sentence naming its four sections (−39).
+	{ tool: "board", max: 6_066, guidelines: 361, longest: 150 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
@@ -375,7 +375,8 @@ describe("the board tool surface", () => {
 			requested: many,
 			review: many,
 			untold: many,
-			unclaimed: many,
+			pool: many,
+			ready: many,
 			blocked: many.map((ref) => ({ ref, why: "x".repeat(200) })),
 			mail: 12,
 			peers: many,

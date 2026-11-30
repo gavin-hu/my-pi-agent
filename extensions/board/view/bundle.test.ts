@@ -67,6 +67,7 @@ describe("the fragments' bodies", () => {
 		// bundle that lost it would draw an empty queue with every static check green.
 		expect(BOARD_CLIENT_JS).toContain("board.render(hydrate(view));");
 		for (const group of [
+			"ready",
 			"unassigned",
 			"shelved",
 			"unplanned",
