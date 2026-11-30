@@ -209,6 +209,14 @@ export interface Contract {
 	verify?: string;
 	/** Who approved this wording, and when. Absent until somebody who does not hold the card reads it. */
 	approved?: Sign;
+	/**
+	 * What a session presented for the sign this card owes, while no pen has written it yet.
+	 *
+	 * It rides the contract because that is the record a sign is about — an approval names a wording,
+	 * so a changed line drops the presentation by construction, exactly as {@link mergedContract}
+	 * drops the approval — and a spot-check's request is cleared by the sign that answers it.
+	 */
+	request?: SignRequest;
 }
 
 /** A rejected field, phrased for the model: what was wrong, not that something was. */
@@ -457,7 +465,10 @@ export function isContract(value: unknown): value is Contract {
 		const line = contract.verify;
 		if (typeof line !== "string" || line.length > MAX_CONTRACT) return false;
 	}
-	return contract.approved === undefined || isSign(contract.approved);
+	return (
+		(contract.approved === undefined || isSign(contract.approved)) &&
+		(contract.request === undefined || isSignRequest(contract.request))
+	);
 }
 
 // --- The two gates, as words -------------------------------------------------

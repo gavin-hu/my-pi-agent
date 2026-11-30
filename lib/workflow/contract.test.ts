@@ -131,6 +131,15 @@ describe("an approval", () => {
 			scopeOut: "s",
 		});
 	});
+
+	test("a presentation is dropped with the sign, because a changed line is not what was presented", () => {
+		// One drop rule for both halves: an approval names a wording, and so does the presentation that
+		// asked for it, so a rewrite leaves neither behind.
+		const presented = { ...COMPLETE, request: { by: "tom", at: 2 } };
+		expect(isContract(presented)).toBe(true);
+		expect(mergedContract(presented, { acceptance: "b" }).request).toBeUndefined();
+		expect(isContract({ ...COMPLETE, request: { by: "tom", at: 2, person: true } })).toBe(false);
+	});
 });
 
 describe("normalizeInstruction", () => {
