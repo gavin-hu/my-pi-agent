@@ -36,6 +36,8 @@ const ADDRESS = CORE.label;
 
 let board: BoardBrowser;
 let bus = "";
+/** The card claimed by the team's word alone, with no id, which the hover case below reads. */
+let heldByName = "";
 
 describe.skipIf(BOARD_CHROME === undefined)("a session's name, on every surface that prints one", () => {
 	beforeAll(async () => {
@@ -57,7 +59,15 @@ describe.skipIf(BOARD_CHROME === undefined)("a session's name, on every surface 
 		board = await openBoardBrowser({
 			lead: LEAD.label,
 			now: clock.now,
-			seed: seedWorkingBoard,
+			seed: async (store, at) => {
+				await seedWorkingBoard(store, at);
+				// One card claimed by the team's word alone, and no id: the shape the page cannot resolve by
+				// identity, so its own word is the name and the address lives only on the row (#1085).
+				const card = await store.create({ title: "Claimed by name", paths: ["src/named"] }, LEAD, at);
+				const claimed = await store.mutate(card.id, { kind: "claim" }, { label: NAME }, at);
+				if (!claimed.ok) throw new Error(claimed.error);
+				heldByName = card.id;
+			},
 			roster: () => [
 				{ id: LEAD.id ?? LEAD.label, label: LEAD.label, mode: "tui", lastSeen: now, mail: 0 },
 				{ id: CORE.id ?? ADDRESS, label: ADDRESS, mode: "tui", lastSeen: now, mail: 1 },
@@ -81,6 +91,20 @@ describe.skipIf(BOARD_CHROME === undefined)("a session's name, on every surface 
 			expect(await page.getAttribute("#lane-execute .bf-row .board-row__owner", "title")).toBe(
 				`Addressed as ${ADDRESS} on the bus.`,
 			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"keeps the address on the hover when the card recorded the team's word alone",
+		async () => {
+			// The same two words, on a card that recorded only the name and no id: the comparison is the
+			// one `nameOf` and `addressOf` make on the row, not on the card.
+			const page = await board.reuse();
+			const owner = `[data-card="${heldByName}"] .board-row__owner`;
+			await page.waitForSelector(owner, { timeout: CASE_MS });
+			expect(await page.textContent(owner)).toBe(NAME);
+			expect(await page.getAttribute(owner, "title")).toBe(`Addressed as ${ADDRESS} on the bus.`);
 		},
 		CASE_MS,
 	);
