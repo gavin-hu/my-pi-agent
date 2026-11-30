@@ -124,7 +124,7 @@ while `enter` refuses, and each turn carries one `[LEAD MODE]` block of exactly 
 | `wip.plan` | `3` | Cards a repository may hold in `plan` at once (1–20). |
 | `wip.execute` | `5` | Cards a repository may hold in `execute` at once (1–20). |
 | `team.lead` | `"gavin"` | The team name whose signature the two gates take. A stated empty lead is no lead: only the person signs, and `/board` will not serve. |
-| `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: labels, at most 20 of them. A session the bus has not recorded takes the first free one as the name it writes — `team-agent-<id>` once every one is held — and the footer draws a name only when it is one of these, so a stated empty list draws no chip. |
+| `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: labels, at most 20 of them. A session the bus has not recorded takes the first free one as the name it writes, and one it gives nobody answers to its address instead; the footer draws a name only when it is one of these, so a stated empty list draws no chip. |
 
 The limits live in `board` and the names in `team`, both edited by `/bytefly settings`
 ([configuration](../configuration-reference.md#team--the-projects-own-team)); toggle `board` to switch it off.
