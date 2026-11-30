@@ -46,6 +46,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `session-bus`: a name never yields, and every join keys on the id (#925)
+
 - `team`: a join draws its footer chip on the frame the command returns (#1066)
 
 - `board`: a hand merge older than execute can still name the close (#1072)

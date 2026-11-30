@@ -580,6 +580,16 @@ revision moved, a teammate's state did, or the rollup's clock pushed a card into
 a membership time alone decides has to be in there, or the tab keeps a frame that is no longer
 true. A client cannot invent a state the model surface would not report.
 
+### teammates.ts
+
+The Team tab's rows, split out of `view.ts` when the frame's owner rows had to carry an `id` beside
+their label (#925): that file is named at the module bar and may only fall, and who is here, what to
+call them and when a repaint is owed is a behaviour of its own. `teammatesOf` turns a `TeammateRow`
+into a `ViewTeammate` — the team's `name` from the slot the caller read, the bus's `label` beside it,
+the state `rosterStateOf` answers, and the `you`/`lead` marks compared as the team's word — and
+`rosterSignature` is the part of a frame's signature that moves when a teammate joins, goes quiet or
+is owed a letter. `refusedSuffix` is the fragment it shares with the queue's half of the signature.
+
 ### page-pointer.ts
 
 How a second session finds the page a repository already serves. A page is one loopback server

@@ -69,4 +69,17 @@ describe("the name a session's row carries", () => {
 		const after = viewOf([{ ...record(), name: "sam" }]);
 		expect(after.sig).not.toBe(before.sig);
 	});
+
+	test("carries the record's id, so a row and its cards pair by identity", () => {
+		// Two records may hold one name now (#925): the id is the join's key, and the frame signs it too —
+		// two rows that differ only by which session they are would otherwise sign the same frame.
+		const twins = [record({ id: "s-one" }), record({ id: "s-two" })];
+		const view = viewOf(twins);
+		expect(view.teammates?.map((mate) => [mate.id, mate.label])).toEqual([
+			["s-one", "my-pi-agent-51d173"],
+			["s-two", "my-pi-agent-51d173"],
+		]);
+		expect(view.sig).toContain("s-one:");
+		expect(view.sig).toContain("s-two:");
+	});
 });

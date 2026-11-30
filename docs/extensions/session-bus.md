@@ -87,10 +87,10 @@ this inbox alone, older than the age or the message TTL. Both are commands, not 
 **Addresses.** A label is the bus's address for a session, derived and never chosen: Pi's title, else the
 repository's name, else the id. Nothing can set one — no join, no command, and no tool — so `/sessions` always shows
 where a session *is* rather than a word somebody typed, and a teammate's name is the standing's (`/team join`).
-A duplicate address gets a short id suffix, and one is reserved while the bus keeps its owner's record — ten minutes
-past the last heartbeat — so a crashed session has not freed its word. A person frees it sooner with
-`/sessions forget <label>` — asked first, when there is a screen to ask on: the record and its claims go, and its
-unread mail becomes unaccounted for `drop`.
+Nothing yields it either: two sessions that derive one word both keep it, and the **id** tells them apart — the
+claims, the mail, a card's owner and the board's joins all pair by it. A name two records answer to is a question,
+not an address: `session send`, `/sessions forget <label>` and `/team who <label>` refuse it, naming both ids.
+Freeing a stopped record's word is still `/sessions forget <label>`: the record and its claims go, and its mail is `drop` work.
 
 **Claims.** A claim names the machine that made it and ends on that machine's heartbeat: another machine's is judged
 by its row in `hosts/`, this machine's by the owner's record, never by a pid. A claim that lapses that way is not

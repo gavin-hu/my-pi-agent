@@ -60,6 +60,13 @@ export function gateOf(card: Card): Gate | undefined {
  * cards carry derived facts hands them back on the same terms it received them.
  */
 export interface RoundGroup<T extends Card = Card> {
+	/**
+	 * The session's id, when the card recorded one: what a join keys on now that a name may repeat.
+	 *
+	 * Absent for a card written before ids existed, which is why every reader keeps the label as its
+	 * fallback rather than assuming one.
+	 */
+	id?: string;
 	label: string;
 	cards: T[];
 	/** This owner's finished cards: history, kept so a teammate who is done is not erased. */
@@ -142,6 +149,9 @@ export interface RoundSummary<T extends Card = Card> {
  */
 export function buildRound<T extends Card = Card>(cards: readonly T[], now: number): RoundSummary<T> {
 	const groups = new Map<string, RoundGroup<T>>();
+	// The first group a label ever named, which is the only handle a card written before ids existed has:
+	// two id'd sessions may share that label, and only one of them can own the id-less card.
+	const firstOfLabel = new Map<string, RoundGroup<T>>();
 	const unassigned: T[] = [];
 	const shelved: T[] = [];
 	const unplanned: T[] = [];
@@ -177,15 +187,33 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 		if (liveRequest(card) !== undefined) requested.push(card);
 
 		if (card.owner === undefined) continue;
-		const key = labelKey(card.owner.label);
-		const group = groups.get(key) ?? { label: card.owner.label, cards: [], done: [] };
+		const owner = card.owner;
+		// The join keys on the id (#925), with the label as the fallback a card written before ids needs:
+		// an id'd card joins its own group, a card that recorded no id joins the group its label names,
+		// and two id'd sessions that share a name stay two groups.
+		const byId = owner.id === undefined ? undefined : groups.get(owner.id);
+		const first = firstOfLabel.get(labelKey(owner.label));
+		const shared =
+			byId === undefined && first !== undefined && (owner.id === undefined || first.id === undefined)
+				? first
+				: undefined;
+		const group = byId ??
+			shared ?? {
+				...(owner.id === undefined ? {} : { id: owner.id }),
+				label: owner.label,
+				cards: [],
+				done: [],
+			};
 		if (card.lane === "done") group.done.push(card);
 		else group.cards.push(card);
-		groups.set(key, group);
+		groups.set(group.id ?? labelKey(group.label), group);
+		if (first === undefined) firstOfLabel.set(labelKey(group.label), group);
 	}
 
 	return {
-		owners: [...groups.values()].sort((a, b) => a.label.localeCompare(b.label)),
+		owners: [...groups.values()].sort(
+			(a, b) => a.label.localeCompare(b.label) || (a.id ?? "").localeCompare(b.id ?? ""),
+		),
 		unassigned,
 		shelved,
 		unplanned,

@@ -72,7 +72,7 @@ const LONG_SUITES: Record<string, number> = {
 	// #799's cases — the mark, the unmarked quiet, and the pair that holds the listing and the refusal
 	// together — took this suite past the bar, and they belong with the listing they assert.
 	"extensions/session-bus/format.test.ts": 413,
-	"extensions/session-bus/runtime.test.ts": 956,
+	"extensions/session-bus/runtime.test.ts": 942,
 	"extensions/subagent/agents.test.ts": 438,
 	"extensions/subagent/extension.test.ts": 740,
 	"extensions/subagent/render.test.ts": 599,
@@ -102,7 +102,7 @@ const LONG_SUITES: Record<string, number> = {
 	// The root contracts, measured from #746 on. Each grew while the bar read only the suites
 	// beside an extension, and `tool-render` reaching 503 is the proof that silence was not safe:
 	// this card split it, which is why there is no entry for it here.
-	"test/dependencies.test.ts": 632,
+	"test/dependencies.test.ts": 631,
 	"test/release.test.ts": 633,
 	"test/settings-coverage.test.ts": 492,
 	"test/shared-helpers.test.ts": 628,
