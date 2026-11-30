@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { tempDir } from "../test/helpers/env.ts";
 import { makeTempTracker } from "../test/helpers/git.ts";
 import { BUS_DIR_NAME, HOSTS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "./session-files.ts";
-import { recordFacts, presenceOf, readRoster, readTeam, rosterStateOf, SESSION_TTL_MS } from "./session-roster.ts";
+import { recordFacts, presenceOf, readRoster, readTeam, rosterStateOf, SESSION_TTL_MS, sessionRow } from "./session-roster.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -303,6 +303,38 @@ describe("presenceOf", () => {
 		const before = { ...core, id: "s-old", lastSeen: NOW - SESSION_TTL_MS - 1 };
 		const roster = [before, { ...core, label: "billing-web" }];
 		expect(presenceOf(roster, { id: "s-core", label: "billing-core" }, NOW)).toBe("live");
+	});
+});
+
+describe("sessionRow", () => {
+	const core = { id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 };
+
+	test("reads the row the id names, and does not ask about its heartbeat", () => {
+		// Identity, not liveness: `rosterStateOf` is the caller's second question, and a row whose
+		// heartbeat aged out is still the row this session is.
+		const stale = { ...core, lastSeen: NOW - SESSION_TTL_MS - 1 };
+		expect(sessionRow([stale], { id: "s-core", pid: 4_242 })).toEqual(stale);
+	});
+
+	test("answers the row this process serves when the id names none", () => {
+		// The `/new` case: same process, a transcript with a new id, and the row minted under the old one.
+		const before = { ...core, id: "before-a-new", pid: 4_242 };
+		expect(sessionRow([before], { id: "after-a-new", pid: 4_242 })).toEqual(before);
+	});
+
+	test("the id's row outranks the row this process also serves", () => {
+		// A `/resume` can leave two live rows under one pid; the transcript's own id is the fresher fact.
+		const served = { ...core, id: "before-a-new", pid: 4_242 };
+		const named = { ...core, id: "after-a-new", pid: 4_242 };
+		expect(sessionRow([served, named], { id: "after-a-new", pid: 4_242 })).toEqual(named);
+	});
+
+	test("answers nothing for a row another process or another machine wrote", () => {
+		// A pid alone is no identity: a peer's number, and a stranger's, must not answer for this
+		// session. `foreign` is the read's fact, which is why the caller has to name its machine.
+		expect(sessionRow([{ ...core, pid: 4_343 }], { id: "after-a-new", pid: 4_242 })).toBeUndefined();
+		expect(sessionRow([{ ...core, pid: 4_242, foreign: true as const }], { pid: 4_242 })).toBeUndefined();
+		expect(sessionRow(undefined, { id: "s-core", pid: 4_242 })).toBeUndefined();
 	});
 });
 
