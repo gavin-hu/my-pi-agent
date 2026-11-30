@@ -12,13 +12,12 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
+import { unwrittenExecution } from "../../../test/helpers/board-execution.ts";
 import type { Actor } from "../../../lib/workflow/rules.ts";
-import type { Card } from "../../../lib/workflow/card.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
 import { UNWRITTEN_MS } from "../../../lib/workflow/round.ts";
 import type { RosterSession } from "../../../lib/session-roster.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
-import { personActor } from "../../../lib/workflow/signs.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -342,47 +341,10 @@ async function unreadContract(index: number): Promise<void> {
 }
 
 /** An execution nobody has written to for longer than the window: the ask the page judges itself. */
-async function silentExecution(): Promise<{ id: string; at: number }> {
-	const owner: Actor = { id: "s-silent", label: "silent-holder" };
-	const record = "~/.pi/agent/plans/8872d3adda0e/silent.md";
-	const at = clock.now() - UNWRITTEN_MS - 6 * 60_000;
-	const card: Card = await board.store.create({ title: "Quiet execution", paths: ["src/quiet"] }, LEAD, at);
-	const steps: Array<Parameters<BoardBrowser["store"]["mutate"]>[1]> = [
-		{ kind: "claim" },
-		{
-			kind: "contract",
-			artifact: { record },
-			goal: "The feature does what the card says",
-			acceptance: "A reader can tell it is done",
-			scopeOut: "Everything the card does not name",
-			verify: "bun run check",
-		},
-	];
-	for (const [index, op] of steps.entries()) {
-		const done = await board.store.mutate(card.id, op, owner, at + index * 1_000);
-		if (!done.ok) throw new Error(done.error);
-	}
-	// The holder presents, the person signs: the two writes a gate takes now.
-	const asked = await board.store.mutate(
-		card.id,
-		{ kind: "present", sign: "approve", artifact: { record } },
-		owner,
-		at + 2_500,
+function silentExecution(): Promise<{ id: string; at: number }> {
+	return unwrittenExecution(
+		board.store,
+		{ id: "s-silent", label: "silent-holder" },
+		clock.now() - UNWRITTEN_MS - 6 * 60_000,
 	);
-	if (!asked.ok) throw new Error(asked.error);
-	const approved = await board.store.mutate(
-		card.id,
-		{ kind: "approve", artifact: { record } },
-		personActor(),
-		at + 3_000,
-	);
-	if (!approved.ok) throw new Error(approved.error);
-	const moved = await board.store.mutate(
-		card.id,
-		{ kind: "move", lane: "execute", artifact: { record } },
-		owner,
-		at + 4_000,
-	);
-	if (!moved.ok) throw new Error(moved.error);
-	return { id: card.id, at: at + 4_000 };
 }
