@@ -125,6 +125,55 @@ describe("a card on its way to execute", () => {
 	});
 });
 
+describe("a session holding more than one card", () => {
+	/** A second card beside the first, so a case can hand the gate the batch a raised cap allows. */
+	const pair = (second: Partial<Card> = {}): Card[] => [planned(), planned({ id: "929", ...second })];
+
+	test("names both, and says the door rather than one card's route", () => {
+		expect(gate(pair(), "write", { path: "extensions/board/write-gate.ts" })).toBe(
+			"board: #928 and #929 are in plan; a file write needs the card in execute. Move the one you are working with `board move <id> execute`; a card nobody approved needs `contract` first. Or `board release <id>` for the card you are not working.",
+		);
+	});
+
+	test("names each lane when the cards disagree", () => {
+		const blocked = planned({ id: "929", lane: "blocked", blocked: { kind: "decision", note: "a ruling" } });
+		expect(gate([planned(), blocked], "write", { path: "a.ts" })).toContain(
+			"board: #928 is in plan and #929 is in blocked;",
+		);
+	});
+
+	test("offers only the move when every card's contract is signed", () => {
+		expect(gate([signedPlan(), signedPlan({ id: "929" })], "write", { path: "a.ts" })).toContain(
+			"`board move <id> execute`. Or `board release <id>` for the card you are not working.",
+		);
+	});
+
+	test("names the cards in the order the board read them, choosing none of them", () => {
+		expect(gate([planned({ id: "929" }), planned()], "write", { path: "a.ts" })).toContain(
+			"board: #929 and #928 are in plan;",
+		);
+	});
+
+	test("keeps the guard's own sentence, and names the whole batch after it", () => {
+		const refused = gate(pair(), "bash", { command: "git -C ../elsewhere log -1" });
+		expect(refused).toContain('"git -C" is not a read-only subcommand.');
+		expect(refused).toContain("#928 and #929 are in plan");
+	});
+
+	test("names both for a delegated child that cannot be pinned", () => {
+		const refused = gate(pair(), "subagent", {}, () => "that tool cannot be pinned read-only.");
+		expect(refused).toBe(
+			"board: #928 and #929 are in plan; that tool cannot be pinned read-only. Move the one you are working with `board move <id> execute`; a card nobody approved needs `contract` first. Or `board release <id>` for the card you are not working.",
+		);
+	});
+
+	test("names both for a tool that runs what it is told", () => {
+		expect(gate(pair(), JOB_TOOL, { action: "start" })).toContain(
+			"board: #928 and #929 are in plan; a background command needs the card in execute.",
+		);
+	});
+});
+
 describe("an execute card is the boundary", () => {
 	test("allows a write to the very file a hint names, which is the ordinary card", () => {
 		const card = inExecute({ paths: ["extensions/board/schema.ts"] });
