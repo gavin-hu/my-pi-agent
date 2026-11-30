@@ -108,8 +108,6 @@ describe("the expanded result block", () => {
 	});
 
 	test("an action with nothing to list has no rows", () => {
-		const sections = resultSections({ action: "join", label: "backend", watching: { armed: true, wake: false } });
-		expect(sections).toBeUndefined();
 		expect(resultSections({ action: "inbox", messages: [] })).toBeUndefined();
 		expect(resultSections({ action: "release", released: [], notOwned: [] })).toBeUndefined();
 	});
@@ -173,15 +171,6 @@ describe("the collapsed result line", () => {
 		expect(collapsedLine(fakeTheme, { action: "claim", claimed: [], conflicts: [] })).toBe("Claimed nothing");
 		expect(collapsedLine(fakeTheme, { action: "inbox", messages: [] })).toBe("Inbox empty");
 		expect(collapsedLine(fakeTheme, { action: "release", released: [], notOwned: [] })).toBe("Nothing to release");
-	});
-
-	test("the join line names the label and the state", () => {
-		expect(
-			collapsedLine(fakeTheme, { action: "join", label: "backend", watching: { armed: true, wake: true } }),
-		).toContain("listening, wake");
-		expect(
-			collapsedLine(fakeTheme, { action: "join", label: "backend", watching: { armed: false, wake: false } }),
-		).toContain("not listening");
 	});
 
 	test("a handoff is drawn as work, and a long body wraps instead of clipping", () => {

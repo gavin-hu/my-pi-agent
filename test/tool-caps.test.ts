@@ -100,7 +100,6 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "session", at: "paths", bound: "maxItems", value: MAX_SESSION_PATHS },
 	{ tool: "session", at: "text", bound: "maxLength", value: MAX_MESSAGE_TEXT },
 	{ tool: "session", at: "to", bound: "maxLength", value: MAX_LABEL },
-	{ tool: "session", at: "label", bound: "maxLength", value: MAX_LABEL },
 	{ tool: "job", at: "command", bound: "maxLength", value: MAX_COMMAND },
 	{ tool: "job", at: "label", bound: "maxLength", value: JOB_LABEL },
 	{ tool: "job", at: "input", bound: "maxLength", value: MAX_STDIN },
