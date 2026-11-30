@@ -82,8 +82,8 @@ export function createSnapshotReader(
 			last = usage;
 		}
 
-		// The resolver is asked every frame and answers from a team and a label an install read:
-		// a `session_tree` is what re-reads the file, so this costs a comparison.
+		// The resolver is asked every frame and answers from the last name event the team announced, by
+		// this transcript's id: an announcement moves it, so this costs a comparison.
 		const teammateName = resolveName();
 
 		const model = current

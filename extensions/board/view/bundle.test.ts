@@ -81,8 +81,11 @@ describe("the fragments' bodies", () => {
 		]) {
 			expect(BOARD_CLIENT_JS).toContain(`${group}: expand(round.${group})`);
 		}
-		// The owners are the one group carrying two lists, and both are expanded.
-		expect(BOARD_CLIENT_JS).toContain("cards: expand(round.owners[g].cards), done: expand(round.owners[g].done)");
+		// The owners are the one group carrying two lists, and both are expanded — asserted one per list,
+		// because the id an owner now carries (#925) sits on its own line beside them.
+		expect(BOARD_CLIENT_JS).toContain("cards: expand(round.owners[g].cards)");
+		expect(BOARD_CLIENT_JS).toContain("done: expand(round.owners[g].done)");
+		expect(BOARD_CLIENT_JS).toContain("round.owners[g].id");
 	});
 
 	test("carries the one wording an age is printed in, for the card face and the reason rule", () => {

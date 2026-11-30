@@ -20,7 +20,6 @@ import {
 import { isPidAlive, startTokenOf } from "../../lib/spawn.ts";
 import { defaultInterval } from "../../lib/timer.ts";
 import type { SessionBus, SessionBusOptions } from "./api.ts";
-import type { SessionLabels } from "./labels.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import type { RecordWriter } from "./record.ts";
 import {
@@ -70,7 +69,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	let identity: HostIdentity | undefined;
 	let store: BusStore | undefined;
 	let record: SessionRecord | undefined;
-	let labels: SessionLabels | undefined;
 	let joined = false;
 	let stopHeartbeat: (() => void) | undefined;
 	let starting: Promise<void> | undefined;
@@ -164,12 +162,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// A record that outlived its process still says what that session was told, and a resume
 			// is that session: adopting its cursor keeps its old mail out of the count. A `/new` reads
 			// the row it serves, which is the row the previous transcript wrote.
-			// The name this session holds: one module for who else has it, yielding it, publishing it,
-			// and the refusal's wording, built on the record and the store this start just resolved. The
-			// transcript's id goes with it: a served `/new` keeps the row's older one, and the channel
-			// names the transcript the reader is drawing.
-			const { createLabels } = await import("./labels.ts");
-			labels = createLabels({ store, record, now, sessionTtlMs });
 			const { createRecordWriter } = await import("./record.ts");
 			writer = createRecordWriter({ store: () => store, record: () => record, joined: () => joined }, options.stderr);
 			await writer.adopt();
@@ -197,16 +189,13 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	}
 
 	async function joinBus(): Promise<void> {
-		if (!store || !record || !labels || !writer) throw new Error("session bus is not started.");
+		if (!store || !record || !writer) throw new Error("session bus is not started.");
 		if (joined) return;
 		// A `leave` closes the writer while keeping the start, so a join after one re-opens it
 		// rather than writing into a closed chain.
 		writer.open();
 		record.lastSeen = now();
-		// The row goes down before the name is settled: a rival's `settle` can only yield to a record
-		// it can read, so writing after the settle lets two same-instant joins both keep one name.
 		await writer.save();
-		if (await labels.settle()) await writer.save();
 		if (identity) await store.writeHost(identity, now());
 		joined = true;
 		armHeartbeat();
@@ -216,16 +205,12 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	function armHeartbeat(): void {
 		if (heartbeatMs <= 0 || stopHeartbeat) return;
 		stopHeartbeat = writer?.startBeat(heartbeatMs, interval, async () => {
-			if (!record || !store || !labels || !writer) return;
+			if (!record || !store || !writer) return;
 			record.lastSeen = now();
 			// The cursor names mail the inbox may have lost since the last poll, and a session that
 			// stopped listening polls nothing: this write is where that set is trimmed, so it cannot
 			// grow with every message the session ever read.
 			await writer.trim();
-			// A heartbeat that resumed after a long pause can find its label taken; the tick is where a
-			// revived session notices and yields.
-			// A revived session notices a name a rival took while it was gone, before the one write carries both.
-			await labels.settle();
 			await writer.save();
 			// The machine's row beats with the session: a claim lapses on it.
 			if (identity) await store.writeHost(identity, now());
@@ -368,7 +353,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 				await endRecord({ store, record, pid, reason: event?.reason, now: now() });
 			}
 			starting = undefined;
-			labels = undefined;
 			writer = undefined;
 			store = undefined;
 			record = undefined;

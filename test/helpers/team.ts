@@ -11,7 +11,7 @@
  * bus: a suite that means a leave or a join records it instead.
  */
 
-import { registerCommands, TEAM_COMMAND } from "../../extensions/team/commands.ts";
+import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/commands.ts";
 import type { TeamJoin, TeamLeave } from "../../lib/session-tool.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
@@ -21,15 +21,21 @@ import { createFakePi } from "./fakes.ts";
 export interface TeamCommandOptions extends BoardHarnessOptions {
 	team?: TeamJoin;
 	leave?: TeamLeave;
+	/** The bar's seam: a case records the membership a door announced, instead of the entry's own. */
+	announce?: Announce;
 }
 
 /** A mounted `/team`: the host, the command it registered, its board, and what the handler reports. */
 export function teamCommandHarness(now: number, track: NonNullable<BoardHarnessOptions["track"]>) {
 	return (options: TeamCommandOptions = {}) => {
-		const { team, leave, ...boardOptions } = options;
+		const { team, leave, announce, ...boardOptions } = options;
 		const board = boardHarness({ now, track, ...boardOptions });
 		const fake = createFakePi();
-		const deps = { ...(team === undefined ? {} : { team }), ...(leave === undefined ? {} : { leave }) };
+		const deps = {
+			...(team === undefined ? {} : { team }),
+			...(leave === undefined ? {} : { leave }),
+			...(announce === undefined ? {} : { announce }),
+		};
 		registerCommands(fake.pi, board.runtime, deps);
 		const command = fake.commands.get(TEAM_COMMAND);
 		if (!command) throw new Error("the team command was not registered");

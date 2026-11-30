@@ -9,6 +9,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { teamCommandHarness } from "../../test/helpers/team.ts";
+import { fakeTeam } from "../../test/helpers/team-join.ts";
 import { TEAM_USAGE } from "./commands.ts";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
 
@@ -39,6 +40,51 @@ describe("the command", () => {
 		// The word reads the same store and roster the round does, through the shipped readers: a
 		// harness with no bus directory is the fact the word must state rather than a failure.
 		expect(notifications.at(-1)).toBe("team: no session bus on this repository — nobody has joined");
+	});
+});
+
+describe("the bar hears a door", () => {
+	/** The membership values the entry's announcement seam was handed, in order. */
+	function announced() {
+		const seen: boolean[] = [];
+		return { seen, announce: async (_ctx: unknown, on: boolean) => void seen.push(on) };
+	}
+
+	test("a landed join announces the membership it took, and the exit announces the clear", async () => {
+		const join = announced();
+		const { command, ctx } = mount({ team: fakeTeam().team, announce: join.announce });
+		await command.handler("join billing-core", ctx);
+		// One event, on the frame the command returns: a command starts no turn, so a door that waited
+		// for one would be a chip the bar draws at the next message or never.
+		expect(join.seen).toEqual([true]);
+
+		const exit = announced();
+		const leaving = mount({
+			leave: { leave: async () => ({ ok: true, label: "billing-lead", released: [] }) },
+			announce: exit.announce,
+		});
+		await leaving.command.handler("exit", leaving.ctx);
+		expect(exit.seen).toEqual([false]);
+	});
+
+	test("a refused join announces nothing, so no chip is drawn for a name it never took", async () => {
+		const join = announced();
+		const { command, ctx } = mount({
+			team: fakeTeam(() => ({ ok: false, error: "the bus refused" })).team,
+			announce: join.announce,
+		});
+		await command.handler("join billing-core", ctx);
+		expect(join.seen).toEqual([]);
+	});
+
+	test("a refused exit announces nothing, because the session still holds its name", async () => {
+		const exit = announced();
+		const { command, ctx } = mount({
+			leave: { leave: async () => ({ ok: false, error: "the bus refused" }) },
+			announce: exit.announce,
+		});
+		await command.handler("exit", ctx);
+		expect(exit.seen).toEqual([]);
 	});
 });
 
