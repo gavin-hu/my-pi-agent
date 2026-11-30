@@ -54,6 +54,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a sign request tells the lead by address, not by name (#1082)
+
 - `board`: a state refusal carries the error it swallowed (#1079)
 
 - `board`: the owner hover survives the label being resolved twice (#1085)
