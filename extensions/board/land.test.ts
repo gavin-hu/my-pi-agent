@@ -184,9 +184,15 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 
 	test("refuses a branch that moved past the sign, before any merge", async () => {
 		const { git, answer } = landingWith(cleanLanding({ "rev-parse worktree-one": { stdout: `${BRANCH}\n` } }));
-		expect(await answer).toMatchObject({
-			error: expect.stringContaining("the branch moved past the sign — review it again"),
-		});
+		// Read before any matcher touches it: `toMatchObject` rewrites the plain value it matched, so a
+		// second assertion on a re-awaited answer would be reading the first expectation's matcher.
+		const said = await answer;
+		const text = typeof said === "object" && said !== null && "error" in said ? String(said.error) : "";
+		expect(text).toContain("the branch moved past the sign — review it again");
+		// The door, not just the fact: the review is dropped by a lane round trip that keeps the contract
+		// and the approval, and a presentation then signs the tip (card #1073).
+		expect(text).toContain("`plan` then back to `execute`");
+		expect(text).toContain("drops the review");
 		// The signed tree is the branch, not merely an ancestor of it: nothing is merged.
 		expect(git.argv("merge")).toEqual([]);
 	});

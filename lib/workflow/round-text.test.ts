@@ -241,9 +241,21 @@ describe("the run clause three surfaces print", () => {
 
 	test("names the base that moved, and says nothing when it has not", () => {
 		// The fact is the landing's, not the run's: a tree behind its base signs a tree the merge will not
-		// reproduce, and the holder pays for it with a sync merge and a second sign.
+		// reproduce, and the holder pays for it with a sync merge and a second sign. Which sync is owed
+		// is the trial merge's answer (card #1073): a clean one forbids the sync after the sign, and a
+		// conflict is the one sync worth taking first.
 		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW, behind: { base: "origin/main", sha: "20fdf9c7" } })).toBe(
 			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7: sync before the merge, or the sign names a tree the landing will not reproduce",
+		);
+		expect(
+			ranClause({ cmd: VERIFY, exit: 0, at: NOW, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: true }),
+		).toBe(
+			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7, and merges clean: land reconciles it, so do not sync after the sign",
+		);
+		expect(
+			ranClause({ cmd: VERIFY, exit: 0, at: NOW, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: false }),
+		).toBe(
+			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7, and does not merge clean: sync before the sign, then present again",
 		);
 		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW })).toBe(" · ran `bun run check` (exit 0)");
 	});
