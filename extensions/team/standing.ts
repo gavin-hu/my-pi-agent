@@ -21,7 +21,6 @@ import { type SeatHolder, readSeat, seatState } from "../../lib/workflow/seat-le
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import {
 	type Standing,
-	dropStanding,
 	holderOf,
 	liftStanding,
 	readStanding,
@@ -120,30 +119,6 @@ export async function recordJoin(input: {
 		...(written.displaced === undefined ? {} : { displaced: written.displaced }),
 		level: "info",
 	};
-}
-
-/** Drop the slot a leaving session held; a label it does not hold is reported, not forced. */
-export async function forgetJoin(input: {
-	session: BoardSession;
-	ctx: ExtensionCommandContext;
-	me: StandingActor;
-}): Promise<string | undefined> {
-	const board = await boardOf(input.session, input.ctx.cwd);
-	if (board === undefined) return undefined;
-	// The slot is found by its holder, not named by the caller: the address a record lands on is not
-	// the name the slot is kept under, and a session that left must not leave a slot that bars the
-	// next holder.
-	const { readStandings, slotNameOf } = await import("../../lib/workflow/standing.ts");
-	const { standings } = await readStandings(board.dir);
-	const label = slotNameOf(standings, holderOf(input.me));
-	if (label === undefined) return undefined;
-	const dropped = await dropStanding({
-		...board,
-		now: input.session.now(),
-		label,
-		holder: holderOf(input.me),
-	});
-	return dropped.ok ? undefined : dropped.error;
 }
 
 /** `/team retire <label> --because <why> --ask <who>`: a lead's decision, with its reason kept. */
