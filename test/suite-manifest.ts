@@ -22,6 +22,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"doctor/doctor",
 		"footer/footer",
 		"footer/mode-keys",
+		"footer/teammate",
 		"mode/editor",
 		"notify/notify",
 		"panel/commands",
