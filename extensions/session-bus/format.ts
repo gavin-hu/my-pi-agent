@@ -17,7 +17,6 @@ import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { forgetCommand, shortId } from "./protocol.ts";
 import type {
 	BusMessage,
-	ClaimConflict,
 	ClaimRecord,
 	CleanResult,
 	DropResult,
@@ -326,46 +325,4 @@ export function formatSend(delivered: readonly string[], messageId: string): str
 	if (delivered.length === 0) return "Delivered to 0 sessions.";
 	const names = delivered.map((label) => sanitizeLine(label)).join(", ");
 	return `Delivered to ${names} (${sanitizeLine(messageId)}).`;
-}
-
-/**
- * Claim result, including the owner that blocked it.
- *
- * The outcome comes before the paths, because a batch is all-or-nothing: a conflict means nothing was
- * claimed, and a list of holders under no such line reads as a partial success. A batch that carried
- * both says what it took and leaves the outcome to the line about it.
- */
-export function formatClaim(claimed: readonly string[], conflicts: readonly ClaimConflict[]): string {
-	const lines: string[] = [];
-	if (claimed.length > 0) lines.push(`Claimed: ${claimed.map((path) => sanitizeLine(path)).join(", ")}.`);
-	else if (conflicts.length > 0) lines.push("Nothing claimed.");
-	for (const conflict of conflicts) {
-		const owner = sanitizeLine(conflict.ownerLabel);
-		lines.push(`${sanitizeLine(conflict.path)} is owned by ${owner} (${shortId(conflict.owner)}).`);
-	}
-	return lines.length > 0 ? lines.join("\n") : "Nothing claimed.";
-}
-
-/** Release result. */
-export function formatRelease(released: readonly string[], notOwned: readonly string[]): string {
-	const lines: string[] = [];
-	if (released.length > 0) lines.push(`Released: ${released.map((path) => sanitizeLine(path)).join(", ")}.`);
-	if (notOwned.length > 0) lines.push(`Not yours: ${notOwned.map((path) => sanitizeLine(path)).join(", ")}.`);
-	return lines.length > 0 ? lines.join("\n") : "Nothing to release.";
-}
-
-/**
- * What a hand-over says.
- *
- * The moved paths are now the caller's, and the peer is named: its own next turn is refused with a
- * conflict that names the seat, so the sentence here is the one the peer will meet (#835).
- */
-export function formatTransfer(holder: string, moved: readonly string[], notHeld: readonly string[]): string {
-	const name = sanitizeLine(holder);
-	const lines: string[] = [];
-	if (moved.length > 0) lines.push(`Taken from ${name}: ${moved.map((path) => sanitizeLine(path)).join(", ")}.`);
-	if (notHeld.length > 0) {
-		lines.push(`Not held by ${name}: ${notHeld.map((path) => sanitizeLine(path)).join(", ")}.`);
-	}
-	return lines.length > 0 ? lines.join("\n") : `Nothing to take from ${name}.`;
 }

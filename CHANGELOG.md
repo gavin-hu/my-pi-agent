@@ -14,6 +14,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `session-bus`: a claim names a card, and only the board makes one (#1055)
+
 - `session-bus`: only a join makes a session addressable (#1054)
 
 - `session-bus`: the /sessions watch toggle toggles listening, never joins (#1052)

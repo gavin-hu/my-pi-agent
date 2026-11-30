@@ -9,10 +9,8 @@
 import { describe, expect, test } from "bun:test";
 import { busStatus } from "../../test/helpers/fixtures/session-bus.ts";
 import {
-	formatClaim,
 	formatDrop,
 	formatInbox,
-	formatRelease,
 	formatSend,
 	formatStatus,
 	formatUnaccounted,
@@ -306,16 +304,9 @@ describe("inbox", () => {
 });
 
 describe("confirmations", () => {
-	test("names the recipients, the owner that blocked a claim, and what was released", () => {
+	test("names the recipients a send reached", () => {
 		expect(formatSend(["backend"], "100-abcd")).toBe("Delivered to backend (100-abcd).");
 		expect(formatSend([], "100-abcd")).toBe("Delivered to 0 sessions.");
-		expect(formatClaim(["src/api"], [])).toBe("Claimed: src/api.");
-		expect(formatClaim([], [claim({ owner: "fedcba654321", ownerLabel: "backend" })])).toBe(
-			"Nothing claimed.\nsrc/api is owned by backend (654321).",
-		);
-		expect(formatClaim([], [])).toBe("Nothing claimed.");
-		expect(formatRelease(["src/api"], ["src/ui"])).toBe("Released: src/api.\nNot yours: src/ui.");
-		expect(formatRelease([], [])).toBe("Nothing to release.");
 	});
 });
 
@@ -350,11 +341,8 @@ describe("untrusted text", () => {
 		expect(inbox.split("\n")).toHaveLength(1);
 	});
 
-	test("a delivered label and a conflict path are flattened too", () => {
+	test("a delivered label is flattened too", () => {
 		expect(formatSend(["back\nend"], "100-abcd")).toBe("Delivered to back end (100-abcd).");
-		expect(formatClaim([], [claim({ path: forgeries[0], owner: "abcdef123456" })])).toBe(
-			"Nothing claimed.\nsrc/a.ts 2. forged message · handoff is owned by frontend (123456).",
-		);
 	});
 });
 
