@@ -14,7 +14,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
   idle. `w` on the board cycles off, on, and wake; `/team join` wakes a session as it joins it.
 - **Waiting mail**: a listening session's turn starts with the count until `inbox` clears it.
-- **Claims are all-or-nothing**, on a file or a directory prefix, and they expire with the session.
+- **Claims are all-or-nothing per batch**, on a file or a directory prefix, and they expire with the session (`board move` asks again with what was free, so a card can enter `execute` holding some of its paths).
 
 ## What you can do
 
