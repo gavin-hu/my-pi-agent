@@ -128,7 +128,10 @@ no merge to read, so the newest commit whose subject ends with this card's id, a
 review, is the landing (#440). A plain ancestor is the older tree a pre-merge sign was taken in, and
 `reviewedAncestor` refuses it; a commit no merge carries gets `unlandedReview` and the override.
 `landingGate` and `landingFor` are the two questions `steps.ts` asks of the same rule, and
-`movedTree` is the merge that rewrote the review's own lines.
+`movedTree` is the merge that rewrote the review's own lines. A card that records no spot-check at
+all can still be closed: `resolveLanded` names the merge the chain declares for it — the marker `land`
+writes at the end of its subject — and `landedVerdict` hands that to the write as a refusal with a
+shape, which `override` answers in place of the sign the card can no longer be given (#1070).
 
 ### links.ts
 

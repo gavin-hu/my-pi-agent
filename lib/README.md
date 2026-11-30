@@ -62,7 +62,7 @@ ladder rather than one flat namespace.
 | [`workflow/ended.ts`](./workflow/ended.ts) | A finished card: `EndedCard`, `isEndedCard`. |
 | [`workflow/kind.ts`](./workflow/kind.ts) | What kind of work a card is and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, and `breakingOf`, which reads an absent marker as not breaking. |
 | [`workflow/read.ts`](./workflow/read.ts) | Reading the pile: `readCard`, `scanPile`. |
-| [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `landingGate`, `landingFor`. |
+| [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`workflow/lanes.ts`](./workflow/lanes.ts) | The lanes and their moves: `LANES`, `LANE_RULES`, `TRANSITIONS`, `contractRoute`, `move`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`, `isCard`. |
 | [`workflow/contract.ts`](./workflow/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |

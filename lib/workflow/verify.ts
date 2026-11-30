@@ -383,7 +383,7 @@ function noWorkSentence(cwd: string, facts: TreeFacts): string {
 		// The path is the caller's — `root` can be one they typed — so it prints as a refusal does
 		// elsewhere: shortened against home, and never carrying a second line.
 		`the tree at ${sanitizeLine(shortenPath(cwd))} is ${where} and carries no commit past ${facts.base ?? "the base branch"}: ` +
-		"a spot-check there would sign the base — name the card's worktree with `root`, or close the card with `done` and an `override` if its work is already in."
+		"a spot-check there would sign the base — name the card's worktree with `root`, or close the card with `done` and an `override` when the chain declares its merge."
 	);
 }
 
