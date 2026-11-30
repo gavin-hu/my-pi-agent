@@ -42,6 +42,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: land asks the seat's lease, not the mode entry (#1069)
+
 - `team`: a /new pane on a served row keeps the board and the /team verbs (#1056)
 
 - `board`: a landed card closes by override when the chain names its merge (#1070)
