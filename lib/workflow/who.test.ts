@@ -9,13 +9,15 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { openSession, projectWithTeam, recordOnBus } from "../../test/helpers/board-session.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { agentLabel } from "../session-label.ts";
 import { actorOf, busActorOf } from "./session.ts";
-import { takeStanding } from "./standing.ts";
+import { STANDINGS_DIR_NAME, takeStanding } from "./standing.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -217,6 +219,18 @@ describe("who", () => {
 		expect(who.id).toBeUndefined();
 		expect(who.name).toBe("billing");
 		expect(who.address).toBe("billing");
+	});
+
+	test("fails closed when the slots cannot be read, rather than naming a session nobody answers to", async () => {
+		const agent = temps.track(tempDir("pi-agent-"));
+		const runtime = openSession(agent);
+		const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: "s-1", sessionName: "billing-core" });
+		const store = await runtime.store("/repo/billing");
+		// `readStandings` answers a *missing* directory with `[]`, so a throw is a board this call cannot
+		// read. Naming the session `team-agent-…` over it would record a card nobody can be told about.
+		mkdirSync(store.dir, { recursive: true });
+		writeFileSync(join(store.dir, STANDINGS_DIR_NAME), "");
+		expect(runtime.who(ctx, "/repo/billing")).rejects.toThrow();
 	});
 
 	test("carries the seat as a fact, and hands a card op the team's name rather than the address", async () => {
