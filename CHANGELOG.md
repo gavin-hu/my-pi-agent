@@ -12,6 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: one effect-class table decides what any role may call (#1041)
+
 - `session-bus`: /team join is the only word that opens the bus (#1051)
 
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
