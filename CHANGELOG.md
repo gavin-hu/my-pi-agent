@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: the pool says which cards are ready to execute (#1049)
+
 - `board`: the seat's turn line is a four-line contract with counted clipping (#1045)
 
 - `board`: the Team tab names a session from the slot that holds it (#1060)

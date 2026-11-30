@@ -49,6 +49,7 @@ const WIDTH = 120;
 function rollup(groups: Partial<RoundSummary> = {}): RoundSummary {
 	return {
 		owners: [],
+		ready: [],
 		unassigned: [],
 		shelved: [],
 		unplanned: [],
@@ -241,6 +242,7 @@ describe("the line a rollup draws", () => {
 	/** One card in each group a reader acts on, so every count on the line is the round's own fact. */
 	const asking: RoundSummary = {
 		owners: [{ label: PEER.label, cards: [], done: [] }],
+		ready: [],
 		unassigned: [],
 		shelved: [],
 		unplanned: [],
