@@ -11,9 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { agentLabel } from "../../lib/session-address.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
-import { fakeTeam, fakeDeliver, heldLabels, heldSlot, heldSlotNames, joinCommand } from "../../test/helpers/team-join.ts";
+import { fakeTeam, heldLabels, heldSlot, heldSlotNames, joinCommand } from "../../test/helpers/team-join.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
@@ -121,22 +120,23 @@ describe("/team join", () => {
 		});
 	});
 
-	test("a bare join draws the id-derived name when the project states an empty team", async () => {
+	test("a bare join holds no slot when the project states an empty team, and answers to its address", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
 			// A stated empty list is the project saying nobody is on its team, which clears the default
-			// roster: this is the only state left in which `team-agent-<id>` is the name a join draws.
+			// roster: the join still lands, and no name is invented for it.
 			teamProject(board.cwd, []);
 			const { team, inputs } = fakeTeam();
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
-			const drawn = agentLabel("s-lead");
-			expect(await heldSlotNames(board)).toEqual([drawn]);
+			expect(await heldSlotNames(board)).toEqual([]);
 			expect(inputs).toEqual([{ wake: true }]);
-			// Nothing was picked, so the line says nothing about where a name came from.
+			// One word, because no slot backs the other: the name is the address a peer sends to.
+			const who = await board.runtime.who(ctx, board.cwd);
+			expect(who.name).toBe(who.address);
 			expect(notifications.at(-1)).toBe(
-				`team: on the team as ${drawn}, listening. teammate · no free name · 0 unread · \`/team exit\` to leave.`,
+				"team: on the team as s-lead, listening. No free name in `team.teammates` — `/team join <label>` picks one, and the address stops being its name.",
 			);
 		});
 	});
@@ -178,9 +178,8 @@ describe("/team join", () => {
 		});
 	});
 
-	test("a bare join draws the name when the team can give none", async () => {
+	test("a bare join holds no slot when the team can give none, and says which door names it", async () => {
 		await withAgentDir(async () => {
-			const drawn = agentLabel("s-lead");
 			// Two ways a list gives nothing: it names only the lead, and every name it names is held.
 			for (const [teammates, held] of [
 				[["gavin"], []],
@@ -195,13 +194,12 @@ describe("/team join", () => {
 				const command = joinCommand(board, fakeTeam().team);
 				const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 				await command.handler("join", ctx);
-				expect(await heldSlotNames(board)).toEqual([drawn]);
-				// Nothing was picked, so the line says nothing about where a name came from — only what the
-				// pool still holds, which is the list less the names this case has somebody holding.
-				const freeNames = teammates.filter((name) => !new Set<string>(held).has(name));
-				const pool = freeNames.length === 0 ? "no free name" : `free: ${freeNames.join(", ")}`;
+				// No address becomes a slot: the session is on the team and answers to its address.
+				expect(await heldSlotNames(board)).toEqual([]);
+				// Nothing was written down, so the line carries the note and no standing clause: there is no
+				// slot whose pool or exit door it would describe.
 				expect(notifications.at(-1)).toBe(
-					`team: on the team as ${drawn}, listening. teammate · ${pool} · 0 unread · \`/team exit\` to leave.`,
+					"team: on the team as s-lead, listening. No free name in `team.teammates` — `/team join <label>` picks one, and the address stops being its name.",
 				);
 			}
 		});
