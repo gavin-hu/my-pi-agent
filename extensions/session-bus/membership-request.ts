@@ -44,8 +44,9 @@ export function registerMembershipRequests(pi: ExtensionAPI, bus: SessionBus): v
 		let result: JoinResult;
 		try {
 			await bus.start(request.ctx);
-			// The record's label is the bus's address, and nothing else is written: Pi's session name is
-			// the transcript owner's, so a join could only overwrite a title nobody asked it for.
+			// A join writes no name: the address was settled by the start — the title Pi holds for this
+			// transcript, else the session id — so a typed label names a standing and never the record
+			// (cards #1059, #1077).
 			const joined = await bus.join(request.input);
 			result = { ok: true, label: joined.label, watching: joined.watching };
 		} catch (error) {

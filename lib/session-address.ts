@@ -1,14 +1,14 @@
 /**
  * The session address: the one name another session addresses this one by.
  *
- * Two vocabularies share this module, and neither copies the other. `session-bus`
- * settles its own label for a session that did not ask for one — the Pi session name,
- * else the repository's own name (the main checkout's directory, never the worktree
- * the session sits in), else the id. The board names a session for the team instead:
- * the page's seat, or the id-derived `team-agent-` name when the session has none of its
- * own — one name on every surface, and one that cannot drift on a rename. The rules are here rather than in
- * either extension because a label is a shared vocabulary: it is displayed, it is a
- * send target, and it is stored in a card file that outlives one session.
+ * Two vocabularies share this module, and neither copies the other. `session-bus` addresses
+ * a session by the title Pi holds for it, else by its id: a name a person typed, or the one
+ * fact that cannot be forgotten, guessed or shared (card #1077). The board names a session
+ * for the team instead: the standing's slot, or the id-derived `team-agent-` name when the
+ * session has none of its own — one name on every surface, and one that cannot drift on a
+ * rename. The rules are here rather than in either extension because a label is a shared
+ * vocabulary: it is displayed, it is a send target, and it is stored in a card file that
+ * outlives one session.
  *
  * No state and no I/O: every reader is handed the facts it compares, so a footer, a page and a card
  * file can each ask the same question about a name without this module opening anything.
@@ -36,9 +36,8 @@ export function normalizeLabel(raw: string | undefined, fallback: string): strin
 /**
  * A short, display-only tail of a session id: its last six characters, neutralized.
  *
- * The one body for "how an id reads" — a session row, a claim's owner, a yielded label's suffix and
- * the team's name for a session all take their tail from here, so a card note and a terminal row
- * cannot disagree. Neutralized and closed up, because the same tail both reaches a terminal and
+ * The one body for "how an id reads" — a session row, a claim's owner and the team's name for a
+ * session all take their tail from here, so a card note and a terminal row cannot disagree. Neutralized and closed up, because the same tail both reaches a terminal and
  * ends a name: an id is another session's text, and a break in one would split a label.
  */
 export function shortId(id: string): string {
@@ -160,69 +159,20 @@ export function sessionIdOf(ctx: Pick<ExtensionContext, "sessionManager">): stri
 }
 
 /**
- * The automatic label, before uniqueness is applied.
+ * The address a session is reached by: the title Pi holds for it, else its id.
  *
- * The bus appends a suffix when two live sessions share one; that decision belongs
- * to the registry, so this is only the name a session would pick for itself.
- */
-export function defaultLabel(facts: LabelFacts): string {
-	const checkouts = [...(facts.checkouts ?? [])];
-	const taken = checkoutNames(checkouts);
-	// A name a worktree produced is no name: it leaves with the worktree, and the next
-	// session named after one is a different session under the same word.
-	const named = normalizeLabel(facts.sessionName, "");
-	const own = named !== "" && !taken.has(labelKey(named)) ? named : "";
-	// Read here rather than through `lib/path.ts`: this module is on every extension's import path, and
-	// a start pays for what its entry pulls. The expression is `lastSegment`'s own, spelled out because
-	// one call cannot justify a module on eight entries.
-	const path = checkouts[0]?.path ?? facts.cwd;
-	const repository = path.split(/[\\/]/).filter(Boolean).at(-1) ?? "";
-	const base = own || normalizeLabel(repository, "session");
-	return normalizeLabel(base, `session-${shortId(facts.id ?? "session")}`);
-}
-
-/** What a session knows about itself when it picks a name. */
-export interface LabelFacts {
-	/** Pi's session name, when the session has one. */
-	sessionName?: string;
-	/** The session's working directory. */
-	cwd: string;
-	/** The session's id, for the last fallback. */
-	id?: string;
-	/** The repository's working trees, the main checkout first, when git resolved them. */
-	checkouts?: Iterable<Checkout>;
-}
-
-/** A working tree, as the label rules read one. */
-export interface Checkout {
-	/** The worktree's directory. */
-	path: string;
-	/** The branch checked out there, without `refs/heads/`. */
-	branch?: string;
-}
-
-/** The default branch prefix a worktree of this repository is cut on. */
-const WORKTREE_BRANCH_PREFIX = "worktree-";
-
-/**
- * The names that are a checkout's rather than a session's.
+ * Two facts, and neither belongs to the bus: a title is a person's name for the session
+ * (`--name`), and an id is the one word that cannot be forgotten, guessed or shared. The
+ * repository's directory is deliberately not one of them: every session in one checkout
+ * derives the same word from it, so that name said where a session *is* rather than which
+ * one it is, and only a yield loop could tell the two apart (card #1077).
  *
- * A session is named for what it is doing; a worktree is named for the work it holds,
- * and its branch is `worktree-<x>` by the worktree extension's default. Neither is an
- * identity a peer can address twice: the directory goes when the work is landed, and
- * the branch is rebased or deleted after it. Lower-cased, because a label is addressed
- * without case; the exact branch is named too, so a prefix someone configured is still
- * caught by it as well as by the directory.
+ * The id is answered whole rather than through {@link normalizeLabel}'s cap: a truncated id
+ * is an address `send` cannot resolve, and an id has no space in it to wrap a row.
  */
-export function checkoutNames(trees: Iterable<Checkout>): Set<string> {
-	const names = new Set<string>();
-	for (const tree of trees) {
-		const directory = labelKey(tree.path.split(/[\\/]/).filter(Boolean).at(-1) ?? "");
-		if (directory !== "") names.add(directory);
-		const branch = tree.branch === undefined ? undefined : labelKey(tree.branch);
-		if (!branch) continue;
-		names.add(branch);
-		if (branch.startsWith(WORKTREE_BRANCH_PREFIX)) names.add(branch.slice(WORKTREE_BRANCH_PREFIX.length));
-	}
-	return names;
+export function defaultLabel(sessionName: string | undefined, id: string | undefined): string {
+	const named = normalizeLabel(sessionName, "");
+	if (named !== "") return named;
+	const own = sanitizeLine(id ?? "").trim();
+	return own === "" ? "session" : own;
 }

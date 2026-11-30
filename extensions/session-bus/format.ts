@@ -112,7 +112,9 @@ export function formatStatus(status: SessionStatus, now: number): string {
 		...(claims.length > 0 ? claims : ["- none"]),
 		...(alerts.length > 0 ? ["", ...alerts] : []),
 		"",
-		`You: ${sanitizeLine(status.me.label)} (${shortId(status.me.id)})${status.onBus ? "" : " \u00b7 not on the bus yet \u2014 `/team join` puts you on it"}`,
+		// The address is the id itself for a session with no title, so the tail beside it would say the
+		// same thing twice (card #1077).
+		`You: ${sanitizeLine(status.me.label)}${status.onBus ? "" : " \u00b7 not on the bus yet \u2014 `/team join` puts you on it"}`,
 	].join("\n");
 }
 

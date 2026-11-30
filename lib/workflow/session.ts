@@ -368,9 +368,8 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 				address,
 				...(seatHeld ? { seat: true } : {}),
 			});
-			// The address is derived, never chosen: Pi's title over the repository over the id, and the
-			// record's own word for it once the bus has written one (card #1059).
-			const derived = defaultLabel({ sessionName: sessionNameOf(ctx), cwd, id });
+			// The address is derived from the session itself, never chosen: the title Pi holds, else the id.
+			const derived = defaultLabel(sessionNameOf(ctx), id);
 			// The record is the bus's word for this session, so it is read rather than derived. Two rows
 			// can be this session's: the one its id names — a session that joined before, a `/reload` —
 			// and the one this process served before a `/new` replaced the transcript, because a reset

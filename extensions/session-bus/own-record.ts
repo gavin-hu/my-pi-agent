@@ -14,9 +14,9 @@
  *
  * A `/reload` is the other half of the same rule: it replaces the extension runtime inside the same
  * process and session, so the shutdown keeps the row and the start that follows adopts it. Any start
- * whose session id already has a row adopts that row's name, start time and watch pair, whatever its
- * reason — a `/resume` hands a start an id whose row another process wrote, and Pi's transcript name
- * is not the name a peer addresses.
+ * whose session id already has a row adopts that row's start time and watch pair, whatever its
+ * reason — a `/resume` hands a start an id whose row another process wrote, and the name is not
+ * one of the row's facts: it is derived from the session itself ({@link defaultLabel}, card #1077).
  *
  * Every guard fails toward minting, because the two failures are not the same size: a missed serve
  * costs a label and a card, both recoverable, while a wrong serve would hand one peer's mail and
@@ -27,18 +27,14 @@
  *
  * A served row is not a memory. `startedAt` stays the row's — the peer began then, and the Team tab
  * must not draw it as new — while `cwd`, `repoRoot` and `mode` are the current context's facts and
- * are written as such. An adopted row reads the same: its name and its age are the row's, and the
+ * are written as such. An adopted row reads the same: its age is the row's, and the name is the one
+ * the start derives like any other.
  * pid, host, start token and context are this process's.
  */
 
-import type {
-	ExtensionAPI,
-	ExtensionContext,
-	SessionShutdownEvent,
-	SessionStartEvent,
-} from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, SessionShutdownEvent, SessionStartEvent } from "@earendil-works/pi-coding-agent";
 import { sessionMode } from "./protocol.ts";
-import { automaticLabel } from "./label.ts";
+import { defaultLabel, sessionNameOf } from "../../lib/session-address.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 
@@ -53,8 +49,6 @@ export const ADOPT_WINDOW_MS = 60_000;
 
 /** What one start knows about itself, and the store it serves. */
 export interface StartFacts {
-	/** The host, for the name a session falls back to; a suite may hand a double. */
-	pi: ExtensionAPI;
 	store: BusStore;
 	context: ExtensionContext;
 	/** The pi session id this transcript has. */
@@ -69,8 +63,6 @@ export interface StartFacts {
 	cwd: string;
 	/** The repository root, when the caller resolved one. */
 	repoRoot: string;
-	/** Whether git resolved the repository, so its working trees can be asked for. */
-	fromGit: boolean;
 	now: number;
 }
 
@@ -99,32 +91,29 @@ export interface StartOutcome {
  */
 export async function startRecord(facts: StartFacts): Promise<StartOutcome> {
 	const mode = sessionMode(facts.context.mode);
+	// The one name this session is reached by: the title Pi holds for the transcript, else its id. A
+	// start writes it over whatever the row held, so a word derived under an older rule cannot outlive
+	// one restart — nothing else names a session, so the derivation is idempotent (card #1077).
+	const label = defaultLabel(sessionNameOf(facts.context), facts.id);
 	// The row this session already has, whatever the reason it started: a `/reload` keeps the id, and a
 	// resume can hand a start an id whose row another process wrote. Read once — it is both what the
 	// start adopts and the row no row left behind may replace.
 	const own = await facts.store.session(facts.id);
 	const served = await servedRow(facts, own);
 	if (served !== undefined) {
-		// The row's id, name, mail, watch, claims and start time are its own; only what describes
-		// this context now is written over them.
+		// The row's id, mail, watch, claims and start time are its own; only what describes this
+		// context now is written over them, the address included.
 		return {
-			record: { ...served, lastSeen: facts.now, cwd: facts.cwd, repoRoot: facts.repoRoot, mode },
+			record: { ...served, label, lastSeen: facts.now, cwd: facts.cwd, repoRoot: facts.repoRoot, mode },
 			served: true,
 		};
 	}
 	return {
 		record: {
 			id: facts.id,
-			// The name a peer addresses and the moment the peer began are the row's when there is one; Pi's
-			// transcript name and this clock are only for a session the bus has never seen.
-			label:
-				own?.label ??
-				(await automaticLabel(facts.pi, {
-					context: facts.context,
-					cwd: facts.cwd,
-					id: facts.id,
-					fromGit: facts.fromGit,
-				})),
+			// The name a peer addresses: the title Pi holds for this transcript, else the id. The row's
+			// clock is the row's when there is one; the name is never inherited.
+			label,
 			pid: facts.pid,
 			...(facts.host === undefined ? {} : { host: facts.host }),
 			cwd: facts.cwd,
