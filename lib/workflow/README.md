@@ -131,7 +131,10 @@ review, is the landing (#440). A plain ancestor is the older tree a pre-merge si
 `movedTree` is the merge that rewrote the review's own lines. A card that records no spot-check at
 all can still be closed: `resolveLanded` names the merge the chain declares for it — the marker `land`
 writes at the end of its subject — and `landedVerdict` hands that to the write as a refusal with a
-shape, which `override` answers in place of the sign the card can no longer be given (#1070).
+shape, which `override` answers in place of the sign the card can no longer be given (#1070). The
+window `resolveLanded` keeps is the card's own `execute`, and a merge older than it is the shape an
+instruction answers when the chain declares the card or the card names the sha (#1072): `#641` still
+refuses the card that landed before it began, because that card has no instruction to answer with.
 
 ### links.ts
 
