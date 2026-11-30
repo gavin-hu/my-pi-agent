@@ -125,8 +125,9 @@ describe("the request a sign answers", () => {
 		const presented = stepOf(card, presentOf(card), CORE);
 		expect(liveRequest(presented)?.by).toBe(CORE.label);
 		// One write after the presentation is the card outgrowing it: `signStale` is the compare, so a
-		// case proves it with a clock rather than a second rule.
-		const moved = applyOp(presented, { kind: "edit", title: "renamed" }, CORE, NOW + 1, boardOf(presented));
+		// case proves it with a clock rather than a second rule. The write is the kind, a state write
+		// because it chooses the CHANGELOG section `land` writes (card #1078).
+		const moved = applyOp(presented, { kind: "edit", type: "bug" }, CORE, NOW + 1, boardOf(presented));
 		expect(moved.ok).toBe(true);
 		expect(liveRequest(moved.ok ? moved.card : card)).toBeUndefined();
 	});
@@ -140,7 +141,7 @@ describe("the request a sign answers", () => {
 	test("a sign that arrives after the card moved names the presenter and the call that re-presents it", () => {
 		const card = written();
 		const presented = stepOf(card, presentOf(card), CORE);
-		const moved = applyOp(presented, { kind: "edit", title: "renamed" }, CORE, NOW + 1, boardOf(presented));
+		const moved = applyOp(presented, { kind: "edit", type: "bug" }, CORE, NOW + 1, boardOf(presented));
 		const stale = moved.ok ? moved.card : presented;
 		expect(requestRefusal(stale)).toBe(
 			`#4 changed since ${CORE.label} presented it — \`board\` action \`approve\` presents it again.`,

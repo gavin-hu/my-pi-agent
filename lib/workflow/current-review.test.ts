@@ -10,7 +10,16 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LEAD as BOARD_LEAD, CORE, claimed, NOW, stepOf } from "../../test/helpers/fixtures/board-rules.ts";
+import {
+	LEAD as BOARD_LEAD,
+	CORE,
+	claimed,
+	NOW,
+	PERSON,
+	presentedReview,
+	stepOf,
+	verifying,
+} from "../../test/helpers/fixtures/board-rules.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
 import { type Card } from "./card.ts";
 import { currentReview, signStale } from "./signs.ts";
@@ -87,9 +96,32 @@ describe("the write that puts the stamp on an old card", () => {
 		const noted = stepOf(old, { kind: "note", text: "one more" }, CORE);
 		expect(noted.stateAt).toBe(NOW - 5);
 		expect(noted.updatedAt).toBe(NOW);
-		// A state write on the same old card is the other half: the stamp is that write's own moment.
+		// A state write on the same old card is the other half: the stamp is that write's own moment. The
+		// kind is one, because it chooses the CHANGELOG section `land` writes (#1078).
+		const stamped = stepOf(old, { kind: "edit", type: "bug" }, CORE);
+		expect(stamped.stateAt).toBe(NOW);
+		// A card-shaped edit is the note's case, not the state write's: it heals the stamp to the moment
+		// the card stood at, so the edit neither leaves the card unmarked nor outgrows a sign (#1078).
 		const edited = stepOf(old, { kind: "edit", title: "A new title" }, CORE);
-		expect(edited.stateAt).toBe(NOW);
+		expect(edited.stateAt).toBe(NOW - 5);
+	});
+
+	test("a card-shaped edit after the sign leaves the sign speaking", () => {
+		// #1049's shape: presented green, then the holder cleared a dead `dependsOn` 48 seconds later and
+		// the sign was refused. None of these four fields can change what the contract's command read, so
+		// the write stores the stamp it found and the sign still speaks for the card (#1078).
+		const signed = stepOf(
+			presentedReview(verifying(), { cmd: "bun run check", exit: 0, at: NOW }),
+			{ kind: "review" },
+			PERSON,
+		);
+		const edited = stepOf(
+			signed,
+			{ kind: "edit", dependsOn: [], title: "a different outcome", paths: ["lib/workflow/"], priority: "high" },
+			CORE,
+		);
+		expect(edited.stateAt).toBe(signed.stateAt);
+		expect(signStale(edited, { by: PERSON.label, at: NOW })).toBe(false);
 	});
 });
 

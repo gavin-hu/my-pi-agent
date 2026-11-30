@@ -226,6 +226,11 @@ export function signNote(
  * compared. The field is `stateAt`, not `updatedAt`: a landing note is a message about the card, not a
  * change to it, so every reader of this rule — the gate, the queue, the reason line — inherits one answer.
  *
+ * What moves that mark is decided where a write's own fields are known: `rules.ts`'s `write` leaves it
+ * where it was for a note and for an edit naming only `title`, `paths`, `priority` or `dependsOn`. This
+ * comparison cannot make that call — a card keeps the result of a write, never the operation — so it does
+ * not try, and a bookkeeping edit stops outgrowing the sign it never touched (card #1078).
+ *
  * A card from before `stateAt` has none, and this fallback reads it loosely: **a state write between the sign
  * and the newest note is invisible**, because only a lane change logs a transition — so a `contract` or `edit`
  * leaves no trace and the later note reads fresh.

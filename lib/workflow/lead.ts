@@ -209,8 +209,9 @@ export function noVerifyCommand(card: Card, lead: Lead): string {
 /**
  * What a `done` move is refused with when the run is older than the card it vouches for.
  *
- * A write that changes the card after the sign — an edit, a second move, a sign — moves it under the
- * evidence, so the run is made again; a note is a message about the card, and `stateAt` is compared.
+ * A write that could change what the sign covered — a lane, a contract, a sign, an owner — moves the card
+ * under the evidence, so the run is made again; a note, or an edit naming only `title`, `paths`, `priority`
+ * or `dependsOn`, leaves it, and `stateAt` is what the write decided (card #1078).
  */
 export function staleSpotCheck(card: Card, cmd: string, lead: Lead): string {
 	return `${cardRef(card.id)} was written after its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again: the lead (${leadName(lead)}) with \`review\` or \`/board review ${card.id}\`.`;
@@ -356,7 +357,8 @@ export function review(
 	// A sign that is already there and still speaks for the card stands: a repeat stamps nothing, and
 	// its note lands as a note. A card the sign has outgrown is not `signed` at all — `currentReview`
 	// drops it — so that call stamps afresh, which is the remedy the `done` gate's "review again"
-	// names. `signStale` reads `stateAt`, which a note does not move, so a note never unstamps a sign.
+	// names. `signStale` reads `stateAt`, which no bookkeeping write moves, so neither a note nor an edit
+	// of the card's own shape ever unstamps a sign (card #1078).
 	const repeat = signed;
 	if (repeat && !noted.wrote) return { changed: false, fields: null, ...(owes ? { announce: true as const } : {}) };
 	// Not older than the card it signs: a stamp the card has passed can never speak for it (`signStale`).
