@@ -49,6 +49,14 @@ function eventSession(
 	return { bus, pi: fake.pi, ctx: ctx as ExtensionContext };
 }
 
+/** A session on the bus: a request writes as a member, so both sides of one must have joined. */
+async function memberSession(dir: string, id: string, label: string) {
+	const session = eventSession(dir, id, label);
+	await session.bus.start(session.ctx);
+	await session.bus.join({ label, listen: false });
+	return session;
+}
+
 /** Ask the bus to claim, the way `lib/session-tool.ts` asks for an event context. */
 function askClaim(pi: ExtensionAPI, ctx: ExtensionContext, paths: string[]): Promise<ClaimPathsResult> {
 	return new Promise<ClaimPathsResult>((resolve) => {
@@ -68,7 +76,7 @@ function askRelease(pi: ExtensionAPI, ctx: ExtensionContext, paths: string[]): P
 describe("a claim request", () => {
 	test("claims the paths and reports them, and the claim is really on the bus", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const caller = eventSession(dir, "s1", "api-core");
+		const caller = await memberSession(dir, "s1", "api-core");
 
 		expect(await askClaim(caller.pi, caller.ctx, ["src/api"])).toEqual({
 			ok: true,
@@ -85,8 +93,8 @@ describe("a claim request", () => {
 
 	test("names the session holding a path, rather than refusing the claim outright", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const holder = eventSession(dir, "s2", "billing-core");
-		const caller = eventSession(dir, "s1", "api-core");
+		const holder = await memberSession(dir, "s2", "billing-core");
+		const caller = await memberSession(dir, "s1", "api-core");
 		await askClaim(holder.pi, holder.ctx, ["src/api"]);
 
 		// A conflict is an answer: the paths were asked for and somebody else holds them.
@@ -105,8 +113,8 @@ describe("a claim request", () => {
 		// and the second is the rest. This is the bus's half — what a reader of `claims()` sees after
 		// it, which is the answer the card could not give before the rule changed.
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const holder = eventSession(dir, "s2", "billing-core");
-		const caller = eventSession(dir, "s1", "api-core");
+		const holder = await memberSession(dir, "s2", "billing-core");
+		const caller = await memberSession(dir, "s1", "api-core");
 		await askClaim(holder.pi, holder.ctx, ["src/web"]);
 
 		const first = await askClaim(caller.pi, caller.ctx, ["src/api", "src/web", "src/db"]);
@@ -132,7 +140,7 @@ describe("a claim request", () => {
 
 	test("releases what it held and names the rest as not owned", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const caller = eventSession(dir, "s1", "api-core");
+		const caller = await memberSession(dir, "s1", "api-core");
 		await askClaim(caller.pi, caller.ctx, ["src/api"]);
 
 		expect(await askRelease(caller.pi, caller.ctx, ["src/api", "src/web"])).toEqual({
@@ -147,7 +155,7 @@ describe("a claim request", () => {
 
 	test("a claim the bus refuses is its sentence, not a rejection", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const caller = eventSession(dir, "s1", "api-core");
+		const caller = await memberSession(dir, "s1", "api-core");
 
 		const refused = await askClaim(caller.pi, caller.ctx, ["../outside"]);
 		expect(refused.ok).toBe(false);
@@ -168,8 +176,8 @@ describe("a claim request", () => {
 
 	test("a renamed holder's conflict names the name its record holds now", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const holder = eventSession(dir, "s2", "billing-core");
-		const caller = eventSession(dir, "s1", "api-core");
+		const holder = await memberSession(dir, "s2", "billing-core");
+		const caller = await memberSession(dir, "s1", "api-core");
 		await askClaim(holder.pi, holder.ctx, ["src/api"]);
 		await holder.bus.join({ label: "renamed-core" });
 
@@ -187,7 +195,7 @@ describe("a claim request", () => {
 
 	test("the status read draws a renamed session's claim under its current name", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const holder = eventSession(dir, "s2", "billing-core");
+		const holder = await memberSession(dir, "s2", "billing-core");
 		await askClaim(holder.pi, holder.ctx, ["src/api"]);
 		await holder.bus.join({ label: "renamed-core" });
 

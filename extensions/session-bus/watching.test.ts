@@ -102,4 +102,30 @@ describe("the page's mode setter", () => {
 		expect(await createBusStore({ dir }).sessions()).toEqual([]);
 		await bus.stop();
 	});
+
+	test("the verbs that write refuse too, with the same sentence", async () => {
+		// Fetching the record used to be what joined, so every one of these minted a row on its
+		// way to the work. One sentence for all of them: the door is a person's command.
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const bus = createSessionBus({} as ExtensionAPI, {
+			dir,
+			repo: { root: "/repo", key: "shared" },
+			now: () => 1_000,
+			heartbeatMs: 0,
+			watchMs: 0,
+		});
+		await bus.start(context("s1", "frontend"));
+		const writing = [
+			() => bus.send({ to: "*", kind: "event", text: "hello" }),
+			() => bus.claim(["src/api"]),
+			() => bus.release(["src/api"]),
+			() => bus.inbox(),
+			() => bus.read(),
+		];
+		for (const verb of writing) await expect(verb()).rejects.toThrow("/team join");
+		// Reading is not joining: the board still answers, and it still says nobody is here.
+		expect((await bus.status()).onBus).toBe(false);
+		expect(await createBusStore({ dir }).sessions()).toEqual([]);
+		await bus.stop();
+	});
 });
