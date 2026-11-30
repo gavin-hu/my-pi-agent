@@ -20,7 +20,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `read_doc` | [file-read](./extensions/file-read.md) | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
 | `run_doctor` | [bytefly](./extensions/bytefly.md) | Report what each enabled extension needs at runtime, and what is missing. |
 | `send_wechat` | [wechat](./extensions/wechat.md) | Send a text, an image, or a file to the WeChat account owner. |
-| `session` | [session-bus](./extensions/session-bus.md) | Messages, an inbox, and path claims between parallel sessions. |
+| `session` | [session-bus](./extensions/session-bus.md) | Messages, an inbox, and the reads a peer needs. |
 | `subagent` | [subagent](./extensions/subagent.md) | Delegate a task to a specialist Pi process, alone, in parallel, or in a chain. |
 | `team` | [team](./extensions/team.md) | Run a round over the board: assign, offer, reclaim, claim, ask. |
 | `todo` | [todo](./extensions/todo.md) | The task list, with one item in progress at a time. |
