@@ -134,6 +134,16 @@ export interface TreeFacts {
 	 * the base was already in the tree, and when git could not answer either end.
 	 */
 	behind?: { base: string; sha: string };
+	/**
+	 * Whether {@link behind}'s base merges into this tree without a conflict, as git's own trial merge
+	 * answers it.
+	 *
+	 * The fact that makes a sync after the sign pointless: the landing merges the same two trees with
+	 * `--no-ff`, so a clean answer here is the reconciliation the holder would otherwise fetch to prove.
+	 * `true` is a clean merge, `false` a conflict, and absent is git unable to answer — an older git, or a
+	 * read that failed — which asserts nothing and leaves the sentence as it was (card #1073).
+	 */
+	clean?: boolean;
 }
 
 /**
@@ -262,6 +272,9 @@ export function treeOf(pi: Pick<ExtensionAPI, "exec">, paths: TreePaths = PLATFO
 		// base it cannot name is no evidence either — the same rule as a roster that would not read.
 		const carries = base === undefined || sha === undefined ? undefined : await carriedPast(runGit, cwd, base);
 		const behind = base === undefined ? undefined : await behindBase(runGit, cwd, base);
+		// Asked only about the two trees the landing would merge, and only once they are known to be two: a
+		// conflict is a fact this presentation owes, and silence is the answer when git will not say.
+		const clean = behind === undefined ? undefined : await mergeClean(runGit, cwd, behind.sha);
 		// Resolved, because the two sides do not arrive in one spelling: git for Windows prints the
 		// common directory with forward slashes while a cwd is native, and a POSIX literal under a
 		// Windows cwd disagrees the same way. `dirname` alone compares bytes, and never matched there.
@@ -273,6 +286,7 @@ export function treeOf(pi: Pick<ExtensionAPI, "exec">, paths: TreePaths = PLATFO
 			...(carries === undefined ? {} : { carries }),
 			...(base === undefined ? {} : { base }),
 			...(behind === undefined ? {} : { behind }),
+			...(clean === undefined ? {} : { clean }),
 		};
 	};
 }
@@ -318,6 +332,20 @@ async function behindBase(
 	const tip = await runGit(["rev-parse", ref], { cwd }).catch(() => undefined);
 	const sha = tip?.code === 0 ? tip.stdout.trim() : "";
 	return sha === "" ? undefined : { base: ref, sha };
+}
+
+/**
+ * Whether `sha` and this tree merge without a conflict: git's own trial merge, writing nothing.
+ *
+ * `merge-tree --write-tree` answers exit 0 for a merge it could write and 1 for one it could not, and
+ * anything else — an older git without the flag, a read that failed — is a silence, because a tree no
+ * git will place is not evidence of a clean merge (card #1073).
+ */
+async function mergeClean(runGit: RunGit, cwd: string, sha: string): Promise<boolean | undefined> {
+	const answer = await runGit(["merge-tree", "--write-tree", sha, "HEAD"], { cwd }).catch(() => undefined);
+	if (answer === undefined) return undefined;
+	if (answer.code === 0) return true;
+	return answer.code === 1 ? false : undefined;
 }
 
 /**

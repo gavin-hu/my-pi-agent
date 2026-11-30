@@ -336,6 +336,12 @@ describe("the run a sign records", () => {
 	test("keeps the base that moved, which is a fact about the tree and not the command", () => {
 		// `behind` is the landing's warning, recorded beside the run so the page can print it without git.
 		expect(isVerification({ ...RUN, behind: { base: "origin/main", sha: "20fdf9c7" } })).toBe(true);
+		// The trial merge beside it, which is the fact that decides whether a sync is owed (#1073).
+		expect(isVerification({ ...RUN, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: true })).toBe(true);
+		expect(isVerification({ ...RUN, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: false })).toBe(true);
+		// A clean answer with no base has no subject, and a string is not an answer at all.
+		expect(isVerification({ ...RUN, clean: true })).toBe(false);
+		expect(isVerification({ ...RUN, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: "yes" })).toBe(false);
 		expect(isVerification(RUN)).toBe(true);
 	});
 

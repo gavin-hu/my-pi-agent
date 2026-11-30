@@ -18,6 +18,8 @@ const HEAD_REF = "symbolic-ref --quiet --short refs/remotes/origin/HEAD";
 const EXISTS = "rev-parse --verify --quiet origin/main";
 const TIP = "rev-parse origin/main";
 const ANCESTOR = "merge-base --is-ancestor origin/main HEAD";
+/** The trial merge `clean` is read from: the base's tip against this tree, writing nothing. */
+const TRIAL = "merge-tree --write-tree 20fdf9c7 HEAD";
 
 describe("treeOf", () => {
 	/** A `pi` whose git answers are the map: the joined args, then what git says. */
@@ -91,6 +93,34 @@ describe("treeOf", () => {
 		// Already in the tree, and a read that failed: both answer nothing rather than inventing a sync.
 		expect((await treeOf(behind(0))(CWD)).behind).toBeUndefined();
 		expect((await treeOf(behind(128))(CWD)).behind).toBeUndefined();
+	});
+
+	test("tries the merge it would land, and says only what git proved", async () => {
+		// The fact that makes a sync after the sign pointless (card #1073): the landing merges these two
+		// trees with `--no-ff`, so a clean trial is the reconciliation a holder would otherwise fetch.
+		const trial = (code: number) =>
+			piAnswering({
+				[HEAD_REF]: { stdout: "origin/main\n", code: 0 },
+				[EXISTS]: { stdout: "", code: 0 },
+				[TIP]: { stdout: "20fdf9c7\n", code: 0 },
+				[ANCESTOR]: { stdout: "", code: 1 },
+				[TRIAL]: { stdout: "", code },
+			});
+		expect((await treeOf(trial(0))(CWD)).clean).toBe(true);
+		expect((await treeOf(trial(1))(CWD)).clean).toBe(false);
+		// An older git without `--write-tree`, or a read that failed, is a silence and never a clean merge.
+		expect((await treeOf(trial(129))(CWD)).clean).toBeUndefined();
+		// A tree that already contains the base has no merge to try, so no answer to record.
+		const synced = piAnswering({
+			[HEAD_REF]: { stdout: "origin/main\n", code: 0 },
+			[EXISTS]: { stdout: "", code: 0 },
+			[TIP]: { stdout: "20fdf9c7\n", code: 0 },
+			[ANCESTOR]: { stdout: "", code: 0 },
+			[TRIAL]: { stdout: "", code: 0 },
+		});
+		const facts = await treeOf(synced)(CWD);
+		expect(facts.behind).toBeUndefined();
+		expect(facts.clean).toBeUndefined();
 	});
 
 	test("asks per read, so the sign after a sync says nothing", async () => {
