@@ -90,6 +90,25 @@ none is free. A recordless board session is named the same way, so card and join
 nothing and leaves Pi's name alone. A team join asks for `wake`, so a handoff, an ask, or a sign starts an
 idle teammate's turn; `w` on the `/sessions` board stops it listening.
 
+**A standing.** The join writes the label down: one file per name under the board's `standings/`, carrying
+the holder, the grants it joined with and when it took them. The slot's liveness is the bus's own rule — a
+fresh heartbeat is live, one past ten minutes is quiet, a dead process is gone — so a `gone` holder's slot is
+released by the next join that takes it, and the join line says `Freed "mike" from tom, which is gone`. The
+line names the kind, the names a bare join could still take, the unread mail and the exit:
+`teammate · free: gavin, tom · 2 unread · /team exit to leave`.
+
+**Taking a name.** A label a live or quiet peer holds is refused by name, with `--take` as the door:
+`/team join <label> --take` replaces the holder in one write, and the session that lost it is told. The
+replaced record takes the new holder's grants, so a displaced session is admitted nothing by that slot until
+it joins again.
+
+**Retiring a label.** `/team retire <label> --because <why> --ask <who>` bars a name for good: the joining
+refusal names the reason and the person (`the label "jack" is retired (left after #1005) — ask gavin to lift
+it`), and only `/team lift <label>` frees it again. Both are the **seat's** verbs, not the config's: a
+session that does not hold the seat is refused and told where the door is. `team.teammates` is the bar's
+list of names to draw, not the authority on who may hold one — a name it does not list can still be joined,
+and retiring a name does not edit the file.
+
 **The tool arrives with the team.** `team` is offered only to a session the bus holds a record of: a turn
 start reads the record, adds the tool the turn after a join lands, and takes it away the turn after a leave. A
 session on no team is told where the door is instead, in the line the board would have drawn — `/team join
@@ -98,7 +117,8 @@ All three verbs ask the same question before they read a card or send anything, 
 is offered at all: there is no team to be on. Nor is `/team join` always a door — with no bus loaded it names
 the extension to turn on, a held label says whose it is, and with `team` toggled off `/board` is the one left.
 
-**Leaving.** `/team exit` is the inverse: the record goes, the claims it holds are released, the watch
+**Leaving.** `/team exit` is the inverse: the record goes, the standing it held goes with it, the claims it
+holds are released, the watch
 stops and the bar stops drawing the name. Two facts hold it back, each on its own line with the door that
 frees it: a card this session holds (`board release 935`), which with no record a peer could never take
 back, and the page's seat (`/board exit`), which the next sign would put back on the bus. Joining again —
@@ -114,6 +134,9 @@ it at the next turn; delivered mail stays until `/sessions drop` clears it.
 - Ownership does not claim paths: the peer still claims the files it edits through `session`.
 - The lead's name is a label, not a person: it reaches whoever is serving the page
   just now, and nothing when nobody is.
+- A retired label is a file nothing prunes: one name a person barred, lifted by a person. A session whose
+  label a `--take` replaced keeps its card ownership — a card is owned by the id a claim recorded, not by the
+  name it is drawn under.
 
 ## Settings
 
