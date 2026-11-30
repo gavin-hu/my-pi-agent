@@ -438,7 +438,7 @@ export const LIB_SUITES: readonly string[] = [
 	"workflow/read",
 	"workflow/reason",
 	"workflow/reclaim",
-	"workflow/request",
+	"workflow/present",
 	"workflow/refusal-order",
 	"workflow/round",
 	"workflow/round-text",
