@@ -28,14 +28,16 @@ describe("the action table", () => {
 		for (const action of BOARD_ACTIONS) expect(["read", "write"]).toContain(BOARD_ACTION_KIND[action]);
 	});
 
-	test("makes `list` the one action that reads, which is what plan mode admits", () => {
-		expect([...BOARD_READ_ACTIONS]).toEqual(["list"]);
+	test("names the reads the table holds, and admits exactly them in plan mode", () => {
+		// Two since `state` joined: the listing, and the door that prints the seat's line unfitted.
+		expect([...BOARD_READ_ACTIONS]).toEqual(["list", "state"]);
 		expect(isBoardReadAction("list")).toBe(true);
+		expect(isBoardReadAction("state")).toBe(true);
 	});
 
 	test("counts every other action as a write, so none of them slips past plan mode", () => {
-		const writes = BOARD_ACTIONS.filter((action) => action !== "list");
-		expect(writes).toHaveLength(15);
+		const writes = BOARD_ACTIONS.filter((action) => !BOARD_READ_ACTIONS.includes(action));
+		expect(writes).toHaveLength(BOARD_ACTIONS.length - BOARD_READ_ACTIONS.length);
 		for (const action of writes) expect(isBoardReadAction(action), action).toBe(false);
 	});
 
@@ -80,13 +82,13 @@ describe("readActionsText", () => {
 	test("names the reads the table holds, in its order", () => {
 		// The refusal a model reads is the table said aloud, so it cannot name an action the
 		// table classifies as a write.
-		expect(readActionsText()).toBe("`list` reads");
+		expect(readActionsText()).toBe("`list` or `state` read");
 	});
 
 	test("inflects for one read and for several", () => {
-		// Two actions is the case this function exists for: with only `list` in the table the
-		// plural branch would ship untested, and it is exactly what a second read action needs.
-		// `archive` stands in as the second name — the phrase reads whatever list it is given.
+		// Two actions is the case this function exists for, and since `state` joined the table the
+		// plural is the one a refusal ships: the singular is the branch a caller has to ask for.
+		// `archive` stands in as a second name — the phrase reads whatever list it is given.
 		expect(readActionsText(["list"])).toBe("`list` reads");
 		expect(readActionsText(["list", "archive"])).toBe("`list` or `archive` read");
 	});
@@ -102,7 +104,7 @@ describe("boardWriteRefusal", () => {
 	test("names the verb, the reads, and the order that avoids the refusal", () => {
 		const text = boardWriteRefusal("claim", "plan exit to proceed.");
 		expect(text).toContain("`claim` changes the board");
-		expect(text).toContain("only `list` reads it");
+		expect(text).toContain("only `list` or `state` read it");
 		expect(text).toContain("claim the card before you plan");
 		expect(text).toContain("record its plan once the plan is approved");
 		// Plan mode supplies its own exit guidance, so the sentence has one source per fact.

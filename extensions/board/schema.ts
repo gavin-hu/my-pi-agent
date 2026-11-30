@@ -35,7 +35,7 @@ export const BoardParams = Type.Object({
 	card: Type.Optional(
 		Type.String({
 			description:
-				'The card id for one card, e.g. "4" or "#4". `list` reads that card, and refuses `lane`, `query`, `mine`, and `round` with it; every other action but `add` acts on it.',
+				'The card id, e.g. "4" or "#4". `list` reads that card, and refuses `lane`, `query`, `mine`, and `round` with it; every other action but `add` and `state` acts on it.',
 		}),
 	),
 	lane: Type.Optional(
@@ -56,8 +56,7 @@ export const BoardParams = Type.Object({
 	),
 	blocker: Type.Optional(
 		StringEnum(BLOCKERS, {
-			description:
-				"`move` to `blocked`, required: why it is blocked — the errand, not the route. A blocked card resumes in `plan`, or in `execute` once its contract is approved.",
+			description: "`move` to `blocked`, required: why it is blocked — the errand, not the route.",
 		}),
 	),
 	title: Type.Optional(

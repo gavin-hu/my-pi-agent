@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: the seat's turn line is a four-line contract with counted clipping (#1045)
+
 - `board`: the Team tab names a session from the slot that holds it (#1060)
 
 - `board`: an unattended seat requests a signature; only a person grants one (#1042)

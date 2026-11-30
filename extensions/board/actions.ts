@@ -200,6 +200,9 @@ let notices: Promise<typeof import("./notices.ts")> | undefined;
 let proofModule: Promise<typeof import("./proof.ts")> | undefined;
 // And for the landing door: one verb, its own module, loaded the first time the seat lands a card.
 let landModule: Promise<typeof import("./land-action.ts")> | undefined;
+// And for the read that prints the seat's line unfitted: one verb, its own module, so this dispatch
+// stays under the line bar and a session that never asks for the state pays nothing for it.
+let stateModule: Promise<typeof import("./state-read.ts")> | undefined;
 
 /** What one call hands its dispatch: the tool's seams, the session it answers, and the arguments. */
 export interface ActionInput {
@@ -284,7 +287,9 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 		// — one shows the roster it already read, the other makes a card nobody holds yet — so they pay
 		// nothing for it, and a bus that cannot answer leaves it absent for the rules to fall back.
 		const ownerLabel =
-			action === "list" || action === "add" ? undefined : await runtime.holderLabel(ctx.cwd, args.card);
+			action === "list" || action === "add" || action === "state"
+				? undefined
+				: await runtime.holderLabel(ctx.cwd, args.card);
 		const labelled = ownerLabel === undefined ? {} : { ownerLabel };
 		// One writer for every operation that names a card: the label rides both the op, which the rules
 		// read, and the report, which prints the row — so a case cannot write one half and forget the
@@ -312,6 +317,10 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 			}
 			case "add":
 				return await add(store, me, args, now);
+			case "state": {
+				const state = await (stateModule ??= import("./state-read.ts"));
+				return await state.readState({ runtime, ctx, me });
+			}
 			case "claim": {
 				// A card's owner is a name peers resolve, so a claim belongs to a session the bus holds. The
 				// question is the same one the tool list asks, asked again here because membership can go
