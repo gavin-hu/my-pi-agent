@@ -257,6 +257,9 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			ctx.ui.notify(`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
 		};
 		try {
+			// The slots a teammate's name comes from, loaded here rather than at registration: a page is the
+			// only surface that draws every session at once, and the module owns the board's lock.
+			const { readStandings, standingsDir } = await import("../../lib/workflow/standing.ts");
 			// One snapshot for this page's life: the watch pushes on every event, so the pile it holds is
 			// read again only when `cards/` moved, and the cache goes with the page.
 			const snapshot = createSnapshot({
@@ -266,6 +269,12 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				bus: () => runtime.bus(ctx.cwd),
 				host: () => runtime.host(),
 				planDir: () => runtime.planDir(ctx.cwd),
+				// A row's name is a slot, so the page reads the directory that holds them — under the
+				// snapshot's own stamp, which is what keeps it from being a read per frame.
+				standings: {
+					dir: standingsDir(store.dir),
+					read: async () => (await readStandings(store.dir)).standings,
+				},
 			});
 			const started = await createBoardServer({
 				mount: deps.mount,
