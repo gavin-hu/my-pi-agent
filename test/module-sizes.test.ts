@@ -41,7 +41,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 	// address the bus derives), and the same file settles the roster's marks and the signature over
 	// them. Splitting it is the follow-up card that lowers this again.
 	"lib/workflow/view.ts": {
-		lines: 633,
+		lines: 632,
 		why: "the frame: lanes, the rollup, the roster and the signature over them",
 	},
 };
@@ -52,7 +52,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
  * or leaves the ledger: naming one is the alternative to splitting it, so its height
  * arrives with the entry rather than out of another module's slack.
  */
-const LONG_MODULE_TOTAL = 3008;
+const LONG_MODULE_TOTAL = 3007;
 
 /** One scanned module: its repository path, and its height. */
 interface ModuleSize {

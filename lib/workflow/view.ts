@@ -282,6 +282,7 @@ export interface WireRoundGroup {
 /** The rollup as the browser receives it: every group a list of card ids, never a card twice. */
 export interface WireRound {
 	owners: WireRoundGroup[];
+	ready: string[];
 	unassigned: string[];
 	shelved: string[];
 	unplanned: string[];
@@ -298,11 +299,9 @@ export interface WireRound {
 /**
  * The frame as it goes on the wire: the same view, with the rollup's cards named by id.
  *
- * Every card is in exactly one lane, so the rollup is a second, third, and fourth copy of
- * cards the frame already carries — 5.3 MB of a 5.3 MB frame on a 267-card board. The names
- * are the card ids and the browser expands them against the lanes it was sent, so each
- * fragment sees the same object it sees today. Nothing else moves, `sig` included: it is the
- * one `buildView` computed, so a compacted frame is pushed on exactly the changes it was.
+ * Every card is in exactly one lane, so the rollup was the same record sent up to four times — 5.3 MB
+ * of a 5.3 MB frame on a 267-card board — and the browser expands these ids against lanes it already
+ * has. Nothing else moves, `sig` included: it is the one `buildView` computed.
  */
 export type BoardWire = Omit<BoardView, "round"> & { round: WireRound };
 
@@ -472,10 +471,9 @@ export function buildView(input: ViewInput): BoardView {
 /**
  * The view as the page receives it: the rollup's groups named by card id rather than repeated.
  *
- * The lanes are the card set — {@link buildView} puts every card in exactly one of them — so
- * a rollup that carried the card objects again was the same record sent up to four times. The
- * browser expands these ids against the lanes it already has, and every fragment downstream
- * reads the card objects it always read.
+ * The lanes are the card set — {@link buildView} puts every card in exactly one of them — so a rollup
+ * carrying the card objects again is the same record sent up to four times; the browser expands these
+ * ids against the lanes it already has.
  */
 export function boardWire(view: BoardView): BoardWire {
 	const ids = (cards: readonly Card[]): string[] => cards.map((card) => card.id);
@@ -487,6 +485,7 @@ export function boardWire(view: BoardView): BoardWire {
 				cards: ids(group.cards),
 				done: ids(group.done),
 			})),
+			ready: ids(view.round.ready),
 			unassigned: ids(view.round.unassigned),
 			shelved: ids(view.round.shelved),
 			unplanned: ids(view.round.unplanned),
