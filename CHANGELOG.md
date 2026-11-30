@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: the Team tab names a session from the slot that holds it (#1060)
+
 - `board`: an unattended seat requests a signature; only a person grants one (#1042)
 
 - `board`: /lead opens and closes the lead mode, and /board is only the page (#1065)
@@ -39,6 +41,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: a landed card closes by override when the chain names its merge (#1070)
 
 - `board`: /lead joins the team before it takes the seat (#1067)
 

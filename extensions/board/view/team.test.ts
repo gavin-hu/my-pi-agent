@@ -99,6 +99,12 @@ interface Census {
 	rows: Record<string, number>;
 }
 
+/** The sliver of a drawn name a case reads: the word, and the address the row answers to. */
+interface NamedNode {
+	textContent: string | null;
+	getAttribute(name: string): string | null;
+}
+
 async function census(page: Page): Promise<Census> {
 	return page.evaluate(() => {
 		const document = (globalThis as unknown as { document: Doc }).document;
@@ -217,6 +223,9 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 			now: clock.now,
 			seed: seedWorkingBoard,
 			roster: sessions,
+			// One row named by its slot, so a case can read what the column calls a session while the
+			// others keep the address their record carries.
+			names: new Map([["billing-peer", "tom"]]),
 			display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/team-ink" },
 		});
 	}, HOOK_MS);
@@ -224,6 +233,27 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 	afterAll(async () => {
 		await board?.close();
 	}, HOOK_MS);
+
+	test("reads a session by the team's word, and keeps its address as the title", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await drawn(page);
+		const names = await page.evaluate(() => {
+			const document = (
+				globalThis as unknown as { document: { querySelectorAll(selector: string): ArrayLike<NamedNode> } }
+			).document;
+			return Array.from(document.querySelectorAll("#board-team .board-agent__name")).map((node) => [
+				node.textContent,
+				node.getAttribute("title"),
+			]);
+		});
+		// The heading is the name a person knows, and the address is a hover away: `session send`
+		// answers the address whatever the team calls the session, so neither word can be dropped.
+		expect(names).toContainEqual(["tom", "Addressed as billing-peer on the bus."]);
+		// A row with no slot keeps the address it was handed, and claims no second spelling of it.
+		expect(names).toContainEqual(["billing-core-renamed", null]);
+	});
 
 	test("separates its rows with space, and draws no rule on one", async () => {
 		const page = await board.reuse();
