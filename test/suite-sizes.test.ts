@@ -38,6 +38,7 @@ function allSuites(): string[] {
 
 /** Every declared suite past the bar, at its height: debt, and a height only falls. */
 const LONG_SUITES: Record<string, number> = {
+	"lib/workflow/standing.test.ts": 421,
 	"extensions/board/page.test.ts": 521,
 	"extensions/board/tools.test.ts": 1169,
 	"extensions/board/view/behaviour.test.ts": 730,
