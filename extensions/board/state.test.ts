@@ -15,6 +15,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { buildLeadContext, leadState, LEAD_CONTEXT_MARKER, MAX_OWED_IDS } from "./context.ts";
+import { readState, seatAnswer, stateStale } from "./state-read.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "./types.ts";
 
@@ -177,5 +178,71 @@ describe("the state action", () => {
 		const stray = await call({ action: "state", title: "nope" });
 		expect(stray.isError).toBe(true);
 		expect(stray.content[0]?.text).toContain("title");
+	});
+});
+
+describe("the shape the seat's read answers", () => {
+	/** The facts this build makes, as `leadFacts` answers them. */
+	const facts = {
+		standing: { kind: "absent" as const },
+		approve: [],
+		review: [],
+		untold: [],
+		requested: [],
+		pool: [],
+		ready: [],
+		blocked: [],
+		mail: 0,
+		peers: [],
+	};
+
+	test("takes the facts a build makes as the facts", () => {
+		expect(seatAnswer({ facts })).toEqual({ facts });
+	});
+
+	test("keeps a read that raised as the error it got", () => {
+		const raised = "reading the cards in /tmp/board: the board is not there";
+		expect(seatAnswer({ error: raised })).toEqual({ error: raised });
+	});
+
+	test("calls every other answer stale rather than reading a field of nothing", () => {
+		const shapes: unknown[] = [
+			undefined,
+			null,
+			[],
+			{},
+			{ facts: undefined },
+			{ facts: { ...facts, mail: undefined } },
+			{ facts: { ...facts, standing: undefined } },
+			{ facts: { ...facts, peers: undefined } },
+			{ error: 7 },
+		];
+		for (const shape of shapes) expect(seatAnswer(shape)).toEqual({ stale: true });
+	});
+
+	// The door, not only the narrowing: this is the case that throws a `TypeError` naming no file
+	// before the seam exists, which is the report a seat process made twice at `713b4543`.
+	test("refuses a stale answer with the restart, and never with the raised read's sentence", async () => {
+		const { board } = harness();
+		const result = await readState(
+			{ runtime: board.runtime, ctx: board.ctx, me: { id: "s-lead", label: LEAD } },
+			async () => ({ facts: undefined }),
+		);
+		expect(result.details.error).toBe(stateStale());
+		const text = result.content[0]?.text ?? "";
+		expect(text).toContain(stateStale());
+		expect(text).toContain("Restart the session");
+		// The read answered; nothing raised, so the other door's word would send a reader to the board.
+		expect(text).not.toContain("raised");
+	});
+
+	test("prints the four sections from an answer the seam hands it", async () => {
+		const { board } = harness();
+		const result = await readState(
+			{ runtime: board.runtime, ctx: board.ctx, me: { id: "s-lead", label: LEAD } },
+			async () => ({ facts }),
+		);
+		expect(result.details.error).toBeUndefined();
+		expect(result.content[0]?.text).toStartWith(LEAD_CONTEXT_MARKER);
 	});
 });
