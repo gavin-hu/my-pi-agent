@@ -388,6 +388,18 @@ describe("file page", () => {
 		expect(filePage("a.txt", file)).toContain('<span class="bf-code__line">const x = 1;</span>');
 	});
 
+	test("draws the plain lines and one note when the highlight pass runs out of steps", () => {
+		// The page a wedged tokenizer used to hold open: the same line per input line, escaped, and
+		// one note under the block — never a render that does not return. `highlightSteps` is how a
+		// case spends the budget the shared default never reaches.
+		const html = filePage("a.js", textView(['const a = "<b>";', "x"]), { highlightSteps: 1 });
+		expect(html).not.toContain('class="tok-');
+		expect(html).toContain('<span class="bf-code__line">const a = &quot;&lt;b&gt;&quot;;</span>');
+		expect(html).toContain('<span class="bf-code__line">x</span>');
+		// The tree's empty-filter note is a `bf-note` too, so the count is the sentence's.
+		expect((html.match(/<p class="bf-note">Highlighting took too long/g) ?? []).length).toBe(1);
+	});
+
 	test("renders a Markdown page with a raw toggle and copy actions", () => {
 		const html = filePage("sub/b.md", markdownView(["# hi", "", "some **bold** text"]));
 		expect(html).toContain('<article class="bf-md">');
