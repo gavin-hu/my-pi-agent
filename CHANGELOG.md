@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `team`: /team join takes a standing with liveness, not a config name (#1046)
+
 - `board`: a seat is a leased role in the store, not a mode on the branch (#1040)
 
 ### Changed

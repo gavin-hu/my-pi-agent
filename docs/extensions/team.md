@@ -90,6 +90,15 @@ none is free. A recordless board session is named the same way, so card and join
 nothing and leaves Pi's name alone. A team join asks for `wake`, so a handoff, an ask, or a sign starts an
 idle teammate's turn; `w` on the `/sessions` board stops it listening.
 
+**A standing.** The join writes the label down: one file per name under the board's `standings/`, with the
+holder, the grants it joined with and when it took them. Liveness is the bus's own rule, so a `gone` holder's
+slot is released by the next join that takes it and the line says what it freed; a live or quiet holder is
+refused by name with `--take` as the door, which replaces it in one write and tells the session that lost it.
+
+**Retiring a label.** `/team retire <label> --because <why> --ask <who>` bars a name for good: the refusal
+names the reason and the person, and only `/team lift <label>` frees it. Both are the seat's verbs; a session
+without the seat is refused and told the door. `team.teammates` is the bar's names to draw, not who may hold one.
+
 **The tool arrives with the team.** `team` is offered only to a session the bus holds a record of: a turn
 start reads the record, adds the tool the turn after a join lands, and takes it away the turn after a leave. A
 session on no team is told where the door is instead, in the line the board would have drawn — `/team join
@@ -98,7 +107,8 @@ All three verbs ask the same question before they read a card or send anything, 
 is offered at all: there is no team to be on. Nor is `/team join` always a door — with no bus loaded it names
 the extension to turn on, a held label says whose it is, and with `team` toggled off `/board` is the one left.
 
-**Leaving.** `/team exit` is the inverse: the record goes, the claims it holds are released, the watch
+**Leaving.** `/team exit` is the inverse: the record goes, the standing it held goes with it, the claims it
+holds are released, the watch
 stops and the bar stops drawing the name. Two facts hold it back, each on its own line with the door that
 frees it: a card this session holds (`board release 935`), which with no record a peer could never take
 back, and the page's seat (`/board exit`), which the next sign would put back on the bus. Joining again —
