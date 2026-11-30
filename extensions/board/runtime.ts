@@ -1,33 +1,41 @@
 /**
- * Lead mode: the session that serves the board's page holds the seat, not the code.
+ * Lead mode: a session holds the board's role, and the role is a lease in the store.
  *
- * The mode is one value on the branch, shared with plan mode (`lib/mode-state.ts`):
- * `/board` turns it on when the page started under this session's own seat, and
- * `/board exit` turns it off with the page. Turning it off is the process's answer as well as the
- * branch's: `disable` latches the exit for the session id, and `reconcile` never
- * re-arms over that latch, so an off-switch that said it worked cannot be undone by
- * a branch write that did not land. While it is on, the tool set is narrowed to the
- * coordination surface — the board, the team, the session bus, the trackers, the
- * readers, `bash` for read-only git, and a `subagent` pinned read-only — and every
- * other call is refused by a sentence that names the hatch. The gate denies by
- * default over that allow-list, so a tool nobody anticipated is refused rather than
- * run — and unlike plan mode the list is closed: the policy is built without an
- * annotation lookup, because `readOnlyHint` is self-declared by the extension or the
- * MCP server, and a permission decision cannot rest on the subject's own testimony
- * about itself. Plan mode keeps that door, because it is a read-only *tool* gate
- * while this is a role admission.
+ * The seat used to be the page's: `/board` served one, and `reconcile` asked whether this process
+ * still did (`session.serving()`), so a closed tab stood the lead down and a crashed process left
+ * the question unanswerable. It is now a record — `<board>/seat.json`, `lib/workflow/seat-lease.ts`
+ * — and this runtime is the only thing that reads it on a turn's behalf:
  *
- * This is a guard rail, not a sandbox: the seat stops accidents and keeps the
- * session's attention on the round, and the card's own gates — a sign needs the
- * lead, a claim refuses a held path, `done` needs a merge — carry the enforcement.
+ * - `acquire` takes the lease and narrows the tool set; `drop` gives it back; `hand` gives it to a
+ *   peer in one write. The page is a view again: opening or closing one changes no grant.
+ * - `reconcile` is the door every turn, `/tree` and `/resume` come through. It reads the store and
+ *   writes the branch entry (`lead-mode`) to match, so the entry is this session's *view* of the
+ *   seat and `holdsSeat` still answers every synchronous door. A session that holds the lease
+ *   renews it once half the term is spent, which is the heartbeat that keeps a working lead seated
+ *   and lets a dead one's seat fall free.
+ * - A lease this build cannot read, or somebody else's, is **no seat**: the tool set comes back and
+ *   the branch says so. Nothing here guesses at a record it could not read.
  *
- * The runtime is loaded with `import()` by the extension, so a session that never
- * serves a page pays nothing for it; `restore` runs on the first turn of a session
- * whose branch already says `lead`, which is why a `/resume` re-applies the seat
- * without registration importing any of this.
+ * While the seat is on, the tool set is narrowed to the coordination surface — the board, the team,
+ * the session bus, the trackers, the readers, `bash` for read-only git, and a `subagent` pinned
+ * read-only — and every other call is refused by a sentence that names the hatch. The gate denies
+ * by default over that allow-list, so a tool nobody anticipated is refused rather than run — and
+ * unlike plan mode the list is closed: the policy is built without an annotation lookup, because
+ * `readOnlyHint` is self-declared by the extension or the MCP server, and a permission decision
+ * cannot rest on the subject's own testimony about itself. Plan mode keeps that door, because it is
+ * a read-only *tool* gate while this is a role admission.
+ *
+ * This is a guard rail, not a sandbox: the seat stops accidents and keeps the session's attention
+ * on the round, and the card's own gates — a sign needs the lead, a claim refuses a held path,
+ * `done` needs a merge — carry the enforcement.
+ *
+ * The runtime is loaded with `import()` by the extension, so a session that never serves a page
+ * pays nothing for it; `reconcile` runs on the first turn of a session whose branch already says
+ * `lead`, which is why a `/resume` re-applies the seat without registration importing any of this.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { messageOf } from "../../lib/errors.ts";
 import { type ModePhrasing, readOnlyGitCommand } from "../../lib/git/read-command.ts";
 import { modeRefusal } from "../../lib/mode-entry.ts";
 import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/mode-state.ts";
@@ -37,6 +45,7 @@ import {
 	supportsReadOnlyDelegation,
 	WORKSPACE_READERS,
 } from "../../lib/policy.ts";
+import { normalizeLabel } from "../../lib/session-label.ts";
 import {
 	BOARD_TOOL,
 	GOAL_TOOL,
@@ -53,6 +62,22 @@ import {
 } from "../../lib/tool-names.ts";
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
+import { notToldLine } from "../../lib/workflow/lead.ts";
+import {
+	dropSeat,
+	handedNotice,
+	handSeat,
+	holderText,
+	RENEW_AFTER_MS,
+	readSeat,
+	renewSeat,
+	type SeatHolder,
+	type SeatLease,
+	sameSeat,
+	seatLine,
+	takeSeat,
+	tellDisplaced,
+} from "../../lib/workflow/seat-lease.ts";
 
 /** How the seat words a read-only git refusal, so the guard itself stays neutral. */
 export const LEAD_PHRASING: ModePhrasing = { label: "lead mode", whileDoing: "in lead mode" };
@@ -84,27 +109,48 @@ const MODE_TOOLS = [PLAN_TOOL];
 /** What a refusal adds when the tool name alone does not say where to go next. */
 export const LEAD_GUIDANCE = "`/board exit` gives every tool back; the page closes with it.";
 
-/** What the runtime exposes: the mode's state, its gate, and its one sentence. */
+/**
+ * What the seat needs from the session around it.
+ *
+ * The runtime owns the role, not the board: where the lease lies and who this session is are the
+ * session's facts, handed in so a suite drives the runtime without a repository.
+ */
+export interface LeadDeps {
+	/** The board a call works on: its directory, and the directory its write lock lives in. */
+	board(cwd: string): Promise<{ dir: string; lockDir: string }>;
+	/** Who this session is, as the name a sign records and the id that outlives a rename. */
+	holder(ctx: ExtensionContext): Promise<SeatHolder>;
+	/** The one notice a displacement owes: a reason when it did not land, `undefined` when it did. */
+	notify(ctx: ExtensionContext, to: string, text: string): Promise<string | undefined>;
+	/** The session's clock, so a suite owns the lease's term. */
+	now(): number;
+}
+
+/** What the runtime exposes: the mode's state, its lease verbs, and its one sentence. */
 export interface LeadRuntime {
 	/** Whether the seat is held right now. */
 	isEnabled(): boolean;
-	/** Take the seat: narrow the tool set, publish the chip, record it on the branch. */
-	enable(ctx: ExtensionContext): void;
+	/** Take the lease: narrow the tool set, publish the chip, record it on the branch. */
+	acquire(ctx: ExtensionContext): Promise<string>;
+	/** Leave it: drop the lease, put the tool set back, and answer whether it was on. */
+	drop(ctx: ExtensionContext): Promise<boolean>;
+	/** Give it to a peer in one write, and stand down. */
+	hand(ctx: ExtensionContext, to: string): Promise<string>;
 	/**
-	 * Leave the seat: put the tool set back, clear the chip, record it on the branch, and latch the
-	 * exit for this session, so no reconcile re-arms over it.
+	 * Adopt what the store says: the door every turn, `/tree` and `/resume` ask, so the mode cannot
+	 * outlive the lease and the branch cannot outlive the store.
 	 */
-	disable(ctx: ExtensionContext): void;
+	reconcile(ctx: ExtensionContext): Promise<void>;
 	/**
-	 * Adopt what the branch and the page say together: the door every turn, `/tree`, `/resume` and
-	 * the page's own close asks, so the mode cannot outlive either half.
+	 * The one clause this session does not own, when it does not: who holds the seat, or why the
+	 * record cannot be read. `undefined` while it is held here, because the line says that instead.
 	 */
-	reconcile(ctx: ExtensionContext, serving: boolean): void;
+	situation(): string | undefined;
 	/** Why a call is refused while holding the seat, or undefined when it may proceed. */
 	refusal(toolName: string, input: unknown): Promise<string | undefined>;
 }
 
-export function createLeadRuntime(pi: ExtensionAPI): LeadRuntime {
+export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime {
 	const policy: ReadOnlyPolicy = createReadOnlyPolicy({
 		allow: LEAD_ALLOWED_TOOLS,
 		guidance: LEAD_GUIDANCE,
@@ -114,83 +160,168 @@ export function createLeadRuntime(pi: ExtensionAPI): LeadRuntime {
 	// Tools this leave has to put back; a branch carries the list it hid, so a resumed
 	// seat restores the user's set rather than the mode's own.
 	let removed: string[] = [];
+	/** The store's last word on a seat this session does not hold, for the turn line. */
+	let aside: string | undefined;
 	/**
-	 * The session whose `/board exit` latched the seat off.
+	 * What this process last wrote to the branch, so a turn does not write it again.
 	 *
-	 * The process answers for itself here: a branch write that did not land would otherwise let the
-	 * next reconcile re-arm the leash the user just took off. Cleared by `/board` and by a new
-	 * session id, so a resumed session asks the branch again.
+	 * The entry is a view of the store, and a host that accepted it does not need a second copy;
+	 * a write that never landed is also not retried on every turn — the process already knows
+	 * which mode it is in, and the next start reads the store and writes the truth once.
 	 */
-	let latchedFor: string | undefined;
+	let announced: boolean | undefined;
 
 	const setStatus = (ctx: ExtensionContext): void => {
 		ctx.ui.setStatus(STATUS_KEYS.leadMode, enabled ? `${GLYPHS.lead} lead` : undefined);
 	};
 
-	const setEnabled = (next: boolean, ctx: ExtensionContext | undefined, persist: boolean): void => {
-		const changed = next !== enabled;
-		if (changed && next) removed = tools.capture();
+	/**
+	 * Make the mode this value: the tool set, the chip, and the branch entry that every synchronous
+	 * door reads.
+	 *
+	 * The entry is written whenever it disagrees with the answer — not only when this process's own
+	 * flag moved — because a `/resume` starts with the flag off and a branch that still says `lead`,
+	 * and a reconcile that left that entry alone would let `holdsSeat` speak for a seat the store
+	 * has taken away.
+	 */
+	const apply = (next: boolean, ctx: ExtensionContext, options: { reAdd?: boolean } = {}): void => {
+		const branch = lastModeState(ctx.sessionManager.getBranch());
+		if (next && !enabled) {
+			// A branch that already holds the seat carries the set it hid; a fresh acquisition hides
+			// the one that is there now, which is the user's own.
+			removed = branch.mode === "lead" ? [...(branch.removed ?? [])] : tools.capture();
+		}
 		enabled = next;
 		if (next) tools.enter();
 		else {
-			tools.leave(removed, { reAdd: true });
+			// A stand-down this session asked for brings its own tools back; one the host caused (a
+			// `/tree` onto another branch) re-adds nothing, because that branch's set is already there.
+			tools.leave(removed, { reAdd: options.reAdd ?? branch.mode === "lead" });
 			removed = [];
 		}
-		if (persist && changed) {
+		if ((branch.mode === "lead") !== next && announced !== next) {
 			pi.appendEntry(
 				LEAD_MODE_ENTRY_TYPE,
-				(next ? { enabled, removed } : { enabled }) satisfies {
-					enabled: boolean;
-					removed?: string[];
-				},
+				(next ? { enabled, removed } : { enabled: false }) satisfies { enabled: boolean; removed?: string[] },
 			);
 		}
-		if (ctx !== undefined) setStatus(ctx);
+		announced = next;
+		setStatus(ctx);
 	};
+
+	/** The store, this session's name, and the lease as it lies — one read for one door. */
+	const seatNow = async (
+		ctx: ExtensionContext,
+	): Promise<{
+		board: { dir: string; lockDir: string };
+		holder: SeatHolder;
+		read: Awaited<ReturnType<typeof readSeat>>;
+	}> => {
+		const holder = await deps.holder(ctx);
+		const board = await deps.board(ctx.cwd);
+		return { board, holder, read: await readSeat(board.dir) };
+	};
+
+	/**
+	 * The same read, with a board that cannot be opened answered rather than thrown.
+	 *
+	 * A store is git, a config file and a directory: each can fail, and a failure here is
+	 * "no seat" rather than a turn that dies — the mode is a guard rail, and a guard rail that throws
+	 * is worse than one that stands down.
+	 */
+	const seatOr = async (
+		ctx: ExtensionContext,
+	): Promise<{ seat: Awaited<ReturnType<typeof seatNow>> } | { error: string }> => {
+		try {
+			return { seat: await seatNow(ctx) };
+		} catch (error) {
+			return { error: messageOf(error) };
+		}
+	};
+
+	/** The clause a displacement owes, sent through this extension's bus seam. */
+	const tell = (ctx: ExtensionContext, displaced: SeatLease | undefined, taker: string): Promise<string> =>
+		tellDisplaced((to, text) => deps.notify(ctx, to, text), displaced, taker);
 
 	return {
 		isEnabled: () => enabled,
-		// Taking the seat is the user's move, and it clears the latch: the page is served again.
-		enable: (ctx) => {
-			latchedFor = undefined;
-			setEnabled(true, ctx, true);
+		situation: () => aside,
+		acquire: async (ctx) => {
+			const found = await seatOr(ctx);
+			if ("error" in found) return `seat: the board could not be read (${found.error}).`;
+			const { board, holder } = found.seat;
+			const answer = await takeSeat({ ...board, now: deps.now(), holder });
+			if (!answer.ok) return `seat: ${answer.error}`;
+			aside = undefined;
+			apply(true, ctx);
+			const told = await tell(ctx, answer.displaced, holder.label);
+			// `takeSeat` answers with the record it wrote; a take that wrote none was refused above.
+			return `${seatLine(answer.lease as SeatLease, deps.now())}.${told}`;
 		},
-		// Leaving it is the user's move too, and the fact this process keeps even when the branch
-		// write does not land: `reconcile` asks the latch before it asks the branch.
-		disable: (ctx) => {
-			latchedFor = ctx.sessionManager.getSessionId();
-			setEnabled(false, ctx, true);
+		drop: async (ctx) => {
+			const was = enabled;
+			const found = await seatOr(ctx);
+			if ("error" in found) {
+				apply(false, ctx);
+				return false;
+			}
+			const { board, holder, read } = found.seat;
+			const answer = await dropSeat({ ...board, now: deps.now(), holder });
+			// A refusal leaves the record where it is, but this session is still not the seat: the
+			// mode follows this session, and the record is the next holder's business.
+			aside =
+				read.kind === "lease" && !sameSeat(read.lease.holder, holder) ? holderText(read.lease, deps.now()) : undefined;
+			apply(false, ctx, { reAdd: true });
+			return answer.ok ? was : false;
 		},
-		reconcile: (ctx, serving) => {
-			const id = ctx.sessionManager.getSessionId();
-			// A new session is a new role: the latch was one session's answer to one exit.
-			if (latchedFor !== undefined && latchedFor !== id) latchedFor = undefined;
-			const branch = lastModeState(ctx.sessionManager.getBranch());
-			const next = branch.mode === "lead" && serving && latchedFor !== id;
-			if (next === enabled) {
-				setStatus(ctx);
+		hand: async (ctx, to) => {
+			const label = normalizeLabel(to, "");
+			if (label === "") return "seat: hand needs the name to hand it to.";
+			const found = await seatOr(ctx);
+			if ("error" in found) return `seat: the board could not be read (${found.error}).`;
+			const { board, holder } = found.seat;
+			const answer = await handSeat({ ...board, now: deps.now(), holder, to: { label } });
+			if (!answer.ok) return `seat: ${answer.error}`;
+			aside = undefined;
+			apply(false, ctx, { reAdd: true });
+			const reason = await deps.notify(ctx, label, handedNotice(holder.label)).catch(() => "the bus refused");
+			return reason === undefined
+				? `seat: ${label} · handed from ${holder.label}`
+				: `seat: ${label} · handed from ${holder.label} · ${notToldLine(label, reason)}`;
+		},
+		reconcile: async (ctx) => {
+			// Plan mode's guarantee is the stronger one: a branch that is planning is not a seat, and
+			// the lease waits — leaving plan re-arms the same record on the next turn.
+			if (lastModeState(ctx.sessionManager.getBranch()).mode === "plan") {
+				aside = undefined;
+				apply(false, ctx);
 				return;
 			}
-			if (next) {
-				removed = [...(branch.removed ?? [])];
-				enabled = true;
-				tools.enter();
-				setStatus(ctx);
+			const found = await seatOr(ctx);
+			if ("error" in found) {
+				aside = `the board could not be read (${found.error}), so no session holds the seat`;
+				apply(false, ctx);
 				return;
 			}
-			// The branch decides whether the user's set comes back: a page that ended the seat puts it
-			// back, while a branch that moved on leaves it to the host, which has already restored the
-			// base set of the branch it landed on — the assumption a restore made, kept.
-			const pageEnded = branch.mode === "lead";
-			tools.leave(removed, { reAdd: pageEnded });
-			removed = [];
-			enabled = false;
-			// A page that ended the seat is a fact the branch should carry too; a branch that moved on
-			// already says its own answer.
-			if (pageEnded) {
-				pi.appendEntry(LEAD_MODE_ENTRY_TYPE, { enabled: false } satisfies { enabled: boolean; removed?: string[] });
+			const { board, holder, read } = found.seat;
+			const now = deps.now();
+			const lease = read.kind === "lease" ? read.lease : undefined;
+			const mine = lease !== undefined && sameSeat(lease.holder, holder);
+			// A lease this session still owns is the seat, lapsed or not: nobody took it, and an idle
+			// turn is the moment to say so by renewing rather than by standing down. Anyone else's is
+			// not this session's seat, and a record nobody wrote is none.
+			let next = mine;
+			if (lease !== undefined && mine && lease.leaseUntil - now < RENEW_AFTER_MS) {
+				next = (await renewSeat({ ...board, now, holder })).ok;
 			}
-			setStatus(ctx);
+			if (read.kind === "unreadable") next = false;
+			aside =
+				read.kind === "unreadable"
+					? `the seat record cannot be read (${read.why}), so no session holds it`
+					: lease !== undefined && !mine
+						? holderText(lease, now)
+						: undefined;
+			apply(next, ctx);
 		},
 		refusal: async (toolName, input) => {
 			if (!enabled) return undefined;
