@@ -104,9 +104,19 @@ export function fakeFooterCtx(options: FooterCtxOptions = {}): FakeFooterCtx {
 	return { ctx, footerData, footers, headers, statuses, workingMessages, setBranch };
 }
 
-/** Render a footer factory into its two lines. */
-export function renderFooter(factory: any, footerData: any, width = 100): string[] {
-	const component = factory({ requestRender: () => {} }, fakeTheme, footerData);
+/** The one host call the bar makes: a repaint, which a case counts. */
+export interface FooterTui {
+	requestRender(): void;
+}
+
+/** Render a footer factory into its two lines, on a host that counts the frames it is asked for. */
+export function renderFooter(
+	factory: any,
+	footerData: any,
+	width = 100,
+	tui: FooterTui = { requestRender: () => {} },
+): string[] {
+	const component = factory(tui, fakeTheme, footerData);
 	return component.render(width);
 }
 
@@ -175,6 +185,8 @@ export interface FooterHarness {
 	settle(): Promise<void>;
 	stop(): Promise<void>;
 	render(): string[];
+	/** How many frames the bar asked the host for since it was installed. */
+	frames(): number;
 	/** Price a different branch: the entries swap and the leaf moves. */
 	setBranch(entries: unknown[]): void;
 	subagent(event: unknown): void;
@@ -204,6 +216,9 @@ export async function withRegisteredFooter(
 		const messages: Array<{ message: any }> = [];
 		pi.sendMessage = (message: any) => messages.push({ message });
 		const bodies: string[] = [];
+		let frames = 0;
+		// The bar reaches the host only to ask for a frame, so a count is what "drawn now" means.
+		const tui: FooterTui = { requestRender: () => (frames += 1) };
 		const { ctx, footerData, footers, setBranch } = fakeFooterCtx({
 			mode: options.mode ?? "tui",
 			entries: options.entries ?? [assistantCall(options.cost ?? 0.6)],
@@ -222,7 +237,8 @@ export async function withRegisteredFooter(
 			tree: () => emit(pi, "session_tree", {}, ctx),
 			settle: () => emit(pi, "agent_settled", { aborted: false }, ctx),
 			stop: () => emit(pi, "session_shutdown", { reason: "quit" }, ctx),
-			render: () => renderFooter(footers.at(-1), footerData, 100),
+			render: () => renderFooter(footers.at(-1), footerData, 100, tui),
+			frames: () => frames,
 			setBranch,
 			subagent: (event) => pi.events.emit(SUBAGENT_FINISHED_CHANNEL, event),
 		});

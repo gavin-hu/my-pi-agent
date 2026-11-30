@@ -2,9 +2,9 @@
  * `/team` — the command: the round's words, and the two doors onto the team.
  *
  * Two jobs, and each is a word a person types. `join` and `exit` are the membership doors, which
- * write — a bus request, the project's `team.teammates`, and an event the footer re-reads — and the
- * bare command and `who` print the round `round.ts` renders, reading the cards and the bus's records
- * and writing nothing.
+ * write — a bus request, the project's `team.teammates`, and the bar's announcement, which the entry
+ * hands in because a command starts no turn — and the bare command and `who` print the round
+ * `round.ts` renders, reading the cards and the bus's records and writing nothing.
  *
  * The doors stay in this module because the entry's registration budget counts the modules it
  * loads, and a door of its own would cost a start for one command's words. The round left it
@@ -29,6 +29,15 @@ import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote } fr
 
 /** The command's name, which is also the word a user types. */
 export const TEAM_COMMAND = "team";
+
+/**
+ * The bar's seam: whether this session is on the team, as the entry that owns the announcement asks.
+ *
+ * The `on` is membership, not a name: the bar resolves the name by id itself, so a door says only
+ * whether the session is on the team (`true`) or has just left it (`false`). A command starts no
+ * turn, so a door that did not say it would leave the chip to wait for the next message.
+ */
+export type Announce = (ctx: ExtensionCommandContext, on: boolean) => Promise<void>;
 
 /**
  * The words the command accepts besides the round itself.
@@ -62,10 +71,13 @@ export const TEAM_USAGE = [
 export function registerCommands(
 	pi: ExtensionAPI,
 	session: BoardSession,
-	deps: { team?: TeamJoin; leave?: TeamLeave; deliver?: Deliver } = {},
+	deps: { team?: TeamJoin; leave?: TeamLeave; deliver?: Deliver; announce?: Announce } = {},
 ): void {
 	const team = deps.team ?? createTeamJoin(pi);
 	const leaving = deps.leave ?? createTeamLeave(pi);
+	// The bar's seam, injected by the entry that owns it: a command starts no turn, so a join or an exit
+	// is the only chance the footer's chip has to hear the change it just made.
+	const announce = deps.announce ?? (async () => {});
 	// One send, for the one notice a `--take` owes: injected so a suite can read what a displaced
 	// holder was told without a bus to answer.
 	const deliver = deps.deliver ?? createDeliver(pi);
@@ -154,6 +166,9 @@ export function registerCommands(
 					() => [],
 				);
 				const recorded = await door.recordJoin({ session, ctx, me: seen, label: slot, take, teammates });
+				// After the slot is written and before the person is told: the bar reads the standing, so its
+				// announcement has to come from a store that already holds this name.
+				await announce(ctx, true);
 				const displaced = recorded.displaced?.holder?.label;
 				let took = "";
 				if (displaced !== undefined) {
@@ -185,7 +200,10 @@ export function registerCommands(
 				return;
 			}
 			if (word === "exit") {
-				const { text, level } = await leaveWord(session, ctx, leaving);
+				const { text, level, left } = await leaveWord(session, ctx, leaving);
+				// Only a leave that landed tells the bar: a refusal leaves the team and the standing as they
+				// were, so a chip cleared here would be a word this session still holds.
+				if (left) await announce(ctx, false);
 				ctx.ui.notify(text, level);
 				return;
 			}
@@ -225,24 +243,25 @@ export function registerCommands(
  * The order — the blockers, the bus, the slot — belongs to the body, so a refusal leaves the team
  * and the standing exactly as they were. What stays here is what only `/team exit` says: the refused
  * card names the store's door, the seat names the lead's, and the line a leave earns ends with the
- * standing it kept.
+ * standing it kept. `left` is the one fact the caller acts on, because only a leave that landed may
+ * clear the bar's chip.
  */
 async function leaveWord(
 	session: BoardSession,
 	ctx: ExtensionCommandContext,
 	leave: TeamLeave,
-): Promise<{ text: string; level: "info" | "warning" }> {
+): Promise<{ text: string; level: "info" | "warning"; left: boolean }> {
 	// Loaded from the handler, the way the round and the standing's door are: `/team exit` is not on
 	// the path a session pays for at registration.
 	const { formatReleased, formatStillOn, leaveTeam } = await import("../../lib/workflow/leave.ts");
 	const facts = await leaveTeam({ session, ctx, leave, door: "team" });
 	switch (facts.kind) {
 		case "blocked":
-			return { text: formatStillOn(facts.blockers), level: "warning" };
+			return { text: formatStillOn(facts.blockers), level: "warning", left: false };
 		case "failed":
-			return { text: formatNotLeft(facts.error), level: "warning" };
+			return { text: formatNotLeft(facts.error), level: "warning", left: false };
 		case "absent":
-			return { text: formatNotJoined("nothing to leave"), level: "info" };
+			return { text: formatNotJoined("nothing to leave"), level: "info", left: false };
 		case "gone": {
 			// The claims are the leave's sentence, so the two doors print them the same way.
 			const freed = formatReleased(facts.released);
@@ -250,19 +269,11 @@ async function leaveWord(
 			return {
 				text: facts.kept === undefined ? line : `${line} Its standing was kept: ${facts.kept}`,
 				level: "info",
+				left: true,
 			};
 		}
 	}
 }
-
-/**
- * Put the name this join made onto the team, then tell a bar to re-read it.
- *
- * The channel is the one load deferred to this door: the board's config is already paid by the store
- * this command reads, while the event name is not on the start path at all. It is emitted only for a
- * write that changed something — a bar re-reading an unchanged team is work for no name — and only
- * after the write, because the bar reads the file.
- */
 
 /**
  * `/team join`'s line: who this session is on the team, what the bar will draw, or why it is on

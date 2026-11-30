@@ -44,8 +44,6 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	// The other way out of the same team, on the same transport: `/team exit` is a command, so it
 	// cannot call the bus's own leave either.
 	const leave = deps.leave ?? createTeamLeave(pi);
-	registerTools(pi, session, { team });
-	registerCommands(pi, session, { team, leave });
 
 	/**
 	 * The model's tool list, as the team's own question: `team` is offered while this session is on
@@ -57,11 +55,11 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	let memberModule: Promise<typeof import("../../lib/workflow/join.ts")> | undefined;
 	let memberTools: MemberTools | undefined;
 	/**
-	 * The name this session was last announced as, so a turn republishes only a change.
+	 * The name this session was last announced as, so neither a turn nor a door repeats it.
 	 *
-	 * The bar holds one string and asks it every frame: a publisher that emitted the same name on
-	 * every turn would make a footer re-render for nothing, and one that emitted nothing would leave
-	 * a chip from the slot this session no longer holds.
+	 * The bar holds one string and asks it every frame: an announcement of the same name would make a
+	 * footer re-render for nothing. A door records through it too, so the next turn does not repeat
+	 * what a join or an exit has already said.
 	 */
 	let announced: { id: string; name?: string } | undefined;
 	/** The channel module, loaded on the first announcement and never at registration. */
@@ -71,30 +69,24 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 		pi.events.emit(TEAMMATE_CHANNEL, event);
 	};
 	/**
-	 * Tell the bar which teammate slot this transcript holds, from the one store the team reads.
+	 * The team's word for this transcript, as the bar is told it: the event, or nothing when this
+	 * layer cannot state one.
 	 *
 	 * The name is the slot's, so the team is the only layer that can answer it (card #1057): the bus
 	 * has an address and Pi has a title, and a footer that drew either as a teammate would be reading
-	 * one layer's word as another's. A store that cannot be opened or read announces nothing rather
-	 * than clearing a chip the session may still have earned.
+	 * one layer's word as another's. A store that will not open, or a read that throws, is `undefined`
+	 * rather than a clear: a caller announces nothing instead of taking down a chip the session may
+	 * still have earned.
 	 */
-	const announce = async (ctx: ExtensionContext, on: boolean): Promise<void> => {
+	const teammateFacts = async (ctx: ExtensionContext, on: boolean): Promise<TeammateEvent | undefined> => {
 		const id = ctx.sessionManager.getSessionId();
-		// No record is no slot: a session the bus does not hold has no name to draw. A store that will not
-		// open is the same answer rather than a failed turn — the bar is derived state, and a repository
-		// with no board yet must still start.
-		if (!on) {
-			if (announced !== undefined && announced.name !== undefined) {
-				announced = { id };
-				await announceTeammate(announced);
-			}
-			return;
-		}
+		// No record is no slot: a session the bus does not hold has no name to draw.
+		if (!on) return { id };
 		let store: Awaited<ReturnType<typeof session.store>>;
 		try {
 			store = await session.store(ctx.cwd);
 		} catch {
-			return;
+			return undefined;
 		}
 		// Best-effort **on purpose**, and not the same swallow as `who`'s or `slotTarget`'s (card #1059):
 		// this feeds the footer's chip, which is derived state. `who` naming a session over a board it
@@ -107,18 +99,46 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 		// The id is the whole answer here: a holder with no id is one this turn cannot prove it is, so the
 		// empty label matches nothing and the footer keeps what it had.
 		const name = slotNameOf(standings, { id, label: "" });
-		if (announced?.id === id && announced.name === name) return;
-		announced = { id, ...(name === undefined ? {} : { name }) };
-		await announceTeammate(announced);
+		return name === undefined ? { id } : { id, name };
+	};
+	/**
+	 * Announce the team's word for this transcript, whatever the last one was.
+	 *
+	 * A door's form: a person acted once, and the bar must not wait for a turn to hear it — a join
+	 * draws its chip on the frame the command returns, and an exit clears it.
+	 */
+	const announce = async (ctx: ExtensionContext, on: boolean): Promise<void> => {
+		const facts = await teammateFacts(ctx, on);
+		if (facts === undefined) return;
+		announced = facts;
+		await announceTeammate(facts);
+	};
+	/**
+	 * The turn's form: one announcement per change, and silence otherwise.
+	 *
+	 * The bar holds one name and asks it every frame: a publisher that emitted the same name on
+	 * every turn would make a footer re-render for nothing, and one that emitted nothing would leave
+	 * a chip from the slot this session no longer holds.
+	 */
+	const announceIfChanged = async (ctx: ExtensionContext, on: boolean): Promise<void> => {
+		const facts = await teammateFacts(ctx, on);
+		if (facts === undefined) return;
+		if (announced?.id === facts.id && announced.name === facts.name) return;
+		announced = facts;
+		await announceTeammate(facts);
 	};
 	const offerTools = async (ctx: ExtensionContext): Promise<void> => {
 		const module = await (memberModule ??= import("../../lib/workflow/join.ts"));
 		memberTools ??= module.createMemberTools(pi, session, [TEAM_TOOL], { solo: false });
-		await announce(ctx, await memberTools.sync(ctx));
+		await announceIfChanged(ctx, await memberTools.sync(ctx));
 	};
 
+	// The doors are given the same announce a turn uses, so `/team join` and `/team exit` reach the
+	// bar themselves: a command starts no turn, and a chip that waited for one would be the bug.
+	registerTools(pi, session, { team });
+	registerCommands(pi, session, { team, leave, announce });
 	// The two lifecycle points this entry did not have before the tool had an audience. Both ask the
-	// bus's record, so a `/resume` needs nothing stored and a `/team join` shows up at the next turn.
+	// bus's record, so a `/resume` needs nothing stored and a membership change shows up at once.
 	pi.on("session_start", async (_event, ctx) => {
 		await offerTools(ctx);
 	});
