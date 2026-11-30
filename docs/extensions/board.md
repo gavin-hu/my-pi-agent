@@ -16,7 +16,7 @@ promises, and the notes that explain it — and two signatures are needed before
 
 | What you want | What to do |
 |---|---|
-| See the board | `/board` — Board and Team tabs, live |
+| See the board | `/board` — Board and Team tabs, live; the line says which team this session is on, or names `/team join` when it is on none |
 | Take the seat | `/lead` — toggles: it joins the team and takes the seat, and the same word leaves the team and gives it back, refusing code edits in between. `--take` displaces a live holder; `team seat hand\|drop` moves the lease without the mode, so a session can stay a teammate |
 | Put a feature on it | `board({ action: "add", title, paths })` — a call, because `add` takes a title rather than a card id |
 | Say what kind of work it is | `type` on `add` or `edit`: `feature`, `bug`, `refactor`, `docs`, `test`, or `chore` |
@@ -54,7 +54,7 @@ needs a signature, and the expanded block names those cards above the board, eac
 transition from where the card is; no lane is skipped.
 
 **The page.** A lane's width follows its work; five sit side by side (below 1180px, via the picker) and a lane of 24 folds. The pane is the one scroll box: a lane is as tall as the board, its head riding its edge. The
-Team tab raises what needs the seat: one list of the moves only it can finish — sign a contract nobody read, send a notice that never landed, free a card whose owner is gone, chase one nobody has written to — each a two-line row that says its own reason, folded at five. Under it, `The board · N open` counts the four lanes it draws: `blocked`, `execute`, `plan`, and `backlog`, whose cards appear while the pool is small and become one line and a door past twelve. The terminal's rollup keeps its own counts (`3 ready · 6 unassigned · 5 unplanned`), because it answers what the board holds rather than what the seat owes — and its block's line carries the counts a card waits on somebody for, in the words that line prints. `ready` is the pool card whose contract is signed and which nothing open waits on: nobody owes it a signature, so taking one is the whole handoff. An owner's line counts the cards it holds — `mike (0 cards, 55 done)` — so `/team`'s `N of M sessions live` stays the only line in the round that speaks about liveness.
+Team tab raises what needs the seat: one list of the moves only it can finish — sign a contract nobody read, send a notice that never landed, free a card whose owner is gone, chase one nobody has written to — each a two-line row that says its own reason, folded at five. Under it, `The board · N open` counts the four lanes it draws: `blocked`, `execute`, `plan`, and `backlog`, whose cards appear while the pool is small and become one line and a door past twelve. The terminal's rollup keeps its own counts (`3 ready · 6 unassigned · 5 unplanned`), because it answers what the board holds rather than what the seat owes — and its block's line carries the counts a card waits on somebody for, in the words that line prints. `ready` is the pool card whose contract is signed and which nothing open waits on: nobody owes it a signature, so taking one is the whole handoff. An owner's line counts the cards it holds — `mike (0 cards, 55 done)` — so `/team`'s `N of M sessions live` stays the only line in the round that speaks about liveness. A session is named wherever the page prints one — a card's holder, its dialog's pill, a mail row's sender and recipient — by the team's word, `kate`, with the bus address on the hover because that is what a peer sends to.
 
 **Actions.** One tool, shaped by action: `list`, `add`, `claim`, `release`, `reclaim`, `move`, `note`, `contract`, `approve`,
 `review`, `edit`, `shelve`, `unshelve`, `archive`, `drop`, `land`. `claim` and `move` are refused while a lane is full; `claim` is refused while the bus
@@ -68,7 +68,7 @@ only while it is the tip; `done` records the merge, `landed: <sha>` names it, an
 A folded card names that merge in `landed`; the argument is checked at or below its spot-check, never above it. A close
 with no landing resolved is refused as unchecked, while a spot-check that named no commit closes with nothing to prove. A card whose merge the chain declares but which records no spot-check is refused by name, and closes by `override` — including a merge committed before the card reached `execute`, the card a hand merge leaves behind.
 
-**Commands.** `/board` serves or opens the page (add `team` for the Team tab; `serve.autoOpen` off prints the URL);
+**Commands.** `/board` serves or opens the page (add `team` for the Team tab; `serve.autoOpen` off prints the URL) and says on the same line where this session stands with the team — `on the team as <name>, listening` once a join has landed, or `/team join` and `/lead` while it holds no record: opening a page joins nobody, so the line names the door instead of taking it, and a board with no session bus says nothing, being a work list before it is a team.
 `/board next` starts a new session at a boundary; `approve <id>` and `review <id>` sign what a session presented,
 `delegate <id> [15m]` lends one session the pen, `archive` sweeps, `status` prints the seat and page, and `stop` closes it. The page is a view, so
 nothing it opens or closes changes the seat — `/lead` is that door. A word refuses a flag it does not declare or a

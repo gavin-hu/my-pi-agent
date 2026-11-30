@@ -102,7 +102,16 @@ __INLINE_MARKDOWN__
     if (label !== undefined) kind.appendChild(label);
     var owner = document.getElementById("card-dialog-owner");
     owner.textContent = "";
-    owner.appendChild(card.owner ? chipNode({ label: card.owner.label, tone: "muted" }) : document.createTextNode("unassigned"));
+    if (card.owner === undefined) {
+      owner.appendChild(document.createTextNode("unassigned"));
+    } else {
+      // The team's word, with the address on the hover: a dialog is where a reader looks before
+      // sending something to the session, so both words are one gesture apart.
+      var heldBy = board.nameOf(board.view, card.owner);
+      var holder = chipNode({ label: heldBy, tone: "muted" });
+      if (heldBy !== card.owner.label) holder.title = "Addressed as " + card.owner.label + " on the bus.";
+      owner.appendChild(holder);
+    }
     var priority = document.getElementById("card-dialog-priority");
     priority.hidden = card.priority === "normal";
     priority.textContent = card.priority === "normal" ? "" : card.priority;
