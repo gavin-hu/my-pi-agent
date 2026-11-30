@@ -492,4 +492,3 @@ function machinesSuffix(machines: readonly ViewMachine[]): string {
 		? ""
 		: `|machines:${machines.map((machine) => `${machine.name}:${machine.state}`).join(",")}`;
 }
-

@@ -694,7 +694,6 @@ describe("labels", () => {
 		await first.stop();
 		await second.stop();
 	});
-
 });
 
 describe.skipIf(!canCreateSymlinks())("symlinked paths", () => {
