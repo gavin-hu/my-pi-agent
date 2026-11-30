@@ -99,7 +99,7 @@ describe("the board extension", () => {
 			const fake = createFakePi();
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
-			expect([...fake.tools.keys()]).toEqual(["board"]);
+			expect([...fake.tools.keys()]).toEqual(["board", "git"]);
 			expect([...fake.commands.keys()]).toEqual(["board"]);
 			expect(calls).toEqual([]);
 		});

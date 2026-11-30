@@ -14,14 +14,17 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { Value } from "typebox/value";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { runner } from "../../test/helpers/board-signs.ts";
 import { executableWith, SIGNING_LEAD, signingBoard } from "../../test/helpers/board-command.ts";
 import { boardTool } from "../../test/helpers/board.ts";
 import { boardCard, resultText } from "../../test/helpers/fixtures/board.ts";
+import { GIT_TOOL } from "../../lib/tool-names.ts";
 import { mayMove, seatCannot } from "../../lib/workflow/lead.ts";
 import { modeRefusal } from "../../lib/mode-entry.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { formatGitResult, GitParams, gitArgv, MAX_GIT_OUTPUT } from "./tools.ts";
 
 /** The branch a session holding the seat carries, as the actor's `seat` fact is read off it. */
 const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
@@ -123,5 +126,51 @@ describe("the seat's own work", () => {
 		// The duplication is priced by board's static graph (64/64, with `mode-entry.ts` outside it);
 		// this case is what keeps the copy from drifting away from the owner.
 		expect(seatCannot("taking a card")).toBe(modeRefusal("lead", "taking a card"));
+	});
+});
+
+describe("the seat's git tool", () => {
+	test("refuses an unknown verb and a ref the schema cannot accept", () => {
+		expect(Value.Check(GitParams, { action: "log", limit: 2 })).toBe(true);
+		expect(Value.Check(GitParams, { action: "push" })).toBe(false);
+		expect(Value.Check(GitParams, { action: "log", ref: "--output=/tmp/x" })).toBe(false);
+		expect(Value.Check(GitParams, { action: "log", limit: 0 })).toBe(false);
+	});
+
+	test("builds argv from typed fields, and forces a repository's diff program out", () => {
+		const log = gitArgv({ action: "log", limit: 3 });
+		expect(log).toContain("--no-textconv");
+		expect(log).toContain("--no-ext-diff");
+		expect(log).toContain("-n3");
+		expect(gitArgv({ action: "show", path: "lib/x.ts" })).toContain("--");
+		expect(gitArgv({ action: "merge-base", ref: "a", other: "b" })).toEqual(["merge-base", "a", "b"]);
+		// The schema already refuses this; the builder is the second line for a direct caller.
+		expect(() => gitArgv({ action: "log", ref: "--output=/tmp/x" })).toThrow("does not start");
+		expect(() => gitArgv({ action: "cat-file" })).toThrow("needs a revision");
+	});
+
+	test("caps the output and marks a failed call", () => {
+		expect(formatGitResult(["log"], { code: 0, stdout: "", stderr: "" }).text).toContain("(no output)");
+		const big = formatGitResult(["show"], { code: 0, stdout: "x".repeat(MAX_GIT_OUTPUT + 1), stderr: "" });
+		expect(big.isError).toBe(false);
+		expect(big.text).toContain("output truncated");
+		const failed = formatGitResult(["show"], { code: 1, stdout: "", stderr: "boom" });
+		expect(failed.isError).toBe(true);
+		expect(failed.text).toContain("boom");
+	});
+
+	test("registers inactive, and runs the argv it built through pi.exec", async () => {
+		const board = boardTool({ now: 1_000 });
+		const git = board.board.fake.pi.tools.get(GIT_TOOL);
+		expect(git?.defaultActive).toBe(false);
+		expect(git?.annotations?.readOnlyHint).toBe(true);
+		const calls: string[][] = [];
+		board.board.fake.pi.exec = async (_command: string, args: string[]) => {
+			calls.push(args);
+			return { stdout: "abc", stderr: "", code: 0 };
+		};
+		const result = await git.execute("call-1", { action: "log", limit: 2 }, undefined, undefined, board.board.ctx);
+		expect(calls[0]).toContain("--no-textconv");
+		expect(result.content[0]?.text).toBe("abc");
 	});
 });
