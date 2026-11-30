@@ -7,7 +7,7 @@
  * would be exactly that drift.
  */
 
-import { type Deliver, type JoinResult, type TeamJoin } from "../../lib/session-tool.ts";
+import { type Deliver, type JoinResult, type TeamJoin, type TeamJoinInput } from "../../lib/session-tool.ts";
 import { takeStanding, retireStanding } from "../../lib/workflow/standing.ts";
 import { TEAM_COMMAND, registerCommands } from "../../extensions/team/commands.ts";
 import { boardHarness } from "./board.ts";
@@ -23,17 +23,17 @@ export function fakeTeam(
 	}),
 ) {
 	const labels: Array<string | undefined> = [];
-	const naming: Array<boolean | undefined> = [];
+	const inputs: TeamJoinInput[] = [];
 	const wakes: Array<boolean | undefined> = [];
 	const team: TeamJoin = {
 		join: async (_ctx, input = {}) => {
 			labels.push(input.label);
-			naming.push(input.name);
+			inputs.push(input);
 			wakes.push(input.wake);
 			return answer(input.label);
 		},
 	};
-	return { team, labels, naming, wakes };
+	return { team, labels, inputs, wakes };
 }
 
 /** The `/team` command over one harness, with the join and the notice send injected. */

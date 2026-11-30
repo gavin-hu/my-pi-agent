@@ -181,9 +181,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// claims a card is worked under — ten quiet minutes later.
 			if (started.served) {
 				await joinBus();
-				// The row kept the name; the transcript Pi holds did not. A minted start names nobody,
-				// because naming it would put a session that never joined on the bar.
-				labels.nameTranscript();
+				// Nothing is written to the transcript: the title a `/new` replaced is the owner's, and the
+				// row a peer sends to is this record (card #1057).
 			}
 		})();
 		try {

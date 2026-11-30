@@ -88,18 +88,15 @@ export const SESSION_SEND_REQUEST = "my-pi-agent/session-send/request";
 /**
  * What a join asks for.
  *
- * `label` is the name to be on the team as; without one the bus settles its own. `name`
- * is the separate question of whether that label also becomes Pi's session name — what
- * `/resume` lists — and it is opt-in, because a join is not a rename: only
- * `/team join <label>` means "call me this from now on". The footer is not told directly: it
- * draws a name only while `team.teammates` holds it, so a typed label is put on that list
- * by the join, and `TEAM_CHANGED_CHANNEL` is what makes a bar re-read it.
+ * `label` is the address to be on the bus as; without one the bus settles its own. A join writes
+ * that record and nothing else: Pi's session name — what `/resume` lists — belongs to the
+ * transcript's owner, and a teammate's name belongs to its slot, so neither layer copies one into
+ * the other (card #1057).
  */
 export interface TeamJoinInput {
 	label?: string;
 	wake?: boolean;
 	listen?: boolean;
-	name?: boolean;
 }
 
 /** What a caller sends on {@link TEAM_JOIN_REQUEST}. */
