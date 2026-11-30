@@ -394,7 +394,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// once, from the store this call needs for the draw anyway.
 			const store = await session.store(cwd);
 			const team = store.config();
-			// Not caught: `readStandings` answers a missing directory with `[]` and collects an unreadable
+			// Not caught: `readSlots` answers a missing directory with `[]` and collects an unreadable
 			// file as a skip, so a throw here is a board this call cannot read — and a name drawn over it is a
 			// card owned by a name nobody answers to. Fail closed instead.
 			const { readSlots, slotNameOf } = await import("../session-slots.ts");

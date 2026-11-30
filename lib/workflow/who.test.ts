@@ -211,7 +211,7 @@ describe("who", () => {
 		const runtime = openSession(agent);
 		const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: "s-1", sessionName: "billing-core" });
 		const store = await runtime.store("/repo/billing");
-		// `readStandings` answers a *missing* directory with `[]`, so a throw is a board this call cannot
+		// `readSlots` answers a *missing* directory with `[]`, so a throw is a board this call cannot
 		// read. Naming the session over it would record a card nobody can be told about.
 		mkdirSync(store.dir, { recursive: true });
 		writeFileSync(join(store.dir, STANDINGS_DIR_NAME), "");
