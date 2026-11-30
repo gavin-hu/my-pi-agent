@@ -58,7 +58,7 @@ export const SessionParams = Type.Object({
 	to: Type.Optional(
 		Type.String({
 			maxLength: MAX_LABEL,
-			description: "`send`: required. Target label/id, or `*` for a broadcast.",
+			description: "`send`: required. Target address/id, or `*`.",
 		}),
 	),
 	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required. Plain text." })),

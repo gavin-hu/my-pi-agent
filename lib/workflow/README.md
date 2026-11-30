@@ -346,15 +346,21 @@ loader keeps rather than a copy of the default.
 ### session.ts
 
 What a board call works on and who it writes as: `BoardSession`, `TeamStanding` — what the
-last join did, so a claim joins and `/board status` can say — and `openBoardSession`. One
-store per working directory, opened on first use and remembered, because the repository
-lookup shells out to git; a failed open is not remembered, so one bad read does not outlive
-the call that hit it. The identity is the pair a card records: the Pi session id, which keeps
-a card held across a rename and across a transcript reset, and the name the bus already holds
-for it, else the first free `team.teammates` name, else the id-derived one. The row `who`
-reads that id off is the id's own first, then the one this *process* serves — a `/new` keeps
-that record, so the id a card is owned by survives the reset — and never a row another machine
-wrote, whose pid is a number that may coincide.
+last join did, so a claim joins and `/board status` can say — `SessionName` with the two
+readers that turn it into one word, and `openBoardSession`. One store per working directory,
+opened on first use and remembered, because the repository lookup shells out to git; a failed
+open is not remembered, so one bad read does not outlive the call that hit it.
+
+The identity is two words, and they are not interchangeable (#1059). `SessionName.name` is the
+team's — the seat while this session serves the page, else the slot that holds it, else the
+first free `team.teammates` name, else the id-derived one — and `actorOf` is what a card op is
+made as, so a card records the name. `SessionName.address` is the bus's, derived from Pi's
+title, the repository and the id, and `busActorOf` is what a standing or a seat lease records,
+because that is the word a notice reaches. The Pi session id rides both, and it is what keeps a
+card held across a transcript reset. The row `who` reads the id off is the id's own first, then
+the one this *process* serves — a `/new` keeps that record, so the id a card is owned by
+survives the reset — and never a row another machine wrote, whose pid is a number that may
+coincide.
 
 One session per *host*, not one per extension: `board` and `team` load with separate module
 caches, so two sessions would mean the seat `/board` sets is invisible to every write `team`
@@ -406,20 +412,19 @@ grow with whatever the command printed.
 The one join every door asks for, so a claim through `board` and one through `team` cannot
 answer it differently, and neither can the page. `JoinSession` is the standing, the clock,
 and the roster — all the rule reads — and `joinTeam` asks while the roster holds no `live`
-record under the name being asked for: a standing stays true after the bus stops, the TTL
-prunes the record, or `/resume` takes the seat over, so a claim that trusted it would write
-a card under a name peers no longer resolve, while a page opening on a session the bus holds
-as a teammate renames it to the seat. The record decides and the standing only fills in when
-the roster cannot be read, and then only where a guess could not rename: a standing under
-another name, or a host that reports no session id. Under the name being asked for an
-unreadable roster spends the join, because a session joined through `/team join` never
-asked a board door, and a standing cannot promise the watch this door exists to check. The
+record of this session here: a standing stays true after the bus stops, the TTL prunes the
+record, or `/resume` takes the seat over, so a claim that trusted it would write a card under a
+name peers no longer resolve. A join asks for a watch and nothing else — the address is the
+bus's derived word and no door names one (#1059) — so a record already held here with a watch
+worth keeping is the whole answer. The record decides and the standing only fills in when the
+roster cannot be read: an unreadable roster is no evidence against the watch the standing
+promises, and since a join renames nothing there is nothing a second ask could put right. The
 record also has to be this process's own, which the roster answer settles where the record is
 read — by machine, then pid, then start token, since another machine's pid names a local
 process by coincidence and a reused pid belongs to another process now: two panes opened on
 one session id write one record each, and the other pane's watch is not this one's, so a door
-here asks and arms its own. The ask repeats the watch the record names, so a rename keeps a
-`join({listen: false})` and a wake the session had, and a failed join never undoes the card it
+here asks and arms its own. The ask repeats the watch the record names, so a
+`join({listen: false})` and a wake the session had both survive, and a failed join never undoes the card it
 came after — a bus that is not loaded is a sentence, not an exception. The ask is recorded
 here, and `TeamState`/`standingOf` hand the line its words — `teamPhrase` is those words, the one
 clause both doors print for a state, so `listening` is one name rather than a board word and a

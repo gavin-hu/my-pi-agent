@@ -78,14 +78,14 @@ ladder rather than one flat namespace.
 | [`workflow/ids.ts`](./workflow/ids.ts) | Card numbering: `nextCardId`, `NEXT_ID_FILE`. |
 | [`workflow/lock.ts`](./workflow/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
 | [`workflow/config.ts`](./workflow/config.ts) | The `board` section of `bytefly.json`, read once and handed to `applyOp` whole. |
-| [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, the seat, the id a card records, the bus's directory and its records, and `cross` — the lane crossing every write reports, loaded on the first one. |
+| [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, the seat, the id a card records, the two names it answers to (`SessionName`, `actorOf`, `busActorOf`), the bus's records, and `cross` — the lane crossing every write reports. |
 | [`workflow/proven-remove.ts`](./workflow/proven-remove.ts) | Removing a file only when proved: `removeIfProven`. |
 | [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
 | [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `standingOf`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
-| [`workflow/standing.ts`](./workflow/standing.ts) | A label's standing: `Standing`, `standingState` over the roster, and the four writes — `takeStanding`, `dropStanding`, `retireStanding`, `liftStanding`. |
-| [`workflow/signs.ts`](./workflow/signs.ts) | What a sign is: who may write one (`Lead`, `isLead`, `personActor`/`isPerson`), what it records (`signMark`/`signedAs`), which one still speaks (`laneReview`, `signStale`, `currentReview`, and the page's four bodies) — and the presentation a person's word answers (`signOfLane`, `liveRequest`, `requestRefusal`, `present`, `answered`) — with `HolderFact` and the note cap's one arithmetic. |
+| [`workflow/standing.ts`](./workflow/standing.ts) | A slot's standing: `Standing`, `standingState` over the roster, `slotNameOf`/`slotNamed`, and the four writes — `takeStanding`, `dropStanding`, `retireStanding`, `liftStanding`. |
+| [`workflow/signs.ts`](./workflow/signs.ts) | What a sign is: who may write one (`Lead`, `isLead`, `personActor`/`isPerson`), what it records (`signMark`/`signedAs`), which one still speaks (`laneReview`, `signStale`, `currentReview`, and the four bodies as the page receives them) — and the presentation a person's word answers (`signOfLane`, `liveRequest`, `requestRefusal`, `present`, `answered`) — with `HolderFact` and the note cap's one arithmetic. |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |

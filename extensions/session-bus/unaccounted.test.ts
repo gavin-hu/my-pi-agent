@@ -95,7 +95,7 @@ async function harness(dir: string): Promise<{
 	const tool = fake.tools.get("session");
 	if (!tool) throw new Error("session tool not registered");
 	await bus.start(ctx as ExtensionContext);
-	await bus.join({ label: "frontend", listen: false });
+	await bus.join({});
 	return { bus, ctx: ctx as ExtensionContext, notices, command, tool };
 }
 

@@ -71,7 +71,7 @@ describe("one session per host", () => {
 		board.serve("team-lead");
 		// The regression: a second session kept its own seat, so `team` wrote every card as
 		// `team-agent-s1` while `board` wrote the same session's cards as `team-lead`.
-		expect(await team.who(ctx, "/repo/billing")).toEqual({ id: "s-1", label: "team-lead" });
+		expect(await team.who(ctx, "/repo/billing")).toMatchObject({ id: "s-1", name: "team-lead" });
 	});
 
 	test("shares the standing, so a join through either door is the one status reads", () => {

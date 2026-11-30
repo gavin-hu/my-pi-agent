@@ -19,10 +19,16 @@ export type { TeamJoin } from "../../lib/session-tool.ts";
 /**
  * What the team is, as a clause for a `/board` line.
  *
- * A board with no bus still serves, so the failure is a clause and not an error: the
- * page works, and the line says there is no team to hand work over. A record that does not
- * say whether mail will reach the session prints the name alone rather than accusing it.
+ * A board with no bus still serves, so the failure is a clause and not an error: the page works,
+ * and the line says there is no team to hand work over. A record that does not say whether mail
+ * will reach the session prints the name alone rather than accusing it.
+ *
+ * `name` is the team's word for this session, handed in because the two answers disagree by design
+ * (card #1059): `teamStatus` and `joinTeam` report the record's label — the address a peer sends to
+ * — while this is the line a person reads, and a card records the name.
  */
-export function teamLine(state: TeamState | undefined): string {
-	return state === undefined ? "" : ` · ${teamPhrase(state)}`;
+export function teamLine(state: TeamState | undefined, name?: string): string {
+	if (state === undefined) return "";
+	const named = "label" in state && name !== undefined ? { ...state, label: name } : state;
+	return ` · ${teamPhrase(named)}`;
 }

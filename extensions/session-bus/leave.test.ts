@@ -13,7 +13,6 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { SESSION_LABEL_CHANNEL, type SessionLabelEvent } from "../../lib/session-label.ts";
 import { type LeaveResult, TEAM_LEAVE_REQUEST } from "../../lib/session-tool.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
@@ -68,7 +67,7 @@ describe("leaving the bus", () => {
 		const owner = createSessionBus({} as ExtensionAPI, bus);
 		const { ctx: ownerCtx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await owner.start(ownerCtx);
-		await owner.join({ label: "tom", listen: false });
+		await owner.join({});
 		await owner.claim(["src/a.ts"]);
 
 		// The other pane: the same id, a process that is not the row's owner.
@@ -109,7 +108,7 @@ describe("leaving the bus", () => {
 		});
 		const { ctx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await bus.start(ctx);
-		await bus.join({ label: "tom", wake: true });
+		await bus.join({ wake: true });
 
 		await expect(bus.leave()).rejects.toThrow(/not writable/);
 
@@ -125,7 +124,7 @@ describe("leaving the bus", () => {
 		expect(before).toBe("s2");
 
 		await tom.bus.leave();
-		await tom.bus.join({ label: "tom", listen: false });
+		await tom.bus.join({});
 
 		const after = await tom.bus.status();
 		expect(after.onBus).toBe(true);
@@ -140,33 +139,11 @@ describe("leaving the bus", () => {
 		const dir = scratchDir(temps, "pi-leave-");
 		const tom = session(dir, "/repo/peer", "s2", "tom");
 		await tom.bus.start(tom.ctx);
-		await tom.bus.join({ label: "tom", wake: true });
+		await tom.bus.join({ wake: true });
 		expect(tom.bus.wantsWake()).toBe(true);
 
 		await tom.bus.leave();
 		expect(tom.bus.wantsWake()).toBe(false);
-	});
-
-	test("takes the name off the bar, because the session it named is on no bus", async () => {
-		const fake = createFakePi();
-		const seen: string[] = [];
-		fake.pi.events.on(SESSION_LABEL_CHANNEL, (event: unknown) => seen.push((event as SessionLabelEvent).label));
-		const bus = createSessionBus(fake.pi as ExtensionAPI, {
-			dir: scratchDir(temps, "pi-leave-"),
-			repo: { root: "/repo/peer", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const { ctx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
-		await bus.start(ctx);
-		await bus.join({ label: "tom", listen: false });
-		// The join published the name; what a leave owes is the answer that clears it, which the
-		// footer draws as no chip at all because the team holds no such name.
-		seen.length = 0;
-
-		await bus.leave();
-		expect(seen).toEqual([""]);
 	});
 });
 
@@ -189,7 +166,7 @@ describe("the leave request", () => {
 
 	test("answers what the bus gave up, and the session reads as off the bus", async () => {
 		const { pi, bus, ctx } = await mounted(scratchDir(temps, "pi-leave-"));
-		await bus.join({ label: "tom", listen: false });
+		await bus.join({});
 		await bus.claim(["src/a.ts"]);
 
 		const answered = new Promise<LeaveResult>((resolve) => {

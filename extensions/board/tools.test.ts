@@ -19,6 +19,7 @@ import { MAX_CONTRACT } from "../../lib/workflow/contract.ts";
 import { NOT_ON_TEAM } from "../../lib/workflow/join.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
 import { advance, TEST_CONTRACT } from "../../test/helpers/board-flow.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { type FakeCtxOptions } from "../../test/helpers/context.ts";
@@ -94,7 +95,7 @@ async function seed(
 	lane: "plan" | "execute" | "blocked" | "done",
 ): Promise<void> {
 	const store = await board.runtime.store(board.ctx.cwd);
-	const me = await board.runtime.who(board.ctx, board.ctx.cwd);
+	const me = actorOf(await board.runtime.who(board.ctx, board.ctx.cwd));
 	// The plan is a real file in this board's plan store: `move` re-checks it, so a seed naming a path
 	// to nothing would be refused. One per card, because a plan is one card's — two on `one.md` collide.
 	await advance(store, id, lane, { owner: me, planPath: await writePlan(board, `${id}.md`) }, NOW);
@@ -294,7 +295,7 @@ describe("list", () => {
 		const { call, runtime, ctx } = board;
 		await call({ action: "add", title: "One" });
 		const store = await runtime.store(ctx.cwd);
-		const me = await runtime.who(ctx, ctx.cwd);
+		const me = actorOf(await runtime.who(ctx, ctx.cwd));
 		await advance(store, "1", "plan", { owner: me }, NOW);
 		// The card stores the path resolved, so a read of it is where the home directory
 		// has to be elided: it is the same plan whoever reads the board, and the prefix is
@@ -1156,15 +1157,13 @@ describe("the details a refusal carries", () => {
 });
 
 describe("the team", () => {
-	test("a claim on a session the bus holds writes under the record's name", async () => {
+	test("a claim writes under the team's name, not the bus's address", async () => {
 		const { call, runtime, ctx } = harness({ bus: true });
 		await call({ action: "add", title: "One" });
-		// `/team join core-claims` is the one door that renames a session, and the card then writes
-		// as the name the record holds, so the card, the roster and the bus agree.
+		// The record's label is the derived address and a card is owned by the team's name (#1059).
 		await joinBus(runtime, ctx, LEAD_ID, "core-claims");
-		const claimed = await call({ action: "claim", card: "1" });
-		expect(claimed.isError).toBeFalsy();
-		expect(claimed.details.card?.owner).toEqual({ id: LEAD_ID, label: "core-claims" });
+		const { owner } = (await call({ action: "claim", card: "1" })).details.card ?? {};
+		expect([owner?.id, owner?.label]).toEqual([LEAD_ID, (await runtime.who(ctx, ctx.cwd)).name]);
 	});
 
 	test("a claim on a bus that holds no record of this session refuses and writes nothing", async () => {

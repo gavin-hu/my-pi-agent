@@ -15,10 +15,8 @@
  * leaving.
  *
  * The answer always comes: every path here returns a result, including a failure, so a caller never
- * waits on a listener that threw. A caller that asks for `name` also gets Pi's session name, because
- * `/team join <label>` is the one door that means "call me this from now on"; the footer draws the
- * roster label after every join either way, so a plain join changes the name on the bar without
- * renaming the session.
+ * waits on a listener that threw. A join writes the watch the request asks for and nothing about the
+ * address: that is derived from what the session is, and a teammate's name belongs to its slot.
  *
  * The claim is the answer, not the result: the bus starts and joins asynchronously, so this answers
  * with the promise and stays claimed while it runs — which is what keeps the caller's fallback from
@@ -46,11 +44,9 @@ export function registerMembershipRequests(pi: ExtensionAPI, bus: SessionBus): v
 		let result: JoinResult;
 		try {
 			await bus.start(request.ctx);
-			// `name` is this wrapper's business, not the bus's: the record's label and Pi's
-			// session name are two facts, and only a caller that asked gets both changed.
-			const { name, ...input } = request.input;
-			const joined = await bus.join(input);
-			if (name === true && request.input.label !== undefined) pi.setSessionName(joined.label);
+			// The record's label is the bus's address, and nothing else is written: Pi's session name is
+			// the transcript owner's, so a join could only overwrite a title nobody asked it for.
+			const joined = await bus.join(request.input);
 			result = { ok: true, label: joined.label, watching: joined.watching };
 		} catch (error) {
 			result = { ok: false, error: messageOf(error) };

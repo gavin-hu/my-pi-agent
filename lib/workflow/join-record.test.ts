@@ -32,7 +32,7 @@ describe("the record's watch", () => {
 			pid: process.pid,
 			watching: { armed: false, wake: false },
 		});
-		expect(await joinTeam(session, team, ctx, LABEL)).toEqual({ label: LABEL, listening: false });
+		expect(await joinTeam(session, team, ctx)).toEqual({ label: LABEL, listening: false });
 		expect(asked).toEqual([]);
 	});
 
@@ -49,8 +49,8 @@ describe("the record's watch", () => {
 			pid: process.pid,
 			watching: { armed: true, wake: false },
 		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("leaves an armed watch that already wakes alone", async () => {
@@ -64,7 +64,7 @@ describe("the record's watch", () => {
 			pid: process.pid,
 			watching: { armed: true, wake: true },
 		});
-		await joinTeam(session, team, ctx, LABEL);
+		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([]);
 	});
 
@@ -74,8 +74,8 @@ describe("the record's watch", () => {
 		// here, because the roster already reads it as `gone`.
 		const { session, team, ctx, asked, busDir } = joinHarness(temps, { record: joinedStanding() });
 		writeBusRecord(busDir, { id: ID, label: LABEL, lastSeen: NOW, pid: process.ppid });
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("a live record under the name answers a failed standing, which needs no repair", async () => {
@@ -90,7 +90,7 @@ describe("the record's watch", () => {
 			lastSeen: NOW,
 			watching: { armed: false, wake: false },
 		});
-		expect(await joinTeam(session, team, ctx, LABEL)).toEqual({ label: LABEL, listening: false });
+		expect(await joinTeam(session, team, ctx)).toEqual({ label: LABEL, listening: false });
 		expect(asked).toEqual([]);
 	});
 
@@ -104,13 +104,13 @@ describe("the record's watch", () => {
 			lastSeen: NOW,
 			watching: { armed: false, wake: false },
 		});
-		expect(await joinTeam(session, team, ctx, LABEL)).toEqual({ label: LABEL, listening: false });
+		expect(await joinTeam(session, team, ctx)).toEqual({ label: LABEL, listening: false });
 		expect(asked).toEqual([]);
 	});
 
-	test("a rename repeats the disarmed watch the record names, not the standing's silence", async () => {
-		// The watch was turned off through the bus, which this process never recorded; the record
-		// is the only word that the seat's rename must repeat it disarmed.
+	test("reads a disarmed record as the user's choice even with no standing at all", async () => {
+		// The watch was turned off through the bus, which this process never recorded: the record is
+		// the only word for it, and a door that asked again would arm mail the user turned off.
 		const { session, team, ctx, asked, busDir } = joinHarness(temps);
 		writeBusRecord(busDir, {
 			id: ID,
@@ -118,11 +118,11 @@ describe("the record's watch", () => {
 			lastSeen: NOW,
 			watching: { armed: false, wake: false },
 		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, listen: false }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([]);
 	});
 
-	test("a rename keeps the wake the record names", async () => {
+	test("leaves an armed, waking record alone whatever address it holds", async () => {
 		const { session, team, ctx, asked, busDir } = joinHarness(temps);
 		writeBusRecord(busDir, {
 			id: ID,
@@ -130,8 +130,8 @@ describe("the record's watch", () => {
 			lastSeen: NOW,
 			watching: { armed: true, wake: true },
 		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([]);
 	});
 
 	test("a live record that is not listening is the user's choice, not something to repair", async () => {
@@ -144,7 +144,7 @@ describe("the record's watch", () => {
 			lastSeen: NOW,
 			watching: { armed: false, wake: false },
 		});
-		await joinTeam(session, team, ctx, LABEL);
+		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([]);
 	});
 
@@ -154,8 +154,8 @@ describe("the record's watch", () => {
 		// nothing, and the session sat armed without wake until a human turn came.
 		const { session, team, ctx, asked, busDir } = joinHarness(temps, { record: joinedStanding() });
 		liveRecord(busDir);
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("a field-less record with a disarmed standing repeats the disarmed join", async () => {
@@ -165,7 +165,7 @@ describe("the record's watch", () => {
 			record: joinedStanding({ armed: false, wake: false }),
 		});
 		liveRecord(busDir);
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, listen: false }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ listen: false }]);
 	});
 });

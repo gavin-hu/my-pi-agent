@@ -55,7 +55,7 @@ import { type Card, type CardOwner, cardArg, cardRef, cardRefOf } from "../../li
 import type { TeamState } from "../../lib/workflow/join.ts";
 import { indexOf } from "../../lib/workflow/links.ts";
 import { type Actor, mayOp } from "../../lib/workflow/rules.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, busActorOf, type BoardSession, type SessionName } from "../../lib/workflow/session.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import { askId, askText, DEFAULT_QUESTION, type ReplyRoute } from "./dispatch.ts";
 import {
@@ -159,9 +159,9 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 	 * The answer is returned rather than only recorded, because a watch that did not arm is a
 	 * message that must not go out: the peer could answer a session that never reads it.
 	 */
-	const upgradeWatch = async (ctx: ExtensionContext, label: string): Promise<TeamState> => {
+	const upgradeWatch = async (ctx: ExtensionContext): Promise<TeamState> => {
 		const { joinTeam } = await import("../../lib/workflow/join.ts");
-		return await joinTeam(session, team, ctx, label);
+		return await joinTeam(session, team, ctx);
 	};
 
 	pi.registerTool({
@@ -212,12 +212,13 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 			if (!(await gate.onTeam(session, ctx))) return refusal(action, gate.NOT_ON_TEAM);
 			// The watch a peer's answer needs, built once per call from the name the reply line names —
 			// so the round never keeps a second copy of its label.
-			const join = (): Promise<TeamState> => upgradeWatch(ctx, me.label);
+			const join = (): Promise<TeamState> => upgradeWatch(ctx);
 			try {
 				const steps = await handover();
 				// `ask` is the one verb with no card behind it, so it runs before the id and the store:
 				// what it needs is this session's name, for the reply line, and the bus.
-				if (action === "ask") return await askPeer(me, to, args.question, deliver, ctx, join, steps);
+				if (action === "ask")
+					return await askPeer(me, to, args.question, deliver, ctx, join, steps, () => session.store(ctx.cwd));
 				// The seat touches no card and writes no store of this extension's: it is the board's lease,
 				// answered here for the round's door. Loaded on the call that asks, so a session that never
 				// takes the seat pays nothing for it.
@@ -226,13 +227,13 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 					const answer = await seatVerb({
 						session,
 						ctx,
-						me,
+						me: busActorOf(me),
 						deliver,
 						verb: args.verb,
 						to,
 						steal: args.steal === true,
 						// The record moved: the board's runtime reads it again at this session's next turn.
-						announce: (channel) => pi.events.emit(channel, { session: me.id ?? me.label }),
+						announce: (channel) => pi.events.emit(channel, { session: me.id ?? me.address }),
 					});
 					return answer.ok ? textResult(answer.text, { action: "seat" }) : refusal("seat", answer.error);
 				}
@@ -241,7 +242,7 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 				const id = arg.id;
 				const store = await session.store(ctx.cwd);
 				const now = session.now();
-				if (action === "offer") return await offerCard(store, me, id, args.note, now, deliver, ctx, steps);
+				if (action === "offer") return await offerCard(store, actorOf(me), id, args.note, now, deliver, ctx, steps);
 				if (to === "") return refusal("assign", 'assign needs a peer: pass `to`, e.g. "billing-core".');
 				return await assignCard(store, me, id, to, args.note, now, deliver, ctx, join, steps);
 			} catch (error) {
@@ -296,7 +297,7 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
  */
 async function assignCard(
 	store: BoardStore,
-	me: Actor,
+	who: SessionName,
 	id: string,
 	to: string,
 	note: string | undefined,
@@ -308,18 +309,21 @@ async function assignCard(
 ): Promise<ReturnType<typeof textResult<TeamDetails>> | ToolFailure<TeamDetails>> {
 	// Loaded where it is used: the team entry's registration budget may not grow for a verb.
 	const { actorFor, ownerFor } = await import("../../lib/workflow/notice.ts");
+	const me = actorOf(who);
 	const card = await store.read(id);
 	if (!card) return refusal("assign", `${cardRef(id)} does not exist.`);
 	// A handoff to yourself is not a claim: it writes a message into your own inbox and
 	// records you as the owner without the claim's next step. `claim` is that act.
-	if (namesSelf(me, to))
+	if (namesSelf(who, to))
 		return refusal("assign", `${cardRef(id)} cannot be handed to yourself: \`claim\` takes one.`, card);
 	// Who `to` names, asked once: a card records the id the bus gave its holder, and `holds` compares
 	// ids first, so an id the caller typed is resolved to its peer rather than compared as a label.
 	// The same read answers the quiet and not-listening lines, so the owner and the clauses describe
 	// one roster — which is why it is read before the write rather than after the send.
 	const reached = await deliver.peers(ctx).catch(() => undefined);
-	const target = actorFor(reached, to);
+	// A teammate's name reaches its slot's holder; anything else — an id, a bus address — is left to
+	// the bus's own rule, which `actorFor` is the client half of.
+	const target = (await slotTarget(store, to)) ?? actorFor(reached, to);
 	// The board, not just the card: a card that waits on unfinished work, or a `plan` lane
 	// with no room, is refused here, so a handoff for it is never sent. `mayOp` is the
 	// store's own check without the write, and the board's settings are the store's, not a default.
@@ -440,10 +444,33 @@ async function offerCard(
 	});
 }
 
-/** Whether `to` names this session: its id, or its label ignoring case. */
-function namesSelf(me: Actor, to: string): boolean {
+/**
+ * What a typed name reaches on the bus: the slot that holds it, when one does.
+ *
+ * A teammate's name is the board's word, and the bus addresses what a session *is* (card #1059), so
+ * the two meet at the slot: its holder is the session, its label is the address, and the slot's own
+ * label is the name the card records. `undefined` leaves the name to the bus's own resolution, which
+ * is what a typed address and an id already are.
+ */
+async function slotTarget(store: BoardStore, name: string): Promise<CardOwner | undefined> {
+	// Uncaught, for `who`'s reason: a slots read that throws is a board this call cannot answer for, and
+	// a name left unresolved is a card whose owner nobody is told about. The verb refuses instead.
+	const { readStandings, slotNamed } = await import("../../lib/workflow/standing.ts");
+	const { standings } = await readStandings(store.dir);
+	const slot = slotNamed(standings, name);
+	if (slot?.holder === undefined) return undefined;
+	return { ...(slot.holder.id === undefined ? {} : { id: slot.holder.id }), label: slot.label };
+}
+
+/**
+ * Whether `to` names this session: its id, either of the two words it answers to, ignoring case.
+ *
+ * Both words, because a lead may type the name it reads on a card or the address it read on the
+ * bus: a handoff or a question addressed to either is one this session would answer itself.
+ */
+function namesSelf(who: SessionName, to: string): boolean {
 	const target = to.trim();
-	return (me.id !== undefined && target === me.id) || sameLabel(target, me.label);
+	return (who.id !== undefined && target === who.id) || sameLabel(target, who.name) || sameLabel(target, who.address);
 }
 
 /**
@@ -456,13 +483,14 @@ function namesSelf(me: Actor, to: string): boolean {
  * asking whether a peer heard.
  */
 async function askPeer(
-	me: Actor,
+	me: SessionName,
 	to: string,
 	rawQuestion: unknown,
 	deliver: Deliver,
 	ctx: ExtensionToolContext,
 	join: () => Promise<TeamState>,
 	steps: Steps,
+	store: () => Promise<BoardStore>,
 ): Promise<ReturnType<typeof textResult<TeamDetails>> | ToolFailure<TeamDetails>> {
 	if (to === "") return refusal("ask", 'ask needs a peer: pass `to`, e.g. "billing-core".');
 	// The same rule `assign` applies to a card: a question to yourself is mail you already
@@ -477,13 +505,17 @@ async function askPeer(
 	// survives this session renaming itself and its record being pruned, and the label is the
 	// fallback the sentence then admits to. One read serves the delivery warnings below too.
 	const peers = await deliver.peers(ctx).catch(() => undefined);
-	const self = peers?.find((peer) => (me.id !== undefined ? peer.id === me.id : peer.label === me.label));
-	const reply: ReplyRoute = self === undefined ? { to: me.label, byId: false } : { to: self.id, byId: true };
+	const self = peers?.find((peer) => (me.id !== undefined ? peer.id === me.id : sameLabel(peer.label, me.address)));
+	const reply: ReplyRoute = self === undefined ? { to: me.address, byId: false } : { to: self.id, byId: true };
 	const ask = askId();
+	// The slot is read once the question is about to leave, so a refused ask pays no store: a name the
+	// team holds is addressed by its holder's id, and one it does not is the bus's to resolve.
+	const named = await store().then((board) => slotTarget(board, to));
+	const addressed = named?.id ?? named?.label ?? to;
 	let delivered: string[];
 	let failed: DeliveryFailure[];
 	try {
-		const sent = await deliver.send(ctx, { kind: "ask", to, text: askText(asked, ask, reply) });
+		const sent = await deliver.send(ctx, { kind: "ask", to: addressed, text: askText(asked, ask, reply) });
 		if (!sent.ok) return refusal("ask", `the ask did not reach ${to}: ${sent.error}`);
 		delivered = sent.delivered;
 		failed = sent.failed;

@@ -27,7 +27,7 @@ export const TeamParams = Type.Object({
 	to: Type.Optional(
 		Type.String({
 			maxLength: MAX_LABEL,
-			description: "`assign`, `ask` or `seat hand`: the peer — a teammate's label or id, as `/team` lists them.",
+			description: "`assign`, `ask` or `seat hand`: the peer — a teammate's name or id, as `/team` lists them.",
 		}),
 	),
 	note: Type.Optional(

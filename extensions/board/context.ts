@@ -25,7 +25,7 @@ import { JOIN_DOORS } from "../../lib/workflow/join.ts";
 import { laneIndex } from "../../lib/workflow/lanes.ts";
 import { reasonFor } from "../../lib/workflow/reason.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 
 /** The marker the model reads, and the custom type the session stores. */
 export const BOARD_CONTEXT_MARKER = "[BOARD]";
@@ -63,7 +63,7 @@ export async function heldCards(
 	ctx: ExtensionContext,
 ): Promise<Card[] | undefined> {
 	try {
-		const me = await session.who(ctx, ctx.cwd);
+		const me = actorOf(await session.who(ctx, ctx.cwd));
 		const store = await session.store(ctx.cwd);
 		const { cards } = await store.scan();
 		return cards

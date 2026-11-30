@@ -4,7 +4,7 @@
  *
  * Two suites call that tool — the surface's own, and the one that pins what an inbox read
  * costs in the model's context — and a session built twice would be a session built two
- * ways. Pi's session name and the bus's label are one identity in production, so the pair
+ * ways. Pi's session name is what the bus derives its address from (card #1059), so the pair
  * is built here once: a case that joins starts from the name the session came back with.
  */
 
@@ -70,8 +70,13 @@ export function busToolSession(
 	return { bus, ctx, tool: tool as SessionTool, pi: fake.pi };
 }
 
-/** Joining puts a session on the bus, so a case that needs a peer joins it. */
+/**
+ * Joining puts a session on the bus, so a case that needs a peer joins it.
+ *
+ * No label: the bus derives the address from the title this session was built with (card #1059),
+ * which is why the fixture's `name` is the word a case then addresses.
+ */
 export async function joinBusSession(target: BusToolSession): Promise<void> {
 	await target.bus.start(target.ctx);
-	await target.bus.join({ label: target.pi.getSessionName() ?? "session", listen: false });
+	await target.bus.join({ listen: false });
 }

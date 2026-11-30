@@ -86,20 +86,15 @@ export const TEAM_JOIN_REQUEST = "my-pi-agent/team-join/request";
 export const SESSION_SEND_REQUEST = "my-pi-agent/session-send/request";
 
 /**
- * What a join asks for.
+ * What a join asks for: whether to listen, and whether mail may wake the session.
  *
- * `label` is the name to be on the team as; without one the bus settles its own. `name`
- * is the separate question of whether that label also becomes Pi's session name — what
- * `/resume` lists — and it is opt-in, because a join is not a rename: only
- * `/team join <label>` means "call me this from now on". The footer is not told directly: it
- * draws a name only while `team.teammates` holds it, so a typed label is put on that list
- * by the join, and `TEAM_CHANGED_CHANNEL` is what makes a bar re-read it.
+ * No address, and no name: the bus derives the one from what the session is, and a teammate's
+ * name belongs to its slot (card #1059), so a join is a request to be reachable rather than a
+ * request to be called something.
  */
 export interface TeamJoinInput {
-	label?: string;
 	wake?: boolean;
 	listen?: boolean;
-	name?: boolean;
 }
 
 /** What a caller sends on {@link TEAM_JOIN_REQUEST}. */
@@ -215,7 +210,7 @@ function nestedMessage(result: { content?: Array<{ type: string; text?: string }
  * transport that works from either.
  */
 export interface TeamJoin {
-	/** Join the team as `input.label` when given. Never throws. */
+	/** Join the team, listening as the request says. Never throws. */
 	join(ctx: ExtensionContext, input?: TeamJoinInput): Promise<JoinResult>;
 }
 
@@ -230,7 +225,7 @@ export function createTeamJoin(pi: Pick<ExtensionAPI, "events" | "getAllTools">)
  * What a caller is told when there is no bus to join: one sentence on both paths.
  *
  * Exported because a caller's next move depends on telling it from a refusal: no bus is an
- * extension that is off, so the door that renames refuses in the same words.
+ * extension that is off, so the door a reader would reach for refuses in the same words.
  */
 export const NO_BUS_ERROR = "the session bus is not loaded";
 
@@ -255,12 +250,11 @@ export function busLoaded(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
 }
 
 /**
- * Join the team: on the bus, named when a label is given, and listening for mail.
+ * Join the team: on the bus under the address the bus derives, and listening for mail.
  *
- * One call for all three, because that is one act — see `join` in
+ * One call for both halves, because that is one act — see `join` in
  * `extensions/session-bus` — and one transport for both kinds of caller: the request
- * travels on `pi.events` and the bus answers it. Pi's session name is not one of the
- * three: that is `input.name`, which only a caller meaning to rename asks for.
+ * travels on `pi.events` and the bus answers it.
  *
  * With no bus loaded there is no listener, so the answer is the sentence the caller
  * reports rather than a promise that never settles: the `session` tool's presence is

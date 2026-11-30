@@ -18,7 +18,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import sessionBus from "./index.ts";
 import { createSessionBus } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
-import { SESSION_LABEL_CHANNEL, type SessionLabelEvent } from "../../lib/session-label.ts";
 import { SESSION_TTL_MS } from "../../lib/session-roster.ts";
 import { busMessage, landMessage } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -43,7 +42,9 @@ function world() {
 	let now = 1_000_000;
 	const ticks: Array<() => Promise<void> | void> = [];
 	const dir = scratchDir(temps, "pi-session-bus-");
-	const open = (sessionId: string, pid = PID) => {
+	// The title is the address's first fact (card #1059), so a case names the transcript it opens: a
+	// session with no title is addressed by its directory, which no case here means.
+	const open = (sessionId: string, pid = PID, name = "tom") => {
 		const fake = createFakePi();
 		const bus = createSessionBus(fake.pi, {
 			dir,
@@ -60,7 +61,7 @@ function world() {
 			repo: { root: "/repo", key: "shared" },
 		});
 		sessionBus(fake.pi, { bus });
-		return { ...fake, bus, ctx: fakeCtx({ cwd: "/repo", sessionId }).ctx };
+		return { ...fake, bus, ctx: fakeCtx({ cwd: "/repo", sessionId, sessionName: name }).ctx };
 	};
 	return {
 		dir,
@@ -84,35 +85,30 @@ async function reset(from: ReturnType<ReturnType<typeof world>["open"]>) {
 }
 
 describe("a `/new` on a running bus", () => {
-	test("the served transcript is the one the label channel names, and Pi's title with it", async () => {
+	test("the served row keeps the name, and the transcript Pi holds is left to itself", async () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.join({ label: "tom", listen: false });
+		await before.bus.join({ listen: false });
 
-		// The transcript the reset leaves, as its own footer would subscribe to it: the id it has is the
-		// only one it can match a published name against.
 		const after = land.open("s-new");
-		const published: SessionLabelEvent[] = [];
-		after.pi.events.on(SESSION_LABEL_CHANNEL, (event: unknown) => published.push(event as SessionLabelEvent));
 		await reset(before);
 		await emit(after.pi, "session_start", { type: "session_start", reason: "new" }, after.ctx);
 		await after.bus.start(after.ctx);
 
-		// The row is the process's, and keeps the id the previous transcript minted; the name goes to the
-		// transcript on screen, which is the one whose footer is listening.
+		// The row is the process's, and keeps the id the previous transcript minted; the address it holds
+		// is the one the bus derived, and no `/new` rewrites it.
 		expect((await after.bus.status()).me).toEqual({ id: "s-old", label: "tom" });
-		expect(published.at(-1) ?? undefined).toEqual({ id: "s-new", label: "tom" });
-		// Pi's title is an entry in the transcript's own file, so the reset cleared it and the served start
-		// is what puts it back: without it a `/resume` of this id starts from the repository's name.
-		expect(after.pi.getSessionName()).toBe("tom");
+		// Pi's title is the transcript owner's, so a served start writes nothing to it: the row is the team's
+		// fact, and `/resume` is where a person's own name shows (card #1057).
+		expect(after.pi.getSessionName()).toBeUndefined();
 	});
 
 	test("the row it kept is still the session's own, with its claims, after a peer's prune past the TTL", async () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.join({ label: "tom", wake: true });
+		await before.bus.join({ wake: true });
 		await before.bus.claim(["/repo/src/a.ts"]);
 		await reset(before);
 
@@ -132,7 +128,7 @@ describe("a `/new` on a running bus", () => {
 		await land.beat();
 		const peer = land.open("s-peer", PID + 1);
 		await emit(peer.pi, "session_start", { type: "session_start", reason: "startup" }, peer.ctx);
-		await peer.bus.join({ label: "sam", listen: false });
+		await peer.bus.join({ listen: false });
 
 		expect((await store.session("s-old"))?.id).toBe("s-old");
 		expect((await store.claims()).map((claim) => [claim.path, claim.owner])).toEqual([["src/a.ts", "s-old"]]);
@@ -142,7 +138,7 @@ describe("a `/new` on a running bus", () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.join({ label: "tom", listen: false });
+		await before.bus.join({ listen: false });
 		await land.beat();
 		// A peer's message, landed after the cursor the reset will carry: nothing has been told about it.
 		await landMessage(land.dir, busMessage("m9", "s-old", land.now()), land.now());
@@ -175,15 +171,15 @@ describe("a `/new` on a running bus", () => {
 describe("a `/reload` on a running bus", () => {
 	test("the shutdown keeps the row, and the start that follows adopts its name and its age", async () => {
 		const land = world();
-		const before = land.open("s-one");
+		const before = land.open("s-one", PID, "custom");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.join({ label: "custom", listen: false });
+		await before.bus.join({ listen: false });
 		const begun = await createBusStore({ dir: land.dir }).session("s-one");
 		expect(begun?.label).toBe("custom");
 
 		// A reload replaces the extension runtime, not the session: the shutdown lands on the old one and
 		// the start on the new one, under the same session id and the same process.
-		const after = land.open("s-one");
+		const after = land.open("s-one", PID, "custom");
 		await emit(before.pi, "session_shutdown", { type: "session_shutdown", reason: "reload" }, before.ctx);
 		// The real path, not a seeded row: the shutdown itself is what must keep it.
 		expect((await createBusStore({ dir: land.dir }).session("s-one"))?.label).toBe("custom");
@@ -194,7 +190,8 @@ describe("a `/reload` on a running bus", () => {
 		await after.bus.join({ listen: false });
 
 		const kept = await createBusStore({ dir: land.dir }).session("s-one");
-		// Pi's transcript name is the repository's here; the row's name is what a peer addresses.
+		// Pi's transcript title is this session's, and the row keeps the address derived from it: the
+		// name a teammate types is the board's slot (card #1059).
 		expect(kept?.label).toBe("custom");
 		expect(kept?.startedAt).toBe(begun?.startedAt);
 	});
