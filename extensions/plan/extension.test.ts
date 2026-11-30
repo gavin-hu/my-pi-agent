@@ -268,7 +268,7 @@ describe("plan-mode tool guard", () => {
 		);
 		expect(write.block).toBe(true);
 		expect(write.reason).toContain("`add` changes the board");
-		expect(write.reason).toContain("only `list` reads it");
+		expect(write.reason).toContain("only `list` or `state` read it");
 		expect(write.reason).toContain("action `exit`");
 	});
 

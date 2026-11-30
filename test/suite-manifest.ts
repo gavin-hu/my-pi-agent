@@ -81,6 +81,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"owner-label",
 		"ready",
 		"reclaim",
+		"state",
 		"render",
 		"runtime",
 		"result",
