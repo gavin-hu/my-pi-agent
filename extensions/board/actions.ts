@@ -24,7 +24,7 @@ import type { Verification } from "../../lib/workflow/contract.ts";
 import type { LandingVerdict } from "../../lib/workflow/landing.ts";
 import { type Lane, movableLanes } from "../../lib/workflow/lanes.ts";
 import type { CardOp } from "../../lib/workflow/rules.ts";
-import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession, busActorOf } from "../../lib/workflow/session.ts";
 import { type HolderFact } from "../../lib/workflow/signs.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
@@ -490,7 +490,15 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 				// The seat's one verb: its own module, because the fixed argv and the undo are more than
 				// this dispatch should carry, and loaded here so a session that never lands pays nothing.
 				const { landCardDoor } = await (landModule ??= import("./land-action.ts"));
-				const landed = await landCardDoor({ pi, runtime, ctx, me, card: args.card });
+				// The lease, read where the seat's own verbs write it, and the holder this session is on it: the
+				// bus address, which is the identity `seat.json` records. Deferred, so board's entry graph pays
+				// nothing for a rule only this verb asks (#1069).
+				const seat = async () => {
+					const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
+					const lease = await runtime.store(ctx.cwd);
+					return { read: await readSeat(lease.dir), holder: busActorOf(known.value), now: runtime.now() };
+				};
+				const landed = await landCardDoor({ pi, runtime, ctx, me, seat, card: args.card });
 				return landed.kind === "landed"
 					? textResult(landed.text, { action, me, card: landed.card })
 					: refusal(action, me, landed.error, landed.card);
