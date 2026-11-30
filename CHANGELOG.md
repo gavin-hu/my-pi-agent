@@ -56,6 +56,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a crashed local owner's cards are pooled at once, not at the TTL's end (#1092)
+
 - `board`: a bus read through a session names this machine, so a local row is not foreign (#1088)
 
 - `board`: a reload re-seats the lead at session start, not its first turn (#1091)

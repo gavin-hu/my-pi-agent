@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { defaultLabel } from "../../lib/session-address.ts";
+import { ensureHostIdentity } from "../../lib/session-files.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { boardTool } from "../../test/helpers/board.ts";
 import { cardFile } from "../../test/helpers/board.ts";
@@ -50,7 +51,7 @@ function board() {
 async function record(
 	runtime: BoardSession,
 	cwd: string,
-	fields: { id?: string; label?: string; pid?: number; lastSeen: number },
+	fields: { id?: string; label?: string; pid?: number; host?: string; lastSeen: number },
 ) {
 	writeBusRecord(await runtime.busDir(cwd), { id: PEER_ID, label: PEER, ...fields });
 }
@@ -80,6 +81,30 @@ describe("the sweep at a turn start", () => {
 		const card = (await lead.call({ action: "list", card: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");
 		expect(card?.owner).toBeUndefined();
+	});
+
+	test("releases a card whose owner names this machine and a dead process", async () => {
+		const { cwd, lead, peer } = board();
+		await lead.call({ action: "add", title: "One" });
+		await peer.call({ action: "claim", card: "1" });
+		// The record this build writes: a machine named, and a pid that is not running. Read without a
+		// machine the row is foreign, its pid is skipped, and the sweep waits out the owner's TTL.
+		const host = await ensureHostIdentity(lead.board.agentDir);
+		await record(peer.board.runtime, cwd, { host: host.id, pid: DEAD_PID, lastSeen: NOW });
+
+		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #1 from a session that ended");
+		expect((await lead.call({ action: "list", card: "1" })).details.card?.owner).toBeUndefined();
+	});
+
+	test("leaves a card whose owner is on another machine, whose pid names nothing here", async () => {
+		const { cwd, lead, peer } = board();
+		await lead.call({ action: "add", title: "One" });
+		await peer.call({ action: "claim", card: "1" });
+		await record(peer.board.runtime, cwd, { host: "another-machine", pid: DEAD_PID, lastSeen: NOW });
+
+		// A stranger's pid is a local process by coincidence, so only its heartbeat is evidence.
+		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBeUndefined();
+		expect((await lead.call({ action: "list", card: "1" })).details.card?.lane).toBe("plan");
 	});
 
 	test("leaves a quiet owner alone, because a long turn looks exactly like it", async () => {
