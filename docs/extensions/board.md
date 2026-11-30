@@ -84,7 +84,7 @@ quiet, not listening, or not told — and an untold one is sent again.
 **Lead mode.** The seat is a lease in the board's store, `<board>/seat.json`: `/board` takes it as it serves the
 page and the bar draws `⚑ lead`; `team seat take` takes it without one, `hand` gives it to a peer, `drop` leaves it
 and `/board exit` does both. It lapses 30 minutes after its holder stops renewing — `steal: true` displaces a live
-holder, who is told — and the page is a view, so opening, attaching or closing one changes no grant. While it holds the seat it keeps a closed allow-list — the readers `read`, `grep`, `find`, `ls`, `read_doc`, `run_doctor`; the board's verbs (`board`, `team`, `session`, `plan`, `todo`, `goal`,
+holder, who is told — and the page is a view, so opening, attaching or closing one changes no grant. While it holds the seat it keeps a closed allow-list, decided by effect class (`lib/policy.ts`): the readers `read`, `grep`, `find`, `ls`, `read_doc`, `run_doctor`; the board's verbs (`board`, `team`, `session`, `plan`, `todo`, `goal`,
 `question`, `subagent`); `web_search`, `web_fetch`, `bash` for read-only git — a retargeting `-C` or `cd` is refused with the by-revision forms to use instead (`git show <sha>:<path>`, `git log <branch>`) — and every other tool is refused by a sentence naming `/board exit`. A tool's
 own `readOnlyHint` does not admit it, so an MCP reader is refused while the seat is held. `subagent` stays read-only, `plan` keeps `write` and `steps`
 while `enter` refuses, and each turn carries one `[LEAD MODE]` line: the seat's unread mail, what is yours to sign, each parked card's decision,
