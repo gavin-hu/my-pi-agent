@@ -11,7 +11,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
-import { agentLabel } from "../../lib/session-address.ts";
+import { defaultLabel } from "../../lib/session-address.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { boardTool } from "../../test/helpers/board.ts";
 import { cardFile } from "../../test/helpers/board.ts";
@@ -32,8 +32,8 @@ const DEAD_PID = 999_999_999;
 
 const LEAD_ID = "s-lead";
 const PEER_ID = "s-peer";
-const LEAD = agentLabel(LEAD_ID);
-const PEER = agentLabel(PEER_ID);
+const LEAD = defaultLabel(undefined, LEAD_ID);
+const PEER = defaultLabel(undefined, PEER_ID);
 
 /**
  * One board and the two sessions that work it: the lead that starts a turn, and the peer whose

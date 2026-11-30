@@ -15,7 +15,7 @@ import { openSession, projectWithTeam, recordOnBus } from "../../test/helpers/bo
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { agentLabel } from "../session-address.ts";
+import { defaultLabel } from "../session-address.ts";
 import { actorOf, busActorOf } from "./session.ts";
 import { STANDINGS_DIR_NAME, takeStanding } from "./standing.ts";
 
@@ -185,7 +185,7 @@ describe("who", () => {
 			const cwd = projectWithTeam(temps.track, names, "gavin");
 			for (const label of held) await recordOnBus(runtime, cwd, { id: `s-${label}`, label });
 			const { ctx } = fakeCtx({ cwd, sessionId: "s-1" });
-			expect((await runtime.who(ctx, cwd)).name).toBe(agentLabel("s-1"));
+			expect((await runtime.who(ctx, cwd)).name).toBe(defaultLabel(undefined, "s-1"));
 		}
 	});
 
@@ -211,7 +211,7 @@ describe("who", () => {
 		const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: "s-1", sessionName: "billing-core" });
 		const store = await runtime.store("/repo/billing");
 		// `readStandings` answers a *missing* directory with `[]`, so a throw is a board this call cannot
-		// read. Naming the session `team-agent-…` over it would record a card nobody can be told about.
+		// read. Naming the session over it would record a card nobody can be told about.
 		mkdirSync(store.dir, { recursive: true });
 		writeFileSync(join(store.dir, STANDINGS_DIR_NAME), "");
 		expect(runtime.who(ctx, "/repo/billing")).rejects.toThrow();

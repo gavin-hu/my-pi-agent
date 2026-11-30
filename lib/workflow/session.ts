@@ -27,7 +27,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../env.ts";
 import { PLANS_DIR_NAME } from "../plans/paths.ts";
 import type { HostIdentity } from "../session-files.ts";
-import { agentLabel, defaultLabel, labelKey, normalizeLabel, sessionIdOf, sessionNameOf } from "../session-address.ts";
+import { defaultLabel, labelKey, normalizeLabel, sessionIdOf, sessionNameOf } from "../session-address.ts";
 import { presenceOf, type RosterSession, readRoster, readTeam, type TeamRead, sessionRow } from "../session-roster.ts";
 import type { JoinResult } from "../session-tool.ts";
 import { type Card, normalizeCardId } from "./card.ts";
@@ -114,10 +114,11 @@ export interface BoardSession {
 	/**
 	 * The two words this session is known by, and the id a card keeps.
 	 *
-	 * `name` — the team's — is three answers in order: the slot that holds this session, so
+	 * `name` — the team's — is two answers in order: the slot that holds this session, so
 	 * `/team join core-claims` is what its cards and its notes carry; else the first name
-	 * `team.teammates` lists that nobody else holds; else `team-agent-<id>`, which cannot collide and
-	 * cannot drift. `address` is the bus's derived word: the record's label, else Pi's title over the
+	 * `team.teammates` lists that nobody else holds; else the address itself, because a session the
+	 * list cannot name is drawn by the word a peer sends to rather than by a second spelling of its
+	 * id. `address` is the bus's derived word: the record's label, else Pi's title over the
 	 * repository over the id.
 	 *
 	 * The record looked at is two rows, the id's first: the one this session id names, and the one
@@ -394,20 +395,20 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			const store = await session.store(cwd);
 			const team = store.config();
 			// Not caught: `readStandings` answers a missing directory with `[]` and collects an unreadable
-			// file as a skip, so a throw here is a board this call cannot read — and a session named
-			// `team-agent-…` over it is a card owned by a name nobody answers to. Fail closed instead.
+			// file as a skip, so a throw here is a board this call cannot read — and a name drawn over it is a
+			// card owned by a name nobody answers to. Fail closed instead.
 			const { readStandings, slotNameOf } = await import("./standing.ts");
 			const { standings } = await readStandings(store.dir);
 			// The slot that holds this session is the team's word for it; a slot nobody holds is not.
 			const slot = slotNameOf(standings, { id: mineId, label: address });
 			if (slot !== undefined) return named(slot, address, mineId);
-			// No slot, so the team names this session: the first name the list leaves free, and the id's
-			// tail only when it leaves none — a stated `[]`, or every name held. A name is held by a slot
+			// No slot, so the team names this session: the first name the list leaves free, and the address
+			// itself only when it leaves none — a stated `[]`, or every name held. A name is held by a slot
 			// or by another session's address, and the lead's own name is never offerable.
 			const taken = (roster ?? []).filter((entry) => entry.id !== mineId).map((entry) => labelKey(entry.label));
 			for (const standing of standings) taken.push(labelKey(standing.label));
 			taken.push(labelKey(team.lead));
-			return named(firstFreeName(team.teammates, taken, agentLabel(mineId)), address, mineId);
+			return named(firstFreeName(team.teammates, taken, address), address, mineId);
 		},
 		now: options.now ?? Date.now,
 		busDir(cwd) {

@@ -12,7 +12,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { agentLabel } from "../../lib/session-address.ts";
+import { defaultLabel } from "../../lib/session-address.ts";
 import { BOARD_ACTIONS as LIB_BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
 import { MAX_NOTES } from "../../lib/workflow/card.ts";
 import { MAX_CONTRACT } from "../../lib/workflow/contract.ts";
@@ -39,8 +39,8 @@ const NOW = 100_000;
 /** The two sessions these suites work as, and the names their ids derive. */
 const LEAD_ID = "s-lead";
 const PEER_ID = "s-peer";
-const LEAD = agentLabel(LEAD_ID);
-const PEER = agentLabel(PEER_ID);
+const LEAD = defaultLabel(undefined, LEAD_ID);
+const PEER = defaultLabel(undefined, PEER_ID);
 
 /**
  * A registered tool plus the context it will be called with.

@@ -90,7 +90,7 @@ describe("the roster", () => {
 	test("names the bus's sessions on the snapshot", async () => {
 		const { page, ctx, cwd, runtime } = harness({ lead: "team-lead" });
 		await seedBus(runtime, cwd, [
-			{ id: "s-core", label: "team-agent-score", lastSeen: NOW - 1_000 },
+			{ id: "s-core", label: "agent-score", lastSeen: NOW - 1_000 },
 			{ id: "s-lead", label: "team-lead", lastSeen: NOW },
 		]);
 		const status = servedPage(await page.start(ctx));
@@ -99,7 +99,7 @@ describe("the roster", () => {
 		);
 		// The page is the seat, so its row is `you` — and `lead`, the name the gates answer; no other row carries it. The id is `teammates.test.ts`'s, so these rows match on what they draw.
 		expect(snapshot.teammates).toMatchObject([
-			{ name: "team-agent-score", label: "team-agent-score", state: "live", seen: NOW - 1_000, mail: 0, you: false },
+			{ name: "agent-score", label: "agent-score", state: "live", seen: NOW - 1_000, mail: 0, you: false },
 			{ name: "team-lead", label: "team-lead", state: "live", seen: NOW, mail: 0, you: true, lead: true },
 		]);
 		await page.stop();

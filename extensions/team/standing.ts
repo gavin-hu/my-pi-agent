@@ -26,6 +26,7 @@ import {
 	readStanding,
 	readStandings,
 	refusalOf,
+	releaseOtherSlots,
 	retireStanding,
 	type StandingState,
 	standingState,
@@ -110,6 +111,10 @@ export async function recordJoin(input: {
 		take: input.take,
 	});
 	if (!written.ok) return { clause: `The label is not written down: ${written.error}`, level: "warning" };
+	// The name it took is the one it keeps: the rest go down here, after the take answers, so a join that
+	// lost this label to a refusal still answers to the name it arrived with. A session holding two slots
+	// draws none of them, and `/team join` is what used to leave them there.
+	await releaseOtherSlots({ ...board, now }, holderOf(input.me), input.label);
 	const free = freeNames(input.teammates, await readSlots(input.session, input.ctx.cwd), roster, now).filter(
 		(name) => labelKey(name) !== labelKey(input.label),
 	);
