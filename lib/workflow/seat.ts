@@ -6,11 +6,9 @@
  * rather than a session: one name for its whole life, one id derived from it, and the same
  * identity however many sessions have served it.
  *
- * That name is `team.lead` — the lead's team name, read by `config.ts` — because the two
- * questions have one answer: the page belongs to the lead, and serving it is how a session
- * *becomes* the lead (the seat outranks the session's own name while it serves, so the gate
- * accepts it). There is no built-in seat name here: a name in this module would be a second
- * answer to a question the config already answers.
+ * That name is `team.lead` — the lead's team name, read by `config.ts` — so a page's identity and
+ * the role's are one word. What makes a session the lead is the lease (`seat-lease.ts`), not the
+ * page: the page is a view, and a session serving one under this name asks for the lease under it.
  *
  * The page writes nothing, so the id decides no ownership: it is what the page's own roster and
  * the `you` chip are read against, and it keeps a page's reads the same across a handover. The

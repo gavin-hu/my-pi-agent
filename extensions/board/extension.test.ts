@@ -6,14 +6,16 @@
  * a command, no listener, no socket), and that `PI_DISABLED_EXTENSIONS` still stops it.
  */
 
+import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { LEAD_MODE_ENTRY_TYPE, PLAN_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
-import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
+import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { stubSession } from "../../test/helpers/board.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
-import { withEnv } from "../../test/helpers/env.ts";
+import { tempDir, withEnv } from "../../test/helpers/env.ts";
+import { takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { JOIN_DOORS } from "../../lib/workflow/join.ts";
 import { doorContext, MAX_CONTEXT_CHARS } from "./context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
@@ -48,21 +50,32 @@ function stubPage(calls: string[], options: StubPageOptions = {}): BoardPage {
 	};
 }
 
+/** The clock these cases are judged against, and the name the stub session answers to. */
+const NOW = 50_000;
+const LABEL = "billing-lead";
+
 /**
- * A session whose seat is whatever the page last told it.
+ * A session with a board of its own, and the one call that takes the seat in it.
  *
- * The two halves `reconcile` asks are separate on purpose — the branch says `lead` and this says
- * whether a page is served here — so a case about one can hold the other still.
+ * The mode is a lease in the store now, so a case that wants a seat writes the record `/board`
+ * would: the branch entry alone narrows nothing. `served` stays for the cases about the page,
+ * which is a view and no longer decides anything.
  */
-function seatSession(): BoardSession & { served(): string | undefined } {
+function seatSession(): BoardSession & { served(): string | undefined; seat(): Promise<void> } {
 	let served: string | undefined;
+	const dir = temps.track(tempDir("pi-seat-"));
+	const board = { dir, lockDir: join(dir, "presence") };
 	return {
-		...stubSession(),
+		...stubSession({ board, now: NOW }),
 		serving: () => served,
 		serve: (next) => {
 			served = next;
 		},
 		served: () => served,
+		seat: async () => {
+			const taken = await takeSeat({ ...board, now: NOW, holder: { label: LABEL } });
+			if (!taken.ok) throw new Error(taken.error);
+		},
 	};
 }
 
@@ -129,30 +142,32 @@ describe("the board extension", () => {
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			if (guard === undefined) throw new Error("the factory registered no tool guard");
 
-			// A seat branch with no page here — the resume case: no leash, and nothing to explain.
+			// A seat branch with no lease anywhere — the resume case: no leash, and nothing to explain.
 			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toBeUndefined();
 
-			// The page served here: the branch is a seat, and the call is refused by its policy.
-			session.serve("team-lead");
+			// The lease taken: the branch is a seat, and the call is refused by its policy.
+			await session.seat();
 			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toMatchObject({ block: true });
 
-			// Planning or auto: the door has no opinion to add.
+			// Planning wins over the lease: its guarantee is the stronger one, and the record waits.
 			expect(await guard(CALL, fakeCtx({ branch: PLANNING }).ctx)).toBeUndefined();
-			expect(await guard(CALL, fakeCtx().ctx)).toBeUndefined();
+			// Auto is a view the store overwrites: the lease is still this session's, so the call is
+			// still refused — the branch entry is the projection, not the decision.
+			expect(await guard(CALL, fakeCtx().ctx)).toMatchObject({ block: true });
 		});
 	});
 
-	test("/board exit ends the seat for the next call, whatever the branch says", async () => {
+	test("/board exit drops the lease, so the next call writes whatever the branch says", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			const session = seatSession();
-			session.serve("team-lead");
+			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			const command = fake.commands.get("board");
 			if (guard === undefined || command === undefined) throw new Error("the factory registered no doors");
 
-			// Armed: the branch says `lead` and the page is served here.
+			// Armed: the branch says `lead` and this session holds the lease.
 			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toMatchObject({ block: true });
 
 			// The exit, typed in the session. The branch is this double's array and takes no write —
@@ -164,11 +179,11 @@ describe("the board extension", () => {
 		});
 	});
 
-	test("a turn after the page closes puts the tools back", async () => {
+	test("a page that closes itself leaves the lease — and the tools — alone", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			const session = seatSession();
-			session.serve("team-lead");
+			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			const [turn] = fake.handlers.get("before_agent_start") ?? [];
@@ -176,19 +191,20 @@ describe("the board extension", () => {
 			const { ctx } = fakeCtx({ branch: SEAT });
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
-			// The page closes itself (the idle grace) and nobody tells the session: the turn asks.
+			// The page closes itself (the idle grace) and nobody tells the session: the page is a
+			// view, so the turn still finds the seat where it was.
 			session.serve(undefined);
 			await turn({}, ctx);
-			expect(await guard(CALL, ctx)).toBeUndefined();
-			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: undefined });
+			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
 		});
 	});
 
-	test("a /tree that lands off the seat puts the tools back", async () => {
+	test("a /tree that lands on another branch keeps the seat the store holds", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			const session = seatSession();
-			session.serve("team-lead");
+			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			const [tree] = fake.handlers.get("session_tree") ?? [];
@@ -197,19 +213,20 @@ describe("the board extension", () => {
 			const { ctx } = fakeCtx({ branch });
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
-			// The branch it lands on never named the seat: the host put that branch's set back.
+			// The branch it lands on never named the seat. The lease is the store's, so the seat
+			// stays — and the branch is told again, because the view it landed on is stale.
 			branch.splice(0);
 			await tree({}, ctx);
-			expect(await guard(CALL, ctx)).toBeUndefined();
-			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: undefined });
+			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
 		});
 	});
 
-	test("/board exit ends the page and the seat it implied", async () => {
+	test("/board exit ends the page and drops the lease together", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			const session = seatSession();
-			session.serve("team-lead");
+			await session.seat();
 			const calls: string[] = [];
 			board(fake.pi, { session, page: stubPage(calls, { running: true }) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
@@ -226,11 +243,11 @@ describe("the board extension", () => {
 		});
 	});
 
-	test("an attached /board stands the session down and leaves its seat", async () => {
+	test("an attached /board leaves the seat this session holds", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			const session = seatSession();
-			session.serve("team-lead");
+			await session.seat();
 			const team = {
 				join: async () => ({ ok: true as const, label: "team-lead", watching: { armed: true, wake: true } }),
 			};
@@ -256,8 +273,9 @@ describe("the board extension", () => {
 
 			await command.handler("", ctx);
 			expect(session.served()).toBeUndefined();
-			expect(notifications.at(-1)).toContain("lead mode off");
-			expect(await guard(CALL, ctx)).toBeUndefined();
+			expect(notifications.at(-1)).toContain("viewing");
+			// The page is somebody else's; the seat is not, and nothing about it moved.
+			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 		});
 	});
 
@@ -267,14 +285,14 @@ describe("the board extension", () => {
 	 * The default double reads no bus, so the solo board is the case these helpers start from; a case
 	 * about membership hands in a roster that holds this session, or one that does not.
 	 */
-	/** The clock the records a case seeds are judged against. */
-	const NOW = 50_000;
-
 	describe("the tool a session is offered", () => {
 		/** A session whose roster is the one a case names, with a clock its records are judged by. */
-		function onClock(records: Array<{ id: string; label: string; lastSeen: number }>): BoardSession {
+		function onClock(
+			records: Array<{ id: string; label: string; lastSeen: number }>,
+			board?: { dir: string; lockDir: string },
+		): BoardSession {
 			return {
-				...stubSession(),
+				...stubSession(board === undefined ? { now: NOW } : { board, now: NOW }),
 				now: () => NOW,
 				roster: async () => records.map((record) => ({ ...record, mode: "tui", mail: 0 })),
 			};
@@ -287,11 +305,6 @@ describe("the board extension", () => {
 				message = ((await handler({}, ctx)) as { message: { content: string } } | undefined)?.message;
 			}
 			return message;
-		}
-
-		/** The same session, serving the page as the seat: the half `reconcile` reads besides the branch. */
-		function seated(session: BoardSession): BoardSession {
-			return { ...session, serving: () => "team-lead" };
 		}
 
 		/** A board whose bus is loaded: the `session` tool is the one way `busLoaded` knows. */
@@ -340,17 +353,6 @@ describe("the board extension", () => {
 			});
 		});
 
-		test("keeps the seat's narrowing and the offer apart: a lead on no team gets neither tool", async () => {
-			await withEnv(ENABLED, async () => {
-				const fake = busBoard(seated(onClock([])));
-				const { ctx } = fakeCtx({ branch: SEAT, sessionId: "s-lead" });
-				await turn(fake, ctx);
-				// The seat entered — `plan` is its verb — and the offer did not survive it.
-				expect(fake.pi.getActiveTools()).toContain("plan");
-				expect(fake.pi.getActiveTools()).not.toContain("board");
-			});
-		});
-
 		test("draws the door every turn while this session is on no team", async () => {
 			await withEnv(ENABLED, async () => {
 				const fake = busBoard(onClock([]));
@@ -370,18 +372,6 @@ describe("the board extension", () => {
 				const solo = createFakePi();
 				board(solo.pi, { session: stubSession(), page: stubPage([]) });
 				expect(await turn(solo, fakeCtx().ctx)).toBeUndefined();
-			});
-		});
-
-		test("offers the tool to a lead on the team, after the seat has narrowed the set", async () => {
-			await withEnv(ENABLED, async () => {
-				const fake = busBoard(seated(onClock([{ id: "s-lead", label: "billing-lead", lastSeen: NOW }])));
-				const { ctx } = fakeCtx({ branch: SEAT, sessionId: "s-lead" });
-				// The host's set has no `board`, so this passes only if the sync runs after the seat's
-				// early return — which is the ordering the handler has to keep.
-				await turn(fake, ctx);
-				expect(fake.pi.getActiveTools()).toContain("plan");
-				expect(fake.pi.getActiveTools()).toContain("board");
 			});
 		});
 	});

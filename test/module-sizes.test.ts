@@ -70,7 +70,6 @@ function modules(): ModuleSize[] {
  * where it is, and this records the choice.
  */
 const AT_THE_BAR: Record<string, string> = {
-	"extensions/board/commands.ts": "one table of words over the page's lifecycle, which page.ts owns",
 	"extensions/bytefly/panel/tui.ts": "one frame around three sections, so the screen does not change shape",
 	"extensions/plan/web-client.ts": "one composition root: every rule the page has lives in its own web-*.ts",
 };
