@@ -181,7 +181,7 @@ export function displacedNotice(taker: string): string {
 
 /** What the peer a seat is handed to is told. */
 export function handedNotice(from: string): string {
-	return `${from} handed you the board's seat — sign, dispatch, and \`team seat drop\` when you are done.`;
+	return `${from} handed you the board's seat — present, dispatch, and \`team seat drop\` when you are done.`;
 }
 
 /**
