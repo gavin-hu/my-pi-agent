@@ -59,15 +59,19 @@ describe("the team extension", () => {
 		/** A session whose bus directory is a temp dir a case can put a record in. */
 		function onBus(): { session: BoardSession; dir: string } {
 			const dir = temps.track(tempDir("pi-team-gate-"));
+			// Both, because membership asks the host-named read: this double names no machine, so the two
+			// are one read, and a case that planted a record here would otherwise see the stub's refusal.
+			const readThisRoster = async () => {
+				const { readRoster } = await import("../../lib/session-roster.ts");
+				return readRoster(dir);
+			};
 			return {
 				session: {
 					...stubSession(),
 					now: () => NOW,
 					busDir: async () => dir,
-					roster: async () => {
-						const { readRoster } = await import("../../lib/session-roster.ts");
-						return readRoster(dir);
-					},
+					roster: readThisRoster,
+					ownRoster: readThisRoster,
 				},
 				dir,
 			};
