@@ -30,6 +30,7 @@ import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ENV_ROOT } from "../../lib/env.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
 import { noSizeGatesSentence, SIZE_GATES, SIZE_GATE_FILES } from "../../lib/workflow/verify.ts";
 
 afterAll(flushFixture);
@@ -141,7 +142,7 @@ describe("a spot-check whose contract names a command", () => {
 		expect((await who.lead.call({ action: "review", card: "1" })).isError).toBeFalsy();
 		// A write after the sign: the bench's clock is fixed, so the later moment is the store's.
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
-		const me = await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd);
+		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
 		expect((await store.mutate("1", { kind: "edit", title: "a different outcome" }, me, NOW + 1)).ok).toBe(true);
 		const refused = await who.peer.call({ action: "move", card: "1", lane: "done" });
 		expect(refused.isError).toBe(true);
@@ -155,7 +156,7 @@ describe("a spot-check whose contract names a command", () => {
 		await running(who, VERIFY);
 		expect((await who.lead.call({ action: "review", card: "1" })).isError).toBeFalsy();
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
-		const me = await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd);
+		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
 		expect((await store.mutate("1", { kind: "note", text: "Landed: merge 11e73df7" }, me, NOW + 1)).ok).toBe(true);
 		const closed = await who.peer.call({ action: "move", card: "1", lane: "done" });
 		expect(resultText(closed)).not.toContain("was written after its spot-check");

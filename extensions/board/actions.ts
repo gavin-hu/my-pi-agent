@@ -24,7 +24,7 @@ import type { Verification } from "../../lib/workflow/contract.ts";
 import type { LandingVerdict } from "../../lib/workflow/landing.ts";
 import { type Lane, movableLanes } from "../../lib/workflow/lanes.ts";
 import type { CardOp } from "../../lib/workflow/rules.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { type HolderFact, signMark } from "../../lib/workflow/signs.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
@@ -225,7 +225,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 	// failure is a refusal carrying the tool's own name, not a call the transcript cannot draw.
 	const known = await attempt(runtime.who(ctx, ctx.cwd));
 	if ("error" in known) return refusal(action, { label: BOARD_TOOL }, known.error);
-	const me = known.value;
+	const me = actorOf(known.value);
 	/** What `store.mutate` should be told about the card's plan, proved the way the tool proves it. */
 	const proofOf = (store: BoardStore, rawCard: string | undefined, lane?: Lane, declared?: string) =>
 		(proofModule ??= import("./proof.ts")).then((m) =>

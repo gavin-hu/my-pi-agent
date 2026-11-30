@@ -51,7 +51,7 @@ async function harness(dir: string) {
 	const command = fake.commands.get("sessions");
 	if (!command) throw new Error("sessions command not registered");
 	await bus.start(ctx as ExtensionContext);
-	await bus.join({ label: "frontend", listen: false });
+	await bus.join({});
 	return { bus, ctx: ctx as ExtensionContext, notices, command };
 }
 
@@ -82,8 +82,8 @@ describe("the forget door", () => {
 		expect(result.kept).toEqual([]);
 		expect(await store.session("s-dead")).toBeUndefined();
 		expect(await store.claims()).toEqual([]);
-		// The label is free the moment it returns: the same process takes it.
-		expect((await bus.join({ label: "crashed" })).label).toBe("crashed");
+		// The name is free the moment it returns: forgetting it again finds nobody holding it.
+		expect((await bus.forget(["crashed"])).kept).toEqual([{ name: "crashed", reason: "missing" }]);
 		await bus.stop();
 	});
 
@@ -142,21 +142,6 @@ describe("the forget door", () => {
 		const { bus } = await harness(dir);
 
 		expect((await bus.forget(["nobody"])).kept).toEqual([{ name: "nobody", reason: "missing" }]);
-		await bus.stop();
-	});
-
-	test("the refusal a peer meets names the door, and the door frees the name it cannot", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const { bus } = await harness(dir);
-		await seed(dir);
-
-		// A peer joining a dead session's name is told the bus forgets it in time — and which door
-		// does it now. The sentence is `heldBy`'s, so this is the one case that reaches it.
-		await expect(bus.join({ label: "crashed" })).rejects.toThrow("/sessions forget crashed");
-
-		await bus.forget(["crashed"]);
-
-		expect((await bus.join({ label: "crashed" })).label).toBe("crashed");
 		await bus.stop();
 	});
 

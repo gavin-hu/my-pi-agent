@@ -143,18 +143,18 @@ describe("the join a round makes", () => {
 		expect((await call({ action: "assign", card: id, to: "billing-core" })).isError).toBeFalsy();
 		// The label the reply line names and the card records — and one join, not one per call:
 		// the reply to a handoff is mail a lead that only runs the round would otherwise miss.
-		expect(joined).toEqual([self.label]);
+		expect(joined).toEqual([self.address]);
 		await call({ action: "ask", to: "billing-web", question: "any blockers?" });
 		const second = await seed("Second");
 		expect((await call({ action: "assign", card: second, to: "billing-web" })).isError).toBeFalsy();
-		expect(joined).toEqual([self.label]);
+		expect(joined).toEqual([self.address]);
 	});
 
 	test("an ask joins, because the answer arrives as mail", async () => {
 		const { call, joined, me } = harness();
 		const self = await me();
 		expect((await call({ action: "ask", to: "billing-core" })).isError).toBeFalsy();
-		expect(joined).toEqual([self.label]);
+		expect(joined).toEqual([self.address]);
 	});
 
 	test("a refused call joins nobody", async () => {

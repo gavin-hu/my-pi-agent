@@ -61,15 +61,16 @@ function commandCtx(): ExtensionContext {
 }
 
 describe("join", () => {
-	test("asks the bus once and reports the label and the watch it landed on", async () => {
+	test("asks the bus once and reports the address and the watch it landed on", async () => {
 		const { host: pi, emitted } = host<TeamJoinRequest>((request) =>
 			request.respond({ ok: true, label: "billing-core", watching: { armed: true, wake: false } }),
 		);
-		const result = await join(pi as never, {} as never, { label: "billing-core" });
+		const result = await join(pi as never, {} as never, { wake: true });
 		expect(result).toEqual({ ok: true, label: "billing-core", watching: { armed: true, wake: false } });
 		expect(emitted).toHaveLength(1);
 		expect(emitted[0]?.channel).toBe(TEAM_JOIN_REQUEST);
-		expect((emitted[0]?.data as TeamJoinRequest).input).toEqual({ label: "billing-core" });
+		// The request carries the watch and nothing about a name: the bus derives the address.
+		expect((emitted[0]?.data as TeamJoinRequest).input).toEqual({ wake: true });
 	});
 
 	test("carries the wake and listen options through", async () => {
@@ -91,12 +92,12 @@ describe("join", () => {
 			request.respond({ ok: false, error: "already in use" });
 			request.respond({ ok: true, label: "later", watching: { armed: true, wake: false } });
 		});
-		expect(await join(pi as never, {} as never, { label: "taken" })).toEqual({ ok: false, error: "already in use" });
+		expect(await join(pi as never, {} as never, { wake: true })).toEqual({ ok: false, error: "already in use" });
 	});
 
 	test("says the bus is not loaded instead of waiting for a listener that is not there", async () => {
 		const { host: pi, emitted } = host<TeamJoinRequest>(undefined, { loaded: false });
-		expect(await join(pi as never, {} as never, { label: "billing-core" })).toEqual({
+		expect(await join(pi as never, {} as never, { wake: true })).toEqual({
 			ok: false,
 			error: "the session bus is not loaded",
 		});

@@ -11,6 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { PLAN_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { guardedBoard } from "../../test/helpers/board.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -77,7 +78,7 @@ describe("the handler", () => {
 		// guard makes for the claim and the entry after it share one memo — which is the bug's shape.
 		const next = await guardedBoard({ track: temps.track, claim: false });
 		const store = await next.harness.runtime.store(next.harness.cwd);
-		const me = await next.harness.runtime.who(next.harness.ctx, next.harness.cwd);
+		const me = actorOf(await next.harness.runtime.who(next.harness.ctx, next.harness.cwd));
 		// The guard runs before the tool does, so the case is the tool: the claim lands between them.
 		expect(await next.call("board", { action: "claim", card: next.card.id })).toBeUndefined();
 		await store.mutate(next.card.id, { kind: "claim" }, me, next.harness.now);

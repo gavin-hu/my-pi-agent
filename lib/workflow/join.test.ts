@@ -30,28 +30,19 @@ function liveRow(extra: Partial<RosterSession>): RosterSession {
 }
 
 describe("joinTeam", () => {
-	test("asks when this session has not asked yet, under the label the card was written as", async () => {
+	test("asks when this session has not asked yet: for the watch, and nothing about the address", async () => {
 		const { session, team, ctx, asked } = joinHarness(temps);
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
-	test("asks again when the bus holds another name, which is what the page's seat does", async () => {
-		const { session, team, ctx, asked, busDir } = joinHarness(temps, { record: joinedStanding() });
-		// A session the bus holds live under the name it joined as, now serving the page as the
-		// seat: the record is live but says another name, so the open renames it.
-		liveRecord(busDir);
-		await joinTeam(session, team, ctx, "team-lead");
-		expect(asked).toEqual([{ label: "team-lead", wake: true }]);
-	});
-
-	test("a rename repeats a disarmed join, so the page cannot turn mail back on", async () => {
+	test("repeats a disarmed join from a live record, so a door cannot turn mail back on", async () => {
 		const { session, team, ctx, asked, busDir } = joinHarness(temps, {
 			record: joinedStanding({ armed: false, wake: false }),
 		});
 		writeBusRecord(busDir, { id: ID, label: "core-claims", lastSeen: NOW });
-		await joinTeam(session, team, ctx, "team-lead");
-		expect(asked).toEqual([{ label: "team-lead", listen: false }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ listen: false }]);
 	});
 
 	test("asks again when the bus stopped and took its record with it", async () => {
@@ -63,35 +54,35 @@ describe("joinTeam", () => {
 			lastSeen: NOW,
 			watching: { armed: true, wake: true },
 		});
-		await joinTeam(session, team, ctx, LABEL);
+		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([]);
 		// A stop removes the record, and the standing is no evidence that peers resolve the
 		// name any more: without this the next claim writes a card under a dead label.
 		removeBusRecord(file);
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("asks again when the record aged out of the bus's TTL", async () => {
 		const { session, team, ctx, asked, busDir } = joinHarness(temps, { record: joinedStanding() });
 		liveRecord(busDir, NOW - SESSION_TTL_MS - 1);
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("asks again when the only record is another session's", async () => {
 		const { session, team, ctx, asked, busDir } = joinHarness(temps, { record: joinedStanding() });
 		writeBusRecord(busDir, { id: "s-peer", label: "billing-web", lastSeen: NOW });
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("asks again after a failure, which a later attempt replaces", async () => {
 		const { session, team, ctx, asked, standing } = joinHarness(temps, {
 			record: { ok: false, error: "the session bus is not loaded" },
 		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 		expect(standing()?.ok).toBe(true);
 	});
 
@@ -99,70 +90,50 @@ describe("joinTeam", () => {
 		const { session, team, ctx, asked } = joinHarness(temps, {
 			record: joinedStanding({ armed: false, wake: false }),
 		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, listen: false }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ listen: false }]);
 	});
 
 	test("repeats an armed watch with the wake it had", async () => {
 		const { session, team, ctx, asked } = joinHarness(temps, { record: joinedStanding({ armed: true, wake: true }) });
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("keeps the standing for a host that reports no session id, which has no record to look for", async () => {
 		const { session, team, asked } = joinHarness(temps, { record: joinedStanding() });
 		const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: "" });
-		await joinTeam(session, team, ctx, LABEL);
+		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([]);
 	});
 
-	test("spends the join when the roster cannot be read under the name asked for", async () => {
-		// The door exists to make this session reachable, and a standing cannot promise the watch:
-		// armed without wake is the state this join upgrades, and an unreadable roster is the one
-		// case where asking cannot rename anything — the label is the one already asked for.
-		const { session, team, ctx, asked } = joinHarness(temps, {
-			record: joinedStanding({ armed: true, wake: false }),
-			roster: async () => {
-				throw new Error("no agent directory");
-			},
-		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
-	});
-
-	test("repeats a disarmed standing as disarmed when the roster cannot be read", async () => {
-		const { session, team, ctx, asked } = joinHarness(temps, {
-			record: joinedStanding({ armed: false, wake: false }),
-			roster: async () => {
-				throw new Error("no agent directory");
-			},
-		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, listen: false }]);
-	});
-
-	test("keeps a standing under another name when the roster cannot be read, so a guess cannot rename", async () => {
-		// The rename risk the old early return guarded against is real, and it is the only half of
-		// it that survives: a join spent here would rename a session the bus may still hold.
-		const { session, team, ctx, asked } = joinHarness(temps, {
-			record: { ok: true, label: "core-claims", watching: { armed: true, wake: true } },
-			roster: async () => {
-				throw new Error("no agent directory");
-			},
-		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([]);
+	test("keeps a standing when the roster cannot be read, so a guess cannot spend it", async () => {
+		// A roster that will not read is no evidence against the watch the standing promises, and since
+		// #1059 a join renames nothing, so there is nothing a second ask could put right either.
+		for (const watching of [
+			{ armed: true, wake: false },
+			{ armed: false, wake: false },
+		]) {
+			const { session, team, ctx, asked } = joinHarness(temps, {
+				record: { ok: true, label: "core-claims", watching },
+				roster: async () => {
+					throw new Error("no agent directory");
+				},
+			});
+			await joinTeam(session, team, ctx);
+			expect(asked).toEqual([]);
+		}
 	});
 
 	test("records a join that threw as a failure, the way it records a refused one", async () => {
 		const { session, team, ctx, standing } = joinHarness(temps, { fails: true });
-		await joinTeam(session, team, ctx, LABEL);
+		await joinTeam(session, team, ctx);
 		expect(standing()).toEqual({ ok: false, error: "the bus went away" });
 	});
 
 	test("answers with the state a line reads, and records it", async () => {
 		const { session, team, ctx, standing } = joinHarness(temps);
-		expect(await joinTeam(session, team, ctx, LABEL)).toEqual({ label: LABEL, listening: true });
+		expect(await joinTeam(session, team, ctx)).toEqual({ label: LABEL, listening: true });
 		expect(standing()).toEqual(joinedStanding());
 	});
 
@@ -170,46 +141,21 @@ describe("joinTeam", () => {
 		const { session, team, ctx } = joinHarness(temps, { refuses: NO_BUS_ERROR });
 		// `/team join` is the answer to every other refusal, and here it is the answer to nothing:
 		// there is no bus to ask, so the sentence names the switch instead of the verb.
-		expect(await joinTeam(session, team, ctx, LABEL)).toEqual({
+		expect(await joinTeam(session, team, ctx)).toEqual({
 			error: NO_BUS_ERROR,
 			fix: "Turn the `session-bus` extension on in `/bytefly`.",
 		});
 	});
 
-	test("a name a running session holds says what frees it, and what renaming costs", async () => {
-		const { session, team, ctx, busDir } = joinHarness(temps, {
-			refuses: `the label "${LABEL}" is already in use by session s-peer.`,
-		});
-		writeBusRecord(busDir, { id: "s-peer", label: LABEL, lastSeen: NOW });
-		const state = await joinTeam(session, team, ctx, LABEL);
-		// The bus says who holds the name and never what to do: only that session stopping frees
-		// it, and the other way past it is the door that renames — which a lead pays for.
-		expect("error" in state && state.fix).toContain("Only that session stopping frees the name");
-		expect("error" in state && state.fix).toContain("a lead that renames loses its signature");
-	});
-
-	test("a name a dead record still holds names the door, and comes back on its own if nobody runs it", async () => {
-		const { session, team, ctx, busDir } = joinHarness(temps, {
-			refuses: `the label "${LABEL}" is held by session s-peer.`,
-		});
-		// The bus reserves a name for the heartbeat's TTL, which is the window a stopped session
-		// still holds: the record's process is gone, so waiting is a real answer — and the sentence
-		// names the person's door, because waiting is no longer the only one.
-		writeBusRecord(busDir, { id: "s-peer", label: LABEL, lastSeen: NOW, pid: 2 ** 22 + 7 });
-		const state = await joinTeam(session, team, ctx, LABEL);
-		expect("error" in state && state.fix).toContain("heartbeat ages out");
-		expect("error" in state && state.fix).toContain("/sessions forget");
-	});
-
 	test("a reason the roster cannot place is reported with no advice grafted onto it", async () => {
 		const { session, team, ctx } = joinHarness(temps, { refuses: "the request was lost" });
-		expect(await joinTeam(session, team, ctx, LABEL)).toEqual({ error: "the request was lost" });
+		expect(await joinTeam(session, team, ctx)).toEqual({ error: "the request was lost" });
 	});
 	test("holds the record this process wrote, so the door asks nothing", async () => {
 		const { session, team, ctx, asked } = joinHarness(temps, {
 			roster: async () => [liveRow({ pid: process.pid, watching: { armed: true, wake: true } })],
 		});
-		await joinTeam(session, team, ctx, LABEL);
+		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([]);
 	});
 
@@ -219,8 +165,8 @@ describe("joinTeam", () => {
 		const { session, team, ctx, asked } = joinHarness(temps, {
 			roster: async () => [liveRow({ pid: process.ppid, watching: { armed: true, wake: true } })],
 		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("asks when the pid is this process's but its start token is another process's", async () => {
@@ -229,8 +175,8 @@ describe("joinTeam", () => {
 		const { session, team, ctx, asked } = joinHarness(temps, {
 			roster: async () => [liveRow({ pid: process.pid, startToken: "0", watching: { armed: true, wake: true } })],
 		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 
 	test("holds the record whose start token is this process's", async () => {
@@ -244,7 +190,7 @@ describe("joinTeam", () => {
 				}),
 			],
 		});
-		await joinTeam(session, team, ctx, LABEL);
+		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([]);
 	});
 
@@ -252,8 +198,8 @@ describe("joinTeam", () => {
 		const { session, team, ctx, asked } = joinHarness(temps, {
 			roster: async () => [liveRow({ pid: process.pid, foreign: true, watching: { armed: true, wake: true } })],
 		});
-		await joinTeam(session, team, ctx, LABEL);
-		expect(asked).toEqual([{ label: LABEL, wake: true }]);
+		await joinTeam(session, team, ctx);
+		expect(asked).toEqual([{ wake: true }]);
 	});
 });
 

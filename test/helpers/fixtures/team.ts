@@ -189,11 +189,13 @@ export function teamSuite(track: (dir: string) => string, options: TeamSuiteOpti
 			return nextRead();
 		},
 	};
-	// The join a claim makes: recorded, so no case asks a bus that is not there.
+	// The join a claim makes: recorded, so no case asks a bus that is not there. A join names
+	// nothing — the address is the record's own (card #1059) — so `joinLabel` is the address the
+	// record it writes holds, which is what a later read resolves.
 	const joined: string[] = [];
 	const team: TeamJoin = {
-		async join(_ctx, input) {
-			const label = input?.label ?? options.joinLabel ?? "billing-lead";
+		async join(_ctx) {
+			const label = options.joinLabel ?? "billing-lead";
 			joined.push(label);
 			if (options.joinFails !== undefined) return { ok: false, error: options.joinFails };
 			// The record a real join leaves, so a later read finds a session the bus holds rather
@@ -219,7 +221,7 @@ export function teamSuite(track: (dir: string) => string, options: TeamSuiteOpti
 		if (seeded || options.member === false) return;
 		seeded = true;
 		const me = await session.who(ctx, cwd);
-		writeBusRecord(await session.busDir(cwd), { id: "s-lead", label: me.label, lastSeen: NOW });
+		writeBusRecord(await session.busDir(cwd), { id: "s-lead", label: me.address, lastSeen: NOW });
 	};
 	return {
 		tool,

@@ -199,8 +199,8 @@ export function formatClean(result: CleanResult, olderThan: string): string {
 /**
  * What a forget did: the names it freed and the claims that went back, one name per line.
  *
- * The held sentence is `heldBy`'s live wording — `already in use` while the record's process may
- * still be running — and an ambiguous one names the ids, because a guess would free the wrong row.
+ * The held sentence is the bus's own — `already in use` while the record's process may still be
+ * running — and an ambiguous one names the ids, because a guess would free the wrong row.
  */
 export function formatForget(result: ForgetResult): string {
 	const lines = result.forgotten.map((entry) => {

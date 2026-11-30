@@ -15,6 +15,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
+import { takeStanding } from "../../lib/workflow/standing.ts";
 import type { SendInput } from "../../lib/session-tool.ts";
 import type { Deliver } from "../../lib/session-tool.ts";
 import { agentLabel } from "../../lib/session-label.ts";
@@ -216,9 +217,20 @@ async function executable(claims: Claims): Promise<{
 	call: (args: Record<string, unknown>) => Promise<{ details: BoardDetails; text: string }>;
 }> {
 	const board = boardHarness({ now: NOW, lead: LEAD, track: temps.track, claims, sessionId: "s-holder" });
-	// The holder's name is the record's, so the clause has one word to name rather than a drawn
-	// recorded: a card's owner is what a release cannot free, and the label is what it prints.
+	// The holder's name is its slot's, so the clause has one word to name rather than a drawn one: a
+	// card's owner is what a release cannot free, and the name is what it prints (#1059).
 	writeBusRecord(await board.runtime.busDir(board.ctx.cwd), { id: "s-holder", label: HOLDER, lastSeen: NOW });
+	const slots = await board.runtime.store(board.ctx.cwd);
+	const held = await takeStanding({
+		dir: slots.dir,
+		lockDir: slots.lockDir(),
+		now: NOW,
+		label: HOLDER,
+		holder: { id: "s-holder", label: HOLDER },
+		roster: undefined,
+		grants: [],
+	});
+	if (!held.ok) throw new Error(held.error);
 	registerTools(board.fake.pi, board.runtime);
 	const tool = board.fake.pi.tools.get("board");
 	if (!tool) throw new Error("the board tool was not registered");
@@ -353,14 +365,25 @@ describe("the crossing the tool reports", () => {
 		const claims = bus(["src/api"]);
 		const { call, cwd, agentDir } = await executable(claims);
 		await call({ action: "move", card: "1", lane: "execute" });
-		// A lead's session, named by its bus record, which outranks the name `who` would derive.
+		// A lead's session: the lead's name is a slot, and the holder of that slot is the lead (#1059).
 		const lead = boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId: "s-repair", claims });
 		writeBusRecord(await lead.board.runtime.busDir(cwd), { id: "s-repair", label: LEAD, lastSeen: NOW });
-		const taken = await lead.call({ action: "reclaim", card: "1" });
-		expect(taken.details.card?.lane).toBe("backlog");
-		expect(taken.details.held).toBe(
+		const store = await lead.board.runtime.store(cwd);
+		const taken = await takeStanding({
+			dir: store.dir,
+			lockDir: store.lockDir(),
+			now: NOW,
+			label: LEAD,
+			holder: { id: "s-repair", label: LEAD },
+			roster: undefined,
+			grants: [],
+		});
+		if (!taken.ok) throw new Error(taken.error);
+		const reclaimed = await lead.call({ action: "reclaim", card: "1" });
+		expect(reclaimed.details.card?.lane).toBe("backlog");
+		expect(reclaimed.details.held).toBe(
 			`1 path stays held by ${HOLDER} until it stops; only \`session release\` in that session frees it`,
 		);
-		expect(resultText(taken)).toContain(`\n  1 path stays held by ${HOLDER} until it stops`);
+		expect(resultText(reclaimed)).toContain(`\n  1 path stays held by ${HOLDER} until it stops`);
 	});
 });

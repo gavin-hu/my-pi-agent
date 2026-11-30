@@ -52,7 +52,7 @@ function commandSession(
 async function peerOn(dir: string, id: string, label: string) {
 	const peer = commandSession(dir, id, label);
 	await peer.bus.start(peer.ctx);
-	await peer.bus.join({ label, listen: false });
+	await peer.bus.join({ listen: false });
 	return peer;
 }
 
@@ -60,7 +60,7 @@ async function peerOn(dir: string, id: string, label: string) {
 async function senderOn(dir: string, id: string, label: string) {
 	const sender = commandSession(dir, id, label);
 	await sender.bus.start(sender.ctx);
-	await sender.bus.join({ label, listen: false });
+	await sender.bus.join({ listen: false });
 	return sender;
 }
 

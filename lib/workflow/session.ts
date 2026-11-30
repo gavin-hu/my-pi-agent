@@ -54,6 +54,54 @@ export interface TeamStanding {
 	record(result: JoinResult): void;
 }
 
+/**
+ * Who a board call is made as, in the two words the layers no longer share.
+ *
+ * `name` is the team's word for this session — the seat, the slot that holds it, the first name
+ * the project's list leaves free, and the id's tail only when it leaves none — so a card's owner,
+ * a round's row and a footer's chip all say it. `address` is the bus's own, derived from what the
+ * session *is* (Pi's title, the repository, the id) and never chosen: `session`'s `to` and the
+ * roster's rows address a transport with it, and a claim records a snapshot of it.
+ *
+ * Two fields rather than one, because the point of the split is that they stop being
+ * interchangeable: a call site that took the wrong one is visible in the diff (card #1059).
+ */
+export interface SessionName {
+	/** The session's id, when the host reports one. */
+	id?: string;
+	/** The team's name for this session. */
+	name: string;
+	/** The bus's address for this session. */
+	address: string;
+	/** Whether this session holds the board's seat, the one fact a card gate reads. */
+	seat?: boolean;
+}
+
+/**
+ * The actor a card op is made as: the team's name, and the id the card keeps.
+ *
+ * One body, so no caller rebuilds the pair by hand and no caller can hand a card op the bus's
+ * address as an owner. {@link Actor.seat} rides along: it is a fact about the session, not a name.
+ */
+export function actorOf(who: SessionName): Actor {
+	return {
+		...(who.id === undefined ? {} : { id: who.id }),
+		label: who.name,
+		...(who.seat === true ? { seat: true } : {}),
+	};
+}
+
+/**
+ * The session as a bus holder: the id a record keeps, and the address a peer sends to.
+ *
+ * The sibling of {@link actorOf} for the other vocabulary, and one body for the same reason: a
+ * standing's holder, a seat's lease and a notice's audience all name a session by the word the bus
+ * resolves, and a second spelling of the pair is how one of them came to hold a name instead.
+ */
+export function busActorOf(who: SessionName): { id?: string; label: string } {
+	return { ...(who.id === undefined ? {} : { id: who.id }), label: who.address };
+}
+
 /** What a tool, a page, and a round need from the session, without any of them owning it. */
 export interface BoardSession {
 	/**
@@ -64,26 +112,24 @@ export interface BoardSession {
 	 */
 	store(cwd: string): Promise<BoardStore>;
 	/**
-	 * The session a write is made as: its team name, and the id a card keeps.
+	 * The two words this session is known by, and the id a card keeps.
 	 *
-	 * Four answers, in order: the seat while this session serves the page; else the name the bus
-	 * already records for it, so `/team join core-claims` is what its cards and its notes carry and
-	 * a claim does not rename it back; else the first name `team.teammates` lists that nobody else
-	 * holds — a project's own, or the loader's default five; else `team-agent-<id>`, which cannot
-	 * collide and cannot drift on a rename. A host that reports no id has no record to
-	 * read, so it keeps the readable chain instead. One name on every surface is the point: the
-	 * card, the bus record, and the roster say the same word.
+	 * `name` — the team's — is four answers in order: the seat while this session serves the page;
+	 * else the slot that holds it, so `/team join core-claims` is what its cards and its notes
+	 * carry; else the first name `team.teammates` lists that nobody else holds; else
+	 * `team-agent-<id>`, which cannot collide and cannot drift. `address` is the bus's derived
+	 * word: the record's label, else Pi's title over the repository over the id.
 	 *
 	 * The record looked at is two rows, the id's first: the one this session id names, and the one
 	 * this *process* serves — a `/new` keeps it, so the id its cards are owned by is the row's and not
 	 * the one the new transcript was handed (#915). A row from another machine is neither: its pid
 	 * is a number that may coincide, so the read asks which machine wrote it.
 	 *
-	 * Read rather than remembered, because a join is not this session's event alone: the
-	 * label can arrive through `/team join`, through the bus's own `join`, or on the record
-	 * a `/resume` inherits, and a name cached at `session_start` would miss all three.
+	 * Read rather than remembered, because a join is not this session's event alone: a slot can
+	 * arrive through `/team join`, a record through the bus's own `join` or a `/resume`, and a name
+	 * cached at `session_start` would miss all of them.
 	 */
-	who(ctx: ExtensionContext, cwd: string): Promise<Actor>;
+	who(ctx: ExtensionContext, cwd: string): Promise<SessionName>;
 	/** The clock, so a test drives a deadline instead of waiting on one. */
 	now(): number;
 	/**
@@ -311,7 +357,15 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// session with no seat pays one load of a small pure module and nothing after that.
 			const { holdsSeat } = await (modeState ??= import("../mode-state.ts"));
 			const seatHeld = holdsSeat(ctx.sessionManager.getBranch());
-			const dressed = (actor: Actor): Actor => (seatHeld ? { ...actor, seat: true } : actor);
+			const named = (name: string, address: string, holder: string | undefined): SessionName => ({
+				...(holder === undefined ? {} : { id: holder }),
+				name,
+				address,
+				...(seatHeld ? { seat: true } : {}),
+			});
+			// The address is derived, never chosen: Pi's title over the repository over the id, and the
+			// record's own word for it once the bus has written one (card #1059).
+			const derived = defaultLabel({ sessionName: sessionNameOf(ctx), cwd, id });
 			// The record is the bus's word for this session, so it is read rather than derived. Two rows
 			// can be this session's: the one its id names — a session that joined before, a `/reload` —
 			// and the one this process served before a `/new` replaced the transcript, because a reset
@@ -329,27 +383,31 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 					? undefined
 					: (roster?.find((entry) => entry.id === id) ??
 						roster?.find((entry) => entry.pid === pid && entry.foreign !== true));
-			// The seat is a role rather than a session, so it outranks the record: the page a
-			// session serves is the name its cards are read against. A host that reports no id
-			// has no record to look for, so it keeps the bus's own readable chain.
-			if (seat !== undefined) {
-				const seatId = mine?.id ?? id;
-				return dressed(seatId === undefined ? { label: seat } : { id: seatId, label: seat });
-			}
-			if (id === undefined) return dressed({ label: defaultLabel({ sessionName: sessionNameOf(ctx), cwd }) });
+			const held = normalizeLabel(mine?.label, "");
+			const address = held === "" ? derived : held;
+			// The seat is a role rather than a session, so it outranks the name every other answer would
+			// give: the page a session serves is the name its cards are read against. A host that reports
+			// no id has no record to look for, so it keeps the bus's own readable chain as its name too.
+			if (seat !== undefined) return named(seat, address, mine?.id ?? id);
+			if (id === undefined) return named(derived, derived, undefined);
 			// From here this session has an id, so the record it serves has one too.
 			const mineId = mine?.id ?? id;
-			// A record that names nothing is no record, and draws like one.
-			const held = normalizeLabel(mine?.label, "");
-			if (held !== "") return dressed({ id: mineId, label: held });
-			// No record, so the team names this session: the first name the list leaves free, and the id's
-			// tail only when it leaves none — a stated `[]`, or every name held. The list is the store's
-			// because the lead it excludes is the one the gates compare, and the roster above has
-			// already opened that store — a failure there is the call's, not the name's.
-			const team = (await session.store(cwd)).config();
+			// A seat or a recordless session has no slot to look for; everything else reads the slots
+			// once, from the store this call needs for the draw anyway.
+			const store = await session.store(cwd);
+			const team = store.config();
+			const { readStandings, slotNameOf } = await import("./standing.ts");
+			const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
+			// The slot that holds this session is the team's word for it; a slot nobody holds is not.
+			const slot = slotNameOf(standings, { id: mineId, label: address });
+			if (slot !== undefined) return named(slot, address, mineId);
+			// No slot, so the team names this session: the first name the list leaves free, and the id's
+			// tail only when it leaves none — a stated `[]`, or every name held. A name is held by a slot
+			// or by another session's address, and the lead's own name is never offerable.
 			const taken = (roster ?? []).filter((entry) => entry.id !== mineId).map((entry) => labelKey(entry.label));
+			for (const standing of standings) taken.push(labelKey(standing.label));
 			taken.push(labelKey(team.lead));
-			return dressed({ id: mineId, label: firstFreeName(team.teammates, taken, agentLabel(mineId)) });
+			return named(firstFreeName(team.teammates, taken, agentLabel(mineId)), address, mineId);
 		},
 		now: options.now ?? Date.now,
 		busDir(cwd) {

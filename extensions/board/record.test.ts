@@ -49,7 +49,7 @@ function board() {
 		holderLabel: (cwd: string, raw: string | undefined) => harness.runtime.holderLabel(cwd, raw),
 		now: () => NOW,
 		host: () => harness.runtime.host(),
-		who: async () => ({ id: ME.id, label: seat ?? ME.label }),
+		who: async () => ({ id: ME.id, name: seat ?? ME.label, address: seat ?? ME.label }),
 		serving: () => seat,
 		serve: (label) => {
 			seat = label;
