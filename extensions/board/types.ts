@@ -33,7 +33,7 @@ export { BOARD_ACTIONS, type BoardAction };
 export const BOARD_ACTION_DOCS: Record<BoardAction, string> = {
 	list:
 		"shows the board; `round` also prints the lead's rollup: owners, unassigned, shelved, unplanned, " +
-		"awaiting approval, awaiting review, untold, blocked, unwritten, done, archivable",
+		"awaiting approval, awaiting review, untold, requested, blocked, unwritten, done, archivable",
 	add: "creates a `backlog` card",
 	claim: "pulls one into `plan` for this session, if it has room",
 	release: "gives it back to `backlog`; an `execute` card re-claims its paths",
