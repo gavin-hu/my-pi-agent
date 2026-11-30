@@ -11,7 +11,9 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "bun:test";
+import { imageSize } from "../test/helpers/image.ts";
 import { formatReport, siteImages, syncDocsAssets } from "./docs-assets.ts";
+import { repo } from "./theme.ts";
 
 const roots: string[] = [];
 
@@ -145,5 +147,19 @@ describe("the report", () => {
 		expect(lines).toContain("site-owned assets/screens/hero.webp");
 		expect(lines).toContain("3 referenced · 1 copied · 1 unchanged · 1 site-owned · 1 removed");
 		expect(lines.at(-1)).toBe("dry run: nothing written");
+	});
+});
+
+describe("the hero the front page shows", () => {
+	test("is declared at the size of the file the copy was made from", () => {
+		// The command's promise stops at the byte: `site-docs` proves `docs/` holds the hero's asset
+		// exactly, and nothing there can prove the asset came from the PNG. What a copy also cannot
+		// prove is that the page's width and height still describe the picture — a recapture at another
+		// window, or a hand edit, shows up here first.
+		const page = readFileSync(join(repo, "docs", "index.md"), "utf8");
+		const declared = /src="([^"]*\.webp)"\s+width="(\d+)"\s+height="(\d+)"/.exec(page);
+		expect(declared?.[1], "docs/index.md names the hero and its display size").toBe("./assets/screens/chrome.webp");
+		const size = imageSize(join(repo, "docs", "assets", "screens", "chrome.webp"));
+		expect(size).toEqual({ width: Number(declared?.[2]), height: Number(declared?.[3]) });
 	});
 });
