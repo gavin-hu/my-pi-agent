@@ -236,14 +236,14 @@ describe("an edit inside execute", () => {
 });
 
 describe("what a release could not free", () => {
-	test("names the paths the old holder keeps, and how long it keeps them", async () => {
+	test("names the paths the old holder keeps, and the doors that free them", async () => {
 		// `releasePaths` names its caller, so a card taken out of `execute` by another session
 		// leaves the holder's claims where they were: the new owner's next claim is refused over
 		// exactly these paths, which is the one thing worth a line on the result.
 		const claims = claimsBus({ release: { ok: true, released: [], notOwned: ["src/api", "src/web"] } });
 		const after = { ...claimsCard("backlog"), owner: undefined, by: OTHER_LABEL };
 		expect(await holdPaths(claims, CTX, claimsWrite(claimsCard("execute"), after))).toBe(
-			"2 paths stay held by api-core until it stops; only `session release` in that session frees it",
+			"2 paths stay held by api-core — freed by its own card leaving `execute`, an `edit` narrowing its `paths`, or the sweep ten minutes past its heartbeat",
 		);
 		expect(claims.sent).toEqual([{ call: "release", paths: ["src/api", "src/web"] }]);
 	});
@@ -252,8 +252,22 @@ describe("what a release could not free", () => {
 		const claims = claimsBus({ release: { ok: true, released: ["src/web"], notOwned: ["src/api"] } });
 		const after = { ...claimsCard("backlog"), owner: undefined, by: OTHER_LABEL };
 		expect(await holdPaths(claims, CTX, claimsWrite(claimsCard("execute"), after))).toBe(
-			"1 path stays held by api-core until it stops; only `session release` in that session frees it",
+			"1 path stays held by api-core — freed by its own card leaving `execute`, an `edit` narrowing its `paths`, or the sweep ten minutes past its heartbeat",
 		);
+	});
+
+	test("names no verb the session tool does not have, and every door that it does", async () => {
+		// The tool's whole surface is `status | send | inbox | read` (`extensions/session-bus/protocol.ts`).
+		// A tail naming a fifth action sends a reader to a door that is not there — the defect #1071 records,
+		// which is why the doors below are all somebody else's to open and none of them is a command.
+		const claims = claimsBus({ release: { ok: true, released: [], notOwned: ["src/api"] } });
+		const after = { ...claimsCard("backlog"), owner: undefined, by: OTHER_LABEL };
+		const said = (await holdPaths(claims, CTX, claimsWrite(claimsCard("execute"), after))) ?? "";
+		for (const verb of ["release", "claim", "reclaim", "free"]) expect(said).not.toContain(`session ${verb}`);
+		// The three that do, because each decides whether waiting is the answer.
+		expect(said).toContain("its own card leaving `execute`");
+		expect(said).toContain("`edit` narrowing its `paths`");
+		expect(said).toContain("sweep ten minutes past its heartbeat");
 	});
 
 	test("a holder taking its own card back says nothing about what it could not free", async () => {
