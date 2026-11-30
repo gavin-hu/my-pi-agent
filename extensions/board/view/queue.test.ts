@@ -282,6 +282,109 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		await waitFor(async () => (await column(page)).asks === 5, PAINT_MS);
 	});
 
+	test("reads a holder recorded by name as the row the roster names, so a busy one is not chased", async () => {
+		// #1081: the roster's address is `billing-core`, the team calls that session `tom`, and the card
+		// recorded the name — the pair each side carries is what joins them. Before, the address was
+		// compared against the name, the row was never found, and a holder inside a turn was chased.
+		let held = "";
+		let signed = "";
+		const named = await openBoardBrowser({
+			lead: LEAD.label,
+			now: clock.now,
+			roster: (now) => [{ id: "s-tom", label: "billing-core", mode: "tui", lastSeen: now, turnAt: now, mail: 0 }],
+			names: new Map([["billing-core", "tom"]]),
+			seed: async (store, now) => {
+				const card = await unwrittenExecution(store, { label: "tom" }, now - UNWRITTEN_MS - 6 * 60_000);
+				held = String(card.id);
+				// A second card for the same name, asked for a reason that is not the holder's silence: the
+				// ask row is where the dot is drawn, and it has to read the row rather than `absent`.
+				const record = "~/.pi/agent/plans/8872d3adda0e/signed.md";
+				const plan = await store.create({ title: "Contract nobody read", paths: ["src/plan"] }, LEAD, now);
+				signed = String(plan.id);
+				const owner = { label: "tom" };
+				const claimed = await store.mutate(plan.id, { kind: "claim" }, owner, now);
+				if (!claimed.ok) throw new Error(claimed.error);
+				const contract = await store.mutate(
+					plan.id,
+					{
+						kind: "contract",
+						artifact: { record },
+						goal: "The feature does what the card says",
+						acceptance: "A reader can tell it is done",
+						scopeOut: "Everything the card does not name",
+						verify: "bun run check",
+					},
+					owner,
+					now + 1,
+				);
+				if (!contract.ok) throw new Error(contract.error);
+			},
+		});
+		try {
+			const page = await named.reuse();
+			await page.click("#tab-team");
+			await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
+			await drawn(page);
+			const seen = await page.evaluate((id: string) => {
+				const document = (globalThis as unknown as { document: TeamDoc }).document;
+				const rows = Array.from(document.querySelectorAll("#team-asks .board-queue__row"));
+				const described = rows.map((row) =>
+					(row.querySelector(".bf-row__title")?.getAttribute("aria-describedby") ?? "").replace("team-why-", ""),
+				);
+				const row = rows[described.indexOf(id)] ?? null;
+				return { described, state: row?.querySelector(".board-dot")?.getAttribute("data-state") ?? "" };
+			}, signed);
+			// The dot: the row the roster names, in the state the bus reports for it.
+			expect(seen.state).toBe("live");
+			// The asks: the busy holder is not chased, and the card that needs a signature is.
+			expect(seen.described).not.toContain(held);
+			expect(seen.described).toContain(signed);
+		} finally {
+			await named.close();
+		}
+	});
+
+	test("raises the gone ask for a holder recorded by name whose process is dead", async () => {
+		// The same join, the other way: a row nobody runs must free the card it holds by name, and the
+		// sentence names the word the card recorded. Before, the key was the address alone.
+		let held = "";
+		const dead = await openBoardBrowser({
+			lead: LEAD.label,
+			now: clock.now,
+			roster: (now) => [
+				{ id: "s-dead", label: "ops-dead", mode: "tui", lastSeen: now - 5_000, pid: 999_999_998, mail: 0 },
+			],
+			names: new Map([["ops-dead", "sam"]]),
+			seed: async (store, now) => {
+				const card = await store.create({ title: "Held by a dead name", paths: ["src/dead"] }, LEAD, now);
+				held = card.id;
+				const claimed = await store.mutate(card.id, { kind: "claim" }, { label: "sam" }, now);
+				if (!claimed.ok) throw new Error(claimed.error);
+			},
+		});
+		try {
+			const page = await dead.reuse();
+			await page.click("#tab-team");
+			await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
+			await drawn(page);
+			const row = await page.evaluate((id: string) => {
+				const document = (globalThis as unknown as { document: TeamDoc }).document;
+				const node =
+					Array.from(document.querySelectorAll("#team-asks .board-queue__row")).find(
+						(row) => (row.querySelector(".bf-row__title")?.getAttribute("aria-describedby") ?? "") === "team-why-" + id,
+					) ?? null;
+				return {
+					pill: node?.querySelector(".bf-tag")?.textContent ?? "",
+					said: node?.querySelector(".board-queue__why")?.textContent ?? "",
+				};
+			}, held);
+			expect(row.pill).toBe("owner gone");
+			expect(row.said).toBe("sam is not running \u2014 the card is free");
+		} finally {
+			await dead.close();
+		}
+	});
+
 	test("says a column with nothing to sign in one sentence", async () => {
 		const quiet = await openBoardBrowser({
 			lead: LEAD.label,
@@ -342,11 +445,28 @@ async function unreadContract(index: number): Promise<void> {
 }
 
 /** An execution nobody has written to for longer than the window: the ask the page judges itself. */
-async function silentExecution(): Promise<{ id: string; at: number }> {
-	const owner: Actor = { id: "s-silent", label: "silent-holder" };
+function silentExecution(): Promise<{ id: string; at: number }> {
+	return unwrittenExecution(
+		board.store,
+		{ id: "s-silent", label: "silent-holder" },
+		clock.now() - UNWRITTEN_MS - 6 * 60_000,
+	);
+}
+
+/**
+ * The same card in a store a case owns, held by the session the case names.
+ *
+ * Lifted out of `silentExecution` for #1081: the page's owner lookup is asked about a card whose
+ * owner the roster knows by another word, and that needs a board of the case's own — its own roster,
+ * its own names, and an owner recorded the way the bug is about.
+ */
+async function unwrittenExecution(
+	store: BoardBrowser["store"],
+	owner: Actor,
+	at: number,
+): Promise<{ id: string; at: number }> {
 	const record = "~/.pi/agent/plans/8872d3adda0e/silent.md";
-	const at = clock.now() - UNWRITTEN_MS - 6 * 60_000;
-	const card: Card = await board.store.create({ title: "Quiet execution", paths: ["src/quiet"] }, LEAD, at);
+	const card: Card = await store.create({ title: "Quiet execution", paths: ["src/quiet"] }, LEAD, at);
 	const steps: Array<Parameters<BoardBrowser["store"]["mutate"]>[1]> = [
 		{ kind: "claim" },
 		{
@@ -359,30 +479,20 @@ async function silentExecution(): Promise<{ id: string; at: number }> {
 		},
 	];
 	for (const [index, op] of steps.entries()) {
-		const done = await board.store.mutate(card.id, op, owner, at + index * 1_000);
+		const done = await store.mutate(card.id, op, owner, at + index * 1_000);
 		if (!done.ok) throw new Error(done.error);
 	}
 	// The holder presents, the person signs: the two writes a gate takes now.
-	const asked = await board.store.mutate(
+	const asked = await store.mutate(
 		card.id,
 		{ kind: "present", sign: "approve", artifact: { record } },
 		owner,
 		at + 2_500,
 	);
 	if (!asked.ok) throw new Error(asked.error);
-	const approved = await board.store.mutate(
-		card.id,
-		{ kind: "approve", artifact: { record } },
-		personActor(),
-		at + 3_000,
-	);
+	const approved = await store.mutate(card.id, { kind: "approve", artifact: { record } }, personActor(), at + 3_000);
 	if (!approved.ok) throw new Error(approved.error);
-	const moved = await board.store.mutate(
-		card.id,
-		{ kind: "move", lane: "execute", artifact: { record } },
-		owner,
-		at + 4_000,
-	);
+	const moved = await store.mutate(card.id, { kind: "move", lane: "execute", artifact: { record } }, owner, at + 4_000);
 	if (!moved.ok) throw new Error(moved.error);
 	return { id: card.id, at: at + 4_000 };
 }
