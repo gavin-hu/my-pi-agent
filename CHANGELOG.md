@@ -50,6 +50,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `team`: a name resolves to the live record, not a standing's outlived holder (#1080)
+
+- `board`: a moved base says whether the sign's tree merges clean (#1073)
+
 - `board`: a bookkeeping edit does not drop a live spot-check (#1078)
 
 - `board`: a claim's refusal names the doors that actually free it (#1071)
