@@ -3,7 +3,8 @@
  *
  * Two questions. The render: the line is capped by design, so what it leaves out has to be
  * somewhere, and this is where. The action: a read that answers the same facts through the tool,
- * and refuses rather than answering emptiness when the board it would print could not be read.
+ * and a read that raised refusing with the step and the error rather than answering emptiness or
+ * blaming a store every other verb reads.
  *
  * A suite of its own because the line's own suite (`lead-context.test.ts`) is about the four
  * clauses and their caps, and `tools.test.ts` is named at its height: a new action's cases belong
@@ -23,22 +24,35 @@ afterAll(() => temps.flush());
 const NOW = 100_000;
 const LEAD = "gavin";
 
+/** The read a harness may break: one at a time, so a case asserts the step its refusal names. */
+type Broken = "scan" | "roster";
+
 /** A registered board tool over a real board, with its context. */
-function harness(options: { lead?: string; unreadable?: boolean } = {}) {
+function harness(options: { lead?: string; breaks?: Broken } = {}) {
 	const board = boardHarness({ lead: options.lead ?? LEAD, now: NOW, track: temps.track });
-	const runtime = options.unreadable
-		? {
-				...board.runtime,
-				// The store opens (the dispatch needs the board's config) and the scan is what fails: that is
-				// the "board could not be read" the line is dropped for.
-				store: async (cwd: string) => ({
-					...(await board.runtime.store(cwd)),
-					scan: async () => {
-						throw new Error("the board is not there");
-					},
-				}),
-			}
-		: board.runtime;
+	const breaks = options.breaks;
+	const runtime =
+		breaks === undefined
+			? board.runtime
+			: {
+					...board.runtime,
+					// The store opens (the dispatch needs the board's config) and one read after it fails, which is
+					// the failure a refusal has to name rather than describe as a board nobody could read.
+					...(breaks === "scan"
+						? {
+								store: async (cwd: string) => ({
+									...(await board.runtime.store(cwd)),
+									scan: async () => {
+										throw new Error("the board is not there");
+									},
+								}),
+							}
+						: {
+								roster: async () => {
+									throw new Error("the bus refused");
+								},
+							}),
+				};
 	registerTools(board.fake.pi, runtime, {});
 	const tool = board.fake.pi.tools.get("board");
 	if (!tool) throw new Error("the board tool was not registered");
@@ -132,12 +146,29 @@ describe("the state action", () => {
 		expect(result.details.card).toBeUndefined();
 	});
 
-	test("refuses when the board it would print cannot be read", async () => {
-		// An empty state would read as a board with nothing on it, which is a different fact.
-		const { call } = harness({ unreadable: true });
+	test("names the step that raised and the error it got", async () => {
+		// An empty state would read as a board with nothing on it, which is a different fact; and a
+		// refusal that said only "the board could not be read" sent the reader to blame the data.
+		const { call } = harness({ breaks: "scan" });
 		const result = await call({ action: "state" });
 		expect(result.isError).toBe(true);
-		expect(result.content[0]?.text).toContain("could not be read");
+		const text = result.content[0]?.text ?? "";
+		expect(text).toContain("reading the cards in");
+		expect(text).toContain("the board is not there");
+		expect(text).not.toContain("ask again when the store answers");
+	});
+
+	test("leaves the listing printing when the read that raised is the bus", async () => {
+		// The state door's failure is one read: the listing beside it is the door that says whether the
+		// cards are the trouble, so it has to keep answering on the same session.
+		const { call } = harness({ breaks: "roster" });
+		await call({ action: "add", title: "One" });
+		const state = await call({ action: "state" });
+		expect(state.isError).toBe(true);
+		expect(state.content[0]?.text).toContain("reading the bus roster: the bus refused");
+		const list = await call({ action: "list" });
+		expect(list.isError).toBeUndefined();
+		expect(list.content[0]?.text).toContain("One");
 	});
 
 	test("takes no fields, and is offered the card it does not read", async () => {
