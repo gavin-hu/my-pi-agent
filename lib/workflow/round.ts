@@ -25,6 +25,7 @@
 
 import { type Card, dependsOf } from "./card.ts";
 import { contractApproved, missingContractFields } from "./contract.ts";
+import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
 import { currentReview, isUntold, liveRequest } from "./signs.ts";
 import { labelKey } from "../session-address.ts";
 import { type Gate } from "./tone.ts";
@@ -54,6 +55,25 @@ export function gateOf(card: Card): Gate | undefined {
 }
 
 /**
+ * Whether a pool card is ready to execute: the handoff a night session can take whole.
+ *
+ * A card released after its approval keeps the contract and the signature (`steps.ts`), so the pool
+ * already holds tonight's work and only the read could not say which. A contract that is whole, one
+ * a person approved, a plan file to execute against — and nothing open the card still waits on. That
+ * last fact is asked through {@link blockersOf} rather than decided again here, because a count that
+ * called a card ready and a `claim` that then refused it would be one board disagreeing twice.
+ *
+ * The shelf is not asked: `buildRound` splits the pool on it before this is reached, and a card set
+ * aside is not work to pick up whatever its contract says.
+ */
+function isReady(card: Card, board: BoardIndex): boolean {
+	if (card.contract === undefined || card.planPath === undefined) return false;
+	if (missingContractFields(card.contract).length > 0) return false;
+	if (!contractApproved(card.contract)) return false;
+	return blockersOf(card, board).length === 0;
+}
+
+/**
  * One owner, the open cards it holds, and the ones it finished.
  *
  * `T` is what the caller handed in: the rollup never builds a card, so a snapshot whose
@@ -70,14 +90,24 @@ export interface RoundGroup<T extends Card = Card> {
 export interface RoundSummary<T extends Card = Card> {
 	/** Every owner the board names, ordered by label, with its open cards and the ones it finished. */
 	owners: RoundGroup<T>[];
-	/** `backlog` cards nobody has taken, and nobody has set aside. */
+	/**
+	 * `backlog` cards whose contract is complete and approved and which nothing open still waits
+	 * on: the pool work a session can start without a signature from anybody.
+	 *
+	 * The pool splits three ways — this, `unassigned` and `shelved`, exactly one per card — and the
+	 * split is the whole point of the count: `unassigned` says what nobody has taken, this says what
+	 * may be started, and a card that a claim would refuse is in the first, never here.
+	 */
+	ready: T[];
+	/** `backlog` cards nobody has taken, which are not {@link ready}, and nobody has set aside. */
 	unassigned: T[];
 	/**
 	 * `backlog` cards set aside: nobody's, still on the board, and not work to pick up.
 	 *
-	 * A shelf is a fact about a pool card rather than a lane, so the two groups partition the pool —
-	 * every `backlog` card is in exactly one of them — and this count is the only thing that says a
-	 * card was set aside rather than forgotten.
+	 * A shelf is a fact about a pool card rather than a lane, so the three groups partition the pool
+	 * — every `backlog` card is in exactly one of them — and this count is the only thing that says a
+	 * card was set aside rather than forgotten. A shelf wins over ready: what a card's contract keeps
+	 * is a fact about the card, and a person setting it aside is a statement about the work.
 	 */
 	shelved: T[];
 	/**
@@ -142,6 +172,7 @@ export interface RoundSummary<T extends Card = Card> {
  */
 export function buildRound<T extends Card = Card>(cards: readonly T[], now: number): RoundSummary<T> {
 	const groups = new Map<string, RoundGroup<T>>();
+	const ready: T[] = [];
 	const unassigned: T[] = [];
 	const shelved: T[] = [];
 	const unplanned: T[] = [];
@@ -152,14 +183,21 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 	const requested: T[] = [];
 	const unwritten: T[] = [];
 	const done: T[] = [];
+	// The graph is asked once, not per card: `blockersOf` reads the whole board for every pool card
+	// and every page frame builds a round.
+	const board: BoardIndex = indexOf(cards);
 
 	for (const card of cards) {
-		// The pool is what nobody holds, and the two lanes a lead watches are the two a card
-		// is worked in: a plan with a contract still missing is work started before it was
-		// agreed, and an execute nothing has touched is work that may have stopped.
+		// The pool is what nobody holds, in three parts: work a session can start, work nobody has
+		// planned, and work somebody set aside. A shelf is a person's statement about the card and
+		// wins over its contract; a ready card is the one thing a claim would be admitted for.
 		// The pool splits on one fact: a shelved card is nobody's too, and counting it as work nobody
 		// has picked up is the nagging the shelf exists to stop.
-		if (card.lane === "backlog") (card.shelved === undefined ? unassigned : shelved).push(card);
+		if (card.lane === "backlog") {
+			if (card.shelved !== undefined) shelved.push(card);
+			else if (isReady(card, board)) ready.push(card);
+			else unassigned.push(card);
+		}
 		if (card.lane === "done") done.push(card);
 		if (card.lane === "blocked") blocked.push(card);
 		// The route gate a card owes, from the one rule the transcript's rows read too: a contract
@@ -186,6 +224,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 
 	return {
 		owners: [...groups.values()].sort((a, b) => a.label.localeCompare(b.label)),
+		ready,
 		unassigned,
 		shelved,
 		unplanned,
