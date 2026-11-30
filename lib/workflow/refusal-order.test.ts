@@ -19,11 +19,14 @@ import {
 	boardOf,
 	claimed,
 	CORE,
+	created,
 	executing,
 	LEAD,
 	NOW,
+	OTHER,
 	proved,
 	refusal,
+	written,
 } from "../../test/helpers/fixtures/board-rules.ts";
 import { MAX_NOTE } from "./card.ts";
 import { MAX_CONTRACT } from "./contract.ts";
@@ -85,5 +88,52 @@ describe("a block's sentence", () => {
 				),
 			),
 		).toBe(`blockedBy is ${MAX_BLOCKED + 3} characters; the limit is ${MAX_BLOCKED} — trim 3.`);
+	});
+});
+
+describe("a presentation's gate", () => {
+	/** The stat a door hands in as a thunk, so a case can count whether the plan was ever read. */
+	function counting() {
+		let asked = 0;
+		return {
+			asked: () => asked,
+			artifact: () => {
+				asked += 1;
+				return proved();
+			},
+		};
+	}
+
+	test("asks who is asking before it reads anything, so a stranger costs no stat", () => {
+		const card = written();
+		const proof = counting();
+		expect(
+			refusal(
+				applyOp(
+					card,
+					{ kind: "present", artifact: proof.artifact, text: "x".repeat(MAX_NOTE + 2) },
+					OTHER,
+					NOW,
+					boardOf(card),
+				),
+			),
+		).toContain("is presented by its holder or the lead");
+		expect(proof.asked()).toBe(0);
+	});
+
+	test("refuses a lane that owes no sign before the account is read", () => {
+		const card = created();
+		expect(refusal(applyOp(card, { kind: "present", text: "x".repeat(MAX_NOTE + 2) }, CORE, NOW, boardOf(card)))).toBe(
+			"#4 is in backlog; a signature is presented in plan or execute.",
+		);
+	});
+
+	test("asks for the contract before it proves the plan, because a card without one has no plan to lose", () => {
+		const card = claimed();
+		const proof = counting();
+		expect(refusal(applyOp(card, { kind: "present", artifact: proof.artifact }, CORE, NOW, boardOf(card)))).toContain(
+			"has no contract to present yet",
+		);
+		expect(proof.asked()).toBe(0);
 	});
 });
