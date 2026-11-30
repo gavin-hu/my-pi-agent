@@ -862,7 +862,7 @@ function scanSql(line: string, state: ScanState): string {
 		if (ch === "'") {
 			// SQL escapes a quote by doubling it.
 			let j = i + 1;
-			while (j < line.length) {
+			while (j < line.length && spendStep(state.budget)) {
 				if (line[j] !== "'") {
 					j++;
 					continue;

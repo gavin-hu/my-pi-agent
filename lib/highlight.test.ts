@@ -1,11 +1,66 @@
 /**
- * The escape-first tokenizer behind a code block: which language a fence names, and the lines a
- * code block draws, escaped at the boundary so file content cannot become markup.
+ * The escape-first tokenizer behind a code block: which language a fence names, the lines a code
+ * block draws escaped at the boundary so file content cannot become markup, and the guard that keeps
+ * a scan loop from spinning.
  */
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
+import ts from "typescript";
 import { createBudget } from "./highlight-scan.ts";
 import { detectLanguage, fenceLanguage, highlightLines, type HighlightLanguage } from "./highlight.ts";
+
+/** One loop that repeats over a line in the tokenizer's source, and where it sits. */
+interface ScanLoop {
+	/** The line the loop opens on, in the source it was read from. */
+	line: number;
+	/** Whether it cannot spin: its condition spends a step, or its own header advances. */
+	guarded: boolean;
+}
+
+/** Whether a loop's one-line body is the advance itself: `i++`, `--j`, `i += 2`. */
+function advances(body: ts.Statement): boolean {
+	const expression = ts.isExpressionStatement(body) ? body.expression : body;
+	if (ts.isPostfixUnaryExpression(expression) || ts.isPrefixUnaryExpression(expression)) return true;
+	if (!ts.isBinaryExpression(expression)) return false;
+	const operator = expression.operatorToken.kind;
+	return operator === ts.SyntaxKind.PlusEqualsToken || operator === ts.SyntaxKind.MinusEqualsToken;
+}
+
+/**
+ * The loops in one tokenizer module that repeat over a line, and whether each one is guarded.
+ *
+ * Parsed, not scanned: a `while` in a comment, a string or a keyword table is not a loop. A classic
+ * `for` header with an incrementor cannot spin, and neither can a one-line body that is the advance,
+ * so both count as guarded. A block body has to name `spendStep` in its condition even when every
+ * branch advances today, because the branch that forgets is the one nobody sees — that is #1036,
+ * and a spin blocks bun's timer, so only a kill from outside ends the run. `for…of` and `for…in`
+ * walk a value the module built; their bodies are visited and the loops themselves are not read.
+ */
+function scanLoops(source: string): ScanLoop[] {
+	const file = ts.createSourceFile("tokenizer.ts", source, ts.ScriptTarget.ESNext);
+	const loops: ScanLoop[] = [];
+	const visit = (node: ts.Node): void => {
+		if (ts.isWhileStatement(node) || ts.isDoStatement(node) || ts.isForStatement(node)) {
+			const condition = ts.isForStatement(node) ? node.condition : node.expression;
+			const spends = condition !== undefined && condition.getText(file).includes("spendStep(");
+			const advancesInHeader = ts.isForStatement(node)
+				? node.incrementor !== undefined
+				: !ts.isBlock(node.statement) && advances(node.statement);
+			loops.push({
+				line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
+				guarded: spends || advancesInHeader,
+			});
+		}
+		ts.forEachChild(node, visit);
+	};
+	visit(file);
+	return loops;
+}
+
+/** The tokenizer's two modules: the scans, and the character reads they walk a line with. */
+const TOKENIZER_MODULES = ["highlight.ts", "highlight-scan.ts"];
 
 /** Highlight and join lines so token assertions read as one string. */
 function highlighted(lines: string[], language: HighlightLanguage): string {
@@ -233,5 +288,48 @@ describe("the step budget", () => {
 		const allowed = createBudget(100);
 		expect(highlightLines(["const x = 1;"], "ts", allowed)[0]).toContain('<span class="tok-keyword">const</span>');
 		expect(allowed.spent).toBe(false);
+	});
+});
+
+describe("the scan loops' guard", () => {
+	test("every loop that repeats over a line spends a step or advances in its own header", () => {
+		// A budget bounds a loop that spends, and nothing bounds a loop that was added without the call:
+		// it spins, bun's own timer never fires, and only a kill from outside ends the run. So the shape
+		// is read here, where a missing guard fails a case instead of wedging the suite.
+		const unguarded = TOKENIZER_MODULES.flatMap((module) =>
+			scanLoops(readFileSync(join(import.meta.dir, module), "utf8")).map((loop) => ({ module, ...loop })),
+		)
+			.filter((loop) => !loop.guarded)
+			.map(
+				(loop) =>
+					`lib/${loop.module}:${loop.line}: a loop that repeats over a line without \`spendStep\`, so a branch that forgets to advance spins for ever; add the guard to its condition, or advance in its own header`,
+			);
+		expect(unguarded, "an unguarded scan loop hangs the run instead of failing a case").toEqual([]);
+	});
+
+	test("reads a guarded loop, a header advance, and the shapes that spin", () => {
+		// The reader's own inverse: a case that only ever sees this tree cannot tell a rule that holds
+		// from one that stopped matching, so every shape is manufactured here.
+		const source = [
+			"function a(line: string) {",
+			"  while (i < line.length && spendStep(budget)) { i++; }",
+			"  while (i < line.length) { i++; }",
+			"  while (i < line.length) i++;",
+			"  do { i++; } while (i < line.length && spendStep(budget));",
+			"  for (let i = 0; i < line.length; i++) {}",
+			"  for (;;) { i++; }",
+			"  while (i < line.length) doThing();",
+			"  for (const ch of line) { i++; }",
+			"}",
+		].join("\n");
+		expect(scanLoops(source)).toEqual([
+			{ line: 2, guarded: true },
+			{ line: 3, guarded: false },
+			{ line: 4, guarded: true },
+			{ line: 5, guarded: true },
+			{ line: 6, guarded: true },
+			{ line: 7, guarded: false },
+			{ line: 8, guarded: false },
+		]);
 	});
 });
