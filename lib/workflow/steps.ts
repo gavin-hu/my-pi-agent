@@ -162,8 +162,8 @@ export function move(
 	}
 	// The verdict the door handed in, stamped with the write's own moment.
 	if (target === "done") {
-		fields.landed =
-			op.landed !== undefined && "landing" in op.landed ? { sha: op.landed.landing.sha, at: now } : undefined;
+		const sha = landedSha(op.landed);
+		fields.landed = sha === undefined ? undefined : { sha, at: now };
 	}
 	if (block !== undefined && "fields" in block) Object.assign(fields, block.fields);
 	// A spot-check signs the work as it stood, and `done` is the one lane that sign is evidence for:
@@ -171,6 +171,13 @@ export function move(
 	if (card.lane === "execute" && (target === "blocked" || target === "plan")) fields.review = undefined;
 	if (target === "execute" || target === "plan") return enter(card, target, board, config.wip, fields);
 	return { changed: true, fields };
+}
+
+/** The merge a close records: the one the chain resolved, or the one it declared for a card with no
+ * sign — the verdict the instruction was accepted against. */
+function landedSha(verdict: LandingVerdict | undefined): string | undefined {
+	if (verdict === undefined || "none" in verdict) return undefined;
+	return "landing" in verdict ? verdict.landing.sha : verdict.landed?.sha;
 }
 
 /**
@@ -219,6 +226,9 @@ export function unmet(
 		case "approval":
 			return card.contract?.approved === undefined ? missingSign(card, config.lead, "approve") : undefined;
 		case "review":
+			// A card whose chain declares its merge answers the missing sign with the landing door: the one
+			// sentence a reader can act on is the one that names the merge and `override` (#1070).
+			if (landing !== undefined && "shape" in landing && landing.shape === "landed") return undefined;
 			// The whole spot-check rule is `lead.ts`'s: the sign this execution made, the command the card
 			// promised, the run that sign kept, and whether the card has since outgrown it — one answer the
 			// gate and the reason line both ask, so neither can call a sign current while the other refuses it.

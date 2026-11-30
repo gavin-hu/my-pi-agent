@@ -40,6 +40,8 @@ describe("a plan that is gone", () => {
 				bus: async () => ({ roster: undefined, waiting: { messages: [], dropped: 0 } }),
 				host: async () => undefined,
 				planDir: () => Promise.resolve(planDir),
+				// No slots here: the rows are named by the address, which is the fallback these cases read.
+				standings: { dir: join(store.dir, "standings"), read: async () => [] },
 			});
 
 		const before = await snapshot();
@@ -73,6 +75,8 @@ describe("a plan that is gone", () => {
 			bus: async () => ({ roster: undefined, waiting: { messages: [], dropped: 0 } }),
 			host: async () => undefined,
 			planDir: () => Promise.resolve(planDir),
+			// No slots here: the rows are named by the address, which is the fallback these cases read.
+			standings: { dir: join(store.dir, "standings"), read: async () => [] },
 		});
 		expect(drawnOf(view, card.id)?.lane).toBe("done");
 		expect(drawnOf(view, card.id)?.planGone).toBeUndefined();

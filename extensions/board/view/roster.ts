@@ -94,6 +94,9 @@ __HISTORY_OWNER__
         seen[labelKey(mate.label)] = true;
         rows.push({
           label: mate.label,
+          // The team's word for the session, which is what the card prints: the address beside it is
+          // the key a card owner joins on and a tooltip, so both travel.
+          name: mate.name,
           state: mate.state,
           working: mate.working === true,
           lead: mate.lead === true,
@@ -115,6 +118,9 @@ __HISTORY_OWNER__
       if (seen[key]) continue;
       rows.push({
         label: owners[key].label,
+        // No record, so no slot was read for it: the address the card recorded is the only name
+        // there is, and it is the name this row has always printed.
+        name: owners[key].label,
         state: roster === null ? "unknown" : "absent",
         working: false,
         lead: false,
