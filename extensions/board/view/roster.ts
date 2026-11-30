@@ -84,15 +84,18 @@ __HISTORY_OWNER__
     var owners = labelMap();
     for (var i = 0; i < round.owners.length; i++) {
       var group = round.owners[i];
-      owners[labelKey(group.label)] = { label: group.label, live: group.cards, done: group.done };
+      // The id when the card recorded one (#925): a name is a word two sessions may hold, so the key
+      // that pairs a card with its row is the identity, and the label is only the fallback.
+      owners[group.id || labelKey(group.label)] = { id: group.id, label: group.label, live: group.cards, done: group.done };
     }
     var rows = [];
     var seen = labelMap();
     if (roster !== null) {
       for (var j = 0; j < roster.length; j++) {
         var mate = roster[j];
-        seen[labelKey(mate.label)] = true;
+        seen[mate.id || labelKey(mate.label)] = true;
         rows.push({
+          id: mate.id,
           label: mate.label,
           // The team's word for the session, which is what the card prints: the address beside it is
           // the key a card owner joins on and a tooltip, so both travel.
@@ -108,7 +111,7 @@ __HISTORY_OWNER__
           listening: mate.listening,
           machine: mate.machine,
           seen: mate.seen,
-          cards: owners[labelKey(mate.label)] || { live: [], done: [] }
+          cards: owners[mate.id || labelKey(mate.label)] || { live: [], done: [] }
         });
       }
     }
@@ -117,6 +120,7 @@ __HISTORY_OWNER__
     for (var key in owners) {
       if (seen[key]) continue;
       rows.push({
+        id: owners[key].id,
         label: owners[key].label,
         // No record, so no slot was read for it: the address the card recorded is the only name
         // there is, and it is the name this row has always printed.
@@ -138,7 +142,7 @@ __HISTORY_OWNER__
     for (var r = 0; r < rows.length; r++) {
       var row = rows[r];
       // A machine with no bus folds nobody: nobody can be called absent there.
-      var historyOwner = isHistoryOwner(row.label, row.cards.live.length, roster === null ? undefined : roster);
+      var historyOwner = isHistoryOwner(row.id, row.label, row.cards.live.length, roster === null ? undefined : roster);
       if (historyOwner) history.push(row);
       else agents.push(row);
     }

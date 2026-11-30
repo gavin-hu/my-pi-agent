@@ -37,13 +37,8 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 		lines: 616,
 		why: "one codec: the marker grammar and its escapes",
 	},
-	// Joined the ledger with #1060: the frame needed a second word per teammate (`name` beside the
-	// address the bus derives), and the same file settles the roster's marks and the signature over
-	// them. Splitting it is the follow-up card that lowers this again.
-	"lib/workflow/view.ts": {
-		lines: 633,
-		why: "the frame: lanes, the rollup, the roster and the signature over them",
-	},
+	// The frame's teammate half left this ledger with #925: `lib/workflow/teammates.ts` owns the roster
+	// rows and their signature now, and the total below falls by this file's old height.
 };
 
 /**
@@ -52,7 +47,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
  * or leaves the ledger: naming one is the alternative to splitting it, so its height
  * arrives with the entry rather than out of another module's slack.
  */
-const LONG_MODULE_TOTAL = 3008;
+const LONG_MODULE_TOTAL = 2375;
 
 /** One scanned module: its repository path, and its height. */
 interface ModuleSize {
