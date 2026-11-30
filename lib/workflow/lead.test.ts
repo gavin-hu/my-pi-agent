@@ -10,12 +10,12 @@ import { numberedCard } from "../../test/helpers/fixtures/board.ts";
 import {
 	accepted,
 	applyOp,
-	LEAD as BOARD_LEAD,
 	boardOf,
 	CORE,
 	doneOf,
 	executing,
 	NOW,
+	PERSON,
 	refusal,
 	VERIFY,
 	verifying,
@@ -116,57 +116,63 @@ describe("signMark and signedAs", () => {
 });
 
 describe("signRefusal", () => {
-	test("the lead and the person sign, and nobody else does", () => {
-		expect(signRefusal(CARD, THE_LEAD, LEAD, "approve")).toBeUndefined();
-		expect(signRefusal(CARD, personActor(), LEAD, "approve")).toBeUndefined();
-		expect(signRefusal(CARD, personActor(), LEAD, "review")).toBeUndefined();
+	test("the person signs, and a session with the lead's label is told what a hand needs", () => {
+		// The label was a pen until #1042. It is not one: it is the name the sign records, and a session
+		// that wears it is refused with the same sentence any other session reads.
+		expect(signRefusal(CARD, personActor(), LEAD, "approve", NOW)).toBeUndefined();
+		expect(signRefusal(CARD, personActor(), LEAD, "review", NOW)).toBeUndefined();
+		expect(signRefusal(CARD, THE_LEAD, LEAD, "approve", NOW)).toContain("is a person's to sign");
 	});
 
 	test("a session that is not the lead is told whose signature the gate takes, and how to ask", () => {
-		expect(signRefusal(CARD, PEER, LEAD, "approve")).toBe(
-			"#4's contract is signed by the lead (team-lead), and this session is api-core — ask team-lead with `session send`, or type `/board approve 4` there.",
+		expect(signRefusal(CARD, PEER, LEAD, "approve", NOW)).toBe(
+			"#4's contract is a person's to sign: `/board approve 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records team-lead.",
 		);
-		expect(signRefusal(CARD, PEER, LEAD, "review")).toBe(
-			"#4 is spot-checked by the lead (team-lead), and this session is api-core — ask team-lead with `session send`, or type `/board review 4` there.",
+		expect(signRefusal(CARD, PEER, LEAD, "review", NOW)).toBe(
+			"#4 is a person's to spot-check: `/board review 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records team-lead.",
 		);
 	});
 
 	test("with no lead named, the refusal names the key and keeps the person's door", () => {
 		// The sentence a project sees before it has stated its team: the way out is the setting, or
 		// the person at the keyboard — never a peer to ask, because there is nobody to ask.
-		expect(signRefusal(CARD, PEER, "", "approve")).toBe(
-			"#4's contract is signed by the lead, and this board names none: set `team.lead` in `bytefly.json`, or the person signs it with `/board approve 4`.",
+		expect(signRefusal(CARD, PEER, "", "approve", NOW)).toBe(
+			"#4's contract is a person's to sign: `/board approve 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records the person.",
 		);
-		expect(signRefusal(CARD, PEER, "", "review")).toBe(
-			"#4 is spot-checked by the lead, and this board names none: set `team.lead` in `bytefly.json`, or the person signs with `/board review 4`.",
+		expect(signRefusal(CARD, PEER, "", "review", NOW)).toBe(
+			"#4 is a person's to spot-check: `/board review 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records the person.",
 		);
 		// The person is still the one door the gate accepts.
-		expect(signRefusal(CARD, personActor(), "", "approve")).toBeUndefined();
+		expect(signRefusal(CARD, personActor(), "", "approve", NOW)).toBeUndefined();
 	});
 });
 
 describe("holderRefusal", () => {
 	test("a lead is told to release the card, and another holder is told whose sign it is", () => {
-		expect(holderRefusal(THE_LEAD, LEAD, "approve")).toBe("A lead releases a card before signing it.");
-		expect(holderRefusal(THE_LEAD, LEAD, "review")).toBe("A lead releases a card before spot-checking it.");
-		expect(holderRefusal(PEER, LEAD, "approve")).toBe("Its contract is signed by the lead, who does not hold it.");
-		expect(holderRefusal(PEER, LEAD, "review")).toBe("A card is spot-checked by the lead, who does not hold it.");
+		expect(holderRefusal(THE_LEAD, LEAD, "approve")).toBe(
+			"Release the card before signing it: the pen is not also the holder's.",
+		);
+		expect(holderRefusal(THE_LEAD, LEAD, "review")).toBe(
+			"Release the card before spot-checking it: the pen is not also the holder's.",
+		);
+		expect(holderRefusal(PEER, LEAD, "approve")).toBe("Its contract is signed by somebody who does not hold it.");
+		expect(holderRefusal(PEER, LEAD, "review")).toBe("A card is spot-checked by somebody who does not hold it.");
 	});
 });
 
 describe("missingSign", () => {
 	test("a lane that needs a sign names both ways to give it, and the channel that reaches the lead", () => {
 		expect(missingSign(CARD, LEAD, "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board approve 4` (ask team-lead with `session send`).",
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and team-lead signs with `/board approve 4`.",
 		);
 		expect(missingSign(CARD, LEAD, "review")).toBe(
-			"#4 has no spot-check recorded. The lead (team-lead) records one with `review` or `/board review 4` (ask team-lead with `session send`).",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and team-lead signs with `/board review 4`.",
 		);
 	});
 
 	test("with no lead named, it is the person's door that opens the lane", () => {
 		expect(missingSign(CARD, "", "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet, and this board names none: set `team.lead` in `bytefly.json`, or the person approves it with `/board approve 4`.",
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and the person signs with `/board approve 4`.",
 		);
 	});
 });
@@ -208,7 +214,7 @@ describe("the words a refusal prints", () => {
 describe("signedText", () => {
 	test("the owner is told who signed and the move the sign unlocked", () => {
 		expect(signedText(CARD, "approve", THE_LEAD.label)).toBe(
-			'Signature: #4 "feature 4" — its contract is approved by Team-Lead.\nNext: `execute` is open — board action "move" with lane "execute", while the lane has room. `done` still needs the lead\'s `review`.',
+			'Signature: #4 "feature 4" — its contract is approved by Team-Lead.\nNext: `execute` is open — board action "move" with lane "execute", while the lane has room. `done` still needs a person\'s `review`.',
 		);
 		expect(signedText(CARD, "review", THE_LEAD.label)).toBe(
 			'Signature: #4 "feature 4" — spot-checked by Team-Lead.\nNext: the lead merges the branch and pushes; then `done` is open — board action "move" with lane "done", and it records the merge that carried this review.',
@@ -285,58 +291,50 @@ describe("the announcement", () => {
 
 describe("the stamp a repeat makes", () => {
 	/** One operation at an explicit moment, and the card it left. */
-	const at = (from: Card, op: Parameters<typeof applyOp>[1], moment: number, actor = BOARD_LEAD): Card =>
+	const at = (from: Card, op: Parameters<typeof applyOp>[1], moment: number, actor = PERSON): Card =>
 		accepted(applyOp(from, op, actor, moment, boardOf(from))).card;
-	/** The run a card whose contract names `VERIFY` has to carry with every sign. */
+	/** The run a card whose contract names `VERIFY` has to carry with every presentation. */
 	const run = (moment: number) => ({ cmd: VERIFY, exit: 0, at: moment });
+	/** A card whose spot-check a session presented at `moment`, as the tool's call would. */
+	const presented = (from: Card, moment: number) =>
+		at(from, { kind: "present", sign: "review", verified: run(moment) }, moment, CORE);
 
 	test("re-makes a sign the card has outgrown, so `done` can open again", () => {
 		// The sequence that stuck #416: sign, a write, a refusal naming "review again", and a repeat
-		// by the same signer — which used to leave the stamp where it was and so could never satisfy
-		// the gate it was told to satisfy.
-		const signed = at(verifying(), { kind: "review", verified: run(NOW + 1) }, NOW + 1);
+		// which used to leave the stamp where it was and so could never satisfy the gate it was told
+		// to satisfy. The write also spends the presentation, so the repeat is a fresh ask first.
+		const signed = at(presented(verifying(), NOW + 1), { kind: "review" }, NOW + 1);
 		const edited = at(signed, { kind: "edit", title: "a different outcome" }, NOW + 2, CORE);
 		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 3, boardOf(edited)))).toContain(
 			"was written after its spot-check",
 		);
-		const again = at(edited, { kind: "review", verified: run(NOW + 4) }, NOW + 4);
+		// The ask was the one the first sign answered, so a sign that arrives now has nothing to read.
+		expect(refusal(applyOp(edited, { kind: "review" }, PERSON, NOW + 3, boardOf(edited)))).toContain(
+			"has nothing presented",
+		);
+		const again = at(presented(edited, NOW + 4), { kind: "review" }, NOW + 4);
 		expect(again.review?.at).toBe(NOW + 4);
 		expect(again.review?.verified).toEqual(run(NOW + 4));
 		expect(accepted(applyOp(again, doneOf(again), CORE, NOW + 5, boardOf(again))).card.lane).toBe("done");
 	});
 
-	test("re-makes a sign that speaks, even where the card has not outgrown the old one", () => {
-		// The widening: a repeat carrying text is a new sign, not only a repair. It re-stamps and
-		// re-announces, because the note it writes moves the card past the stamp it replaced.
-		const signed = at(executing(), { kind: "review", verified: run(NOW + 1) }, NOW + 1);
-		const said = accepted(
-			applyOp(
-				signed,
-				{ kind: "review", text: "one more look", verified: run(NOW + 2) },
-				BOARD_LEAD,
-				NOW + 2,
-				boardOf(signed),
-			),
-		);
+	test("a sign the card has not outgrown stands, and its note lands as a note", () => {
+		// The widening #644 asked for: a caveat arrives after the sign, and the record keeps the stamp it
+		// already has — a note is a message about the card, and `signStale` reads the state a sign speaks
+		// for, which a note does not move.
+		const signed = at(presented(executing(), NOW + 1), { kind: "review" }, NOW + 1);
+		const said = accepted(applyOp(signed, { kind: "review", text: "one more look" }, PERSON, NOW + 2, boardOf(signed)));
 		expect(said.changed).toBe(true);
-		expect(said.card.review?.at).toBe(NOW + 2);
+		expect(said.card.review).toEqual(signed.review);
 		expect(said.card.notes.at(-1)?.text).toBe("one more look");
-	});
-
-	test("answers nothing for an identical sign that still speaks for the card", () => {
-		// No text and no write since the sign: the repeat rule's whole purpose — the sign there is
-		// already the one that was asked for.
-		const signed = at(executing(), { kind: "review", verified: run(NOW + 1) }, NOW + 1);
-		const again = applyOp(signed, { kind: "review", verified: run(NOW + 1) }, BOARD_LEAD, NOW + 1, boardOf(signed));
-		expect(again.ok && again.changed).toBe(false);
-		expect(again.ok && again.card.review).toEqual(signed.review);
+		expect(accepted(applyOp(said.card, doneOf(said.card), CORE, NOW + 3, boardOf(said.card))).card.lane).toBe("done");
 	});
 
 	test("owes the owner the message again, because the stamp it replaces was heard", () => {
-		const signed = at(executing(), { kind: "review", verified: run(NOW + 1) }, NOW + 1);
+		const signed = at(presented(executing(), NOW + 1), { kind: "review" }, NOW + 1);
 		const heard = at(signed, { kind: "announced", notice: "review" }, NOW + 2);
 		const edited = at(heard, { kind: "edit", title: "a different outcome" }, NOW + 3, CORE);
-		const again = applyOp(edited, { kind: "review", verified: run(NOW + 4) }, BOARD_LEAD, NOW + 4, boardOf(edited));
+		const again = applyOp(presented(edited, NOW + 4), { kind: "review" }, PERSON, NOW + 4, boardOf(edited));
 		expect(again.ok && again.notice).toBe("review");
 		// The fresh stamp has no `told`: the owner is told once more, and the next write after it is
 		// the one that makes the sign stale again.

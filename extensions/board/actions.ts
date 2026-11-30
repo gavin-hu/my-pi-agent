@@ -25,9 +25,10 @@ import type { LandingVerdict } from "../../lib/workflow/landing.ts";
 import { type Lane, movableLanes } from "../../lib/workflow/lanes.ts";
 import type { CardOp } from "../../lib/workflow/rules.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
-import { type HolderFact, signMark } from "../../lib/workflow/signs.ts";
+import { type HolderFact } from "../../lib/workflow/signs.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
+import { ranClause } from "../../lib/workflow/round-text.ts";
 import { CLAIM_NEXT, formatCard, formatDropped } from "./format.ts";
 import { refusal } from "./result.ts";
 import type { BoardArgs } from "./schema.ts";
@@ -243,22 +244,21 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 	const verifiedFor = async (
 		store: BoardStore,
 		rawCard: string | undefined,
-		override: string | undefined,
 		root: string | undefined,
 	): Promise<{ verified: Verification } | { error: string } | undefined> => {
 		const id = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 		if (id === undefined) return undefined;
 		const card = await store.read(id).catch(() => undefined);
 		if (card === undefined) return undefined;
-		// The gate, the override and the run are `lib/workflow/verify.ts`'s, so this door and the
-		// person's ask one body where the command may start — the tree it runs in and the seams
-		// it uses are the only things each knows.
+		// The gate and the run are `lib/workflow/verify.ts`'s, so this door and the person's ask one
+		// body where the command may start — the tree it runs in and the seams it uses are the only
+		// things each knows. A close by instruction is the person's word, so no `override` is asked for
+		// here: a presentation is a run, and the word that waives the gate is typed at the keyboard.
 		const module = await (verifyModule ??= import("../../lib/workflow/verify.ts"));
 		return module.spotCheck({
 			card,
 			actor: me,
-			lead: store.config().lead,
-			override,
+			config: store.config(),
 			// The note the sign will carry: the gate refuses one the card cannot keep before the
 			// command starts, so a too-long note costs no run.
 			note: args.note,
@@ -421,53 +421,32 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 			}
 			case "approve":
 			case "review": {
-				const { settleNotice } = await (notices ??= import("./notices.ts"));
-				// The name the sign will record, so the owner is told who signed rather than the
-				// label the writing actor is called by.
-				const signer = signMark(me, store.config().lead).by;
-				// An approval covers the plan the card names as well as its wording, so it carries
-				// the same proof a move does. A spot-check is about work already done, and the
-				// `done` move proves the plan then, so it pays for nothing here.
+				// A signature is a person's judgement, so this call presents what it ran and signs nothing:
+				// the request is the card's, and `/board approve|review` is the hand that answers it.
+				// The plan proof and the run are the same two facts the sign used to carry — the report a
+				// person reads — and a red check still writes nothing, which is what keeps it from asking.
 				const artifact = action === "approve" ? (await proofOf(store, args.card)).artifact : undefined;
-				// A spot-check of a card whose contract names a command is that command's run:
-				// a refusal here writes nothing, which is what keeps a red check from signing.
-				const evidence =
-					action === "review" ? await verifiedFor(store, args.card, args.override, args.root) : undefined;
+				const evidence = action === "review" ? await verifiedFor(store, args.card, args.root) : undefined;
 				if (evidence !== undefined && "error" in evidence) return refusal(action, me, evidence.error);
-				// The one moment this sign is recorded at, read here and not at the top of the call: a
-				// spot-check's command has a ten-minute bound, so a reading taken before it would stamp the
-				// sign before its own evidence. One reading, because the message below writes the other half
-				// of the same fact — `signStale` compares the later of the two, and a stale half would still
-				// make a sign the work outgrew read as current.
+				// The moment the ask is stamped: read after the run, because the presentation is evidence
+				// for a card at this moment — a reading taken before the command would stamp the ask before
+				// the run it carries, and `signStale` would let a person sign a card that moved during it.
 				const at = runtime.now();
-				// The store's `notice` is what says a message is owed — a fresh stamp, or a repeat sign
-				// whose card still reads as never told. The roster is read here rather than up front so
-				// a call the store refused pays nothing for it.
-				const notice = async (card: Card): Promise<{ card?: Card; line?: string }> => {
-					const settled = await settleNotice({
-						store,
-						card,
-						kind: action,
-						lead: store.config().lead,
-						by: signer,
-						actor: me,
-						ctx,
-						deliver: deps.notify ?? createDeliver(pi),
-						at,
-						audience: { roster: () => runtime.roster(ctx.cwd), now: () => runtime.now() },
-					});
-					return { card: settled.card, line: settled.line };
-				};
-				const op =
-					action === "review"
-						? {
-								kind: "review" as const,
-								text: args.note,
-								override: args.override,
-								...(evidence === undefined ? {} : { verified: evidence.verified }),
-							}
-						: { kind: "approve" as const, text: args.note, ...(artifact === undefined ? {} : { artifact }) };
-				return await write(op, { notice }, at);
+				const ran = ranClause(evidence?.verified);
+				return await write(
+					{
+						kind: "present",
+						sign: action,
+						text: args.note,
+						...(artifact === undefined ? {} : { artifact }),
+						...(evidence === undefined ? {} : { verified: evidence.verified }),
+					},
+					// The word that turns the report into a signature, said where the reader is: a person's
+					// keystroke is the only pen, and this call cannot pretend to be one. What ran is printed
+					// beside it, because the run is the evidence the person is being asked to weigh.
+					{ next: `presented${ran} · a person signs it: \`/board ${action} ${String(args.card)}\`` },
+					at,
+				);
 			}
 			case "edit": {
 				if (

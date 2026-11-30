@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { STANDINGS_DIR_NAME, takeStanding } from "../../lib/workflow/standing.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
-import { NOW, SUITE_LEAD, type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";
+import { NOW, type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 
 const temps = makeTempTracker();
@@ -126,8 +126,8 @@ describe("assign", () => {
 		expect(sent[0]?.text).toContain("Note: start with the webhook");
 		// The board's default lead is the name a sign carries, and it is the name the peer is
 		// told to ask: the two moves after `plan` are refused without it.
-		expect(sent[0]?.text).toContain(`needs the lead (${SUITE_LEAD}) to \`approve\` the contract`);
-		expect(sent[0]?.text).toContain("`done` needs the lead's `review`");
+		expect(sent[0]?.text).toContain(`needs the contract \`approve\`d`);
+		expect(sent[0]?.text).toContain("`done` needs a `review`");
 		// The id comes from the bus, so a peer that renames itself still holds its card.
 		// A handoff pulls a pool card into `plan`, where its contract is written.
 		expect(result.details.card).toMatchObject({
@@ -152,8 +152,8 @@ describe("assign", () => {
 		await call({ action: "assign", card: id, to: "billing-core" });
 		// The name reaches the wire from the same store the gate reads, so the peer is sent to
 		// the session that can actually sign its card.
-		expect(sent[0]?.text).toContain("needs the lead (billing-lead) to `approve` the contract");
-		expect(sent[0]?.text).toContain("ask billing-lead with `session send` when each is ready");
+		expect(sent[0]?.text).toContain("needs the contract `approve`d");
+		expect(sent[0]?.text).toContain("and billing-lead signs it at the keyboard");
 	});
 
 	test("names the peer when its record says it is not listening", async () => {

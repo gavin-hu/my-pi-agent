@@ -265,6 +265,7 @@ export interface WireRound {
 	unreviewed: string[];
 	blocked: string[];
 	untold: string[];
+	requested: string[];
 	unwritten: string[];
 	done: string[];
 	archivable: string[];
@@ -417,17 +418,16 @@ export function buildView(input: ViewInput): BoardView {
 			signatureOf(input.cards) +
 			rosterSignature(teammates) +
 			// A message landing, or one being read, moves no card: the queue is the tab's other half
-			// and has to be able to push a frame of its own. The ids carry the order; the recipients
-			// ride along because a broadcast that reaches one more mailbox keeps every id and still
-			// draws one more name on the row.
+			// and has to be able to push a frame of its own. The ids carry the order; the recipients ride
+			// along because a broadcast that reaches one more mailbox keeps every id and draws one name more.
 			`|waiting:${messages
 				.map((message) => `${message.id}@${message.to.map((recipient) => recipient.id).join("+")}`)
 				.join(",")}/${String(waiting.dropped)}${refusedSuffix(waiting.refused)}` +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
+			`|requested:${round.requested.map((card) => card.id).join(",")}` +
 			`|unwritten:${round.unwritten.map((card) => card.id).join(",")}` +
-			// A plan file going away moves no card's revision, and the face says so: without this the
-			// tab would keep a frame that still reads the plan as there.
+			// A plan going away moves no revision, and the tab would keep a frame that reads it as there.
 			`|gone:${[...gone].sort().join(",")}` +
 			machinesSuffix(machines),
 		repo: input.repo,
@@ -462,6 +462,7 @@ export function boardWire(view: BoardView): BoardWire {
 			unplanned: ids(view.round.unplanned),
 			unapproved: ids(view.round.unapproved),
 			unreviewed: ids(view.round.unreviewed),
+			requested: ids(view.round.requested),
 			blocked: ids(view.round.blocked),
 			untold: ids(view.round.untold),
 			unwritten: ids(view.round.unwritten),
