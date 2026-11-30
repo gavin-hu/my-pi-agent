@@ -10,8 +10,8 @@ A card's own state — `claim`, `reclaim`, the moves, the contract, the two sign
 <img src="../../assets/screens/team.png" alt="The Team tab as three columns: AGENTS with the lead pinned first and one card per session carrying a monogram, its state, its mail and its missions; NEEDS YOU as one list of the moves only the seat can finish, each a title line with its pill, kind, reason, owner and age under it, over The board label and the BLOCKED, EXECUTE, PLAN and BACKLOG swimlanes; ACTIVITY with WAITING mail and a RECENT rail" width="1280" height="1220">
 
 The board's Team tab is the same round as a page: three columns that count themselves and scroll as
-one. **AGENTS** gives each session a card, the lead pinned first — a monogram, its state and age at the
-edge, `lead`/`you` chips with the mail and needs-you counts, and one mission line.
+one. **AGENTS** gives each session a card named by its slot (`gavin`, `sam`) and titled with its bus
+address, the lead pinned first — a monogram, its state and age, `lead`/`you` chips, its missions.
 **NEEDS YOU** is the seat's queue over `blocked`, `execute`, `plan` and `backlog`, counting only what the
 seat can finish: `approval`, `untold`, `gone`, `unwritten`; folded at five, with `The board · N open`
 counting the lanes and a large pool reduced to one line and a door. **ACTIVITY** draws unread mail as a
