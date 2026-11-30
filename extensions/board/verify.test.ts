@@ -142,10 +142,11 @@ describe("a spot-check whose contract names a command", () => {
 		await running(who, VERIFY);
 		expect((await who.lead.call({ action: "review", card: "1" })).isError).toBeFalsy();
 		await seal(who.peer, "1", "review");
-		// A write after the sign: the bench's clock is fixed, so the later moment is the store's.
+		// A write after the sign: the bench's clock is fixed, so the later moment is the store's. The write
+		// is the kind, a state write because it chooses the CHANGELOG section `land` writes (card #1078).
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
 		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
-		expect((await store.mutate("1", { kind: "edit", title: "a different outcome" }, me, NOW + 1)).ok).toBe(true);
+		expect((await store.mutate("1", { kind: "edit", type: "bug" }, me, NOW + 1)).ok).toBe(true);
 		const refused = await who.peer.call({ action: "move", card: "1", lane: "done" });
 		expect(refused.isError).toBe(true);
 		expect(resultText(refused)).toContain("was written after its spot-check");

@@ -99,9 +99,9 @@ describe("the run a done move reads", () => {
 
 	test("refuses a card whose state moved after the spot-check", () => {
 		const signed = stepOf(presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }), { kind: "review" }, PERSON);
-		const edited = accepted(
-			applyOp(signed, { kind: "edit", title: "a different outcome" }, CORE, NOW + 1, boardOf(signed)),
-		).card;
+		// The kind is a state write: it chooses the CHANGELOG section `land` writes, so an edit to it
+		// outgrows the run as a lane move does (card #1078 keeps only the card-shaped four safe).
+		const edited = accepted(applyOp(signed, { kind: "edit", type: "bug" }, CORE, NOW + 1, boardOf(signed))).card;
 		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 2, boardOf(edited)))).toContain(
 			"was written after its spot-check",
 		);
@@ -112,9 +112,7 @@ describe("the run a done move reads", () => {
 		const announced = accepted(
 			applyOp(signed, { kind: "announced", notice: "review" }, PERSON, NOW + 1, boardOf(signed)),
 		).card;
-		const edited = accepted(
-			applyOp(announced, { kind: "edit", title: "a different outcome" }, CORE, NOW + 2, boardOf(announced)),
-		).card;
+		const edited = accepted(applyOp(announced, { kind: "edit", type: "bug" }, CORE, NOW + 2, boardOf(announced))).card;
 		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 3, boardOf(edited)))).toContain(
 			"was written after its spot-check",
 		);
