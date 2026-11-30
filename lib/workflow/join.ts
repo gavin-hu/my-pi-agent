@@ -4,7 +4,7 @@
  * Three questions, one fact. `onTeam` reads the bus's own record for this session's id and
  * answers yes or no; `joinTeam` puts a session on the team, and the doors that mean to are the
  * ones that ask it — `/team join` (the one door that renames, because a typed label is a
- * rename), `/board` serving the seat, and the bus's own `session join`. Every other door asks
+ * rename), and `/board` serving the seat. Every other door asks
  * `onTeam` first, so a card is claimed inside a team or not at all. `createMemberTools` spends
  * the same fact on the model's tool list: the tool a session is offered exists while it is on
  * the team and is absent while it is not.
@@ -245,7 +245,7 @@ async function heldLabel(session: JoinSession, ctx: ExtensionContext, label: str
  * What this session's team is now, for `/board status`.
  *
  * The live record first: its label is what a peer resolves, and its `watching` is the fact a
- * disarm through `/session join` changes without telling this session. A record the bus no
+ * disarm on the board changes without telling this session. A record the bus no
  * longer holds is the bus saying this session is not on the team, so an old success is not
  * repeated; only a refusal stays, because it is the reason there is no team. A roster that
  * cannot be read is no answer at all, so there the standing is the best word there is.

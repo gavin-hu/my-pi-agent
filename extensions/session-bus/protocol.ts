@@ -62,7 +62,7 @@ import type { SessionMode } from "../../lib/session-files.ts";
  * extension keeps importing its protocol's vocabulary from its protocol.
  */
 export type { SessionMode };
-type SessionAction = "status" | "send" | "inbox" | "read" | "claim" | "release" | "join";
+type SessionAction = "status" | "send" | "inbox" | "read" | "claim" | "release";
 /**
  * The mail's kinds, and the field they are written in, are `lib/session-mail.ts`'s — the one
  * reader and writer of a message file. Re-exported so this extension keeps importing its
@@ -70,7 +70,7 @@ type SessionAction = "status" | "send" | "inbox" | "read" | "claim" | "release" 
  */
 export type { MessageKind } from "../../lib/session-mail.ts";
 
-const ACTIONS: readonly SessionAction[] = ["status", "send", "inbox", "read", "claim", "release", "join"];
+const ACTIONS: readonly SessionAction[] = ["status", "send", "inbox", "read", "claim", "release"];
 
 /** The session mode as the record stores it. */
 export function sessionMode(mode: string | undefined): SessionMode {
@@ -101,7 +101,6 @@ export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
 	read: ["limit"],
 	claim: ["paths"],
 	release: ["paths", "holder"],
-	join: ["label", "wake", "listen"],
 };
 
 /** A message kind; `message` is the default, which is this protocol's fact rather than a lookup's. */

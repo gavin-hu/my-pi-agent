@@ -174,7 +174,11 @@ const CEILINGS: readonly Ceiling[] = [
 	// and `about` its `maxLength` tail — the field costs that and buys a peer's claims moving to the
 	// seat, so a stalled wave is re-dispatchable without a restart. A ceiling that rises without the
 	// second half is drift with a green test.
-	{ tool: "session", max: 2_274, guidelines: 367, longest: 151 },
+	// 2,274 → 1,929 after #1051: the `join` action left the tool — its verb, its three fields, and the
+	// guideline that told a model to give a peer `join` — because the member half is no longer handed
+	// to this surface. The description pays ten characters back to name the door it lost, and the
+	// ceiling falls with the surface rather than staying where the action used to be.
+	{ tool: "session", max: 1_929, guidelines: 345, longest: 129 },
 	{ tool: "plan", max: 5_575, guidelines: 617, longest: 157 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
@@ -270,9 +274,12 @@ describe("the session tool surface", () => {
 		// The prose and the schema cannot drift apart: every verb a caller can pass is one the
 		// description tells it about.
 		const tool = await toolNamed("session");
-		for (const action of ["status", "send", "inbox", "read", "claim", "release", "join"]) {
+		for (const action of ["status", "send", "inbox", "read", "claim", "release"]) {
 			expect(tool.description).toContain(`\`${action}\``);
 		}
+		// Joining is not one of them: the description names the door instead, once, so a model reads
+		// where membership lives rather than discovering it from a refusal.
+		expect(tool.description).toContain("`/team join`");
 	});
 
 	test("says which reader consumes the mail, in the field the verb is chosen in", async () => {
