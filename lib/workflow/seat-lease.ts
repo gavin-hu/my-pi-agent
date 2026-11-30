@@ -35,7 +35,7 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hasErrorCode, messageOf } from "../errors.ts";
 import { FILE_MODE, ensurePrivateDir } from "../json.ts";
-import { sameLabel } from "../session-label.ts";
+import { sameLabel } from "../session-address.ts";
 import { type BoardLock, lockBoard } from "./lock.ts";
 import { renameInto } from "./store.ts";
 import { notToldLine } from "./lead.ts";

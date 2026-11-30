@@ -30,7 +30,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { type Card, cardRef } from "./card.ts";
 import type { MutateResult } from "./store.ts";
 import { plural, sanitizeLine } from "../format.ts";
-import { sameLabel } from "../session-label.ts";
+import { sameLabel } from "../session-address.ts";
 import {
 	busLoaded,
 	type ClaimConflict,

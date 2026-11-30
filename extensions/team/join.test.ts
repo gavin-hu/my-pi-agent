@@ -11,7 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { agentLabel } from "../../lib/session-label.ts";
+import { agentLabel } from "../../lib/session-address.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { fakeTeam, heldLabels, heldSlotNames, joinCommand } from "../../test/helpers/team-join.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";

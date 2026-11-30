@@ -36,7 +36,7 @@ export interface InlineContext {
 	html: boolean;
 }
 
-/** Fold a reference label the way CommonMark does: trim, collapse, case-fold. Not `lib/session-label.ts`, which names a session. */
+/** Fold a reference label the way CommonMark does: trim, collapse, case-fold. Not `lib/session-address.ts`, which names a session. */
 export function referenceLabel(label: string): string {
 	return label.trim().replace(/\s+/g, " ").toLowerCase();
 }
