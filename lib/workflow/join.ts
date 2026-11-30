@@ -130,23 +130,20 @@ function ownRecord(record: Pick<RosterSession, "pid" | "startToken" | "foreign">
 }
 
 /**
- * Put this session on the team, unless the bus already holds it here, under the name asked for.
+ * Put this session on the team, unless the bus already holds it here under a watch worth keeping.
  *
- * The live record decides, and the standing only fills in when the record cannot be read:
- * a session the bus holds under this name is on the team whatever this process remembers,
- * and one it holds under another name is renamed — which is how opening the page takes the
- * seat. A record under the name asked for is also the only evidence of a watch the user
- * turned off, so a rename repeats *its* choice rather than arming mail afresh — and an armed
- * watch without wake is the one state a team door upgrades.
+ * The live record decides, and the standing only fills in when the record cannot be read: a
+ * session the bus holds is on the team whatever this process remembers. Nothing is named — the
+ * address is the bus's derived word and a teammate's name is the board's slot (card #1059) — so
+ * the only question is the watch. A record that states one is the user's own choice, so an armed
+ * watch that wakes is the whole answer and a disarmed one is repeated as the disarmed join it was;
+ * only a record that says nothing, or an armed one that cannot wake, is worth an ask.
  *
- * A failure is recorded and asked again by the next door, and so is a success the roster
- * does not back any more; a join that threw is swallowed here for the same reason, because
- * the card it came after is already true. The ask is recorded rather than returned, so no
- * door has to remember to do it.
- *
- * What a refusal carries besides its reason is `fix`, read from the roster the refusal leaves
- * behind: the bus's sentence says what happened, and a door that printed `/team join` over
- * every one of them would send a reader at the wrong door half the time.
+ * A failure is recorded and asked again by the next door, and so is a success the roster does
+ * not back any more; a join that threw is swallowed here for the same reason, because the card it
+ * came after is already true. The ask is recorded rather than returned, so no door has to remember
+ * to do it. A refusal with no bus carries the switch to turn on, because that door refuses in the
+ * same words and a bus that is off is the one failure `/team join` cannot help with.
  */
 export async function joinTeam(session: JoinSession, team: TeamJoin, ctx: ExtensionContext): Promise<TeamState> {
 	const standing = session.team.last();
