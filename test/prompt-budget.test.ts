@@ -164,6 +164,9 @@ const CEILINGS: readonly Ceiling[] = [
 	// restates, and by `move`, `claim`, `contract`, `approve`, `shelve` and `review` each giving up a
 	// word they said twice.
 	{ tool: "board", max: 6_181, guidelines: 361, longest: 150 },
+	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
+	// and the whole `GitParams` schema. It may only fall.
+	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
 	// 3,111 before the verb list stopped being written twice; 2,349 after `claim`/`reclaim` left;
 	// 2,335 when `action` became a string enum and the bus's bounds moved into the schema.
 	{ tool: "team", max: 2_335, guidelines: 662, longest: 167 },

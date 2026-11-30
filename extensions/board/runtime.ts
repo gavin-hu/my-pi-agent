@@ -17,7 +17,7 @@
  *   the branch says so. Nothing here guesses at a record it could not read.
  *
  * While the seat is on, the tool set is narrowed to the coordination surface — the board, the team,
- * the session bus, the trackers, the readers, `bash` for read-only git, and a `subagent` pinned
+ * the session bus, the trackers, the readers, the read-only `git` tool, and a `subagent` pinned
  * read-only — and every other call is refused by a sentence that names the hatch. The gate denies
  * by default over that allow-list, so a tool nobody anticipated is refused rather than run — and
  * unlike plan mode the list is closed: the policy is built without an annotation lookup, because
@@ -36,12 +36,11 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/errors.ts";
-import { type ModePhrasing, readOnlyGitCommand } from "../../lib/git/read-command.ts";
 import { modeRefusal } from "../../lib/mode-entry.ts";
 import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/mode-state.ts";
 import { createRolePolicy, EFFECTS, ROLES, type RolePolicy, supportsReadOnlyDelegation } from "../../lib/policy.ts";
 import { normalizeLabel } from "../../lib/session-label.ts";
-import { PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
+import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { notToldLine } from "../../lib/workflow/lead.ts";
@@ -61,24 +60,21 @@ import {
 	tellDisplaced,
 } from "../../lib/workflow/seat-lease.ts";
 
-/** How the seat words a read-only git refusal, so the guard itself stays neutral. */
-export const LEAD_PHRASING: ModePhrasing = { label: "lead mode", whileDoing: "in lead mode" };
-
 /** The seat's role, built once: a grant list over the effect table, and nothing the table cannot say. */
 const SEAT_POLICY = createRolePolicy(ROLES.seat);
 
 /**
  * What the seat may call, derived rather than written down.
  *
- * The role's grants — `none`, `session`, `board` — plus the two tools it judges itself (`bash` for
- * the git grammar, `subagent` for the read-only pin), minus the three its board grant would
- * otherwise admit and the round does not keep. A tool added to the table is admitted or refused by
- * this derivation, so no list here can drift from the role.
+ * The role's grants — `none`, `session`, `board` — plus the one tool it judges itself (`subagent`
+ * for the read-only pin), minus the three its board grant would otherwise admit and the round does
+ * not keep. A tool added to the table is admitted or refused by this derivation, so no list here
+ * can drift from the role.
  */
 export const LEAD_ALLOWED_TOOLS: readonly string[] = Object.keys(EFFECTS).filter((name) => SEAT_POLICY.isAllowed(name));
 
-/** The one tool the seat keeps active in both modes: its own plan file's writer. */
-const MODE_TOOLS = [PLAN_TOOL];
+/** The tools the seat keeps active in both modes: its plan file's writer, and the read-only repo reader. */
+const MODE_TOOLS = [PLAN_TOOL, GIT_TOOL];
 
 /** What a refusal adds when the tool name alone does not say where to go next. */
 export const LEAD_GUIDANCE = "`/board exit` gives every tool back; the page closes with it.";
@@ -311,23 +307,10 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				}
 				return undefined;
 			}
-			// `bash` is on the allow-list so this guard can decide: read-only git, rewritten
-			// with the switches that keep a repository's own diff program out of it.
-			if (toolName === "bash") {
-				const command = (input as { command?: unknown } | undefined)?.command;
-				if (typeof command !== "string" || command.trim() === "") {
-					return modeRefusal("lead", "running an empty shell command");
-				}
-				const decision = readOnlyGitCommand(command, LEAD_PHRASING);
-				if (!decision.ok) {
-					// The guard's alternative, when it has one, sits between the reason and the
-					// hatch: `git -C` and `cd` name the forms that read the tree they were reaching
-					// for, and every other refusal has no hint to print.
-					const hint = decision.hint === undefined ? "" : ` ${decision.hint}`;
-					return `${decision.reason}${hint} ${modeRefusal("lead", "running another command")}`;
-				}
-				(input as { command: string }).command = decision.command;
-				return undefined;
+			// The seat has no shell: repository reads are the `git` tool's, and the tool-set filter
+			// has already hidden this one. The sentence names both the reader and the hatch.
+			if (toolName === BASH_TOOL) {
+				return "Lead mode holds the seat: `git` reads the repository; `/board exit` before running a shell.";
 			}
 			// The class decides, and a tool with no row is a gap rather than a default: the seat is a
 			// role admission, so a name nobody classified cannot be admitted by its own testimony.

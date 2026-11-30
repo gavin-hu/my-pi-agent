@@ -10,6 +10,7 @@ it, and Pi's own built-in tools are not repeated here.
 |---|---|---|
 | `board` | [board](./extensions/board.md) | The shared feature board: cards, lanes, and the two signatures. |
 | `code_review` | [code-review](./extensions/code-review.md) | Serve a diff as a review page, read what the reviewer sent, and close it. |
+| `git` | [board](./extensions/board.md) | Read-only git inspection for the seat: status, diff, log, show, and the object readers. |
 | `goal` | [goal](./extensions/goal.md) | The session's one objective, kept in view and restated before each turn. |
 | `job` | [job](./extensions/job.md) | Start a long shell command, then read its log, wait on it, or kill it. |
 | `memory` | [memory](./extensions/memory.md) | Durable notes for later sessions, as markdown you can edit. |
@@ -19,7 +20,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `read_doc` | [file-read](./extensions/file-read.md) | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
 | `run_doctor` | [bytefly](./extensions/bytefly.md) | Report what each enabled extension needs at runtime, and what is missing. |
 | `send_wechat` | [wechat](./extensions/wechat.md) | Send a text, an image, or a file to the WeChat account owner. |
-| `session` | [session-bus](./extensions/session-bus.md) | Messages, an inbox, and path claims between parallel sessions. |
+| `session` | [session-bus](./extensions/session-bus.md) | Messages, an inbox, and the reads a peer needs. |
 | `subagent` | [subagent](./extensions/subagent.md) | Delegate a task to a specialist Pi process, alone, in parallel, or in a chain. |
 | `team` | [team](./extensions/team.md) | Run a round over the board: assign, offer, reclaim, claim, ask. |
 | `todo` | [todo](./extensions/todo.md) | The task list, with one item in progress at a time. |
