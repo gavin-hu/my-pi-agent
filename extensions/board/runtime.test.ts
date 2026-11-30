@@ -295,10 +295,19 @@ describe("lead runtime — the gate", () => {
 
 	test("refuses a stranger however it annotates itself", async () => {
 		const { runtime } = await armed();
-		// `readOnlyHint` is the tool's own testimony; the closed list is the decision.
+		// `readOnlyHint` is the tool's own testimony; the table is the decision.
 		expect(await runtime.refusal("mcp_read", {})).toContain("/board exit");
 		expect(await runtime.refusal("mcp_write", {})).toContain("/board exit");
 		expect(await runtime.refusal("mystery", {})).toContain("/board exit");
+	});
+
+	test("names the gap when a tool has no effect class, rather than refusing a class it has", async () => {
+		const { runtime } = await armed();
+		// A name the table has never heard of: the sentence says so, because a class sentence would
+		// describe a row that does not exist.
+		expect(await runtime.refusal("mcp_read", {})).toContain("which has no effect class");
+		// A classified tool the role does not grant names its class instead.
+		expect(await runtime.refusal("write", {})).toContain("a tree-class tool");
 	});
 
 	test("keeps the plan tool for a card's plan, and refuses entering plan mode", async () => {
