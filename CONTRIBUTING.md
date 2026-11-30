@@ -63,6 +63,11 @@ the commits ahead plus the merge command; merge on the main checkout with
 `git merge --no-ff <branch>`, push, and delete the branch. Stage explicit paths;
 [`AGENTS.md`](./AGENTS.md) lists the commands never to run.
 
+A file-mutating edit and the `git add` that stages it are never issued in one parallel
+tool block: the edit truncates first, so the commit records a whole file deleted while
+the checkout holds it — [`docs/troubleshooting.md`](./docs/troubleshooting.md) names the
+symptom, and `test/changelog-growth.test.ts` fails a shrunken changelog.
+
 ## Commit format
 
 ```
