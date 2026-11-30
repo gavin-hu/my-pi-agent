@@ -19,7 +19,7 @@ import { sanitizeLine } from "../format.ts";
 import type { TeamLeave } from "../session-tool.ts";
 import { cardRef, holds } from "./card.ts";
 import { type BoardSession, type SessionName, actorOf, busActorOf } from "./session.ts";
-import type { StandingHolder } from "./standing.ts";
+import type { StandingHolder } from "../session-slots.ts";
 
 /**
  * One fact that holds a session on the team, and the verb that frees it.
@@ -112,9 +112,10 @@ export async function forgetSlot(input: {
 }): Promise<string | undefined> {
 	const store = await input.session.store(input.cwd).catch(() => undefined);
 	if (store === undefined) return undefined;
-	const { dropStanding, holderOf, readStandings, slotNameOf } = await import("./standing.ts");
-	const { standings } = await readStandings(store.dir);
-	const label = slotNameOf(standings, holderOf(input.holder));
+	const { dropStanding } = await import("./standing.ts");
+	const { holderOf, readSlots, slotNameOf } = await import("../session-slots.ts");
+	const { slots } = await readSlots(store.dir);
+	const label = slotNameOf(slots, holderOf(input.holder));
 	if (label === undefined) return undefined;
 	const dropped = await dropStanding({
 		dir: store.dir,
@@ -140,7 +141,7 @@ export type LeaveFacts =
 /**
  * Leave the team: the blockers, the bus's record, then the slot the record named.
  *
- * One `who()` serves all three questions — it reads the standings, so a leave that asked twice would
+ * One `who()` serves all three questions — it reads the slots, so a leave that asked twice would
  * pay twice — and it is asked before the blockers so the seat is read from the same name the leave
  * ends under.
  */

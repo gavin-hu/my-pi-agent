@@ -226,7 +226,8 @@ export async function signingBoard(
 	// The command's session wears the lead's name the only way a name exists now: the slot it holds
 	// (#1059). A `null` seat leaves it under the draw's name, which is the peer the gate refuses.
 	if (seat !== null) {
-		const { takeStanding, holderOf } = await import("../../lib/workflow/standing.ts");
+		const { takeStanding } = await import("../../lib/workflow/standing.ts");
+		const { holderOf } = await import("../../lib/session-slots.ts");
 		const { busActorOf } = await import("../../lib/workflow/session.ts");
 		const who = await harness.runtime.who(ctx, harness.ctx.cwd);
 		await takeStanding({

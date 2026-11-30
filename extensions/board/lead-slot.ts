@@ -11,7 +11,8 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "../../lib/session-address.ts";
-import { holderOf, readStandings, releaseOtherSlots, sameHolder, takeStanding } from "../../lib/workflow/standing.ts";
+import { releaseOtherSlots, takeStanding } from "../../lib/workflow/standing.ts";
+import { holderOf, readSlots, sameHolder } from "../../lib/session-slots.ts";
 import { busActorOf, type BoardSession } from "../../lib/workflow/session.ts";
 
 /** What one rename did: why it did not land, and who it displaced when it did. */
@@ -43,14 +44,14 @@ export async function takeName(input: {
 	take?: boolean;
 }): Promise<NameAnswer> {
 	const store = await input.session.store(input.ctx.cwd);
-	// One `who()` for the whole call: it reads the standings on every ask now, so a second one here
+	// One `who()` for the whole call: it reads the slots on every ask now, so a second one here
 	// would pay for the same readdir twice. The holder is the **address** — what a standing records and
 	// a seat lease records — so `slotNameOf` can find this session again.
 	const who = await input.session.who(input.ctx, input.ctx.cwd);
 	const holder = holderOf(busActorOf(who));
 	const file = { dir: store.dir, lockDir: store.lockDir(), now: input.session.now() };
-	const { standings } = await readStandings(store.dir);
-	const mine = standings.filter((slot) => slot.holder !== undefined && sameHolder(slot.holder, holder));
+	const { slots } = await readSlots(store.dir);
+	const mine = slots.filter((slot) => slot.holder !== undefined && sameHolder(slot.holder, holder));
 	const already = mine.length === 1 && labelKey(mine[0]?.label ?? "") === labelKey(input.name);
 	if (already) return {};
 	// One body with `/team join`'s release: a session that holds two slots draws no name at all, and the

@@ -30,6 +30,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `session-bus`: the slot join moves to the floor, so a bus row can name a session (#1089)
+
 - `board`: the Needs-you column's cases wait on the ask row, and assert the card it names (#1063)
 
 - `board`: an empty changelog is refused, and the race that emptied it is named (#1084)

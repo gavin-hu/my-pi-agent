@@ -1,7 +1,8 @@
 /**
  * What a tool call does to the world, and what a role is allowed to do about it.
  *
- * One table, `EFFECTS`, classes every tool this package knows by the surface its call lands on —
+ * One table, `EFFECTS`, classes every tool this package knows by the surface its call lands on
+ * (the classes themselves are the floor's, `effects.ts`) —
  * `none`, `session`, `board`, `tree`, `remote`, `process` — and a role is a grant list over those
  * classes. The seat, plan mode and rewind all build from it, so a tool added tomorrow is classified
  * once and admitted (or not) by three roles that never name it.
@@ -29,6 +30,7 @@
  */
 
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
+import type { EffectClass } from "./effects.ts";
 import { isBoardReadAction, isBoardWorkAction } from "./workflow/actions.ts";
 import {
 	BASH_TOOL,
@@ -65,19 +67,6 @@ const MEMORY_TOOL = "memory";
 const OPEN_PATH_TOOL = "open_path";
 const SEND_WECHAT_TOOL = "send_wechat";
 const WORKTREE_TOOL = "worktree";
-
-/**
- * The six surfaces a call can land on.
- *
- * `none` is the model's own context and nothing else; `session` is this session's state outside that
- * context — a plan file, a memory store, the user's editor; `board` is the board's and the bus's
- * records, in the agent directory; `tree` is a working tree, through a file tool or a child; `remote`
- * is a third party; `process` is a process this session starts.
- */
-export const EFFECT_CLASSES = ["none", "session", "board", "tree", "remote", "process"] as const;
-
-/** One surface a call can land on. */
-export type EffectClass = (typeof EFFECT_CLASSES)[number];
 
 /** What one tool does, and — for a tool that dispatches on `action` — what each action does. */
 export interface Effect {

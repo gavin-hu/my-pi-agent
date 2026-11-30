@@ -15,7 +15,7 @@ import { gonePlans } from "../../lib/workflow/artifact.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
 import type { Skip } from "../../lib/workflow/read.ts";
-import type { Standing } from "../../lib/workflow/standing.ts";
+import type { Standing } from "../../lib/session-slots.ts";
 import { boardWire, buildView, type BoardWire, type TeammateRow } from "../../lib/workflow/view.ts";
 import type { RosterSession, TeamRead } from "../../lib/session-roster.ts";
 
@@ -108,14 +108,14 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 /**
  * The bus's records with the team's word for each, from the slots the caller read.
  *
- * `standing.ts` is reached with `import()`: what this needs is one pure rule over two lists, and a
+ * `session-slots.ts` is reached with `import()`: what this needs is one pure rule over two lists, and a
  * static import would put the board's lock and its store in the page's module graph for a name.
  */
 async function namedOf(
 	roster: readonly RosterSession[],
 	read: () => Promise<readonly Standing[]>,
 ): Promise<TeammateRow[]> {
-	const [standings, { namedRows }] = await Promise.all([read(), import("../../lib/workflow/standing.ts")]);
+	const [standings, { namedRows }] = await Promise.all([read(), import("../../lib/session-slots.ts")]);
 	// One body with the terminal's listings (`board list`, `/team`): the page and the transcript must name
 	// a session the same way, and two copies of this mapping is how `kate` and `my-pi-agent-51d173` came
 	// to print on two surfaces of one board.

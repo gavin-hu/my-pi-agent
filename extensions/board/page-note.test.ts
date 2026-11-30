@@ -18,7 +18,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import type { ProbeFetch } from "../../lib/workflow/page-pointer.ts";
 import { readPointer } from "../../lib/workflow/page-pointer.ts";
-import { STANDINGS_DIR_NAME } from "../../lib/workflow/standing.ts";
+import { STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
 import { createBoardPage } from "./page.ts";
 
 const temps = makeTempTracker();

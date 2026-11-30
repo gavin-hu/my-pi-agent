@@ -398,19 +398,19 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// once, from the store this call needs for the draw anyway.
 			const store = await session.store(cwd);
 			const team = store.config();
-			// Not caught: `readStandings` answers a missing directory with `[]` and collects an unreadable
+			// Not caught: `readSlots` answers a missing directory with `[]` and collects an unreadable
 			// file as a skip, so a throw here is a board this call cannot read — and a name drawn over it is a
 			// card owned by a name nobody answers to. Fail closed instead.
-			const { readStandings, slotNameOf } = await import("./standing.ts");
-			const { standings } = await readStandings(store.dir);
+			const { readSlots, slotNameOf } = await import("../session-slots.ts");
+			const { slots } = await readSlots(store.dir);
 			// The slot that holds this session is the team's word for it; a slot nobody holds is not.
-			const slot = slotNameOf(standings, { id: mineId, label: address });
+			const slot = slotNameOf(slots, { id: mineId, label: address });
 			if (slot !== undefined) return named(slot, address, mineId);
 			// No slot, so the team names this session: the first name the list leaves free, and the address
 			// itself only when it leaves none — a stated `[]`, or every name held. A name is held by a slot
 			// or by another session's address, and the lead's own name is never offerable.
 			const taken = (roster ?? []).filter((entry) => entry.id !== mineId).map((entry) => labelKey(entry.label));
-			for (const standing of standings) taken.push(labelKey(standing.label));
+			for (const standing of slots) taken.push(labelKey(standing.label));
 			taken.push(labelKey(team.lead));
 			return named(firstFreeName(team.teammates, taken, address), address, mineId);
 		},
