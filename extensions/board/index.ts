@@ -348,10 +348,12 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		sessionId = next;
 		read = false;
 		heldNow = undefined;
-		// A branch this session starts on may already hold the seat, or may have lost it: a runtime
-		// that is loaded reconciles now rather than at the next turn, so the chip cannot describe a
-		// mode that is not on. Nothing loads for a branch that never named the seat.
-		if (leadRuntime !== undefined) await lead(ctx);
+		// A branch this session starts on may already hold the seat, or may have lost it: ask the gate
+		// `seatHeld` owns, which is the branch. A `/reload` and a resume both arrive with the runtime
+		// unset and the branch still naming the seat, so testing whether it is loaded would leave the
+		// chip, the entry and the tool set to the next turn. Nothing loads for a branch that never
+		// named the seat, which is what keeps a session that never seats from opening a store.
+		await seatHeld(ctx);
 		// Then the tool list, from the same record the round reads, so a resumed process offers what
 		// the bus says rather than what the last process wrote.
 		await offerTools(ctx);
@@ -362,9 +364,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	pi.on("session_tree", async (_event, ctx) => {
 		read = false;
 		heldNow = undefined;
-		// The tree landed on another branch, which may or may not hold the seat: reconcile now, so
-		// the tool set and the chip follow the branch actually in force rather than the one left.
-		if (leadRuntime !== undefined) await lead(ctx);
+		// The tree landed on another branch, which may or may not hold the seat: the same gate, so a jump
+		// onto a seat branch from a process that never seated still narrows and draws the chip.
+		await seatHeld(ctx);
 	});
 
 	// A compaction replaces the history behind the line with a summary, so the line a branch carried
