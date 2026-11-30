@@ -253,6 +253,15 @@ export function createStore(
 		 * directory, which is what the suites use.
 		 */
 		lockDir?: string;
+		/**
+		 * A suite's seam: the digest of the rule files as they are on disk now.
+		 *
+		 * `staleRule` compares it with the digest this process imported and refuses every write when
+		 * they differ, so a case that needs a stale process passes one and no product ever does. It
+		 * sits beside `beforeWrite` and `afterWrite` for the same reason: the rule is real, and only the
+		 * moment its two halves come from is faked.
+		 */
+		fingerprint?: () => string | undefined;
 	} = {},
 ): BoardStore {
 	// A store built over a directory by hand has no repository to ask, so it is keyed by
@@ -267,6 +276,8 @@ export function createStore(
 	const cardsDir = join(dir, CARDS_DIR_NAME);
 	const endedDir = join(dir, ENDED_DIR_NAME);
 	const archiveDir = join(dir, ARCHIVE_DIR_NAME);
+	/** The rules' own guard, loaded by the first write that asks and never at registration. */
+	let ruleGuard: Promise<typeof import("./stale-rule.ts")> | undefined;
 
 	const ensure = async (): Promise<void> => {
 		ensurePrivateDir(cardsDir);
@@ -381,6 +392,13 @@ export function createStore(
 				// `...result` and not its fields: a repeat sign writes nothing and still owes its message,
 				// which is the one fact `changed` cannot carry.
 				if (!result.changed) return { ...result, dropped: false, archived: false };
+				// The rules' guard, after the rules have answered: a stale process must not replace a card's
+				// own refusal with one about restarting Pi, and `land` states the same rule for its checks.
+				// Behind `changed` because an operation that writes nothing — a repeat sign — applies no rule
+				// the disk could disagree with.
+				const { staleRule } = await (ruleGuard ??= import("./stale-rule.ts"));
+				const stale = staleRule(options.fingerprint);
+				if (stale !== undefined) return { ok: false, error: stale, card };
 				if (op.kind === "drop") {
 					// The record lands first: a crash between the two leaves a card that still
 					// exists with a note explaining it, never a card that is gone unexplained.
