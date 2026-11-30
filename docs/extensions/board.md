@@ -72,10 +72,10 @@ with nothing to prove.
 `/board next` starts a new session at a boundary; `approve <id>` and `review <id> [--root <tree>]` sign, `archive`
 sweeps, `status` prints the seat, repository, port, and tabs, and `stop` closes the page. The page is a view, so
 nothing it opens or closes changes the seat — `/lead` is that door. A word refuses a flag it does not declare or a
-word it does not take, and `exit` names it in that list rather than working.
+word it does not take, and `exit` is one of the words it does not take.
 
-**Who signs.** The lead is `team.lead` in `bytefly.json` (default `gavin`), and the page serves as that name; an
-empty lead lets only the person sign and serves no page. A session signs only while it is the lead — the lease
+**Who signs.** The lead is `team.lead` in `bytefly.json` (default `gavin`), and `/lead` gives the session it seats
+that name; an empty lead lets only the person sign, and serves no page. A session signs only while it is the lead — the lease
 below — never while it holds the card, and the `/board` words gate on that label. The sign says who heard it —
 quiet, not listening, or not told — and an untold one is sent again.
 

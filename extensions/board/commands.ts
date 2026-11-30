@@ -1,10 +1,10 @@
 /**
  * `/board` — the page's one entry point, and the lead's door to the two signs.
  *
- * `team` opens the page on the Team tab, `status` prints one line, `stop` closes the page and
- * stands the seat down with it, and `approve <id>` / `review <id>` sign the two gates while
- * `archive` folds finished cards away. All three are the lead's: the gate reads the label of the
- * session that typed the line, which is the lead's own whenever that session serves the page, and a
+ * `team` opens the page on the Team tab, `status` prints one line, `stop` closes the page and moves
+ * no grant, and `approve <id>` / `review <id>` sign the two gates while `archive` folds finished cards
+ * away. The three are the lead's: the gate reads the label of the session that typed the line, which
+ * is the lead's own while that session holds the seat — `/lead` is the door that holds it — and a
  * board naming no lead has nobody to read, so the person's sign is the one door it keeps. Everything
  * else opens the page. One row per word (`BOARD_WORDS`) carries its spelling, its sign and its flags,
  * so the help, the completer and the parser cannot spell the vocabulary differently; the lifecycle is
@@ -397,8 +397,8 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
 	let actor: Actor;
 	try {
 		// The gate before anything it gates: a sign typed where the lead is not costs no plan read and
-		// starts no process. The session that serves the page is the lead, so the label read here is the
-		// one a person writes under after `/board`.
+		// starts no process. The session holding the seat is the lead, so the label read here is the one
+		// `/lead` gave it.
 		const write = await leadWrite(door, ctx, sign);
 		if ("refused" in write) return { text: `board: ${write.refused}`, tone: "warning" };
 		store = write.store;
