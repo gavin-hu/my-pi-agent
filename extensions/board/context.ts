@@ -18,6 +18,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { attempt } from "../../lib/errors.ts";
 import { plural } from "../../lib/format.ts";
 import { ROLES } from "../../lib/policy.ts";
 import { SESSION_TTL_MS } from "../../lib/session-roster.ts";
@@ -243,24 +244,43 @@ export interface LeadFacts {
 }
 
 /**
+ * What a read of the seat's facts answers: the facts, or the step that raised and what it raised.
+ *
+ * `attempt`'s shape, one level up (`lib/errors.ts`): the failing half is a sentence a refusal can print,
+ * so a caller branches instead of catching again. Which step it was is part of the answer, because the
+ * data is exactly what the sentence this replaced blamed for a failure in one process's own read (#1079).
+ */
+export type LeadRead = { facts: LeadFacts } | { error: string };
+
+/**
  * The round as the seat needs it: what it owes a signature, what a person owes a decision,
  * what nobody has taken, and who is listening — read from the same cards and roster the page
  * draws, so the line and the page cannot disagree. A board or a bus that cannot be read is no
- * line at all rather than a failed turn.
+ * line at all rather than a failed turn, and the answer names the read that raised.
  */
 export async function leadFacts(
 	session: Pick<BoardSession, "store" | "roster" | "now">,
 	ctx: ExtensionContext,
-): Promise<LeadFacts | undefined> {
-	try {
-		const store = await session.store(ctx.cwd);
-		const { cards } = await store.scan();
-		const round = buildRound(cards, session.now());
-		const roster = (await session.roster(ctx.cwd)) ?? [];
-		const now = session.now();
-		const self = ctx.sessionManager.getSessionId();
-		const seat = await readSeat(store.dir);
-		return {
+): Promise<LeadRead> {
+	// Four reads, each answering for itself. One `catch` around all of them had a single sentence for
+	// any of them, and it was about the board — the half the other three are proof is answering.
+	const opened = await attempt(session.store(ctx.cwd));
+	if ("error" in opened) return { error: `opening the store at ${ctx.cwd}: ${opened.error}` };
+	const store = opened.value;
+	const scanned = await attempt(store.scan());
+	if ("error" in scanned) return { error: `reading the cards in ${store.dir}: ${scanned.error}` };
+	const rosterRead = await attempt(session.roster(ctx.cwd));
+	if ("error" in rosterRead) return { error: `reading the bus roster: ${rosterRead.error}` };
+	const seatRead = await attempt(readSeat(store.dir));
+	if ("error" in seatRead) return { error: `reading the seat's lease in ${store.dir}: ${seatRead.error}` };
+	const { cards } = scanned.value;
+	const round = buildRound(cards, session.now());
+	const roster = rosterRead.value ?? [];
+	const now = session.now();
+	const self = ctx.sessionManager.getSessionId();
+	const seat = seatRead.value;
+	return {
+		facts: {
 			standing:
 				seat.kind === "none"
 					? { kind: "absent" }
@@ -292,10 +312,8 @@ export async function leadFacts(
 					const mail = peer.mail > 0 ? ` ${peer.mail} unread` : "";
 					return `${peer.label}${quiet}${mail}`;
 				}),
-		};
-	} catch {
-		return undefined;
-	}
+		},
+	};
 }
 
 /**
