@@ -20,7 +20,7 @@ import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { takeSeat } from "../../lib/workflow/seat-lease.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
-import { openBoardSession, type BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, busActorOf, openBoardSession, type BoardSession } from "../../lib/workflow/session.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { MAX_WIP } from "../../lib/workflow/limits.ts";
@@ -217,7 +217,7 @@ export async function guardedBoard(
 		if (options.branch?.some((entry) => (entry as { customType?: unknown }).customType === LEAD_MODE_ENTRY_TYPE)) {
 			await takeSeatFor(harness);
 		}
-		const me = await harness.runtime.who(harness.ctx, harness.cwd);
+		const me = actorOf(await harness.runtime.who(harness.ctx, harness.cwd));
 		const store = await harness.runtime.store(harness.cwd);
 		const card = await store.create(
 			{ title: "A card in flight", paths: ["extensions/board/write-gate.ts"] },
@@ -250,7 +250,7 @@ export async function takeSeatFor(harness: {
 	cwd: string;
 	now: number;
 }): Promise<void> {
-	const me = await harness.runtime.who(harness.ctx, harness.cwd);
+	const me = busActorOf(await harness.runtime.who(harness.ctx, harness.cwd));
 	const store = await harness.runtime.store(harness.cwd);
 	const taken = await takeSeat({
 		dir: store.dir,
@@ -325,7 +325,7 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 			if (store === undefined) throw new Error("the factory must not open a store");
 			return Promise.resolve(store);
 		},
-		who: async () => ({ label: "billing-lead" }),
+		who: async () => ({ name: "billing-lead", address: "billing-lead" }),
 		now: () => options.now ?? 0,
 		// No identity: a stub answers for a machine that never joined a bus.
 		host: async () => undefined,

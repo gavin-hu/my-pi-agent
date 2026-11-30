@@ -21,7 +21,7 @@ import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-n
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
-import { type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
+import { busActorOf, type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
 import { type LeadDoor, registerCommands } from "./commands.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
@@ -137,8 +137,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			return { dir: store.dir, lockDir: store.lockDir() };
 		},
 		holder: async (ctx) => {
-			const actor = await session.who(ctx, ctx.cwd);
-			return actor.id === undefined ? { label: actor.label } : { id: actor.id, label: actor.label };
+			// The address, because a lease's holder is what a notice reaches: the seat names the session
+			// the bus carries, and the role it plays is `team.lead` (card #1059).
+			const me = busActorOf(await session.who(ctx, ctx.cwd));
+			return me.id === undefined ? { label: me.label } : { id: me.id, label: me.label };
 		},
 		notify: async (ctx, to, text) => {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });

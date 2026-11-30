@@ -107,20 +107,22 @@ export interface WorktreeChangedEvent {
 	borrowed?: boolean;
 }
 
-/** EventBus channel: one working directory's `team.teammates` changed. */
-export const TEAM_CHANGED_CHANNEL = "my-pi-agent/team-changed";
+/** EventBus channel: the teammate slot a session in this process holds, or that it left. */
+export const TEAMMATE_CHANNEL = "my-pi-agent/teammate";
 
 /**
- * Payload on {@link TEAM_CHANGED_CHANNEL}: which team changed.
+ * Payload on {@link TEAMMATE_CHANNEL}: the name the team calls one transcript.
  *
- * The directory, not the list: a consumer derives the team from the config it already knows how
- * to read, so an event can never disagree with the file and a bar cannot be handed a name the
- * next read would drop. Only the directory the bar installed for is worth acting on, which is
- * what a consumer compares.
+ * The team's word, not the bus's: an address is derived and a title is the user's, so the only
+ * layer that can answer "what is this session called" is the one that holds the slot. `name` is
+ * absent for a session that holds none — a leave, or a slot a person retired — and the bar draws
+ * no chip rather than the address it would otherwise have to guess at.
  */
-export interface TeamChangedEvent {
-	/** The working directory whose `board` section changed: `<cwd>/.pi/bytefly.json`. */
-	cwd: string;
+export interface TeammateEvent {
+	/** The Pi id of the transcript the name is drawn on, which is what its own footer compares. */
+	id: string;
+	/** The teammate's name, or nothing when this session holds no slot. */
+	name?: string;
 }
 
 /**

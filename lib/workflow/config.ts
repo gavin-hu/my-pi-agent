@@ -15,9 +15,8 @@
  */
 
 import { asRecord } from "../json.ts";
-import { loadConfigSection, projectConfigPath, writeConfigValueAt } from "../config.ts";
-import { messageOf } from "../errors.ts";
-import { isTeammate, normalizeLabel, normalizeTeammates } from "../session-label.ts";
+import { loadConfigSection } from "../config.ts";
+import { normalizeTeammates } from "../session-label.ts";
 import type { Lead } from "./contract.ts";
 import { normalizeLead } from "./signs.ts";
 import { DEFAULT_WIP, normalizeWip, type WipLimits } from "./limits.ts";
@@ -102,51 +101,4 @@ export function readBoardConfig(cwd: string, options: { agentDir?: string } = {}
 		...readTeamConfig(cwd, options),
 		wip: loadConfigSection(cwd, "board", DEFAULT_WIP, normalizeWipConfig, options),
 	};
-}
-
-/**
- * What putting a name on the team did.
- *
- * `changed` is what a caller reports: a name the team already held is no edit at all, and a write
- * that cannot land is a reason the join stands without its name on the bar. Both are answers and
- * neither throws, because a malformed document is not the join's failure to report.
- */
-export type AddTeammateResult =
-	| { ok: true; team: readonly string[]; changed: boolean }
-	| { ok: false; why: "write-failed"; reason: string };
-
-/**
- * Put `label` on this repository's team, in the project's own `bytefly.json`.
- *
- * Any name a label can be is a teammate: the team's list is the vocabulary, so the only rule a
- * write has is the one every label has — one line, trimmed, and capped. The team is read here
- * rather than taken from the caller, because the one reader a caller already holds is the
- * store's: `config()` is what the file said when the store opened, so two joins in one session
- * would be decided against a list that had already lost the first one's name. One file read on a
- * typed command is cheaper than that.
- *
- * The write states the whole list, because a stated list replaces the layer under it whole: the
- * default five when the project states no team, and the global file's names when the project
- * states none of its own. A file that said only the new name would drop the rest of the team.
- * Siblings (`lead`, other sections, document metadata) survive `writeConfigValueAt`.
- */
-export function addTeammate(
-	cwd: string,
-	label: string,
-	options: { agentDir?: string; root?: string } = {},
-): AddTeammateResult {
-	const name = normalizeLabel(label, "").toLowerCase();
-	// The settings root is the checkout, and both halves use it: reading the worktree would merge
-	// onto the loader's defaults, and writing there would name a teammate the board never reads.
-	// The cwd stands when the caller has no repository to ask about.
-	const root = options.root ?? cwd;
-	const team = readTeamConfig(root, options).teammates;
-	if (name === "" || isTeammate(name, team)) return { ok: true, team, changed: false };
-	const next = [...team, name];
-	try {
-		writeConfigValueAt(projectConfigPath(root), "team", ["teammates"], next);
-	} catch (error) {
-		return { ok: false, why: "write-failed", reason: messageOf(error) };
-	}
-	return { ok: true, team: next, changed: true };
 }

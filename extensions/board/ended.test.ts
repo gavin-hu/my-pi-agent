@@ -197,7 +197,10 @@ describe("the sweep at a turn start", () => {
 		await lead.call({ action: "add", title: "One" });
 		await peer.call({ action: "claim", card: "1" });
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
-		const resumed: BoardSession = { ...lead.board.runtime, who: async () => ({ id: "s-resumed", label: PEER }) };
+		const resumed: BoardSession = {
+			...lead.board.runtime,
+			who: async () => ({ id: "s-resumed", name: PEER, address: PEER }),
+		};
 
 		expect(await releaseEnded(resumed, lead.board.ctx)).toBe("released #1 from a session that ended");
 		const card = (await lead.call({ action: "list", card: "1" })).details.card;
@@ -212,7 +215,10 @@ describe("the sweep at a turn start", () => {
 		await lead.call({ action: "add", title: "One" });
 		await peer.call({ action: "claim", card: "1" });
 		await record(peer.board.runtime, cwd, { lastSeen: NOW });
-		const resumed: BoardSession = { ...lead.board.runtime, who: async () => ({ id: "s-resumed", label: PEER }) };
+		const resumed: BoardSession = {
+			...lead.board.runtime,
+			who: async () => ({ id: "s-resumed", name: PEER, address: PEER }),
+		};
 
 		expect(await releaseEnded(resumed, lead.board.ctx)).toBeUndefined();
 		const card = (await lead.call({ action: "list", card: "1" })).details.card;
@@ -227,7 +233,10 @@ describe("the sweep at a turn start", () => {
 		await lead.call({ action: "add", title: "One" });
 		await peer.call({ action: "claim", card: "1" });
 		await record(peer.board.runtime, cwd, { lastSeen: NOW - 60 * 60 * 1000 });
-		const resumed: BoardSession = { ...lead.board.runtime, who: async () => ({ id: "s-resumed", label: PEER }) };
+		const resumed: BoardSession = {
+			...lead.board.runtime,
+			who: async () => ({ id: "s-resumed", name: PEER, address: PEER }),
+		};
 
 		expect(await releaseEnded(resumed, lead.board.ctx)).toBeUndefined();
 		expect((await lead.call({ action: "list", card: "1" })).details.card?.owner?.id).toBe(PEER_ID);
@@ -242,7 +251,10 @@ describe("the sweep at a turn start", () => {
 		// counts what it wrote rather than who had held it.
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 		await record(lead.board.runtime, cwd, { id: LEAD_ID, label: LEAD, pid: DEAD_PID, lastSeen: NOW });
-		const other: BoardSession = { ...lead.board.runtime, who: async () => ({ id: "s-other", label: "someone-else" }) };
+		const other: BoardSession = {
+			...lead.board.runtime,
+			who: async () => ({ id: "s-other", name: "someone-else", address: "someone-else" }),
+		};
 
 		expect(await releaseEnded(other, lead.board.ctx)).toBe("released #1 and #2 from sessions that ended");
 	});

@@ -10,6 +10,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Deliver } from "../../lib/session-tool.ts";
 import { readSeat, takeSeat, type SeatLease } from "../../lib/workflow/seat-lease.ts";
+import { busActorOf } from "../../lib/workflow/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { seatVerb, type SeatAnswer } from "./seat.ts";
@@ -34,7 +35,7 @@ async function harness() {
 		},
 		peers: async () => [],
 	};
-	const me = await board.runtime.who(board.ctx, board.cwd);
+	const me = busActorOf(await board.runtime.who(board.ctx, board.cwd));
 	const answer = async (
 		verb: SeatVerb | string | undefined,
 		extra: { to?: string; steal?: boolean } = {},
