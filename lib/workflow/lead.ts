@@ -212,9 +212,15 @@ export function noVerifyCommand(card: Card, lead: Lead): string {
  * A write that could change what the sign covered — a lane, a contract, a sign, an owner — moves the card
  * under the evidence, so the run is made again; a note, or an edit naming only `title`, `paths`, `priority`
  * or `dependsOn`, leaves it, and `stateAt` is what the write decided (card #1078).
+ *
+ * Both remedies are named, because for a card whose work the base already carries the first one has no
+ * tree to run: re-entering `execute` drops the stale sign and keeps the contract and its approval, and
+ * the close then names the merge by instruction (card #1076). Two lanes and a reason rather than a
+ * re-signature of the agreement — and no second rule, because which stale sign a reopened card may keep
+ * is a lane question this sentence is not the place to answer.
  */
 export function staleSpotCheck(card: Card, cmd: string, lead: Lead): string {
-	return `${cardRef(card.id)} was written after its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again: the lead (${leadName(lead)}) with \`review\` or \`/board review ${card.id}\`.`;
+	return `${cardRef(card.id)} was written after its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again: the lead (${leadName(lead)}) with \`review\` or \`/board review ${card.id}\`. Where its work is already in the base there is no tree left to run: \`move ${card.id} plan\` then \`move ${card.id} execute\` drops the sign and keeps the contract and its approval, and \`move ${card.id} done\` with \`override\` and the reason records the merge.`;
 }
 
 /**
