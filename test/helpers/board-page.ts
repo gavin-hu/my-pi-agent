@@ -144,7 +144,9 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 		const { cards, skipped, bytes } = await store.scan();
 		// A bus directory goes through the shipping read, one pass for the roster and the queue the
 		// way `/board` serves them; a suite that stubs either still draws exactly what it handed over.
-		const team = bus === undefined ? undefined : await readTeam(bus);
+		// The machine the case named is the one the read is given, so a seeded row is judged the way the
+		// product judges it: `host` is the difference between a local row and a stranger's.
+		const team = bus === undefined ? undefined : await readTeam(bus, host === undefined ? {} : { host });
 		const read = team?.roster ?? (roster === undefined ? undefined : roster(at));
 		// Named after the read, whichever read it was: the team's word is a fact about the row.
 		const sessions =

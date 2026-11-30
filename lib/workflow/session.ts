@@ -162,9 +162,9 @@ export interface BoardSession {
 	 *
 	 * {@link roster} names no machine on purpose, because most callers ask about *names* — and a caller
 	 * that cannot name itself must treat every hosted row as a stranger's (`recordFacts`), which is the
-	 * safe answer for a name and the wrong one for a process: no pid would ever match. The two readers
-	 * that ask about a process — `who` and the join's membership — read through here, so neither can
-	 * answer "is this row mine?" over rows no machine vouches for.
+	 * safe answer for a name and the wrong one for a process: no pid would ever match. Every reader that
+	 * asks about a process — `who`, the join's membership, `holder` and `holderLabel` — reads through
+	 * here, so none of them can answer "is this row mine?" over rows no machine vouches for.
 	 */
 	ownRoster(cwd: string): Promise<RosterSession[] | undefined>;
 	/**
@@ -173,7 +173,11 @@ export interface BoardSession {
 	 * A page draws both, and both come from the same inboxes: the queue used to be a second walk of
 	 * every inbox after the roster's own count, once a second, for as long as a tab was open. The
 	 * board reads this instead of the two readers, and `roster` stays for the callers that want only
-	 * the names — a note's audience, `/team`'s listing, the join's own check.
+	 * the names — a note's audience, `/team`'s listing.
+	 *
+	 * It names this machine, because a page draws what the fact decides: the "elsewhere" chip on a
+	 * foreign row, and a state whose pid half is skipped for one. A read that named no machine would
+	 * draw every local row as a stranger's and hold a crashed session `live` for its whole TTL.
 	 */
 	bus(cwd: string): Promise<TeamRead>;
 	/**
@@ -423,13 +427,14 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			return readRoster(await session.busDir(cwd), { host: await session.host() });
 		},
 		async bus(cwd) {
-			return readTeam(await session.busDir(cwd));
+			return readTeam(await session.busDir(cwd), { host: await session.host() });
 		},
 		async holder(cwd, card) {
 			const owner = card.owner;
 			if (owner === undefined) return undefined;
 			// A bus that cannot be read is not a session that stopped, so the answer stays a question.
-			const roster = await session.roster(cwd).catch(() => undefined);
+			// Read with this machine named: a card's owner is judged by its process when the row is ours.
+			const roster = await session.ownRoster(cwd).catch(() => undefined);
 			const state = presenceOf(roster, owner, session.now());
 			return state === undefined ? undefined : { owner, state };
 		},
@@ -439,7 +444,8 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			const card = await (await session.store(cwd)).read(id).catch(() => undefined);
 			const owner = card?.owner;
 			if (owner === undefined) return undefined;
-			const roster = await session.roster(cwd).catch(() => undefined);
+			// The name a live row carries is a process question too: a dead local holder is not live.
+			const roster = await session.ownRoster(cwd).catch(() => undefined);
 			const label = roster === undefined ? owner.label : liveLabelOf(owner, roster);
 			return label === "" ? undefined : label;
 		},

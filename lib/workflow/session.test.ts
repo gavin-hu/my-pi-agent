@@ -10,6 +10,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { ENV_ROOT } from "../env.ts";
+import { ensureHostIdentity } from "../session-files.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -245,6 +246,63 @@ describe("holder", () => {
 			},
 		});
 		expect(await runtime.holder("/repo/billing", heldBy("s-core", "billing-core"))).toBeUndefined();
+	});
+
+	test("reads a local owner whose process stopped as gone, before its heartbeat ages", async () => {
+		const agentDir = temps.track(tempDir("pi-agent-"));
+		const cwd = temps.track(tempDir("pi-cwd-"));
+		const runtime = openSession(agentDir);
+		const host = await ensureHostIdentity(agentDir);
+		// The record a crash leaves: a heartbeat written a moment ago, and a pid nothing answers.
+		await recordOnBus(runtime, cwd, {
+			id: "s-core",
+			label: "billing-core",
+			host: host.id,
+			pid: 9_999_999,
+			lastSeen: NOW,
+		});
+
+		// The row is this machine's, so its pid is evidence: no `ps` for ten minutes of TTL.
+		expect(await runtime.holder(cwd, heldBy("s-core", "billing-core"))).toEqual({
+			owner: { id: "s-core", label: "billing-core" },
+			state: "gone",
+		});
+	});
+
+	test("keeps another machine's owner on its heartbeat, because its pid names nothing here", async () => {
+		const agentDir = temps.track(tempDir("pi-agent-"));
+		const cwd = temps.track(tempDir("pi-cwd-"));
+		const runtime = openSession(agentDir);
+		await recordOnBus(runtime, cwd, {
+			id: "s-core",
+			label: "billing-core",
+			host: "another-machine",
+			pid: 9_999_999,
+			lastSeen: NOW,
+		});
+
+		// A stranger's pid is a local process by coincidence, so the heartbeat is the whole rule.
+		expect(await runtime.holder(cwd, heldBy("s-core", "billing-core"))).toEqual({
+			owner: { id: "s-core", label: "billing-core" },
+			state: "live",
+		});
+	});
+});
+
+describe("the bus a page reads", () => {
+	test("names this machine, so a local row is not foreign", async () => {
+		const agentDir = temps.track(tempDir("pi-agent-"));
+		const cwd = temps.track(tempDir("pi-cwd-"));
+		const runtime = openSession(agentDir);
+		const host = await ensureHostIdentity(agentDir);
+		await recordOnBus(runtime, cwd, { id: "s-mine", label: "billing-core", host: host.id, lastSeen: NOW });
+		await recordOnBus(runtime, cwd, { id: "s-theirs", label: "billing-web", host: "another-machine", lastSeen: NOW });
+
+		// The page draws the "elsewhere" chip for `foreign` and skips the pid half of a state for it, so
+		// this read has to name the machine: naming none makes every hosted row a stranger's.
+		const { roster } = await runtime.bus(cwd);
+		expect(roster?.find((row) => row.label === "billing-core")?.foreign).toBeUndefined();
+		expect(roster?.find((row) => row.label === "billing-web")?.foreign).toBe(true);
 	});
 });
 
