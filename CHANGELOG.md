@@ -6,6 +6,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `board`: a seat is a leased role in the store, not a mode on the branch (#1040)
+
 ### Fixed
 
 - `file-browse`: a renderer that never returns wedges the whole agent: page rendering runs synchronously on the only event loop (#1037)
