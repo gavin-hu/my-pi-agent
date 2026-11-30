@@ -58,7 +58,7 @@ export interface LandingProof {
 export type LandingCheck = { sha: string } | { error: string; shape: LandingShape };
 
 /** Why no merge could be named: what a refusal may offer, in the one place both read it. */
-export type LandingShape = "moved" | "ancestor" | "unlanded" | "before-execute" | "declared";
+export type LandingShape = "moved" | "ancestor" | "unlanded" | "before-execute" | "declared" | "landed";
 
 /** The card as a refusal names it, spelled here so this module reads no card. */
 function ref(id: string): string {
@@ -160,6 +160,21 @@ export function resolveLanding(proof: LandingProof, reviewed: string, id: string
 }
 
 /**
+ * The merge this card's chain declares, for a card that records no spot-check at all.
+ *
+ * A card merged by hand — or one whose sign never reached it — cannot be reviewed once its work is in
+ * the base: `noWorkSentence` refuses every tree that carries nothing past it, and the merged tree is
+ * one of them. What the branch still holds is the merge itself, and `land` writes the card's id at the
+ * end of its subject, so the chain names the landing a spot-check would have named (#1070).
+ *
+ * Newest first, because a card landed twice is named by the later merge; and never one committed
+ * before the card entered `execute`, which is the order `#641` refused for a review.
+ */
+export function resolveLanded(proof: LandingProof, id: string): LandingCommit | undefined {
+	return proof.chain.filter((commit) => commit.at >= proof.since && namesCard(commit.subject, id)).at(-1);
+}
+
+/**
  * What `done` is refused with when the reviewed commit is not on the branch at all: the squash shape,
  * where no instruction may stand in for code.
  */
@@ -186,6 +201,17 @@ export function landedWithoutMerge(branch: string, reviewed: string, id: string)
  */
 export function beforeExecute(branch: string, reviewed: string, id: string): string {
 	return `${ref(id)}'s spot-check was of \`${shortSha(reviewed)}\`, which is on \`${branch}\` and was committed before this card entered \`execute\`: the board reads a landing as the work committed after the card began (its \`since\`), so this commit cannot be named for it. Move the card to \`execute\` before landing — if it already landed, relocate the landing; an instruction does not fix an order.`;
+}
+
+/**
+ * What `done` is refused with when the chain declares the card's merge and the card records no
+ * spot-check: the one shape an instruction answers in place of both a sign and a landing.
+ *
+ * It says why a sign cannot answer it, because the reader's first move is to try: the work is in the
+ * base, so no tree carries a commit past it and the review gate refuses every one of them.
+ */
+export function landedWithoutSpotCheck(branch: string, id: string, landed: string): string {
+	return `${ref(id)} records no spot-check, and the chain on \`${branch}\` declares its merge \`${shortSha(landed)}\`: a sign cannot be taken on a tree that carries nothing past the base, so close it by instruction — \`override\` with the one line saying why.`;
 }
 
 /**
@@ -277,7 +303,15 @@ export function landingGate(
 	instruction?: string,
 	declared?: string,
 ): string | undefined {
-	if (reviewed === undefined) return undefined;
+	// A sign that named no commit is a card with no landing to prove — unless the chain still declares
+	// this card's merge, which is what a hand-merged or unsigned landing leaves behind (#1070).
+	if (reviewed === undefined) {
+		const landed = proof === undefined ? undefined : resolveLanded(proof, id);
+		if (landed === undefined) return undefined;
+		return instruction === undefined
+			? landedWithoutSpotCheck(proof?.branch ?? "the base branch", id, landed.sha)
+			: undefined;
+	}
 	if (proof === undefined) return unprovedLanding(id, reviewed);
 	const check = resolveLanding(proof, reviewed, id, declared);
 	if (!("error" in check)) return undefined;
@@ -386,10 +420,33 @@ export function instructionFor(options: {
  * nothing for the gate to prove — while a caller that hands no verdict at all is refused as
  * unchecked, the way a missing plan proof is.
  */
-export type LandingVerdict = { landing: { sha: string } } | { refusal: string } | { none: true };
+export type LandingVerdict =
+	| { landing: { sha: string } }
+	/**
+	 * A refusal, with the shape that says which doors it opens and — when the chain declared a merge
+	 * for a card with no sign — the landing an accepted instruction records instead of one.
+	 */
+	| { refusal: string; shape?: LandingShape; landed?: { sha: string } }
+	| { none: true };
 
 /** The verdict for a proof the caller already read. */
 export function landingVerdict(proof: LandingProof, reviewed: string, id: string, declared?: string): LandingVerdict {
 	const check = resolveLanding(proof, reviewed, id, declared);
 	return "error" in check ? { refusal: check.error } : { landing: { sha: check.sha } };
+}
+
+/**
+ * The verdict for a card whose chain declares its merge and whose sign named no commit.
+ *
+ * `none` stays the answer when nothing on the chain declares the card: a card nobody landed has no
+ * landing to stand in for, and the review gate's own refusal is the one worth reading.
+ */
+export function landedVerdict(proof: LandingProof, id: string): LandingVerdict {
+	const landed = resolveLanded(proof, id);
+	if (landed === undefined) return { none: true };
+	return {
+		refusal: landedWithoutSpotCheck(proof.branch, id, landed.sha),
+		shape: "landed",
+		landed: { sha: landed.sha },
+	};
 }
