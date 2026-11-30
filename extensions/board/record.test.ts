@@ -36,9 +36,8 @@ const ME: Actor = { id: "s-lead", label: "billing-core" };
 /** A board with a store, and the session a command or a tool works as. */
 function board() {
 	const harness = boardHarness({ now: NOW, track: temps.track, sessionId: ME.id, sessionName: ME.label });
-	// The seat the session serves, held the way the real one holds it: `/board` sets it, and the words
-	// that are the lead's read it.
-	let seat: string | undefined;
+	// The session wears the project's lead name, the way `/lead` leaves it: the words that are the
+	// lead's read the name the slot gives, and the config is where that name comes from.
 	const session: BoardSession = {
 		store: (cwd: string) => harness.runtime.store(cwd),
 		planDir: (cwd: string) => harness.runtime.planDir(cwd),
@@ -49,11 +48,11 @@ function board() {
 		holderLabel: (cwd: string, raw: string | undefined) => harness.runtime.holderLabel(cwd, raw),
 		now: () => NOW,
 		host: () => harness.runtime.host(),
-		who: async () => ({ id: ME.id, name: seat ?? ME.label, address: seat ?? ME.label }),
-		serving: () => seat,
-		serve: (label) => {
-			seat = label;
-		},
+		who: async () => ({
+			id: ME.id,
+			name: (await harness.runtime.store(harness.ctx.cwd)).config().lead,
+			address: ME.label,
+		}),
 		team: { last: () => undefined, record: () => {} },
 		cross: async () => undefined,
 	};
@@ -93,8 +92,7 @@ describe("the sweep", () => {
 	test("/board archive runs it and reports what it left", async () => {
 		const { harness, session } = board();
 		const store = await harness.runtime.store(harness.ctx.cwd);
-		// The sweep is the lead's door: the session that types it serves the board's seat.
-		session.serve(store.config().lead);
+		// The sweep is the lead's door, and this fixture's session wears the lead's name.
 		const kept = await store.create({ title: "Finished, still waited on", paths: [] }, ME, NOW);
 		const free = await store.create({ title: "Finished, nobody waits", paths: [] }, ME, NOW);
 		const waiting = await store.create({ title: "Waiting one", paths: [] }, ME, NOW);

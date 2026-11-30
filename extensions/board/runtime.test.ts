@@ -77,6 +77,8 @@ interface CaseDeps extends LeadDeps {
 	seatPath: string;
 	/** Every notice the runtime sent, as `to: text`. */
 	told: string[];
+	/** Every name the runtime asked the bus for, in order. */
+	renamed: string[];
 	/** The board, so a peer's lease can be written around the runtime. */
 	seatAt(holder: SeatHolder, now: number): Promise<void>;
 	/** Move the clock this case's store answers with. */
@@ -98,13 +100,19 @@ function caseDeps(
 	const dir = join(ROOT, `board-${n}`);
 	const lockDir = join(ROOT, `presence-${n}`);
 	const told: string[] = [];
+	const renamed: string[] = [];
 	const clock = { now: NOW };
 	const deps: CaseDeps = {
 		board: async () => {
 			if (options.broken === true) throw new Error("no store here");
-			return { dir, lockDir };
+			// The project's lead, which the runtime takes as the name its seat writes as.
+			return { dir, lockDir, lead: GAVIN.label };
 		},
 		holder: async () => options.holder ?? GAVIN,
+		name: async (_ctx, to) => {
+			renamed.push(to);
+			return {};
+		},
 		notify: async (_ctx, to, text) => {
 			told.push(`${to}: ${text}`);
 			return undefined;
@@ -113,6 +121,7 @@ function caseDeps(
 		dir,
 		seatPath: join(dir, "seat.json"),
 		told,
+		renamed,
 		seatAt: async (holder, now) => {
 			const taken = await takeSeat({ dir, lockDir, now, holder });
 			if (!taken.ok) throw new Error(taken.error);
@@ -155,6 +164,9 @@ describe("lead runtime — the lease", () => {
 		expect(entry?.customType).toBe(LEAD_MODE_ENTRY_TYPE);
 		expect((entry?.data as { enabled?: unknown }).enabled).toBe(true);
 		expect((entry?.data as { removed?: unknown }).removed).toEqual(["write"]);
+		// The ticket is the name this session was wearing, recorded before the rename it protects.
+		expect((entry?.data as { as?: unknown }).as).toBe(GAVIN.label);
+		expect(deps.renamed).toEqual(["gavin"]);
 		expect((await readSeat(deps.dir)).kind).toBe("lease");
 		expect(deps.told).toEqual([]);
 	});
@@ -162,11 +174,11 @@ describe("lead runtime — the lease", () => {
 	test("drop removes the lease, puts the user's set back, and answers that it was on", async () => {
 		const { runtime, ctx, activeTools } = caseDeps({ active: ["read", "write"] });
 		await runtime.acquire(ctx);
-		expect(await runtime.drop(ctx)).toBe(true);
+		expect(await runtime.drop(ctx)).toEqual({ was: true });
 		expect(runtime.isEnabled()).toBe(false);
 		expect(activeTools()).toContain("write");
 		// Nothing left to drop is not a seat this session had.
-		expect(await runtime.drop(ctx)).toBe(false);
+		expect(await runtime.drop(ctx)).toEqual({ was: false });
 	});
 
 	test("refuses to take a seat another session holds, and changes nothing", async () => {
@@ -242,7 +254,7 @@ describe("lead runtime — the lease", () => {
 	});
 
 	test("writes the branch off again after a /tree restores a stale seat entry", async () => {
-		// The defect this case exists for: `/board exit` writes `{enabled:false}`, a `/tree` hops back
+		// The defect this case exists for: a stand-down writes `{enabled:false}`, a `/tree` hops back
 		// to a branch whose last mode entry is `lead`, and the store holds no seat. A process-level
 		// memory of what was announced would answer "already written" and leave `holdsSeat` true for
 		// every door that reads it — the peer release and both sign gates among them.
@@ -271,7 +283,7 @@ describe("lead runtime — the gate", () => {
 		for (const tool of ["edit", "write", "worktree", "job", "watch"]) {
 			const reason = await runtime.refusal(tool, {});
 			expect(reason).toContain(tool);
-			expect(reason).toContain("/board exit");
+			expect(reason).toContain("/lead");
 		}
 	});
 
@@ -296,9 +308,9 @@ describe("lead runtime — the gate", () => {
 	test("refuses a stranger however it annotates itself", async () => {
 		const { runtime } = await armed();
 		// `readOnlyHint` is the tool's own testimony; the table is the decision.
-		expect(await runtime.refusal("mcp_read", {})).toContain("/board exit");
-		expect(await runtime.refusal("mcp_write", {})).toContain("/board exit");
-		expect(await runtime.refusal("mystery", {})).toContain("/board exit");
+		expect(await runtime.refusal("mcp_read", {})).toContain("/lead");
+		expect(await runtime.refusal("mcp_write", {})).toContain("/lead");
+		expect(await runtime.refusal("mystery", {})).toContain("/lead");
 	});
 
 	test("names the gap when a tool has no effect class, rather than refusing a class it has", async () => {
@@ -314,7 +326,7 @@ describe("lead runtime — the gate", () => {
 		const { runtime } = await armed();
 		expect(await runtime.refusal("plan", { action: "write" })).toBeUndefined();
 		expect(await runtime.refusal("plan", { action: "steps" })).toBeUndefined();
-		expect(await runtime.refusal("plan", { action: "enter" })).toContain("/board exit");
+		expect(await runtime.refusal("plan", { action: "enter" })).toContain("/lead");
 	});
 
 	test("holds no shell and gives the seat the git reader", async () => {
@@ -322,7 +334,7 @@ describe("lead runtime — the gate", () => {
 		expect(await runtime.refusal("git", { action: "log" })).toBeUndefined();
 		const shell = await runtime.refusal("bash", { command: "git log -1" });
 		expect(shell).toContain("`git` reads the repository");
-		expect(shell).toContain("/board exit");
+		expect(shell).toContain("/lead");
 		expect(activeTools()).toContain("git");
 		expect(activeTools()).not.toContain("bash");
 	});
@@ -334,7 +346,7 @@ describe("lead runtime — the gate", () => {
 		expect(call.readOnly).toBe(true);
 
 		const unpinned = await armed({ pinnedSubagent: false });
-		expect(await unpinned.runtime.refusal("subagent", { prompt: "look" })).toContain("/board exit");
+		expect(await unpinned.runtime.refusal("subagent", { prompt: "look" })).toContain("/lead");
 	});
 
 	test("publishes the seat's chip, and clears it on the way out", async () => {

@@ -263,8 +263,8 @@ async function leaveBlockers(session: BoardSession, ctx: ExtensionCommandContext
 	const blockers: LeaveBlocker[] = [];
 	if (me.seat === true) {
 		blockers.push({
-			reason: "this session is serving the board's page",
-			door: "/board exit — ends the page and the seat together.",
+			reason: "this session holds the board's seat",
+			door: "/lead off — gives the seat back, and the page is not touched.",
 		});
 	}
 	const store = await session.store(ctx.cwd);

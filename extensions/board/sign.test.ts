@@ -275,10 +275,9 @@ describe("/board approve and /board review", () => {
 		const fake = createFakePi();
 		const { ctx, notices } = fakeCtx({ cwd: process.cwd() });
 		const card = { id: "4", title: "One", lane: "plan", notes: [], paths: [] };
-		const seated = fakeBoardSession();
-		// The door is the lead's, so this stub serves the seat: the store's answers are the case, the gate
-		// is the fixture's.
-		seated.serve(LEAD);
+		// The door is the lead's, so this stub answers the lead's name: the store's answers are the case,
+		// the gate is the fixture's.
+		const seated = fakeBoardSession(LEAD);
 		const session = {
 			...seated,
 			store: async () => ({
@@ -308,19 +307,18 @@ describe("/board approve and /board review", () => {
 			return notices;
 		};
 		const unreadable = {
-			...fakeBoardSession(),
+			...fakeBoardSession(LEAD),
 			store: async () => {
 				throw new Error("EACCES: the board is not writable");
 			},
 		};
-		unreadable.serve(LEAD);
 		const read = await signOver(unreadable);
 		expect(read.at(-1)).toEqual({
 			message: "board: approve #4 failed — EACCES: the board is not writable",
 			kind: "error",
 		});
 		const unwritable = {
-			...fakeBoardSession(),
+			...fakeBoardSession(LEAD),
 			store: async () => ({
 				config: () => ({ lead: LEAD }),
 				read: async () => undefined,
@@ -329,7 +327,6 @@ describe("/board approve and /board review", () => {
 				},
 			}),
 		};
-		unwritable.serve(LEAD);
 		const write = await signOver(unwritable as unknown as BoardSession);
 		expect(write.at(-1)).toEqual({
 			message: "board: approve #4 failed — ENOSPC: no space left on device",
