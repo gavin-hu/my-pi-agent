@@ -104,6 +104,42 @@ const drawnCards = (page: Page): Promise<string[]> =>
 		);
 	});
 
+/** One ask's row as a case reads it, and the card it names. */
+interface AskRow {
+	card: string;
+	pill: string;
+	said: string;
+	stamp: string;
+	tone: string;
+}
+
+/**
+ * Every ask row the page has drawn, each tied to its card the way the page ties it.
+ *
+ * An ask row carries no `data-card` on purpose — it is a line about a card, not the card
+ * (`view/active.ts`) — so reading that attribute answers a list of empty strings that no assertion
+ * can tell from a pass. The tie is the description the row's title points at, `team-why-<id>`.
+ */
+const askRows = (page: Page): Promise<AskRow[]> =>
+	page.evaluate(() => {
+		const document = (globalThis as unknown as { document: TeamDoc }).document;
+		return Array.from(document.querySelectorAll("#team-asks .board-queue__row"), (row) => {
+			const described = row.querySelector(".bf-row__title")?.getAttribute("aria-describedby") ?? "";
+			return {
+				card: described.replace("team-why-", ""),
+				pill: row.querySelector(".bf-tag")?.textContent ?? "",
+				said: row.querySelector(".board-queue__why")?.textContent ?? "",
+				stamp: row.querySelector(".board-stamp")?.textContent ?? "",
+				tone: row.getAttribute("data-tone") ?? "",
+			};
+		});
+	});
+
+/** The one ask about this card, or nothing while the page has not drawn it. */
+async function askRow(page: Page, id: string): Promise<AskRow | undefined> {
+	return (await askRows(page)).find((row) => row.card === id);
+}
+
 let board: BoardBrowser;
 
 describe.skipIf(CHROME === undefined)("the Needs you column", () => {
@@ -131,12 +167,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		// difference the old queue erased when ten cards were drawn fourteen times.
 		expect(new Set(drew).size).toBe(drew.length);
 		expect(drew).toEqual(open);
-		const asked = await page.evaluate(() => {
-			const document = (globalThis as unknown as { document: TeamDoc }).document;
-			return Array.from(document.querySelectorAll("#team-asks .board-queue__row"), (row) =>
-				(row.querySelector(".bf-row__title")?.getAttribute("aria-describedby") ?? "").replace("team-why-", ""),
-			);
-		});
+		const asked = (await askRows(page)).map((row) => row.card);
 		expect(new Set(asked).size).toBe(asked.length);
 		expect(asked.length).toBeGreaterThan(0);
 		const seen = await column(page);
@@ -156,17 +187,18 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		const page = await board.reuse();
 		await page.click("#tab-team");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
-		const filed = await page.$$eval("#team-asks .board-queue__row", (nodes) =>
-			Array.from(nodes as ArrayLike<Node>, (row) => ({
-				card: row.getAttribute("data-card") ?? "",
-				tone: row.getAttribute("data-tone") ?? "",
-				pill: row.querySelector(".bf-tag")?.textContent ?? "",
-			})),
-		);
+		const filed = await askRows(page);
 		// The fixture's two asks: a complete contract nobody has read, and a card left in a session
 		// no record answers to. Neither is another person's work, which is the whole membership rule.
 		expect(filed.map((row) => row.pill).sort()).toEqual(["needs approval", "owner gone"]);
 		expect(filed.map((row) => row.tone).sort()).toEqual(["danger", "warn"]);
+		// Each row names the card it is about, once, and that card is one the store holds under
+		// somebody else's name: a row whose card reads empty is a row no assertion here can reach.
+		const held = new Map((await board.store.list()).map((card) => [String(card.id), card]));
+		expect(filed.map((row) => row.card)).not.toContain("");
+		expect(new Set(filed.map((row) => row.card)).size).toBe(filed.length);
+		expect(filed.filter((row) => !held.has(row.card))).toEqual([]);
+		for (const row of filed) expect(held.get(row.card)?.owner?.label).not.toBe(LEAD.label);
 		// A card being worked, a plan with no contract, and the pool under it are the lanes' facts,
 		// and the queue does not restate one of them.
 		const said = await page.$$eval("#team-asks .board-queue__why", (nodes) =>
@@ -184,28 +216,22 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		const page = await board.reuse();
 		await page.click("#tab-team");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
-		// The fixture's executing card was written to a moment ago, so the seat owes it nothing.
-		const fresh = await page.$$eval("#team-asks .board-queue__row", (nodes) =>
-			Array.from(nodes as ArrayLike<ElementLike>, (row) => row.getAttribute("data-card") ?? ""),
-		);
-		expect(fresh).not.toContain("3");
+		// The fixture's executing card was written to a moment ago, so the seat owes it nothing — and
+		// the set it is excluded from has to have a member, or the exclusion proves nothing.
+		const asking = (await askRows(page)).map((row) => row.card);
+		const writing = (await board.store.list())
+			.filter((card) => card.lane === "execute" && clock.now() - card.updatedAt < UNWRITTEN_MS)
+			.map((card) => String(card.id));
+		expect(writing.length).toBeGreaterThan(0);
+		expect(asking.length).toBeGreaterThan(0);
+		expect(asking.filter((id) => writing.includes(id))).toEqual([]);
 		// A card whose holder has not written for longer than the window is the one ask the page
-		// judges for itself, and it names the value it judged with.
+		// judges for itself, and it names the value it judged with. The wait is on that ask's own
+		// pill: the sequence passes through an ask of its own (`needs approval`) before this state.
 		const quiet = await silentExecution();
-		await waitFor(async () => (await drawnCards(page)).includes(String(quiet.id)), PAINT_MS);
-		const row = await page.evaluate((id: string) => {
-			const document = (globalThis as unknown as { document: TeamDoc }).document;
-			const node =
-				Array.from(document.querySelectorAll("#team-asks .board-queue__row")).find(
-					(row) => (row.querySelector(".bf-row__title")?.getAttribute("aria-describedby") ?? "") === "team-why-" + id,
-				) ?? null;
-			return {
-				pill: node?.querySelector(".bf-tag")?.textContent ?? "",
-				said: node?.querySelector(".board-queue__why")?.textContent ?? "",
-				stamp: node?.querySelector(".board-stamp")?.textContent ?? "",
-				tone: node?.getAttribute("data-tone") ?? "",
-			};
-		}, String(quiet.id));
+		await waitFor(async () => (await askRow(page, quiet.id))?.pill === "no writes", PAINT_MS);
+		const row = await askRow(page, quiet.id);
+		if (row === undefined) throw new Error("the column drew no ask about card " + quiet.id);
 		// The sentence is the page's, so its age is read against the reader's clock; what a case can
 		// hold is the shape the wording promises and the value the decision keyed on.
 		expect(row.pill).toBe("no writes");
