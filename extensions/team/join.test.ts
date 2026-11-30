@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { agentLabel } from "../../lib/session-address.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
-import { fakeTeam, heldLabels, heldSlotNames, joinCommand } from "../../test/helpers/team-join.ts";
+import { fakeTeam, fakeDeliver, heldLabels, heldSlot, heldSlotNames, joinCommand } from "../../test/helpers/team-join.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
@@ -222,6 +222,32 @@ describe("/team join", () => {
 			expect(notifications.at(-1)).toBe(
 				"team: on the team as tom, listening. teammate · no free name · 0 unread · `/team exit` to leave. Team name from `team.teammates` — `/team join <label>` picks another.",
 			);
+		});
+	});
+
+	test("a second typed join puts the first name down, so the session draws one", async () => {
+		const board = boardHarness({ now: NOW, project: false, track: temps.track });
+		const command = joinCommand(board, fakeTeam().team);
+		const { ctx } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
+		await command.handler("join billing-core", ctx);
+		await command.handler("join lily", ctx);
+		// Two slots for one session draw no name at all (`slotNameOf`), so a rename has to leave one.
+		expect(await heldSlotNames(board)).toEqual(["lily"]);
+		expect((await board.runtime.who(ctx, board.cwd)).name).toBe("lily");
+	});
+
+	test("a bare join draws a free name and sheds the pile a rename left, leaving one", async () => {
+		await withAgentDir(async () => {
+			const board = boardHarness({ now: NOW, project: false, track: temps.track });
+			// Two names for this session before it joins, which is the state a rename used to leave behind.
+			await heldSlot(board, "mike", "lead", NOW);
+			await heldSlot(board, "old", "lead", NOW);
+			const command = joinCommand(board, fakeTeam().team);
+			const { ctx } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
+			await command.handler("join", ctx);
+			// `gavin` is the lead's name and `mike` is held, so the first free name of the default five is `tom`.
+			expect(await heldSlotNames(board)).toEqual(["tom"]);
+			expect((await board.runtime.who(ctx, board.cwd)).name).toBe("tom");
 		});
 	});
 
