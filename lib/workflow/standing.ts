@@ -42,6 +42,7 @@ import { type BoardLock, lockBoard } from "./lock.ts";
 import { removeIfProven } from "./proven-remove.ts";
 import { type Skip } from "./read.ts";
 import { renameInto } from "./store.ts";
+import type { TeammateRow } from "./teammates.ts";
 
 /** The directory under a board that holds one file per label. */
 export const STANDINGS_DIR_NAME = "standings";
@@ -299,6 +300,24 @@ export function slotNameOf(standings: readonly Standing[], holder: { id?: string
 	const byId = holder.id === undefined ? [] : slots.filter((standing) => standing.holder?.id === holder.id);
 	const found = byId.length > 0 ? byId : slots;
 	return found.length === 1 ? found[0]?.label : undefined;
+}
+
+/**
+ * The roster as a reader's rows: each session carrying the team's word for it when a slot holds one.
+ *
+ * One body for every surface that prints a session by name — the page's snapshot, `board list`, and
+ * `/team`'s round — because a name resolved twice is a name that drifts, and these three read the same
+ * two files to answer it. A session no slot holds keeps the record exactly as the bus wrote it: absent
+ * is the answer, never the address under another key.
+ *
+ * Pure, and takes standings the caller already read: `readStandings` is the board's own read, and a
+ * caller that cannot read it passes nothing and gets the records it had.
+ */
+export function namedRows(roster: readonly RosterSession[], standings: readonly Standing[]): TeammateRow[] {
+	return roster.map((session) => {
+		const name = slotNameOf(standings, session);
+		return name === undefined ? session : { ...session, name };
+	});
 }
 
 /**
