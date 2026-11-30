@@ -21,6 +21,12 @@
  */
 export const SCAN_STEP_BUDGET = 2_000_000;
 
+/**
+ * What a surface says when its pass went plain: one sentence, so a code page and a diff row cannot
+ * describe the same fallback two ways.
+ */
+export const HIGHLIGHT_PLAIN_NOTE = "Highlighting took too long, so the code is shown as plain text.";
+
 /** One pass's step allowance: what it may spend, what it has spent, and whether it ran out. */
 export interface ScanBudget {
 	/** The most steps this pass may take. */

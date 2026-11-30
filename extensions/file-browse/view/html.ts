@@ -25,6 +25,7 @@ import { lastSegment } from "../../../lib/path.ts";
 import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";
 import { detectLanguage, highlightLines, type HighlightLanguage } from "../../../lib/highlight.ts";
+import { createBudget, HIGHLIGHT_PLAIN_NOTE } from "../../../lib/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { encodePath } from "../files/paths.ts";
@@ -270,6 +271,8 @@ export interface FilePage {
 	summary?: ChangeSummary;
 	/** Live status chrome; omitted when the channel is off. */
 	live?: LivePage;
+	/** Steps the code block's highlight pass may take; absent is the shared default, `1` is a case. */
+	highlightSteps?: number;
 }
 
 /** The root-relative directory of a file, for resolving its Markdown links. */
@@ -278,9 +281,21 @@ function markdownBaseDir(rel: string): string {
 	return slash === -1 ? "" : rel.slice(0, slash);
 }
 
-function renderCodeLines(lines: string[], language?: HighlightLanguage): string {
-	const rendered = language ? highlightLines(lines, language) : lines.map((line) => escapeHtml(line));
-	return rendered.map((html) => `<span class="bf-code__line">${html.length > 0 ? html : " "}</span>`).join("");
+/**
+ * A code block's inner HTML, and whether the pass that drew it went plain.
+ *
+ * `steps` is the pass's step allowance: absent is the shared default, and a case names `1` to drive
+ * the fallback a page gets instead of a render that never returns.
+ */
+function renderCodeLines(
+	lines: string[],
+	language: HighlightLanguage | undefined,
+	steps: number | undefined,
+): { html: string; plain: boolean } {
+	const budget = createBudget(steps);
+	const rendered = language ? highlightLines(lines, language, budget) : lines.map((line) => escapeHtml(line));
+	const html = rendered.map((line) => `<span class="bf-code__line">${line.length > 0 ? line : " "}</span>`).join("");
+	return { html, plain: budget.spent };
 }
 
 /** The shortcuts every page shares, plus whatever the page adds. */
@@ -356,7 +371,7 @@ export function renderFilePage(page: FilePage): string {
 	);
 
 	let content: string;
-	let note = "";
+	const notes: string[] = [];
 	if (page.file.kind === "text" || page.file.kind === "markdown") {
 		if (page.file.kind === "markdown" && !page.markdownRaw) {
 			const html = renderMarkdown(page.file.lines.join("\n"), markdownBaseDir(page.rel), {
@@ -365,10 +380,12 @@ export function renderFilePage(page: FilePage): string {
 			});
 			content = `<article class="bf-md">${html}</article>`;
 		} else {
-			content = `<pre class="bf-code bf-code--numbered" data-path="${escapeHtml(page.rel)}"><code>${renderCodeLines(page.file.lines, language)}</code></pre>`;
+			const code = renderCodeLines(page.file.lines, language, page.highlightSteps);
+			content = `<pre class="bf-code bf-code--numbered" data-path="${escapeHtml(page.rel)}"><code>${code.html}</code></pre>`;
+			if (code.plain) notes.push(HIGHLIGHT_PLAIN_NOTE);
 		}
 		if (page.file.truncated)
-			note = `<p class="bf-note">Showing the first ${page.file.lines.length} of ${page.file.totalLines} lines.</p>`;
+			notes.push(`Showing the first ${page.file.lines.length} of ${page.file.totalLines} lines.`);
 	} else if (page.file.kind === "image") {
 		content = `<div class="bf-media"><img src="${page.base}/raw/${encodePath(page.rel)}" alt="${escapeHtml(name)}"></div>`;
 	} else if (page.file.kind === "tooLarge") {
@@ -386,7 +403,7 @@ export function renderFilePage(page: FilePage): string {
 		breadcrumbs: renderBreadcrumbs(page.rel, page.base),
 		mainClass: rendered ? "browse-page browse-measure" : "browse-page",
 		keys,
-		main: `    <div class="bf-record">${head}${content}</div>\n    ${note}`,
+		main: `    <div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
 		footerNote: page.rel,
 		git: page.git,
 		summary: page.summary,

@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { HIGHLIGHT_PLAIN_NOTE } from "../highlight-scan.ts";
 import { renderDiffLines } from "./render.ts";
 
 describe("diff rendering", () => {
@@ -76,6 +77,28 @@ describe("diff rendering", () => {
 			"yaml",
 		);
 		expect(html).toContain(`w4v<span class="tok-number">+0</span>Sp4w`);
+	});
+
+	test("draws one plain note, inside the last hunk, when the pass runs out of steps", () => {
+		// A spent pass is every row plain plus this one note: the row per line and its numbers are
+		// untouched, and nothing was highlighted — the fallback the budget buys in place of a render
+		// that never returns.
+		const html = renderDiffLines(
+			[
+				{ kind: "hunk", text: "@@ -1 +1 @@" },
+				{ kind: "ctx", text: "const keep = 1;", oldNo: 1, newNo: 1 },
+				{ kind: "add", text: 'const next = "<b>";', newNo: 2 },
+			],
+			"ts",
+			{ highlightSteps: 1 },
+		);
+		expect(html).not.toContain("tok-keyword");
+		expect(html).toContain("&quot;&lt;b&gt;&quot;");
+		expect((html.match(/bf-note/g) ?? []).length).toBe(1);
+		expect(html).toContain(HIGHLIGHT_PLAIN_NOTE);
+		expect((html.match(/bf-diff-line--ctx/g) ?? []).length).toBe(1);
+		expect((html.match(/bf-diff-line--add/g) ?? []).length).toBe(1);
+		expect(html).toEndWith("</span></span>");
 	});
 
 	test("draws a whole file's gutter as one number and no sign", () => {

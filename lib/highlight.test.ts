@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { createBudget } from "./highlight-scan.ts";
 import { detectLanguage, fenceLanguage, highlightLines, type HighlightLanguage } from "./highlight.ts";
 
 /** Highlight and join lines so token assertions read as one string. */
@@ -189,5 +190,48 @@ describe("highlightLines", () => {
 		expect(html).toContain(`<span class="tok-string">&#39;it&#39;&#39;s&#39;</span>`);
 		expect(html).toContain(`<span class="tok-comment">-- note</span>`);
 		expect(html).toContain(`<span class="tok-comment">/* block */</span>`);
+	});
+});
+
+describe("the step budget", () => {
+	/** One line per language the tokenizer knows, each long enough to need a second step. */
+	const SAMPLE: Record<HighlightLanguage, string> = {
+		js: 'const x = "s";',
+		ts: "const x: number = 1;",
+		json: '{"n": 1}',
+		css: "a { color: red; }",
+		html: '<a href="/x">y</a>',
+		shell: "x=$HOME # c",
+		python: "def f(): return None",
+		java: "public int x = 1;",
+		yaml: "name: serve # c",
+		sql: "SELECT 1",
+	};
+
+	test("a spent pass answers the plain escaped lines, and says so", () => {
+		const budget = createBudget(1);
+		const out = highlightLines(['const a = "<b>";'], "ts", budget);
+		expect(budget.spent).toBe(true);
+		expect(out).toEqual(["const a = &quot;&lt;b&gt;&quot;;"]);
+	});
+
+	test("stops every language's scan, so no tokenizer can hold the page", () => {
+		// The guard is one step per loop iteration, in each of the eight scanners. A language missing
+		// its guard leaves `spent` false here — which is the shape of a render that never returns.
+		const unguarded = (Object.keys(SAMPLE) as HighlightLanguage[]).filter((language) => {
+			const budget = createBudget(1);
+			highlightLines([SAMPLE[language]], language, budget);
+			return !budget.spent;
+		});
+		expect(unguarded).toEqual([]);
+	});
+
+	test("counts steps, so a pass given enough finishes the line a low one was denied", () => {
+		const denied = createBudget(1);
+		highlightLines(["const x = 1;"], "ts", denied);
+		expect(denied.spent).toBe(true);
+		const allowed = createBudget(100);
+		expect(highlightLines(["const x = 1;"], "ts", allowed)[0]).toContain('<span class="tok-keyword">const</span>');
+		expect(allowed.spent).toBe(false);
 	});
 });
