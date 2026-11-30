@@ -25,6 +25,9 @@ afterAll(() => temps.flush());
 /** The changelog every card starts from: one window, one section, and no `Changed` for the bullet. */
 const CHANGELOG = ["# Clog", "", "## [Unreleased]", "", "### Added", "", "- shipped", ""].join("\n");
 
+/** A changelog with no `[Unreleased]` window: the file a bullet may not be written into (#1084). */
+const RELEASED = ["# Clog", "", "## [0.31.0] - 2026-01-01", "", "### Added", "", "- shipped", ""].join("\n");
+
 /** The card every case lands: no type, so its bullet belongs under `Changed`, which the file lacks. */
 const CARD: Card = boardCard("7", { title: "board: a card lands with its bullet", paths: ["lib/workflow/land.ts"] });
 
@@ -41,12 +44,16 @@ async function git(args: string[], cwd: string): Promise<string> {
 /**
  * A repository on `main`, level with its remote, and a branch the review could have named.
  *
- * The branch carries `branchFile`'s body, which is how a case gives it a changelog of its own: the
- * point of the card is that a landing, not a branch, is what writes that file.
+ * The branch carries `branchChangelog`'s body, which is how a case gives it a changelog of its own: the
+ * point of the card is that a landing, not a branch, is what writes that file. `baseChangelog` is the
+ * file `main` is cut with, for the case where the base itself has no window to write into.
  */
-async function readyRepo(branchChangelog?: string): Promise<{ repo: string; sha: string; branch: string }> {
+async function readyRepo(
+	branchChangelog?: string,
+	baseChangelog = CHANGELOG,
+): Promise<{ repo: string; sha: string; branch: string }> {
 	const { repo } = await makeRepoWithRemote("pi-land-changelog-");
-	writeFileSync(join(repo, "CHANGELOG.md"), CHANGELOG);
+	writeFileSync(join(repo, "CHANGELOG.md"), baseChangelog);
 	await git(["add", "CHANGELOG.md"], repo);
 	await git(["commit", "-qm", "the changelog every card edits"], repo);
 	await git(["push", "-q", "origin", "main"], repo);
@@ -105,6 +112,21 @@ describe("a landing in a real repository", () => {
 		expect((await git(["rev-parse", "origin/main"], repo)).trim()).toBe(before);
 		// And the branch's own copy is untouched: nothing was written to it, and nothing landed from it.
 		expect(await git(["show", `${sha}:CHANGELOG.md`], repo)).toContain("a bullet the branch typed itself");
+	});
+
+	test("refuses a base whose changelog has no Unreleased window, before it merges anything", async () => {
+		// #1084's shape: a windowless file is what a lost bullet leaves behind, so the verb refuses it
+		// by name rather than appending into a release or into nothing.
+		const { repo, sha, branch } = await readyRepo(undefined, RELEASED);
+		const before = (await git(["rev-parse", "HEAD"], repo)).trim();
+		const answer = await land(repo, sha, branch);
+		if (!("error" in answer)) throw new Error("expected the landing to be refused");
+		expect(answer.error).toContain("has no `## [Unreleased]` window");
+		// Nothing was merged, written or pushed, and the base's own copy is untouched.
+		expect((await git(["rev-parse", "HEAD"], repo)).trim()).toBe(before);
+		expect((await git(["rev-parse", "origin/main"], repo)).trim()).toBe(before);
+		expect((await git(["status", "--porcelain"], repo)).trim()).toBe("");
+		expect(await git(["show", `${before}:CHANGELOG.md`], repo)).toBe(RELEASED);
 	});
 
 	test("closes in the same turn, naming a merge its own bullet did not move (#1070)", async () => {

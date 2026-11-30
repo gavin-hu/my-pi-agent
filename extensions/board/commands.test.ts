@@ -61,11 +61,28 @@ describe("/board", () => {
 	test("opens the page on the Board tab, and is a view", async () => {
 		const session = fakeBoardSession();
 		const { notifications } = await run("", { page: fakeBoardPage().page, session });
-		// The line says only what the page is and how to reach it — no team clause, because opening a page
-		// joins nothing (#1053), and no seat, because the seat is `/lead`'s (#1065).
+		// The line says only what the page is and how to reach it: no seat, because the seat is `/lead`'s
+		// (#1065), and no team clause because this board has no bus — a solo board is a work list first, and
+		// a door the build does not have is not advice. The case below is the bus one.
 		expect(notifications.at(-1)).toBe(
 			"board: team-lead serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc",
 		);
+	});
+
+	test("names the door a session on no team is sent to", async () => {
+		// The half #1053 is for: a page that opens joins nobody, so the line says where the team's own
+		// door is — the pair `NOT_ON_TEAM` refuses a claim with, so a reader meets one wording twice.
+		const { notifications } = await run("", { bus: true });
+		expect(notifications.at(-1)).toBe(
+			"board: team-lead serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
+		);
+	});
+
+	test("says which team this session is on, by the team's word", async () => {
+		const session = fakeBoardSession();
+		session.recorded("team-agent-slead");
+		const { notifications } = await run("", { session, bus: true });
+		expect(notifications.at(-1)).toContain(" · on the team as team-agent-slead, listening");
 	});
 
 	test("opens it on the Team tab", async () => {
@@ -95,25 +112,28 @@ describe("/board", () => {
 		// The record a real join writes is what a peer resolves; the page is not required for it.
 		const session = fakeBoardSession();
 		session.recorded("team-agent-slead");
-		const { notifications } = await run("status", { session });
+		const { notifications } = await run("status", { session, bus: true });
 		expect(notifications.at(-1)).toBe(
 			"board: not running — /board opens it · on the team as team-agent-slead, listening",
 		);
 	});
 
-	test("does not repeat a join the bus no longer holds", async () => {
+	test("does not repeat a join the bus no longer holds, and names the door instead", async () => {
 		// The standing is this process's memory; with no record behind it, naming a team would
-		// tell the person a peer can reach a session the bus has forgotten.
+		// tell the person a peer can reach a session the bus has forgotten — so the line sends
+		// them to the door that would put a record back.
 		const session = fakeBoardSession();
 		session.team.record({ ok: true, label: "team-agent-slead", watching: { armed: true, wake: false } });
-		const { notifications } = await run("status", { session });
-		expect(notifications.at(-1)).toBe("board: not running — /board opens it");
+		const { notifications } = await run("status", { session, bus: true });
+		expect(notifications.at(-1)).toBe(
+			"board: not running — /board opens it · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
+		);
 	});
 
 	test("says why there is no team, on the same line", async () => {
 		const session = fakeBoardSession();
 		session.team.record({ ok: false, error: "the session bus is not loaded" });
-		const { notifications } = await run("status", { session });
+		const { notifications } = await run("status", { session, bus: true });
 		expect(notifications.at(-1)).toContain("· no team (the session bus is not loaded)");
 	});
 

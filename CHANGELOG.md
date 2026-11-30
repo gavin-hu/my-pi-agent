@@ -30,6 +30,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: an empty changelog is refused, and the race that emptied it is named (#1084)
+
+- `board`: the page reads the team and names /team join instead of joining (#1053)
+
 - `session-bus`: a name is the record's id, derived at read (#1077)
 
 - `session-bus`: the label module is named for the address it holds (#1064)

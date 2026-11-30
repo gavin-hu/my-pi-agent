@@ -280,7 +280,10 @@ describe("the mission control's contracts", () => {
 	});
 
 	test("names a waiting row's recipient, and draws a broadcast once", () => {
-		expect(BOARD_CLIENT_JS).toContain("message.to.map(function (each) { return each.label; })");
+		// The row is read by the team's word and the address rides on the hover, because the inbox holds
+		// the address a peer sends to; the sender is resolved the same way.
+		expect(BOARD_CLIENT_JS).toContain("message.to.map(function (each) { return board.addressed(board.view, each); })");
+		expect(BOARD_CLIENT_JS).toContain("board.nameOf(board.view, { label: message.fromLabel })");
 		expect(BOARD_CLIENT_JS).toContain('node.appendChild(document.createTextNode("all (" + to.length + ")"))');
 		// The worst state among the recipients is the one the row wears, and its name is on the hover.
 		expect(BOARD_CLIENT_JS).toContain("STATE_RANK[state] &lt; STATE_RANK[worst]".replace("&lt;", "<"));
