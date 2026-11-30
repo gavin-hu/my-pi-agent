@@ -24,7 +24,7 @@ import type { RoundSummary } from "./round.ts";
 import type { DecisionKind } from "./tone.ts";
 import { pageSource, plural } from "../format.ts";
 import type { TeamState } from "./join.ts";
-import { sameLabel } from "../session-label.ts";
+import { sameLabel } from "../session-address.ts";
 
 /** What the fold needs of a roster row: the page's `ViewTeammate` and the bus's record both answer it. */
 export interface RosterLabel {

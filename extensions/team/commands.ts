@@ -24,7 +24,7 @@ import {
 	type TeamJoin,
 	type TeamLeave,
 } from "../../lib/session-tool.ts";
-import { isTeammate, labelKey } from "../../lib/session-label.ts";
+import { isTeammate, labelKey } from "../../lib/session-address.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote } from "./format.ts";
 
 /** The command's name, which is also the word a user types. */

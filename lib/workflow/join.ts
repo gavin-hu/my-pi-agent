@@ -36,7 +36,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../errors.ts";
-import { sessionIdOf } from "../session-label.ts";
+import { sessionIdOf } from "../session-address.ts";
 import { type RosterSession, rosterStateOf, sessionRow } from "../session-roster.ts";
 import {
 	busLoaded,

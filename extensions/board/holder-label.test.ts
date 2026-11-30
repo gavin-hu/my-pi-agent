@@ -16,7 +16,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
-import { agentLabel } from "../../lib/session-label.ts";
+import { agentLabel } from "../../lib/session-address.ts";
 import { heldBy } from "../../lib/workflow/lead.ts";
 import { mutate } from "./actions.ts";
 import { registerTools } from "./tools.ts";

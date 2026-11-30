@@ -10,7 +10,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { labelKey } from "../../lib/session-label.ts";
+import { labelKey } from "../../lib/session-address.ts";
 import { dropStanding, holderOf, readStandings, sameHolder, takeStanding } from "../../lib/workflow/standing.ts";
 import { busActorOf, type BoardSession } from "../../lib/workflow/session.ts";
 
