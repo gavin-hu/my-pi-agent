@@ -260,10 +260,13 @@ async function releasedClause(
 	// so a peer wearing the holder's name reads as the holder and stays silent.
 	if (holder === undefined || sameLabel(holder.label, card.by)) return undefined;
 	const verb = answer.notOwned.length === 1 ? "stays" : "stay";
-	// The duration is the fact and the action is the reader's: a lead that reads "until it stops" learns
-	// the paths outlive the card but not that the holder can free them, which is the one thing it can
-	// ask for (#831). `it` is the holding, so the sentence stays true for one path or many.
-	return `${plural(answer.notOwned.length, "path")} ${verb} held by ${sanitizeLine(holder.label)} until it stops; only \`session release\` in that session frees it`;
+	// The doors are the fact and the reader's next move is to stop waiting for one that will not open:
+	// a holder's own card leaving `execute` releases its paths, an `edit` narrowing them releases the
+	// removed ones, and the sweep `SESSION_TTL_MS` past the holder's heartbeat takes them and mails it.
+	// No `session` verb is named, because the tool's whole surface is `status | send | inbox | read`
+	// (`extensions/session-bus/protocol.ts`) — the old tail named `release`, which no door has had
+	// since #1055 took `team`'s claim and release away with the store's only caller of `transfer` (#1071).
+	return `${plural(answer.notOwned.length, "path")} ${verb} held by ${sanitizeLine(holder.label)} — freed by its own card leaving \`execute\`, an \`edit\` narrowing its \`paths\`, or the sweep ten minutes past its heartbeat`;
 }
 
 /**
