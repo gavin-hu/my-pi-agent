@@ -54,6 +54,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a bus read through a session names this machine, so a local row is not foreign (#1088)
+
 - `board`: a reload re-seats the lead at session start, not its first turn (#1091)
 
 - `team`: a join holds one name, drawn from the team's list, never from the id (#1087)
