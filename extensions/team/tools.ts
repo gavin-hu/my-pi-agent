@@ -453,8 +453,10 @@ async function offerCard(
  * is what a typed address and an id already are.
  */
 async function slotTarget(store: BoardStore, name: string): Promise<CardOwner | undefined> {
+	// Uncaught, for `who`'s reason: a slots read that throws is a board this call cannot answer for, and
+	// a name left unresolved is a card whose owner nobody is told about. The verb refuses instead.
 	const { readStandings, slotNamed } = await import("../../lib/workflow/standing.ts");
-	const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
+	const { standings } = await readStandings(store.dir);
 	const slot = slotNamed(standings, name);
 	if (slot?.holder === undefined) return undefined;
 	return { ...(slot.holder.id === undefined ? {} : { id: slot.holder.id }), label: slot.label };
@@ -508,10 +510,7 @@ async function askPeer(
 	const ask = askId();
 	// The slot is read once the question is about to leave, so a refused ask pays no store: a name the
 	// team holds is addressed by its holder's id, and one it does not is the bus's to resolve.
-	const named = await store().then(
-		(board) => slotTarget(board, to),
-		() => undefined,
-	);
+	const named = await store().then((board) => slotTarget(board, to));
 	const addressed = named?.id ?? named?.label ?? to;
 	let delivered: string[];
 	let failed: DeliveryFailure[];
