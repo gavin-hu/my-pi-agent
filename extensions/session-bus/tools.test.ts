@@ -119,6 +119,7 @@ describe("session tool", () => {
 		// error: a parse failure is not the place for an instruction.
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		await frontend.bus.start(frontend.ctx);
 		const result = await frontend.tool.execute(
 			"call",
 			{ action: "join", label: "billing-lead" },

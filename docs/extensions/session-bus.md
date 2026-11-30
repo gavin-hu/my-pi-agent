@@ -7,14 +7,10 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 <img src="../../assets/screens/session.png" alt="The /sessions screen: a counts summary, session rows with unread and claim counts, and the focused session's working directory, claims, and identity" width="1840" height="476">
 
 - **Local and pull-based.** Files under the agent directory — no service, no network.
-- **Membership is not the tool's.** The bus is the transport under `/team` and `/board`: the
-  `session` tool reads, sends, and claims, and it is never handed the bus's `join` or `leave`, so
-  no tool call picks the label peers address or decides whether its own turn is raised. `/team
-  join` is a person's door, and a program asks over the same request channel.
-- **Joining is explicit.** The board opens empty; a session appears only when it joins —
-  `/team join` for a person, and an addressable action (`send`, `claim`, `w` on the board) for a
-  session already at work. The `session` tool has no join action: membership names the label
-  peers address, so it is not a decision a tool call makes.
+- **The tool is not a member.** The bus is the transport under `/team` and `/board`: the `session`
+  tool reads, sends, and claims, and it is never handed the bus's `join` or `leave`, so no tool call
+  picks the label peers address. `/team join` is a person's door, and joining is explicit — the
+  board opens empty, and an addressable action (`send`, `claim`, `w`) puts a working session on it.
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
   idle. A board or team join asks for `wake`, and `listen: false` is the one opt-out.
 - **Waiting mail**: a listening session's turn starts with the count until `inbox` clears it.- **Claims are all-or-nothing**, on a file or a directory prefix, and they expire
@@ -57,8 +53,7 @@ frees a stopped session's name. `Tab` completes the words and their arguments; a
 recipient — `key` folds a resend into the waiting copy, `replyTo` names the message it answers, and
 `about` is what it concerns (a card's `#673`); `session claim`/`release` hold and drop claims — with
 `holder`, the seat moves a live peer's claims instead ([`multi-session`](../multi-session.md#a-stopped-owner)).
-Joining is not an action: `/team join` puts this session on the bus, and its `wake` and `listen`
-are the two answers it takes there.
+Joining is not an action: `/team join` puts this session on the bus, with `wake` and `listen`.
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
 block the sender; a `handoff` names the work it assigns. A message may carry the
