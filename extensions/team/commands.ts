@@ -186,9 +186,7 @@ export function registerCommands(
 						? ` Took it from ${displaced}, who was told.`
 						: ` Took it from ${displaced}, and could not tell them: ${sent.error}`;
 				}
-				const all = [recorded.clause ?? "", took.trim(), joinNote(asked.picked) ?? ""].filter(
-					(each) => each !== "",
-				);
+				const all = [recorded.clause ?? "", took.trim(), joinNote(asked.picked) ?? ""].filter((each) => each !== "");
 				ctx.ui.notify(
 					joinedLine(joined, all.length === 0 ? undefined : all.join(" ")),
 					recorded.level === "warning" ? "warning" : "info",
@@ -233,9 +231,7 @@ export function registerCommands(
 			// for it, which is what keeps this entry's module count where the budget holds it.
 			const { roundText, whoText } = await import("./round.ts");
 			ctx.ui.notify(
-				word === "who"
-					? whoText(cards, now, roster, rest.join(" ").trim(), standings)
-					: roundText(cards, now, roster),
+				word === "who" ? whoText(cards, now, roster, rest.join(" ").trim(), standings) : roundText(cards, now, roster),
 				"info",
 			);
 		},

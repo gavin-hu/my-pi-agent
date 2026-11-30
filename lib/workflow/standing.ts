@@ -206,13 +206,9 @@ function recordOf(roster: readonly RosterSession[], holder: StandingHolder): Ros
  * could fit: a name drawn from two records is a guess, and a caller with no answer draws the
  * address it already has. A retired slot names nobody — it is a tombstone, not a holder.
  */
-export function slotNameOf(
-	standings: readonly Standing[],
-	holder: { id?: string; label: string },
-): string | undefined {
+export function slotNameOf(standings: readonly Standing[], holder: { id?: string; label: string }): string | undefined {
 	const slots = standings.filter(
-		(standing) =>
-			standing.kind === "teammate" && standing.holder !== undefined && sameHolder(standing.holder, holder),
+		(standing) => standing.kind === "teammate" && standing.holder !== undefined && sameHolder(standing.holder, holder),
 	);
 	const byId = holder.id === undefined ? [] : slots.filter((standing) => standing.holder?.id === holder.id);
 	const found = byId.length > 0 ? byId : slots;

@@ -83,9 +83,9 @@ describe("/team join", () => {
 				"team: on the team as bob, listening. teammate · free: gavin, lily · 0 unread · `/team exit` to leave.",
 			);
 			expect(notices.at(-1)?.kind).toBe("info");
-			const document = JSON.parse(
-				await Bun.file(join(board.cwd, ".pi", "bytefly.json")).text(),
-			) as { team?: { teammates?: readonly string[] } };
+			const document = JSON.parse(await Bun.file(join(board.cwd, ".pi", "bytefly.json")).text()) as {
+				team?: { teammates?: readonly string[] };
+			};
 			expect(document.team?.teammates).toEqual(["gavin", "lily"]);
 		});
 	});
