@@ -1,11 +1,12 @@
 /**
  * Plan mode's read-only policy.
  *
- * Wires the shared {@link createReadOnlyPolicy} to plan mode's specifics: the
- * structured readers and trackers that stay available, the tools that are
- * always blocked, and the guidance shown when a tool is refused. It lives apart
- * from `index.ts` so tests and future read-only modes can build the policy
- * without loading the extension wiring.
+ * Builds {@link ROLES.planning} — a grant over the effect table, the readers and trackers its
+ * `none` class covers, `bash` and `subagent` judged per call, `board` judged by its action — with
+ * the two tools it denies outright and the guidance a refusal ends with. The annotation door stays
+ * open here and only here: plan is a read-only *tool* gate, so a tool's own hint may admit it,
+ * while the board's seat is a role admission and takes no testimony. It lives apart from `index.ts`
+ * so tests can build the policy without loading the extension wiring.
  *
  * Plan mode keeps raw shell on a short leash: `bash` stays active only so the
  * model can run read-only git commands (the `tool_call` guard in `index.ts`
