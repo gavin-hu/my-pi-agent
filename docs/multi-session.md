@@ -50,7 +50,7 @@ requests   board, team ───► lib/session-tool.ts
 ## A round, in order
 
 1. **Join.** `/board` joins the session that leads as the board's lead; any other
-   session joins with `/team join` or `session join`, and its `board` and `team` tools
+   session joins with `/team join`, and its `board` and `team` tools
    arrive at the next turn — a session on no team is offered neither, and its turn names
    the door. `/team join` takes the first name `team.teammates` lists that nobody holds —
    the default five unless the project states its own — and `/team join <label>` is the

@@ -225,7 +225,7 @@ function runSign(sign: Sign): Runner {
 
 const runStatus: Runner = async (door, ctx, row, parsed) => {
 	if (parsed.extra.length > 0) return say(ctx, { text: extraRefusal(row), tone: "warning" });
-	// The bus's record answers first: a disarm through `/session join` never reaches this
+	// The bus's record answers first: a disarm on the `/sessions` board never reaches this
 	// session, so the remembered standing is only the answer when the bus cannot give one.
 	const { teamStatus } = await import("../../lib/workflow/join.ts");
 	say(ctx, { text: statusLine(await door.page.status(), await teamStatus(door.session, ctx)), tone: "info" });

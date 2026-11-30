@@ -65,34 +65,6 @@ describe("session tool", () => {
 		await backend.bus.stop();
 	});
 
-	test("join listens, reports a turn-start notice, and stops listening", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
-		const backend = session(dir, "/repo/backend", "s2", "backend");
-		await frontend.bus.start(frontend.ctx);
-		await backend.bus.start(backend.ctx);
-
-		const armed = await backend.tool.execute("call", { action: "join" }, undefined, undefined, backend.ctx);
-		expect(armed.details.watching).toEqual({ armed: true, wake: false });
-		expect(armed.content[0]?.text).toContain("next turn");
-
-		await frontend.bus.send({ to: "backend", text: "is checkout.ts free?" });
-		await backend.bus.poll();
-		expect(backend.bus.pending().map((message) => message.fromLabel)).toEqual(["frontend"]);
-
-		const stopped = await backend.tool.execute(
-			"call",
-			{ action: "join", listen: false },
-			undefined,
-			undefined,
-			backend.ctx,
-		);
-		expect(stopped.details.watching).toEqual({ armed: false, wake: false });
-		expect(stopped.content[0]?.text).toContain("not listening");
-		await frontend.bus.stop();
-		await backend.bus.stop();
-	});
-
 	test("an inbox heads the mail it could not read, and never reads it as empty", () => {
 		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
 		const details = {
@@ -133,109 +105,31 @@ describe("session tool", () => {
 		expect(empty).not.toContain("Inbox empty");
 	});
 
-	test("the join transcript line says which mode is on", () => {
-		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
-		const rendered = frontend.tool.renderResult(
-			{ content: [], details: { action: "join", label: "frontend", watching: { armed: true, wake: true } } },
-			{ expanded: false },
-			fakeTheme,
-		);
-		expect(rendered.render(80).join("\n")).toContain("listening, wake");
-	});
-
-	test("join sets the bus label and Pi's session name, and peers address it", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const lead = session(dir, "/repo/mono", "s1", "mono");
-		const owner = session(dir, "/repo/mono", "s2", "billing-core");
-		await lead.bus.start(lead.ctx);
-		await owner.bus.start(owner.ctx);
-
-		const named = await lead.tool.execute(
-			"call",
-			{ action: "join", label: "  billing-lead  " },
-			undefined,
-			undefined,
-			lead.ctx,
-		);
-		expect(named.isError).toBeUndefined();
-		expect(named.details.label).toBe("billing-lead");
-		expect(named.content[0]?.text).toContain('On the bus as "billing-lead", listening');
-		expect(lead.pi.getSessionName()).toBe("billing-lead");
-
-		const sent = await owner.tool.execute(
-			"call",
-			{ action: "send", to: "billing-lead", text: "config test is green" },
-			undefined,
-			undefined,
-			owner.ctx,
-		);
-		expect(sent.details.delivered).toEqual(["billing-lead"]);
-		const inbox = await lead.tool.execute("call", { action: "inbox" }, undefined, undefined, lead.ctx);
-		expect(inbox.details.messages[0]).toMatchObject({ fromLabel: "billing-core", text: "config test is green" });
-		await lead.bus.stop();
-		await owner.bus.stop();
-	});
-
-	test("join refuses a label another live session holds", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const lead = session(dir, "/repo/mono", "s1", "mono");
-		const owner = session(dir, "/repo/mono", "s2", "billing-core");
-		await lead.bus.start(lead.ctx);
-		// Only the owner needs to be on the bus: the lead is naming itself into it.
-		await joins(owner);
-
-		const taken = await lead.tool.execute(
-			"call",
-			{ action: "join", label: "billing-core" },
-			undefined,
-			undefined,
-			lead.ctx,
-		);
-		expect(taken.isError).toBe(true);
-		expect(taken.content[0]?.text).toContain('the label "billing-core" is already in use by session s2');
-		expect(lead.pi.getSessionName()).toBe("mono");
-		await lead.bus.stop();
-		await owner.bus.stop();
-	});
-
-	test("a bare join keeps the label it landed on, and never renames Pi on its own", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const lead = session(dir, "/repo/mono", "s1", "mono");
-		await lead.bus.start(lead.ctx);
-
-		const joined = await lead.tool.execute("call", { action: "join" }, undefined, undefined, lead.ctx);
-		expect(joined.isError).toBeUndefined();
-		expect(joined.details.label).toBe("mono");
-		// The record's label is derived from the name Pi already shows; a bare join must
-		// not write it back, or a session would be renamed by the act of listening.
-		expect(lead.pi.getSessionName()).toBe("mono");
-		const status = await lead.tool.execute("call", { action: "status" }, undefined, undefined, lead.ctx);
-		expect(status.details.status.me.label).toBe("mono");
-		await lead.bus.stop();
-	});
-
-	test("the join transcript lines name the label and the state", () => {
-		const lead = session(scratchDir(temps, "pi-session-bus-"), "/repo/mono", "s1", "mono");
-		const call = lead.tool
-			.renderCall({ action: "join", label: "billing-lead" }, fakeTheme, { lastComponent: undefined })
-			.render(80)
-			.join("\n");
-		expect(call).toContain("session join billing-lead");
-		const rendered = lead.tool.renderResult(
-			{ content: [], details: { action: "join", label: "billing-lead", watching: { armed: true, wake: false } } },
-			{ expanded: false },
-			fakeTheme,
-		);
-		expect(rendered.render(80).join("\n")).toContain("billing-lead");
-		expect(rendered.render(80).join("\n")).toContain("listening");
-	});
-
 	test("an invalid action returns a model-readable error", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
 		const result = await frontend.tool.execute("call", { action: "explode" }, undefined, undefined, frontend.ctx);
 		expect(result.isError).toBe(true);
 		expect(result.content[0]?.text).toContain("unknown action");
+	});
+
+	test("join is not an action: the tool cannot put a session on the bus", async () => {
+		// The member half is not handed to this surface, so the verb is gone from the schema and the
+		// normalizer refuses it. `/team join` is the door, and the description says so rather than the
+		// error: a parse failure is not the place for an instruction.
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		await frontend.bus.start(frontend.ctx);
+		const result = await frontend.tool.execute(
+			"call",
+			{ action: "join", label: "billing-lead" },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.content[0]?.text).toContain('unknown action "join"');
+		expect((await frontend.bus.status()).onBus).toBe(false);
 	});
 
 	test("the transcript line neutralizes a peer label", () => {
