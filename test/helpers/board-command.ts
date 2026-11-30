@@ -20,7 +20,11 @@ import type { JoinResult, TeamJoinInput } from "../../lib/session-tool.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
 import { BOARD_COMMAND, type LeadDoor, registerCommands } from "../../extensions/board/commands.ts";
 import type { Deliver } from "../../lib/session-tool.ts";
+import { personActor } from "../../lib/workflow/signs.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
+
+/** The person at the keyboard: the one actor a sign is taken from. */
+const PERSON = personActor();
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import type { TeamJoin } from "../../extensions/board/join.ts";
 import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/board/page.ts";
@@ -179,10 +183,12 @@ export async function executableWith(board: Awaited<ReturnType<typeof signingBoa
 		verify: "bun run check",
 	};
 	await board.store.mutate(board.id, contract, board.me, 1_000);
+	// The holder presents and the person signs: a session's label is a name the record keeps, not a pen.
+	await board.store.mutate(board.id, { kind: "present", artifact: { record: board.plan } }, board.me, 1_000);
 	await board.store.mutate(
 		board.id,
 		{ kind: "approve", artifact: { record: board.plan } },
-		{ label: SIGNING_LEAD },
+		PERSON,
 		1_000,
 	);
 	await board.store.mutate(
