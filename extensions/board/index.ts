@@ -16,7 +16,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
 import { requestMount } from "../../lib/http/mount.ts";
-import { busLoaded, createDeliver, createTeamJoin, type TeamJoin } from "../../lib/session-tool.ts";
+import { busLoaded, createDeliver, createTeamJoin, NO_BUS_ERROR, type TeamJoin } from "../../lib/session-tool.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
@@ -134,13 +134,23 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const leadDeps: LeadDeps = {
 		board: async (cwd) => {
 			const store = await session.store(cwd);
-			return { dir: store.dir, lockDir: store.lockDir() };
+			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
 		},
 		holder: async (ctx) => {
 			// The address, because a lease's holder is what a notice reaches: the seat names the session
 			// the bus carries, and the role it plays is `team.lead` (card #1059).
 			const me = busActorOf(await session.who(ctx, ctx.cwd));
 			return me.id === undefined ? { label: me.label } : { id: me.id, label: me.label };
+		},
+		// The name is the seat's other half, and `joinTeam` is the one door that renames — the same door
+		// the page's open asks, so a second construction would be two answers to what a session is called.
+		// A board with no bus behind it is a solo work list, so an unanswered join is not a refusal: the
+		// seat still works, it just has nobody to write to.
+		rename: async (ctx, to) => {
+			const { joinTeam } = await import("../../lib/workflow/join.ts");
+			const state = await joinTeam(session, team, ctx, to);
+			if (!("error" in state)) return undefined;
+			return state.error === NO_BUS_ERROR ? undefined : state.error;
 		},
 		notify: async (ctx, to, text) => {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });
@@ -162,7 +172,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		async exit(ctx) {
 			// The reconcile may have already stood the seat down — a lease another session took, a record
 			// that cannot be read — so the answer is whether it was on when the line was typed.
-			return (await lead(ctx)).drop(ctx);
+			return (await (await lead(ctx)).drop(ctx)).was;
 		},
 	};
 	registerTools(pi, session);
