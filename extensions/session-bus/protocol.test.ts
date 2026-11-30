@@ -13,7 +13,10 @@ import {
 	sessionMode,
 	settleSend,
 	shortId,
+	unaskedReply,
 } from "./protocol.ts";
+
+import { busMessage } from "../../test/helpers/fixtures/session-bus.ts";
 import type { ClaimRecord } from "./types.ts";
 import { INBOX_BUDGET } from "./format.ts";
 import { MAX_MESSAGE_TEXT } from "../../lib/session-mail.ts";
@@ -104,6 +107,39 @@ describe("validation", () => {
 		expect(normalizePaths("/repo", "/repo", ["src/.."])).toEqual({ paths: ["src/.."] });
 		// From below the root, the same spelling is an ordinary claim on that directory.
 		expect(normalizePaths("/repo", "/repo/src", ["."])).toEqual({ paths: ["src"] });
+	});
+});
+
+describe("what a kind owes", () => {
+	test("refuses a handoff that names no card, and settles one that does", () => {
+		expect(settleSend({ to: "backend", text: "yours", kind: "handoff" })).toEqual({
+			error: "a handoff names the card it hands over: add `about`.",
+		});
+		expect(settleSend({ to: "backend", text: "yours", kind: "handoff", about: "#673" })).toEqual({
+			fields: { text: "yours", kind: "handoff", about: "#673" },
+		});
+	});
+
+	test("refuses a reply on any kind but a message, because a reply is a message", () => {
+		expect(settleSend({ to: "backend", text: "yours", kind: "handoff", about: "#673", replyTo: "a1b2c3" })).toEqual({
+			error: 'a `replyTo` answers a message, and this one is a handoff: send the answer as kind "message".',
+		});
+		expect(settleSend({ to: "backend", text: "yes", kind: "message", replyTo: "a1b2c3" })).toEqual({
+			fields: { text: "yes", kind: "message", replyTo: "a1b2c3" },
+		});
+	});
+
+	test("names the ask a reply answers, by its key or its id, or says no ask is here", () => {
+		// The two words the envelope can carry: the asker's `key` and the bus's own id.
+		expect(unaskedReply([busMessage({ kind: "ask", key: "a1b2c3" })], "a1b2c3")).toBeUndefined();
+		expect(unaskedReply([busMessage({ kind: "ask", id: "a1b2c3" })], "a1b2c3")).toBeUndefined();
+		expect(unaskedReply([busMessage({ kind: "ask", key: "a1b2c3" })], "ffff00")).toBe(
+			'replyTo "ffff00" names no ask in this inbox.',
+		);
+		// A message that is not an ask answers nothing, whatever its id names.
+		expect(unaskedReply([busMessage({ kind: "message", id: "a1b2c3" })], "a1b2c3")).toBe(
+			'replyTo "a1b2c3" names no ask in this inbox.',
+		);
 	});
 });
 

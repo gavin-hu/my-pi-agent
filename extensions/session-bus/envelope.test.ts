@@ -24,12 +24,25 @@ const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 describe("a message's references", () => {
-	test("a reply carries the id it answers and the card it is about", async () => {
+	test("an ask's id rides the envelope, and the reply that names it lands", async () => {
 		const dir = scratchDir(temps, "pi-envelope-");
 		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
 		const backend = session(dir, "/repo/backend", "s2", "backend");
 		await joins(frontend);
 		await joins(backend);
+
+		// The asker names its question with the envelope's `key`, which is what the answer retypes —
+		// asserted as the stored field, not as the prose that repeats it (#1047).
+		const asked = await backend.tool.execute(
+			"call",
+			{ action: "send", to: "frontend", text: "is #162 ready?", kind: "ask", key: "a1b2c3" },
+			undefined,
+			undefined,
+			backend.ctx,
+		);
+		expect(asked.isError).toBeFalsy();
+		const inbox = await frontend.tool.execute("call", { action: "read" }, undefined, undefined, frontend.ctx);
+		expect(inbox.details.messages[0]).toMatchObject({ kind: "ask", key: "a1b2c3" });
 
 		const sent = await frontend.tool.execute(
 			"call",
@@ -42,6 +55,28 @@ describe("a message's references", () => {
 		// The recipient reads them back from the file, not from the sender's word.
 		const read = await backend.tool.execute("call", { action: "read" }, undefined, undefined, backend.ctx);
 		expect(read.details.messages[0]).toMatchObject({ replyTo: "a1b2c3", about: "4" });
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("refuses a reply that names no ask in the replier's inbox", async () => {
+		const dir = scratchDir(temps, "pi-envelope-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+
+		// Nothing was asked of this session, so the id it answers names no ask — and the reply is
+		// refused before a file is written, rather than landing under a `re:` line nobody sent.
+		const refused = await frontend.tool.execute(
+			"call",
+			{ action: "send", to: "backend", text: "yes", replyTo: "a1b2c3" },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0]?.text).toContain('replyTo "a1b2c3" names no ask in this inbox.');
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});

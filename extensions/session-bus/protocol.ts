@@ -7,7 +7,13 @@
 
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { EMPTY_PATH, outsideRepository, overLimit, sanitizeLine, tooManyPaths } from "../../lib/format.ts";
-import { MAX_MESSAGE_TEXT, MESSAGE_KINDS, type MessageKind } from "../../lib/session-mail.ts";
+import {
+	askNamed,
+	MAX_MESSAGE_TEXT,
+	MESSAGE_KINDS,
+	type BusMessage,
+	type MessageKind,
+} from "../../lib/session-mail.ts";
 import { SESSION_TOOL } from "../../lib/tool-names.ts";
 import { memberOf } from "../../lib/json.ts";
 import type { ClaimRecord } from "./types.ts";
@@ -184,7 +190,9 @@ export interface SendFields {
  *
  * One body, because these five are one envelope and their refusals are one answer: a caller that
  * settled them apart would have to keep the order and the sentences, and `runtime.send` would be
- * the second copy. Only what the bus cannot check — who the recipients are — stays outside.
+ * the second copy. What the bus cannot check here — who the recipients are, and whether a `replyTo`
+ * names an ask in the replier's inbox ({@link unaskedReply}) — stays outside, because only the
+ * runtime holds those files.
  */
 export function settleSend(input: {
 	to: string;
@@ -204,15 +212,44 @@ export function settleSend(input: {
 	if ("error" in about) return { error: about.error };
 	const kind = normalizeKind(input.kind);
 	if (input.to.trim() === "*" && kind !== "event") return { error: 'a broadcast needs kind: "event".' };
-	return {
-		fields: {
-			text: text.text,
-			kind,
-			...(keyed.key === undefined ? {} : { key: keyed.key }),
-			...(replyTo.value === undefined ? {} : { replyTo: replyTo.value }),
-			...(about.value === undefined ? {} : { about: about.value }),
-		},
+	const fields: SendFields = {
+		text: text.text,
+		kind,
+		...(keyed.key === undefined ? {} : { key: keyed.key }),
+		...(replyTo.value === undefined ? {} : { replyTo: replyTo.value }),
+		...(about.value === undefined ? {} : { about: about.value }),
 	};
+	const owed = owedBy(fields);
+	return owed === undefined ? { fields } : { error: owed };
+}
+
+/**
+ * What a settled envelope still owes, or the sentence that refuses it.
+ *
+ * A kind's obligation is a reference the bus can check alone, and the check lives here beside
+ * `settleSend` for the reason the five words do: a rule and the sentence a caller reads are one
+ * body, so a kind that gains an obligation cannot ship with its refusal written somewhere else.
+ */
+export function owedBy(fields: SendFields): string | undefined {
+	if (fields.replyTo !== undefined && fields.kind !== "message") {
+		return `a \`replyTo\` answers a message, and this one is a ${fields.kind}: send the answer as kind "message".`;
+	}
+	if (fields.kind === "handoff" && fields.about === undefined) {
+		return "a handoff names the card it hands over: add `about`.";
+	}
+	return undefined;
+}
+
+/**
+ * The other half of the rule: a reply names an ask that exists, or hears why not.
+ *
+ * Asked of the replier's own inbox, because a reply is answered by the mail it answers — the
+ * runtime holds those messages and this holds the sentence, so the two cannot disagree about
+ * which id was looked for.
+ */
+export function unaskedReply(messages: readonly BusMessage[], replyTo: string): string | undefined {
+	if (askNamed(messages, replyTo) !== undefined) return undefined;
+	return `replyTo "${sanitizeLine(replyTo)}" names no ask in this inbox.`;
 }
 
 /** The most paths a lapse notice names before it counts the rest. */

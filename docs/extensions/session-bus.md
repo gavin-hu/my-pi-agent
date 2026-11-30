@@ -56,9 +56,9 @@ join` puts this session on the bus, and a path is claimed by the card that names
 <id> execute` takes its `paths`, `board reclaim <id>` takes them from a stopped owner.
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
-block the sender; a `handoff` names the work it assigns. A message may carry the
-repository paths it concerns. A broadcast is one file per recipient sharing one
-message id: `to "*"`, which is refused unless `kind` is `event`.
+block the sender, and its own id rides the envelope as the ask's `key`; a `handoff` owes the card it
+assigns as `about`, and a `replyTo` belongs only to a `message` and must name an ask this inbox holds.
+A broadcast is one file per recipient sharing one message id: `to "*"`, which is refused unless `kind` is `event`.
 
 **Mail is read, not taken, by the page.** The Team tab removes nothing and marks nothing told — only
 the session advances its count — and a row's state comes from its recipient's id, not its label.

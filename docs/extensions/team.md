@@ -62,8 +62,8 @@ race to a reclaim names the one condition that survives — if the board shows a
 ask the lead. A completed contract tells the lead, and `approve` tells the holder; `offer` (card, `note?`)
 records only the moment it was offered, then broadcasts the card, so the first peer to claim it wins —
 the same order `assign` keeps, so the two verbs agree on which half survives a failure; `ask` (`to`,
-`question?`) sends one peer a question and writes nothing else: its own ask id, and the answering session by id,
-so a reply sets `replyTo "<id>"` and the bus prints it as `re: <id>`. `seat` (`verb`, `to?`, `steal?`) takes,
+`question?`) sends one peer a question and writes nothing else: its ask id is the envelope's `key`, and the
+answering session is named by id, so a reply sets `replyTo "<id>"` — one that names no ask is refused — and the bus prints it as `re: <id>`. `seat` (`verb`, `to?`, `steal?`) takes,
 hands or drops the board's seat — the lead's leased role, which `/lead` holds and the page never touches: `take`
 (the default) holds it, `hand` gives it to `to` in one write and stands this session down, `drop` leaves the
 seat; a live holder is displaced only with `steal`, and is told, as is a peer a seat is handed to. The mode
