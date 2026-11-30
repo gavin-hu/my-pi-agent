@@ -1,22 +1,172 @@
 /**
- * Read-only capability policy shared by extensions that classify tool calls:
- * plan mode blocks everything not provably read-only, and rewind uses the same
- * classification to decide which calls are worth a snapshot.
+ * What a tool call does to the world, and what a role is allowed to do about it.
  *
- * Instead of enumerating the tools that mutate, this defaults to *deny*: a tool
- * call is allowed only when the tool is a known structured reader or carries the
- * MCP `readOnlyHint`. That makes the policy correct for tools it has never seen
- * — `bash`, MCP servers, future extension tools — rather than relying on
- * `write`/`edit` being the only mutators.
+ * One table, `EFFECTS`, classes every tool this package knows by the surface its call lands on —
+ * `none`, `session`, `board`, `tree`, `remote`, `process` — and a role is a grant list over those
+ * classes. The seat, plan mode and rewind all build from it, so a tool added tomorrow is classified
+ * once and admitted (or not) by three roles that never name it.
  *
- * No host dependency beyond the annotation type: the caller supplies the
- * annotation lookup, the one reader name comes from `tool-names.ts`, and which board
- * actions read comes from `board/actions.ts`, so this module stays value-only.
+ * **Two questions, deliberately apart.** This table answers *which grant admits a call* — a review
+ * lands on the board and a shell lands in a process, so the seat's grants admit the first and judge
+ * the second. Whether a call can have changed a working tree is a different question, and it is
+ * `isBoardWork`/`isSubagentWork` plus rewind's snapshot policy: `board`'s `review` runs a command in
+ * the tree it names and is still `board` class, because the seat's grant is what admits it. Folding
+ * the two would make the table answer a question its rows cannot hold.
+ *
+ * **The gap.** A tool with no row is refused by name, never admitted by default: a permission
+ * decision cannot rest on a name nobody classified. Plan mode may still admit one through its
+ * annotation door, because that mode is a read-only *tool* gate — the tool's own `readOnlyHint` is
+ * its testimony — while the seat is a role admission and takes no testimony at all.
+ *
+ * **Why roles are grants and not lists.** Every admission used to be "is this name on the list, or
+ * annotated read-only", so a new reader had to be remembered in three files. A class is that answer
+ * with the names factored out. The exceptions that remain are the ones a class cannot express: a
+ * role that keeps a tool its grants would hide (`judged`), or declines one its grants would admit
+ * (`deny`), and each is written with its reason.
+ *
+ * Value-only: one construction answers one caller, the annotation lookup is the caller's, and no
+ * module here holds state.
  */
 
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import { isBoardReadAction, isBoardWorkAction } from "./workflow/actions.ts";
-import { READ_DOC_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "./tool-names.ts";
+import {
+	BASH_TOOL,
+	BOARD_TOOL,
+	EDIT_TOOL,
+	GOAL_TOOL,
+	JOB_TOOL,
+	PLAN_TOOL,
+	QUESTION_TOOL,
+	READ_DOC_TOOL,
+	RUN_DOCTOR_TOOL,
+	SESSION_TOOL,
+	SUBAGENT_READ_ONLY_PARAM,
+	SUBAGENT_TOOL,
+	TEAM_TOOL,
+	TODO_TOOL,
+	WATCH_TOOL,
+	WEB_FETCH_TOOL,
+	WEB_SEARCH_TOOL,
+	WRITE_TOOL,
+} from "./tool-names.ts";
+
+/** The one shell with no read-only form: a process, and judged by lane rather than by grammar. */
+const POWERSHELL_TOOL = "powershell";
+
+/**
+ * Five names whose constant lives in the extension that registers it, so `lib/` cannot import one
+ * without importing a surface. The registry walk (`test/effects.test.ts`) is what makes a rename of
+ * any of them fail here instead of drifting: it asks every registered tool for its row.
+ */
+const CODE_REVIEW_TOOL = "code_review";
+const MEMORY_TOOL = "memory";
+const OPEN_PATH_TOOL = "open_path";
+const SEND_WECHAT_TOOL = "send_wechat";
+const WORKTREE_TOOL = "worktree";
+
+/**
+ * The six surfaces a call can land on.
+ *
+ * `none` is the model's own context and nothing else; `session` is this session's state outside that
+ * context — a plan file, a memory store, the user's editor; `board` is the board's and the bus's
+ * records, in the agent directory; `tree` is a working tree, through a file tool or a child; `remote`
+ * is a third party; `process` is a process this session starts.
+ */
+export const EFFECT_CLASSES = ["none", "session", "board", "tree", "remote", "process"] as const;
+
+/** One surface a call can land on. */
+export type EffectClass = (typeof EFFECT_CLASSES)[number];
+
+/** What one tool does, and — for a tool that dispatches on `action` — what each action does. */
+export interface Effect {
+	/** The class its calls land in. */
+	class: EffectClass;
+	/** For an action-shaped tool: the class of one call, from the tool's own table. */
+	byAction?: (raw: unknown) => EffectClass;
+}
+
+/**
+ * Every tool this package can be asked about, one row each.
+ *
+ * A row is the *surface*, not the emphasis: `review` runs a command and is still `board`, because
+ * the seat's board grant is what admits it (see `isBoardWork` for the tree question). A tool from
+ * another package has no row and is the gap.
+ */
+export const EFFECTS: Readonly<Record<string, Effect>> = {
+	// Readers and the model's own context.
+	read: { class: "none" },
+	grep: { class: "none" },
+	find: { class: "none" },
+	ls: { class: "none" },
+	[READ_DOC_TOOL]: { class: "none" },
+	[RUN_DOCTOR_TOOL]: { class: "none" },
+	[WEB_SEARCH_TOOL]: { class: "none" },
+	[WEB_FETCH_TOOL]: { class: "none" },
+	[TODO_TOOL]: { class: "none" },
+	[GOAL_TOOL]: { class: "none" },
+	[QUESTION_TOOL]: { class: "none" },
+	// This session's state outside its context: the plan file, the memory store, the user's editor.
+	[PLAN_TOOL]: { class: "session" },
+	[MEMORY_TOOL]: { class: "session" },
+	[OPEN_PATH_TOOL]: { class: "session" },
+	// The board's and the bus's records, in the agent directory.
+	[BOARD_TOOL]: {
+		class: "board",
+		// The board is one tool over sixteen actions: `list` reads, the rest write the board.
+		byAction: (raw) => (isBoardReadAction(raw) ? "none" : "board"),
+	},
+	[TEAM_TOOL]: { class: "board" },
+	[SESSION_TOOL]: { class: "board" },
+	[CODE_REVIEW_TOOL]: { class: "board" },
+	// A working tree.
+	[WRITE_TOOL]: { class: "tree" },
+	[EDIT_TOOL]: { class: "tree" },
+	[WORKTREE_TOOL]: { class: "tree" },
+	[SUBAGENT_TOOL]: { class: "tree" },
+	// A third party.
+	[SEND_WECHAT_TOOL]: { class: "remote" },
+	// A process this session starts.
+	[BASH_TOOL]: { class: "process" },
+	[POWERSHELL_TOOL]: { class: "process" },
+	[JOB_TOOL]: { class: "process" },
+	[WATCH_TOOL]: { class: "process" },
+};
+
+/** The class of one tool's default call, or `undefined` for a tool the table does not know. */
+export function classOfTool(toolName: string): EffectClass | undefined {
+	return EFFECTS[toolName]?.class;
+}
+
+/**
+ * The class of one call: its tool's row, refined by the action when the tool has one.
+ *
+ * `undefined` is the gap — a tool this build has no row for — and a caller that admits a gap anyway
+ * has to say why. A tool with a table and an action neither table names is its tool's class, because
+ * a call the action cannot classify is not thereby a read.
+ */
+export function effectOf(toolName: string, input?: unknown): EffectClass | undefined {
+	const effect = EFFECTS[toolName];
+	if (effect === undefined) return undefined;
+	if (effect.byAction === undefined) return effect.class;
+	return effect.byAction((input as { action?: unknown } | undefined)?.action);
+}
+
+/** Whether the table has a row for `toolName`. */
+export function isClassified(toolName: string): boolean {
+	return EFFECTS[toolName] !== undefined;
+}
+
+/**
+ * Tools that only read the workspace: the built-in structured readers and the
+ * packaged document reader. One list for the read-only consumers — plan mode's
+ * allowlist, rewind's snapshot policy, and subagent's read-only child allowlist —
+ * so adding a reader is one edit rather than three.
+ *
+ * This is a *path* question — which tools a file hint is safe on — and not the effect table: a
+ * reader is `none`-class, but so are the trackers, and neither list can be derived from the other.
+ */
+export const WORKSPACE_READERS = ["read", "grep", "find", "ls", READ_DOC_TOOL] as const;
 
 /**
  * Whether a call to the `board` tool only reads it.
@@ -34,13 +184,12 @@ export function isBoardRead(call: unknown): boolean {
 }
 
 /**
- * Whether the registered `subagent` tool declares the read-only parameter a mode
- * pins. A mode that only reads must not start a writing child, and a `subagent`
- * that cannot honour the flag is refused rather than run read-write — which is why
- * the probe, the pin, and the parameter name agree here, beside the classification
- * both modes already share, instead of in the extension that happened to need it
- * first. Two callers: plan mode pins every call while planning, and the board's
- * write gate pins one while the session holds no card in `execute`.
+ * Whether a `subagent` tool declares the read-only parameter a mode pins. A mode that only reads
+ * must not start a writing child, and a `subagent` that cannot honour the flag is refused rather
+ * than run read-write — which is why the probe, the pin, and the parameter name agree here, beside
+ * the classification both modes already share, instead of in the extension that happened to need it
+ * first. Two callers: plan mode pins every call while planning, and the board's write gate pins one
+ * while the session holds no card in `execute`.
  */
 export function supportsReadOnlyDelegation(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
 	const info = pi.getAllTools().find((tool) => tool.name === SUBAGENT_TOOL);
@@ -105,58 +254,104 @@ export function isSubagentWork(call: unknown): boolean {
 	return (call as { readOnly?: unknown }).readOnly === false;
 }
 
-/**
- * Tools that only read the workspace: the built-in structured readers and the
- * packaged document reader. One list for the read-only consumers — plan mode's
- * allowlist, rewind's snapshot policy, and subagent's read-only child allowlist —
- * so adding a reader is one edit rather than three.
- */
-export const WORKSPACE_READERS = ["read", "grep", "find", "ls", READ_DOC_TOOL] as const;
+/** How a tool would be treated in a role: kept active, or hidden. */
+type ToolKind = "read-only" | "mutating";
 
-interface ReadOnlyPolicyOptions {
-	/** Tools allowed regardless of annotations (structured readers, plan tracker). */
-	allow?: Iterable<string>;
-	/** Tools blocked even when annotated read-only. */
-	deny?: Iterable<string>;
-	/** Resolve a tool's MCP annotations, for tools not named in `allow`/`deny`. */
-	annotations?: (toolName: string) => ToolAnnotations | undefined;
-	/** Appended to a block reason to tell the model how to proceed. */
-	guidance?: string;
+/** A role over the table: which classes it grants, and the exceptions a class cannot say. */
+export interface Role {
+	/** The classes this role admits. */
+	grants: readonly EffectClass[];
+	/**
+	 * Tools it keeps active but judges itself, per call: the seat's git shell and its pinned child,
+	 * plan's action-read board. A judged tool is never admitted by its class.
+	 */
+	judged?: readonly string[];
+	/**
+	 * Tools it declines even though its grants would admit them: the seat's board grant covers the
+	 * memory store and the review page, and the round is neither.
+	 */
+	deny?: readonly string[];
+	/** Whether a tool's own `readOnlyHint` can admit it. Plan's door; the seat's role takes none. */
+	annotations?: boolean;
 }
 
-/** How a tool would be treated in a read-only session. */
-type ToolKind = "read-only" | "mutating";
+/**
+ * The three roles, as the extensions state them.
+ *
+ * Each is the list it replaced, expressed as grants: the seat's seventeen names are
+ * `none ∪ session ∪ board` minus three it declines, plus the two it judges; plan's are `none` plus
+ * the three it judges; rewind's are `none`. `test/effects.test.ts` asserts each admitted set against
+ * the list it replaced, name by name, so a grant that widened would fail there rather than in a
+ * model's turn.
+ */
+export const ROLES: Readonly<Record<"seat" | "planning" | "reading", Role>> = {
+	seat: {
+		grants: ["none", "session", "board"],
+		judged: [BASH_TOOL, SUBAGENT_TOOL],
+		deny: [MEMORY_TOOL, OPEN_PATH_TOOL, CODE_REVIEW_TOOL],
+	},
+	planning: { grants: ["none"], judged: [BASH_TOOL, SUBAGENT_TOOL, BOARD_TOOL], annotations: true },
+	reading: { grants: ["none"], annotations: true },
+};
+
+/** What a role says about one call. */
+export interface RolePolicy {
+	/** The class of one call, or `undefined` when the table has no row for its tool. */
+	classOf(toolName: string, input?: unknown): EffectClass | undefined;
+	/** Whether one call is admitted: its class granted, or its tool judged by the caller. */
+	admits(toolName: string, input?: unknown): boolean;
+	/** Whether the tool may stay active at all — the tool-set filter's question. */
+	isAllowed(toolName: string): boolean;
+	/** Classify a tool by name, as the read-only consumers ask it. */
+	classify(toolName: string): ToolKind;
+	/** `{ block: true, reason }` when a call must be blocked, else `undefined`. */
+	check(toolName: string): BlockedCall | undefined;
+}
 
 interface BlockedCall {
 	block: true;
 	reason: string;
 }
 
-export interface ReadOnlyPolicy {
-	/** Classify a tool by name. */
-	classify(toolName: string): ToolKind;
-	/** Whether the tool may stay active during a read-only session. */
-	isAllowed(toolName: string): boolean;
-	/** `{ block: true, reason }` when the call must be blocked, else `undefined`. */
-	check(toolName: string): BlockedCall | undefined;
+export interface RolePolicyOptions {
+	/** Resolve a tool's annotations, for a role whose `annotations` door is open. */
+	annotations?: (toolName: string) => ToolAnnotations | undefined;
+	/** Appended to a block reason to tell the model how to proceed. */
+	guidance?: string;
 }
 
-export function createReadOnlyPolicy(options: ReadOnlyPolicyOptions = {}): ReadOnlyPolicy {
-	const allow = new Set(options.allow ?? []);
-	const deny = new Set(options.deny ?? []);
-	const annotations = options.annotations ?? (() => undefined);
+/**
+ * A policy for one role: classes decide, the role's names are its exceptions, and the caller keeps
+ * whatever per-call judgement it owns (`bash`'s grammar, the board's actions, the child's pin).
+ */
+export function createRolePolicy(role: Role, options: RolePolicyOptions = {}): RolePolicy {
+	const denied = new Set(role.deny ?? []);
+	const judged = new Set(role.judged ?? []);
+	const annotations = options.annotations;
 	const guidance = options.guidance ? ` ${options.guidance}` : "";
 
-	const classify = (toolName: string): ToolKind => {
-		if (deny.has(toolName)) return "mutating";
-		if (allow.has(toolName)) return "read-only";
-		if (annotations(toolName)?.readOnlyHint === true) return "read-only";
-		return "mutating";
+	const classOf = (toolName: string, input?: unknown): EffectClass | undefined => effectOf(toolName, input);
+
+	const admittedBy = (toolName: string): boolean => {
+		if (denied.has(toolName)) return false;
+		if (judged.has(toolName)) return true;
+		const kind = classOf(toolName);
+		if (kind !== undefined && role.grants.includes(kind)) return true;
+		return role.annotations === true && annotations?.(toolName)?.readOnlyHint === true;
 	};
 
+	const classify = (toolName: string): ToolKind => (admittedBy(toolName) ? "read-only" : "mutating");
+
 	return {
+		classOf,
+		admits: (toolName, input) => {
+			if (denied.has(toolName)) return false;
+			if (judged.has(toolName)) return true;
+			const kind = classOf(toolName, input);
+			return kind !== undefined && role.grants.includes(kind);
+		},
+		isAllowed: (toolName) => admittedBy(toolName),
 		classify,
-		isAllowed: (toolName) => classify(toolName) !== "mutating",
 		check(toolName) {
 			if (classify(toolName) === "read-only") return undefined;
 			return { block: true, reason: `"${toolName}" is not read-only.${guidance}` };
