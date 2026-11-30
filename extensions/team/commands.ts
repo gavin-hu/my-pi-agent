@@ -13,7 +13,6 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { addTeammate, type AddTeammateResult } from "../../lib/workflow/config.ts";
 import { cardRef, holds } from "../../lib/workflow/card.ts";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
@@ -160,13 +159,9 @@ export function registerCommands(
 				// whichever door put it there, and a typed label is the one door that always asks.
 				session.team.record(joined);
 				if (!joined.ok) {
-					ctx.ui.notify(joinedLine(joined, joinNote(undefined, asked.picked)), "warning");
+					ctx.ui.notify(joinedLine(joined, joinNote(asked.picked)), "warning");
 					return;
 				}
-				// The bar draws a name only while the repository's team holds it, so the join that just
-				// renamed this session is what puts that name on the list: otherwise the one door meant
-				// to name the footer would leave the chip empty and say nothing about why.
-				const named = label !== "" ? await nameTheBar(pi, ctx.cwd, joined.label) : undefined;
 				const teammates = await session.store(ctx.cwd).then(
 					(store) => store.config().teammates,
 					() => [],
@@ -191,12 +186,10 @@ export function registerCommands(
 						? ` Took it from ${displaced}, who was told.`
 						: ` Took it from ${displaced}, and could not tell them: ${sent.error}`;
 				}
-				const all = [recorded.clause ?? "", took.trim(), joinNote(named, asked.picked) ?? ""].filter(
-					(each) => each !== "",
-				);
+				const all = [recorded.clause ?? "", took.trim(), joinNote(asked.picked) ?? ""].filter((each) => each !== "");
 				ctx.ui.notify(
 					joinedLine(joined, all.length === 0 ? undefined : all.join(" ")),
-					recorded.level === "warning" || named?.ok === false ? "warning" : "info",
+					recorded.level === "warning" ? "warning" : "info",
 				);
 				return;
 			}
@@ -229,11 +222,16 @@ export function registerCommands(
 			const store = await session.store(ctx.cwd);
 			const [cards, roster] = await Promise.all([store.list(), session.roster(ctx.cwd)]);
 			const now = session.now();
+			// The slots are read where the listing is, because the name a row draws is the team's and not the
+			// bus's: a page that pays a readdir per repaint is the risk this seam avoids, and a command that
+			// prints once can afford the one read.
+			const { readStandings } = await import("../../lib/workflow/standing.ts");
+			const standings = word === "who" ? (await readStandings(store.dir)).standings : [];
 			// Loaded here rather than at registration: a session that never prints the round pays nothing
 			// for it, which is what keeps this entry's module count where the budget holds it.
 			const { roundText, whoText } = await import("./round.ts");
 			ctx.ui.notify(
-				word === "who" ? whoText(cards, now, roster, rest.join(" ").trim()) : roundText(cards, now, roster),
+				word === "who" ? whoText(cards, now, roster, rest.join(" ").trim(), standings) : roundText(cards, now, roster),
 				"info",
 			);
 		},
@@ -298,13 +296,15 @@ interface JoinAsk {
 }
 
 /**
- * What a typed `/team join` asks for: the label it was given, and the rename that label is.
+ * What a typed `/team join` asks for: the label it was given.
  *
  * The one naming action, so nothing here rests on the project's list: the join lands on what the
- * person typed, and `name` is what makes the footer say it too.
+ * person typed. It writes the bus record and the slot, and nothing else — Pi's session title is
+ * the transcript owner's, and a `/resume` that listed a teammate name would be a copy that
+ * outlived the team (card #1057).
  */
 function typedJoin(label: string): JoinAsk {
-	return { input: { label, name: true } };
+	return { input: { label } };
 }
 
 /**
@@ -337,15 +337,6 @@ async function unnamedJoin(session: BoardSession, ctx: ExtensionCommandContext):
  * write that changed something — a bar re-reading an unchanged team is work for no name — and only
  * after the write, because the bar reads the file.
  */
-async function nameTheBar(pi: ExtensionAPI, cwd: string, label: string): Promise<AddTeammateResult> {
-	const { TEAM_CHANGED_CHANNEL } = await import("../../lib/events.ts");
-	// The team lives in the repository's settings, not in the tree the shell sits in: a worktree's
-	// `.pi/bytefly.json` is not tracked, so a join written there would name a teammate nothing reads.
-	const { settingsRootFor } = await import("../../lib/repo-key.ts");
-	const named = addTeammate(cwd, label, { root: await settingsRootFor(pi, cwd) });
-	if (named.ok && named.changed) pi.events.emit(TEAM_CHANGED_CHANNEL, { cwd });
-	return named;
-}
 
 /**
  * `/team join`'s line: who this session is on the team, what the bar will draw, or why it is on

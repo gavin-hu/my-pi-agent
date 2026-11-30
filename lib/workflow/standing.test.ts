@@ -26,6 +26,7 @@ import {
 	type StandingFile,
 	type StandingHolder,
 	sameHolder,
+	slotNameOf,
 	takeStanding,
 } from "./standing.ts";
 
@@ -246,5 +247,34 @@ describe("the reading", () => {
 		expect(standingState({ ...standing, holder: undefined }, [], NOW)).toBe("free");
 		expect(sameHolder(MIKE, { ...MIKE, label: "Mike" })).toBe(true);
 		expect(sameHolder({ label: "mike" }, { label: "MIKE" })).toBe(true);
+	});
+});
+
+describe("slotNameOf", () => {
+	const slot = (label: string, holder: StandingHolder, kind: Standing["kind"] = "teammate"): Standing => ({
+		v: STANDING_VERSION,
+		label,
+		kind,
+		grants: [],
+		holder,
+		since: NOW,
+		lastSeen: NOW,
+	});
+
+	test("names the session a slot holds, by id when both sides have one", () => {
+		const standings = [slot("billing-core", MIKE), slot("docs-core", { id: "s-docs", label: "docs" })];
+		expect(slotNameOf(standings, { id: "s-mike", label: "mike" })).toBe("billing-core");
+		// The address is the fallback a holder without an id is matched by: a record written by a build
+		// that never reported one still names its session.
+		expect(slotNameOf(standings, { label: "docs" })).toBe("docs-core");
+	});
+
+	test("answers nothing for a session no slot holds, a retired one, or two that could fit", () => {
+		expect(slotNameOf([slot("billing-core", MIKE)], { id: "s-other", label: "other" })).toBeUndefined();
+		// A tombstone is a person's decision, not a holder.
+		expect(slotNameOf([slot("billing-core", MIKE, "retired")], MIKE)).toBeUndefined();
+		// A name drawn from two records is a guess, and the caller already has an address to draw.
+		const twice = [slot("one", MIKE), slot("two", MIKE)];
+		expect(slotNameOf(twice, MIKE)).toBeUndefined();
 	});
 });

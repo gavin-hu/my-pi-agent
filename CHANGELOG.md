@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `team`: the teammate's name lives in its slot, and a join writes no title (#1057)
+
 - `board`: the seat reads git as a tool and holds no shell (#1043)
 
 - `team`: /team join takes a standing with liveness, not a config name (#1046)

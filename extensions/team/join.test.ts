@@ -1,21 +1,21 @@
 /**
- * `/team join <label>` — the one door that names a session.
+ * `/team join <label>` — the door that takes the team, and writes nothing else.
  *
- * A typed label is Pi's own session name, and the bar draws a name only while the repository's
- * team holds it, so the cases are the three outcomes of a typed join — the name goes on the team
- * and the bar can draw it, the team already held it, or it cannot be drawn and the line says why —
- * beside the joins that write nothing at all: a bare one, a refused one, and a bus that is not
+ * A join asks the bus for a record and records the slot; it does not rename the session, and it
+ * does not edit the project's list, so a teammate's name has one owner (card #1057). The cases are
+ * what each door asks for — a typed label, a drawn one, a name Pi already has, an id-derived
+ * fallback — beside the joins that write nothing at all: a refused one, and a bus that is not
  * loaded.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { agentLabel } from "../../lib/session-label.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { fakeTeam, heldLabels, joinCommand } from "../../test/helpers/team-join.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
-import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
+import { withAgentDir } from "../../test/helpers/env.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 
@@ -30,46 +30,12 @@ function project(cwd: string, document: unknown): void {
 	writeFileSync(join(cwd, ".pi", "bytefly.json"), typeof document === "string" ? document : JSON.stringify(document));
 }
 
-/** The project's `team.teammates`, or `undefined` when the directory holds no project document. */
-function projectTeam(cwd: string): readonly string[] | undefined {
-	try {
-		const document = JSON.parse(readFileSync(join(cwd, ".pi", "bytefly.json"), "utf-8")) as {
-			team?: { teammates?: readonly string[] };
-		};
-		return document.team?.teammates;
-	} catch {
-		return undefined;
-	}
-}
-
 /** A project whose team is `teammates`, signed by `lead` when the case needs one. */
 function teamProject(cwd: string, teammates: readonly string[], lead?: string): void {
 	project(cwd, { team: { ...(lead === undefined ? {} : { lead }), teammates } });
 }
 
 describe("/team join", () => {
-	test("writes the checkout's team file from a worktree, not the worktree's", async () => {
-		const checkout = temps.track(tempDir("pi-checkout-"));
-		const session = temps.track(tempDir("pi-session-"));
-		// The repository's team is the checkout's; the session sits in a tree `.pi/` never reaches.
-		mkdirSync(join(checkout, ".pi"), { recursive: true });
-		writeFileSync(join(checkout, ".pi", "bytefly.json"), JSON.stringify({ team: { teammates: ["api-lead"] } }));
-		const board = boardHarness({ now: NOW, project: false, track: temps.track });
-		const { team } = fakeTeam();
-		const command = joinCommand(board, team, {
-			exec: async (_command: string, args: string[]) =>
-				args.includes("--git-common-dir")
-					? { stdout: `${join(checkout, ".git")}\n`, stderr: "", code: 0 }
-					: { stdout: `${session}\n`, stderr: "", code: 0 },
-		});
-		const { ctx } = fakeCtx({ cwd: session, sessionId: "s-lead" });
-
-		await command.handler("join lily", ctx);
-		// The name goes on the repository's list — the one the board reads — and nowhere else.
-		expect(projectTeam(checkout)).toEqual(["api-lead", "lily"]);
-		expect(projectTeam(session)).toBeUndefined();
-	});
-
 	test("asks for wake at both doors, so mail starts an idle session's turn", async () => {
 		const board = boardHarness({ now: NOW, project: false, track: temps.track });
 		const { team, wakes } = fakeTeam();
@@ -82,23 +48,19 @@ describe("/team join", () => {
 		expect(wakes).toEqual([true, true]);
 	});
 
-	test("joins under the label it was given, and says the bar cannot draw a custom name", async () => {
+	test("joins under the label it was given, and asks for nothing else", async () => {
 		const board = boardHarness({ now: NOW, project: false, track: temps.track });
-		const { team, labels, naming } = fakeTeam();
+		const { team, labels, inputs } = fakeTeam();
 		const command = joinCommand(board, team);
 		const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 		await command.handler("join billing-core", ctx);
 		expect(labels).toEqual(["billing-core"]);
-		// Naming the session is the point of this door: a typed label is also Pi's own name.
-		expect(naming).toEqual([true]);
-		// The name a session joins under is the bar's vocabulary now, so the join is what puts it on
-		// the team: the label a person types is one the footer can draw.
+		// The request is the address and the wake, and no third fact: a join is not a rename, so there
+		// is no field here that could carry Pi's session name.
+		expect(inputs).toEqual([{ label: "billing-core", wake: true }]);
 		expect(notifications.at(-1)).toBe(
-			"team: on the team as billing-core, listening. teammate · free: gavin, tom, jack +2 · 0 unread · `/team exit` to leave. team.teammates now holds it, so the bar names you.",
+			"team: on the team as billing-core, listening. teammate · free: gavin, tom, jack +2 · 0 unread · `/team exit` to leave.",
 		);
-		// A project that states no team writes the roster it joined, the loader's default five included:
-		// a file holding only the new name would drop the rest.
-		expect(projectTeam(board.cwd)).toEqual(["gavin", "tom", "jack", "mike", "sam", "billing-core"]);
 		// The standing is the session's, not this command's: `/board status` reports the team
 		// whichever door put it there, so this door has to record what it did.
 		expect(board.runtime.team.last()).toEqual({
@@ -108,81 +70,53 @@ describe("/team join", () => {
 		});
 	});
 
-	test("puts the joined name on the team, so the bar names the session it just renamed", async () => {
+	test("writes no teammate to the project: the slot is the name, not the list", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
+			teamProject(board.cwd, ["gavin", "lily"]);
 			const command = joinCommand(board, fakeTeam().team);
 			const { ctx, notifications, notices } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
-			await command.handler("join lily", ctx);
+			await command.handler("join bob", ctx);
+			// A typed label is a teammate's name, and the team holds it: the project's list is what a
+			// bare join draws from, so a join that wrote it would be a second owner of the same word.
 			expect(notifications.at(-1)).toBe(
-				"team: on the team as lily, listening. teammate · free: gavin, tom, jack +2 · 0 unread · `/team exit` to leave. team.teammates now holds it, so the bar names you.",
+				"team: on the team as bob, listening. teammate · free: gavin, lily · 0 unread · `/team exit` to leave.",
 			);
 			expect(notices.at(-1)?.kind).toBe("info");
-			// A project that named no team gets the default roster with the one name after it: the file
-			// states the whole list the write was decided against, which was the loader's five.
-			expect(projectTeam(board.cwd)).toEqual(["gavin", "tom", "jack", "mike", "sam", "lily"]);
+			const document = JSON.parse(await Bun.file(join(board.cwd, ".pi", "bytefly.json")).text()) as {
+				team?: { teammates?: readonly string[] };
+			};
+			expect(document.team?.teammates).toEqual(["gavin", "lily"]);
 		});
 	});
 
-	test("a second typed join keeps the first name", async () => {
-		await withAgentDir(async () => {
-			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			const command = joinCommand(board, fakeTeam().team);
-			await command.handler("join lily", fakeCtx({ cwd: board.cwd, sessionId: "s-lead" }).ctx);
-			await command.handler("join bob", fakeCtx({ cwd: board.cwd, sessionId: "s-lead" }).ctx);
-			// One session, two renames: the team is read where it is written, so the second join
-			// cannot be decided against the list the first one already changed.
-			expect(projectTeam(board.cwd)).toEqual(["gavin", "tom", "jack", "mike", "sam", "lily", "bob"]);
-		});
-	});
-
-	test("a name the team already holds is no second sentence", async () => {
-		await withAgentDir(async () => {
-			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			project(board.cwd, { team: { teammates: ["gavin", "lily"] } });
-			const command = joinCommand(board, fakeTeam().team);
-			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
-			await command.handler("join lily", ctx);
-			// The bar names the session either way, so a sentence here would be about a change
-			// that never happened.
-			expect(notifications.at(-1)).toBe(
-				"team: on the team as lily, listening. teammate · free: gavin · 0 unread · `/team exit` to leave.",
-			);
-			expect(projectTeam(board.cwd)).toEqual(["gavin", "lily"]);
-		});
-	});
-
-	test("a document it cannot parse keeps the join, and names the failure", async () => {
-		await withAgentDir(async () => {
-			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			project(board.cwd, "{ not json");
-			const command = joinCommand(board, fakeTeam().team);
-			const { ctx, notifications, notices } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
-			await command.handler("join lily", ctx);
-			const line = notifications.at(-1) ?? "";
-			expect(line).toContain("team: on the team as lily");
-			expect(line).toContain("The bar will not name you: Cannot update");
-			expect(notices.at(-1)?.kind).toBe("warning");
-			// The join is the session's, the write is the file's: the first still stands.
-			expect(board.runtime.team.last()).toMatchObject({ ok: true, label: "lily" });
-			// A file it cannot parse is refused, never replaced.
-			expect(readFileSync(join(board.cwd, ".pi", "bytefly.json"), "utf-8")).toBe("{ not json");
-		});
+	test("a join that cannot read the project still lands, and says nothing about a bar", async () => {
+		const board = boardHarness({ now: NOW, project: false, track: temps.track });
+		project(board.cwd, "{ not json");
+		const command = joinCommand(board, fakeTeam().team);
+		const { ctx, notifications, notices } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
+		await command.handler("join lily", ctx);
+		const line = notifications.at(-1) ?? "";
+		expect(line).toContain("team: on the team as lily");
+		// The document is nobody's to replace, and the join does not need it: the record and the slot are
+		// the membership, so a file that cannot be parsed is the pool's problem and not the join's.
+		expect(notices.at(-1)?.kind).toBe("info");
+		expect(await Bun.file(join(board.cwd, ".pi", "bytefly.json")).text()).toBe("{ not json");
 	});
 
 	test("a bare join draws the first free name of the default team", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			const { team, labels, naming } = fakeTeam();
+			const { team, labels, inputs } = fakeTeam();
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
 			// `gavin` is the default lead's name and a session may not take it, so the first free name
 			// of the default five is the one drawn.
 			expect(labels).toEqual(["tom"]);
-			// A drawn name is the team's, not the user's: it does not rename the footer, and it is not a
-			// name this command chose to put on the team either.
-			expect(naming).toEqual([undefined]);
+			// A drawn name is the team's, not the user's: the bus settles it, and this door asks for it
+			// as the label it is.
+			expect(inputs).toEqual([{ label: "tom", wake: true }]);
 			expect(notifications.at(-1)).toBe(
 				"team: on the team as tom, listening. teammate · free: gavin, jack, mike +1 · 0 unread · `/team exit` to leave. Team name from `team.teammates` — `/team join <label>` picks another.",
 			);
@@ -196,13 +130,13 @@ describe("/team join", () => {
 			// A stated empty list is the project saying nobody is on its team, which clears the default
 			// roster: this is the only state left in which `team-agent-<id>` is the name a join draws.
 			teamProject(board.cwd, []);
-			const { team, labels, naming } = fakeTeam();
+			const { team, labels, inputs } = fakeTeam();
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
 			const drawn = agentLabel("s-lead");
 			expect(labels).toEqual([drawn]);
-			expect(naming).toEqual([undefined]);
+			expect(inputs).toEqual([{ label: drawn, wake: true }]);
 			// Nothing was picked, so the line says nothing about where a name came from.
 			expect(notifications.at(-1)).toBe(
 				`team: on the team as ${drawn}, listening. teammate · no free name · 0 unread · \`/team exit\` to leave.`,
@@ -214,14 +148,14 @@ describe("/team join", () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
 			teamProject(board.cwd, ["tom"]);
-			const { team, labels, naming } = fakeTeam();
+			const { team, labels, inputs } = fakeTeam();
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead", sessionName: "billing-lead" });
 			await command.handler("join", ctx);
 			// The person's own name outranks the project's list: this door does not rename a session that
 			// already said what it is called.
 			expect(labels).toEqual([undefined]);
-			expect(naming).toEqual([undefined]);
+			expect(inputs).toEqual([{ wake: true }]);
 			expect(notifications.at(-1)).toBe(
 				"team: on the team as billing-lead, listening. teammate · free: tom · 0 unread · `/team exit` to leave.",
 			);
@@ -235,17 +169,15 @@ describe("/team join", () => {
 			// holds waits for the pruner: `sam` is the first one this join can have.
 			teamProject(board.cwd, ["gavin", "tom", "sam"], "gavin");
 			await heldLabels(board, ["tom"], NOW);
-			const { team, labels, naming } = fakeTeam();
+			const { team, labels, inputs } = fakeTeam();
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
 			expect(labels).toEqual(["sam"]);
-			// The name is the team's, so the chip is already its: nothing to rename, nothing to write.
-			expect(naming).toEqual([undefined]);
+			expect(inputs).toEqual([{ label: "sam", wake: true }]);
 			expect(notifications.at(-1)).toBe(
 				"team: on the team as sam, listening. teammate · free: gavin · 0 unread · `/team exit` to leave. Team name from `team.teammates` — `/team join <label>` picks another.",
 			);
-			expect(projectTeam(board.cwd)).toEqual(["gavin", "tom", "sam"]);
 		});
 	});
 
@@ -263,12 +195,12 @@ describe("/team join", () => {
 				const board = boardHarness({ now: NOW, project: false, track: temps.track });
 				teamProject(board.cwd, teammates, "gavin");
 				await heldLabels(board, held, NOW);
-				const { team, labels, naming } = fakeTeam();
+				const { team, labels, inputs } = fakeTeam();
 				const command = joinCommand(board, team);
 				const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 				await command.handler("join", ctx);
 				expect(labels).toEqual([drawn]);
-				expect(naming).toEqual([undefined]);
+				expect(inputs).toEqual([{ label: drawn, wake: true }]);
 				// Nothing was picked, so the line says nothing about where a name came from — only what the
 				// pool still holds, which is the list less the names this case has somebody holding.
 				const freeNames = teammates.filter((name) => !new Set<string>(held).has(name));
@@ -300,11 +232,13 @@ describe("/team join", () => {
 
 	test("a refused join says why, claims nothing, and writes no teammate", async () => {
 		const board = boardHarness({ now: NOW, project: false, track: temps.track });
-		const { team } = fakeTeam(() => ({ ok: false, error: 'the label "core" is already in use.' }));
+		const { team, inputs } = fakeTeam(() => ({ ok: false, error: 'the label "core" is already in use.' }));
 		const command = joinCommand(board, team);
 		const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 		await command.handler("join core", ctx);
 		expect(notifications.at(-1)).toBe('team: not on the team — the label "core" is already in use.');
+		// The bus was asked, and nothing followed it: no card, no slot, no file.
+		expect(inputs).toEqual([{ label: "core", wake: true }]);
 		expect(existsSync(join(board.cwd, ".pi", "bytefly.json"))).toBe(false);
 	});
 
