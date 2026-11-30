@@ -12,8 +12,8 @@
  * the one the row carries and not the one the new transcript was handed.
  *
  * One session per *host*, not one per extension: Pi loads `board` and `team` with
- * separate module caches, so two sessions would mean the seat `/board` sets is
- * invisible to every write `team` makes, and one session would name its own cards
+ * separate module caches, so two sessions would mean the name one door writes is
+ * invisible to every write the other makes, and one session would name its own cards
  * two ways.
  *
  * The store and its cache live in this closure, not in a module variable: Pi loads
@@ -114,11 +114,11 @@ export interface BoardSession {
 	/**
 	 * The two words this session is known by, and the id a card keeps.
 	 *
-	 * `name` — the team's — is four answers in order: the seat while this session serves the page;
-	 * else the slot that holds it, so `/team join core-claims` is what its cards and its notes
-	 * carry; else the first name `team.teammates` lists that nobody else holds; else
-	 * `team-agent-<id>`, which cannot collide and cannot drift. `address` is the bus's derived
-	 * word: the record's label, else Pi's title over the repository over the id.
+	 * `name` — the team's — is three answers in order: the slot that holds this session, so
+	 * `/team join core-claims` is what its cards and its notes carry; else the first name
+	 * `team.teammates` lists that nobody else holds; else `team-agent-<id>`, which cannot collide and
+	 * cannot drift. `address` is the bus's derived word: the record's label, else Pi's title over the
+	 * repository over the id.
 	 *
 	 * The record looked at is two rows, the id's first: the one this session id names, and the one
 	 * this *process* serves — a `/new` keeps it, so the id its cards are owned by is the row's and not
@@ -207,10 +207,6 @@ export interface BoardSession {
 	 * absence would read its own records as another machine's until it restarted.
 	 */
 	host(): Promise<string | undefined>;
-	/** The seat this session serves the page as, or undefined when it is not serving. */
-	serving(): string | undefined;
-	/** Serve the page under `seat`, or stand it down when the page stops. */
-	serve(seat: string | undefined): void;
 	/** Where this session stands on the team, so a claim joins and `/board status` can say. */
 	team: TeamStanding;
 	/**
@@ -327,7 +323,6 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 	// one directory — only a store's `root()` moves with the worktree.
 	const busDirs = new Map<string, Promise<string>>();
 	const planDirs = new Map<string, Promise<string>>();
-	let seat: string | undefined;
 	/** This machine's identity, once one is there to read: a miss is asked again, not remembered. */
 	let identity: Promise<HostIdentity | undefined> | undefined;
 	let standing: JoinResult | undefined;
@@ -385,10 +380,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 						roster?.find((entry) => entry.pid === pid && entry.foreign !== true));
 			const held = normalizeLabel(mine?.label, "");
 			const address = held === "" ? derived : held;
-			// The seat is a role rather than a session, so it outranks the name every other answer would
-			// give: the page a session serves is the name its cards are read against. A host that reports
-			// no id has no record to look for, so it keeps the bus's own readable chain as its name too.
-			if (seat !== undefined) return named(seat, address, mine?.id ?? id);
+			// A host that reports no id has no record to look for, so it keeps the bus's own readable
+			// chain as its name too. Nothing here reads a page: the seat is a lease the mode holds, not a
+			// page a session serves (#1065).
 			if (id === undefined) return named(derived, derived, undefined);
 			// From here this session has an id, so the record it serves has one too.
 			const mineId = mine?.id ?? id;
@@ -453,10 +447,6 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			return rememberLoad(planDirs, cwd, () =>
 				session.store(cwd).then((store) => join(dirname(store.dir), PLANS_DIR_NAME)),
 			);
-		},
-		serving: () => seat,
-		serve: (label) => {
-			seat = label;
 		},
 		cross: (ctx, result) =>
 			(claimsModule ??= import("./claims.ts")).then((module) =>

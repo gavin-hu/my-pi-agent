@@ -57,21 +57,15 @@ const LABEL = "billing-lead";
 /**
  * A session with a board of its own, and the one call that takes the seat in it.
  *
- * The mode is a lease in the store now, so a case that wants a seat writes the record `/board`
- * would: the branch entry alone narrows nothing. `served` stays for the cases about the page,
- * which is a view and no longer decides anything.
+ * The mode is a lease in the store now, so a case that wants a seat writes the record `/lead`
+ * would: the branch entry alone narrows nothing. No page is involved any more — the page is a view
+ * and decides nothing (#1065).
  */
-function seatSession(): BoardSession & { served(): string | undefined; seat(): Promise<void> } {
-	let served: string | undefined;
+function seatSession(): BoardSession & { seat(): Promise<void> } {
 	const dir = temps.track(tempDir("pi-seat-"));
 	const board = { dir, lockDir: join(dir, "presence") };
 	return {
 		...stubSession({ board, now: NOW }),
-		serving: () => served,
-		serve: (next) => {
-			served = next;
-		},
-		served: () => served,
 		seat: async () => {
 			const taken = await takeSeat({ ...board, now: NOW, holder: { label: LABEL } });
 			if (!taken.ok) throw new Error(taken.error);
@@ -192,9 +186,8 @@ describe("the board extension", () => {
 			const { ctx } = fakeCtx({ branch: SEAT });
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
-			// The page closes itself (the idle grace) and nobody tells the session: the page is a
-			// view, so the turn still finds the seat where it was.
-			session.serve(undefined);
+			// The page closes itself (the idle grace) and nobody tells the session: the page is a view,
+			// so the turn still finds the seat where it was.
 			await turn({}, ctx);
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
@@ -269,7 +262,6 @@ describe("the board extension", () => {
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
 			await command.handler("", ctx);
-			expect(session.served()).toBeUndefined();
 			expect(notifications.at(-1)).toContain("viewing");
 			// The page is somebody else's; the seat is not, and nothing about it moved.
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
