@@ -94,7 +94,7 @@ describe("a review that will be refused", () => {
 		await reviewable(who);
 		const refused = await who.other.call({ action: "review", card: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("is spot-checked by the lead");
+		expect(resultText(refused)).toContain("is a person's to spot-check");
 		expect(run.ran).toEqual([]);
 	});
 

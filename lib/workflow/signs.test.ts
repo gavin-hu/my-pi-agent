@@ -151,19 +151,19 @@ describe("approve", () => {
 	test("refuses the session that holds the card", () => {
 		const card = written();
 		expect(refusal(applyOp(card, approveOf(card), CORE, NOW, boardOf(card)))).toBe(
-			"#4 is held by billing-core. Its contract is signed by the lead, who does not hold it.",
+			"#4 is held by billing-core. Its contract is signed by somebody who does not hold it.",
 		);
 		// The lead is the one holder whose fix is its own: release the card, then sign it.
 		const own = written(LEAD);
 		expect(refusal(applyOp(own, approveOf(own), LEAD, NOW, boardOf(own)))).toBe(
-			"#4 is held by billing-lead. A lead releases a card before signing it.",
+			"#4 is held by billing-lead. Release the card before signing it: the pen is not also the holder's.",
 		);
 	});
 
 	test("refuses a peer, and the person signs as the lead's name, never the pronoun", () => {
 		const card = written();
 		// The sentence is `lead.test.ts`'s: what matters here is that the gate turned it away.
-		expect(refusal(applyOp(card, approveOf(card), OTHER, NOW, boardOf(card)))).toContain("signed by the lead");
+		expect(refusal(applyOp(card, approveOf(card), OTHER, NOW, boardOf(card)))).toContain("is a person's to sign");
 		const personal = stepOf(card, approveOf(card), personActor(), { ...CONFIG, lead: "nobody" });
 		// The record names somebody a reader can act on: the person writes the lead's name and the
 		// mark that says the key, so no card file ever stores `you` (`PERSON_LABEL`).
@@ -263,13 +263,15 @@ describe("review", () => {
 	test("refuses the holder, a peer, and a lane other than execute", () => {
 		const card = executing();
 		expect(refusal(applyOp(card, { kind: "review" }, CORE, NOW, boardOf(card)))).toContain(
-			"spot-checked by the lead, who does not hold it",
+			"spot-checked by somebody who does not hold it",
 		);
-		expect(refusal(applyOp(card, { kind: "review" }, OTHER, NOW, boardOf(card)))).toContain("spot-checked by the lead");
+		expect(refusal(applyOp(card, { kind: "review" }, OTHER, NOW, boardOf(card)))).toContain(
+			"is a person's to spot-check",
+		);
 		const own = approved(LEAD, personActor());
 		const running = stepOf(own, { kind: "move", lane: "execute", artifact: provedFor(own) }, LEAD);
 		expect(refusal(applyOp(running, { kind: "review" }, LEAD, NOW, boardOf(running)))).toBe(
-			"#4 is held by billing-lead. A lead releases a card before spot-checking it.",
+			"#4 is held by billing-lead. Release the card before spot-checking it: the pen is not also the holder's.",
 		);
 		const plan = approved();
 		expect(refusal(applyOp(plan, { kind: "review" }, LEAD, NOW, boardOf(plan)))).toBe(
@@ -324,7 +326,7 @@ describe("a spot-check made by instruction", () => {
 		const card = closedByHand();
 		expect(
 			refusal(applyOp(card, { kind: "review", override: "closed on my instruction" }, CORE, NOW, boardOf(card))),
-		).toContain("spot-checked by the lead, who does not hold it");
+		).toContain("spot-checked by somebody who does not hold it");
 		// Every card that finished through the gate carries a spot-check, so an override on one is
 		// a second signature rather than a record of the close that happened.
 		const gated = finished();
