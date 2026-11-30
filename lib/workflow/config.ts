@@ -42,8 +42,8 @@ export interface TeamConfig {
  * A default rather than a vocabulary — a file states the team it wants, `[]` included, and this is
  * only what a file that states nothing leaves. The lead is a name, not a role: only a session
  * called `gavin` signs. A session may not take the lead's own name, so `tom` is the first name a
- * nameless one draws — and a repository holding all five still reaches `agentLabel`'s
- * `team-agent-<id>`, the name nobody holds.
+ * nameless one draws — and a repository holding all five leaves it drawn by its address, with no
+ * sixth name invented.
  */
 export const DEFAULT_TEAM_CONFIG: TeamConfig = { lead: "gavin", teammates: ["gavin", "tom", "jack", "mike", "sam"] };
 

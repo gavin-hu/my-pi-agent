@@ -9,7 +9,6 @@
 
 import { describe, expect, test } from "bun:test";
 import {
-	agentLabel,
 	defaultLabel,
 	isTeammate,
 	LABEL_KEY_JS,
@@ -23,7 +22,6 @@ import {
 	sameOwner,
 	SAME_OWNER_JS,
 	shortId,
-	TEAM_AGENT_PREFIX,
 } from "./session-address.ts";
 
 describe("normalizeLabel", () => {
@@ -142,29 +140,6 @@ describe("sameOwner", () => {
 	});
 });
 
-describe("agentLabel", () => {
-	test("names the session after the tail of its id", () => {
-		expect(agentLabel("session-9f21ac3b")).toBe("team-agent-21ac3b");
-	});
-
-	test("derives the same name every time, whatever the user calls the session", () => {
-		// The point of deriving it: a rename cannot strand the card that recorded the name.
-		expect(agentLabel("session-9f21ac3b")).toBe(agentLabel("session-9f21ac3b"));
-		expect(agentLabel("session-9f21ac3b")).not.toBe(agentLabel("session-00000000"));
-	});
-
-	test("stays one line and inside the cap, because it is a target", () => {
-		const label = agentLabel(`x-${"y".repeat(MAX_LABEL * 2)}`);
-		expect(label.length).toBeLessThanOrEqual(MAX_LABEL);
-		expect(label.startsWith(TEAM_AGENT_PREFIX)).toBe(true);
-		expect(agentLabel("a\nb")).toBe("team-agent-ab");
-	});
-
-	test("keeps a name even when the id has nothing alphanumeric in it", () => {
-		expect(agentLabel("----")).toBe("team-agent-----");
-	});
-});
-
 describe("normalizeTeammates", () => {
 	test("keeps the labels the file states, in the order it states them", () => {
 		expect(normalizeTeammates(["sam", "gavin", "tom"])).toEqual(["sam", "gavin", "tom"]);
@@ -206,7 +181,7 @@ describe("isTeammate", () => {
 
 	test("compares without case, the way a label is addressed", () => {
 		expect(isTeammate("Gavin", team)).toBe(true);
-		expect(isTeammate("team-agent-21ac3b", team)).toBe(false);
+		expect(isTeammate("agent-21ac3b", team)).toBe(false);
 	});
 
 	test("answers false for a name nobody has", () => {
