@@ -78,6 +78,15 @@ export interface Sign {
 	 */
 	person?: true;
 	/**
+	 * Who lent this session the pen, and when, on a sign written under a delegation.
+	 *
+	 * A granted pen and the person's own keystroke are never the same record: a delegation names one
+	 * session, one card and one sign, and the sign it authorised carries this so a reader can tell
+	 * the two apart afterwards. Absent on every sign a person wrote, and on every sign written
+	 * before delegations existed.
+	 */
+	delegated?: { by: string; at: number };
+	/**
 	 * The one line saying why the gate was overridden, in the signer's words, and absent when it
 	 * was not: a sign that carries this is a close made by instruction, and a reader says so.
 	 */
@@ -98,6 +107,16 @@ export interface Sign {
 	 */
 	verified?: Verification;
 }
+
+/**
+ * What a session presents: the half of a sign a presenter may write, and the pen is not in it.
+ *
+ * A request is a `Sign` without the marks only a pen can add — no `person`, no `delegated`, no
+ * `told`, no `byInstruction` — so the two staleness rules read one shape: `signStale` takes a sign
+ * and is handed this unchanged, and a request that outlived the card's own state stops speaking by
+ * the same compare an old signature does.
+ */
+export type SignRequest = Pick<Sign, "by" | "at" | "verified">;
 
 /**
  * One run of a contract's acceptance command, as the sign records it.
@@ -268,6 +287,18 @@ export function mergedContract(
  * The reason is checked against the normalizer rather than by a second rule, so a hand-edited
  * `byInstruction` cannot read back as a sign while the write path would have refused it.
  */
+/**
+ * Whether `value` is a delegation a sign may carry: who lent the pen, and a whole moment.
+ *
+ * The name is required because a sign that cannot say whose authority it used reads as a session's
+ * own, and a moment is a moment for the reason every one on this record is.
+ */
+function isDelegated(value: unknown): boolean {
+	if (typeof value !== "object" || value === null) return false;
+	const lent = value as Record<string, unknown>;
+	return typeof lent.by === "string" && lent.by !== "" && typeof lent.at === "number" && Number.isInteger(lent.at);
+}
+
 export function isSign(value: unknown): value is Sign {
 	if (typeof value !== "object" || value === null) return false;
 	const sign = value as Record<string, unknown>;
@@ -275,6 +306,7 @@ export function isSign(value: unknown): value is Sign {
 		return false;
 	}
 	if (sign.person !== undefined && sign.person !== true) return false;
+	if (sign.delegated !== undefined && !isDelegated(sign.delegated)) return false;
 	// A malformed announcement would read as "still owed" for the rest of the card's life, so it is
 	// refused with the rest of the record rather than tolerated.
 	if (sign.told !== undefined && !isTold(sign.told)) return false;
@@ -284,6 +316,23 @@ export function isSign(value: unknown): value is Sign {
 	if (sign.byInstruction === undefined) return true;
 	const reason = normalizeInstruction(sign.byInstruction);
 	return !("error" in reason) && reason.text === sign.byInstruction;
+}
+
+/**
+ * Whether `value` is a presentation this build can trust: a sign whose pen nothing has touched.
+ *
+ * Asked of a hand-edited card as well as of a write, through the one validator a sign already has,
+ * so a request cannot become a signature by gaining a mark in the file: `person`, `delegated`, `told`
+ * and `byInstruction` are each the pen's, and a request carrying one would read as a sign.
+ */
+export function isSignRequest(value: unknown): value is SignRequest {
+	if (!isSign(value)) return false;
+	return (
+		value.person === undefined &&
+		value.delegated === undefined &&
+		value.told === undefined &&
+		value.byInstruction === undefined
+	);
 }
 
 /**
