@@ -225,7 +225,7 @@ export function createTeamJoin(pi: Pick<ExtensionAPI, "events" | "getAllTools">)
  * What a caller is told when there is no bus to join: one sentence on both paths.
  *
  * Exported because a caller's next move depends on telling it from a refusal: no bus is an
- * extension that is off, so the door that renames refuses in the same words.
+ * extension that is off, so the door a reader would reach for refuses in the same words.
  */
 export const NO_BUS_ERROR = "the session bus is not loaded";
 
