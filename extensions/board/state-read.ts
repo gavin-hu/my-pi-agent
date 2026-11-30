@@ -18,13 +18,16 @@ import { refusal } from "./result.ts";
 import type { BoardDetails } from "./types.ts";
 
 /**
- * What `state` says when the board it would print could not be read.
+ * What `state` says when the seat's read raised: the step it was in, and the error it got.
  *
- * A refusal rather than an empty state: the line a turn carries is dropped when the board is
- * unreadable, and a door that printed the same emptiness would read as a board with nothing on it.
+ * A refusal rather than an empty state: the line a turn carries is dropped when the read fails, and a
+ * door that printed the same emptiness would read as a board with nothing on it. It names the step
+ * because the sentence this replaced blamed the board for every failure, and a store every other verb
+ * reads is the one thing the read usually proves is fine — the next door says which it was (#1079).
  */
-export const STATE_UNREADABLE =
-	"the board could not be read, so there is no state to print — ask again when the store answers";
+export function stateUnreadable(error: string): string {
+	return `the seat's read raised, so there is no state to print — ${error}. That is one read, not a verdict on the board: \`board list\` reads the same store`;
+}
 
 /** What the read needs: the session, its context, and the actor a refusal answers as. */
 export interface StateInput {
@@ -33,10 +36,10 @@ export interface StateInput {
 	me: BoardDetails["me"];
 }
 
-/** The four sections, unfitted, or the refusal that there is no board to read. */
+/** The four sections, unfitted, or the refusal that names the read that raised. */
 export async function readState(input: StateInput): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	const context = await import("./context.ts");
-	const facts = await context.leadFacts(input.runtime, input.ctx);
-	if (facts === undefined) return refusal("state", input.me, STATE_UNREADABLE);
-	return textResult(context.leadState(facts), { action: "state", me: input.me });
+	const read = await context.leadFacts(input.runtime, input.ctx);
+	if ("error" in read) return refusal("state", input.me, stateUnreadable(read.error));
+	return textResult(context.leadState(read.facts), { action: "state", me: input.me });
 }

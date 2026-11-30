@@ -54,6 +54,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a state refusal carries the error it swallowed (#1079)
+
 - `board`: the owner hover survives the label being resolved twice (#1085)
 
 - `board`: a listing names a card's owner by the team's name, not the record's label (#1083)
