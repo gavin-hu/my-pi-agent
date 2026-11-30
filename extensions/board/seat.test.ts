@@ -38,12 +38,15 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 	const runtime = createLeadRuntime(harness.fake.pi, {
 		board: async (cwd) => {
 			const store = await harness.runtime.store(cwd);
-			return { dir: store.dir, lockDir: store.lockDir() };
+			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
 		},
 		holder: async (ctx) => {
 			const me = busActorOf(await harness.runtime.who(ctx as never, ctx.cwd));
 			return me.id === undefined ? { label: me.label } : { id: me.id, label: me.label };
 		},
+		// This fixture never asks for the name to move: the lease is the subject here, and the slot a rename
+		// travels through is proved in `lead-name.test.ts`.
+		name: async () => ({}),
 		// The notice itself is proved in `extensions/team/seat.test.ts`, where a bus is a seam; here
 		// the line says whether it landed, which is the fact a reader acts on.
 		notify: async () => "no bus in this fixture",

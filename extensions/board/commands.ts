@@ -1,17 +1,17 @@
 /**
  * `/board` — the page's one entry point, and the lead's door to the two signs.
  *
- * `team` opens the page on the Team tab, `status` prints one line, `stop` closes the page and
- * stands the seat down with it, and `approve <id>` / `review <id>` sign the two gates while
- * `archive` folds finished cards away. All three are the lead's: the gate reads the label of the
- * session that typed the line, which is the lead's own whenever that session serves the page, and a
+ * `team` opens the page on the Team tab, `status` prints one line, `stop` closes the page and moves
+ * no grant, and `approve <id>` / `review <id>` sign the two gates while `archive` folds finished cards
+ * away. The three are the lead's: the gate reads the label of the session that typed the line, which
+ * is the lead's own while that session holds the seat — `/lead` is the door that holds it — and a
  * board naming no lead has nobody to read, so the person's sign is the one door it keeps. Everything
  * else opens the page. One row per word (`BOARD_WORDS`) carries its spelling, its sign and its flags,
  * so the help, the completer and the parser cannot spell the vocabulary differently; the lifecycle is
  * `page.ts`'s, so the idle grace and `session_shutdown` close this same server.
  */
 
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { resolve } from "node:path";
 import type { ArtifactProof } from "../../lib/workflow/artifact.ts";
 import { cardRef, normalizeCardId, type Card } from "../../lib/workflow/card.ts";
@@ -25,12 +25,18 @@ import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { resolveEffectiveCwd } from "../../lib/env.ts";
 import { messageOf } from "../../lib/errors.ts";
-import { createDeliver, createTeamJoin, type Deliver, type TeamJoin } from "../../lib/session-tool.ts";
+import { createDeliver, type Deliver } from "../../lib/session-tool.ts";
 import { type TeamState, teamLine } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
 
 /** The command's name, which is also the word a user types. */
 export const BOARD_COMMAND = "board";
+
+/** The lead mode's own door, beside the page's: one command each, so neither word grows a dialect. */
+export const LEAD_COMMAND = "lead";
+
+/** The words `/lead` takes beside the bare toggle: the two directions and the one displacement. */
+export const LEAD_WORDS = ["on", "off", "--take"] as const;
 
 /** One flag a word accepts: its spelling, what it takes, and what a missing value says. */
 export interface BoardFlag {
@@ -156,14 +162,19 @@ function say(ctx: ExtensionCommandContext, line: Line): void {
 }
 
 /**
- * The seat's two moves, as the command needs them: taking it when the page it just
- * served is this session's own, and leaving it. Both live in `index.ts`, which is
- * where the runtime is loaded on first use — the command stays a parser.
+ * The seat's door, as `/lead` needs it: the one question the toggle asks, its two directions, and the
+ * ticket the branch carries. All of them live in `index.ts`, where the runtime is loaded on first use —
+ * the command stays words.
  */
 export interface LeadDoor {
-	/** Take the seat, and answer the line the user reads: the lease it took, or why it could not. */
-	enter(ctx: ExtensionCommandContext): Promise<string>;
-	exit(ctx: ExtensionCommandContext): Promise<boolean>;
+	/** Whether this session holds the seat, asked after the reconcile that decides it. */
+	held(ctx: ExtensionContext): Promise<boolean>;
+	/** Enter, displacing a live holder when `steal`: the line to show, or the sentence that refused. */
+	enter(ctx: ExtensionCommandContext, options: { steal: boolean }): Promise<string>;
+	/** Leave: the lease, the tool set and the name, with the reason when the bus kept it. */
+	leave(ctx: ExtensionCommandContext): Promise<{ was: boolean; leftover?: string }>;
+	/** The name to give back, as the branch wrote it when the seat was taken. */
+	ticket(ctx: ExtensionContext): Promise<string | undefined>;
 }
 
 /** Everything a word acts on: the page, the session behind it, and the doors the caller handed in. */
@@ -171,10 +182,8 @@ interface Door {
 	pi: ExtensionAPI;
 	session: BoardSession;
 	page: BoardPage;
-	team: TeamJoin;
 	notify?: Deliver;
 	verify?: VerifyRun;
-	lead?: LeadDoor;
 }
 
 /** What one word does, given its row and the words that row's grammar read. */
@@ -232,34 +241,24 @@ const runStatus: Runner = async (door, ctx, row, parsed) => {
 	say(ctx, { text: statusLine(await door.page.status(), state, me.name), tone: "info" });
 };
 
-const runExit: Runner = async (door, ctx, row, parsed) => {
+const runStop: Runner = async (door, ctx, row, parsed) => {
 	if (parsed.extra.length > 0) return say(ctx, { text: extraRefusal(row), tone: "warning" });
-	// Reading the page first, and leaving the seat second: the seat is what the page implied, so
-	// every ending below is one fact — this session serves nothing now, and the tools are back. The
-	// word is `exit` because `/team exit` is the door that ends a standing: the page and the seat go
-	// together, which is why the split this replaced (`exit` for the seat alone, `stop` for the page)
-	// stays gone — a seat without its page is one state, not two words.
+	// The page's own door and nothing else: the seat is `/lead`'s, so closing the page changes no grant
+	// and stands nothing down. A note nobody answers is not a page to leave for the next session to trip
+	// over, so it is dropped here and the line says whose it was.
 	const status = await door.page.status();
-	const left = door.lead === undefined ? false : await door.lead.exit(ctx);
-	const off = left ? " · lead mode off" : "";
-	// A note nobody answers is not a page to leave for the next session to trip over:
-	// it is dropped here, and the line says whose it was.
 	if (status.stale === true) {
 		const dropped = await door.page.dropStale(ctx);
-		return say(ctx, { text: `${dropLine(dropped, status)}${off}`, tone: "info" });
+		return say(ctx, { text: dropLine(dropped, status), tone: "info" });
 	}
 	// A page another session serves is that session's to stop, and saying whose it is is the answer.
 	if (status.attached === true) {
 		return say(ctx, {
-			text: `board: nothing to stop here — ${status.seat} serves this repository on :${status.port}${off}`,
+			text: `board: nothing to stop here — ${status.seat} serves this repository on :${status.port}`,
 			tone: "info",
 		});
 	}
-	const stopped = await door.page.stop();
-	// The word is this session saying it serves nothing now: the page clears the seat too
-	// when it closes itself (the idle grace), and both writes are the same fact.
-	door.session.serve(undefined);
-	say(ctx, { text: `${stopped ? "board: stopped" : "board: not running"}${off}`, tone: "info" });
+	say(ctx, { text: (await door.page.stop()) ? "board: stopped" : "board: not running", tone: "info" });
 };
 
 const runTeam: Runner = async (door, ctx, row, parsed) => {
@@ -278,7 +277,7 @@ export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "approve", sign: "approve", run: runSign("approve") },
 	{ word: "review", sign: "review", flags: [ROOT_FLAG, OVERRIDE_FLAG], run: runSign("review") },
 	{ word: "status", run: runStatus },
-	{ word: "exit", run: runExit },
+	{ word: "stop", run: runStop },
 	{ word: "team", run: runTeam },
 ];
 
@@ -286,19 +285,17 @@ export function registerCommands(
 	pi: ExtensionAPI,
 	session: BoardSession,
 	page: BoardPage,
-	deps: { team?: TeamJoin; notify?: Deliver; verify?: VerifyRun; lead?: LeadDoor } = {},
+	deps: { notify?: Deliver; verify?: VerifyRun } = {},
 ): void {
 	const door: Door = {
 		pi,
 		session,
 		page,
-		team: deps.team ?? createTeamJoin(pi),
 		notify: deps.notify,
 		verify: deps.verify,
-		lead: deps.lead,
 	};
 	pi.registerCommand(BOARD_COMMAND, {
-		description: `Open the shared board in a local browser, sign its two gates as the lead, take the lead's seat, or fold the finished cards away: ${usageLine()}`,
+		description: `Open the shared board in a local browser, sign its two gates as the lead, or fold the finished cards away: ${usageLine()}`,
 		getArgumentCompletions: (prefix: string) => {
 			// Lowercased, because that is what the handler parses: `/board ST 4` signs, so `/board ST`
 			// has to complete.
@@ -326,37 +323,24 @@ export function registerCommands(
 }
 
 /**
- * The page's own door: serve it, or watch somebody else's, and say which on one line. The seat is set
- * from the page's answer and the join happens here, because opening the page is the lead's one action.
+ * The page's own door: serve it, or watch somebody else's, and say which on one line.
+ *
+ * The page is a view. Opening it claims nothing, renames nothing and seats nobody: the seat is a record
+ * `/lead` writes, so a session that opens the board stays exactly the session it was.
  */
 async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" | "team"): Promise<void> {
 	const started = await door.page.start(ctx, view);
-	// A failed start has already said why. Otherwise the seat is set from the page's own answer.
+	// A failed start has already said why.
 	if (started.kind === "failed") return;
-	// An attached start says nothing about the seat: the page is a view, and the role is the store's,
-	// so serving somebody else's page leaves this session exactly as it was — seat included.
-	door.session.serve(started.kind === "served" ? started.seat : undefined);
-	// The join is `lib/workflow/join.ts`'s one rule, loaded here so a session that never opens the
-	// page pays nothing for it: it asks for the watch the bus does not already promise.
-	const { joinTeam } = await import("../../lib/workflow/join.ts");
-	const joined = await joinTeam(door.session, door.team, ctx);
-	const me = await door.session.who(ctx, ctx.cwd);
-	// The address is on the line because the browser is not the only way in: a machine
-	// with no default browser prints it here, and a tab closed by mistake is one
-	// command from being opened again.
+	// The address is on the line because the browser is not the only way in: a machine with no default
+	// browser prints it here, and a tab closed by mistake is one command from being opened again.
 	say(ctx, {
 		text:
 			started.kind === "attached"
-				? `board: ${started.seat} is serving this repository on :${started.port} — viewing · open ${started.url}${teamLine(joined, me.name)}`
-				: `board: ${started.seat} serving ${started.repo} on :${started.port} · open ${started.url}${teamLine(joined, me.name)}`,
+				? `board: ${started.seat} is serving this repository on :${started.port} — viewing · open ${started.url}`
+				: `board: ${started.seat} serving ${started.repo} on :${started.port} · open ${started.url}`,
 		tone: "info",
 	});
-	// Serving the page is the way to the seat: the page answers under this session's name, so the
-	// session asks for the lease under it. An `attached` start stands nothing down — the page is a
-	// view, and the seat another session holds is a fact this one has no claim on.
-	if (started.kind === "served" && door.lead !== undefined) {
-		say(ctx, { text: await door.lead.enter(ctx), tone: "info" });
-	}
 }
 
 /**
@@ -413,8 +397,8 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
 	let actor: Actor;
 	try {
 		// The gate before anything it gates: a sign typed where the lead is not costs no plan read and
-		// starts no process. The session that serves the page is the lead, so the label read here is the
-		// one a person writes under after `/board`.
+		// starts no process. The session holding the seat is the lead, so the label read here is the one
+		// `/lead` gave it.
 		const write = await leadWrite(door, ctx, sign);
 		if ("refused" in write) return { text: `board: ${write.refused}`, tone: "warning" };
 		store = write.store;
@@ -533,7 +517,7 @@ export function statusLine(status: BoardPageStatus, team?: TeamState, name?: str
 		return `board: ${status.seat} serving ${status.repo} on :${status.port} · ${watching} watching · ${status.where}${teamLine(team, name)}`;
 	}
 	if (status.stale === true) {
-		return `board: watching ${status.seat} on :${status.port} — that note answers nobody; /board exit drops it${teamLine(team, name)}`;
+		return `board: watching ${status.seat} on :${status.port} — that note answers nobody; /board stop drops it${teamLine(team, name)}`;
 	}
 	if (status.attached === true) {
 		return `board: watching ${status.seat} on :${status.port} — nothing to stop here${teamLine(team, name)}`;
@@ -544,7 +528,7 @@ export function statusLine(status: BoardPageStatus, team?: TeamState, name?: str
 }
 
 /**
- * What `/board exit` says after it went to drop a note nobody answers.
+ * What `/board stop` says after it went to drop a note nobody answers.
  *
  * Only a page the probe found is called "answering": the other two answers are this session
  * watching nothing now, and a note it could not clear is one that is not there — the sentence

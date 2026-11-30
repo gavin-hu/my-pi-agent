@@ -16,13 +16,13 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
 import { requestMount } from "../../lib/http/mount.ts";
-import { busLoaded, createDeliver, createTeamJoin, type TeamJoin } from "../../lib/session-tool.ts";
+import { busLoaded, createDeliver } from "../../lib/session-tool.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { busActorOf, type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
-import { type LeadDoor, registerCommands } from "./commands.ts";
+import { type LeadDoor, LEAD_COMMAND, LEAD_WORDS, registerCommands } from "./commands.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
 import type { LeadDeps, LeadRuntime } from "./runtime.ts";
@@ -33,8 +33,6 @@ export interface BoardDeps {
 	session?: BoardSession;
 	/** Test seam: the page lifecycle, so a test drives it without a socket. */
 	page?: BoardPage;
-	/** Test seam: the team join, so a suite drives the page's door without a bus. */
-	team?: TeamJoin;
 	/**
 	 * Test seam: the bus a lane crossing writes to. It reaches the crossing through the session, so
 	 * a suite that hands in `session` of its own carries the seam there instead.
@@ -54,10 +52,6 @@ export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, TEAM_TOOL, SESSION_T
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	if (!isExtensionEnabled("board")) return;
 	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
-	// One join for the tool and the command: both put this session on the team, and a second
-	// one would be two constructions of the same seam. A command cannot call a tool, so the
-	// object is a request over `pi.events` either way.
-	const team = deps.team ?? createTeamJoin(pi);
 	// The bus seam a seat's displacement owes its notice to: one construction, so the two doors that
 	// tell a peer something reach every session's inbox the same way.
 	const deliver = createDeliver(pi);
@@ -134,7 +128,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const leadDeps: LeadDeps = {
 		board: async (cwd) => {
 			const store = await session.store(cwd);
-			return { dir: store.dir, lockDir: store.lockDir() };
+			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
 		},
 		holder: async (ctx) => {
 			// The address, because a lease's holder is what a notice reaches: the seat names the session
@@ -142,6 +136,12 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const me = busActorOf(await session.who(ctx, ctx.cwd));
 			return me.id === undefined ? { label: me.label } : { id: me.id, label: me.label };
 		},
+		// The name is the seat's other half, and a slot is the only way a session is named now (#1059):
+		// `lead-slot.ts` releases the slots this session held and takes the one asked for, so `/lead` moves
+		// the name exactly as `/team join` does. Loaded here, like the round, so a session that never takes
+		// the seat pays nothing for it.
+		name: async (ctx, to, options) =>
+			(await import("./lead-slot.ts")).takeName({ session, ctx, name: to, take: options?.take === true }),
 		notify: async (ctx, to, text) => {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });
 			return sent.ok ? undefined : sent.error;
@@ -149,7 +149,12 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		now: () => session.now(),
 	};
 	const leadDoor: LeadDoor = {
-		async enter(ctx) {
+		async held(ctx) {
+			// The reconcile inside `lead` decides it: the store, not this process's flag, is what holding the
+			// seat means.
+			return (await lead(ctx)).isEnabled();
+		},
+		async enter(ctx, options) {
 			// Planning strips the contract and the signature the seat exists for, so entering
 			// the seat leaves plan mode first: the one cross-mode sequence the table allows.
 			const { isPlanModeEnabled } = await (branchState ??= import("../../lib/mode-state.ts"));
@@ -157,16 +162,38 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 				const { requestPlanLeave } = await import("../../lib/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
-			return (await lead(ctx)).acquire(ctx);
+			return (await lead(ctx)).acquire(ctx, { steal: options.steal });
 		},
-		async exit(ctx) {
+		async leave(ctx) {
 			// The reconcile may have already stood the seat down — a lease another session took, a record
-			// that cannot be read — so the answer is whether it was on when the line was typed.
+			// that cannot be read — so the answer says what happened, and the leftover is the bus's.
 			return (await lead(ctx)).drop(ctx);
+		},
+		async ticket(ctx) {
+			const { lastModeState } = await (branchState ??= import("../../lib/mode-state.ts"));
+			return lastModeState(ctx.sessionManager.getBranch()).as;
 		},
 	};
 	registerTools(pi, session);
-	registerCommands(pi, session, page, { team, lead: leadDoor });
+	registerCommands(pi, session, page);
+	// `/lead` is the mode's one door, registered here because this is where the seat's door lives. Its body
+	// is `import()`ed, so a session that never types the word pays nothing for it and this entry's
+	// registration graph keeps its room.
+	pi.registerCommand(LEAD_COMMAND, {
+		description:
+			"Toggle lead mode: take the board's seat under the project's lead name, or give it back. `on`/`off` say which direction, `--take` displaces a live holder.",
+		getArgumentCompletions: (prefix) => {
+			const text = prefix.trimStart().toLowerCase();
+			if (text.includes(" ")) return null;
+			const items = LEAD_WORDS.filter((word) => word.startsWith(text));
+			return items.length > 0 ? items.map((value) => ({ value, label: value })) : null;
+		},
+		handler: async (args, ctx) => {
+			const { runLead } = await import("./lead-command.ts");
+			const answer = await runLead({ door: leadDoor, ctx, bus: busLoaded(pi) }, args);
+			ctx.ui.notify(answer.text, answer.tone);
+		},
+	});
 
 	/**
 	 * A seat another extension wrote: the mode is read again at the next turn start.
@@ -297,9 +324,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			seatWatching = true;
 		}
 		const next = ctx.sessionManager.getSessionId();
-		// The seat is a role this process serves a page as, so a name kept in this closure must not
-		// outlive the session that earned it: `/resume` switches sessions in-process.
-		if (sessionId !== "" && next !== sessionId) session.serve(undefined);
 		sessionId = next;
 		read = false;
 		heldNow = undefined;

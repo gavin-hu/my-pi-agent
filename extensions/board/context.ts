@@ -281,7 +281,7 @@ export function buildLeadContext(facts: LeadFacts): string {
 	lines.push(
 		fitLine(`Peers: ${facts.peers.length === 0 ? "no peers live" : facts.peers.join(" · ")}.`, MAX_LEAD_PEERS_CHARS),
 	);
-	lines.push("`/board exit` to write — the page closes with it; `/board` re-takes both.");
+	lines.push("`/lead` gives it back — the mode is a toggle, and the page is a view.");
 	return lines.join("\n");
 }
 
