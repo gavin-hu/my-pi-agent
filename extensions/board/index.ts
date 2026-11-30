@@ -397,8 +397,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		const offered = await offerTools(ctx);
 		if (holding !== undefined) {
 			const context = await (contextModule ??= import("./context.ts"));
-			const facts = await context.leadFacts(session, ctx);
-			const lead = facts === undefined ? undefined : context.buildLeadContext(facts);
+			const read = await context.leadFacts(session, ctx);
+			// The line is dropped rather than carried when the read raised: it is paid every turn, and the
+			// door behind it (`board state`) is where a reader asked, so that is the refusal the error goes in.
+			const lead = "error" in read ? undefined : context.buildLeadContext(read.facts);
 			// The seat and the door in one message: this is the session whose work the withheld tool
 			// strands — it signs, reviews and lands — so it is the last one that may be told it holds
 			// a seat and not how to get the board back. A seat whose facts cannot be read still owes
