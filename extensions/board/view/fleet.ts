@@ -111,9 +111,9 @@ __HISTORY_LINE__
     card.setAttribute("data-state", agent.state);
     if (agent.you) card.setAttribute("data-you", "1");
     if (agent.lead) card.setAttribute("data-lead", "1");
-    // The team's word for the session, and the bus's when a frame carried none: a row is read by its
-    // name, and a frame from a build before #1060 has only the address.
-    var name = agent.name === undefined ? agent.label : agent.name;
+    // The team's word for the session, through the one resolver every surface names a session with —
+    // and the address the frame carries (a build before #1060 has only that) when no slot backs it.
+    var name = board.nameOf(view, agent);
     var mark = el("span", "bf-row__mark " + N.monogram, monogram(name));
     mark.setAttribute("aria-hidden", "true");
     card.appendChild(mark);

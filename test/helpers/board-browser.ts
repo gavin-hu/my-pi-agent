@@ -197,21 +197,14 @@ export async function openBoardBrowser(options: BoardBrowserOptions): Promise<Bo
 	const store = createStore(directory, { config });
 	await store.ensure();
 	await options.seed(store, options.now());
-	/** The roster with the names the suite stated, or the records exactly as it handed them over. */
-	const named = (now: number): RosterSession[] => {
-		const rows = options.roster?.(now) ?? [];
-		const names = options.names;
-		if (names === undefined) return rows;
-		return rows.map((row) => {
-			const name = names.get(row.label);
-			return name === undefined ? row : { ...row, name };
-		});
-	};
 	const server = await serveBoardPage({
 		store,
 		now: options.now,
 		...(options.display === undefined ? {} : { display: options.display }),
-		...(options.roster === undefined && options.names === undefined ? {} : { roster: named }),
+		...(options.roster === undefined ? {} : { roster: options.roster }),
+		// The names ride beside the roster rather than inside it: the page may read its rows from a bus
+		// directory instead, and the team's word for a row is a fact about the row either way.
+		...(options.names === undefined ? {} : { names: options.names }),
 		...(options.bus === undefined ? {} : { bus: options.bus }),
 		...(options.host === undefined ? {} : { host: options.host }),
 		...(options.periods === undefined ? {} : { periods: options.periods }),
