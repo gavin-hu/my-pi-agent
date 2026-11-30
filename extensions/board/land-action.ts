@@ -21,6 +21,7 @@ import type { Card } from "../../lib/workflow/card.ts";
 import { missingSign } from "../../lib/workflow/lead.ts";
 import { type LandRow, landCard } from "../../lib/workflow/land.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";
+import { holderText, type SeatHolder, type SeatRead, seatState } from "../../lib/workflow/seat-lease.ts";
 import { currentReview } from "../../lib/workflow/signs.ts";
 
 /** The store the door reads: what it asks of a board, and nothing more, so a suite can answer it. */
@@ -29,15 +30,33 @@ export interface LandStore {
 	config(): { lead: string };
 }
 
+/**
+ * The seat as the record keeps it, and the holder this session is on it: one read and one clock.
+ *
+ * The holder is the bus address, not the name a card is written as — that is the identity `seat.json`
+ * stores (`busActorOf`), so `sameSeat` compares like with like and a board with no bus compares the
+ * same word on both sides (#1069).
+ */
+export interface LandSeat {
+	read: SeatRead;
+	holder: SeatHolder;
+	now: number;
+}
+
 /** What the door is handed: the tool's call, and the session making it. */
 export interface LandDoorOptions {
 	/** The host, for `pi.exec` — the git seam is `createExecRunner`'s — and the bus seam's own halves. */
 	pi: Pick<ExtensionAPI, "exec" | "events" | "getAllTools">;
 	/** The session's board: the store, and the config the lead's name comes from. */
 	runtime: { store(cwd: string): Promise<LandStore> };
+	/**
+	 * The lease, read where it lies. The gate asks this rather than the mode entry: the store is the one
+	 * truth about who is the lead, and the mode entry says only that this session's tools are narrowed.
+	 */
+	seat: () => Promise<LandSeat>;
 	/** The call's context: its working directory is the checkout a landing runs in. */
 	ctx: { cwd: string };
-	/** Who is calling, as `who()` dressed them: only a session with `seat` may land. */
+	/** Who is calling, for the sentence that names this session when the seat is not its. */
 	me: Actor;
 	/** The card the call named, as the model sent it: a call without one is refused, not defaulted. */
 	card: string | undefined;
@@ -64,6 +83,26 @@ export function proofText(rows: readonly LandRow[]): string {
 }
 
 /**
+ * Why this session may not land, or `undefined` when the lease names it.
+ *
+ * One sentence per state of the record, because the fix differs: an absent or unreadable record is a
+ * `take`, a lapsed one is the same, and a live peer's is a take that displaces it. The mode entry is
+ * not asked: it narrows this session's tools and says nothing about who is the lead (#1069).
+ */
+function seatRefusal(seated: LandSeat, me: Actor): string | undefined {
+	const { read, holder, now } = seated;
+	const only = "Only a session holding the seat lands a card";
+	if (read.kind === "unreadable") {
+		return `${only}: the seat record cannot be read (${read.why}) — \`team seat take\` replaces it.`;
+	}
+	if (read.kind === "none") {
+		return `${only}: there is no seat on this board — \`team seat take\` takes it, and this session is ${me.label}.`;
+	}
+	if (seatState(read.lease, holder, now) === "mine") return undefined;
+	return `${only}: ${holderText(read.lease, now)} — \`team seat take\` takes it over, and this session is ${me.label}.`;
+}
+
+/**
  * Land the named card, or say why not.
  *
  * The seat check comes first because it is the leash this verb exists to work inside: a landing
@@ -72,12 +111,8 @@ export function proofText(rows: readonly LandRow[]): string {
  */
 export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAnswer> {
 	const { pi, runtime, ctx, me, card: raw } = options;
-	if (me.seat !== true) {
-		return {
-			kind: "refused",
-			error: `Only a session holding the seat lands a card: \`/lead\` takes it, and this session is ${me.label} — a landing from a shell is \`git merge\` by hand.`,
-		};
-	}
+	const refused = seatRefusal(await options.seat(), me);
+	if (refused !== undefined) return { kind: "refused", error: refused };
 	const id = normalizeCardId(raw ?? "");
 	if (id === undefined) {
 		return { kind: "refused", error: `land needs a card id — try board action "land" with card "4".` };
