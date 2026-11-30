@@ -66,7 +66,7 @@ the repository's gate, `bun run check`, [as the walkthrough writes one](../tutor
 declaring another card, or a squashed branch its subject names. A reviewed merge is its own landing
 only while it is the tip; `done` records the merge, `landed: <sha>` names it, and `override` reads "by instruction".
 A folded card names that merge in `landed`; the argument is checked at or below its spot-check, never above it. A close
-with no landing resolved is refused as unchecked, while a spot-check that named no commit closes with nothing to prove. A card whose merge the chain declares but which records no spot-check is refused by name, and closes by `override`.
+with no landing resolved is refused as unchecked, while a spot-check that named no commit closes with nothing to prove. A card whose merge the chain declares but which records no spot-check is refused by name, and closes by `override` — including a merge committed before the card reached `execute`, the card a hand merge leaves behind.
 
 **Commands.** `/board` serves or opens the page (add `team` for the Team tab; `serve.autoOpen` off prints the URL);
 `/board next` starts a new session at a boundary; `approve <id>` and `review <id>` sign what a session presented,

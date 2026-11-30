@@ -44,6 +44,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a hand merge older than execute can still name the close (#1072)
+
 - `board`: land asks the seat's lease, not the mode entry (#1069)
 
 - `team`: a /new pane on a served row keeps the board and the /team verbs (#1056)
