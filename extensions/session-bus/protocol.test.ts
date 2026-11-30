@@ -122,8 +122,10 @@ describe("claim targets", () => {
 			{ id: "s1", label: "same" },
 			{ id: "s2", label: "same" },
 		];
+		// Two records may hold one name (#925), so the refusal names both ids: a guess would deliver to
+		// one of them and say it reached the other.
 		expect(resolveRecipients(sessions, "same", "s3")).toEqual({
-			error: 'the label "same" is ambiguous; use a session id.',
+			error: 'the label "same" is ambiguous: s1, s2; use a session id.',
 		});
 		// A name is not an address any more (card #1059), so the miss says which door reaches one.
 		expect(resolveRecipients(sessions, "missing", "s1")).toEqual({

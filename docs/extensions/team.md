@@ -29,7 +29,7 @@ own inbox's files.
 | Take a card yourself | `board claim 5` |
 | Ask a peer a question | `team ask to billing-core question "what is left on #4?"` |
 | See the round | `/team` in the terminal, or the board's Team tab |
-| See who is here, and what each holds | `/team who` — one row per session, `- none` for an empty group; `/team who billing-core` for one |
+| See who is here, and what each holds | `/team who` — one row per session, `- none` for an empty group; `/team who billing-core` for one, and `assign`/`ask` resolve a name through its slot |
 | Join the team | `/team join billing-core` names yourself, `/team join` for a `team.teammates` name, `/team help` for the words |
 | Leave the team | `/team exit` — drops this session's bus record and its claims, refusing while a card or the seat is yours |
 
@@ -81,7 +81,7 @@ cannot be handed a card, and a rename is one row: a card is named by the record 
 owner's card is reclaimable; one held by a session with no record is not — a live session that never joined looks
 the same. A message to a quiet or not-listening peer says so: written is not heard. `/team who` prints that answer
 as rows — `live (n)`, `quiet (n)`, `not on the bus (n)`, `gone (n)`, nothing elided — and `/team who <label>`
-answers for one, by the address or the slot's name alike, and `assign` and `ask` resolve a name through its slot.
+answers for one by address or slot name alike; two records under one name are refused there, naming both ids.
 The round closes with `2 of 4 sessions live — /team who lists them`. **Joining.** `/lead` puts a session on the team as the lead (`team.lead`) and takes the seat; `/board` is the page alone. Another session takes a name with `/team join <label>`, or a bare one for the first free `team.teammates` name, the id-derived `team-agent-` name when none is free. That name is the slot the join writes; the bus's address is derived from Pi's title, the repository and
 the id, and **no door sets one** — a join never renames a session, and `/sessions` shows the address beside the name.
 A recordless board session is named the same way, so card and join agree; a join writes the record and the slot, never

@@ -248,7 +248,12 @@ const liveTemplate = String.raw`(function () {
     var round = view.round;
     var owners = [];
     for (var g = 0; g < round.owners.length; g++) {
-      owners.push({ label: round.owners[g].label, cards: expand(round.owners[g].cards), done: expand(round.owners[g].done) });
+      owners.push({
+        ...(round.owners[g].id === undefined ? {} : { id: round.owners[g].id }),
+        label: round.owners[g].label,
+        cards: expand(round.owners[g].cards),
+        done: expand(round.owners[g].done)
+      });
     }
     view.round = {
       owners: owners,

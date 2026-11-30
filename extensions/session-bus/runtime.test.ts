@@ -42,9 +42,9 @@ function bus(dir: string, root: string, now: () => number, watchMs = 0): Session
 }
 
 /**
- * Join without listening: one action puts the session on the bus under its own name —
- * yielding a suffix when that name is taken — and leaves the watch off, which is the
- * state a case that only needs an addressable peer wants.
+ * Join without listening: one action puts the session on the bus under its own name — kept even when
+ * another session took the same one (#925) — and leaves the watch off, which is the state a case that
+ * only needs an addressable peer wants.
  */
 async function acting(session: SessionBus, ctx: ExtensionContext): Promise<void> {
 	await session.start(ctx);
@@ -602,30 +602,31 @@ describe("labels", () => {
 		await peer.stop();
 	});
 
-	test("two joins in the same instant end with distinct labels", async () => {
+	test("two joins in the same instant both keep the name they derive", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const first = runtime(dir, { repo: { root: "/repo", key: "shared" } });
 		const second = runtime(dir, { repo: { root: "/repo", key: "shared" } });
 		await Promise.all([acting(first, context("/repo", "s1", "lead")), acting(second, context("/repo", "s2", "lead"))]);
-		const labels = (await createBusStore({ dir }).sessions()).map((session) => session.label).sort();
-		// A canary for the race: whichever session the scheduler lets in second yields.
-		expect(labels).toHaveLength(2);
-		expect(new Set(labels).size).toBe(2);
-		expect(labels.every((label) => /^lead(-s[12])?$/.test(label))).toBe(true);
+		const rows = await createBusStore({ dir }).sessions();
+		// Nothing yields any more (#925): a name is what a session derives, and the id is what tells two
+		// records with one name apart. The race used to end with one of them suffixed by its id tail.
+		expect(rows.map((row) => row.label)).toEqual(["lead", "lead"]);
+		expect(rows.map((row) => row.id).sort()).toEqual(["s1", "s2"]);
 		await first.stop();
 		await second.stop();
 	});
 
-	test("a dead pid's label is held while the bus keeps its record", async () => {
+	test("a dead pid's label is not held against the session that derives it", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const store = createBusStore({ dir });
 		await store.ensure();
-		// The crash a heartbeat cannot see: a fresh record over a process that is gone, so the
-		// name that signs a board's gates is nobody else's until the TTL prunes the record.
+		// The crash a heartbeat cannot see: a fresh record over a process that is gone. The row stays —
+		// a lead needs a face for the work it held — but its name is not a reservation (#925), so the
+		// session that derives it keeps it.
 		await store.writeSession({ ...stale("dead", "lead"), pid: 4242, lastSeen: 1_000 });
 		const lead = runtime(dir, { repo: { root: "/repo", key: "shared" }, alive: (pid) => pid !== 4242 });
 		await acting(lead, context("/repo", "s9", "lead"));
-		expect((await lead.status()).me.label).toBe("lead-s9");
+		expect((await lead.status()).me.label).toBe("lead");
 		await lead.stop();
 	});
 
@@ -679,7 +680,7 @@ describe("labels", () => {
 		await session.stop();
 	});
 
-	test("a duplicate at the label limit still ends distinct", async () => {
+	test("a duplicate at the label limit keeps its name, which is never truncated to differ", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const name = "l".repeat(40);
 		const first = runtime(dir, { repo: { root: "/repo", key: "shared" } });
@@ -687,25 +688,9 @@ describe("labels", () => {
 		await acting(first, context("/repo", "s1", name));
 		await acting(second, context("/repo", "s2", name));
 		const labels = (await createBusStore({ dir }).sessions()).map((session) => session.label).sort();
-		expect(labels).toEqual([`${"l".repeat(37)}-s2`, name]);
-		await first.stop();
-		await second.stop();
-	});
-
-	test("two joins to one label in the same instant end distinct", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const first = runtime(dir, { repo: { root: "/repo", key: "shared" } });
-		const second = runtime(dir, { repo: { root: "/repo", key: "shared" } });
-		await acting(first, context("/repo", "s1", "one"));
-		await acting(second, context("/repo", "s2", "two"));
-		// Either rename may be refused or yield; neither may leave two sessions named lead.
-		await Promise.all([
-			first.join({ listen: false }).catch(() => "refused"),
-			second.join({ listen: false }).catch(() => "refused"),
-		]);
-		const labels = (await createBusStore({ dir }).sessions()).map((session) => session.label);
-		expect(new Set(labels).size).toBe(2);
-		expect(labels.filter((label) => label === "lead").length).toBeLessThanOrEqual(1);
+		// The label cap used to be where a yield was squeezed: the base was cut to fit `-shortId(id)`.
+		// Nothing yields now, so the cap is only ever the caller's own slice.
+		expect(labels).toEqual([name, name]);
 		await first.stop();
 		await second.stop();
 	});
@@ -805,7 +790,7 @@ describe("heartbeat", () => {
 		await reader.stop();
 	});
 
-	test("a session that revived after its label was taken yields on the next tick", async () => {
+	test("a session that revived after its name was taken keeps it on the next tick", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		let now = 1_000;
 		const ticks: Array<() => void> = [];
@@ -835,8 +820,9 @@ describe("heartbeat", () => {
 
 		now += 1_000;
 		for (const tick of ticks) tick();
-		await until(async () => (await store.sessions()).find((session) => session.id === "s1")?.label !== "lead");
-		expect((await store.sessions()).map((session) => session.label).sort()).toEqual(["lead", "lead-s1"]);
+		// The beat writes the row with the name it already had: a rival holding that name changes nothing.
+		await until(async () => (await store.sessions()).find((session) => session.id === "s1")?.lastSeen === now);
+		expect((await store.sessions()).map((session) => session.label).sort()).toEqual(["lead", "lead"]);
 		await revived.stop();
 	});
 

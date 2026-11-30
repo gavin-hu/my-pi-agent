@@ -16,16 +16,8 @@
 
 import { homedir } from "node:os";
 import type { HostRecord } from "../session-files.ts";
-import {
-	presenceOf,
-	type RosterSession,
-	type RosterState,
-	rosterStateOf,
-	SESSION_TTL_MS,
-	type SessionPresence,
-} from "../session-roster.ts";
+import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../session-roster.ts";
 import type { WaitingPage, WaitingRecipient } from "../session-mail.ts";
-import { sameLabel } from "../session-address.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, priorityOf, type Priority, signatureOf } from "./card.ts";
 import type { Skip } from "./read.ts";
@@ -36,76 +28,9 @@ import type { DependentIndex } from "./links.ts";
 import { withLiveOwner } from "./round-text.ts";
 import type { Actor } from "./rules.ts";
 import { buildRound, type RoundSummary } from "./round.ts";
+import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "./teammates.ts";
 
-/** One session on the repository's bus, as the Team tab lists it. */
-export interface ViewTeammate {
-	/**
-	 * The team's name for the session: the slot that holds it, or the bus's address when none does.
-	 *
-	 * The page draws this, because it is the word every other surface settled on (#1059): `/team`,
-	 * the footer chip and a card's own notes name a session the same way, and an address beside them
-	 * read as a second session nobody could find.
-	 */
-	name: string;
-	/**
-	 * The bus's address for the session — `my-pi-agent-51d173` — which is what a peer sends to.
-	 *
-	 * Kept beside the name rather than replaced by it: a card owner and a folded history row join on
-	 * this key, and it is the one spelling `session send` reaches whatever the team calls the session.
-	 */
-	label: string;
-	/** `live` while its heartbeat holds, `quiet` once the record has aged out, `gone` once its process is not running. */
-	state: RosterState;
-	/** When it last proved it was there. */
-	seen: number;
-	/** Messages waiting in its inbox. */
-	mail: number;
-	/**
-	 * Message files in its inbox this build cannot parse; absent when there are none.
-	 *
-	 * Kept beside `mail` rather than folded into it: the count is what its owner can open, and
-	 * this is what the page has to say exists without promising a row.
-	 */
-	refused?: readonly string[];
-	/** Whether it is listening for mail; absent means its record does not say so. */
-	listening?: boolean;
-	/** Whether this is the seat the page is read as. */
-	you: boolean;
-	/**
-	 * Whether the bus says it is inside a turn right now; absent when it is not.
-	 *
-	 * A stamp is believed only beside a fresh heartbeat: a process that died mid-run left
-	 * `turnAt` behind, and a `quiet` record says nothing about what it is doing. Absent rather
-	 * than `false`, the idiom every other derived flag on a card follows — a fact that is not
-	 * there is not drawn.
-	 */
-	working?: true;
-	/**
-	 * The name of the machine this session is on, when it is not this one.
-	 *
-	 * Drawn as a chip, and absent on this machine's own rows: a fleet tab that said "on studio"
-	 * beside every row would be saying nothing about the ones a lead can act on directly.
-	 */
-	machine?: string;
-	/**
-	 * Whether this row holds the board's lead role, from the configured name; absent when not.
-	 *
-	 * Not the same fact as `you`: the page serves as the lead, so on most boards the two
-	 * are one row and the same seat — but a board that renames its lead must still point
-	 * at the row its gates will answer, and a reader must be able to see the rename.
-	 */
-	lead?: true;
-}
-
-/**
- * One bus record as the frame is handed it: the record, and the team's word for it when the caller
- * could read a slot.
- *
- * The name is the caller's because settling one reads `standings/` (`slotNameOf`), and this module
- * opens nothing: absent is the ordinary answer for a caller that never read the board's directory,
- * and the row then draws the address, which is what every row drew before the slot existed.
- */
-export type TeammateRow = RosterSession & { name?: string };
+export type { TeammateRow, ViewTeammate };
 
 /** One machine on the bus, as the Team tab draws it: a `hosts/` row, not this machine's. */
 export interface ViewMachine {
@@ -272,8 +197,10 @@ export interface BoardView {
 	home: string;
 }
 
-/** One rollup group on the wire: the label, and the ids of the cards it holds. */
+/** One rollup group on the wire: the label, the session id it keys on, and the ids of its cards. */
 export interface WireRoundGroup {
+	/** The session's id, absent only for an owner a card recorded before ids existed (#925). */
+	id?: string;
 	label: string;
 	cards: string[];
 	done: string[];
@@ -483,6 +410,7 @@ export function boardWire(view: BoardView): BoardWire {
 		...view,
 		round: {
 			owners: view.round.owners.map((group) => ({
+				...(group.id === undefined ? {} : { id: group.id }),
 				label: group.label,
 				cards: ids(group.cards),
 				done: ids(group.done),
@@ -566,68 +494,4 @@ function machinesSuffix(machines: readonly ViewMachine[]): string {
 	return machines.length === 0
 		? ""
 		: `|machines:${machines.map((machine) => `${machine.name}:${machine.state}`).join(",")}`;
-}
-
-/** The roster as the page shows it, ordered so a repaint never reorders it. */
-function teammatesOf(
-	roster: readonly TeammateRow[],
-	meLabel: string,
-	lead: string | undefined,
-	now: number,
-	names: ReadonlyMap<string, string>,
-): ViewTeammate[] {
-	return roster
-		.map((session) => {
-			// Once, because the rule can cost a process: a quiet record with a start token is
-			// settled by asking the host about that pid — never for a record another machine wrote.
-			const state = rosterStateOf(session, now);
-			const machine = session.foreign === true && session.host !== undefined ? names.get(session.host) : undefined;
-			// The team's word when the caller read a slot, the bus's own when it could not: one name
-			// every row carries, so a fragment never has to know which half it was handed.
-			const name = session.name ?? session.label;
-			return {
-				name,
-				label: session.label,
-				state,
-				// A turn is believed only while the session that wrote it is still there: a crash
-				// mid-run leaves the stamp, and a session whose heartbeat has aged is not at work.
-				...(state === "live" && session.turnAt !== undefined ? { working: true as const } : {}),
-				...(lead !== undefined && sameLabel(name, lead) ? { lead: true as const } : {}),
-				seen: session.lastSeen,
-				mail: session.mail,
-				...(session.refused === undefined ? {} : { refused: session.refused }),
-				// A record that does not say is not a promise either way, so the fact is left out
-				// rather than drawn as "not listening".
-				...(session.watching === undefined ? {} : { listening: session.watching.armed }),
-				...(machine === undefined ? {} : { machine }),
-				// A label is a name two machines can hold at once, so an id-less match across hosts
-				// would mark the other machine's peer as this seat.
-				you: session.foreign !== true && sameLabel(name, meLabel),
-			};
-		})
-		.sort((a, b) => a.label.localeCompare(b.label));
-}
-
-/**
- * The refused names in a frame's signature, or nothing when there are none.
- *
- * A file becoming unreadable moves no card and changes no count, so the names are the only part of
- * the signature that moves — and an inbox with none must sign exactly what it signed before.
- */
-function refusedSuffix(names: readonly string[] | undefined): string {
-	return names === undefined || names.length === 0 ? "" : `:${names.join("+")}`;
-}
-
-/** What a frame must know about the roster; `seen` is left out on purpose. */
-function rosterSignature(teammates: readonly ViewTeammate[] | undefined): string {
-	if (teammates === undefined) return "";
-	return (
-		"|" +
-		teammates
-			.map(
-				(teammate) =>
-					`${teammate.label}:${teammate.name}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${String(teammate.lead)}${refusedSuffix(teammate.refused)}`,
-			)
-			.join(",")
-	);
 }

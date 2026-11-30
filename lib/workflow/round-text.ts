@@ -28,6 +28,8 @@ import { sameLabel } from "../session-address.ts";
 
 /** What the fold needs of a roster row: the page's `ViewTeammate` and the bus's record both answer it. */
 export interface RosterLabel {
+	/** The session's id, when the row carries one: the join's key now that a name may repeat (#925). */
+	id?: string;
 	label: string;
 }
 
@@ -166,7 +168,7 @@ export function formatRound(cards: readonly Card[], round: RoundSummary, roster?
 	let history = 0;
 	let finished = 0;
 	for (const group of round.owners) {
-		if (isHistoryOwner(group.label, group.cards.length, roster)) {
+		if (isHistoryOwner(group.id, group.label, group.cards.length, roster)) {
 			history += 1;
 			finished += group.done.length;
 			continue;
@@ -243,9 +245,20 @@ function droppedHistory(cards: readonly Card[]): string {
  * `roster` absent is "no bus here", not "no record": a machine that has recorded nobody
  * cannot call an owner absent, and the page says `—` for the same reason.
  */
-export function isHistoryOwner(label: string, held: number, roster: readonly RosterLabel[] | undefined): boolean {
+export function isHistoryOwner(
+	id: string | undefined,
+	label: string,
+	held: number,
+	roster: readonly RosterLabel[] | undefined,
+): boolean {
 	if (roster === undefined || held > 0) return false;
 	for (const session of roster) {
+		// The id when both sides know one (#925): two sessions may hold one name, so a label match
+		// would let a stranger's row keep an owner alive — or hide one the board still shows.
+		if (id !== undefined && session.id !== undefined) {
+			if (session.id === id) return false;
+			continue;
+		}
 		if (sameLabel(session.label, label)) return false;
 	}
 	return true;

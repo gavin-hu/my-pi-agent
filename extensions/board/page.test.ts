@@ -97,8 +97,8 @@ describe("the roster", () => {
 		const snapshot = JSON.parse(
 			await (await fetch((status.url ?? "").replace("/?token=", "/api/board?token="))).text(),
 		);
-		// The page is the seat, so its row is `you` — and `lead`, the name the gates answer; no other row carries it.
-		expect(snapshot.teammates).toEqual([
+		// The page is the seat, so its row is `you` — and `lead`, the name the gates answer; no other row carries it. The id is `teammates.test.ts`'s, so these rows match on what they draw.
+		expect(snapshot.teammates).toMatchObject([
 			{ name: "team-agent-score", label: "team-agent-score", state: "live", seen: NOW - 1_000, mail: 0, you: false },
 			{ name: "team-lead", label: "team-lead", state: "live", seen: NOW, mail: 0, you: true, lead: true },
 		]);
