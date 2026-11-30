@@ -86,7 +86,7 @@ export const ACTION_FIELDS: Record<BoardAction, readonly string[]> = {
 /** A result the transcript renders and the page's routes mirror. */
 export interface BoardDetails {
 	action: BoardAction;
-	/** The serving session: the id Pi knows, and the label a card records. */
+	/** The serving session: the id Pi knows, and the name a card records. */
 	me: Actor;
 	/**
 	 * Whether the read was narrowed to this session's own cards.

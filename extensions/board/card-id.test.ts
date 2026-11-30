@@ -12,6 +12,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { boardTool } from "../../test/helpers/board.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
@@ -25,7 +26,7 @@ const NOW = 60_000;
 /** The lane a seeded card reaches, through the gate, on this board. */
 async function seed(board: ReturnType<typeof boardTool>["board"], id: string, lane: "done"): Promise<void> {
 	const store = await board.runtime.store(board.ctx.cwd);
-	const me = await board.runtime.who(board.ctx, board.ctx.cwd);
+	const me = actorOf(await board.runtime.who(board.ctx, board.ctx.cwd));
 	await advance(store, id, lane, { owner: me }, NOW);
 }
 

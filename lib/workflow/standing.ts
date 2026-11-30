@@ -200,6 +200,20 @@ function recordOf(roster: readonly RosterSession[], holder: StandingHolder): Ros
 }
 
 /**
+ * The slot a teammate's name names, when a slot holds it.
+ *
+ * The reader for a name typed at a `team` verb, since the bus addresses what a session *is* and a
+ * teammate's name is the board's word for it (card #1059). A retired slot names nobody, and a name
+ * no slot carries is `undefined` — the bus's own address resolution is what a caller falls back on.
+ */
+export function slotNamed(standings: readonly Standing[], name: string): Standing | undefined {
+	const key = labelKey(name);
+	return standings.find(
+		(standing) => standing.kind === "teammate" && standing.holder !== undefined && labelKey(standing.label) === key,
+	);
+}
+
+/**
  * The name whose slot this session holds, from standings the caller already read.
  *
  * A slot names its holder by id when both sides have one, and answers nothing when more than one

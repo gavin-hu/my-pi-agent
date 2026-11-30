@@ -87,22 +87,21 @@ export interface LeaveOutcome {
 /**
  * The member half: the two writes that put this session on the bus and take it off it.
  *
- * Apart from the channel on purpose. A label and a wake mode are the shape of the channel a task
- * runs on, not a decision inside it, so the half that sets them is handed to the two doors that
- * mean membership — `/team join`'s request and the commands — and never to a tool. A surface that
- * does not receive it cannot join, which is the boundary stated as a type instead of a rule.
+ * Apart from the channel on purpose. A wake mode is the shape of the channel a task runs on, not a
+ * decision inside it, so the half that sets it is handed to the two doors that mean membership —
+ * `/team join`'s request and the commands — and never to a tool. A surface that does not receive it
+ * cannot join, which is the boundary stated as a type instead of a rule.
  */
 export interface SessionMembership {
 	/**
-	 * Join the team: join the bus, name this session when given a label, and listen for
+	 * Join the team: join the bus under the address it derives from this session, and listen for
 	 * mail unless `listen` is false. One action, because they are one act — a session on
 	 * the bus that will not hear mail is on it, but not on the team.
+	 *
+	 * No address, because none is any door's to choose (card #1059): the bus derives it from Pi's
+	 * title, the repository and the id, and a teammate's name is the board's slot.
 	 */
-	join(input: {
-		label?: string;
-		wake?: boolean;
-		listen?: boolean;
-	}): Promise<{ label: string; watching: WatchingState }>;
+	join(input: { wake?: boolean; listen?: boolean }): Promise<{ label: string; watching: WatchingState }>;
 	/**
 	 * Leave the team without ending the process: the row goes, its claims go, the watch stops.
 	 *

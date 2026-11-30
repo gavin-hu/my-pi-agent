@@ -11,6 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import type { LeaveResult } from "../../lib/session-tool.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/workflow/signs.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -82,7 +83,7 @@ describe("what holds a session on the team", () => {
 	async function held(board: Mounted["board"], ctx: Mounted["ctx"]): Promise<string> {
 		const store = await board.runtime.store(board.cwd);
 		const card = await store.create({ title: "Billing webhook", paths: ["src/billing"] }, { label: "s-lead" }, NOW);
-		await advance(store, card.id, "plan", { owner: await board.runtime.who(ctx, board.cwd) }, NOW);
+		await advance(store, card.id, "plan", { owner: actorOf(await board.runtime.who(ctx, board.cwd)) }, NOW);
 		return card.id;
 	}
 
@@ -97,7 +98,7 @@ describe("what holds a session on the team", () => {
 		const card = await store.create({ title: "Billing webhook", paths: ["src/billing"] }, { label: "s-lead" }, NOW);
 		const result = await store.mutate(
 			card.id,
-			{ kind: "assign", to: await board.runtime.who(ctx, board.cwd) },
+			{ kind: "assign", to: actorOf(await board.runtime.who(ctx, board.cwd)) },
 			personActor(),
 			NOW,
 		);

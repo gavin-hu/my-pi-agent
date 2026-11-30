@@ -20,7 +20,7 @@ import { isLead, personActor, type Sign, signMark } from "../../lib/workflow/sig
 import type { Actor, CardOp } from "../../lib/workflow/rules.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
 import { plural } from "../../lib/format.ts";
-import { type BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { resolveEffectiveCwd } from "../../lib/env.ts";
@@ -228,7 +228,8 @@ const runStatus: Runner = async (door, ctx, row, parsed) => {
 	// The bus's record answers first: a disarm on the `/sessions` board never reaches this
 	// session, so the remembered standing is only the answer when the bus cannot give one.
 	const { teamStatus } = await import("../../lib/workflow/join.ts");
-	say(ctx, { text: statusLine(await door.page.status(), await teamStatus(door.session, ctx)), tone: "info" });
+	const [state, me] = await Promise.all([teamStatus(door.session, ctx), door.session.who(ctx, ctx.cwd)]);
+	say(ctx, { text: statusLine(await door.page.status(), state, me.name), tone: "info" });
 };
 
 const runExit: Runner = async (door, ctx, row, parsed) => {
@@ -336,18 +337,18 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
 	// so serving somebody else's page leaves this session exactly as it was — seat included.
 	door.session.serve(started.kind === "served" ? started.seat : undefined);
 	// The join is `lib/workflow/join.ts`'s one rule, loaded here so a session that never opens the
-	// page pays nothing for it: it asks when the bus does not hold this session under the seat's
-	// name, and repeats a disarmed watch as the disarmed join the user asked for.
+	// page pays nothing for it: it asks for the watch the bus does not already promise.
 	const { joinTeam } = await import("../../lib/workflow/join.ts");
-	const joined = await joinTeam(door.session, door.team, ctx, (await door.session.who(ctx, ctx.cwd)).label);
+	const joined = await joinTeam(door.session, door.team, ctx);
+	const me = await door.session.who(ctx, ctx.cwd);
 	// The address is on the line because the browser is not the only way in: a machine
 	// with no default browser prints it here, and a tab closed by mistake is one
 	// command from being opened again.
 	say(ctx, {
 		text:
 			started.kind === "attached"
-				? `board: ${started.seat} is serving this repository on :${started.port} — viewing · open ${started.url}${teamLine(joined)}`
-				: `board: ${started.seat} serving ${started.repo} on :${started.port} · open ${started.url}${teamLine(joined)}`,
+				? `board: ${started.seat} is serving this repository on :${started.port} — viewing · open ${started.url}${teamLine(joined, me.name)}`
+				: `board: ${started.seat} serving ${started.repo} on :${started.port} · open ${started.url}${teamLine(joined, me.name)}`,
 		tone: "info",
 	});
 	// Serving the page is the way to the seat: the page answers under this session's name, so the
@@ -505,10 +506,10 @@ async function leadWrite(
 ): Promise<LeadWrite | { refused: string }> {
 	const store = await door.session.store(ctx.cwd);
 	const lead = store.config().lead;
-	const who = await door.session.who(ctx, ctx.cwd);
-	const refused = leadDoor(word, who, lead);
+	const me = actorOf(await door.session.who(ctx, ctx.cwd));
+	const refused = leadDoor(word, me, lead);
 	if (refused !== undefined) return { refused };
-	return { store, lead, actor: lead === "" ? personActor() : who };
+	return { store, lead, actor: lead === "" ? personActor() : me };
 }
 
 /**
@@ -525,21 +526,21 @@ function leadDoor(word: string, who: Pick<Actor, "label">, lead: Lead): string |
 	return `/board ${word} is the lead's: this session is ${who.label} and team.lead is ${lead} — ask ${lead} with \`session send\``;
 }
 
-/** One line for `/board status`: the page this session serves, watches, or does not have. */
-export function statusLine(status: BoardPageStatus, team?: TeamState): string {
+/** One line for `/board status`, and `name` is the team's word because the status answers with the address. */
+export function statusLine(status: BoardPageStatus, team?: TeamState, name?: string): string {
 	if (status.running) {
 		const watching = plural(status.watchers ?? 0, "tab");
-		return `board: ${status.seat} serving ${status.repo} on :${status.port} · ${watching} watching · ${status.where}${teamLine(team)}`;
+		return `board: ${status.seat} serving ${status.repo} on :${status.port} · ${watching} watching · ${status.where}${teamLine(team, name)}`;
 	}
 	if (status.stale === true) {
-		return `board: watching ${status.seat} on :${status.port} — that note answers nobody; /board exit drops it${teamLine(team)}`;
+		return `board: watching ${status.seat} on :${status.port} — that note answers nobody; /board exit drops it${teamLine(team, name)}`;
 	}
 	if (status.attached === true) {
-		return `board: watching ${status.seat} on :${status.port} — nothing to stop here${teamLine(team)}`;
+		return `board: watching ${status.seat} on :${status.port} — nothing to stop here${teamLine(team, name)}`;
 	}
 	// The team outlives the page: a session that claimed a card is on it with no page open, so
 	// the line says which team this session is on whichever door put it there.
-	return `board: not running — /board opens it${teamLine(team)}`;
+	return `board: not running — /board opens it${teamLine(team, name)}`;
 }
 
 /**
