@@ -381,8 +381,8 @@ describe("the crossing the tool reports", () => {
 		const reclaimed = await lead.call({ action: "reclaim", card: "1" });
 		expect(reclaimed.details.card?.lane).toBe("backlog");
 		expect(reclaimed.details.held).toBe(
-			`1 path stays held by ${HOLDER} until it stops; only \`session release\` in that session frees it`,
+			`1 path stays held by ${HOLDER} — freed by its own card leaving \`execute\`, an \`edit\` narrowing its \`paths\`, or the sweep ten minutes past its heartbeat`,
 		);
-		expect(resultText(reclaimed)).toContain(`\n  1 path stays held by ${HOLDER} until it stops`);
+		expect(resultText(reclaimed)).toContain(`\n  1 path stays held by ${HOLDER} — freed by its own card leaving`);
 	});
 });
