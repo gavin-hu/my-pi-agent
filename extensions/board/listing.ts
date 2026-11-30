@@ -18,6 +18,7 @@ import { buildRound } from "../../lib/workflow/round.ts";
 import { formatRound, withLiveOwner } from "../../lib/workflow/round-text.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
+import type { TeammateRow } from "../../lib/workflow/teammates.ts";
 import { textResult } from "../../lib/tool-result.ts";
 import { formatArchive, formatBoard, formatCard } from "./format.ts";
 import { refusal } from "./result.ts";
@@ -39,6 +40,24 @@ function cardFiltersRefusal(args: BoardArgs, fields: readonly (keyof BoardArgs)[
 	return given.length === 0 ? undefined : `card does not read ${given.join(", ")}: it answers for that one card.`;
 }
 
+/**
+ * The roster as the rows a listing prints, with the team's word where a slot holds one.
+ *
+ * Both the board and the archive read their owner words through this, so one listing cannot name a
+ * session two ways. `namedRows` is the same body the page's snapshot uses; the standings read is the
+ * board's own and its failure is not a reason to answer nothing — the records are what a bus with no
+ * slots always printed.
+ */
+async function named(
+	store: BoardStore,
+	roster: readonly RosterSession[] | undefined,
+): Promise<readonly TeammateRow[] | undefined> {
+	if (roster === undefined) return undefined;
+	const { namedRows, readStandings } = await import("../../lib/workflow/standing.ts");
+	const { standings } = await readStandings(store.dir).catch(() => ({ standings: [] }));
+	return namedRows(roster, standings);
+}
+
 /** `list`: the board, one card, the lead's rollup, or the archive. */
 export async function read(
 	store: BoardStore,
@@ -53,7 +72,13 @@ export async function read(
 	// session answers to now, and a rename moves the record rather than the card. No bus (`undefined`)
 	// leaves the label the card kept. A decision that follows: `query` matches the live name, so the
 	// dead one matches nothing — the rename is the board saying it no longer answers to it.
-	const rosterRows = await roster().catch(() => undefined);
+	//
+	// The team's word is the one a reader is owed (#1083), and it lives in `standings/`, not on the bus
+	// record: since #1077 that record's label is the session's title or its id verbatim. Read once per
+	// listing, best effort — a slots directory that will not read leaves the record's word, which is
+	// what this printed before, rather than an owner nobody can address.
+	const read = await roster().catch(() => undefined);
+	const rosterRows = await named(store, read);
 	if (args.archived === true) return readArchive(store, action, me, args, now, rosterRows);
 	// One read of the pile answers both questions a listing asks — the cards, and the files the
 	// reader refused, which is the difference between "not there" and "there, and unreadable".

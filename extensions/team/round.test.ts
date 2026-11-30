@@ -10,6 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { minuteOldCards } from "../../test/helpers/fixtures/board.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
 import { STANDING_VERSION, type Standing } from "../../lib/workflow/standing.ts";
+import type { TeammateRow } from "../../lib/workflow/teammates.ts";
 import { MAX_ROUND_LINES, type PresenceRow, roundText, whoIsHere, whoText } from "./round.ts";
 
 const NOW = 1_760_000_000_000;
@@ -128,6 +129,17 @@ describe("roundText", () => {
 		// One owner, and no second one for the name the card kept — not even in the tail's count.
 		expect(lines.some((line) => line.includes("team-agent-score"))).toBe(false);
 		expect(lines.at(-1)).toBe("1 of 1 session live — /team who lists them");
+	});
+
+	test("names an owner by the team's word when the roster carries one", () => {
+		// #1083: since #1077 the record's label is the session's title or its id verbatim, so a round
+		// handed the records alone prints a machine's word. The slot the caller read is what a reader is
+		// owed, and a record no slot holds still prints its own word.
+		const cards = [card("1", { lane: "execute", owner: { id: "s-core", label: "my-pi-agent-51d173" } })];
+		const roster: TeammateRow[] = [{ ...mate("my-pi-agent-51d173", NOW), id: "s-core", name: "kate" }];
+		const lines = roundText(cards, NOW, roster).split("\n");
+		expect(lines).toContain("kate (1 card): #1 execute");
+		expect(lines.some((line) => line.includes("my-pi-agent-51d173"))).toBe(false);
 	});
 
 	test("names a quiet owner's cards, and leaves an owner with no record to the fact line", () => {
