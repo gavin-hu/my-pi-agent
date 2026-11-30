@@ -31,17 +31,17 @@ own inbox's files.
 | See the round | `/team` in the terminal, or the board's Team tab |
 | See who is here, and what each holds | `/team who` — one row per session, `- none` for an empty group; `/team who billing-core` for one |
 | Join the team | `/team join billing-core` names yourself, `/team join` for a `team.teammates` name, `/team help` for the words |
-| Leave the team | `/team exit` — drops this session's bus record and its claims, refusing while a card or the page's seat is yours |
+| Leave the team | `/team exit` — drops this session's bus record and its claims, refusing while a card or the seat is yours |
 
 ## Try it
 
 Two sessions, one repository. In the first:
 
 ```text
-/board
+/lead
 ```
 
-It joins as the lead; in the second, `board claim` joins it under its own name. From the lead:
+It joins as the lead and takes the seat; in the second, `board claim` joins it under its own name. From the lead:
 
 ```text
 team assign 4 to billing-core
@@ -64,9 +64,9 @@ records only the moment it was offered, then broadcasts the card, so the first p
 the same order `assign` keeps, so the two verbs agree on which half survives a failure; `ask` (`to`,
 `question?`) sends one peer a question and writes nothing else: its own ask id, and the answering session by id,
 so a reply sets `replyTo "<id>"` and the bus prints it as `re: <id>`. `seat` (`verb`, `to?`, `steal?`) takes,
-hands or drops the board's seat — the lead's leased role, which `/board` takes as it serves the page: `take`
+hands or drops the board's seat — the lead's leased role, which `/lead` holds and the page never touches: `take`
 (the default) holds it, `hand` gives it to `to` in one write and stands this session down, `drop` leaves the
-page; a live holder is displaced only with `steal`, and is told, as is a peer a seat is handed to. The mode
+seat; a live holder is displaced only with `steal`, and is told, as is a peer a seat is handed to. The mode
 follows on this session's next turn, because the board's runtime reads the store then.
 
 `/team`'s stalled lines name the door: `board reclaim 1, 2 — api-core stopped`, folded at five like the
@@ -82,9 +82,7 @@ owner's card is reclaimable; one held by a session with no record is not — a l
 the same. A message to a quiet or not-listening peer says so: written is not heard. `/team who` prints that answer
 as rows — `live (n)`, `quiet (n)`, `not on the bus (n)`, `gone (n)`, nothing elided — and `/team who <label>`
 answers for one, by the address or the slot's name alike, and `assign` and `ask` resolve a name through its slot.
-The round closes with `2 of 4 sessions live — /team who lists them`. **Joining.** `/board` joins you as the lead (`team.lead`). Another session takes a name with
-`/team join <label>`, or a bare one for the first free `team.teammates` name, the id-derived `team-agent-` name when
-none is free. That name is the slot the join writes; the bus's address is derived from Pi's title, the repository and
+The round closes with `2 of 4 sessions live — /team who lists them`. **Joining.** `/lead` puts a session on the team as the lead (`team.lead`) and takes the seat; `/board` is the page alone. Another session takes a name with `/team join <label>`, or a bare one for the first free `team.teammates` name, the id-derived `team-agent-` name when none is free. That name is the slot the join writes; the bus's address is derived from Pi's title, the repository and
 the id, and **no door sets one** — a join never renames a session, and `/sessions` shows the address beside the name.
 A recordless board session is named the same way, so card and join agree; a join writes the record and the slot, never
 the transcript title. A team join asks for `wake`, so a handoff, an ask, or a sign starts an idle teammate's turn; `w`
@@ -103,7 +101,7 @@ is on the team, which is the standing.
 **The tool arrives with the team.** `team` is offered only to a session the bus holds a record of: a turn start
 reads the record, adds the tool the turn after a join lands, and takes it away the turn after a leave. A session on
 no team is told where the door is instead, in the line the board would have drawn — `/team join <label>`, or
-`/board` for the seat — so a missing tool reads as "not yet" rather than "this Pi has no team". All three verbs ask
+`/lead` for the seat — so a missing tool reads as "not yet" rather than "this Pi has no team". All three verbs ask
 the same question before they read a card or send anything, and with no bus loaded nothing is offered at all: there
 is no team to be on. Nor is `/team join` always a door — with no bus it names the extension to turn on, and a held
 label says whose it is.
@@ -111,9 +109,9 @@ label says whose it is.
 **Leaving.** `/team exit` is the inverse: the record goes, the standing it held goes with it, the claims it holds
 are released, the watch stops and the bar stops drawing the name. Two facts hold it back, each on its own line with
 the door that frees it: a card this session holds (`board release 935`), which with no record a peer could never
-take back, and the page's seat (`/board exit`), which the next sign would put back on the bus. Joining again —
-`/team join` or `/board` — puts the session back under the same id, and the tool returns with it at the next turn;
-delivered mail stays until `/sessions drop` clears it.
+take back, and the seat (`/lead off`), which the next sign would put back on the bus. Joining again — `/team join` or
+`/lead` — puts the session back under the same id, and the tool returns with it at the next turn; delivered mail
+stays until `/sessions drop` clears it.
 
 **Plan mode.** Neither `team` nor `session` is read-only, so plan mode refuses both by name; `board list` still reads, and assign waits for the approval.
 

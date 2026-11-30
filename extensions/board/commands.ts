@@ -528,7 +528,7 @@ export function statusLine(status: BoardPageStatus, team?: TeamState, name?: str
 }
 
 /**
- * What `/board exit` says after it went to drop a note nobody answers.
+ * What `/board stop` says after it went to drop a note nobody answers.
  *
  * Only a page the probe found is called "answering": the other two answers are this session
  * watching nothing now, and a note it could not clear is one that is not there — the sentence

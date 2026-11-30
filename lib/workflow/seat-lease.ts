@@ -171,7 +171,7 @@ export function termText(term: number): string {
 
 /** The line a take answers with: who holds it, the term, and the door to write. */
 export function seatLine(lease: SeatLease, now: number): string {
-	return `seat: ${lease.holder.label} · lease ${termText(lease.leaseUntil - now)} · \`/board exit\` to write`;
+	return `seat: ${lease.holder.label} · lease ${termText(lease.leaseUntil - now)} · \`/lead\` to write`;
 }
 
 /** What a displaced holder is told, when another session takes the seat it had. */

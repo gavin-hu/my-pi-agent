@@ -283,7 +283,7 @@ describe("lead runtime — the gate", () => {
 		for (const tool of ["edit", "write", "worktree", "job", "watch"]) {
 			const reason = await runtime.refusal(tool, {});
 			expect(reason).toContain(tool);
-			expect(reason).toContain("/board exit");
+			expect(reason).toContain("/lead");
 		}
 	});
 
@@ -308,9 +308,9 @@ describe("lead runtime — the gate", () => {
 	test("refuses a stranger however it annotates itself", async () => {
 		const { runtime } = await armed();
 		// `readOnlyHint` is the tool's own testimony; the table is the decision.
-		expect(await runtime.refusal("mcp_read", {})).toContain("/board exit");
-		expect(await runtime.refusal("mcp_write", {})).toContain("/board exit");
-		expect(await runtime.refusal("mystery", {})).toContain("/board exit");
+		expect(await runtime.refusal("mcp_read", {})).toContain("/lead");
+		expect(await runtime.refusal("mcp_write", {})).toContain("/lead");
+		expect(await runtime.refusal("mystery", {})).toContain("/lead");
 	});
 
 	test("names the gap when a tool has no effect class, rather than refusing a class it has", async () => {
@@ -326,7 +326,7 @@ describe("lead runtime — the gate", () => {
 		const { runtime } = await armed();
 		expect(await runtime.refusal("plan", { action: "write" })).toBeUndefined();
 		expect(await runtime.refusal("plan", { action: "steps" })).toBeUndefined();
-		expect(await runtime.refusal("plan", { action: "enter" })).toContain("/board exit");
+		expect(await runtime.refusal("plan", { action: "enter" })).toContain("/lead");
 	});
 
 	test("holds no shell and gives the seat the git reader", async () => {
@@ -346,7 +346,7 @@ describe("lead runtime — the gate", () => {
 		expect(call.readOnly).toBe(true);
 
 		const unpinned = await armed({ pinnedSubagent: false });
-		expect(await unpinned.runtime.refusal("subagent", { prompt: "look" })).toContain("/board exit");
+		expect(await unpinned.runtime.refusal("subagent", { prompt: "look" })).toContain("/lead");
 	});
 
 	test("publishes the seat's chip, and clears it on the way out", async () => {

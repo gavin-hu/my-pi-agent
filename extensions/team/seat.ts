@@ -5,7 +5,7 @@
  * it. `/board` acquires as it serves the page, which is how a session that just opened the board
  * becomes the lead. This verb is the other way in — and the only way out that leaves the page
  * alone: a session serving nothing can still take the seat, and a lead can hand it to a peer
- * without closing anything. Dropping it here is not `/board exit`: the page keeps serving as a
+ * without closing anything. Dropping it here is not `/board stop`: the page keeps serving as a
  * view, which is the point of the seat no longer living in the page.
  *
  * What this file owns is the answering — which verb, which argument, and the one notice a
