@@ -1,7 +1,7 @@
 /**
- * Leaving the bus: the door `/team exit` opens.
+ * Leaving the bus: the door `/team leave` opens.
  *
- * A join had no inverse — a session stayed in `/team who` until its process ended or the TTL prune
+ * A join had no inverse — a session stayed in `/team` until its process ended or the TTL prune
  * collected the row — so a session that joined by mistake, or one that wants to be invisible
  * between cards, kept a name taken, kept mail arriving, and stayed a handoff target. `leave` is
  * `stop` minus the end of the process: the row, its claims and the watch go, while the start and

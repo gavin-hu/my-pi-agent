@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `plan`: an item remembers the step it came from (#1112)
+
 - `plan`: the store gets its own /plans door, and /plan takes only tasks (#1105)
 
 - `session-bus`: the board clears mail and claims, and `/sessions` takes no words (#1101)
@@ -37,6 +39,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `board`: a seat is a leased role in the store, not a mode on the branch (#1040)
 
 ### Changed
+
+- `board`: the /board surface is one word per authority — sign, lend, next, stop (#1115)
+
+- `team`: the round lists the team, and /team keeps two words (#1114)
+
+- `todo`: the work table is policy's, not the nudge's (#1113)
 
 - `goal`: the record is one entry, and the phase has one owner (#1107)
 

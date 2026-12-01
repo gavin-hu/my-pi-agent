@@ -7,7 +7,16 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { itemKey, isOpen, labelOf, readStatus, TODO_STATUSES, type TodoItem } from "./item.ts";
+import {
+	itemKey,
+	isOpen,
+	labelOf,
+	MAX_PLAN_PATH,
+	planStepOf,
+	readStatus,
+	TODO_STATUSES,
+	type TodoItem,
+} from "./item.ts";
 
 describe("readStatus", () => {
 	test("names every declared status", () => {
@@ -60,5 +69,31 @@ describe("labelOf", () => {
 	test("reads the content when the row is not in progress, active form or not", () => {
 		expect(labelOf({ content: "Ship it", status: "pending", activeForm: "Shipping it" })).toBe("Ship it");
 		expect(labelOf({ content: "Shipped", status: "completed" })).toBe("Shipped");
+	});
+});
+
+describe("planStepOf", () => {
+	test("reads a plan key and a step number", () => {
+		expect(planStepOf({ path: "/plans/a.md", step: 2 })).toEqual({ path: "/plans/a.md", step: 2 });
+	});
+
+	test("trims the key and keeps the words in it", () => {
+		expect(planStepOf({ path: "  /plans/a b.md  ", step: 1 })).toEqual({ path: "/plans/a b.md", step: 1 });
+	});
+
+	test("answers undefined for a step that is not a positive integer", () => {
+		for (const step of [0, -1, 1.5, "1", undefined, null]) {
+			expect(planStepOf({ path: "p", step }), String(step)).toBeUndefined();
+		}
+	});
+
+	test("answers undefined for a key it cannot use", () => {
+		for (const path of ["", "   ", 42, "x".repeat(MAX_PLAN_PATH + 1), "p\u001b[31m"]) {
+			expect(planStepOf({ path, step: 1 }), String(path).slice(0, 12)).toBeUndefined();
+		}
+	});
+
+	test("answers undefined for anything that is not a record", () => {
+		for (const raw of [undefined, null, "p", 3, []]) expect(planStepOf(raw), String(raw)).toBeUndefined();
 	});
 });

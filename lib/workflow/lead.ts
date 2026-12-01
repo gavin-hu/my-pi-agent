@@ -183,7 +183,7 @@ export function missingSign(card: Card, lead: Lead, sign: SignKind): string {
  * again" alone leaves a reader guessing which of the two they have.
  */
 export function unverifiedSpotCheck(card: Card, cmd: string, lead: Lead): string {
-	return `${cardRef(card.id)}'s contract names \`${cmd}\`, and its spot-check carries no result: the lead (${leadName(lead)}) records one with \`review\` or \`/board review ${card.id}\`.`;
+	return `${cardRef(card.id)}'s contract names \`${cmd}\`, and its spot-check carries no result: the lead (${leadName(lead)}) records one with \`review\` or \`/board sign ${card.id}\`.`;
 }
 
 /**
@@ -194,7 +194,7 @@ export function unverifiedSpotCheck(card: Card, cmd: string, lead: Lead): string
  * is refused outside `plan`), and the approval that costs: this is the sentence that says so first.
  */
 export function noVerifyCommand(card: Card, lead: Lead): string {
-	return `${cardRef(card.id)}'s contract names no \`verify\` command, so there is no run for its spot-check: its holder's route — ${contractRoute(card)} The approval that drops is signed again by the lead (${leadName(lead)}), with \`approve\` or \`/board approve ${card.id}\`.`;
+	return `${cardRef(card.id)}'s contract names no \`verify\` command, so there is no run for its spot-check: its holder's route — ${contractRoute(card)} The approval that drops is signed again by the lead (${leadName(lead)}), with \`approve\` or \`/board sign ${card.id}\`.`;
 }
 
 /**
@@ -211,7 +211,7 @@ export function noVerifyCommand(card: Card, lead: Lead): string {
  * is a lane question this sentence is not the place to answer.
  */
 export function staleSpotCheck(card: Card, cmd: string, lead: Lead): string {
-	return `${cardRef(card.id)} was written after its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again: the lead (${leadName(lead)}) with \`review\` or \`/board review ${card.id}\`. Where its work is already in the base there is no tree left to run: \`move ${card.id} plan\` then \`move ${card.id} execute\` drops the sign and keeps the contract and its approval, and \`move ${card.id} done\` with \`override\` and the reason records the merge.`;
+	return `${cardRef(card.id)} was written after its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again: the lead (${leadName(lead)}) with \`review\` or \`/board sign ${card.id}\`. Where its work is already in the base there is no tree left to run: \`move ${card.id} plan\` then \`move ${card.id} execute\` drops the sign and keeps the contract and its approval, and \`move ${card.id} done\` with \`override\` and the reason records the merge.`;
 }
 
 /**
@@ -250,7 +250,7 @@ export function killedSpotCheck(card: Card, cmd: string, boundMs: number): strin
 /**
  * What a result says when the card's owner did not hear about a sign.
  *
- * Two doors write a sign — the tool, and the person's `/board approve` — and each sends by the
+ * Two doors write a sign — the tool, and the person's `/board sign` — and each sends by the
  * one bus transport its context allows, so a bus that cannot answer costs both a line on the
  * result. The sentence is one body so a reader of either transcript is told the same fact in
  * the same words, and the signature is recorded either way, which is why this is a line on a

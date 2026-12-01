@@ -23,14 +23,14 @@ promises, and the notes that explain it — and two signatures are needed before
 | Flag a breaking change | `breaking: true` on `add` or `edit`; `false` clears it |
 | Take a card | `board claim 4` — into `plan`, owned by this session, and only while the bus holds a live record of it; `board reclaim 4` takes one back — the lead from anyone, a peer only once that owner's record says it stopped. The claims it took stay with the session that took them — the holder's own card leaving `execute`, an `edit` narrowing its `paths`, or the sweep ten minutes past its heartbeat frees them — and a release inside `execute` waits only for the next turn, so `paths: []` and the lane are the exits that last |
 | Record what it promises | `board contract 4 path <plan file> goal … acceptance … scopeOut … verify …` — all four lines, and the `verify` command is required |
-| Approve the contract | `board` action `approve` presents it with its plan proof, then a person types `/board approve 4` |
+| Approve the contract | `board` action `approve` presents it with its plan proof, then a person types `/board sign 4` |
 | Start the work | `board move 4 execute` |
 | Block a card | `board move 4 blocked blocker decision blockedBy "waiting on the API owner"` |
 | Set a card aside | `board shelve 4 note "waiting on the API owner" until 30d` — it stays in the pool, and `board unshelve 4`, or a claim, puts it back |
-| Sign off finished work | `board` action `review` runs the contract's command and presents it, a person types `/board review 4`, then `board move 4 done`; `/board next` starts the next session |
+| Sign off finished work | `board` action `review` runs the contract's command and presents it, a person types `/board sign 4`, then `board move 4 done`; `/board next` starts the next session |
 | Explain something | `board note 4 "why the retry is capped at three"` |
-| Lend one session the pen | `/board delegate 4 15m` — the session that presented signs `#4` once, until it lapses |
-| Set finished work aside | `/board archive` in the lead's session, or the `board` action `archive` from any session |
+| Lend one session the pen | `/board lend 4 15m` — the session that presented signs `#4` once, until it lapses |
+| Set finished work aside | the `board` action `archive`, from any session — never a card an open card still waits on |
 | Read the round | `board list round: true`, or `/team` — owners, features, ready, unassigned, shelved, unplanned, awaiting approval, awaiting review, untold, blocked, unwritten, done, and `, N archivable` when a sweep has something to take |
 | Read the seat's state whole | `board` action `state` — the four lines of the lead's turn block unfitted: the standing (holder, lease, grants), every id it owes, each parked card with its decision, and every peer with its mail |
 
@@ -42,7 +42,7 @@ Put the billing webhook's order acceptance on the board, under src/billing.
 
 The model calls `board({ action: "add", … })` and then, when you say so, `board({ action: "claim", card: "1" })`.
 Those are tool actions, not commands: `Reference` lists every `/board` word and who may run one. The claim names
-the next step, and `/board approve 1` refuses until the contract names a plan file in this repository's store.
+the next step, and `/board sign 1` refuses until the contract names a plan file in this repository's store.
 
 A card is as tall as it draws: the line above its last one says what decides what happens next — a dependency it waits on, one it has met, a gate it owes, or what a parked card waits on — and the row prints that gate in one word, `untold` for a sign nobody heard. A `round` read answers before the board: its collapsed line counts what
 needs a signature, and the expanded block names those cards above the board, each section counted.
@@ -68,17 +68,17 @@ only while it is the tip; `done` records the merge, `landed: <sha>` names it, an
 A folded card names that merge in `landed`; the argument is checked at or below its spot-check, never above it. A close
 with no landing resolved is refused as unchecked, while a spot-check that named no commit closes with nothing to prove. A card whose merge the chain declares but which records no spot-check is refused by name, and closes by `override` — including a merge committed before the card reached `execute`, the card a hand merge leaves behind.
 
-**Commands.** `/board` serves or opens the page (add `team` for the Team tab; `serve.autoOpen` off prints the URL) and says on the same line where this session stands with the team — `on the team as <name>, listening` once a join has landed, or `/team join` and `/lead` while it holds no record: opening a page joins nobody, so the line names the door instead of taking it, and a board with no session bus says nothing, being a work list before it is a team.
-`/board next` starts a new session at a boundary; `approve <id>` and `review <id>` sign what a session presented,
-`delegate <id> [15m]` lends one session the pen, `archive` sweeps, `status` prints the seat and page, and `stop` closes it. The page is a view, so
+**Commands.** `/board` serves or opens the page (`--team` opens it on the Team tab; `serve.autoOpen` off prints the URL) and says on the same line where this session stands with the team — `on the team as <name>, listening` once a join has landed, or `/team join` and `/lead` while it holds no record: opening a page joins nobody, so the line names the door instead of taking it, and a board with no session bus says nothing, being a work list before it is a team.
+`/board sign <id>` writes the one signature the card owes — its contract in `plan`, its spot-check everywhere else, so the
+card decides which gate — `lend <id> [15m]` lends that pen to the session that presented, `next` starts a new session at a boundary, and `stop` closes the page. The page is a view, so
 nothing it opens or closes changes the seat — `/lead` is that door. A word refuses a flag it does not declare or a
-word it does not take, and `exit` is one of the words it does not take.
+word it does not take: `approve`, `review`, `delegate`, `status`, `archive` and `team` are the six it retired, and the sweep and the read are the `board` tool's.
 
 **Who signs.** A signature is a person's judgement, so the doors are two hands: the `board` tool **presents** a card with
-its evidence — the plan proof for an approval, the run for a spot-check — and `/board approve|review`, typed at a keyboard,
-writes the sign. A session's label is never a pen; `team.lead` (default `gavin`) is the name the record *keeps*, because it
+its evidence — the plan proof for an approval, the run for a spot-check — and `/board sign <id>`, typed at a keyboard,
+writes the sign, and the lane decides which gate — a card back in `execute` after a re-execution is signed as *work*, and the line prints which, `#7 work signed by gavin`. A session's label is never a pen; `team.lead` (default `gavin`) is the name the record *keeps*, because it
 is the one name a card file can give somebody with no session. A card nobody presented is refused, naming the call that
-asks; a sign refuses one presented before the card moved. `/board delegate <id> [15m]` lends the session that presented one
+asks; a sign refuses one presented before the card moved. `/board lend <id> [15m]` lends the session that presented one
 card's pen, once, until it lapses, and the sign it writes records `delegated`. The seat is unread here — `/lead` is the tool
 list and the lease, not the pen — and the sign says who heard it: quiet, not listening, or not told, sent again if untold. The contract's own notice — the one saying a wording is ready to approve — is addressed to the lead's live record, else to the session holding the seat, whose holder is recorded by address; a `team.lead` that is a person's name and answers neither reaches nobody, which costs the one clause naming both and records no `told`.
 
@@ -109,12 +109,12 @@ while `enter` refuses, and each turn carries one `[LEAD MODE]` block of exactly 
 - Ownership is a session id, not a lock: a card in `execute` holds its `paths` as the bus's claims and as the tree's write boundary, and a lane change frees only the writer's. While the session's only card sits in `plan`, `blocked`, or the pool, `write`, `edit`, and every shell but a read-only git command are refused, naming `board move <id> execute` — or `board release <id>`, for work that is not the card's. The `paths` bound the two file tools, the shell is judged by lane and not by path, and a hint is a prefix for both readers: the gate refuses a write outside it, and the bus's claim covers what lies under it. So a card whose work grows widens them with `board edit <id> paths [...]` up to twelve, and past twelve names the directory its files share (`lib/workflow/`), one hint where five files would have been; the refusal names that door, which is how the file list keeps up with the work. A session holding no card writes as it always did, and a card a page moves mid-turn is read again by the next `board` call rather than by the write it interrupts. A card whose owner's record reads `gone` is pooled by the next start's sweep, whatever the card calls that owner: the sweep reads the id `holds` compares, never the name, so nothing on the board is re-owned by a name — a pruned record waits for a person, because no record is not a session that stopped. A sweep also keeps the spot-check it finds: holding the seat is not withdrawing a judgement, so only the signer's own reclaim takes a sign back.
 - Plan mode is a card's own step, so the model's `plan` `enter` is refused while this session holds no
   card, naming `claim` (`board add` opens one) so the plan has a card to record it against; a session on
-  a bus is offered `/team exit` beside it, and one the board's tool is withheld from is not gated at all.
+  a bus is offered `/team leave` beside it, and one the board's tool is withheld from is not gated at all.
   The person's `/plan` and Shift+Tab raise no tool call, so they stay their own doors.
 - The two tools that run what they are told are judged by their action, the way the shell is judged by its grammar:
   `job start`/`send` and `watch add` need the card in `execute`; the listing and cleanup verbs are reads or writes the
   card does not own, so any lane takes them.
-- The `board` tool goes with the team: `/team exit` refuses while the seat is served, and a record that goes without a leave takes the tool at the next turn — whose seat line carries the door with it, so losing the tool is a fact with a way back.
+- The `board` tool goes with the team: `/team leave` refuses while the seat is served, and a record that goes without a leave takes the tool at the next turn — whose seat line carries the door with it, so losing the tool is a fact with a way back.
 - The page asks the bus for a stamp every second — mail waiting, a peer's state, a turn starting — and sweeps every five for what no file announces; a page with no watch scans every second. The reader is the stream, not the tab: while one is open the tick reads, and with none it reads nothing at all — no stamp, no frame — and no timer waits for a closed tab to come back, so the session outlives its page.
 
 ## Settings

@@ -10,7 +10,8 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_COMMAND, type LeadDoor, registerCommands } from "../../extensions/board/commands.ts";
+import { BOARD_COMMAND, registerCommands } from "../../extensions/board/commands.ts";
+import type { LeadDoor } from "../../extensions/board/lead-command.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import type { Deliver, Register, Registered, RegisterInput } from "../../lib/session/client.ts";
 import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";

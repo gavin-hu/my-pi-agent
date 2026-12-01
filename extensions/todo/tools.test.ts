@@ -1,17 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { MAX_TODOS } from "../../lib/todo/item.ts";
-import { BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
-import {
-	formatNudge,
-	IDLE_LIST_MUTATIONS,
-	isFileWrite,
-	isMutatingTool,
-	MUTATING_TOOL_NAMES,
-	NON_WORK_TOOL_NAMES,
-	type NudgeState,
-	shouldNudge,
-	TODO_NUDGE_MARKER,
-} from "./nudge.ts";
+import { formatNudge, IDLE_LIST_MUTATIONS, type NudgeState, shouldNudge, TODO_NUDGE_MARKER } from "./nudge.ts";
 import { createTodoRuntime } from "./runtime.ts";
 import { TOOL_NAME, registerTools } from "./tools.ts";
 import { fakeTheme as theme } from "../../test/helpers/fakes.ts";
@@ -100,6 +89,20 @@ describe("todo tool", () => {
 
 		const result = await callTool(tool, { todos: [{ content: "One", status: "pending" }] }, ctx);
 		expect(result.structuredContent).toEqual({ todos: [{ content: "One", status: "pending" }], action: "write" });
+	});
+
+	test("mirrors a row's plan step into structured content", async () => {
+		const { tool } = setup();
+		const { ctx } = fakeCtx();
+		const result = await callTool(
+			tool,
+			{ todos: [{ content: "One", status: "pending", planStep: { path: "p", step: 2 } }] },
+			ctx,
+		);
+		expect(result.structuredContent).toEqual({
+			todos: [{ content: "One", status: "pending", planStep: { path: "p", step: 2 } }],
+			action: "write",
+		});
 	});
 
 	test("updates the widget on a TUI session", async () => {
@@ -223,89 +226,6 @@ describe("todo tool", () => {
 });
 
 describe("nudge rules", () => {
-	test("the mutating set is the built-in writers and shells, and the todo call is never work", () => {
-		expect([...MUTATING_TOOL_NAMES].sort()).toEqual(["bash", "edit", "powershell", "write"]);
-		expect(isMutatingTool("todo", { readOnlyHint: false })).toBe(false);
-		for (const name of MUTATING_TOOL_NAMES) expect(isMutatingTool(name)).toBe(true);
-	});
-
-	test("a call that cannot change a checkout is not work, and not a file write", () => {
-		// All nine declare `readOnlyHint: false` — a plan file and a session's messages in the agent
-		// directory, a memory note, a bus message, a WeChat send, an app launch, a review page — so
-		// the hint alone made a note, a message or an opened file look like work on the tree.
-		expect([...NON_WORK_TOOL_NAMES].sort()).toEqual([
-			"code_review",
-			"goal",
-			"memory",
-			"open_path",
-			"plan",
-			"send_wechat",
-			"session",
-			"team",
-			"todo",
-		]);
-		for (const name of NON_WORK_TOOL_NAMES) {
-			expect(isMutatingTool(name, { readOnlyHint: false }), name).toBe(false);
-			expect(isFileWrite(name, { readOnlyHint: false }), name).toBe(false);
-		}
-		// The exclusion is by name, so it cannot widen to a tool that merely sounds like one.
-		expect(isMutatingTool("plan_file", { readOnlyHint: false })).toBe(true);
-	});
-
-	test("a board card write is state, and `review` and `land` are the work", () => {
-		// This reverses what this case said before: a card is written to `~/.pi/agent/board/<repo.key>`
-		// — the agent directory a plan file and the bus already live in — so a claim, a move or a note
-		// is the board's state and says nothing about the checkout. `review` and `land` are the two
-		// exceptions: `review` runs the contract's verify command as a child process in the tree the
-		// card names, and `land` fetches, merges and pushes the trunk itself — work by the same test
-		// `bash` meets, and the one whose work is the checkout's history rather than its files.
-		for (const action of BOARD_ACTIONS) {
-			expect(isMutatingTool("board", { readOnlyHint: false }, { action }), action).toBe(
-				action === "review" || action === "land",
-			);
-		}
-		// A result with no action to read is not work either: the bias is a missed reminder, never a
-		// spent model request.
-		expect(isMutatingTool("board", { readOnlyHint: false })).toBe(false);
-		expect(isMutatingTool("board", undefined, { action: "nonesuch" })).toBe(false);
-	});
-
-	test("a subagent answers with the child's own mode, and with nothing else", () => {
-		// The tool publishes the mode in its result — `readOnly: args.readOnly === true` — so the hint
-		// is never consulted. One field answers both questions: a read-only child is investigation,
-		// like `rg`, while a writing child may have changed any file, which is work and a file write.
-		expect(isMutatingTool("subagent", { readOnlyHint: false }, { readOnly: false })).toBe(true);
-		expect(isFileWrite("subagent", { readOnlyHint: false }, { readOnly: false })).toBe(true);
-		expect(isMutatingTool("subagent", { readOnlyHint: false }, { readOnly: true })).toBe(false);
-		expect(isFileWrite("subagent", { readOnlyHint: false }, { readOnly: true })).toBe(false);
-		// No field to read is not work: the bias is a missed reminder, never a spent request.
-		expect(isMutatingTool("subagent", { readOnlyHint: false })).toBe(false);
-		expect(isMutatingTool("subagent", { readOnlyHint: false }, {})).toBe(false);
-	});
-
-	test("a known reader is not work, and an unknown tool needs an explicit mutation hint", () => {
-		expect(isMutatingTool("read")).toBe(false);
-		expect(isMutatingTool("grep", {})).toBe(false);
-		expect(isMutatingTool("some_mcp_tool")).toBe(false);
-		expect(isMutatingTool("some_mcp_tool", { readOnlyHint: true })).toBe(false);
-		expect(isMutatingTool("some_mcp_tool", { readOnlyHint: false })).toBe(true);
-	});
-
-	test("only a non-shell mutator can be a file write", () => {
-		expect(isFileWrite("write")).toBe(true);
-		expect(isFileWrite("edit")).toBe(true);
-		expect(isFileWrite("bash")).toBe(false);
-		expect(isFileWrite("powershell")).toBe(false);
-		expect(isFileWrite("todo", { readOnlyHint: false })).toBe(false);
-		expect(isFileWrite("session", { readOnlyHint: false })).toBe(false);
-		expect(isFileWrite("read")).toBe(false);
-		expect(isFileWrite("some_mcp_tool")).toBe(false);
-		expect(isFileWrite("some_mcp_tool", { readOnlyHint: false })).toBe(true);
-		// A review is the one board call that can have written files, and it needs the details to say so.
-		expect(isFileWrite("board", { readOnlyHint: false }, { action: "review" })).toBe(true);
-		expect(isFileWrite("board", { readOnlyHint: false }, { action: "contract" })).toBe(false);
-	});
-
 	const state = (overrides: Partial<NudgeState> = {}): NudgeState => ({
 		mutations: 1,
 		writes: 1,

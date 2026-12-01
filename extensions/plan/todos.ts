@@ -10,8 +10,24 @@
  * the item it seeded, so ticking the plan file keeps the list honest.
  */
 
-import { MAX_TODOS, type TodoItem } from "../../lib/todo/item.ts";
+import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/todo/item.ts";
 import { elideStep, matchesStepText, normalizeStepText, type PlanStep, type StepUpdate } from "./steps.ts";
+
+/**
+ * A step as the bridge seeds it: the plan's own words, and the marker its row should carry.
+ *
+ * The marker travels with the step rather than through another parameter, so nothing between
+ * an approval and the list has to remember which plan it was working on.
+ */
+export interface SeededStep extends PlanStep {
+	/** What the row this step seeds records about where it came from. */
+	planStep?: PlanStepRef;
+}
+
+/** Whether a row carries exactly this plan step. */
+function samePlanStep(at: PlanStepRef | undefined, want: PlanStepRef): boolean {
+	return at !== undefined && at.path === want.path && at.step === want.step;
+}
 
 /** The merged list plus the counts the approval message reports. */
 export interface TodoMerge {
@@ -61,25 +77,31 @@ export interface TodoMirror {
  * Bring the todo items seeded at approval in line with the plan's new step
  * statuses.
  *
- * Matching is on the step's words, not on who wrote the item: an item the reader
- * already had that names the same task is that task and is ticked with it — the
- * rule that makes a repeated step one row. An item renamed since says something
- * else, so it is left alone and counted as unmatched rather than overwritten.
- * Only `status` changes, and the last update for a step number wins, the same
- * rule the plan file's own edit follows. An update that changes nothing is not
- * counted, so a refused or repeated call does not churn the widget.
+ * A row is found by the marker it carries — `(plan, step)` — because the caller's
+ * `expected` has already proved that number still means that step, so the row is known by
+ * what it came from rather than by its words: reword a step and its row is still ticked.
+ * Only a row nobody claimed may match by text, which keeps the rule that an item the reader
+ * already had and that names the same task is that task. Only `status` changes, and the last
+ * update for a step number wins, the same rule the plan file's own edit follows. An update
+ * that changes nothing is not counted, so a refused or repeated call does not churn the
+ * widget.
  */
-export function mirrorStepStatuses(existing: TodoItem[], updates: readonly StepUpdate[]): TodoMirror {
+export function mirrorStepStatuses(existing: TodoItem[], updates: readonly StepUpdate[], path: string): TodoMirror {
 	const byStep = new Map<number, StepUpdate>();
 	for (const update of updates) byStep.set(update.step, update);
 	const todos = existing.map((todo) => ({ ...todo }));
 	let updated = 0;
 	let unmatched = 0;
 	for (const update of byStep.values()) {
-		// A todo item is the step shortened to one line, so the step the caller named is
-		// compared in that same form: the item holds the elision, the caller holds the file's
-		// line, and both are this step.
-		const index = todos.findIndex((todo) => matchesStepText(todo.content, elideStep(update.expected)));
+		const at = { path, step: update.step };
+		let index = todos.findIndex((todo) => samePlanStep(todo.planStep, at));
+		if (index === -1) {
+			// A todo item is the step shortened to one line, so the step the caller named is
+			// compared in that same form: the item holds the elision, the caller holds the
+			// file's line, and both are this step. Only an unclaimed row may match this way.
+			const want = elideStep(update.expected);
+			index = todos.findIndex((todo) => todo.planStep === undefined && matchesStepText(todo.content, want));
+		}
 		if (index === -1) {
 			unmatched += 1;
 			continue;
@@ -103,7 +125,7 @@ export function mirrorStepStatuses(existing: TodoItem[], updates: readonly StepU
  */
 export function mergeTodos(
 	existing: TodoItem[],
-	steps: PlanStep[],
+	steps: readonly SeededStep[],
 	max: number,
 	trailing?: PlanStep,
 	/** What an earlier approval of this plan seeded, when there was one. */
@@ -145,6 +167,16 @@ export function mergeTodos(
 	for (const step of steps) {
 		const key = normalizeStepText(step.content);
 		if (!key) continue;
+		// The marker is the exact answer: this plan already put this step in the list, even
+		// when the row's words have moved on since. The text rule below is for a row nobody
+		// claimed, so a plan cannot append a second copy of its own step.
+		if (
+			step.planStep !== undefined &&
+			todos.some((todo) => samePlanStep(todo.planStep, step.planStep as PlanStepRef))
+		) {
+			skipped += 1;
+			continue;
+		}
 		if (seen.has(key)) {
 			skipped += 1;
 			continue;
@@ -154,7 +186,11 @@ export function mergeTodos(
 			continue;
 		}
 		seen.add(key);
-		todos.push({ content: step.content, status: step.status });
+		todos.push(
+			step.planStep === undefined
+				? { content: step.content, status: step.status }
+				: { content: step.content, status: step.status, planStep: step.planStep },
+		);
 		seeded.push(step.content);
 		added += 1;
 	}

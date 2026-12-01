@@ -1,5 +1,5 @@
 /**
- * `/team exit` — leaving the team, and the two things that hold a session on it.
+ * `/team leave` — leaving the team, and the two things that hold a session on it.
  *
  * The leave itself belongs to the bus (`extensions/session-bus/leave.test.ts`), so what this suite
  * owns is the command's order: the refusals are read before the bus is asked, each names the door
@@ -48,7 +48,7 @@ describe("leaving the team", () => {
 		});
 		const { command, ctx, notifications } = mount({ leave });
 
-		await command.handler("exit", ctx);
+		await command.handler("leave", ctx);
 
 		expect(asked).toEqual(["unregister"]);
 		expect(notifications.at(-1)).toBe(
@@ -60,7 +60,7 @@ describe("leaving the team", () => {
 		const { leave } = leaving({ ok: true, removed: true, record: registeredRecord("billing-lead"), released: [] });
 		const { command, ctx, notifications } = mount({ leave });
 
-		await command.handler("exit", ctx);
+		await command.handler("leave", ctx);
 
 		expect(notifications.at(-1)).toBe("team: s-lead is off the team — its record is gone and the name is free.");
 	});
@@ -74,7 +74,7 @@ describe("leaving the team", () => {
 		const who = board.runtime.who;
 		board.runtime.who = (inner, cwd) => ((asked += 1), who(inner, cwd));
 
-		await command.handler("exit", ctx);
+		await command.handler("leave", ctx);
 
 		expect(asked).toBe(1);
 		expect(notifications.at(-1)).toBe("team: s-lead is off the team — its record is gone and the name is free.");
@@ -84,7 +84,7 @@ describe("leaving the team", () => {
 		const { leave } = leaving({ ok: true, removed: false });
 		const { command, ctx, notifications } = mount({ leave });
 
-		await command.handler("exit", ctx);
+		await command.handler("leave", ctx);
 
 		expect(notifications.at(-1)).toBe("team: not on the team — nothing to leave");
 	});
@@ -93,7 +93,7 @@ describe("leaving the team", () => {
 		const { leave } = leaving({ ok: false, error: "the session bus did not answer." });
 		const { command, ctx, notifications } = mount({ leave });
 
-		await command.handler("exit", ctx);
+		await command.handler("leave", ctx);
 
 		expect(notifications.at(-1)).toBe("team: still on the team — the session bus did not answer.");
 	});
@@ -137,7 +137,7 @@ describe("what holds a session on the team", () => {
 		const { command, ctx, notifications, board } = mount({ leave });
 		const id = await held(board, ctx);
 
-		await command.handler("exit", ctx);
+		await command.handler("leave", ctx);
 
 		expect(asked).toEqual([]);
 		expect(notifications.at(-1)).toBe(
@@ -154,7 +154,7 @@ describe("what holds a session on the team", () => {
 		});
 		const { command, ctx, notifications } = mount({ leave, branch: SEAT });
 
-		await command.handler("exit", ctx);
+		await command.handler("leave", ctx);
 
 		expect(asked).toEqual([]);
 		expect(notifications.at(-1)).toBe(
@@ -167,7 +167,7 @@ describe("what holds a session on the team", () => {
 		const { command, ctx, notifications, board } = mount({ leave, branch: SEAT });
 		const id = await handed(board, ctx);
 
-		await command.handler("exit", ctx);
+		await command.handler("leave", ctx);
 
 		const line = notifications.at(-1) ?? "";
 		expect(line.split("\n")).toHaveLength(3);

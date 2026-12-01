@@ -335,7 +335,7 @@ async function mergeClean(runGit: RunGit, cwd: string, sha: string): Promise<boo
 /**
  * The evidence one card's spot-check records, read from the card the store holds.
  *
- * Both doors sign — the tool's `review` and the person's `/board review` — and both have to ask
+ * Both doors sign — the tool's `review` and the person's `/board sign` — and both have to ask
  * the same question of the same field and word a failure the same way, so the read of the
  * contract, the run, and the sentence are one body here rather than two that drift. A card whose
  * contract names no command is `undefined`: nothing ran, and nothing is owed.

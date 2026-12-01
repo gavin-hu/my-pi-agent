@@ -40,7 +40,8 @@ import type { Lane } from "../board/lane.ts";
 import type { BoardIndex } from "./links.ts";
 import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 
-import { announced, delegate, present } from "./signs.ts";
+import { type HolderFact } from "./answer.ts";
+import { announced, lend, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 import { approve, contractOp } from "./steps.ts";
@@ -217,8 +218,8 @@ function prepare(
 			return review(card, actor, now, config, op.text, op.override, op.ownerLabel);
 		case "present":
 			return present(card, op, actor, now, config);
-		case "delegate":
-			return delegate(card, op, actor, now);
+		case "lend":
+			return lend(card, op, actor, now);
 		case "edit":
 			return edit(card, op, actor, board);
 		case "reclaim":
