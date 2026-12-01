@@ -356,3 +356,16 @@ export function signStale(card: Card, record: SignRecord): boolean {
 export function signRecord(card: Card, sign: SignKind): SignRecord | undefined {
 	return sign === "approve" ? card.contract?.approved : currentReview(card);
 }
+
+/**
+ * The word a card is signed by now: its contract in `plan`, its spot-check everywhere else.
+ *
+ * One rule for every reader, because the person types one word: `requestRefusal` names the call that
+ * asks for this sign, and `/board sign` hands the same word to the state machine. A `done` card owes
+ * one too — that is how a hand-closed card gets its sign — so a lane that owes nothing gets the gate
+ * whose own refusal says so. `workflow/signs.ts` keeps the narrower `signOfLane`, which names a
+ * *presentation* and so answers none in a lane the work has left.
+ */
+export function signWord(card: Card): "approve" | "review" {
+	return card.lane === "plan" ? "approve" : "review";
+}

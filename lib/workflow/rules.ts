@@ -40,7 +40,6 @@ import type { Lane } from "../board/lane.ts";
 import type { BoardIndex } from "./links.ts";
 import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 
-import { type HolderFact } from "./answer.ts";
 import { announced, lend, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
