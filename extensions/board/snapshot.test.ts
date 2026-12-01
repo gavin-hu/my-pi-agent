@@ -16,7 +16,7 @@ import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { BUS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from "../../lib/session/layout.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
-import { UNWRITTEN_MS } from "../../lib/workflow/round.ts";
+import { UNTOUCHED_MS } from "../../lib/workflow/round.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
@@ -146,16 +146,16 @@ describe("the page's snapshot", () => {
 		// `execute` is the lane the rollup's clock speaks about, and it is entered with no spot-check.
 		await advance(next.store, card.id, "execute", { owner: ME, planPath: path }, NOW);
 		const before = await next.snapshot.view();
-		expect(before.round.unwritten).toEqual([]);
+		expect(before.round.untouched).toEqual([]);
 		const reads = next.reads();
 
 		// The clock is the snapshot's own, and `buildView` takes it separately from the pile — so the
-		// frame moves on the same cards, and the rollup's `unwritten` is where a reader sees it.
-		next.clock.at = NOW + UNWRITTEN_MS + 1;
+		// frame moves on the same cards, and the rollup's `untouched` is where a reader sees it.
+		next.clock.at = NOW + UNTOUCHED_MS + 1;
 		const after = await next.snapshot.view();
 		expect(next.reads()).toBe(reads);
 		// The rollup names its cards, so the wire entry is the id itself.
-		expect(after.round.unwritten).toEqual([card.id]);
+		expect(after.round.untouched).toEqual([card.id]);
 		expect(after.sig).not.toBe(before.sig);
 	});
 

@@ -4,7 +4,7 @@
  * A card records the word its write knew — the team's name for a claim, the bus's address for a
  * resolved handoff — while a roster row carries the team's name beside the address, and the id above
  * both. Comparing the row's address against a card's name is what never matched (#1081), and three
- * facts came out of that one comparison wrong: the dot read `absent`, the `no writes` ask chased a
+ * facts came out of that one comparison wrong: the dot read `absent`, the `untouched` ask chased a
  * holder who was inside a turn, and a dead holder's card was never called free.
  *
  * These cases state the two words apart, which is the whole of the point: the fixture's `names` gives
@@ -13,9 +13,9 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { UNWRITTEN_MS } from "../../../lib/workflow/round.ts";
+import { UNTOUCHED_MS } from "../../../lib/workflow/round.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
-import { unwrittenExecution } from "../../../test/helpers/board-execution.ts";
+import { untouchedExecution } from "../../../test/helpers/board-execution.ts";
 import { LEAD } from "../../../test/helpers/board-fixture.ts";
 import {
 	BOARD_CHROME,
@@ -101,7 +101,7 @@ describe.skipIf(BOARD_CHROME === undefined)("a card's holder, as the roster name
 				["ops-dead", "sam"],
 			]),
 			seed: async (store, at) => {
-				const quiet = await unwrittenExecution(store, { label: NAME }, at - UNWRITTEN_MS - 6 * 60_000);
+				const quiet = await untouchedExecution(store, { label: NAME }, at - UNTOUCHED_MS - 6 * 60_000);
 				const record = "~/.pi/agent/plans/8872d3adda0e/signed.md";
 				const plan = await store.create({ title: "Contract nobody read", paths: ["src/plan"] }, LEAD, at);
 				const owner = { label: NAME };

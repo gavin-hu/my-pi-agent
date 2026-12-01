@@ -75,7 +75,7 @@ describe("the fragments' bodies", () => {
 			"unreviewed",
 			"untold",
 			"blocked",
-			"unwritten",
+			"untouched",
 			"done",
 			"archivable",
 		]) {

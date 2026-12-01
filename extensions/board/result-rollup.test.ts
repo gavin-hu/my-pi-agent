@@ -33,7 +33,7 @@ describe("the line a rollup draws", () => {
 		untold: [],
 		requested: [],
 		blocked: [card({ id: "4", lane: "blocked" })],
-		unwritten: [],
+		untouched: [],
 		done: [],
 		archivable: [],
 	};
