@@ -141,7 +141,7 @@ describe("what holds a session on the team", () => {
 
 		expect(asked).toEqual([]);
 		expect(notifications.at(-1)).toBe(
-			`team: still on the team — #${id} plan is yours.\n  board release ${id} — with no record, only the lead can take it back.`,
+			`team: still on the team — #${id} plan is yours.\n  card release ${id} — with no record, only the lead can take it back.`,
 		);
 	});
 
@@ -174,6 +174,6 @@ describe("what holds a session on the team", () => {
 		expect(line).toContain("this session holds the board's seat and");
 		expect(line).toContain(`#${id} plan is yours.`);
 		expect(line).toContain("/lead drop —");
-		expect(line).toContain(`board release ${id}`);
+		expect(line).toContain(`card release ${id}`);
 	});
 });
