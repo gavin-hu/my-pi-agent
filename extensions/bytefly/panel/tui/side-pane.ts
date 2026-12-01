@@ -13,7 +13,7 @@
 import { join } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../../lib/format.ts";
+import { sanitizeLine } from "../../../../lib/core/format.ts";
 import { clip, clipMiddle } from "../../../../lib/tui/columns.ts";
 import { BODY_INDENT } from "../../../../lib/tui/indent.ts";
 import { keyValueRow } from "../../../../lib/tui/rows.ts";

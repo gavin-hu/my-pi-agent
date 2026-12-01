@@ -6,9 +6,9 @@
  * boundary in front of `store.create`; a refusal is the first field that cannot be one.
  */
 
-import { type FieldError, normalizeNote, normalizePathHints, normalizeTitle } from "../../lib/board/card.ts";
-import { normalizeBreaking, normalizePriority, normalizeType } from "../../lib/board/mark.ts";
-import type { CreateInput } from "../../lib/workflow/door.ts";
+import { type FieldError, normalizeNote, normalizePathHints, normalizeTitle } from "../board/card.ts";
+import { normalizeBreaking, normalizePriority, normalizeType } from "../board/mark.ts";
+import type { CreateInput } from "./door.ts";
 
 /** The first note, or nothing when the body carries none. */
 function noteOf(raw: unknown): { text?: string } | FieldError {

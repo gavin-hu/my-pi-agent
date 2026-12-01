@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { toolResultEntry } from "../../test/helpers/entries.ts";
-import { GOAL_TOOL } from "../tool-names.ts";
+import { GOAL_TOOL } from "../host/tool-names.ts";
 import { GOAL_ENTRY_TYPE, entryOf } from "./record.ts";
 import { lastGoal } from "./replay.ts";
 

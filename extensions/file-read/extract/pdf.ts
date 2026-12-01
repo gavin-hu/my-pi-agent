@@ -6,7 +6,7 @@
  * the body normalization `read_doc` returns for a PDF.
  */
 
-import { extractPdfText } from "../../../lib/pdf.ts";
+import { extractPdfText } from "../../../lib/host/pdf.ts";
 import { readFormatBytes, type FormatExtractor } from "./file.ts";
 
 /** Extract text from every page of a PDF. */

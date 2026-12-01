@@ -43,7 +43,7 @@
  * denylist refuses `--textconv` and `--ext-diff` by name anyway.
  */
 
-import { hasShellEscape } from "../../lib/shell.ts";
+import { hasShellEscape } from "../core/shell.ts";
 
 /** Verdict from one read-only git check, before the command is rewritten. */
 type GitCheck = { ok: true } | { ok: false; reason: string; hint?: string };

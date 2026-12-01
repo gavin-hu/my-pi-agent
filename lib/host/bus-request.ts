@@ -17,7 +17,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 // Type-only, deliberately: see `boundTimer` below for why this module cannot take the timer seam
 // itself. A type import binds no value, so it adds nothing to any entry's registration graph.
-import type { ArmTimer } from "./timer.ts";
+import type { ArmTimer } from "../core/timer.ts";
 
 /**
  * How long a claim may go unanswered before the caller is given its own sentence back.

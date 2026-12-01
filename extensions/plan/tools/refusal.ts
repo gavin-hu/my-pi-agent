@@ -7,7 +7,7 @@
  * plan mode and the plan file exactly as they were.
  */
 
-import { failedResult, type ToolFailure } from "../../../lib/tool-result.ts";
+import { failedResult, type ToolFailure } from "../../../lib/host/tool-result.ts";
 import type { PlanAction, RefusedPlanDetails } from "../types.ts";
 
 export function planRefusal<Action extends PlanAction | "unknown">(

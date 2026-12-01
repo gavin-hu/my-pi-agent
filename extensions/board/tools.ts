@@ -13,11 +13,11 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
-import { resolveEffectiveCwd } from "../../lib/env.ts";
+import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import type { GitResult } from "../../lib/git/runner.ts";
 import type { Deliver } from "../../lib/session/client.ts";
-import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, GIT_VERBS } from "../../lib/tool-names.ts";
-import { StringEnum } from "../../lib/tool-schema.ts";
+import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, GIT_VERBS } from "../../lib/host/tool-names.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { BOARD_VERBS, CARD_VERBS, type Verbs } from "../../lib/workflow/actions.ts";

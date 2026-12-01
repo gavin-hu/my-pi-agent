@@ -55,7 +55,7 @@ async function openPicker(pi: ExtensionAPI, runtime: MemoryRuntime, ctx: Extensi
 
 	// The dock screen and its poll loop are the TUI's: the plain listing above and
 	// registration load neither.
-	const { withPolledScreen } = await import("../../lib/screen-session.ts");
+	const { withPolledScreen } = await import("../../lib/tui/screen-session.ts");
 	const { MemoryPickerComponent } = await import("./view/memory-picker.ts");
 	await withPolledScreen(
 		pi,

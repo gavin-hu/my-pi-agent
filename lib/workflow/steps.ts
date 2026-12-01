@@ -14,7 +14,7 @@
  * without changing the record — `archive` moves the file, and that is the store's write.
  */
 
-import { listOf } from "../format.ts";
+import { listOf } from "../core/format.ts";
 import { artifactRefusal, planCollision, proved } from "./artifact.ts";
 import type { ArtifactProof } from "./answer.ts";
 import {

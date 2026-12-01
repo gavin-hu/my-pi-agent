@@ -13,10 +13,10 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { registerCommands } from "./commands.ts";
 import { loadTodoConfig } from "./config.ts";
-import { isFileWrite, isWork } from "../../lib/policy.ts";
+import { isFileWrite, isWork } from "../../lib/host/policy.ts";
 import { formatNudge } from "./nudge.ts";
 import { createTodoRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
@@ -35,7 +35,7 @@ export default function todo(pi: ExtensionAPI) {
 	const runtime = createTodoRuntime(pi);
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
-	let retention: Promise<typeof import("../../lib/notice.ts")> | undefined;
+	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
 
 	registerTools(pi, runtime);
 	registerCommands(pi, runtime);
@@ -107,7 +107,7 @@ export default function todo(pi: ExtensionAPI) {
 		// The flag is read before the deferred load, so it describes the request being
 		// filtered rather than whatever the turn became while the module loaded.
 		const active = runtime.isNudgeActive();
-		const { retainNewest } = await (retention ??= import("../../lib/notice.ts"));
+		const { retainNewest } = await (retention ??= import("../../lib/host/notice.ts"));
 		const kept = retainNewest(event.messages, isTodoNudge, { active });
 		return kept ? { messages: kept } : undefined;
 	});

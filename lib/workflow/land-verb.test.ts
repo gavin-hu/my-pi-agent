@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { lastSegment } from "../../lib/path.ts";
+import { lastSegment } from "../core/path.ts";
 import {
 	BASE,
 	BRANCH,

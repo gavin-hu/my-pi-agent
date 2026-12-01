@@ -12,7 +12,7 @@
  */
 
 import { createServer } from "node:net";
-import { hasErrorCode, messageOf } from "../../lib/errors.ts";
+import { hasErrorCode, messageOf } from "../../lib/core/errors.ts";
 import {
 	type HttpMount,
 	type MountSource,

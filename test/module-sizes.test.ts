@@ -25,11 +25,11 @@ const MAX_MODULE_LINES = 600;
  * too, so the list cannot quietly grow.
  */
 const LONG_MODULES: Record<string, { lines: number; why: string }> = {
-	"lib/highlight.ts": {
+	"lib/core/highlight.ts": {
 		lines: 955,
 		why: "one tokenizer per language over a shared escape-first scan",
 	},
-	"lib/requirements.ts": {
+	"lib/host/requirements.ts": {
 		lines: 804,
 		why: "one prerequisite table plus the pure probe over its injected seams",
 	},

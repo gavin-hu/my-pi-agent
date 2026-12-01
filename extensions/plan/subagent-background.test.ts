@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import planMode from "./index.ts";
 import { PLAN_TOOL } from "./runtime.ts";
-import { SUBAGENT_READ_ONLY_PARAM } from "../../lib/tool-names.ts";
+import { SUBAGENT_READ_ONLY_PARAM } from "../../lib/host/tool-names.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import { makePlanPi, planCtx, stateEntry } from "../../test/helpers/fixtures/plan.ts";
 

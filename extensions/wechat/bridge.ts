@@ -21,7 +21,7 @@ import { createAdmissionQueue, createTurnBudget, queuedWith } from "./conversati
 import { createDeliverer, type MessageTarget } from "./transport/deliver.ts";
 import { createInboundAdmission } from "./transport/inbound.ts";
 import { createPollLoop, defaultPollTimeout } from "./transport/poll.ts";
-import { messageOf } from "../../lib/errors.ts";
+import { messageOf } from "../../lib/core/errors.ts";
 import { peerKey, type PeerLanguage } from "./text/format.ts";
 import { notice } from "./text/notices.ts";
 import { createPresence } from "./conversation/presence.ts";

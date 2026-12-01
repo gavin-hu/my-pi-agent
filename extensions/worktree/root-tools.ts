@@ -30,7 +30,7 @@ import {
 	createReadToolDefinition,
 	createWriteToolDefinition,
 } from "@earendil-works/pi-coding-agent";
-import { realPathOfNearest } from "../../lib/path.ts";
+import { realPathOfNearest } from "../../lib/core/path.ts";
 
 export const ROOT_TOOL_NAMES = ["read", "write", "edit", "bash", "grep", "find", "ls"] as const;
 export type RootToolName = (typeof ROOT_TOOL_NAMES)[number];

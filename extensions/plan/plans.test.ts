@@ -28,7 +28,7 @@ import {
 } from "./plan-text.ts";
 import { extractSections } from "./sections.ts";
 import { createPlanStore, MAX_PLAN_BYTES, planTitle, slugify, stamp, type PlanSummary } from "./plans.ts";
-import { ENV_ROOT } from "../../lib/env.ts";
+import { ENV_ROOT } from "../../lib/host/env.ts";
 import { createPlanPolicy, PLAN_ALLOWED_TOOLS, PLAN_SAFE_TOOLS } from "./policy.ts";
 import {
 	goalSection,
@@ -41,7 +41,7 @@ import {
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
-import { shortenPath } from "../../lib/format.ts";
+import { shortenPath } from "../../lib/core/format.ts";
 import { createFakePi, fakeTheme as theme } from "../../test/helpers/fakes.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";

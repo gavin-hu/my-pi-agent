@@ -13,9 +13,9 @@
 import { stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../lib/env.ts";
-import { sanitizeLine } from "../../lib/format.ts";
-import { realPathOfNearest } from "../../lib/path.ts";
+import { resolveEffectiveCwd } from "../../lib/host/env.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
+import { realPathOfNearest } from "../../lib/core/path.ts";
 import { reuseText } from "../../lib/tui/chrome.ts";
 import { elapsedSuffix, reuseCallText, startToolProgress, syncElapsedTimer } from "../../lib/tui/tool.ts";
 import { isFormatEnabled, loadConfig } from "./config.ts";

@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type InteractionRequest, INTERACTION_OTHER_LABEL } from "../../../lib/interaction.ts";
+import { type InteractionRequest, INTERACTION_OTHER_LABEL } from "../../../lib/host/interaction.ts";
 import { fakeCtx } from "../../../test/helpers/context.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { bridgeStatus, commandHarness as harness } from "../../../test/helpers/fixtures/wechat.ts";

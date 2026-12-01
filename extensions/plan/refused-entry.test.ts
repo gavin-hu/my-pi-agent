@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { planCtx, planRuntimeSetup } from "../../test/helpers/fixtures/plan.ts";
 import { callTool } from "../../test/helpers/tools.ts";
 import { registerCommands } from "./commands.ts";

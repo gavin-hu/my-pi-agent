@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG } from "../../../extensions/job/config.ts";
 import { loadRegistries, REGISTRY_VERSION, saveRegistry } from "../../../extensions/job/registry.ts";
 import type { JobCall } from "../../../extensions/job/schema.ts";
 import type { Job, JobRecord } from "../../../extensions/job/types.ts";
-import type { KillTreeFn, LivenessFn, SpawnFn, StartTokenFn } from "../../../lib/spawn.ts";
+import type { KillTreeFn, LivenessFn, SpawnFn, StartTokenFn } from "../../../lib/host/spawn.ts";
 import { createJobsRuntime, type JobsRuntime } from "../../../extensions/job/runtime.ts";
 import { makeClock } from "../clock.ts";
 import { tempDir } from "../env.ts";

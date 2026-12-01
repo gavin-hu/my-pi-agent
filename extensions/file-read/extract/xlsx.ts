@@ -8,7 +8,7 @@
  * (`cellToText`, `sheetsToText`) are tested directly.
  */
 
-import { stripControlChars } from "../../../lib/format.ts";
+import { stripControlChars } from "../../../lib/core/format.ts";
 import { readFormatBytes, type FormatExtractor } from "./file.ts";
 
 /** One sheet as the text builder consumes it. */

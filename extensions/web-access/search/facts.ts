@@ -11,7 +11,7 @@
  * that works, and there is nothing for the user to fix.
  */
 
-import type { WebSearchProviderEvent } from "../../../lib/events.ts";
+import type { WebSearchProviderEvent } from "../../../lib/host/events.ts";
 import type { WebSearchConfig } from "./config.ts";
 import { DEFAULT_PROVIDER_ID, resolveProvider } from "./registry.ts";
 

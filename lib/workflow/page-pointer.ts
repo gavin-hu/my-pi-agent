@@ -21,8 +21,8 @@
 
 import { access, link, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../errors.ts";
-import { abortableSleep } from "../timer.ts";
+import { hasErrorCode } from "../core/errors.ts";
+import { abortableSleep } from "../core/timer.ts";
 import { removeIfProven } from "../board/write.ts";
 
 /** The file, beside the board's `cards/` directory. */

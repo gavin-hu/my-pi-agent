@@ -8,8 +8,8 @@
 
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { SHARED_CONFIG_FILE } from "../lib/config.ts";
-import { REQUIREMENTS } from "../lib/requirements.ts";
+import { SHARED_CONFIG_FILE } from "../lib/host/config.ts";
+import { REQUIREMENTS } from "../lib/host/requirements.ts";
 import { dirsOf, extensionsDir, filesIn, textOf } from "./helpers/scan.ts";
 
 describe("prerequisite declarations", () => {

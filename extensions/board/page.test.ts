@@ -11,7 +11,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { MountSource, MountSpec } from "../../lib/http/index.ts";
-import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
+import type { ArmTimer, RepeatTimer } from "../../lib/core/timer.ts";
 import { PAGE_FILE, type PagePointer, type ProbeFetch, readPointer } from "../../lib/workflow/page-pointer.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";

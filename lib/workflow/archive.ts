@@ -12,17 +12,17 @@
  * it left behind reads as "that was all of it" in the one sentence a person reads.
  */
 
-import { textResult } from "../../lib/tool-result.ts";
-import { type Card, laneSince } from "../../lib/board/card.ts";
-import { cardArg, cardRef } from "../../lib/board/card.ts";
-import { archivableOf } from "../../lib/workflow/round.ts";
-import { parseAge, plural } from "../../lib/format.ts";
-import type { Actor } from "../../lib/board/contract.ts";
-import type { BoardStore } from "../../lib/workflow/door.ts";
+import { textResult } from "../host/tool-result.ts";
+import { type Card, laneSince } from "../board/card.ts";
+import { cardArg, cardRef } from "../board/card.ts";
+import { archivableOf } from "./round.ts";
+import { parseAge, plural } from "../core/format.ts";
+import type { Actor } from "../board/contract.ts";
+import type { BoardStore } from "./door.ts";
 import type { SweepBound } from "./bound.ts";
-import { formatArchived } from "../../lib/workflow/row.ts";
-import { refusal } from "../../lib/workflow/answer.ts";
-import type { ArchiveOutcome, BoardDetails } from "../../lib/workflow/answer.ts";
+import { formatArchived } from "./row.ts";
+import { refusal } from "./answer.ts";
+import type { ArchiveOutcome, BoardDetails } from "./answer.ts";
 
 /** What a caller's `olderThan` said: the bound, no bound at all, or the sentence refusing it. */
 export type BoundRead = { ok: true; bound?: SweepBound } | { ok: false; error: string };

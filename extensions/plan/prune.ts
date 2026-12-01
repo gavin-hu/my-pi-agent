@@ -20,7 +20,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatSize, plural } from "../../lib/format.ts";
+import { formatSize, plural } from "../../lib/core/format.ts";
 import { PLANS_DIR_NAME, plansDirFor } from "../../lib/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
@@ -44,7 +44,7 @@ export async function sweepQuietly(pi: ExtensionAPI, cwd: string, options: { now
 	if (!config.enabled) return;
 	const [{ repoStoreDirFor }, { resolveEffectiveCwd }] = await Promise.all([
 		import("../../lib/store-paths.ts"),
-		import("../../lib/env.ts"),
+		import("../../lib/host/env.ts"),
 	]);
 	const agentDir = getAgentDir();
 	// The store the tool writes, resolved by the one body every owner shares — a second resolver of

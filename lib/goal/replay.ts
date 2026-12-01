@@ -18,8 +18,8 @@
  * Value-only: no module state, no host access.
  */
 
-import { GOAL_TOOL } from "../tool-names.ts";
-import { type BranchEntryLike, toolResultDetails } from "../tool-result.ts";
+import { GOAL_TOOL } from "../host/tool-names.ts";
+import { type BranchEntryLike, toolResultDetails } from "../host/tool-result.ts";
 import { type Goal, GOAL_ENTRY_TYPE, readGoal } from "./record.ts";
 
 /**

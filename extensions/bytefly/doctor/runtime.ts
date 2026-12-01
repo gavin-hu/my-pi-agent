@@ -9,10 +9,10 @@
  */
 
 import { CONFIG_DIR_NAME, getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { WebSearchProviderEvent } from "../../../lib/events.ts";
+import type { WebSearchProviderEvent } from "../../../lib/host/events.ts";
 import { PRICE_VERIFIED_AT } from "../footer/price/config.ts";
-import { readJsonResult } from "../../../lib/json.ts";
-import { extensionDisabledReason } from "../../../lib/env.ts";
+import { readJsonResult } from "../../../lib/core/json.ts";
+import { extensionDisabledReason } from "../../../lib/host/env.ts";
 import {
 	hardRequirementExtensions,
 	probeAll as probeDeclared,
@@ -20,7 +20,7 @@ import {
 	REQUIREMENTS,
 	type ExtensionReport,
 	type ProbeSeams,
-} from "../../../lib/requirements.ts";
+} from "../../../lib/host/requirements.ts";
 import { loadNotifyConfig } from "../notify/config.ts";
 import { DEFAULT_CONFIG, type DoctorConfig } from "./config.ts";
 

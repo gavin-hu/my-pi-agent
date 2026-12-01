@@ -13,7 +13,7 @@
 
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isRemoteTurn } from "../../lib/interaction.ts";
+import { isRemoteTurn } from "../../lib/host/interaction.ts";
 import type { PlanDeleteOutcome } from "./plan-index.ts";
 import type { StoredPlan } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";

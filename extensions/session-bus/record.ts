@@ -18,8 +18,8 @@
  * join write the same id again.
  */
 
-import { messageOf } from "../../lib/errors.ts";
-import type { RepeatTimer } from "../../lib/timer.ts";
+import { messageOf } from "../../lib/core/errors.ts";
+import type { RepeatTimer } from "../../lib/core/timer.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 

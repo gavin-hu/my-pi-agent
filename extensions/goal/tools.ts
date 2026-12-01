@@ -9,8 +9,8 @@
 
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { GOAL_TOOL } from "../../lib/tool-names.ts";
-import { failedResult, textResult } from "../../lib/tool-result.ts";
+import { GOAL_TOOL } from "../../lib/host/tool-names.ts";
+import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import { callLine, detailsOrLine } from "../../lib/tui/tool.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { paint } from "../../lib/tui/tokens.ts";

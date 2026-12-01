@@ -27,11 +27,11 @@
 
 import { resolve } from "node:path";
 import { type ModePhrasing, readOnlyBashRefusal } from "../../lib/git/read-command.ts";
-import { isInsideReal } from "../../lib/path.ts";
+import { isInsideReal } from "../../lib/core/path.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
 import { laneFacts } from "../../lib/workflow/view.ts";
-import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/tool-names.ts";
+import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/host/tool-names.ts";
 
 /** The one shell with no read-only form: it is judged by lane, and never by the git grammar. */
 const POWERSHELL_TOOL = "powershell";

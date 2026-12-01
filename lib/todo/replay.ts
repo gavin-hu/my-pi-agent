@@ -15,8 +15,8 @@
  * Value-only: no module state, no host access.
  */
 
-import { TODO_TOOL } from "../tool-names.ts";
-import { toolResultDetails } from "../tool-result.ts";
+import { TODO_TOOL } from "../host/tool-names.ts";
+import { toolResultDetails } from "../host/tool-result.ts";
 import type { TodoItem } from "./item.ts";
 import { readList } from "./read.ts";
 

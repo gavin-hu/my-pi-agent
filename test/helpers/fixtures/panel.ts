@@ -24,7 +24,7 @@ import { createPickerRuntime } from "../../../extensions/bytefly/picker/runtime.
 import type { DoctorRuntime } from "../../../extensions/bytefly/doctor/runtime.ts";
 import type { UpdateHandle } from "../../../extensions/bytefly/update/register.ts";
 import type { UpdateOutcome } from "../../../extensions/bytefly/update/state.ts";
-import type { ExtensionReport } from "../../../lib/requirements.ts";
+import type { ExtensionReport } from "../../../lib/host/requirements.ts";
 import { fakeTheme } from "../fakes.ts";
 import { makeByteflyPi } from "./boot.ts";
 import { makeFinding, makeReport } from "./doctor.ts";

@@ -5,7 +5,7 @@ import fileOpen from "./index.ts";
 import { buildCommand, openTarget, resolveTarget, type LauncherChild } from "./open.ts";
 import type { OpenTargetOptions } from "./open.ts";
 import { TOOL_NAME } from "./schema.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { useEnv, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";

@@ -9,9 +9,9 @@
  * module adds the per-key map those timers are held in.
  */
 
-import { abortableSleep, type ArmTimer } from "../../lib/timer.ts";
+import { abortableSleep, type ArmTimer } from "../../lib/core/timer.ts";
 
-export { type ArmTimer, defaultTimer } from "../../lib/timer.ts";
+export { type ArmTimer, defaultTimer } from "../../lib/core/timer.ts";
 
 /** The shared abortable sleep, under the name the bridge and login already use. */
 export const defaultSleep = abortableSleep;

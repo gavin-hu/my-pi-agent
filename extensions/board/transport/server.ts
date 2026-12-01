@@ -18,7 +18,7 @@ import {
 	tokenMatches,
 } from "../../../lib/http/index.ts";
 import type { IdleReason } from "../../../lib/http/sink.ts";
-import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../../lib/timer.ts";
+import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../../lib/core/timer.ts";
 import { createStreams, eventFrame } from "../../../lib/web/streams.ts";
 import { BOARD_BASE } from "../../../lib/workflow/page-pointer.ts";
 import type { BoardWire } from "../../../lib/workflow/view.ts";

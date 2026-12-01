@@ -12,10 +12,10 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
-import { JOB_FINISHED_CHANNEL, type JobFinishedEvent } from "../../lib/events.ts";
-import { burstText, noticeMessage, type NoticeMessage } from "../../lib/notice.ts";
-import { createPendingReporter, registerPendingChannel } from "../../lib/report.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { JOB_FINISHED_CHANNEL, type JobFinishedEvent } from "../../lib/host/events.ts";
+import { burstText, noticeMessage, type NoticeMessage } from "../../lib/host/notice.ts";
+import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
 import { registerCommands } from "./commands.ts";
 import { formatCompletion, jobOutcome, shortLabel } from "./format.ts";
 import { createJobsRuntime, type JobsRuntime } from "./runtime.ts";

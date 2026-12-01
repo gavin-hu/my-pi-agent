@@ -34,8 +34,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../errors.ts";
-import { FILE_MODE, ensurePrivateDir } from "../json.ts";
+import { hasErrorCode } from "../core/errors.ts";
+import { FILE_MODE, ensurePrivateDir } from "../core/json.ts";
 
 /**
  * The proven removal, loaded with the first one that happens.

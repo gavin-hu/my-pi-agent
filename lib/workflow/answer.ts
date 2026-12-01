@@ -16,7 +16,7 @@ import type { Lane } from "../board/lane.ts";
 import type { NoticeField } from "../board/contract.ts";
 import type { SessionPresence } from "../session/roster.ts";
 import type { DeliveryFailure } from "../session/client.ts";
-import { toolError } from "../tool-result.ts";
+import { toolError } from "../host/tool-result.ts";
 import type { AnyVerb } from "./actions.ts";
 import type { NoticeKind } from "./notice.ts";
 import type { RoundSummary } from "./round.ts";

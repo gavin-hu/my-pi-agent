@@ -23,8 +23,8 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
-import { realPathOfNearest } from "../../lib/path.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { realPathOfNearest } from "../../lib/core/path.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { checkCheckout, repoRoot, unlockWorktree } from "./git.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable } from "./guard.ts";
@@ -93,7 +93,7 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		// The three files of this extension that write an `import(`, checked against the tree
 		// they are sitting in: the guard rides its own import so registration saves nothing for
 		// it, and a module moved under this process fails here instead of in a tool call.
-		const { assertDeferredPresent } = await import("../../lib/lazy.ts");
+		const { assertDeferredPresent } = await import("../../lib/core/lazy.ts");
 		assertDeferredPresent(import.meta.url, ["index.ts", "commands.ts", "registry.ts"]);
 		setBaseCwd(ctx.cwd);
 		setActive(null);
