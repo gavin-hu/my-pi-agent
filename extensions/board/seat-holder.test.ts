@@ -31,14 +31,12 @@ const NOW = 1_000_000;
 const ME = "s-one";
 /** The peer a case hands the seat to, whose word a line about a seat this session does not hold prints. */
 const PEER = "s-peer";
-/** The project's lead, which is the name the seat writes as. */
-const LEAD = "gavin";
 /** The word a build before #1099 filed a holder under: kept loose, so this case reads as the old record. */
 const LEGACY_LABEL = "gavin";
 /** One board, one session on it, and the runtime wired the way the extension wires it. */
 async function seatCase(options: { record?: string; peer?: string; bus?: boolean; idless?: boolean } = {}) {
 	const clock = { now: NOW };
-	const harness = boardHarness({ track: temps.track, clock: () => clock.now, sessionId: ME, lead: LEAD });
+	const harness = boardHarness({ track: temps.track, clock: () => clock.now, sessionId: ME });
 	const busDir = await harness.runtime.busDir(harness.cwd);
 	/** The one row this case's bus holds for this session, under whatever name it is wearing now. */
 	const nameAs = (name: string, id = ME): void => {
@@ -49,19 +47,13 @@ async function seatCase(options: { record?: string; peer?: string; bus?: boolean
 	const deps: LeadDeps = {
 		board: async (cwd) => {
 			const store = await harness.runtime.store(cwd);
-			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
+			return { dir: store.dir, lockDir: store.lockDir() };
 		},
 		// A host with no id holds no seat; the case that asks is the one that says so.
 		holder: async (ctx) =>
 			options.idless === true ? undefined : seatHolderOf(await harness.runtime.who(ctx as never, ctx.cwd)),
 		// The word a line prints: this case's roster, or none at all while the bus is off.
 		rows: async (ctx) => (options.bus === false ? [] : namedRows((await harness.runtime.roster(ctx.cwd)) ?? [])),
-		// The name seam as the extension has it: one record written, which is what a later read resolves.
-		name: async (_ctx, to) => {
-			if (options.bus === false || to === undefined) return {};
-			nameAs(to);
-			return {};
-		},
 		join: async () => undefined,
 		leave: async () => ({ kind: "absent" }),
 		notify: async () => undefined,
@@ -83,12 +75,13 @@ async function seatCase(options: { record?: string; peer?: string; bus?: boolean
 }
 
 describe("the word a take prints", () => {
-	test("is the name the session just took, not the tail it wore before it", async () => {
-		const made = await seatCase();
+	test("is the record's word, resolved at the moment it prints", async () => {
+		const made = await seatCase({ record: "tom" });
 		const { text } = await made.runtime.acquire(made.ctx);
 
-		// The record was unnamed when the call began: the line a reader gets is the write's own result.
-		expect(text).toContain(`seat: ${LEAD} · lease 30m`);
+		// The take writes the lease and nothing else: the word a reader gets is the roster's row for
+		// this id, so no write had to invent one.
+		expect(text).toContain("seat: tom · lease 30m");
 		expect((await made.lease())?.holder).toEqual({ id: ME });
 	});
 
@@ -134,7 +127,7 @@ describe("a holder that renames", () => {
 		await held.runtime.acquire(held.ctx);
 		const read = await leadFacts(held.harness.runtime, held.harness.ctx);
 		if ("error" in read) throw new Error(read.error);
-		expect(buildLeadContext(read.facts).split("\n")[0]).toContain(`${LEAD_CONTEXT_MARKER} seat: ${LEAD} ·`);
+		expect(buildLeadContext(read.facts).split("\n")[0]).toContain(`${LEAD_CONTEXT_MARKER} seat: tom ·`);
 	});
 });
 
@@ -189,6 +182,6 @@ describe("a board with no bus", () => {
 
 		// A solo board still seats a lead: the word is the one `shortId` states, and no write invented one.
 		expect(text).toContain(`seat: ${shortId(ME)} · lease 30m`);
-		expect(text).not.toContain(LEAD);
+		expect(text).not.toContain("gavin");
 	});
 });

@@ -134,16 +134,12 @@ function planOf(spec: (typeof FIXTURE_CARDS)[number], planDir: string): string {
 }
 
 /**
- * The settings the fixture board works by: `billing-lead` signs, and the lanes hold the
- * default numbers.
- *
- * The lead is what the two gates take, so a fixture that wants cards in `execute` and `done`
- * has to name one — and the signer that is not the owner is the person at the keyboard, which
- * is what a case where the lead owns the card needs.
+ * The settings the fixture board works by: the lanes hold the default numbers, and the cards
+ * that need a sign are signed by the person at the keyboard.
  */
 // The capture's board is a whole picture: lanes full, several cards under one owner. The
 // per-session cap would refuse the seed, so it is lifted here rather than in the page.
-const FIXTURE_CONFIG: BoardConfig = boardConfig({ lead: LEAD.label, wip: { ...DEFAULT_WIP, perOwner: MAX_WIP } });
+const FIXTURE_CONFIG: BoardConfig = boardConfig({ wip: { ...DEFAULT_WIP, perOwner: MAX_WIP } });
 
 /**
  * What a seed wrote, so a caller can undo it and nothing else.

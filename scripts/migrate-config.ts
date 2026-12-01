@@ -4,10 +4,10 @@
  * Every extension used to read its own `<name>.json`; they now read a top-level
  * section of one document. This script moves each legacy file's content into its
  * section, renames a section that has since been renamed, moves bytefly's own
- * top-level `currency`/`rates`/`peak` under `price`, stamps `version`, and
- * (unless `--keep`) deletes the legacy files. It never reads a legacy file that
- * is malformed and never overwrites an existing section, so a partial migration
- * is safe to re-run.
+ * top-level `currency`/`rates`/`peak` under `price`, retires the keys no loader reads any
+ * more (`board.lead`, `team.lead`), stamps `version`, and (unless `--keep`) deletes the
+ * legacy files. It never reads a legacy file that is malformed and never overwrites an
+ * existing section, so a partial migration is safe to re-run.
  *
  * Run:  bun run migrate:config [--project <dir>] [--dry-run] [--keep]
  */
@@ -41,13 +41,24 @@ export const LEGACY_SECTIONS: ReadonlyArray<readonly [from: string, to: string]>
 /**
  * A key that has moved to another section, as `[from, key, to]`.
  *
- * The team became a project's own: its lead and its list left `board`, whose section is now only
- * the two lane limits. The path, though, is what a file states, so the move is this script's —
- * an existing `board.lead` is read by nothing and would leave a project with no lead at all.
+ * The team became a project's own: its list left `board`, whose section is now only the two lane
+ * limits. The path, though, is what a file states, so the move is this script's — an existing
+ * `board.teammates` is read by nothing and would leave a project with no team at all.
  */
 export const LEGACY_KEYS: ReadonlyArray<readonly [from: string, key: string, to: string]> = [
-	["board", "lead", "team"],
 	["board", "teammates", "team"],
+];
+
+/**
+ * A key no loader reads any more, and the section it is dropped from.
+ *
+ * The lead is the seat's role since #1121, not a configured name, so `team.lead` is retired. A file
+ * from before the team moved may still carry `board.lead`, and that spelling is retired where it
+ * lies rather than moved first: moving it would write a key this same pass has to delete.
+ */
+export const RETIRED_KEYS: ReadonlyArray<readonly [section: string, key: string]> = [
+	["board", "lead"],
+	["team", "lead"],
 ];
 
 export interface MigrateOptions {
@@ -67,6 +78,8 @@ export interface ScopeResult {
 	path: string;
 	/** Legacy files moved, as `old -> bytefly.json#section`. */
 	moved: string[];
+	/** Keys retired because no loader reads them any more, as `bytefly.json#section.key`. */
+	retired: string[];
 	/** Legacy files left behind because the section already existed. */
 	skipped: string[];
 	/** Legacy files that exist but are not valid JSON objects. */
@@ -81,9 +94,12 @@ export function migrateDocument(document: Record<string, unknown>): {
 	changed: boolean;
 	/** The keys this document moved, as `#old.key -> #new.key`. */
 	moved: string[];
+	/** The keys it retired because no loader reads them any more, as `#section.key`. */
+	retired: string[];
 } {
 	const next = { ...document };
 	const moved: string[] = [];
+	const retired: string[] = [];
 	let changed = false;
 
 	const price: Record<string, unknown> = isRecord(next.price) ? { ...next.price } : {};
@@ -113,12 +129,23 @@ export function migrateDocument(document: Record<string, unknown>): {
 		changed = true;
 	}
 
+	for (const [section, key] of RETIRED_KEYS) {
+		const source = next[section];
+		if (!isRecord(source) || !(key in source)) continue;
+		const kept = { ...source };
+		delete kept[key];
+		if (Object.keys(kept).length === 0) delete next[section];
+		else next[section] = kept;
+		retired.push(`#${section}.${key}`);
+		changed = true;
+	}
+
 	if (next.version === undefined) {
 		next.version = 1;
 		changed = true;
 	}
 
-	return { document: next, changed, moved };
+	return { document: next, changed, moved, retired };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -128,7 +155,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Migrate one scope (its `bytefly.json` and the legacy files beside it). */
 export function migrateScope(scopeDir: string, options: { dryRun?: boolean; keep?: boolean } = {}): ScopeResult {
 	const path = join(scopeDir, SHARED_CONFIG_FILE);
-	const result: ScopeResult = { path, moved: [], skipped: [], errors: [], wrote: false };
+	const result: ScopeResult = { path, moved: [], retired: [], skipped: [], errors: [], wrote: false };
 
 	const existing = readJsonResult(path);
 	if (existing.state === "error") {
@@ -141,6 +168,7 @@ export function migrateScope(scopeDir: string, options: { dryRun?: boolean; keep
 	document = migrated.document;
 	result.wrote = migrated.changed;
 	for (const key of migrated.moved) result.moved.push(`${SHARED_CONFIG_FILE}#${key}`);
+	for (const key of migrated.retired) result.retired.push(`${SHARED_CONFIG_FILE}${key}`);
 
 	for (const [from, to] of LEGACY_SECTIONS) {
 		if (!(from in document)) continue;
@@ -195,10 +223,11 @@ function main(): void {
 	const results = migrate({ agentDir: getAgentDir(), projectDir, dryRun, keep });
 	for (const result of results) {
 		console.log(`\n${result.path}`);
-		if (result.moved.length === 0 && result.skipped.length === 0 && !result.wrote) {
+		if (result.moved.length === 0 && result.retired.length === 0 && result.skipped.length === 0 && !result.wrote) {
 			console.log("  nothing to migrate");
 		}
 		for (const moved of result.moved) console.log(`  moved ${moved}`);
+		for (const retired of result.retired) console.log(`  retired ${retired}`);
 		for (const skipped of result.skipped) console.log(`  skipped ${skipped}`);
 		for (const error of result.errors) console.log(`  error ${error}`);
 		if (result.wrote) console.log(dryRun ? "  would write" : "  wrote");

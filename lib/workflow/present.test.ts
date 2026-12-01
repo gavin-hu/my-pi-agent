@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { type Card } from "../board/card.ts";
+import { PERSON_SIGN } from "../board/sign.ts";
 import { answered, grantFor, liveRequest, requestRefusal, signOfLane } from "./signs.ts";
 import {
 	applyOp,
@@ -71,7 +72,7 @@ describe("a presentation", () => {
 	test("refuses a session that is neither the holder nor the lead, because a queue is not a postbox", () => {
 		const card = written();
 		expect(refusal(applyOp(card, presentOf(card), OTHER, NOW, boardOf(card)))).toContain(
-			"is presented by its holder or the lead",
+			"is presented by its holder or the seat",
 		);
 	});
 
@@ -214,7 +215,7 @@ describe("a delegation", () => {
 	test("lets the session sign, and records the pen it spent rather than the person's mark", () => {
 		const lent = stepOf(asked(), { kind: "lend" }, PERSON);
 		const signed = stepOf(lent, approveOf(lent), LEAD);
-		expect(signed.contract?.approved).toEqual({ by: LEAD.label, at: NOW, delegated: { by: LEAD.label, at: NOW } });
+		expect(signed.contract?.approved).toEqual({ by: LEAD.label, at: NOW, delegated: { by: PERSON_SIGN, at: NOW } });
 		expect(signed.contract?.approved?.person).toBeUndefined();
 		// Spent once: the grant goes with the sign, so a second signature needs a second lend.
 		expect(signed.contract?.delegation).toBeUndefined();

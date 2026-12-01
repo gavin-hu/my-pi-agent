@@ -15,6 +15,7 @@ import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
 import { PAGE_FILE, type PagePointer, type ProbeFetch, readPointer } from "../../lib/workflow/page-pointer.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
+import { takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
 import { type BusRecord, writeBusRecord } from "../../test/helpers/bus.ts";
@@ -46,7 +47,6 @@ function harness(
 		interval?: RepeatTimer;
 		/** The grace seam, so a case fires the idle timer instead of waiting it out. */
 		timer?: ArmTimer;
-		lead?: string; // the project's `team.lead`: the name the page serves as
 	} = {},
 ) {
 	const board = boardHarness({ now: NOW, track: temps.track, ...options });
@@ -66,7 +66,7 @@ function harness(
 }
 
 /** The page another session served, or a failure that says why there is none. */
-function attached(start: PageStart): { port: number; url: string; seat: string } {
+function attached(start: PageStart): { port: number; url: string } {
 	if (start.kind !== "attached") throw new Error(`the page was not attached to: ${start.kind}`);
 	return start;
 }
@@ -86,20 +86,22 @@ describe("the roster", () => {
 		for (const record of records) writeBusRecord(dir, record);
 	}
 
-	test("names the bus's sessions on the snapshot", async () => {
-		const { page, ctx, cwd, runtime } = harness({ lead: "team-lead" });
+	test("names the bus's sessions on the snapshot, and marks the lease's row", async () => {
+		const { page, ctx, cwd, runtime } = harness();
 		await seedBus(runtime, cwd, [
 			{ id: "s-core", label: "agent-score", lastSeen: NOW - 1_000, details: { team: { name: "agent-score" } } },
 			{ id: "s-lead", label: "team-lead", lastSeen: NOW, details: { team: { name: "team-lead" } } },
 		]);
+		// The lease is written before the page is read: the mark is its holder, never a name a row wears.
+		const store = await runtime.store(cwd);
+		await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: "s-lead" } });
 		const status = servedPage(await page.start(ctx));
 		const snapshot = JSON.parse(
 			await (await fetch((status.url ?? "").replace("/?token=", "/api/board?token="))).text(),
 		);
-		// The page is the seat, so its row is `you` — and `lead`, the name the gates answer; no other row carries it. The id is `teammates.test.ts`'s, so these rows match on what they draw.
 		expect(snapshot.teammates).toMatchObject([
-			{ name: "agent-score", label: "agent-score", state: "live", seen: NOW - 1_000, mail: 0, you: false },
-			{ name: "team-lead", label: "team-lead", state: "live", seen: NOW, mail: 0, you: true, lead: true },
+			{ name: "agent-score", label: "agent-score", state: "live", seen: NOW - 1_000, mail: 0 },
+			{ name: "team-lead", label: "team-lead", state: "live", seen: NOW, mail: 0, lead: true },
 		]);
 		await page.stop();
 	});
@@ -133,7 +135,7 @@ describe("start", () => {
 		expect(html).toContain('id="board-repo"');
 
 		const snapshot = JSON.parse(await (await fetch(base.replace("/?token=", "/api/board?token="))).text());
-		// The page shows no identity of its own: the seat is the roster row it marks `you`.
+		// The page shows no identity of its own: the one identity a frame carries is the lease's.
 		expect(snapshot).not.toHaveProperty("me");
 		expect(snapshot).not.toHaveProperty("session");
 		expect(snapshot.total).toBe(0);
@@ -208,20 +210,20 @@ describe("the page this repository already serves", () => {
 	test("a second session attaches to it instead of serving a second one", async () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const cwd = temps.track(tempDir("pi-repo-"));
-		const lead = harness({ cwd, agentDir, lead: "team-lead" });
+		const lead = harness({ cwd, agentDir });
 		const servedFirst = servedPage(await lead.page.start(lead.ctx));
 		const note = await noteOf(lead.runtime, cwd);
 		expect(note?.port).toBe(servedFirst.port);
 		// One token: the note carries the page's own, and holding it cannot change a card.
 		expect(note?.token).toBe(new URL(servedFirst.url).searchParams.get("token") ?? undefined);
 
-		const peer = harness({ cwd, agentDir, lead: "team-lead" });
+		const peer = harness({ cwd, agentDir });
 		const joined = attached(await peer.page.start(peer.ctx));
-		expect(joined).toMatchObject({ seat: "team-lead", port: servedFirst.port });
+		expect(joined).toMatchObject({ port: servedFirst.port });
 		expect(peer.opened[0]).toBe(`http://127.0.0.1:${servedFirst.port}/board/?token=${note?.token}`);
 		// An attached session serves nothing: nothing to stop, and status says whose page it is.
 		expect(await peer.page.stop()).toBe(false);
-		expect(await peer.page.status()).toMatchObject({ running: false, attached: true, seat: "team-lead" });
+		expect(await peer.page.status()).toMatchObject({ running: false, attached: true, port: servedFirst.port });
 		await lead.page.stop();
 	});
 
@@ -277,7 +279,7 @@ describe("the page this repository already serves", () => {
 	test("losing the race for the note attaches this session to the winner", async () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const cwd = temps.track(tempDir("pi-repo-"));
-		const lead = harness({ cwd, agentDir, lead: "team-lead" });
+		const lead = harness({ cwd, agentDir });
 		const first = servedPage(await lead.page.start(lead.ctx));
 		// Somebody else's note is there, but the page is not answering yet: this session
 		// serves, loses the exclusive write, and then finds the winner answering.
@@ -307,7 +309,6 @@ describe("the page this repository already serves", () => {
 		const stale: PagePointer = {
 			port: 4781,
 			token: "stale-view-token",
-			seat: { label: "gone-lead" },
 			startedAt: NOW - 1000,
 		};
 		writeFileSync(join(store.dir, PAGE_FILE), JSON.stringify(stale));
@@ -334,7 +335,7 @@ describe("the page this repository already serves", () => {
 		await store.ensure();
 		writeFileSync(
 			join(store.dir, PAGE_FILE),
-			JSON.stringify({ port: 5068, token: "dead".repeat(8), seat: { label: "team-lead" }, startedAt: NOW - 1_000 }),
+			JSON.stringify({ port: 5068, token: "dead".repeat(8), startedAt: NOW - 1_000 }),
 		);
 		const peer = harness({ cwd, agentDir, probe });
 		const [first, second] = await Promise.all([lead.page.start(lead.ctx), peer.page.start(peer.ctx)]);
@@ -381,7 +382,7 @@ describe("the page this repository already serves", () => {
 	test("attaches on the cheap liveness answer, not on the snapshot being free", async () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const cwd = temps.track(tempDir("pi-repo-"));
-		const lead = harness({ cwd, agentDir, lead: "team-lead" });
+		const lead = harness({ cwd, agentDir });
 		const first = servedPage(await lead.page.start(lead.ctx));
 		// A peer whose probe only ever gets the ping through — which is what a page busy
 		// answering its own browser looks like when the question is the snapshot.
@@ -404,7 +405,7 @@ describe("the page this repository already serves", () => {
 	test("names a watched note that answers nobody, and drops it when asked", async () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const cwd = temps.track(tempDir("pi-repo-"));
-		const lead = harness({ cwd, agentDir, lead: "team-lead" });
+		const lead = harness({ cwd, agentDir });
 		const first = servedPage(await lead.page.start(lead.ctx));
 		let answering = true;
 		const viewer = harness({ cwd, agentDir, probe: async () => ({ ok: answering }) });
@@ -414,7 +415,7 @@ describe("the page this repository already serves", () => {
 		// The lead's session ends: the note stays, the page does not.
 		answering = false;
 		const stale = await viewer.page.status();
-		expect(stale).toMatchObject({ running: false, attached: true, stale: true, seat: "team-lead", port: first.port });
+		expect(stale).toMatchObject({ running: false, attached: true, stale: true, port: first.port });
 
 		// Dropping it is a token-safe clear: the note in this repository is the dead one.
 		expect(await viewer.page.dropStale(viewer.ctx)).toBe("dropped");
@@ -437,10 +438,10 @@ describe("the page this repository already serves", () => {
 		await lead.page.stop();
 	});
 
-	test("status reports the seat and the tabs watching it", async () => {
-		const { page, ctx } = harness({ lead: "team-lead" });
+	test("status reports the port and the tabs watching it", async () => {
+		const { page, ctx } = harness();
 		const status = servedPage(await page.start(ctx));
-		expect(await page.status()).toMatchObject({ running: true, seat: "team-lead", port: status.port, watchers: 0 });
+		expect(await page.status()).toMatchObject({ running: true, port: status.port, watchers: 0 });
 		await page.stop();
 	});
 });
@@ -469,7 +470,6 @@ describe("a board the page cannot read", () => {
 		ticks.at(-1)?.();
 		await waitFor(() => notifications.some((line) => line.includes("cannot read the board")));
 		expect(notifications.join("\n")).toContain("board: the page cannot read the board");
-		// A failed frame is a dropped frame, not a stopped page: the mount is still serving.
 		expect((await page.status()).running).toBe(true);
 		// One notice, not one per tick: a failure that persists must not fill the transcript.
 		ticks.at(-1)?.();

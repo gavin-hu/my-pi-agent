@@ -56,9 +56,9 @@ async function running(who: { lead: Session; peer: Session }, verify?: string): 
 	if (verify !== undefined) {
 		await agreed(who.peer.callCard({ action: "contract", id: "1", path: await writePlan(who.peer), verify }));
 	}
-	// The lead presents the wording and the person signs it, then the holder moves it: the gates a run
+	// The holder presents the wording and the person signs it, then the holder moves it: the gates a run
 	// sits behind, in the one order they now take.
-	await agreed(who.lead.callCard({ action: "present", id: "1" }));
+	await agreed(who.peer.callCard({ action: "present", id: "1" }));
 	await seal(who.peer);
 	await agreed(who.peer.callCard({ action: "move", id: "1", lane: "execute" }));
 }
@@ -68,7 +68,7 @@ describe("a spot-check whose contract names a command", () => {
 		const run = runner();
 		const who = bench({ verify: run });
 		await running(who, VERIFY);
-		const reviewed = await who.lead.callCard({ action: "present", id: "1" });
+		const reviewed = await who.peer.callCard({ action: "present", id: "1" });
 		expect(reviewed.isError).toBeFalsy();
 		// This bench keeps no `test/`, so the repository's own gate is skipped and only the card's
 		// line runs; the skip rides the record, which is the next assertion's business.
@@ -94,7 +94,7 @@ describe("a spot-check whose contract names a command", () => {
 		const run = runner();
 		const who = bench({ verify: run }, { cwd: treeWithGates() });
 		await running(who, VERIFY);
-		const reviewed = await who.lead.callCard({ action: "present", id: "1" });
+		const reviewed = await who.peer.callCard({ action: "present", id: "1" });
 		expect(reviewed.isError).toBeFalsy();
 		expect(run.ran).toEqual([SIZE_GATES, VERIFY]);
 		expect(reviewed.details.card?.contract?.request?.verified?.sizeGates).toEqual({ ran: true });
@@ -121,7 +121,7 @@ describe("a spot-check whose contract names a command", () => {
 	test("a red command refuses the sign, naming the exit and what it printed", async () => {
 		const who = bench({ verify: runner({ exit: 1, output: "3 tests failed\n  see above" }) });
 		await running(who, VERIFY);
-		const refused = await who.lead.callCard({ action: "present", id: "1" });
+		const refused = await who.peer.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(resultText(refused)).toContain(`\`${VERIFY}\` exited 1`);
 		expect(resultText(refused)).toContain("3 tests failed see above");
@@ -132,7 +132,7 @@ describe("a spot-check whose contract names a command", () => {
 	test("a run that outlives its bound is refused, naming the bound", async () => {
 		const who = bench({ verify: runner({ killed: true, exit: -1 }) });
 		await running(who, VERIFY);
-		const refused = await who.lead.callCard({ action: "present", id: "1" });
+		const refused = await who.peer.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(resultText(refused)).toContain("did not finish within 10 minutes");
 	});
@@ -140,7 +140,7 @@ describe("a spot-check whose contract names a command", () => {
 	test("the run is what done reads: a state write after it refuses the close", async () => {
 		const who = bench({ verify: runner() });
 		await running(who, VERIFY);
-		expect((await who.lead.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
+		expect((await who.peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
 		await seal(who.peer, "1", "review");
 		// A write after the sign: the bench's clock is fixed, so the later moment is the store's. The write
 		// is the kind, a state write because it chooses the CHANGELOG section `land` writes (card #1078).
@@ -157,7 +157,7 @@ describe("a spot-check whose contract names a command", () => {
 		// outgrows the run — a note is a message about the card, not a change to it.
 		const who = bench({ verify: runner() });
 		await running(who, VERIFY);
-		expect((await who.lead.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
+		expect((await who.peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
 		await seal(who.peer, "1", "review");
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
 		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
@@ -180,7 +180,7 @@ describe("a spot-check whose contract names a command", () => {
 		};
 		const who = bench({ verify: slow }, { clock: () => clock.at });
 		await running(who, VERIFY);
-		const reviewed = await who.lead.callCard({ action: "present", id: "1" });
+		const reviewed = await who.peer.callCard({ action: "present", id: "1" });
 		expect(reviewed.isError).toBeFalsy();
 		expect(ran.ran).toEqual([VERIFY]);
 		// The moment the run finished is the moment the presentation is stamped: a reading taken at the
@@ -195,7 +195,7 @@ describe("a spot-check whose contract names a command", () => {
 		const run = runner();
 		const who = bench({ verify: run });
 		await running(who, VERIFY);
-		const reviewed = await who.lead.callCard({ action: "present", id: "1" });
+		const reviewed = await who.peer.callCard({ action: "present", id: "1" });
 		const root = (await who.lead.board.runtime.store(who.lead.board.ctx.cwd)).root();
 		expect(run.cwds).toEqual([root]);
 		expect(reviewed.details.card?.contract?.request?.verified?.root).toBe(root);
@@ -213,7 +213,7 @@ describe("a spot-check whose contract names a command", () => {
 		// opened over the checkout by then.
 		const { who, run, worktree } = worktreeBench();
 		await running(who, VERIFY);
-		const reviewed = await withEnv({ [ENV_ROOT]: worktree }, () => who.lead.callCard({ action: "present", id: "1" }));
+		const reviewed = await withEnv({ [ENV_ROOT]: worktree }, () => who.peer.callCard({ action: "present", id: "1" }));
 		// Compared as resolved paths: the temp root is a symlink on macOS, so the spelling the
 		// environment carries and the one git prints are not the same string.
 		expect(run.cwds.map((cwd) => realpathSync.native(cwd))).toEqual([realpathSync.native(worktree)]);
@@ -238,7 +238,7 @@ describe("a spot-check whose contract names a command", () => {
 		// where the work lands instead of where it was made, now says which tree that was.
 		const { who, run, main } = worktreeBench();
 		await running(who, VERIFY);
-		const reviewed = await who.lead.callCard({ action: "present", id: "1" });
+		const reviewed = await who.peer.callCard({ action: "present", id: "1" });
 		expect(run.cwds.map((cwd) => realpathSync.native(cwd))).toEqual([realpathSync.native(main)]);
 		expect(reviewed.details.card?.contract?.request?.verified).toEqual({
 			cmd: VERIFY,

@@ -109,7 +109,7 @@ let board: BoardBrowser;
 
 describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 	beforeAll(async () => {
-		board = await openBoardBrowser({ lead: LEAD.label, now: clock.now, seed: seedWorkingBoard, roster });
+		board = await openBoardBrowser({ now: clock.now, seed: seedWorkingBoard, roster });
 	}, HOOK_MS);
 
 	afterAll(async () => {

@@ -2,74 +2,72 @@
  * The gate ladder: why a call may move, sign, close or take back a card, and every sentence that says why not.
  *
  * `approve` and `review` are the board's one human judgement, so the signer is refused in two shapes — a
- * session that is not the lead (`signRefusal`), and a lead that holds the card it means to sign
- * (`holderRefusal`, release it first) — and the words live in `SIGN_WORDS` so a gate and a lane requirement
- * cannot drift into four slightly different sentences. What a sign *is* belongs to `board/sign.ts`; this module is
- * what a signature unlocks, and it is also where `reclaim`'s three answers live: the holder may take its own
- * card back, the lead anybody's, and a peer only from a session the bus says has stopped.
+ * session with no pen (`signRefusal`), and a holder that would sign its own card (`holderRefusal`,
+ * release it first) — and the words live in `SIGN_WORDS` so a gate and a lane requirement cannot drift
+ * into four slightly different sentences. What a sign *is* belongs to `board/sign.ts`; this module is
+ * what a signature unlocks, and it is also where `reclaim`'s three answers live: the holder may take its
+ * own card back, the seat anybody's, and a peer only from a session the bus says has stopped.
  *
  * The refusals stay here because the ladder writes them: `mayMove`, `reviewGate` and `reclaim` each build the
  * sentence for the state they found, so a module of sentences would import the decisions it answers for.
- * Pure throughout: a name compare and a string, no clock and no file.
+ * Pure throughout: an id compare and a string, no clock and no file.
  */
 
 import { sameWord } from "../session/who.ts";
 import type { SessionPresence } from "../session/roster.ts";
 import { type Card, holds, normalizeNote } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import type { BoardConfig } from "./config.ts";
-import {
-	askLead,
-	isVerification,
-	type Lead,
-	leadName,
-	normalizeInstruction,
-	SIGN_WORDS,
-	type Verification,
-} from "../board/contract.ts";
+import { isVerification, normalizeInstruction, SIGN_WORDS, type Verification } from "../board/contract.ts";
 import type { Lane } from "../board/lane.ts";
 import { contractRoute, LANE_RULES } from "./transitions.ts";
 import type { Prepared } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
-import { currentReview, isLead, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
+import { currentReview, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
 import type { HolderFact } from "./answer.ts";
 import { answered, grantFor, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**
  * Why `actor` may not sign `card`, or `undefined` when it may.
  *
- * The holder is the caller's own check: this asks only whether the actor is the person, because a
- * keyboard is the one hand the gate accepts. A session's label is not a pen — it was, until #1042,
- * which is why the lead's name is what a sign *records* and never what one is admitted by.
+ * The holder is the caller's own check: this asks only whether the actor is the person or spends a
+ * grant, because a keyboard is the one hand the gate accepts and a lent pen is the one session it
+ * admits. A seat does not sign: the leadership it carries is the round, and the signature is the
+ * human judgement that round exists to ask for.
  */
-export function signRefusal(card: Card, actor: Actor, lead: Lead, sign: SignKind, now: number): string | undefined {
+export function signRefusal(card: Card, actor: Actor, sign: SignKind, now: number): string | undefined {
 	if (isPerson(actor) || grantFor(card, actor, sign, now) !== undefined) return undefined;
-	return SIGN_WORDS[sign].notSigner(card.id, actor, lead);
-}
-
-/** What a holder is told when it means to sign its own card: what the lead does, or what it is. */
-export function holderRefusal(actor: Actor, lead: Lead, sign: SignKind): string {
-	return isLead(actor, lead) ? SIGN_WORDS[sign].release : SIGN_WORDS[sign].holder;
+	return SIGN_WORDS[sign].notSigner(card.id, actor);
 }
 
 /**
- * Whether this actor acts as the lead: the name `team.lead` gives, or the seat the board says it holds.
+ * What a holder is told when it means to sign its own card.
+ *
+ * The card is the holder's and the pen is somebody else's; releasing is the whole remedy while this
+ * session has a grant, and a sentence that said so to a session with no pen would be advice that
+ * changes nothing.
+ */
+export function holderRefusal(card: Card, actor: Actor, sign: SignKind, now: number): string {
+	return grantFor(card, actor, sign, now) === undefined ? SIGN_WORDS[sign].holder : SIGN_WORDS[sign].release;
+}
+
+/**
+ * Whether this actor acts as the lead: the seat the board says it holds.
  *
  * Two doors need it, and the sign gates deliberately do not. A lead that does not hold the card has
  * exactly two powers — opening `execute` by approving the contract ({@link mayMove}) and taking a
- * card back from a live peer ({@link mayTakeBack}) — and both were decided by the label alone. So a
- * session holding the seat under its own name (`my-pi-agent`, with `team.lead` of `gavin`) was a peer
- * at both: it was told to ask the lead for a card it was entitled to take, by a sentence naming the
- * lead at the lead (#825). The seat is the board's own statement that the session works as the lead
- * (`lib/mode-state.ts`), and a label is a name that drifts, so the seat answers the question the
- * label was standing in for.
+ * card back from a live peer ({@link mayTakeBack}) — plus presenting a card the gate is owed for
+ * (`workflow/signs.ts`). The lease is the board's own statement that the session works as the lead
+ * (`lib/mode-state.ts`), and a configured name used to stand in for it: a session holding the seat
+ * under its own name was a peer at both, and was told to ask the lead for a card it was entitled to
+ * take (#825). The seat answers the question the name was standing in for, so the name is gone.
  *
- * A sign does not read it. A signature is the person's act ({@link isPerson}) or the lead's name, and
- * the seat narrows the tool set rather than granting judgement: a seat-reading `signRefusal` would let
- * a session's agent approve the card it is working, which is what `holderRefusal` exists to stop.
+ * A sign does not read it. A signature is the person's act ({@link isPerson}) or the lead's lent pen,
+ * and the seat narrows the tool set rather than granting judgement: a seat-reading `signRefusal`
+ * would let a session's agent approve the card it is working, which is what `holderRefusal` exists
+ * to stop.
  */
-function leadAuthority(actor: Actor, lead: Lead): boolean {
-	return isLead(actor, lead) || actor.seat === true;
+function leadAuthority(actor: Actor): boolean {
+	return actor.seat === true;
 }
 
 /**
@@ -126,33 +124,20 @@ export function mayMove(
 	card: Card,
 	actor: Actor,
 	target: Lane,
-	lead: Lead,
 	holder?: HolderFact,
 	ownerLabel?: string,
 ): string | undefined {
 	const seated = seatOpens(card, actor, target);
 	if (seated !== undefined) return seated;
 	if (holds(card, actor)) return undefined;
-	if (leadAuthority(actor, lead)) {
+	if (leadAuthority(actor)) {
 		if (card.lane === "plan" && target === "execute") return undefined;
 		const state = heldState(card, holder);
 		if (target === "done" && card.lane === "execute" && (state === "gone" || state === "absent")) return undefined;
 	}
-	return leadAuthority(actor, lead)
-		? `${heldBy(card, ownerLabel)} A lead opens \`execute\` by approving the contract; moving it stays the holder's.`
+	return leadAuthority(actor)
+		? `${heldBy(card, ownerLabel)} The seat opens \`execute\` by approving the contract; moving it stays the holder's.`
 		: `${heldBy(card, ownerLabel)} Only its owner can move it.`;
-}
-
-/**
- * What a lead is refused with when it reaches for a verb that is still the holder's.
- *
- * A lead opens `execute` by approving, so `move` admits it for that one transition and nothing else.
- * The sentence names the door that *is* open, because "only its owner can move it" would be false for
- * the one case a lead is about to try — and a refusal that states something false teaches the next
- * session to work around the gate rather than to read it.
- */
-export function leadCannot(card: Card, verb: string, ownerLabel?: string): string {
-	return `${heldBy(card, ownerLabel)} A lead opens \`execute\` by approving the contract; ${verb} stays the holder's.`;
 }
 
 /**
@@ -171,9 +156,9 @@ export function heldBy(card: Card, ownerLabel?: string): string {
 	return `${cardRef(card.id)} is held by ${named ?? "another session"}.`;
 }
 
-/** What a lane that needs a sign nobody gave says: the lead approves it, or the person signs. */
-export function missingSign(card: Card, lead: Lead, sign: SignKind): string {
-	return SIGN_WORDS[sign].missing(card.id, lead);
+/** What a lane that needs a sign nobody gave says: the keyboard and the pen it lends. */
+export function missingSign(card: Card, sign: SignKind): string {
+	return SIGN_WORDS[sign].missing(card.id);
 }
 
 /**
@@ -183,8 +168,8 @@ export function missingSign(card: Card, lead: Lead, sign: SignKind): string {
  * that says so: it names the command, and both doors that would record it, because "review it
  * again" alone leaves a reader guessing which of the two they have.
  */
-export function unverifiedSpotCheck(card: Card, cmd: string, lead: Lead): string {
-	return `${cardRef(card.id)}'s contract names \`${cmd}\`, and its spot-check carries no result: the lead (${leadName(lead)}) records one with \`review\` or \`/board sign ${card.id}\`.`;
+export function unverifiedSpotCheck(card: Card, cmd: string): string {
+	return `${cardRef(card.id)}'s contract names \`${cmd}\`, and its spot-check carries no result: \`review\` or \`/board sign ${card.id}\` records one.`;
 }
 
 /**
@@ -194,8 +179,8 @@ export function unverifiedSpotCheck(card: Card, cmd: string, lead: Lead): string
  * refusal names the line, the route its lane takes to record it (`contractRoute`, because `contract`
  * is refused outside `plan`), and the approval that costs: this is the sentence that says so first.
  */
-export function noVerifyCommand(card: Card, lead: Lead): string {
-	return `${cardRef(card.id)}'s contract names no \`verify\` command, so there is no run for its spot-check: its holder's route — ${contractRoute(card)} The approval that drops is signed again by the lead (${leadName(lead)}), with \`approve\` or \`/board sign ${card.id}\`.`;
+export function noVerifyCommand(card: Card): string {
+	return `${cardRef(card.id)}'s contract names no \`verify\` command, so there is no run for its spot-check: its holder's route — ${contractRoute(card)} The approval that drops is signed again with \`approve\` or \`/board sign ${card.id}\`.`;
 }
 
 /**
@@ -211,8 +196,8 @@ export function noVerifyCommand(card: Card, lead: Lead): string {
  * re-signature of the agreement — and no second rule, because which stale sign a reopened card may keep
  * is a lane question this sentence is not the place to answer.
  */
-export function staleSpotCheck(card: Card, cmd: string, lead: Lead): string {
-	return `${cardRef(card.id)} was written after its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again: the lead (${leadName(lead)}) with \`review\` or \`/board sign ${card.id}\`. Where its work is already in the base there is no tree left to run: \`move ${card.id} plan\` then \`move ${card.id} execute\` drops the sign and keeps the contract and its approval, and \`move ${card.id} done\` with \`override\` and the reason records the merge.`;
+export function staleSpotCheck(card: Card, cmd: string): string {
+	return `${cardRef(card.id)} was written after its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again with \`review\` or \`/board sign ${card.id}\`. Where its work is already in the base there is no tree left to run: \`move ${card.id} plan\` then \`move ${card.id} execute\` drops the sign and keeps the contract and its approval, and \`move ${card.id} done\` with \`override\` and the reason records the merge.`;
 }
 
 /**
@@ -225,16 +210,16 @@ export function staleSpotCheck(card: Card, cmd: string, lead: Lead): string {
  * "the card was never checked". `laneReview` answers the first question and `currentReview` the
  * last, so the gate and the reason line cannot tell a card two different stories about one sign.
  */
-export function spotCheckRefusal(card: Card, lead: Lead): string | undefined {
+export function spotCheckRefusal(card: Card): string | undefined {
 	const made = laneReview(card);
-	if (made === undefined) return missingSign(card, lead, "review");
+	if (made === undefined) return missingSign(card, "review");
 	// The contract's command is the only run worth evidence, so a card that names none is refused a
 	// sign rather than spot-checked by a sentence: only a card written before the line was required,
 	// or one hand-edited, has none, and the refusal names the line and the approval recording it costs.
 	const cmd = card.contract?.verify;
-	if (cmd === undefined) return noVerifyCommand(card, lead);
-	if (made.verified === undefined) return unverifiedSpotCheck(card, cmd, lead);
-	return currentReview(card) === undefined ? staleSpotCheck(card, cmd, lead) : undefined;
+	if (cmd === undefined) return noVerifyCommand(card);
+	if (made.verified === undefined) return unverifiedSpotCheck(card, cmd);
+	return currentReview(card) === undefined ? staleSpotCheck(card, cmd) : undefined;
 }
 
 /** What a `review` is refused with when the command it ran did not pass. */
@@ -271,7 +256,6 @@ export function notToldLine(owner: string, reason: string): string {
 export function reviewGate(
 	card: Card,
 	actor: Actor,
-	lead: Lead,
 	now: number,
 	override?: unknown,
 	note?: unknown,
@@ -287,8 +271,8 @@ export function reviewGate(
 	} else if (!LANE_RULES[card.lane].terminal) {
 		return { error: `${cardRef(card.id)} is in ${card.lane}; an override signs a card that is already done.` };
 	}
-	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal(actor, lead, "review")}` };
-	const wrongSigner = signRefusal(card, actor, lead, "review", now);
+	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal(card, actor, "review", now)}` };
+	const wrongSigner = signRefusal(card, actor, "review", now);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and
@@ -313,18 +297,17 @@ export function review(
 	card: Card,
 	actor: Actor,
 	now: number,
-	config: BoardConfig,
 	text?: unknown,
 	override?: unknown,
 	ownerLabel?: string,
 ): Prepared {
 	// `reviewGate` is asked again under the lock: a door cannot record a sign it skipped.
-	const gate = reviewGate(card, actor, config.lead, now, override, text, ownerLabel);
+	const gate = reviewGate(card, actor, now, override, text, ownerLabel);
 	if ("error" in gate) return { error: gate.error };
 	const instruction = gate.instruction;
 	// A sign answers a presentation, and an override is the one pen that does not need one: it is a
 	// close by instruction, refused by the lane and the record rather than by an ask.
-	if (instruction === undefined && signedAs(currentReview(card), actor, config.lead) === false) {
+	if (instruction === undefined && signedAs(currentReview(card), actor) === false) {
 		// The ask is owed while the gate is open: a repeat of the signer's own sign is the retry its
 		// message needs, and a card whose sign the person has not made is waiting to be asked.
 		const nothing = requestRefusal(card);
@@ -334,7 +317,7 @@ export function review(
 	// that exists, while `currentReview` decides whether this call re-makes the stamp.
 	const made = laneReview(card);
 	const already = currentReview(card);
-	const signed = signedAs(already, actor, config.lead);
+	const signed = signedAs(already, actor);
 	// A sign is a fact about a person and a moment, so an override never replaces one: it is how a
 	// card with no spot-check gets a record, not how a record gets a different author.
 	if (instruction !== undefined && made !== undefined && !(signed && made.byInstruction !== undefined)) {
@@ -346,11 +329,11 @@ export function review(
 	if ("error" in noted) return { error: noted.error };
 	// The same rule as `approve`: a sign owes its message, and a repeat owes it while untold — the
 	// only way a failed send is ever re-sent.
-	const owes = owesAnnouncement(card, "review", actor, config.lead);
+	const owes = owesAnnouncement(card, "review", actor);
 	// A sign that is already there writes no stamp, so it reads no run: the presentation it answered was
 	// consumed by that sign. Everything else is a stamp, and a stamp needs the run the presentation
 	// carried — which the request gate above has already refused to do without.
-	const evidence = signed ? {} : evidenceFor(card, config, instruction !== undefined, card.contract?.request?.verified);
+	const evidence = signed ? {} : evidenceFor(card, instruction !== undefined, card.contract?.request?.verified);
 	if ("error" in evidence) return { error: evidence.error };
 	// A sign that is already there and still speaks for the card stands: a repeat stamps nothing, and
 	// its note lands as a note. A card the sign has outgrown is not `signed` at all — `currentReview`
@@ -363,8 +346,8 @@ export function review(
 	const signedAt = Math.max(now, card.updatedAt);
 	const stamp =
 		instruction === undefined
-			? { ...penMark(actor, config.lead, now), at: signedAt }
-			: { ...penMark(actor, config.lead, now), at: signedAt, byInstruction: instruction };
+			? { ...penMark(actor, now), at: signedAt }
+			: { ...penMark(actor, now), at: signedAt, byInstruction: instruction };
 	// The run rides the stamp it is evidence for. A re-made sign takes this call's run, because the
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };
@@ -395,12 +378,7 @@ export function review(
  * whole rule exists to prevent — a reviewer's green standing over wording the card has since
  * changed. An override carries none: dressing a close in a run would read as a check.
  */
-function evidenceFor(
-	card: Card,
-	config: BoardConfig,
-	instruction: boolean,
-	raw: unknown,
-): { verified?: Verification } | { error: string } {
+function evidenceFor(card: Card, instruction: boolean, raw: unknown): { verified?: Verification } | { error: string } {
 	// An override is a close by instruction and never a check, so there is no run to read: the op that
 	// carries one is gone with #1042, and this is the one line that keeps an instruction out of the
 	// evidence the card promises.
@@ -409,7 +387,7 @@ function evidenceFor(
 		// Fail closed where a command is named: the card asked for a run, and a sign without one is
 		// the belief this gate replaced.
 		const named = card.contract?.verify;
-		if (named !== undefined) return { error: unverifiedSpotCheck(card, named, config.lead) };
+		if (named !== undefined) return { error: unverifiedSpotCheck(card, named) };
 		return {};
 	}
 	if (!isVerification(raw)) return { error: `${cardRef(card.id)}'s run is not a command, an exit, and a moment.` };
@@ -427,29 +405,29 @@ function evidenceFor(
 /**
  * Take a card back to the pool, for the callers this module already answers for.
  *
- * The holder may always, the person and the lead may take anybody's, and a peer only when the bus says
+ * The holder may always, the person and the seat may take anybody's, and a peer only when the bus says
  * the owner has stopped — `quiet` or `gone`. `absent` is refused like no fact at all: a live session that
  * never joined this bus has no record either, so no record is not an answer.
  */
-export function reclaim(card: Card, actor: Actor, config: BoardConfig, holder?: HolderFact, swept = false): Prepared {
+export function reclaim(card: Card, actor: Actor, holder?: HolderFact, swept = false): Prepared {
 	if (LANE_RULES[card.lane].terminal) {
 		return { error: `${cardRef(card.id)} is done; there is nothing to reclaim.` };
 	}
 	if (card.owner === undefined) return { error: `${cardRef(card.id)} has no owner to reclaim.` };
 	const state = heldState(card, holder);
-	if (!mayTakeBack(card, actor, config.lead, state)) return { error: heldStill(card, config.lead, state) };
+	if (!mayTakeBack(card, actor, state)) return { error: heldStill(card, state) };
 	// The holder releasing its own card has nothing to hear; a reclaim that takes it from somebody
 	// is the transition that owes them a message.
 	return {
 		changed: true,
-		fields: backToPool(card, actor, config.lead, swept),
+		fields: backToPool(card, actor, swept),
 		...(holds(card, actor) ? {} : { notice: "reclaim" as const }),
 	};
 }
 
 /** Whether this caller may take the card back. */
-function mayTakeBack(card: Card, actor: Actor, lead: Lead, state: SessionPresence | undefined): boolean {
-	if (holds(card, actor) || isPerson(actor) || leadAuthority(actor, lead)) return true;
+function mayTakeBack(card: Card, actor: Actor, state: SessionPresence | undefined): boolean {
+	if (holds(card, actor) || isPerson(actor) || leadAuthority(actor)) return true;
 	return state === "quiet" || state === "gone";
 }
 
@@ -473,7 +451,7 @@ export function heldState(card: Card, holder: HolderFact | undefined): SessionPr
  * `swept` is the turn-start sweep, which is nobody acting: it keeps the sign it finds, because holding
  * the seat is not withdrawing a judgement — only the signer's own reclaim is (#836).
  */
-function backToPool(card: Card, actor: Actor, lead: Lead, swept = false): Partial<Card> {
+function backToPool(card: Card, actor: Actor, swept = false): Partial<Card> {
 	return {
 		lane: "backlog",
 		owner: undefined,
@@ -483,7 +461,7 @@ function backToPool(card: Card, actor: Actor, lead: Lead, swept = false): Partia
 		shelved: undefined,
 		// A spot-check is evidence that somebody looked at the work, and taking the card back is not
 		// a look: only the signer withdraws their own sign, so a third session keeps what it found.
-		review: swept || !signedAs(card.review, actor, lead) ? card.review : undefined,
+		review: swept || !signedAs(card.review, actor) ? card.review : undefined,
 	};
 }
 
@@ -495,18 +473,18 @@ function backToPool(card: Card, actor: Actor, lead: Lead, swept = false): Partia
  * to go on.
  *
  * Since #825 the session that holds the seat is never refused here, so this cannot be printed at a
- * lead: the reader it addresses is a peer, for whom "ask the owner to release it, or ask the lead"
+ * lead: the reader it addresses is a peer, for whom "ask the owner to release it, or hold the seat"
  * is exactly true. It names no `/board` hatch on purpose — `/board` can start `attached` and take no
  * seat, so a hatch that names a door the command does not open is worse than none.
  */
-function heldStill(card: Card, lead: Lead, state: SessionPresence | undefined): string {
+function heldStill(card: Card, state: SessionPresence | undefined): string {
 	const owner = card.owner?.label ?? "another session";
 	const held = `${cardRef(card.id)} is held by ${owner}.`;
 	if (state === "live") {
-		return `${held} That session is running, so only the lead (${leadName(lead)}) takes a live peer's card back — ask ${owner} to release it, or ${askLead(lead)}.`;
+		return `${held} That session is running, so only the seat takes a live peer's card back — ask ${owner} to release it, or hold it with \`board seat take\`.`;
 	}
 	if (state === "absent") {
-		return `${held} The bus has no record of that session, and nothing says it stopped: only the lead (${leadName(lead)}) takes the card back.`;
+		return `${held} The bus has no record of that session, and nothing says it stopped: only the seat takes the card back.`;
 	}
-	return `${held} Nothing here says whether that session is running, so only the lead (${leadName(lead)}) takes the card back.`;
+	return `${held} Nothing here says whether that session is running, so only the seat takes the card back.`;
 }

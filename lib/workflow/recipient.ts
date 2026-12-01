@@ -16,19 +16,16 @@
  * guessing, and a record whose process stopped keeps it too, because the bus writes that record no
  * file and nothing this module could say would send one.
  *
- * A lead is the one name this cannot be answered for alone: a project states the person's name, and
- * since #1077 a bus record is addressed by the derivation of a session's title or id, so no record
- * answers to the name. The fallback is the seat — its holder is an id, and a notice is addressed by
- * that id, so what the bus resolves is the live record rather than a word somebody typed — and the
- * seat's absence is the board's way of saying nothing can be reached.
+ * A lead is the one role this cannot be answered for by a card: the role is the seat, and its holder
+ * is an id — a notice is addressed by that id, so what the bus resolves is the live record rather
+ * than a word somebody typed. The seat's absence is the board's way of saying nothing can be reached.
  *
  * Pure: a filter over records a caller read, and the caller's clock for the liveness rule.
  */
 
-import { type PeerRow, type RosterSession, type RosterState, peerNamed, peerOf, peerRowOf } from "../session/roster.ts";
+import { type PeerRow, type RosterSession, type RosterState, peerOf, peerRowOf } from "../session/roster.ts";
 import { shortId } from "../session/who.ts";
 import type { CardOwner } from "../board/card.ts";
-import type { Lead } from "../board/contract.ts";
 import type { SeatHolder } from "./seat-lease.ts";
 
 /** One addressee: what to send to, what to call it, and whether it is listening. */
@@ -60,27 +57,21 @@ export function recipientOf(owner: CardOwner, roster: readonly RosterSession[] |
 }
 
 /**
- * The session that holds the lead's role, or nothing when neither the roster nor the seat names one.
+ * The session that holds the seat, or nothing when no lease names one.
  *
- * The record for the name is asked first, because a board with no lease can still have its lead on
- * the bus. That is the ordinary case and it keeps the record's own label, watch and liveness.
- * Then the seat answers, by the id its lease records — the one thing a rename cannot move — and a
- * holder the roster does not list keeps the id's tail, the word every other surface prints for it.
- *
- * `undefined` is the board's word for "nothing can be reached here", and it is not a roster that
- * could not be read: "no roster" is "cannot say", so the seat still answers, and only a name no
- * record holds with no lease behind it leaves the caller with nobody to send to.
+ * The holder is an id the board wrote, so this is one roster read and no name lookup: a word cannot
+ * address a session (the bus derives its own), and a record the roster does not list keeps the id's
+ * tail, the word every other surface prints for it. `undefined` is the board's word for "nothing can
+ * be reached here", and it is not a roster that could not be read — the seat still answers, and only
+ * a board with no lease leaves the caller with nobody to send to.
  */
-export function leadRecipient(
-	lead: Lead,
+export function seatRecipient(
 	roster: readonly RosterSession[] | undefined,
 	now: number,
 	seat?: SeatHolder,
 ): Recipient | undefined {
-	const peer = recipientRow(peerNamed(rowsOf(roster, now), lead));
-	if (peer !== undefined) return peer;
-	// The fallback is the id, and the label a result prints when no row answers is its tail: `CardOwner`
-	// is the shape this resolver reads, and a holder has no word of its own to hand it.
+	// The id is the whole identity a lease records, and the label a result prints when no row answers
+	// is its tail: `CardOwner` is the shape this resolver reads, and a holder has no word of its own.
 	return seat === undefined ? undefined : recipientOf({ id: seat.id, label: shortId(seat.id) }, roster, now);
 }
 

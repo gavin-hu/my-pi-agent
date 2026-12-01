@@ -1,27 +1,26 @@
 /**
  * The two signatures: who satisfies them, and what the session that does not is told.
  *
- * A card's gates are the board's one human judgement, so the cases here are about the two
- * actors the rule accepts — the lead, and the person at the keyboard — and about the holder,
- * which is refused whichever of the two it is. The sentences a refusal is written with are
- * `lead.test.ts`'s; these are the state machine's answer.
+ * A card's gates are the board's one human judgement, so this answers the two actors the rule
+ * accepts — the person at the keyboard, and a session spending a granted pen — and the holder it
+ * refuses. The sentences a refusal is written with are `lead.test.ts`'s.
  */
 
 import { describe, expect, test } from "bun:test";
 import { type Card, MAX_NOTE } from "../board/card.ts";
-import { PERSON_LABEL } from "../board/sign.ts";
+import { PERSON_LABEL, PERSON_SIGN } from "../board/sign.ts";
 import {
 	accepted,
 	applyOp,
 	approved,
 	approveOf,
 	boardOf,
-	CONFIG,
 	CORE,
+	DROPPED,
 	doneOf,
 	executing,
 	finished,
-	LEAD,
+	grantTo,
 	NOW,
 	OTHER,
 	PERSON,
@@ -140,7 +139,7 @@ describe("approve", () => {
 	test("records who approved the contract, when, and that the pen was the keyboard's", () => {
 		const card = approved();
 		expect(card.lane).toBe("plan");
-		expect(card.contract?.approved).toEqual({ by: LEAD.label, at: NOW, person: true });
+		expect(card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
 	});
 
 	test("refuses the session that holds the card", () => {
@@ -148,21 +147,21 @@ describe("approve", () => {
 		expect(refusal(applyOp(card, approveOf(card), CORE, NOW, boardOf(card)))).toBe(
 			"#4 is held by billing-core. Its contract is signed by somebody who does not hold it.",
 		);
-		// A holder is a holder whatever its label: the lead's own card is refused the same way.
-		const own = written(LEAD);
-		expect(refusal(applyOp(own, approveOf(own), LEAD, NOW, boardOf(own)))).toBe(
+		const own = written(DROPPED);
+		expect(refusal(applyOp(own, approveOf(own), DROPPED, NOW, boardOf(own)))).toBe(
+			"#4 is held by billing-lead. Its contract is signed by somebody who does not hold it.",
+		);
+		const lent = grantTo(own, DROPPED, "approve");
+		expect(refusal(applyOp(lent, approveOf(lent), DROPPED, NOW, boardOf(lent)))).toBe(
 			"#4 is held by billing-lead. Release the card before signing it: the pen is not also the holder's.",
 		);
 	});
 
-	test("refuses a peer, and the person signs as the lead's name, never the pronoun", () => {
+	test("refuses a peer, and the person signs as `the person`, never the pronoun", () => {
 		const card = written();
-		// The sentence is `lead.test.ts`'s: what matters here is that the gate turned it away.
 		expect(refusal(applyOp(card, approveOf(card), OTHER, NOW, boardOf(card)))).toContain("is a person's to sign");
-		const personal = stepOf(presentedApproval(card), approveOf(card), PERSON, { ...CONFIG, lead: "nobody" });
-		// The record names somebody a reader can act on: the person writes the lead's name and the
-		// mark that says the key, so no card file ever stores `you` (`PERSON_LABEL`).
-		expect(personal.contract?.approved).toEqual({ by: "nobody", at: NOW, person: true });
+		const personal = stepOf(presentedApproval(card), approveOf(card), PERSON);
+		expect(personal.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
 		expect(personal.contract?.approved?.by).not.toBe(PERSON_LABEL);
 	});
 
@@ -188,16 +187,15 @@ describe("approve", () => {
 		);
 	});
 
-	test("the same lead again is a no-op, and the person re-signs with the mark", () => {
+	test("the person again is a no-op, and a session wearing the word has no pen", () => {
 		const card = approved();
 		expect(accepted(applyOp(card, approveOf(card), PERSON, NOW, boardOf(card))).changed).toBe(false);
 		const next = stepOf(card, approveOf(card), PERSON);
-		expect(next.contract?.approved).toEqual({ by: CONFIG.lead, at: NOW, person: true });
-		// The person signing twice is the same signature: identity is the name *and* the mark.
+		expect(next.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
 		expect(accepted(applyOp(next, approveOf(next), PERSON, NOW, boardOf(next))).changed).toBe(false);
-		// A session wearing the lead's label has no pen at all: the gate that used to admit it by label
-		// now names the two ways a hand gets one, and asking is the first.
-		const named = { id: "s-named", label: CONFIG.lead };
+		// A session wearing the person's word has no pen at all: the gate names the two ways a hand
+		// gets one, and asking is the first.
+		const named = { id: "s-named", label: PERSON_SIGN };
 		expect(refusal(applyOp(next, approveOf(next), named, NOW, boardOf(next)))).toContain("is a person's to sign");
 	});
 
@@ -210,7 +208,7 @@ describe("approve", () => {
 			{ ...approveOf(drafted), text: "The acceptance is thin,\nthe plan is sound." },
 			PERSON,
 		);
-		expect(card.contract?.approved).toEqual({ by: LEAD.label, at: NOW, person: true });
+		expect(card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
 		expect(card.notes.at(-1)).toEqual({
 			by: PERSON.label,
 			at: NOW,
@@ -245,14 +243,14 @@ describe("approve", () => {
 describe("review", () => {
 	const RUN = { cmd: VERIFY, exit: 0, at: NOW };
 
-	test("records the spot-check, by the lead rather than the holder", () => {
-		expect(reviewed().review).toMatchObject({ by: LEAD.label, at: NOW });
+	test("records the spot-check, by the person rather than the holder", () => {
+		expect(reviewed().review).toMatchObject({ by: PERSON_SIGN, at: NOW });
 	});
 
-	test("the person spot-checks as the lead's name, and nobody reads it back as a pronoun", () => {
+	test("the person spot-checks as `the person`, and nobody reads it back as a pronoun", () => {
 		const started = executing();
 		const card = stepOf(presentedReview(started, RUN), { kind: "review" }, PERSON);
-		expect(card.review).toMatchObject({ by: CONFIG.lead, at: NOW, person: true });
+		expect(card.review).toMatchObject({ by: PERSON_SIGN, at: NOW, person: true });
 		expect(accepted(applyOp(card, { kind: "review" }, PERSON, NOW, boardOf(card))).changed).toBe(false);
 	});
 
@@ -263,9 +261,13 @@ describe("review", () => {
 		expect(refusal(applyOp(card, { kind: "review" }, OTHER, NOW, boardOf(card)))).toContain(
 			"is a person's to spot-check",
 		);
-		const own = approved(LEAD);
-		const running = stepOf(own, { kind: "move", lane: "execute", artifact: provedFor(own) }, LEAD);
-		expect(refusal(applyOp(running, { kind: "review" }, LEAD, NOW, boardOf(running)))).toBe(
+		const own = approved(DROPPED);
+		const running = stepOf(own, { kind: "move", lane: "execute", artifact: provedFor(own) }, DROPPED);
+		expect(refusal(applyOp(running, { kind: "review" }, DROPPED, NOW, boardOf(running)))).toBe(
+			"#4 is held by billing-lead. A card is spot-checked by somebody who does not hold it.",
+		);
+		const lent = grantTo(running, DROPPED, "review");
+		expect(refusal(applyOp(lent, { kind: "review" }, DROPPED, NOW, boardOf(lent)))).toBe(
 			"#4 is held by billing-lead. Release the card before spot-checking it: the pen is not also the holder's.",
 		);
 		const plan = approved();
@@ -286,7 +288,7 @@ describe("review", () => {
 			{ kind: "review", text: "Ships; the docs line is still wrong." },
 			PERSON,
 		);
-		expect(card.review).toMatchObject({ by: LEAD.label, at: NOW });
+		expect(card.review).toMatchObject({ by: PERSON_SIGN, at: NOW });
 		expect(card.notes.at(-1)).toEqual({ by: PERSON.label, at: NOW, text: "Ships; the docs line is still wrong." });
 	});
 });
@@ -300,7 +302,7 @@ describe("a spot-check made by instruction", () => {
 	test("signs a finished card nobody signed, and keeps the line saying why", () => {
 		const card = stepOf(closedByHand(), { kind: "review", override: "Closed on my instruction for 0.22.0." }, PERSON);
 		expect(card.review).toEqual({
-			by: CONFIG.lead,
+			by: PERSON_SIGN,
 			at: NOW,
 			person: true,
 			byInstruction: "Closed on my instruction for 0.22.0.",
@@ -328,7 +330,7 @@ describe("a spot-check made by instruction", () => {
 		const gated = finished();
 		expect(
 			refusal(applyOp(gated, { kind: "review", override: "closed on my instruction" }, PERSON, NOW, boardOf(gated))),
-		).toBe("#4 is already spot-checked by billing-lead; an override signs a card that has no sign.");
+		).toBe("#4 is already spot-checked by the person; an override signs a card that has no sign.");
 	});
 
 	test("the same signer saying it again writes nothing, and a note still lands", () => {

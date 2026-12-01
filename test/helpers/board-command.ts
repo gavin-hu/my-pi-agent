@@ -34,7 +34,6 @@ export function fakeBoardPage(): { page: BoardPage; calls: string[] } {
 	const calls: string[] = [];
 	const running: BoardPageStatus = {
 		running: true,
-		seat: "team-lead",
 		port: 4812,
 		url: "http://127.0.0.1:4812/?token=abc",
 		repo: "my-pi-agent",
@@ -42,7 +41,6 @@ export function fakeBoardPage(): { page: BoardPage; calls: string[] } {
 	};
 	const served: PageStart = {
 		kind: "served",
-		seat: "team-lead",
 		port: 4812,
 		url: "http://127.0.0.1:4812/?token=abc",
 		repo: "my-pi-agent",
@@ -168,8 +166,7 @@ export function pageWithNoRecording(): BoardPage {
 	};
 }
 
-/** A real board in a temp directory, and the command registered over it. */
-/** The lead the signing board names: a name apart from the card's holder, so a gate can be signed. */
+/** The name the signing board's session draws: apart from the card's holder, so a gate can be asked. */
 export const SIGNING_LEAD = "team-lead";
 
 /**
@@ -209,23 +206,20 @@ export async function signingBoard(
 		verify?: VerifyRun;
 		/** A store the case wraps — a record that cannot be written is one of these. */
 		wrapStore?: (store: BoardStore) => BoardStore;
-		/** The lead the project names, when the case is a project that names none. */
-		lead?: string;
-		/** The seat the command's session serves: the lead by default, `null` for a session with no page. */
+		/** The seat the command's session serves: the signing name by default, `null` for a session with no page. */
 		seat?: string | null;
 		/** Whose card it is: a peer's by default, or the lead's own session's for the holder refusal. */
 		holder?: "peer" | "lead";
 	} = {},
 ) {
 	const temps = makeTempTracker();
-	const lead = options.lead ?? SIGNING_LEAD;
-	const harness = boardHarness({ now: 1_000, lead });
+	const harness = boardHarness({ now: 1_000, teammates: [SIGNING_LEAD] });
 	// Two sessions, because the gate and the holder rule are two questions: the card belongs to a peer,
-	// and the line is typed in the session the lead's name answers to. One id for both would make every
-	// sign its own holder's, which is the refusal this fixture has to be able to ask for instead.
-	const seat = options.seat === undefined ? (lead === "" ? null : lead) : options.seat;
+	// and the line is typed in the command's own session. One id for both would make every sign its own
+	// holder's, which is the refusal this fixture has to be able to ask for instead.
+	const seat = options.seat === undefined ? SIGNING_LEAD : options.seat;
 	const me = { id: "s-holder", label: "agent-slead" };
-	const leadSession = { id: "s-command", label: seat ?? lead };
+	const leadSession = { id: "s-command", label: seat ?? SIGNING_LEAD };
 	const store = await harness.runtime.store(harness.ctx.cwd);
 	// The command's own context, made early because the slot names *its* session: the holder a standing
 	// records is the address of the id the line is typed under.

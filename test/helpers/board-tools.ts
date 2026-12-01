@@ -7,10 +7,10 @@
  * registered, and a case cannot drift into driving the wrong surface: the field a call names (`id`
  * here, no `card` there) is the one the tool requires.
  *
- * `lead` is the project's `team.lead`: the reviewer a seed signs as by default, so seeded fixtures
- * reach a lane through the gate; a case about the gate names the session it means. `bus` declares
- * the `session` tool, which is the one way a loaded bus is known (`busLoaded`), so the default
- * harness is a solo board — a take there has no team to be on and writes as it always has.
+ * `teammates` is the team's list: a seeded fixture lets the session draw the reviewer's name, so a
+ * card's owner reads as a session; a case about a name states the list it means. `bus` declares the
+ * `session` tool, which is the one way a loaded bus is known (`busLoaded`), so the default harness
+ * is a solo board — a take there has no team to be on and writes as it always has.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -35,7 +35,7 @@ export const PEER_ID = "s-peer";
 export const LEAD = LEAD_ID.slice(0, 6);
 export const PEER = PEER_ID.slice(0, 6);
 
-/** The signer a seeded fixture uses, and the lead every harness names unless a case says so. */
+/** The signer a seeded fixture uses, and the name every harness offers unless a case says so. */
 export const REVIEWER = { id: "s-reviewer", label: "reviewer" };
 
 /** The four lines a contract case writes, and no more: the card and the plan are what varies. */
@@ -94,7 +94,8 @@ export interface ToolSurface {
 export interface ToolsOptions extends FakeCtxOptions {
 	agentDir?: string;
 	exec?: FakePiOptions["exec"];
-	lead?: string;
+	/** The names a bare join may draw; the default is the reviewer's, so a seed reads as a session. */
+	teammates?: readonly string[];
 	/** Whether the `session` tool is loaded, which is how the board knows it is a team's. */
 	bus?: boolean;
 	/** The suite's temp tracker, so the directories this creates are cleaned up with the rest. */
@@ -103,8 +104,8 @@ export interface ToolsOptions extends FakeCtxOptions {
 
 /** Both tools over one board, registered once. */
 export function boardTools(options: ToolsOptions = {}): ToolsHarness {
-	const { agentDir, exec, lead = REVIEWER.label, bus, track, ...ctxOptions } = options;
-	const board = boardHarness({ agentDir, exec, lead, now: NOW, track, ...ctxOptions });
+	const { agentDir, exec, teammates = [REVIEWER.label], bus, track, ...ctxOptions } = options;
+	const board = boardHarness({ agentDir, exec, teammates, now: NOW, track, ...ctxOptions });
 	if (bus === true) board.fake.pi.allTools = [{ name: "session" }];
 	// A contract names a command, so `present` at the review gate runs one: this answers without
 	// starting a process, and a case about the run passes its own.

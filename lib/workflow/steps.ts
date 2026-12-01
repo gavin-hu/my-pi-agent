@@ -128,7 +128,7 @@ export function move(
 	if (card.owner === undefined) {
 		return { error: `${cardRef(card.id)} is unclaimed; claim it before moving it to ${target}.` };
 	}
-	const denied = mayMove(card, actor, target, config.lead, op.holder, op.ownerLabel);
+	const denied = mayMove(card, actor, target, op.holder, op.ownerLabel);
 	if (denied !== undefined) return { error: denied };
 	if (target === "backlog") {
 		return { error: `${cardRef(card.id)} cannot be moved to backlog; release it instead.` };
@@ -156,7 +156,7 @@ export function move(
 	for (const need of transition.needs) {
 		// An accepted instruction is the door, so the refusal it answered is not asked again.
 		if (need === "landing" && op.instruction !== undefined && "text" in op.instruction) continue;
-		const refusal = unmet(need, card, board, op.artifact, config, op.landed);
+		const refusal = unmet(need, card, board, op.artifact, op.landed);
 		if (refusal !== undefined) return { error: refusal };
 	}
 	const fields: Partial<Card> = { lane: target };
@@ -215,7 +215,6 @@ export function unmet(
 	card: Card,
 	board: BoardIndex,
 	artifact: ArtifactProof | undefined,
-	config: BoardConfig,
 	landing?: LandingVerdict,
 ): string | undefined {
 	switch (need) {
@@ -227,7 +226,7 @@ export function unmet(
 			return `${cardRef(card.id)} is in ${card.lane}; its contract needs ${listOf(CONTRACT_LINES, "and")} — missing: ${missing.join(", ")}.`;
 		}
 		case "approval":
-			return card.contract?.approved === undefined ? missingSign(card, config.lead, "approve") : undefined;
+			return card.contract?.approved === undefined ? missingSign(card, "approve") : undefined;
 		case "review":
 			// A card whose chain declares its merge answers the missing sign with the landing door: the one
 			// sentence a reader can act on is the one that names the merge and `override` (#1070).
@@ -235,7 +234,7 @@ export function unmet(
 			// The whole spot-check rule is `lead.ts`'s: the sign this execution made, the command the card
 			// promised, the run that sign kept, and whether the card has since outgrown it — one answer the
 			// gate and the reason line both ask, so neither can call a sign current while the other refuses it.
-			return spotCheckRefusal(card, config.lead);
+			return spotCheckRefusal(card);
 		case "artifact":
 			// The plan requirement is `artifact.ts`'s whole answer: its three refusals, the proof
 			// comparison, and the store's own sentence when the file the card recorded is gone.
@@ -369,19 +368,18 @@ export function approve(
 	actor: Actor,
 	now: number,
 	board: BoardIndex,
-	config: BoardConfig,
 ): Prepared {
 	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; its contract is closed.` };
 	if (card.lane !== "plan") return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
 	if (holds(card, actor))
-		return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal(actor, config.lead, "approve")}` };
-	const wrongSigner = signRefusal(card, actor, config.lead, "approve", now);
+		return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal(card, actor, "approve", now)}` };
+	const wrongSigner = signRefusal(card, actor, "approve", now);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The ask is owed while the gate is open. A sign that is already there is this signer's own, and a
 	// repeat of it is the retry its message needs rather than a second signature: refusing it would
 	// leave a sign nobody heard nagging forever.
 	const contract = card.contract;
-	const signed = signedAs(contract?.approved, actor, config.lead);
+	const signed = signedAs(contract?.approved, actor);
 	const missing = missingContractFields(contract);
 	// One refusal for both shapes: a card with no contract names every field, and one with a
 	// line still blank names the blank one. A complete contract is never undefined, so the
@@ -394,7 +392,7 @@ export function approve(
 	// The sign covers the file as well as the promise, so the plan is proved here too: the move
 	// asks the same question later with the same sentence, and an approval that covered a plan
 	// already gone would be a signature on nothing. Order matches `move`'s requirement list.
-	const unproved = unmet("artifact", card, board, op.artifact, config);
+	const unproved = unmet("artifact", card, board, op.artifact);
 	if (unproved !== undefined) return { error: unproved };
 	// The ask is asked after the card's own state and before the note: a card that cannot be signed at
 	// all, or whose plan is gone, is the answer worth reading first, and a presentation is what the
@@ -404,13 +402,11 @@ export function approve(
 	const noted = signNote(card, op.text, actor, now);
 	if ("error" in noted) return { error: noted.error };
 	// A repeat owes the message only while the sign says it never landed.
-	const owes = owesAnnouncement(card, "approve", actor, config.lead);
+	const owes = owesAnnouncement(card, "approve", actor);
 	if (signed && !noted.wrote) return { changed: false, fields: null, ...(owes ? { notice: "approve" as const } : {}) };
 	// The sign answers the ask: the presentation goes in the same write, so a card never reads as
 	// signed *and* still waiting for somebody to sign it.
-	const approval = signed
-		? {}
-		: { contract: { ...answered(contract), approved: { ...penMark(actor, config.lead, now), at: now } } };
+	const approval = signed ? {} : { contract: { ...answered(contract), approved: { ...penMark(actor, now), at: now } } };
 	return { changed: true, fields: { ...approval, ...noted.fields }, ...(owes ? { notice: "approve" as const } : {}) };
 }
 

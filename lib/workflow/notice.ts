@@ -18,9 +18,8 @@ import { clipText } from "../format.ts";
 import { MAX_MESSAGE_TEXT, type MessageKind } from "../session/mail.ts";
 import { type Card, type CardOwner } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import { askLead, type Handoff, leadName, SIGN_WORDS } from "../board/contract.ts";
-import { type Lead, TELL_FIELDS } from "../board/contract.ts";
-import type { SignKind } from "../board/sign.ts";
+import { type Handoff, SIGN_WORDS, TELL_FIELDS } from "../board/contract.ts";
+import { PERSON_SIGN, type SignKind } from "../board/sign.ts";
 import { type PeerRow, peerNamed } from "../session/roster.ts";
 import type { Actor } from "../board/contract.ts";
 
@@ -37,9 +36,7 @@ export type NoticeAudience = "owner" | "lead" | "others" | "former-owner";
 
 /** What one row's sentence needs beyond the card. */
 export interface NoticeContext {
-	/** The board's lead, named in a sentence and addressed by the `ready` row. */
-	lead: Lead;
-	/** The signer's name, for a sign; the session that took the card, for a reclaim. */
+	/** The signer's word, for a sign; the session that took the card, for a reclaim. */
 	by?: string;
 	/** The label a handoff hands the card to. */
 	to?: string;
@@ -83,33 +80,33 @@ export const NOTICES: Record<NoticeKind, Notice> = {
 		audience: "owner",
 		key: (card) => noticeKey(card, "assign", card.owner?.handoff?.at),
 		told: TELL_FIELDS.assign,
-		text: (card, context) => handoffText(card, context.to ?? "the peer", context.lead, context.note),
+		text: (card, context) => handoffText(card, context.to ?? "the peer", context.note),
 	},
 	ready: {
 		kind: "event",
 		audience: "lead",
 		key: (card) => noticeKey(card, "ready", card.updatedAt),
-		text: (card, context) => readyText(card, context.lead),
+		text: (card) => readyText(card),
 	},
 	offer: {
 		kind: "event",
 		audience: "others",
 		key: (card) => noticeKey(card, "offer", card.offeredAt),
-		text: (card, context) => offerText(card, context.lead, context.note),
+		text: (card, context) => offerText(card, context.note),
 	},
 	approve: {
 		kind: "event",
 		audience: "owner",
 		key: (card) => noticeKey(card, "approve", card.contract?.approved?.at),
 		told: TELL_FIELDS.approve,
-		text: (card, context) => signedText(card, "approve", context.by ?? context.lead),
+		text: (card, context) => signedText(card, "approve", context.by ?? PERSON_SIGN),
 	},
 	review: {
 		kind: "event",
 		audience: "owner",
 		key: (card) => noticeKey(card, "review", card.review?.at),
 		told: TELL_FIELDS.review,
-		text: (card, context) => signedText(card, "review", context.by ?? context.lead),
+		text: (card, context) => signedText(card, "review", context.by ?? PERSON_SIGN),
 	},
 	land: {
 		kind: "event",
@@ -123,7 +120,7 @@ export const NOTICES: Record<NoticeKind, Notice> = {
 		kind: "event",
 		audience: "former-owner",
 		key: (card) => noticeKey(card, "reclaim", card.updatedAt),
-		text: (card, context) => reclaimText(card, context.by ?? context.lead, context.lead),
+		text: (card, context) => reclaimText(card, context.by ?? PERSON_SIGN),
 	},
 };
 
@@ -157,12 +154,12 @@ export function noticeText(kind: NoticeKind, card: Card, context: NoticeContext)
  * The card is written before this message exists, so the peer is the owner by the time it reads.
  * One condition survives, because a reclaim can land between the write and the read.
  */
-export function handoffText(card: Card, to: string, lead: Lead, note?: string): string {
+export function handoffText(card: Card, to: string, note?: string): string {
 	const lines = [
 		`Handoff: ${cardRef(card.id)} "${card.title}" is yours, ${to}.`,
 		`Write its contract with board action "contract" if it has none, then note each phase.`,
-		signatureLine(lead),
-		`If the board shows another owner, it was taken back after this message: leave it alone and ${askLead(lead)}.`,
+		signatureLine(),
+		`If the board shows another owner, it was taken back after this message: leave it alone and say so with \`session send\`.`,
 		card.paths.length > 0 ? `Paths: ${card.paths.join(", ")}` : undefined,
 		card.planPath === undefined ? undefined : `Plan: ${card.planPath}`,
 		note === undefined ? undefined : `Note: ${note}`,
@@ -170,11 +167,11 @@ export function handoffText(card: Card, to: string, lead: Lead, note?: string): 
 	return lines.join("\n");
 }
 
-/** What a contract that just became approvable sends the lead: the card, and the two doors a sign has. */
-export function readyText(card: Card, lead: Lead): string {
+/** What a contract that just became approvable sends the seat: the card, and the two doors a sign has. */
+export function readyText(card: Card): string {
 	return (
 		`Contract ready: #${card.id} "${card.title}" — its four lines are whole and nothing is signed.\n` +
-		`Next: the lead (${leadName(lead)}) approves with board action "approve" or \`/board sign ${card.id}\`.`
+		`Next: present it with board action "approve", and \`/board sign ${card.id}\` at the keyboard approves it.`
 	);
 }
 
@@ -205,19 +202,19 @@ export function landedText(card: Card, merged: string | undefined): string {
  * card is not theirs to move any more. It names who took it back, because the owner's next move is
  * to ask that session, not to retry the write the card will refuse.
  */
-export function reclaimText(card: Card, by: string, lead: Lead): string {
+export function reclaimText(card: Card, by: string): string {
 	return [
 		`Taken back: ${cardRef(card.id)} "${card.title}" was reclaimed by ${by}, and is back in the pool.`,
-		`It is nobody's now: ${askLead(lead)} if you had work in it that the lead should see.`,
+		`It is nobody's now: say so with \`session send\` if you had work in it that the seat should see.`,
 	].join("\n");
 }
 
-/** What every live session reads when the lead offers a card instead of assigning it. */
-export function offerText(card: Card, lead: Lead, note?: string): string {
+/** What every live session reads when the seat offers a card instead of assigning it. */
+export function offerText(card: Card, note?: string): string {
 	const lines = [
 		`Offer: ${cardRef(card.id)} "${card.title}" is unclaimed.`,
 		`First to claim it takes it: run board action "claim" with card "${card.id}", then write its contract and note each phase.`,
-		signatureLine(lead),
+		signatureLine(),
 		card.paths.length > 0 ? `Paths: ${card.paths.join(", ")}` : undefined,
 		card.planPath === undefined ? undefined : `Plan: ${card.planPath}`,
 		note === undefined ? undefined : `Note: ${note}`,
@@ -229,12 +226,10 @@ export function offerText(card: Card, lead: Lead, note?: string): string {
  * The moves a card has left, and which of them the peer may make itself.
  *
  * The two gates are a person's, so the sentence names the ask rather than a role: a session presents
- * the card with \`board\` action \`approve\`/\`review\`, and whoever holds the keyboard signs it. The lead
- * is still the name the record keeps, which is why it is the name the sentence prints.
+ * the card with \`board\` action \`approve\`/\`review\`, and the person at the keyboard signs it.
  */
-function signatureLine(lead: Lead): string {
-	const signer = lead === "" ? "the person" : lead;
-	return `Its three moves: \`blocked\` is yours to set; \`execute\` needs the contract \`approve\`d, and \`done\` needs a \`review\` — present each with \`board\` and ${signer} signs it at the keyboard.`;
+function signatureLine(): string {
+	return `Its three moves: \`blocked\` is yours to set; \`execute\` needs the contract \`approve\`d, and \`done\` needs a \`review\` — present each with \`board\` and the person signs it at the keyboard.`;
 }
 
 /** The actor a handoff names: the peer the bus lists, else the label that was asked for. */

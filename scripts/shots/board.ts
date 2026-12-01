@@ -20,6 +20,8 @@ import { dirname, resolve } from "node:path";
 import { parseShotArgs, runCli } from "../cli.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { serveBoardPage } from "../../test/helpers/board-page.ts";
+import { takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { LEAD } from "../tools/fixtures/board-store.ts";
 import { fixtureBoard, fixtureRoster, fixtureWaiting } from "../tools/fixtures/board-store.ts";
 
 /**
@@ -83,6 +85,14 @@ function tabUrl(url: string, view: "board" | "team"): string {
 export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
 	const options = parseArgs(argv);
 	const fixture = await fixtureBoard();
+	// The page marks the row that holds the seat: the fixture's serving session takes a lease, so the
+	// captured Team tab shows the `lead` chip the page draws.
+	await takeSeat({
+		dir: fixture.store.dir,
+		lockDir: fixture.store.lockDir(),
+		now: Date.now(),
+		holder: { id: LEAD.id },
+	});
 	// A capture prints the repository and the store path, so it names the shape rather than a
 	// temp directory: this is the only thing a picture needs that an assertion does not.
 	const page = await serveBoardPage({

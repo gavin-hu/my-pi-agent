@@ -18,10 +18,10 @@ import {
 	executableWith,
 	fakeBoardSession,
 	pageWithNoRecording,
-	SIGNING_LEAD,
 	signingBoard,
 } from "../../test/helpers/board-command.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
+import { PERSON_SIGN } from "../../lib/board/sign.ts";
 import { noSizeGatesSentence, SIZE_GATE_FILES } from "../../lib/workflow/verify.ts";
 import type { Deliver } from "../../lib/session/client.ts";
 import { BOARD_COMMAND, registerCommands } from "./commands.ts";
@@ -33,8 +33,8 @@ import { BOARD_COMMAND, registerCommands } from "./commands.ts";
  */
 const NOT_TOLD = " · agent-slead was not told (the session bus is not loaded)";
 
-/** The name a sign records: the lead this board names, which its own session signs under. */
-const LEAD = SIGNING_LEAD;
+/** The name the mocked command session answers to, which the gate never reads. */
+const SESSION = "team-lead";
 
 /** A `notify` that answers with `answer`, recording what it was asked to send. */
 function toldBy(answer: { ok: true } | { ok: false; error: string }) {
@@ -89,10 +89,10 @@ describe("/board sign", () => {
 		const store = board.store;
 		await store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
-		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by team-lead${NOT_TOLD}`);
+		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by the person${NOT_TOLD}`);
 		// The line names the lead the record keeps, and the mark says the key wrote it: a session could
 		// not have, because the ask is the most it can do.
-		expect((await store.read(board.id))?.contract?.approved).toEqual({ by: LEAD, at: 1_000, person: true });
+		expect((await store.read(board.id))?.contract?.approved).toEqual({ by: PERSON_SIGN, at: 1_000, person: true });
 		board.temps.flush();
 	});
 
@@ -103,7 +103,7 @@ describe("/board sign", () => {
 		reviewedInPlan(board);
 		// An approval has no instruction to record, so the clause is the review's alone: the line
 		// prints the sign the lead made and nothing about a gate it never used.
-		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by team-lead${NOT_TOLD}`);
+		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by the person${NOT_TOLD}`);
 		board.temps.flush();
 	});
 
@@ -115,7 +115,7 @@ describe("/board sign", () => {
 		await present(board, board.id, runIn(root));
 		// The tree keeps no `test/`, so the gate is skipped and the line says so (#481).
 		expect(await board.say("sign 1")).toBe(
-			`board: #1 work signed by team-lead · ran \`${VERIFY}\` in ${root} (exit 0) · size gates: skipped (${NO_SIZE_GATES})${NOT_TOLD}`,
+			`board: #1 work signed by the person · ran \`${VERIFY}\` in ${root} (exit 0) · size gates: skipped (${NO_SIZE_GATES})${NOT_TOLD}`,
 		);
 		// The record is the run's — the one the session presented — and it names the tree and the skip.
 		expect((await board.store.read(board.id))?.review?.verified).toEqual(runIn(root));
@@ -167,10 +167,10 @@ describe("/board sign", () => {
 		const board = await signingBoard({ notify });
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
-		expect(await board.say("sign 1")).toBe("board: #1 contract signed by team-lead · told agent-slead");
+		expect(await board.say("sign 1")).toBe("board: #1 contract signed by the person · told agent-slead");
 		// The owner is addressed by id, which survives a rename, and the message is the tool's.
 		expect(sent.map((input) => [input.kind, input.to])).toEqual([["event", "s-holder"]]);
-		expect(sent[0]?.text).toContain(`"One" — its contract is approved by ${LEAD}`);
+		expect(sent[0]?.text).toContain(`"One" — its contract is approved by the person`);
 		board.temps.flush();
 	});
 
@@ -188,7 +188,7 @@ describe("/board sign", () => {
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
 		expect(await board.say("sign 1")).toBe(
-			"board: #1 contract signed by team-lead · told agent-slead (not listening: it reads this at its next turn)",
+			"board: #1 contract signed by the person · told agent-slead (not listening: it reads this at its next turn)",
 		);
 		board.temps.flush();
 	});
@@ -198,10 +198,10 @@ describe("/board sign", () => {
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
 		expect(await board.say("sign 1")).toBe(
-			"board: #1 contract signed by team-lead · agent-slead was not told (the bus refused the write)",
+			"board: #1 contract signed by the person · agent-slead was not told (the bus refused the write)",
 		);
 		// The signature is on the card either way: a refusal here would report an unrecorded sign.
-		expect((await board.store.read(board.id))?.contract?.approved).toMatchObject({ by: LEAD });
+		expect((await board.store.read(board.id))?.contract?.approved).toMatchObject({ by: PERSON_SIGN });
 		board.temps.flush();
 	});
 
@@ -227,11 +227,11 @@ describe("/board sign", () => {
 		expect(await board.say("sign 1")).toContain("was not told");
 		expect((await board.store.read(board.id))?.contract?.approved?.told).toBeUndefined();
 
-		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by team-lead · told agent-slead");
+		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by the person · told agent-slead");
 		expect(sent).toHaveLength(1);
 		expect((await board.store.read(board.id))?.contract?.approved?.told).toEqual({ at: 1_000 });
 		// Told once is told: the third word writes nothing and says nothing.
-		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by team-lead");
+		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by the person");
 		expect(sent).toHaveLength(1);
 		board.temps.flush();
 	});
@@ -243,7 +243,7 @@ describe("/board sign", () => {
 		await store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
 		await board.say("sign 1");
-		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by team-lead");
+		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by the person");
 		// A repeated sign writes nothing, so it tells nobody — the rule the tool follows too.
 		expect(sent).toHaveLength(1);
 		board.temps.flush();
@@ -256,13 +256,11 @@ describe("/board sign", () => {
 		const fake = createFakePi();
 		const { ctx, notices } = fakeCtx({ cwd: process.cwd() });
 		const card = { id: "4", title: "One", lane: "plan", notes: [], paths: [] };
-		// The door is the lead's, so this stub answers the lead's name: the store's answers are the case,
-		// the gate is the fixture's.
-		const seated = fakeBoardSession(LEAD);
+		// The store's answers are the case and the gate is the fixture's.
+		const seated = fakeBoardSession(SESSION);
 		const session = {
 			...seated,
 			store: async () => ({
-				config: () => ({ lead: LEAD }),
 				// The gate is the card's, so the door reads it first: this one is in `plan`, which is the
 				// contract's gate.
 				read: async () => card,
@@ -273,7 +271,7 @@ describe("/board sign", () => {
 		const command = fake.commands.get(BOARD_COMMAND);
 		if (!command) throw new Error("the board command was not registered");
 		await command.handler("sign 4", ctx);
-		expect(notices.at(-1)).toEqual({ message: "board: #4 contract signed by team-lead", kind: "info" });
+		expect(notices.at(-1)).toEqual({ message: "board: #4 contract signed by the person", kind: "info" });
 	});
 
 	test("turns a store that throws into a line, in the error tone", async () => {
@@ -289,7 +287,7 @@ describe("/board sign", () => {
 			return notices;
 		};
 		const unreadable = {
-			...fakeBoardSession(LEAD),
+			...fakeBoardSession(SESSION),
 			store: async () => {
 				throw new Error("EACCES: the board is not writable");
 			},
@@ -300,9 +298,8 @@ describe("/board sign", () => {
 			kind: "error",
 		});
 		const unwritable = {
-			...fakeBoardSession(LEAD),
+			...fakeBoardSession(SESSION),
 			store: async () => ({
-				config: () => ({ lead: LEAD }),
 				read: async () => ({ id: "4", title: "One", lane: "plan", notes: [], paths: [] }),
 				mutate: async () => {
 					throw new Error("ENOSPC: no space left on device");
@@ -347,7 +344,7 @@ describe("/board sign --why", () => {
 		await board.store.mutate(
 			board.id,
 			{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: 1_000 } },
-			{ label: LEAD },
+			me,
 			1_000,
 		);
 		await board.store.mutate(board.id, { kind: "review" }, { id: "person:you", label: "you" }, 1_000);
@@ -368,10 +365,10 @@ describe("/board sign --why", () => {
 		await closedByHand(board, board.me);
 		// The word is folded for the parser; the sentence after the flag is not.
 		expect(await board.say("SIGN 1 --why Closed On My Instruction")).toBe(
-			`board: #1 work signed by team-lead · closed by instruction${NOT_TOLD}`,
+			`board: #1 work signed by the person · closed by instruction${NOT_TOLD}`,
 		);
 		expect((await board.store.read(board.id))?.review).toMatchObject({
-			by: LEAD,
+			by: PERSON_SIGN,
 			byInstruction: "Closed On My Instruction",
 		});
 		board.temps.flush();

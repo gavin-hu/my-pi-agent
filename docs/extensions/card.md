@@ -66,7 +66,7 @@ already has, so a card blocked from `execute` resumes there and one blocked from
 
 **Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). `release` gives it back to `backlog` and
 frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims
-until that session stops. `from <owner>` is the reclaim: the holder itself, the lead from anyone, and a peer only
+until that session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
 from an owner whose record says quiet or gone, with the card's previous state described in the notice it sends.
 `hand` writes the owner first and sends the handoff second, so a send that fails leaves the card owned and the
 message owed — running it again is the retry. `hand` needs a team, since a card's owner is a name a peer resolves,
@@ -118,8 +118,8 @@ every write, so it converges rather than serializing ([two machines, one store](
 
 ## Settings
 
-`board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — and `team.lead`, the name whose
-signature the two gates take, live in `bytefly.json` ([configuration](../configuration-reference.md#team--the-projects-own-team)).
+`board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — live in `bytefly.json`
+([configuration](../configuration-reference.md#board--the-shared-feature-board)).
 Toggle `board` in `/bytefly` to switch the tool off; a session on no team is offered neither it nor `card`.
 
 ## Learn more

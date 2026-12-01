@@ -19,11 +19,10 @@ import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
-import { boardConfig } from "../../../lib/workflow/config.ts";
 import { createStore } from "../../../lib/workflow/door.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { type Doc, type ElementLike, focusedClass, hidden } from "../../../test/helpers/board-dom.ts";
-import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { CORE, LEAD, seedWorkingBoard, seatFor } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import {
 	BOARD_CHROME as CHROME,
@@ -81,7 +80,6 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
 			// The page prints who signed, so the board names `billing-lead` as its lead.
-			lead: LEAD.label,
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: { repo: REPO, root: ROOT, where: WHERE },
@@ -618,10 +616,10 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		async () => {
 			// A long history: three labels that finished and are gone, one that still holds a card, and the two sessions that are here.
 			const folder = mkdtempSync(join(tmpdir(), "pi-board-history-"));
-			// The lead is a configured name, not whoever happened to claim a card: the pin is read from the config.
-			const history = createStore(folder, { config: boardConfig({ lead: "team-lead" }) });
+			const history = createStore(folder);
 			await history.ensure();
 			const at = clock.now();
+			await seatFor(history, "s-lead", at);
 			// A heartbeat rewrites `lastSeen` without changing one printed fact; mail is a fact the roster's signature does watch.
 			let beat = 0;
 			let mail = 0;

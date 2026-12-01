@@ -13,7 +13,7 @@ const ME = "01a22f1b-a2d2-76de-b517-4679275430dc";
 const OTHER = "01a22f00-1111-7222-8333-944455556666";
 
 function pool(overrides: Partial<NamePool> = {}): NamePool {
-	return { id: ME, worn: [], teammates: ["tom", "sam"], lead: "gavin", retired: new Map(), ...overrides };
+	return { id: ME, worn: [], teammates: ["tom", "sam"], retired: new Map(), ...overrides };
 }
 
 function wearer(id: string, name: string, startedAt: number): Wearer {
@@ -41,32 +41,6 @@ describe("a name a session already wears", () => {
 		expect(takeName(pool({ id: undefined, mine: "sam", worn: [wearer(OTHER, "sam", 10)] }))).toEqual({
 			kind: "kept",
 			name: "sam",
-		});
-	});
-});
-
-describe("the seat's word", () => {
-	test("is the lead's name, taken over a live wearer and told", () => {
-		const worn = [wearer(OTHER, "gavin", 5)];
-		expect(takeName(pool({ seat: true, worn }))).toEqual({
-			kind: "take",
-			name: "gavin",
-			displaced: wearer(OTHER, "gavin", 5),
-		});
-	});
-
-	test("outranks the name this session already wears, because the seat's word is the role's", () => {
-		expect(takeName(pool({ seat: true, mine: "sam", worn: [wearer(ME, "sam", 10)] }))).toEqual({
-			kind: "take",
-			name: "gavin",
-		});
-	});
-
-	test("is refused when a person retired the lead's name", () => {
-		const retired = new Map([["gavin", { why: "we use one lead at a time", ask: "gavin", at: 1 }]]);
-		expect(takeName(pool({ seat: true, retired }))).toEqual({
-			kind: "refused",
-			error: 'the label "gavin" is retired (we use one lead at a time) — only gavin can free it.',
 		});
 	});
 });
@@ -112,9 +86,9 @@ describe("a bare join's draw", () => {
 		expect(takeName(pool({ worn: [wearer(OTHER, "tom", 5)] }))).toEqual({ kind: "take", name: "sam" });
 	});
 
-	test("skips a name a person retired and the lead's own", () => {
+	test("skips a name a person retired", () => {
 		const retired = new Map([["tom", { why: "barred", ask: "gavin", at: 1 }]]);
-		expect(freeNames(pool({ teammates: ["tom", "gavin", "sam"], retired }))).toEqual(["sam"]);
+		expect(freeNames(pool({ teammates: ["tom", "gavin", "sam"], retired }))).toEqual(["gavin", "sam"]);
 	});
 
 	test("answers no name at all when the list is exhausted, rather than inventing one", () => {

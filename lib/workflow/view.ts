@@ -30,7 +30,6 @@ import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, rea
 import type { DependentIndex } from "./links.ts";
 import { withLiveOwner } from "./round-text.ts";
 import { contractRoute, LANE_RULES, laneIndex } from "./transitions.ts";
-import type { Actor } from "../board/contract.ts";
 import { buildRound, type RoundSummary } from "./round.ts";
 import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../team/tab.ts";
 
@@ -271,14 +270,6 @@ export type BoardWire = Omit<BoardView, "round"> & { round: WireRound };
 
 /** What the server read before building one snapshot. */
 export interface ViewInput {
-	/**
-	 * The page's own actor: the seat the snapshot is read as.
-	 *
-	 * The page is not a session that happens to be serving — it is a seat that outlives
-	 * whichever session serves it — so this is the one identity the browser's roster is marked
-	 * against, and the page shows no other.
-	 */
-	me: Actor;
 	cards: readonly Card[];
 	now: number;
 	bytes: number;
@@ -316,12 +307,12 @@ export interface ViewInput {
 	 */
 	waiting?: WaitingPage;
 	/**
-	 * The name the board's lead role answers to, from its config.
+	 * The id of the session holding the board's seat, from its lease; absent when nobody holds it.
 	 *
-	 * Absent is a board that names no lead, so no row is marked: a page that guessed the
-	 * serving session was the lead would point at the wrong row after a rename.
+	 * The Team tab pins that row and marks it `lead`. An id rather than a name because a lease records
+	 * an identity: a rename moves the mark with no write, and nobody wearing a name can claim it.
 	 */
-	lead?: string;
+	seat?: string;
 	/**
 	 * The cards whose recorded plan is gone, from `artifact.ts`'s one stat.
 	 *
@@ -365,12 +356,11 @@ export function buildView(input: ViewInput): BoardView {
 			cards: inLane,
 		};
 	});
-	const reader = input.me;
 	const machines = machinesOf(input.hosts, input.host, input.now);
 	const teammates =
 		input.roster === undefined
 			? undefined
-			: teammatesOf(input.roster, reader.label, input.lead, input.now, machineNames(input.hosts));
+			: teammatesOf(input.roster, input.seat, input.now, machineNames(input.hosts));
 	// The states a waiting row wears come from the same roster the agent cards are drawn from,
 	// so a handoff to a dead session cannot look like one to a live peer. Resolved by the
 	// recipient's id, not its name: an inbox outlives its record, and the name it was addressed

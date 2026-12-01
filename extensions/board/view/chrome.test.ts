@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { WEB_THEME_TOKENS } from "../../../lib/web/index.ts";
 import { contrast, over } from "../../../test/helpers/contrast.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
-import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -142,7 +142,6 @@ const QUICK_RETRY_MS = 50;
 describe.skipIf(CHROME === undefined)("a dropped stream", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: { repo: REPO, root: ROOT, where: WHERE },

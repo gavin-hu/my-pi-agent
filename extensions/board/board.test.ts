@@ -257,8 +257,8 @@ describe("list", () => {
 	test("shows only what this session holds, and nothing for one that holds nothing", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "Mine" });
 		await lead.call({ action: "add", title: "Theirs" });
 		await lead.callCard({ action: "take", id: "1" });
@@ -267,7 +267,7 @@ describe("list", () => {
 		// The same rule a claim is checked against: a lane filter narrows it, it does not
 		// widen it, and a session holding nothing gets an empty list rather than the board.
 		expect((await lead.call({ action: "read", mine: true, lane: "backlog" })).details.cards).toEqual([]);
-		const stranger = harness({ cwd, agentDir, sessionId: "s-other", lead: LEAD });
+		const stranger = harness({ cwd, agentDir, sessionId: "s-other" });
 		expect((await stranger.call({ action: "read", mine: true })).details.cards).toEqual([]);
 	});
 

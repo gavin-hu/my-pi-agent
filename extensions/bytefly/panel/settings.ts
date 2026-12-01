@@ -33,7 +33,6 @@ import {
 	normalizeTeamConfig,
 	normalizeWipConfig,
 } from "../../../lib/board/settings.ts";
-import { MAX_LABEL } from "../../../lib/session/who.ts";
 import { countRule, splitList, teammatesRule, type TextRule } from "./settings-rules.ts";
 import { DEFAULT_CONFIG as DEFAULT_DOCTOR_CONFIG, normalizeConfig as normalizeDoctorConfig } from "../doctor/config.ts";
 import {
@@ -348,19 +347,6 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		config: { section: "board", path: ["wip", "perOwner"] },
 	},
 	{
-		id: "team.lead",
-		group: "Team",
-		label: "Lead",
-		description:
-			"The team name whose signature approves a contract and spot-checks the work; empty means no session signs, so only the person does. `bytefly.json` `team.lead`.",
-		source: "bytefly",
-		kind: "text",
-		fallback: DEFAULT_TEAM_CONFIG.lead,
-		options: [],
-		text: { maxLength: MAX_LABEL },
-		config: { section: "team", path: ["lead"] },
-	},
-	{
 		id: "team.teammates",
 		group: "Team",
 		label: "Teammates",
@@ -404,9 +390,8 @@ function themeOptions(themes: readonly string[]): readonly SettingOption[] {
 
 /** The display label for `raw`, or the raw value when it is a valid custom one. */
 function labelFor(row: SettingDescriptor, raw: string): string {
-	// An empty team is a value rather than a blank row: the file states no lead, or nobody — the
-	// loader's default fills the row only while the file says nothing at all.
-	if (row.id === "team.lead" && raw.trim() === "") return "(no lead)";
+	// An empty team is a value rather than a blank row: the file states nobody, and the loader's
+	// default fills the row only while the file says nothing at all.
 	if (row.id === "team.teammates" && splitList(raw).length === 0) return "(no one)";
 	// A list reads as a list: the file joins it with a comma, a reader sees the names apart.
 	if (row.json === "list") return splitList(raw).join(", ");

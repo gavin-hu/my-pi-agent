@@ -38,16 +38,16 @@ function allSuites(): string[] {
 
 /** Every declared suite past the bar, at its height: debt, and a height only falls. */
 const LONG_SUITES: Record<string, number> = {
-	"extensions/board/card-gates.test.ts": 420,
+	"extensions/board/card-gates.test.ts": 419,
 	"extensions/board/page.test.ts": 520,
-	"extensions/board/view/behaviour.test.ts": 730,
+	"extensions/board/view/behaviour.test.ts": 728,
 	"extensions/board/view/pages.test.ts": 617,
 	"extensions/bytefly/block/block.test.ts": 561,
 	"extensions/bytefly/chrome.test.ts": 1185,
 	"extensions/bytefly/doctor/doctor.test.ts": 511,
 	"extensions/bytefly/footer/footer.test.ts": 2031,
 	"extensions/bytefly/notify/notify.test.ts": 424,
-	"extensions/bytefly/panel/model.test.ts": 428,
+	"extensions/bytefly/panel/model.test.ts": 427,
 	"extensions/bytefly/update/update.test.ts": 1171,
 	"extensions/file-browse/files/files.test.ts": 731,
 	"extensions/file-browse/transport/router.test.ts": 850,
@@ -80,7 +80,7 @@ const LONG_SUITES: Record<string, number> = {
 	// `session.test.ts` left this ledger by splitting its `who` cases into `who.test.ts` (#915):
 	// the reset gave that question a second row to consider, and one suite asked it twice.
 	"lib/workflow/door.test.ts": 604,
-	"lib/workflow/view.test.ts": 418,
+	"lib/workflow/view.test.ts": 414,
 	"lib/core.test.ts": 844,
 	"lib/requirements.test.ts": 733,
 	// 1245 -> 1125: the status controller's lifecycle moved to its own suite when a

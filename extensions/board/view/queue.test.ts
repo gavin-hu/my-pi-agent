@@ -144,7 +144,7 @@ let board: BoardBrowser;
 
 describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 	beforeAll(async () => {
-		board = await openBoardBrowser({ lead: LEAD.label, now: clock.now, roster, seed: seedWorkingBoard });
+		board = await openBoardBrowser({ now: clock.now, roster, seed: seedWorkingBoard });
 	}, HOOK_MS);
 
 	afterAll(async () => {
@@ -309,7 +309,6 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 
 	test("says a column with nothing to sign in one sentence", async () => {
 		const quiet = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: async (store, now) => {
 				// A board with work on it and nothing the seat owes: a pool nobody has looked at, and a

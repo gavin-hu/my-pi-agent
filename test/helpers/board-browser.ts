@@ -93,8 +93,6 @@ export interface BoardBrowserOptions {
 	 * A page prints ages, so this is what keeps an assertion off the wall clock.
 	 */
 	now: () => number;
-	/** The name the page is served as — its board's lead — when the suite's board signs as somebody. */
-	lead?: string;
 	/** What the page prints for the repository and its store, when the fixture is not a checkout. */
 	display?: PageDisplay;
 	/** The bus's records to draw, or nothing at all for a page with no bus here. */
@@ -187,13 +185,9 @@ async function landed(page: Page): Promise<Page> {
 /** Boot one board and one browser, and hand back the tabs on it. */
 export async function openBoardBrowser(options: BoardBrowserOptions): Promise<BoardBrowser> {
 	const directory = mkdtempSync(join(tmpdir(), "pi-board-page-"));
-	// The lead is the one setting a browser suite states: it is the name the page signs as. The
-	// caps are out of the way: a page suite seeds many cards under one owner and more than a lane
+	// The caps are out of the way: a page suite seeds many cards under one owner and more than a lane
 	// holds, because this fixture is about what the page draws — the limits have their own suites.
-	const config = boardConfig({
-		...(options.lead === undefined ? {} : { lead: options.lead }),
-		wip: { perOwner: MAX_WIP, plan: MAX_WIP, execute: MAX_WIP },
-	});
+	const config = boardConfig({ wip: { perOwner: MAX_WIP, plan: MAX_WIP, execute: MAX_WIP } });
 	const store = createStore(directory, { config });
 	await store.ensure();
 	await options.seed(store, options.now());

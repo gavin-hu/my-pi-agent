@@ -22,7 +22,6 @@ const TOKEN = "0123456789abcdef0123456789abcdef";
 function snapshot(rev: number): BoardWire {
 	return boardWire(
 		buildView({
-			me: { id: "s-lead", label: "billing-lead" },
 			cards: [billingCard({ rev })],
 			now: 1_000,
 			bytes: 512,

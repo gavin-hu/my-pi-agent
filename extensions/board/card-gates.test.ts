@@ -17,7 +17,6 @@ import {
 	LEAD_ID,
 	LINES,
 	NOW,
-	REVIEWER,
 	joinBus,
 	seed,
 	tempTracker,
@@ -87,8 +86,8 @@ describe("the flow: contract, approval, spot-check", () => {
 	test("execute is refused until the lead approves the contract", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		await peer.callCard({ action: "contract", id: "1", path: await writePlan(peer), ...LINES });
@@ -98,7 +97,7 @@ describe("the flow: contract, approval, spot-check", () => {
 			"is not approved yet",
 		);
 		const approved = await peer.sign("1");
-		expect(approved.ok && approved.card.contract?.approved?.by).toBe(LEAD);
+		expect(approved.ok && approved.card.contract?.approved?.by).toBe("the person");
 		expect(resultText(await peer.callCard({ action: "move", id: "1", lane: "execute" }))).toContain("#1 execute");
 	});
 
@@ -120,8 +119,8 @@ describe("the flow: contract, approval, spot-check", () => {
 	test("hears the ownership refusal before the plan's, so the first fix is the right one", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		// Both facts are wrong; the state machine's rule is the one a caller can act on.
@@ -133,8 +132,8 @@ describe("the flow: contract, approval, spot-check", () => {
 	test("refuses execute when the plan it recorded is gone", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		const plan = await writePlan(peer);
@@ -163,8 +162,8 @@ describe("the flow: contract, approval, spot-check", () => {
 		// an executing card into a second refusal.
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		const plan = await writePlan(peer);
@@ -184,8 +183,8 @@ describe("the flow: contract, approval, spot-check", () => {
 	test("a re-pointed plan loses the sign, so execute waits for a new approval", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		const first = await writePlan(peer, "first.md");
@@ -206,8 +205,8 @@ describe("the flow: contract, approval, spot-check", () => {
 	test("done is refused until the lead records a spot-check", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		await peer.callCard({ action: "contract", id: "1", path: await writePlan(peer), ...LINES });
@@ -253,7 +252,7 @@ describe("archive", () => {
 	});
 
 	test("names a card the sweep could not set aside, instead of dropping it from the report", async () => {
-		const board = boardHarness({ lead: REVIEWER.label, now: NOW, track: temps.track });
+		const board = boardHarness({ now: NOW, track: temps.track });
 		// A store where one card changes underneath the sweep: the refusal is the case the
 		// report must not swallow, because "every finished card" would read as fewer.
 		const inner = board.runtime;

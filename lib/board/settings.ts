@@ -12,9 +12,7 @@
 
 import { asRecord, clampInteger } from "../json.ts";
 import { loadConfigSection } from "../config.ts";
-import type { Lead } from "./contract.ts";
 import { labelKey, normalizeLabel } from "../session/who.ts";
-import { normalizeLead } from "./sign.ts";
 
 /** The largest limit a misconfigured file may ask for. */
 export const MAX_WIP = 20;
@@ -58,10 +56,8 @@ export function readWipSettings(cwd: string, options: { agentDir?: string } = {}
 	return loadConfigSection(cwd, "board", DEFAULT_WIP, normalizeWipConfig, options);
 }
 
-/** What a project's `team` section says: who signs, and who is on the team. */
+/** What a project's `team` section says: who is on the team. */
 export interface TeamConfig {
-	/** The team name whose signature satisfies the two gates; empty only when a file states none. */
-	lead: Lead;
 	/**
 	 * The team's names, in the order they are drawn or stated.
 	 *
@@ -74,33 +70,27 @@ export interface TeamConfig {
 }
 
 /**
- * The team a project starts with: the name whose signature the gates take, and five names to draw.
+ * The team a project starts with: five names to draw.
  *
  * A default rather than a vocabulary — a file states the team it wants, `[]` included, and this is
- * only what a file that states nothing leaves. The lead is a name, not a role: only a session
- * called `gavin` signs. A session may not take the lead's own name, so `tom` is the first name a
- * nameless one draws — and a repository holding all five leaves it drawn by its address, with no
- * sixth name invented.
+ * only what a file that states nothing leaves. `gavin` is the first name a nameless session draws,
+ * and a repository holding all five leaves it drawn by its address, with no sixth name invented.
  */
-export const DEFAULT_TEAM_CONFIG: TeamConfig = { lead: "gavin", teammates: ["gavin", "tom", "jack", "mike", "sam"] };
+export const DEFAULT_TEAM_CONFIG: TeamConfig = { teammates: ["gavin", "tom", "jack", "mike", "sam"] };
 
 /**
  * The settings a `team` section asks for.
  *
- * Each key falls back on its own, so a file that sets only `lead` keeps the team it was given and
- * one that sets only `teammates` keeps its lead. The project's layer is normalized over the
- * global one, so a key the nearer file does not state keeps the farther file's answer. A key the
- * file does state is taken as written — including an empty list, which is a project saying what
- * its team is rather than a file that said nothing.
+ * The project's layer is normalized over the global one, so a list the nearer file does not
+ * state keeps the farther file's answer. A list the file does state is taken as written —
+ * including an empty list, which is a project saying what its team is rather than a file that
+ * said nothing.
  */
 export function normalizeTeamConfig(
 	raw: Record<string, unknown> | undefined,
 	base: TeamConfig = DEFAULT_TEAM_CONFIG,
 ): TeamConfig {
-	return {
-		lead: normalizeLead(raw?.lead, base.lead),
-		teammates: normalizeTeammates(raw?.teammates, base.teammates),
-	};
+	return { teammates: normalizeTeammates(raw?.teammates, base.teammates) };
 }
 
 /** The team a project states: the project's `team` section over the global one. */

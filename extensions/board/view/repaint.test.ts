@@ -106,7 +106,7 @@ async function marks(page: Page, ids: readonly string[]): Promise<void> {
 
 describe.skipIf(CHROME === undefined)("a frame", () => {
 	beforeAll(async () => {
-		board = await openBoardBrowser({ lead: LEAD.label, now: clock.now, seed: seedBoard, periods: SUITE_PERIODS });
+		board = await openBoardBrowser({ now: clock.now, seed: seedBoard, periods: SUITE_PERIODS });
 	}, 30_000);
 
 	afterAll(async () => {
