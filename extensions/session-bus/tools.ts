@@ -1,7 +1,7 @@
 /**
  * The `session` tool.
  *
- * One action-shaped tool keeps the prompt surface small: status, send, read, inbox.
+ * One action-shaped tool keeps the prompt surface small: status, send, read.
  * The runtime owns file I/O and lifecycle; this
  * module only validates the action, calls the runtime, and hands the result to
  * the shared presentation module — one collapsed line, or the board's rows on
@@ -10,19 +10,19 @@
  * Membership and claims are not here. The bus's `join`/`leave` live on its member half and its
  * `claim`/`release` on its claims half, neither of which this module is handed — so a tool call
  * cannot name the label peers address, decide whether its own turn is raised, or take a path no
- * card names. `/team join` and `board claim` are the doors, and the description says so once.
+ * card names. `/team join` and `card take` are the doors, and the description says so once.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
-import { MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/session/mail.ts";
+import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/session/mail.ts";
 import { notDeliveredLine, sendOutcome } from "../../lib/session/client.ts";
 import { errorResult, textResult } from "../../lib/tool-result.ts";
 import { StringEnum } from "../../lib/tool-schema.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/tui/tool.ts";
-import { formatInbox, formatRead, formatSend, formatStatus } from "./format.ts";
+import { formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
 import {
 	ACTION_FIELDS,
 	MAX_LABEL,
@@ -31,6 +31,7 @@ import {
 	MIN_PATHS,
 	normalizeAction,
 	normalizeLimit,
+	NOT_ON_BUS,
 	REFERENCE_PATTERN,
 	TOOL_NAME,
 } from "./protocol.ts";
@@ -97,16 +98,17 @@ type SessionArgs = Static<typeof SessionParams>;
 /** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
 	"Coordinate parallel Pi sessions: `status` (sessions, unread, claims), " +
-	"`send` (a label/id, or `*` for an event), `inbox`/`read`. " +
-	"Joining the bus is a person's command (`/team join`), and a path is claimed by the card that names it.";
+	"`send` (a label/id, `*` for every live session, or `kind: \"ask\"` for a question with a reply route), " +
+	"`read` (the mail, marked told). Joining the bus is a person's command (`/team join`), and a path is " +
+	"claimed by the card that names it.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
-export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, inbox.";
+export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read.";
 
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
 	"Mail waits in an inbox until its session runs, so end the turn after a send — a `sleep` holds the very turn that would report it.",
-	'Send `kind: "event"` for contract, build, or test changes another session needs.',
+	'Send `kind: "event"` for contract, build, or test changes another session needs; `kind: "ask"` when you need an answer, and reply to one with `replyTo`.',
 	"Never put credentials or secrets in a session-bus message.",
 ];
 
@@ -162,6 +164,40 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 						return textResult(formatStatus(status, Date.now()), { action, status });
 					}
 					case "send": {
+						// An ask is a send with a name and a way back: the bus's `ask` kind carries no protocol of its
+						// own, so the id the answer quotes and the sentence that says where it goes are added here.
+						// A peer's answer arrives as mail, so the asker has to be on the bus and listening — a
+						// question from a session nobody can answer is worse than a refusal.
+						if (args.kind === "ask") {
+							const status = await bus.status();
+							if (!status.onBus || status.watching?.armed !== true) {
+								return errorResult(
+									action,
+									`${NOT_ON_BUS} An ask is answered by mail, so the asker has to be watching: \`/team join\` arms it.`,
+								);
+							}
+							const to = typeof args.to === "string" ? args.to : "";
+							const asked =
+								typeof args.text === "string" && args.text.trim() !== "" ? args.text.trim() : DEFAULT_QUESTION;
+							const ask = askId();
+							const result = await bus.send({
+								to,
+								text: askText(asked, ask, { to: status.me.id }),
+								kind: "ask",
+								key: ask,
+								about: args.about,
+								paths: args.paths,
+							});
+							const outcome = sendOutcome(result);
+							if (!outcome.ok) return errorResult(action, outcome.error);
+							const line = notDeliveredLine(result.failed);
+							return textResult([formatAsk(ask, result.delivered), line].filter(Boolean).join("\n"), {
+								action,
+								askId: ask,
+								delivered: result.delivered,
+								...(result.failed.length === 0 ? {} : { failed: result.failed }),
+							});
+						}
 						const result = await bus.send({
 							to: typeof args.to === "string" ? args.to : "",
 							text: typeof args.text === "string" ? args.text : "",
@@ -183,28 +219,11 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 							messageId: result.messageId,
 						});
 					}
-					case "inbox": {
-						// A read consumes what it showed, so a body the text does not carry would be mail no
-						// later call could return. The peek leaves the front where it is, so the messages it
-						// shows are the ones it then consumes — and its `unread` names every file in the inbox,
-						// which is the count the tail is taken from rather than the window, because `peek`
-						// stops at `MAX_LIMIT` and a tail taken from its page would saturate past that.
-						const pending = await bus.peek();
-						const window = pending.mail.slice(0, normalizeLimit(args.limit));
-						// Mail this build cannot read is left on disk for a build that can, so it is
-						// named rather than counted into the tail — a tail that promised it would
-						// otherwise answer `Inbox empty.` on the next call.
-						const read = formatInbox(window, Math.max(0, pending.unread.size - window.length), pending.unreadable);
-						const messages = read.shown === 0 ? [] : await bus.inbox(read.shown);
-						return textResult(read.text, {
-							action,
-							messages,
-							...(pending.unreadable.length === 0 ? {} : { unreadable: pending.unreadable }),
-						});
-					}
 					case "read": {
-						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps
-						// every file, so this is the call for a burst the notice only previewed.
+						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
+						// file, so this is the call for a burst the notice only previewed. It is the one read of the
+						// mail there is: `inbox` consumed, `read` records, and the two differed only in that side
+						// effect — a difference a caller had to remember for nothing.
 						const page = await bus.read(normalizeLimit(args.limit));
 						const text = formatRead(page.mail, Math.max(0, page.unread.size - page.mail.length), page.unreadable);
 						return textResult(text, {

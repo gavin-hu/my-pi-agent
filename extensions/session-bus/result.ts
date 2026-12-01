@@ -54,7 +54,6 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
 			}
 			return sections.length > 0 ? { kind: "sections", sections } : undefined;
 		}
-		case "inbox":
 		case "read": {
 			const messages = details.messages ?? [];
 			const unreadable = details.unreadable ?? [];
@@ -133,16 +132,13 @@ export function collapsedLine(theme: Theme, details: SessionDetails): string {
 				? line
 				: `${line}${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "warn", `${failed.length} not delivered`)}`;
 		}
-		case "inbox":
 		case "read": {
 			const messages = details.messages ?? [];
 			const unreadable = details.unreadable ?? [];
 			const cells: string[] = [];
 			if (messages.length > 0) {
 				const senders = [...new Set(messages.map((message) => sanitizeLine(message.fromLabel)))];
-				// `read` leaves the mail where it was, so the one word that separates the two calls says so.
-				const kept = details.action === "read" ? " read" : "";
-				cells.push(paint(theme, "meta", `${plural(messages.length, "message")}${kept}${sep}${senders.join(", ")}`));
+				cells.push(paint(theme, "meta", `${plural(messages.length, "message")}${sep}${senders.join(", ")}`));
 			}
 			// A refused file is not an empty inbox: it is the one fact the call leaves out,
 			// so the count is drawn here and the names are the expanded section's.

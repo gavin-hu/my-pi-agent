@@ -182,14 +182,16 @@ export interface BoardSnapshot {
 
 /** Structured result carried in the `session` tool's details. */
 export interface SessionDetails {
-	action: "status" | "send" | "inbox" | "read";
+	action: "status" | "send" | "read";
 	status?: SessionStatus;
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
 	failed?: DeliveryFailure[];
 	messageId?: string;
+	/** With an `ask`: the id the question carries, so a reply can name it. */
+	askId?: string;
 	messages?: BusMessage[];
-	/** With inbox: files this build cannot read, named in the text and left on disk. */
+	/** Files this build cannot read, named in the text and left on disk. */
 	unreadable?: string[];
 	error?: string;
 }
