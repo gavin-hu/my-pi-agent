@@ -91,8 +91,14 @@ export interface RoundGroup<T extends Card = Card> {
 	id?: string;
 	label: string;
 	cards: T[];
-	/** This owner's finished cards: history, kept so a teammate who is done is not erased. */
+	/** This owner's finished cards: kept so a teammate who is done is not erased. */
 	done: T[];
+	/**
+	 * Set by the snapshot when the bus holds no record for this owner and it holds no open card: the
+	 * owner is history, and no surface draws it. Decided once, where the roster is read, so a painter
+	 * never re-derives absence from a name.
+	 */
+	absent?: true;
 }
 
 /** The lead's rollup of one board. */

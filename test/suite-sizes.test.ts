@@ -40,7 +40,7 @@ function allSuites(): string[] {
 const LONG_SUITES: Record<string, number> = {
 	"extensions/board/card-gates.test.ts": 419,
 	"extensions/board/page.test.ts": 520,
-	"extensions/board/view/behaviour.test.ts": 728,
+	"extensions/board/view/behaviour.test.ts": 727,
 	"extensions/board/view/pages.test.ts": 617,
 	"extensions/bytefly/block/block.test.ts": 561,
 	"extensions/bytefly/chrome.test.ts": 1185,

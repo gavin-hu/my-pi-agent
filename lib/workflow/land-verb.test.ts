@@ -217,6 +217,32 @@ describe("the verb the signed tree carries", () => {
 		expect(git.argv("commit")).toEqual([]);
 	});
 
+	test("a tree carrying a different verb lands a committed line whose bullet also rewrote a dead link", async () => {
+		// The bootstrap arm and the tolerance together: the tree carries another verb, so the line is
+		// its own, and the move it made left a historical bullet's link dangling. The paths are
+		// blanked before the equality, so the rewrite is set aside — and proven against the tree.
+		const moved = CHANGELOG.replace(
+			"- an earlier feature\n",
+			"- an earlier feature ([the schema](./lib/tool-schema.ts))\n",
+		);
+		const repaired = moved
+			.replace("./lib/tool-schema.ts", "./lib/host/tool-schema.ts")
+			.replace("- an earlier change\n", `${BULLET}\n\n- an earlier change\n`);
+		const { git, written, answer } = landingWith(
+			cleanLanding({
+				...signedSources(REVIEWED, other),
+				[`show ${BASE}:CHANGELOG.md`]: { stdout: moved },
+				[`show ${REVIEWED}:CHANGELOG.md`]: { stdout: repaired },
+				[`show ${MERGE}:CHANGELOG.md`]: { stdout: repaired },
+				"ls-tree -r": { stdout: "lib/host/tool-schema.ts\nown.ts\n" },
+			}),
+		);
+		expect(await answer).toMatchObject({ merge: MERGE });
+		expect(written).toEqual([]);
+		expect(git.argv("ls-tree")).toEqual([["ls-tree", "-r", "--name-only", REVIEWED]]);
+		expect(git.argv("add")).toEqual([]);
+	});
+
 	test("a tree carrying a different verb and no line refuses, naming the line, before any merge", async () => {
 		// #1018's cost, as a sentence instead of an hour: the merge never runs, and the author is told
 		// the exact line to commit and what is owed after.

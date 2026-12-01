@@ -29,12 +29,13 @@ one flat namespace.
 | Module | Responsibility |
 |---|---|
 | [`browser.ts`](./browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
-| [`core/`](./core/) | The floor: values, text, files and paths. No Pi, no domain word, no surface — `test/layering.test.ts` holds the two rungs. |
+| [`core/`](./core/) | The floor: values, text, files and paths. No Pi, no domain word, no surface; `test/layering.test.ts` holds the rungs. |
 | [`core/errors.ts`](./core/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`core/escape.ts`](./core/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
 | [`core/format.ts`](./core/format.ts) | Text and numbers for renderers: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `plural`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `MAX_OUTPUT_LINE`, `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`, `pathRef`, `shortenPath`, `pageSource`. |
 | [`core/highlight.ts`](./core/highlight.ts), [`core/highlight-scan.ts`](./core/highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for js/ts, json, css, html, shell, python, java, yaml, and sql, and the step budget its scans spend (`createBudget`, `spendStep`). |
 | [`core/json.ts`](./core/json.ts) | The untrusted-JSON boundary: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`, `readJson`, `readJsonResult`, `writeJsonFile`, `tempPathFor`, `writeTextAtomic`. |
+| [`core/markdown.ts`](./core/markdown.ts) | A markdown link: `linksIn`, `resolveDocLink`, `withoutTargets`, `rewrittenTarget`, `anchorsIn` — the one rule the doc gate and the landing door read. |
 | [`core/lazy.ts`](./core/lazy.ts) | Deferred module loading: `lazy`, `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`core/lines.ts`](./core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
 | [`core/path.ts`](./core/path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
@@ -62,7 +63,7 @@ one flat namespace.
 | [`host/serve-config.ts`](./host/serve-config.ts) | The `serve` section of `bytefly.json`: `ServeConfig`, `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`, `loadServeConfig`. |
 | [`host/spawn.ts`](./host/spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
 | [`host/stray-fields.ts`](./host/stray-fields.ts) | Stray-field refusal: `ActionFields` and `strayField`. |
-| [`host/tool-names.ts`](./host/tool-names.ts) | Tool names and one parameter name two extensions must agree on, so a rename breaks the build. |
+| [`host/tool-names.ts`](./host/tool-names.ts) | Tool names two extensions must agree on, so a rename breaks the build. |
 | [`host/tool-result.ts`](./host/tool-result.ts) | Tool results and their details: `textResult`, `details`, `structuredContent`, `failedResult`, `isError`, `toolError`, `errorResult`, `toolResultDetails`. |
 | [`host/tool-schema.ts`](./host/tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
 | [`host/tool-set.ts`](./host/tool-set.ts) | The active tool set: `createToolSetFilter`, `getActiveTools`, `setActiveTools`, and the capture/enter/leave handlers. |
@@ -92,7 +93,7 @@ one flat namespace.
 | [`workflow/artifact.ts`](./workflow/artifact.ts) | An artifact's refusal: `artifactRefusal`, `artifact`. |
 | [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive`, and the write that bumps the revision. |
 | [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `note`, `approve`, `review`, `drop`. |
-| [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read the board and which can change a working tree. |
+| [`workflow/actions.ts`](./workflow/actions.ts) | The action list, and which of them can change a working tree. |
 | [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, `refusalFor`, `plansGone`. |
 | [`workflow/answer.ts`](./workflow/answer.ts) | The result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`, `isUntold`. |
 | [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
@@ -125,8 +126,8 @@ one flat namespace.
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
 | [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `lend`, `presentGate`, `present`. |
-| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or take a card back, the spot-check's own write, and why not. |
-| [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
+| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or take a card back, and why not. |
+| [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line and the edits a landing sets aside: `headingFor`, `insertBullet`, `referencesOf`, `linkMoves`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |
 | [`workflow/land-verb.ts`](./workflow/land-verb.ts) | Which verb runs: `VERB_SOURCES`, `verbSources`, `verbFingerprint`, `IMPORTED_LAND_FINGERPRINT`, `staleVerb`, `signedVerb`, `SignedVerb`. |
 | [`workflow/land.ts`](./workflow/land.ts) | The landing verb: `landCard`, `parseNumstat`, `RunGit`. |
@@ -140,10 +141,10 @@ one flat namespace.
 | [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The retirement record: `readNames`, `retireName`, and the one locked write it takes. |
 | [`team/tab.ts`](./team/tab.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot, and `laneFacts`: one lane as a surface reads it. |
-| [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
+| [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead. |
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
 | [`workflow/tone.ts`](./workflow/tone.ts) | The lane words and the colour and order a lane and a decision row wear. |
-| [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does, in the one sentence its face and the lead's queue print. |
+| [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does, in one sentence. |
 | [`session/layout.ts`](./session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
 | [`session/hosts.ts`](./session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
 | [`session/record.ts`](./session/record.ts) | A document's shape: `SessionRecord`, `ClaimRecord`, `SessionMode`, the parsers, `claimsWithLiveLabels`, `seenOf`. |
@@ -152,9 +153,9 @@ one flat namespace.
 | [`team/teammate.ts`](./team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
 | [`session/roster.ts`](./session/roster.ts) | The bus as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
 | [`session/mail.ts`](./session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `inboxAsk`, `MAX_SHOWN_ASKS`, `rememberAsks`, `shownAsk`, `ShownAsk`, `WatchMode`, `isWatchMode`, `watchingOf`. |
-| [`session/ledger.ts`](./session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `pageOf`, `refusedIn`, `unaccountedOf`. |
+| [`session/ledger.ts`](./session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `unaccountedOf`. |
 | [`session/client.ts`](./session/client.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
-| [`session/who.ts`](./session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
+| [`session/who.ts`](./session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `recordOf`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`session/self.ts`](./session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
 | [`goal/record.ts`](./goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MODEL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`, `mayPromote`, `settle`. |
 | [`goal/replay.ts`](./goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |

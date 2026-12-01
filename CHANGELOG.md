@@ -10,6 +10,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `board`: a seat may hold one card under an explicit work grant (#1044)
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `board`: one tool per noun — `board`, `card`, `session` — and the `team` tool is gone (#1120)
 
 - `plan`: /plans takes no words, and the store keeps no board fact (#1110)
@@ -101,6 +103,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: a landing accepts a changelog link the move left behind (#1128)
 
 - `session-bus`: an ask survives the inbox that read it, so a reply can name it (#1111)
 
