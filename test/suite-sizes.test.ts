@@ -98,6 +98,9 @@ const LONG_SUITES: Record<string, number> = {
 	// The root contracts, measured from #746 on. Each grew while the bar read only the suites
 	// beside an extension, and `tool-render` reaching 503 is the proof that silence was not safe:
 	// this card split it, which is why there is no entry for it here.
+	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
+	// modules and the request matrix are one question — which edge is allowed — asked four ways.
+	"test/layering.test.ts": 424,
 	"test/dependencies.test.ts": 631,
 	"test/release.test.ts": 633,
 	"test/settings-coverage.test.ts": 492,
