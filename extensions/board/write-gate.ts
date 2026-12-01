@@ -30,7 +30,7 @@ import { type ModePhrasing, readOnlyBashRefusal } from "../../lib/git/read-comma
 import { isInsideReal } from "../../lib/path.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
-import { contractRoute } from "../../lib/workflow/transitions.ts";
+import { laneFacts } from "../../lib/workflow/view.ts";
 import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/tool-names.ts";
 
 /** The one shell with no read-only form: it is judged by lane, and never by the git grammar. */
@@ -235,7 +235,7 @@ function listed(parts: readonly string[]): string {
 
 /** What still stands between the card and execute, as the one clause that ends the refusal. */
 function routeSentence(card: Card): string {
-	if (card.contract?.approved === undefined) return `${capitalized(contractRoute(card))} Approval clears it.`;
+	if (card.contract?.approved === undefined) return `${capitalized(laneFacts(card.lane).route)} Approval clears it.`;
 	return `\`board move ${card.id} execute\` clears it.`;
 }
 
