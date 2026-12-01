@@ -34,6 +34,8 @@ const manifest = (JSON.parse(readFileSync(join(root, "package.json"), "utf-8")) 
 export interface SchemaNode {
 	type?: string;
 	anyOf?: unknown[];
+	/** The names a caller must send, which the required-field cases read. */
+	required?: string[];
 	const?: unknown;
 	properties?: Record<string, SchemaNode>;
 	items?: SchemaNode;
