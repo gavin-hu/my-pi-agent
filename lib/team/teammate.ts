@@ -8,7 +8,7 @@
  * one slot per label got wrong (#1099).
  *
  * The envelope is [`details.ts`](../session/details.ts)'s and the file is
- * [`files.ts`](../session/files.ts)'s. This module is the one place that knows the key's name and its
+ * [`files.ts`](../session/layout.ts)'s. This module is the one place that knows the key's name and its
  * payload, so `session-bus` can store the block without learning what a team is
  * (`test/layering.test.ts`), and a board page can read it without the bus loaded.
  *

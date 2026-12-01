@@ -32,7 +32,7 @@
 import { join } from "node:path";
 import { sameWord, type Who } from "./who.ts";
 import type { SessionDetails } from "./details.ts";
-import type { HostRecord } from "./files.ts";
+import type { HostRecord } from "./hosts.ts";
 import type { WaitingPage } from "./mail.ts";
 import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../spawn.ts";
 
@@ -505,7 +505,7 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
 	const records = await readRecords(dir);
 	if (records === undefined) return { roster: undefined, waiting: { messages: [], dropped: 0 } };
 	const mail = await import("./mail.ts");
-	const { readHosts } = await import("./files.ts");
+	const { readHosts } = await import("./hosts.ts");
 	const [ledger, hosts] = await Promise.all([
 		mail.readMailLedger(
 			dir,
@@ -544,7 +544,9 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
  * which files are sessions is the point of them sharing this walk.
  */
 async function readRecords(dir: string): Promise<RecordedSession[] | undefined> {
-	const { SESSIONS_DIR_NAME, parseSessionRecord, seenOf, watchingOf } = await import("./files.ts");
+	const { SESSIONS_DIR_NAME } = await import("./layout.ts");
+	const { parseSessionRecord, seenOf } = await import("./record.ts");
+	const { watchingOf } = await import("./mail.ts");
 	const { readDocuments } = await import("../json.ts");
 	const { records, missing } = await readDocuments(join(dir, SESSIONS_DIR_NAME), parseSessionRecord);
 	if (missing) return undefined;

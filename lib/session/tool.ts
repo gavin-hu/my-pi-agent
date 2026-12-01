@@ -33,7 +33,7 @@ import { messageOf } from "../errors.ts";
 import { sanitizeLine } from "../format.ts";
 import type { MessageKind } from "./mail.ts";
 import type { SessionDetails } from "./details.ts";
-import type { SessionRecord } from "./files.ts";
+import type { SessionRecord } from "./record.ts";
 import type { PeerRow } from "./roster.ts";
 import { SESSION_TOOL } from "../tool-names.ts";
 

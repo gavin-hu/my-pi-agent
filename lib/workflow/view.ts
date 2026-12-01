@@ -15,7 +15,7 @@
  */
 
 import { homedir } from "node:os";
-import type { HostRecord } from "../session/files.ts";
+import type { HostRecord } from "../session/hosts.ts";
 import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../session/roster.ts";
 import type { WaitingPage, WaitingRecipient } from "../session/mail.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";

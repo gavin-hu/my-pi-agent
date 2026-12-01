@@ -6,7 +6,7 @@
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred
  * import rather than a static one — that entry has exactly the static module budget it is allowed,
  * and one more evaluation fails `test/dependencies.test.ts`. Nothing here imports a module of this
- * extension: the layout and the writes come from `lib/session/files.ts` and `lib/json.ts`, which
+ * extension: the layout and the writes come from `lib/session/layout.ts` and `lib/json.ts`, which
  * the entry loads anyway, so this file is loaded only when the first read needs it.
  *
  * Pure I/O over one directory, as the store is: no state of its own, and no clock but the one a
@@ -16,7 +16,7 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { sanitizeLine } from "../../lib/format.ts";
-import { busPaths, storedName } from "../../lib/session/files.ts";
+import { busPaths, storedName } from "../../lib/session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/json.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../../lib/session/mail.ts";
 import type { BusStore } from "./store.ts";
@@ -27,7 +27,7 @@ import type { CleanResult, DropResult, KeptMail } from "./types.ts";
  *
  * It lives here, beside its only caller, rather than with the readers in `lib/session/mail.ts`
  * where it started: this is the one use of the bus's suffix that is synchronous, so a static
- * import of `lib/session/files.ts` would keep the whole file layer in the registration graph of
+ * import of `lib/session/layout.ts` would keep the whole file layer in the registration graph of
  * every entry that loads the mail readers — which is the edge that module's deferral removes.
  * Do not move it back for tidiness: the module it would return to cannot defer the constant.
  */
