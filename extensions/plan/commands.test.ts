@@ -12,22 +12,12 @@ import { describe, expect, test } from "bun:test";
 import { registerCommands } from "./commands.ts";
 import type { PlanAnnotation } from "./feedback.ts";
 import { sectionDigests } from "./plan-text.ts";
-import type { StoredPlan } from "./plans.ts";
 import { type ReviewBaselines, reviewPlan, runBrowserReview } from "./review.ts";
 import type { PlanReviewOptions, PlanReviewResult, PlanWebReview } from "./web.ts";
-import { planCtx, makePlanPi } from "../../test/helpers/fixtures/plan.ts";
+import { planCtx, makePlanPi, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import { fakePlanRuntime, type PlanCommandOptions } from "../../test/helpers/plan-command.ts";
 
 const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
-
-function plan(content = "- one"): StoredPlan {
-	return {
-		path: PATH,
-		relativePath: "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md",
-		content,
-		bytes: content.length,
-	};
-}
 
 function setup(options: PlanCommandOptions & { idle?: boolean } = {}) {
 	const { runtime, enableCalls, marks } = fakePlanRuntime(options);
@@ -175,7 +165,7 @@ async function started(starts: unknown[]): Promise<void> {
 	for (let tick = 0; tick < 20 && starts.length === 0; tick++) await Promise.resolve();
 }
 
-const readingPlans = (content = plan()) => ({ read: async () => content });
+const readingPlans = (content = storedSamplePlan()) => ({ read: async () => content });
 
 describe("review gate", () => {
 	test("an aborted turn closes the browser review and keeps planning", async () => {
@@ -188,7 +178,7 @@ describe("review gate", () => {
 			web,
 			plans: readingPlans(),
 			baselines: baselines(),
-			plan: plan(),
+			plan: storedSamplePlan(),
 			signal: controller.signal,
 		});
 		await started(starts);
@@ -212,7 +202,7 @@ describe("review gate", () => {
 			web,
 			plans: readingPlans(),
 			baselines: baselines(),
-			plan: plan(),
+			plan: storedSamplePlan(),
 			signal: controller.signal,
 		});
 
@@ -222,10 +212,16 @@ describe("review gate", () => {
 
 	test("an approval carries the comments the page collected", async () => {
 		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "ship it" }];
-		const { web, closes } = webThatResolves({ status: "approved", plan: plan(), annotations });
+		const { web, closes } = webThatResolves({ status: "approved", plan: storedSamplePlan(), annotations });
 		const { ctx } = tuiCtx([{ action: "browser" }]);
 
-		const decision = await reviewPlan({ ctx, web, plans: readingPlans(), baselines: baselines(), plan: plan() });
+		const decision = await reviewPlan({
+			ctx,
+			web,
+			plans: readingPlans(),
+			baselines: baselines(),
+			plan: storedSamplePlan(),
+		});
 
 		expect(decision).toMatchObject({ action: "approve", comments: annotations });
 		expect(closes).toEqual([1]);
@@ -233,11 +229,17 @@ describe("review gate", () => {
 
 	test("a save comes back as a browser refinement, not an approval", async () => {
 		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "make it concrete" }];
-		const revised = { ...plan(), content: "# Plan\n> [!REVIEW] make it concrete" };
+		const revised = { ...storedSamplePlan(), content: "# Plan\n> [!REVIEW] make it concrete" };
 		const { web } = webThatResolves({ status: "saved", plan: revised, annotations });
 		const { ctx } = tuiCtx([{ action: "browser" }]);
 
-		const decision = await reviewPlan({ ctx, web, plans: readingPlans(), baselines: baselines(), plan: plan() });
+		const decision = await reviewPlan({
+			ctx,
+			web,
+			plans: readingPlans(),
+			baselines: baselines(),
+			plan: storedSamplePlan(),
+		});
 
 		expect(decision).toMatchObject({ action: "refine", fromBrowser: true, comments: annotations });
 		if (decision.action !== "refine") throw new Error("expected a refinement");
@@ -246,11 +248,11 @@ describe("review gate", () => {
 	});
 
 	test("a save with no comments returns to the review screen", async () => {
-		const { web } = webThatResolves({ status: "saved", plan: plan(), annotations: [] });
+		const { web } = webThatResolves({ status: "saved", plan: storedSamplePlan(), annotations: [] });
 		const { ctx } = tuiCtx([{ action: "browser" }, { action: "approve" }]);
 		const seam = baselines();
 
-		const decision = await reviewPlan({ ctx, web, plans: readingPlans(), baselines: seam, plan: plan() });
+		const decision = await reviewPlan({ ctx, web, plans: readingPlans(), baselines: seam, plan: storedSamplePlan() });
 
 		// Nothing was asked for, so the screen is shown again rather than the model being
 		// told to read comments that do not exist.
@@ -267,7 +269,7 @@ describe("review gate", () => {
 			web: webThatFails(),
 			plans: readingPlans(),
 			baselines: seam,
-			plan: plan(),
+			plan: storedSamplePlan(),
 		});
 
 		expect(decision.action).toBe("approve");
@@ -284,7 +286,7 @@ describe("review gate", () => {
 			web: webThatFails(),
 			plans: readingPlans(),
 			baselines: baselines(),
-			plan: plan(),
+			plan: storedSamplePlan(),
 		});
 
 		expect(decision.action).toBe("approve");
@@ -299,7 +301,7 @@ describe("review gate", () => {
 			web: webThatFails(),
 			plans: readingPlans(),
 			baselines: baselines(),
-			plan: plan(),
+			plan: storedSamplePlan(),
 		});
 
 		expect(decision).toMatchObject({ action: "refine", refinement: "add tests", fromBrowser: false });
@@ -308,7 +310,7 @@ describe("review gate", () => {
 	});
 
 	test("the baseline is what the screen showed, not what the page opened", async () => {
-		const current = plan("# New plan");
+		const current = storedSamplePlan("# New plan");
 		const { web, starts } = webThatResolves({ status: "approved", plan: current, annotations: [] });
 		const { ctx } = tuiCtx([{ action: "browser" }]);
 		const seam = baselines("# Old plan");
@@ -323,7 +325,13 @@ describe("review gate", () => {
 		const { ctx } = tuiCtx(["approve"]);
 		const { web, starts } = webThatWaits();
 
-		const decision = await reviewPlan({ ctx, web, plans: readingPlans(), baselines: baselines(), plan: plan() });
+		const decision = await reviewPlan({
+			ctx,
+			web,
+			plans: readingPlans(),
+			baselines: baselines(),
+			plan: storedSamplePlan(),
+		});
 
 		expect(decision.action).toBe("keep");
 		expect(starts).toEqual([]);
@@ -332,7 +340,7 @@ describe("review gate", () => {
 
 describe("runBrowserReview", () => {
 	test("reports a server that cannot start", async () => {
-		const result = await runBrowserReview(webThatFails(), "/repo", plan(), { canApprove: false });
+		const result = await runBrowserReview(webThatFails(), "/repo", storedSamplePlan(), { canApprove: false });
 		expect(result).toBeUndefined();
 	});
 
@@ -341,7 +349,10 @@ describe("runBrowserReview", () => {
 		controller.abort();
 		const { web, starts } = webThatWaits();
 
-		const result = await runBrowserReview(web, "/repo", plan(), { canApprove: true, signal: controller.signal });
+		const result = await runBrowserReview(web, "/repo", storedSamplePlan(), {
+			canApprove: true,
+			signal: controller.signal,
+		});
 
 		expect(result).toEqual({ status: "cancelled" });
 		expect(starts).toEqual([]);
@@ -351,7 +362,7 @@ describe("runBrowserReview", () => {
 		const { web, closes } = webThatResolves({ status: "cancelled" });
 		const opened: string[] = [];
 
-		const result = await runBrowserReview(web, "/repo", plan(), {
+		const result = await runBrowserReview(web, "/repo", storedSamplePlan(), {
 			canApprove: false,
 			onOpened: (session) => opened.push(session.url),
 		});

@@ -18,7 +18,6 @@
 
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine, shortenPath } from "../../lib/format.ts";
 import { isRemoteTurn } from "../../lib/interaction.ts";
 import type { PlanStore, PlanSummary, StoredPlan } from "./plans.ts";
 import type { PlanDeleteOutcome } from "./plan-index.ts";
@@ -71,6 +70,15 @@ function wordHelp(): string {
 }
 
 /**
+ * The store's directory as a sentence shows it, sanitized. `lib/format` loads here rather than with
+ * the command, because registration must not pay for a refusal nobody typed.
+ */
+async function storeForSentence(plans: PlanStore, cwd: string): Promise<string> {
+	const { sanitizeLine, shortenPath } = await import("../../lib/format.ts");
+	return sanitizeLine(shortenPath(await plans.dirFor(cwd)));
+}
+
+/**
  * The plan a word's argument names, with the store's path in the refusal.
  *
  * `PlanStore.read` is the containment rule: a stem, a store-relative name, a `~/…` form and an
@@ -79,8 +87,8 @@ function wordHelp(): string {
 async function planNamed(plans: PlanStore, ctx: ExtensionContext, argument: string): Promise<StoredPlan | undefined> {
 	const plan = await plans.read(ctx.cwd, argument);
 	if (plan) return plan;
-	const dir = sanitizeLine(shortenPath(await plans.dirFor(ctx.cwd)));
-	ctx.ui.notify(`No plan named "${sanitizeLine(argument)}" in ${dir}.`, "warning");
+	const { sanitizeLine } = await import("../../lib/format.ts");
+	ctx.ui.notify(`No plan named "${sanitizeLine(argument)}" in ${await storeForSentence(plans, ctx.cwd)}.`, "warning");
 	return undefined;
 }
 
@@ -177,6 +185,7 @@ async function runPrune(door: PlansDoor, argument: string): Promise<void> {
 
 async function runPath(door: PlansDoor): Promise<void> {
 	const dir = await door.runtime.plans.dirFor(door.ctx.cwd);
+	const { sanitizeLine, shortenPath } = await import("../../lib/format.ts");
 	door.ctx.ui.notify(`Plans live in ${sanitizeLine(shortenPath(dir))}.`, "info");
 }
 
@@ -220,7 +229,10 @@ async function openStore(door: PlansDoor): Promise<void> {
 				theme,
 				onDelete: async (summary) => {
 					const plan = await runtime.plans.read(ctx.cwd, summary.path);
-					if (!plan) return { refused: `No plan at ${sanitizeLine(summary.relativePath)}; it moved since the list.` };
+					if (!plan) {
+						const { sanitizeLine } = await import("../../lib/format.ts");
+						return { refused: `No plan at ${sanitizeLine(summary.relativePath)}; it moved since the list.` };
+					}
 					return removePlan(door, plan);
 				},
 				onSelect: (summary) => {
@@ -238,6 +250,7 @@ async function openStore(door: PlansDoor): Promise<void> {
 	if (!selected) return;
 	const plan = await runtime.plans.read(ctx.cwd, selected.path);
 	if (!plan) {
+		const { sanitizeLine } = await import("../../lib/format.ts");
 		ctx.ui.notify(`No plan at ${sanitizeLine(selected.relativePath)}; it moved since the list.`, "warning");
 		return;
 	}
