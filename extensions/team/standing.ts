@@ -13,6 +13,7 @@
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "../../lib/session/who.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
+import { namesOf } from "../../lib/workflow/hand-text.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 
 /** A session as the roster reads it. */
@@ -53,11 +54,6 @@ export function standingLine(free: readonly string[], mail: number): string {
 }
 
 /** The names as a clause a notification can carry: three, then the count of the rest. */
-function namesOf(names: readonly string[]): string {
-	const head = names.slice(0, 3).join(", ");
-	return names.length > 3 ? `${head} +${names.length - 3}` : head;
-}
-
 /**
  * The notice a displaced session is owed when another takes its name: `lib/workflow/team-name.ts`'s.
  */

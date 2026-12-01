@@ -372,10 +372,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		}
 		if (held.length === 0) return undefined;
 		const store = await session.store(ctx.cwd);
-		const { writeRefusal } = await (gateModule ??= import("./write-gate.ts"));
+		const { gateRefusal } = await (gateModule ??= import("./write-gate.ts"));
 		// The pin is `lib/policy.ts`'s body, the one plan mode also runs; the gate only decides when.
 		const { pinReadOnlySubagent } = await (policyModule ??= import("../../lib/policy.ts"));
-		return writeRefusal(
+		return gateRefusal(
 			held,
 			{ tool: toolName, input },
 			{

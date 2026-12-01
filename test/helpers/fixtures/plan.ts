@@ -2,9 +2,10 @@ import { join } from "node:path";
 import { PLAN_TOOL } from "../../../lib/tool-names.ts";
 import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
 import type { StoredPlan } from "../../../extensions/plan/plans.ts";
+import planMode from "../../../extensions/plan/index.ts";
 import { createPlanRuntime, type PlanAction, type PlanRuntime } from "../../../extensions/plan/runtime.ts";
 import { toolResultEntry } from "../entries.ts";
-import { createFakePi, type AnyHandler } from "../fakes.ts";
+import { createFakePi, emitCollect as emit, type AnyHandler } from "../fakes.ts";
 import { callTool } from "../tools.ts";
 import { fakeCtx, type FakeCtxOptions, type FakeCtxResult } from "../context.ts";
 
@@ -80,6 +81,22 @@ export async function planEnter(plan: unknown, runtime: { isEnabled(): boolean }
 /** A plan-mode context: RPC by default so `ctx.mode === "tui"` branches stay off. */
 export function planCtx(options: FakeCtxOptions = {}): FakeCtxResult {
 	return fakeCtx({ mode: "rpc", hasUI: true, ...options });
+}
+
+/**
+ * A pi that has been started with plan mode restored as enabled, beside the context that drove
+ * the start and the status calls it made. Both plan-mode suites need the same started pi.
+ */
+export async function enabledPlanPi(): Promise<{
+	fakePi: PlanPi;
+	ctx: FakeCtxResult["ctx"];
+	statusCalls: FakeCtxResult["statusCalls"];
+}> {
+	const fakePi = makePlanPi({ active: ["read", "bash", "write", "edit", PLAN_TOOL, "todo", "subagent"] });
+	planMode(fakePi.pi);
+	const { ctx, statusCalls } = planCtx({ branch: [stateEntry(true)] });
+	await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
+	return { fakePi, ctx, statusCalls };
 }
 
 /** A persisted plan-mode custom entry. */

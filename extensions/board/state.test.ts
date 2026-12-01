@@ -15,7 +15,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { buildLeadContext, leadState, LEAD_CONTEXT_MARKER, MAX_OWED_IDS } from "./context.ts";
-import { readState, seatAnswer, stateStale } from "./state-read.ts";
+import { readState, stateAnswer, stateStale } from "./state-read.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
@@ -197,12 +197,12 @@ describe("the shape the seat's read answers", () => {
 	};
 
 	test("takes the facts a build makes as the facts", () => {
-		expect(seatAnswer({ facts })).toEqual({ facts });
+		expect(stateAnswer({ facts })).toEqual({ facts });
 	});
 
 	test("keeps a read that raised as the error it got", () => {
 		const raised = "reading the cards in /tmp/board: the board is not there";
-		expect(seatAnswer({ error: raised })).toEqual({ error: raised });
+		expect(stateAnswer({ error: raised })).toEqual({ error: raised });
 	});
 
 	test("calls every other answer stale rather than reading a field of nothing", () => {
@@ -217,7 +217,7 @@ describe("the shape the seat's read answers", () => {
 			{ facts: { ...facts, peers: undefined } },
 			{ error: 7 },
 		];
-		for (const shape of shapes) expect(seatAnswer(shape)).toEqual({ stale: true });
+		for (const shape of shapes) expect(stateAnswer(shape)).toEqual({ stale: true });
 	});
 
 	// The door, not only the narrowing: this is the case that throws a `TypeError` naming no file

@@ -100,7 +100,7 @@ export interface GateDeps {
  * goal verbs are how a card leaves its lane, and a refusal that trapped a session in one would be
  * a board nobody could use.
  */
-export function writeRefusal(held: readonly Card[], call: GateCall, deps: GateDeps): string | undefined {
+export function gateRefusal(held: readonly Card[], call: GateCall, deps: GateDeps): string | undefined {
 	const live = held.filter((card) => card.lane !== "done");
 	if (live.length === 0) return undefined;
 	const executing = live.filter((card) => card.lane === "execute");
