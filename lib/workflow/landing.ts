@@ -12,7 +12,7 @@
 import { type Card, holds } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Landing } from "../board/card.ts";
-import { normalizeInstruction } from "../board/contract.ts";
+import { normalizeInstruction, type Actor } from "../board/contract.ts";
 import { isPerson } from "../board/sign.ts";
 import type { Lane } from "../board/lane.ts";
 import type { LandingShape, LandingVerdict } from "./answer.ts";
@@ -381,7 +381,7 @@ export function landingFor(
 export function declarationFor(options: {
 	card: Card;
 	raw: unknown;
-	actor: { id?: string; label: string; seat?: boolean };
+	actor: Actor;
 	target: Lane;
 }): { error: string } | { sha: string } | undefined {
 	const { card, actor } = options;
@@ -392,7 +392,7 @@ export function declarationFor(options: {
 			error: `${cardRef(card.id)} takes a commit sha as \`landed\` — seven to forty hexadecimal characters, not "${raw}".`,
 		};
 	}
-	const allowed = holds(card, actor) || actor.seat === true || isPerson(actor);
+	const allowed = holds(card, actor) || actor.seat !== undefined || isPerson(actor);
 	if (!allowed) {
 		return {
 			error: `${cardRef(card.id)} lands a card by the holder, the seat or the person; this session is ${actor.label}.`,
@@ -418,7 +418,7 @@ export function declarationFor(options: {
 export function instructionFor(options: {
 	card: Card;
 	raw: unknown;
-	actor: { id?: string; label: string; seat?: boolean };
+	actor: Actor;
 	target: Lane;
 	verdict?: LandingVerdict;
 }): { error: string } | { text: string } | undefined {
@@ -426,7 +426,7 @@ export function instructionFor(options: {
 	if (options.raw === undefined) return undefined;
 	const asked = normalizeInstruction(options.raw);
 	if ("error" in asked) return { error: asked.error };
-	const allowed = holds(card, actor) || actor.seat === true || isPerson(actor);
+	const allowed = holds(card, actor) || actor.seat !== undefined || isPerson(actor);
 	if (!allowed) {
 		return {
 			error: `${cardRef(card.id)} is closed by instruction by the holder, the seat or the person; this session is ${actor.label}.`,

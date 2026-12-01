@@ -31,20 +31,31 @@ import type { Card, FieldError, Landing } from "./card.ts";
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
 import { type Delegation, isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
 
+/**
+ * What a session's seat is doing, when it holds one.
+ *
+ * Absent is a peer. `held` is the seat the round knows: coordination only, its tool set narrowed,
+ * the code a card's. `working` is that same seat under an explicit work grant (`SeatLease.work`) —
+ * the tool set a peer has, and the one card the grant is for. One value rather than a flag beside a
+ * flag, because "working without a seat" is a state nothing may build.
+ */
+export type SeatStanding = "held" | "working";
+
 /** Who is attempting an operation: a session when it has one, and the label it is addressed by. */
 export interface Actor {
 	id?: string;
 	label: string;
 	/**
-	 * Whether this session holds the board's seat.
+	 * Which seat this session holds: absent for a peer, `held` for the coordination seat, `working`
+	 * for that seat under a work grant.
 	 *
-	 * The seat is lead mode (`lib/mode-state.ts`), and `who()` is where it is composed, because
-	 * that is the one place a session's own answer is built and the one place holding the context a
-	 * mode read needs. It is the *authority* the two lead doors read — `mayMove`'s `plan → execute`
-	 * and `mayTakeBack`'s reclaim, and `presentGate`'s second presenter — and the sign gates do not,
-	 * because a sign is the person's act or a session's under a granted pen.
+	 * The standing is lead mode (`lib/host/mode-state.ts`), and `who()` is where it is composed,
+	 * because that is the one place a session's own answer is built and the one place holding the
+	 * context a mode read needs. It is the *authority* the lead doors read — `mayMove`'s
+	 * `plan → execute`, `mayTakeBack`'s reclaim, and `presentGate`'s second presenter — and the sign
+	 * gates do not, because a sign is the person's act or a session's under a granted pen.
 	 */
-	seat?: boolean;
+	seat?: SeatStanding;
 }
 
 /**

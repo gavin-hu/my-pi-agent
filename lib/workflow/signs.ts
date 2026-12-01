@@ -229,7 +229,7 @@ export function presentGate(card: Card, sign: "approve" | "review", actor: Actor
 		if (LANE_RULES[card.lane].terminal) return `${ref} is done; it cannot be reviewed.`;
 		if (card.lane !== "execute") return `${ref} is in ${card.lane}; finished work is spot-checked in execute.`;
 	}
-	if (!holds(card, actor) && actor.seat !== true) {
+	if (!holds(card, actor) && actor.seat === undefined) {
 		return `${ref} is presented by its holder or the seat, and this session is ${actor.label}.`;
 	}
 	const contract = card.contract;
