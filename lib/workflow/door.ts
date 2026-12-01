@@ -48,6 +48,7 @@ import { type BoardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./confi
 import { applyOp, createCard, mayOp } from "./rules.ts";
 import type { CardOp } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
+import { notToldLine } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 
 /** How many times an id collision or a changed card is retried before giving up. */
@@ -525,4 +526,18 @@ export async function archiveSweep(
 	if (!write.ok) return write;
 	const swept = await sweepFinished(write.store, write.actor, write.now, undefined, read.bound);
 	return { ok: true, text: sweepText(swept), warned: swept.failed.length > 0 };
+}
+
+/**
+ * The line a hand answers with: the seat it went to, whose it was, and the clause a bus that refused
+ * leaves off.
+ *
+ * Two surfaces hand the seat — `/board`'s `hand` and the round's `team seat hand` — and each prints
+ * this one sentence, so the seat reads the same at both doors. The reason is the bus's own, absent
+ * when the notice landed.
+ */
+export function handedSeatLine(to: string, from: string, reason: string | undefined): string {
+	return reason === undefined
+		? `seat: ${to} · handed from ${from}`
+		: `seat: ${to} · handed from ${from} · ${notToldLine(to, reason)}`;
 }

@@ -15,7 +15,7 @@
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { normalizeLabel } from "../../lib/session/who.ts";
 import type { Deliver } from "../../lib/session/client.ts";
-import { notToldLine } from "../../lib/workflow/lead.ts";
+import { handedSeatLine } from "../../lib/workflow/door.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import type { SeatHolder, SeatLease } from "../../lib/workflow/seat-lease.ts";
 import { SEAT_CHANGED_CHANNEL } from "../../lib/events.ts";
@@ -84,13 +84,7 @@ export async function seatVerb(call: SeatCall): Promise<SeatAnswer> {
 		if (!answer.ok) return { ok: false, error: answer.error };
 		call.announce(SEAT_CHANGED_CHANNEL);
 		const reason = await send(label, handedNotice(me.label));
-		return {
-			ok: true,
-			text:
-				reason === undefined
-					? `seat: ${label} · handed from ${me.label}`
-					: `seat: ${label} · handed from ${me.label} · ${notToldLine(label, reason)}`,
-		};
+		return { ok: true, text: handedSeatLine(label, me.label, reason) };
 	}
 
 	const answer = await dropSeat({ ...board, now, holder });
