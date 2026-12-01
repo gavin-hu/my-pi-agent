@@ -12,6 +12,7 @@
  * the hole the top-level cast used to be.
  */
 
+import { basename } from "node:path";
 import { sectionDigests } from "../../extensions/plan/plan-text.ts";
 import type { PlanStore, PlanSummary, StoredPlan } from "../../extensions/plan/plans.ts";
 import type { PlanRuntime } from "../../extensions/plan/runtime.ts";
@@ -26,8 +27,14 @@ export interface PlanCommandOptions {
 	enabled?: boolean;
 	/** The markdown a review baseline was taken from. */
 	baseline?: string;
-	/** The plans `/plan list` lists. */
+	/** The plans the store lists. */
 	summaries?: PlanSummary[];
+	/** The store's directory; a temp one when a case needs the board that protects a plan. */
+	dir?: string;
+	/** Revisions a removed plan reports. */
+	revisions?: number;
+	/** A toggle that refuses with this sentence, as a branch holding the seat does. */
+	refuseToggle?: string;
 }
 
 /** The double, and the calls it recorded for a case to assert on. */
@@ -36,6 +43,7 @@ export interface FakePlanRuntime {
 	readCalls: string[];
 	indexCalls: string[];
 	enableCalls: string[];
+	removeCalls: string[];
 	marks: Array<{ path: string; content: string }>;
 }
 
@@ -43,6 +51,7 @@ export function fakePlanRuntime(options: PlanCommandOptions = {}): FakePlanRunti
 	const readCalls: string[] = [];
 	const indexCalls: string[] = [];
 	const enableCalls: string[] = [];
+	const removeCalls: string[] = [];
 	const marks: Array<{ path: string; content: string }> = [];
 	const summaries = options.summaries ?? [];
 	let enabled = options.enabled ?? false;
@@ -55,8 +64,12 @@ export function fakePlanRuntime(options: PlanCommandOptions = {}): FakePlanRunti
 			indexCalls.push(cwd);
 			return summaries;
 		},
-		dirFor: async () => "~/.pi/agent/plans/a1f9c02",
+		dirFor: async () => options.dir ?? "~/.pi/agent/plans/a1f9c02",
 		takeNotice: () => undefined,
+		remove: async (_cwd, path) => {
+			removeCalls.push(path);
+			return options.file === undefined ? undefined : { removed: basename(path), revisions: options.revisions ?? 0 };
+		},
 		// The command door reads plans and signs them; it never writes one. Saying so is the point —
 		// a stub that returned a plan would be a lie a later case could come to rely on.
 		write: async () => {
@@ -77,7 +90,11 @@ export function fakePlanRuntime(options: PlanCommandOptions = {}): FakePlanRunti
 			enabled = true;
 			return undefined;
 		},
-		toggle: () => {
+		toggle: (ctx) => {
+			if (options.refuseToggle !== undefined) {
+				ctx.ui.notify(options.refuseToggle, "warning");
+				return enabled;
+			}
 			enabled = !enabled;
 			return enabled;
 		},
@@ -89,5 +106,5 @@ export function fakePlanRuntime(options: PlanCommandOptions = {}): FakePlanRunti
 		markReviewed: (path: string, content: string) => marks.push({ path, content }),
 		plans,
 	};
-	return { runtime: runtime as PlanRuntime, readCalls, indexCalls, enableCalls, marks };
+	return { runtime: runtime as PlanRuntime, readCalls, indexCalls, enableCalls, removeCalls, marks };
 }

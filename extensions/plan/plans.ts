@@ -124,6 +124,11 @@ export interface PlanStore {
 	/** Read a plan inside the plans directory, or undefined when missing/outside. */
 	read(cwd: string, planPath: string): Promise<StoredPlan | undefined>;
 	/**
+	 * Remove a plan inside the plans directory, with the revision chain it wrote, or undefined
+	 * when the path is missing or outside the store.
+	 */
+	remove(cwd: string, planPath: string): Promise<{ removed: string; revisions: number } | undefined>;
+	/**
 	 * Every plan in the directory, newest first. The directory is the index, so
 	 * this is one `readdir`, one `stat` per file, and one bounded read per plan.
 	 */
@@ -373,6 +378,20 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 	};
 
 	/**
+	 * Remove a plan the store holds, with the revision chain it wrote.
+	 *
+	 * `read` is the guard: a path outside the store, or one that is not there, is not removed,
+	 * so the caller needs no second containment rule. The chain leaves through the same naming
+	 * a refinement writes, in `plan-files`, where the sweep's own removal reads it.
+	 */
+	const remove = async (cwd: string, planPath: string): Promise<{ removed: string; revisions: number } | undefined> => {
+		const plan = await read(cwd, planPath);
+		if (!plan) return undefined;
+		const { removePlanFile } = await import("./plan-files.ts");
+		return removePlanFile(plan.path);
+	};
+
+	/**
 	 * The key a plan's mutations queue on: the resolved path, so `a.md` and its absolute form
 	 * are one file. A path outside the store is keyed too — `read` refuses it inside the
 	 * queue, with the sentence it has always given.
@@ -537,5 +556,5 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 		return summaries;
 	};
 
-	return { dirFor, write, read, index, setSteps, saveFeedback, takeNotice };
+	return { dirFor, write, read, remove, index, setSteps, saveFeedback, takeNotice };
 }

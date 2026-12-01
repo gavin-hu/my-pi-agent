@@ -1,24 +1,35 @@
 /**
- * The `/plan list` surface: the plan index as a notice, and as a docked list
- * screen.
+ * The `/plans` surface: the plan store as a notice, and as a docked list screen.
  *
- * A plan is a file, and the plans directory is its only index, so this module
- * presents what `PlanStore.index` walked: the title, the modified time, and how
- * far its steps got, newest first. Enter on the screen hands the focused plan
- * back to the caller, which opens it in the browser as a read-only view; every
- * other mode gets the same facts as one line per plan, with the path to reopen.
+ * A plan is a file, and the plans directory is its only index, so this module presents what
+ * `PlanStore.index` walked: the file's stem (the handle every other word takes), the title,
+ * how far its steps got, and its age, newest first. Enter hands the focused plan back to the
+ * caller, which opens it in the browser as a read-only view; `d` asks before removing one, and
+ * the row says which card records it, because that is the one delete the command refuses.
  *
- * Derived state only: the summaries are passed in, a reload replaces them, and a
- * render reads them — like the `/memory` picker.
+ * Every line is drawn from a role, and the keys are coloured by consequence: `Enter` is the
+ * primary action, `d` is the only key that discards state, and navigation stays faint.
+ *
+ * Derived state only: the summaries are passed in, a reload replaces them, and a render reads
+ * them — like the `/memory` picker.
  */
 
+import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, Key, matchesKey, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
+import {
+	type Component,
+	Key,
+	matchesKey,
+	type TuiMouseEvent,
+	type TuiMouseEventResult,
+	visibleWidth,
+} from "@earendil-works/pi-tui";
 import { sanitizeLine, shortenPath } from "../../lib/format.ts";
 import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/tui/cursor.ts";
 import { detailBlockRows, dockListFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/chrome.ts";
 import { formatSize } from "../../lib/format.ts";
 import { clip } from "../../lib/tui/columns.ts";
+import { ConfirmState } from "../../lib/tui/confirm.ts";
 import { emptyState, listRow } from "../../lib/tui/rows.ts";
 import { titleRule } from "../../lib/tui/rules.ts";
 import { paint } from "../../lib/tui/tokens.ts";
@@ -33,8 +44,6 @@ const DEFAULT_ROWS = 14;
  * adds one more when the range row appears.
  */
 const CHROME = 6;
-/** Longest title a row draws before the trailing meta wins the column. */
-const TITLE_WIDTH = 56;
 
 /**
  * How long ago a plan was modified: `today`, `3d ago`, `2mo ago`, `1y ago`.
@@ -90,21 +99,23 @@ function footprintText(summaries: readonly PlanSummary[], nowMs: number): string
 }
 
 /**
- * The non-TUI listing: one line per plan with its title, step progress, modified
- * time, and path, newest first. The header names the count, the store's footprint,
- * and the directory once; `now` is injectable so the age can be asserted.
+ * The non-TUI listing: one line per plan, newest first. The stem comes first, because that is
+ * the handle `read` and `delete` take; then the title, the step progress and the modified time.
+ * The header names the count, the store's footprint, and the directory once; `now` is
+ * injectable so the age can be asserted.
  */
 export function formatPlanIndex(summaries: readonly PlanSummary[], dir: string, now: number = Date.now()): string {
 	const where = sanitizeLine(shortenPath(dir));
-	if (summaries.length === 0) {
-		return `No plans in ${where} yet; \`plan\` action \`write\` saves one there.`;
-	}
+	if (summaries.length === 0) return `No plans in ${where} yet. /plan <task> starts one.`;
 	const lines = summaries.map(
 		(summary) =>
-			`  ${sanitizeLine(summary.title)} — ${stepsText(summary)} — ${localTime(summary.modified)} — ${sanitizeLine(summary.relativePath)}`,
+			`  ${sanitizeLine(basename(summary.path))} — ${sanitizeLine(summary.title)} — ${stepsText(summary)} — ${localTime(summary.modified)}`,
 	);
 	return [`Plans (${summaries.length}) — ${footprintText(summaries, now)} — ${where}`, ...lines].join("\n");
 }
+
+/** What a delete did, in the screen's terms: what to reload, or the sentence to show instead. */
+export type PlanDeleteOutcome = { removed: number } | { refused: string };
 
 export interface PlanIndexOptions {
 	summaries: readonly PlanSummary[];
@@ -118,13 +129,21 @@ export interface PlanIndexOptions {
 	reload: () => Promise<readonly PlanSummary[]>;
 	requestRender: () => void;
 	viewportRows?: ViewportRowsSource;
+	/** `d`: asked before it runs, and answered with what the store did. */
+	onDelete?: (summary: PlanSummary) => Promise<PlanDeleteOutcome>;
+	/**
+	 * The card that records each plan, by file name: the reason `d` will refuse it, said on the row
+	 * before the key is pressed. Absent when the board could not be read, which the delete still refuses.
+	 */
+	cards?: ReadonlyMap<string, string>;
 	/** Clock for the relative ages; defaults to the wall clock. */
 	now?: () => number;
 }
 
-/** Docked `/plan list` screen: the plans directory, newest first. */
+/** Docked `/plans` screen: the plans directory, newest first. */
 export class PlanIndexComponent implements Component {
 	private readonly cursor: ListCursor;
+	private readonly confirm = new ConfirmState();
 	private summaries: readonly PlanSummary[];
 	private notice: string | undefined;
 	private componentFocused = false;
@@ -167,6 +186,12 @@ export class PlanIndexComponent implements Component {
 	}
 
 	handleInput(data: string): void {
+		// A pending question owns the keyboard, so `Esc` cancels the delete rather than the screen,
+		// and no navigation key slips past it.
+		if (this.confirm.pending) {
+			if (this.confirm.resolve(data) !== undefined) this.requestRender();
+			return;
+		}
 		if (isCloseKey(data) || data === "q") {
 			this.options.onClose();
 			return;
@@ -181,10 +206,32 @@ export class PlanIndexComponent implements Component {
 			this.reload();
 			return;
 		}
-		if (matchesKey(data, Key.enter)) {
-			const focused = this.summaries[this.cursor.selected];
-			if (focused) this.options.onSelect(focused);
+		const focused = this.summaries[this.cursor.selected];
+		if (data === "d") {
+			const remove = this.options.onDelete;
+			if (!focused || !remove) return;
+			this.confirm.ask(`Delete ${basename(focused.path)}? y/N`, () => void this.remove(focused, remove));
+			this.requestRender();
+			return;
 		}
+		if (matchesKey(data, Key.enter) && focused) this.options.onSelect(focused);
+	}
+
+	/**
+	 * Hand the focused plan to the command's own delete, then say where it landed: a refusal stays
+	 * in the notice row, and a removal reloads the store so the row cannot open a file that is gone.
+	 */
+	private async remove(
+		focused: PlanSummary,
+		remove: (summary: PlanSummary) => Promise<PlanDeleteOutcome>,
+	): Promise<void> {
+		const outcome = await remove(focused);
+		if ("refused" in outcome) {
+			this.notice = outcome.refused;
+			this.requestRender();
+			return;
+		}
+		this.reload();
 	}
 
 	/** Wheel scrolling moves the selection, matching the other list screens. */
@@ -208,7 +255,9 @@ export class PlanIndexComponent implements Component {
 		const trailing = `${stepsText(summary)} · ${relativeAge(summary.modified, now)}`;
 		return listRow(this.options.theme, width, {
 			selected,
-			label: clip(sanitizeLine(summary.title), TITLE_WIDTH),
+			// The label takes the row: `splitRow` already reserves the trailing meta, and a fixed
+			// cap cut a long title while half a wide terminal sat empty.
+			label: sanitizeLine(summary.title),
 			labelRole: selected ? "accent" : "label",
 			trailing,
 			trailingRole: "meta",
@@ -219,18 +268,29 @@ export class PlanIndexComponent implements Component {
 		const { theme } = this.options;
 		const count = this.summaries.length;
 		const size = footprintText(this.summaries, (this.options.now ?? Date.now)());
-		const text = `${paint(theme, "accent", "Plans")} ${paint(theme, "meta", `· ${count} ${count === 1 ? "plan" : "plans"} · ${size}`)}`;
+		// No accented heading word: the title rule already says `Plans`, and a second one spent the
+		// screen's accent on a word the reader has read.
+		const head = paint(theme, "label", `${count} ${count === 1 ? "plan" : "plans"}`);
+		const rest = paint(theme, "meta", ` · ${size}`);
 		const where = paint(theme, "faint", ` · ${sanitizeLine(shortenPath(this.options.dir))}`);
-		return clip(`  ${text}${where}`, width);
+		return clip(`  ${head}${rest}${where}`, width);
 	}
 
+	/**
+	 * The focused plan's handle and the facts a reader acts on: its size, and the card that
+	 * records it. Clauses are dropped whole at a narrow width — a `· modified…` with no value
+	 * reads worse than one fact fewer.
+	 */
 	private detailLines(width: number): string[] {
 		const focused = this.summaries[this.cursor.selected];
 		if (!focused) return [];
 		const { theme } = this.options;
-		const path = paint(theme, "meta", sanitizeLine(focused.relativePath));
-		const time = paint(theme, "faint", ` · modified ${localTime(focused.modified)}`);
-		return [clip(`  ${path}${time}`, width)];
+		const stem = basename(focused.path);
+		const card = this.options.cards?.get(stem);
+		const facts = [formatSize(focused.bytes), card === undefined ? "" : `${GLYPHS.snapshot} #${card}`].filter(Boolean);
+		const name = paint(theme, "label", sanitizeLine(stem));
+		const line = `  ${name}${paint(theme, "meta", ` · ${facts.join(" · ")}`)}`;
+		return [visibleWidth(line) <= width ? line : clip(`  ${name}`, width)];
 	}
 
 	render(width: number): string[] {
@@ -247,9 +307,7 @@ export class PlanIndexComponent implements Component {
 
 		const body: string[] = [];
 		if (this.summaries.length === 0) {
-			body.push(
-				...emptyState(theme, w, { label: "No plans yet. `plan` action `write` saves one in the agent directory." }),
-			);
+			body.push(...emptyState(theme, w, { label: "No plans yet. /plan <task> starts one." }));
 		} else {
 			const { start, end } = this.cursor.window(this.summaries.length);
 			for (let index = start; index < end; index++) {
@@ -257,21 +315,27 @@ export class PlanIndexComponent implements Component {
 			}
 		}
 
+		const pending = this.confirm.pending;
 		const hint =
 			this.notice !== undefined
-				? clip(`  ${paint(theme, "meta", this.notice)}`, w)
-				: screenHint(theme, w, [
-						"Esc close",
-						{ text: "Enter read", color: "accent" },
-						"r reload",
-						`${GLYPHS.update}/${GLYPHS.hintDown}`,
-						"g/G",
-					]);
+				? clip(`  ${paint(theme, "warn", this.notice)}`, w)
+				: pending !== undefined
+					? clip(`  ${paint(theme, "warn", pending.prompt)}`, w)
+					: screenHint(theme, w, [
+							"Esc close",
+							{ text: "Enter read", color: "accent" },
+							// The one key that discards state: a warning, per the design system's rule that a
+							// key's colour means its consequence.
+							{ text: "d delete", color: "warn" },
+							"r reload",
+							`${GLYPHS.update}/${GLYPHS.hintDown}`,
+							"g/G",
+						]);
 
 		return dockListFrame({
 			theme,
 			width: w,
-			header: titleRule(theme, w, "Plan index"),
+			header: titleRule(theme, w, "Plans"),
 			summary: this.summaryLine(w),
 			body,
 			range: this.cursor.clipped(this.summaries.length)
