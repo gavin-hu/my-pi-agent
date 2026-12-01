@@ -14,9 +14,9 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { makeTempTracker } from "../../test/helpers/git.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
-import { ID, LABEL, NOW, joinHarness, joinedStanding, liveRecord } from "../../test/helpers/join-fixture.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
+import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../test/helpers/join-fixture.ts";
 import { joinTeam } from "./join.ts";
 
 const temps = makeTempTracker();
@@ -28,11 +28,12 @@ describe("the record's watch", () => {
 		writeBusRecord(busDir, {
 			id: ID,
 			label: LABEL,
+			details: { team: { name: LABEL } },
 			lastSeen: NOW,
 			pid: process.pid,
 			watching: { armed: false, wake: false },
 		});
-		expect(await joinTeam(session, team, ctx)).toEqual({ label: LABEL, listening: false });
+		expect(await joinTeam(session, team, ctx)).toEqual({ name: LABEL, listening: false });
 		expect(asked).toEqual([]);
 	});
 
@@ -45,6 +46,7 @@ describe("the record's watch", () => {
 		writeBusRecord(busDir, {
 			id: ID,
 			label: LABEL,
+			details: { team: { name: LABEL } },
 			lastSeen: NOW,
 			pid: process.pid,
 			watching: { armed: true, wake: false },
@@ -60,6 +62,7 @@ describe("the record's watch", () => {
 		writeBusRecord(busDir, {
 			id: ID,
 			label: LABEL,
+			details: { team: { name: LABEL } },
 			lastSeen: NOW,
 			pid: process.pid,
 			watching: { armed: true, wake: true },
@@ -87,10 +90,11 @@ describe("the record's watch", () => {
 		writeBusRecord(busDir, {
 			id: ID,
 			label: LABEL,
+			details: { team: { name: LABEL } },
 			lastSeen: NOW,
 			watching: { armed: false, wake: false },
 		});
-		expect(await joinTeam(session, team, ctx)).toEqual({ label: LABEL, listening: false });
+		expect(await joinTeam(session, team, ctx)).toEqual({ name: LABEL, listening: false });
 		expect(asked).toEqual([]);
 	});
 
@@ -101,10 +105,11 @@ describe("the record's watch", () => {
 		writeBusRecord(busDir, {
 			id: ID,
 			label: LABEL,
+			details: { team: { name: LABEL } },
 			lastSeen: NOW,
 			watching: { armed: false, wake: false },
 		});
-		expect(await joinTeam(session, team, ctx)).toEqual({ label: LABEL, listening: false });
+		expect(await joinTeam(session, team, ctx)).toEqual({ name: LABEL, listening: false });
 		expect(asked).toEqual([]);
 	});
 
@@ -141,6 +146,7 @@ describe("the record's watch", () => {
 		writeBusRecord(busDir, {
 			id: ID,
 			label: LABEL,
+			details: { team: { name: LABEL } },
 			lastSeen: NOW,
 			watching: { armed: false, wake: false },
 		});

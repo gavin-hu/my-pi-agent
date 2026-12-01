@@ -17,7 +17,6 @@ import type { HostIdentity, SessionRecord } from "../../lib/session-files.ts";
 import type { LivenessFn, StartTokenFn } from "../../lib/spawn.ts";
 import type { RepeatTimer } from "../../lib/timer.ts";
 import type { WatchingState } from "./mail-watch.ts";
-import type { WatchMode } from "./types.ts";
 import type { BusStore } from "./store.ts";
 import type {
 	BusMessage,
@@ -25,9 +24,9 @@ import type {
 	CleanResult,
 	DeliveryFailure,
 	DropResult,
-	ForgetResult,
 	InboxPeek,
 	SessionStatus,
+	WatchMode,
 } from "./types.ts";
 
 export interface SessionBusOptions {
@@ -173,13 +172,6 @@ export interface SessionChannel {
 	 * construction rather than by a guard.
 	 */
 	cleanInbox(olderThanMs: number): Promise<CleanResult>;
-	/**
-	 * Free the names of records the bus reads as `gone`: their claims go, their inbox stays.
-	 *
-	 * A person's door — no session's tool call may take a name a person has not released — and the
-	 * answer is one line per name: what went, or why it stayed.
-	 */
-	forget(names: readonly string[]): Promise<ForgetResult>;
 	/** Release a claim by its stored repository-relative path. */
 	releaseStored(path: string): Promise<boolean>;
 	/**

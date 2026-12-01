@@ -15,14 +15,14 @@
  * does not" with the same caller.
  */
 
-import { tempDir } from "./env.ts";
-import { fakeCtx } from "./context.ts";
-import type { TempTracker } from "./git.ts";
-import { registeredRecord, writeBusRecord } from "./bus.ts";
 import { type RosterSession, readRoster } from "../../lib/session-roster.ts";
 import { type Register, type RegisterInput } from "../../lib/session-tool.ts";
-import type { TeamStanding, TeamState } from "../../lib/workflow/session.ts";
 import type { JoinSession } from "../../lib/workflow/join.ts";
+import type { TeamStanding, TeamState } from "../../lib/workflow/session.ts";
+import { registeredRecord, writeBusRecord } from "./bus.ts";
+import { fakeCtx } from "./context.ts";
+import { tempDir } from "./env.ts";
+import type { TempTracker } from "./git.ts";
 
 /** The clock every case reads: an age is judged against it, so it cannot be the wall clock. */
 export const NOW = 500_000;
@@ -76,7 +76,10 @@ export function joinHarness(temps: TempTracker, options: JoinHarnessOptions = {}
 			asked.push(input);
 			if (options.fails === true) throw new Error("the bus went away");
 			if (options.refuses !== undefined) return { ok: false, error: options.refuses };
-			return { ok: true, record: registeredRecord(LABEL, { armed: true, wake: false }, ID) };
+			// The record a real register answers with is the row as it now stands: the block it was handed,
+			// else the name the row already carried — where a name lives since #1099.
+			const details = (input?.details ?? { team: { name: LABEL } }) as Record<string, unknown>;
+			return { ok: true, record: registeredRecord(LABEL, { armed: true, wake: false }, ID, details) };
 		},
 	};
 	const session: JoinSession = {
@@ -95,10 +98,10 @@ export function joinHarness(temps: TempTracker, options: JoinHarnessOptions = {}
 
 /** The joined standing, as a case seeds it: on the team, and armed unless it says not. */
 export function joinedStanding(watching: { armed: boolean; wake?: boolean } = { armed: true, wake: false }): TeamState {
-	return { label: LABEL, listening: watching.armed };
+	return { name: LABEL, listening: watching.armed };
 }
 
 /** One live record for this session, where the roster reads it. */
 export function liveRecord(busDir: string, lastSeen = NOW): string {
-	return writeBusRecord(busDir, { id: ID, label: LABEL, lastSeen });
+	return writeBusRecord(busDir, { id: ID, label: LABEL, lastSeen, details: { team: { name: LABEL } } });
 }

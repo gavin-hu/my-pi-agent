@@ -7,8 +7,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import type { RosterState } from "../../lib/session-roster.ts";
+import { busMessage } from "../../test/helpers/bus.ts";
 import { busStatus } from "../../test/helpers/fixtures/session-bus.ts";
 import {
+	ageText,
 	formatDrop,
 	formatInbox,
 	formatSend,
@@ -16,16 +19,13 @@ import {
 	formatUnaccounted,
 	formatWatch,
 	INBOX_BUDGET,
-	UNACCOUNTED_LINES,
-	ageText,
 	messageMeta,
 	messagePaths,
+	UNACCOUNTED_LINES,
 	unaccountedLines,
 } from "./format.ts";
 import { mailNotice } from "./notice.ts";
 import { resolveRecipients } from "./protocol.ts";
-import { busMessage } from "../../test/helpers/bus.ts";
-import type { RosterState } from "../../lib/session-roster.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, UnaccountedMessage, UnaccountedPage } from "./types.ts";
 
 /** One page of the mail no record holds, counted the way the file walk counts it. */
@@ -98,7 +98,7 @@ describe("status", () => {
 		const gone = session({ id: "fedcba654321", label: "backend", state: "gone", unread: 2 });
 		const unarmed = session({ id: "123456abcdef", label: "reviewer", watching: { armed: false, wake: false } });
 		const lines = statusAt(busStatus([session(), gone, unarmed])).split("\n");
-		expect(lines).toContain("- backend (654321) · /repo · tui · gone · 2 unread · `/sessions forget backend`");
+		expect(lines).toContain("- backend (654321) · /repo · tui · gone · 2 unread");
 		expect(lines).toContain("- reviewer (abcdef) · /repo · tui · not listening");
 		expect(lines).toContain("- frontend (123456) · /repo · tui");
 	});

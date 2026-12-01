@@ -34,6 +34,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `team`: a name lives on the session's record, so a /sessions row prints it (#1099)
+
 - `session-bus`: answer the session API over one typed transport (#1097)
 
 - `session-bus`: the slot join moves to the floor, so a bus row can name a session (#1089)

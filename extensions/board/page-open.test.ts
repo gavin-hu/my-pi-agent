@@ -8,16 +8,13 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { boardHarness } from "../../test/helpers/board.ts";
+import { servedPage } from "../../test/helpers/board-page.ts";
+import { writeBusRecord } from "../../test/helpers/bus.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
 import { recordingLaunch } from "../../test/helpers/launcher.ts";
 import { markRemote, quietChannel } from "../../test/helpers/remote-ui.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
-import { makeTempTracker } from "../../test/helpers/git.ts";
-import { servedPage } from "../../test/helpers/board-page.ts";
-import { writeBusRecord } from "../../test/helpers/bus.ts";
-import { STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
 import { createBoardPage } from "./page.ts";
 
 const temps = makeTempTracker();
@@ -48,36 +45,23 @@ function harness(
 }
 
 describe("the page's tab", () => {
-	test("serves a row named by the slot that holds it, and keeps the address beside it", async () => {
-		// The whole chain in one place: the page's start reads the standings, the tick caches them, and
-		// the frame the browser receives names a session the way `/team` does.
+	test("serves a row named by the name its record carries, and keeps the label beside it", async () => {
+		// The whole chain in one place: the roster read names a session, and the frame the browser
+		// receives names it the way `/team` does.
 		const { page, ctx, board } = harness();
 		const status = servedPage(await page.start(ctx));
 		writeBusRecord(await board.runtime.busDir(board.cwd), {
 			id: "s-sam",
-			label: "my-pi-agent-51d173",
+			label: "sam",
 			lastSeen: NOW,
+			details: { team: { name: "sam" } },
 		});
-		const store = await board.runtime.store(board.cwd);
-		mkdirSync(join(store.dir, STANDINGS_DIR_NAME), { recursive: true });
-		writeFileSync(
-			join(store.dir, STANDINGS_DIR_NAME, "sam.json"),
-			JSON.stringify({
-				v: 1,
-				label: "sam",
-				kind: "teammate",
-				grants: [],
-				holder: { id: "s-sam", label: "my-pi-agent-51d173" },
-				since: NOW,
-				lastSeen: NOW,
-			}),
-		);
 
 		const token = new URL(status.url).searchParams.get("token");
 		const frame = await fetch(`http://127.0.0.1:${status.port}/board/api/board?token=${token}`);
 		// The cast is the reader's guarantee: the route answers the wire this page's bundle parses.
 		const view = (await frame.json()) as { teammates: { name: string; label: string }[] };
-		expect(view.teammates.map((mate) => [mate.name, mate.label])).toEqual([["sam", "my-pi-agent-51d173"]]);
+		expect(view.teammates.map((mate) => [mate.name, mate.label])).toEqual([["sam", "sam"]]);
 		await page.stop();
 	});
 

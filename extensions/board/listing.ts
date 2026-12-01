@@ -11,15 +11,15 @@
  * keeps the static graph `test/dependencies.test.ts` measures.
  */
 
+import type { RosterSession } from "../../lib/session-roster.ts";
+import { textResult } from "../../lib/tool-result.ts";
 import { planIsGone } from "../../lib/workflow/artifact.ts";
 import { cardArg, cardRef, holds, matchesQuery } from "../../lib/workflow/card.ts";
 import { indexOf } from "../../lib/workflow/links.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { formatRound, withLiveOwner } from "../../lib/workflow/round-text.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
-import type { RosterSession } from "../../lib/session-roster.ts";
 import type { TeammateRow } from "../../lib/workflow/teammates.ts";
-import { textResult } from "../../lib/tool-result.ts";
 import { formatArchive, formatBoard, formatCard } from "./format.ts";
 import { refusal } from "./result.ts";
 import type { BoardArgs } from "./schema.ts";
@@ -41,21 +41,16 @@ function cardFiltersRefusal(args: BoardArgs, fields: readonly (keyof BoardArgs)[
 }
 
 /**
- * The roster as the rows a listing prints, with the team's word where a slot holds one.
+ * The roster as the rows a listing prints, with the team's name where a record carries one.
  *
  * Both the board and the archive read their owner words through this, so one listing cannot name a
- * session two ways. `namedRows` is the same body the page's snapshot uses; the slots read is the
- * board's own and its failure is not a reason to answer nothing — the records are what a bus with no
- * slots always printed.
+ * session two ways. `namedRows` is the same body the page's snapshot uses, and it reads nothing: since
+ * #1099 the name is on the record the roster read already opened.
  */
-async function named(
-	store: BoardStore,
-	roster: readonly RosterSession[] | undefined,
-): Promise<readonly TeammateRow[] | undefined> {
+async function named(roster: readonly RosterSession[] | undefined): Promise<readonly TeammateRow[] | undefined> {
 	if (roster === undefined) return undefined;
-	const { namedRows, readSlots } = await import("../../lib/session-slots.ts");
-	const { slots } = await readSlots(store.dir).catch(() => ({ slots: [] }));
-	return namedRows(roster, slots);
+	const { namedRows } = await import("../../lib/session-teammate.ts");
+	return namedRows(roster);
 }
 
 /** `list`: the board, one card, the lead's rollup, or the archive. */
@@ -73,12 +68,11 @@ export async function read(
 	// leaves the label the card kept. A decision that follows: `query` matches the live name, so the
 	// dead one matches nothing — the rename is the board saying it no longer answers to it.
 	//
-	// The team's word is the one a reader is owed (#1083), and it lives in `slots/`, not on the bus
-	// record: since #1077 that record's label is the session's title or its id verbatim. Read once per
-	// listing, best effort — a slots directory that will not read leaves the record's word, which is
-	// what this printed before, rather than an owner nobody can address.
+	// The team's name is the one a reader is owed (#1083), and since #1099 it rides the record the read
+	// already opened — so one read serves both, and there is no directory whose failure could leave a
+	// listing half named.
 	const read = await roster().catch(() => undefined);
-	const rosterRows = await named(store, read);
+	const rosterRows = await named(read);
 	if (args.archived === true) return readArchive(store, action, me, args, now, rosterRows);
 	// One read of the pile answers both questions a listing asks — the cards, and the files the
 	// reader refused, which is the difference between "not there" and "there, and unreadable".

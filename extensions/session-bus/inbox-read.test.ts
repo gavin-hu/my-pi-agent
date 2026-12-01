@@ -9,8 +9,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { scratchDir } from "../../test/helpers/env.ts";
-import { busToolSession as session, joinBusSession as joins } from "../../test/helpers/fixtures/session-bus-tool.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
+import { joinBusSession as joins, busToolSession as session } from "../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 
 const temps = makeTempTracker();

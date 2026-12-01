@@ -33,8 +33,8 @@
  */
 
 import type { ExtensionContext, SessionShutdownEvent, SessionStartEvent } from "@earendil-works/pi-coding-agent";
+import { labelOf } from "../../lib/session-teammate.ts";
 import { sessionMode } from "./protocol.ts";
-import { defaultLabel, sessionNameOf } from "../../lib/session-address.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 
@@ -91,15 +91,19 @@ export interface StartOutcome {
  */
 export async function startRecord(facts: StartFacts): Promise<StartOutcome> {
 	const mode = sessionMode(facts.context.mode);
-	// The one name this session is reached by: the title Pi holds for the transcript, else its id. A
-	// start writes it over whatever the row held, so a word derived under an older rule cannot outlive
-	// one restart — nothing else names a session, so the derivation is idempotent (card #1077).
-	const label = defaultLabel(sessionNameOf(facts.context), facts.id);
 	// The row this session already has, whatever the reason it started: a `/reload` keeps the id, and a
 	// resume can hand a start an id whose row another process wrote. Read once — it is both what the
 	// start adopts and the row no row left behind may replace.
 	const own = await facts.store.session(facts.id);
 	const served = await servedRow(facts, own);
+	// The one word this session is filed under: the name on the row it serves, else on the row its id
+	// carries, else the id's tail. A name lives on the record since #1099, so a start keeps it rather than
+	// deriving a fresh one — and a `/new` keeps the name with the row it serves.
+	const kept = served ?? own;
+	const label = labelOf({
+		id: served?.id ?? facts.id,
+		...(kept?.details === undefined ? {} : { details: kept.details }),
+	});
 	if (served !== undefined) {
 		// The row's id, mail, watch, claims and start time are its own; only what describes this
 		// context now is written over them, the address included.
@@ -125,9 +129,12 @@ export async function startRecord(facts: StartFacts): Promise<StartOutcome> {
 			// `ps` for its own heartbeat.
 			...(facts.startToken === undefined ? {} : { startToken: facts.startToken }),
 			// The watch pair the row already holds, carried so the first save after a start cannot erase it
-			// before a join writes the mode again. The start itself writes nothing.
+			// before a join writes the mode again. The start itself writes nothing. The details block is the
+			// extensions' half and outlives a resume for the same reason a card's owner does: it is the
+			// session's, not the transcript's — and the name is in it now.
 			...(own?.watch === undefined ? {} : { watch: own.watch }),
 			...(own?.watching === undefined ? {} : { watching: own.watching }),
+			...(own?.details === undefined ? {} : { details: own.details }),
 		},
 		served: false,
 	};

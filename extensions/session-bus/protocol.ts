@@ -7,15 +7,15 @@
 
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { EMPTY_PATH, outsideRepository, overLimit, sanitizeLine, tooManyPaths } from "../../lib/format.ts";
+import { memberOf } from "../../lib/json.ts";
 import {
 	askNamed,
+	type BusMessage,
 	MAX_MESSAGE_TEXT,
 	MESSAGE_KINDS,
-	type BusMessage,
 	type MessageKind,
 } from "../../lib/session-mail.ts";
 import { SESSION_TOOL } from "../../lib/tool-names.ts";
-import { memberOf } from "../../lib/json.ts";
 import type { ClaimRecord } from "./types.ts";
 
 /**
@@ -25,18 +25,12 @@ import type { ClaimRecord } from "./types.ts";
  * (card #1059).
  */
 export { MAX_LABEL, shortId } from "../../lib/session-address.ts";
+
 import { labelKey } from "../../lib/session-address.ts";
-import { ambiguousLabel, type PeerRow, addressable, lookupPeer } from "../../lib/session-roster.ts";
+import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/session-roster.ts";
 
 export const TOOL_NAME = SESSION_TOOL;
 export const COMMAND_NAME = "sessions";
-/** The command's second destructive word, and the one spelling of the door every surface names. */
-export const FORGET_WORD = "forget";
-
-/** The command that frees a stopped session's name, for every sentence that points at it. */
-export function forgetCommand(label: string): string {
-	return `/${COMMAND_NAME} ${FORGET_WORD} ${sanitizeLine(label)}`;
-}
 /**
  * The caps and the default this protocol settles for itself — the text cap is not one: it is the
  * envelope's own `MAX_MESSAGE_TEXT`, in `lib/session-mail.ts`.
@@ -72,6 +66,7 @@ export type { SessionMode };
 export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts it on.";
 
 type SessionAction = "status" | "send" | "inbox" | "read";
+
 /**
  * The mail's kinds, and the field they are written in, are `lib/session-mail.ts`'s — the one
  * reader and writer of a message file. Re-exported so this extension keeps importing its

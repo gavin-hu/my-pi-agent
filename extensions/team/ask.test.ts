@@ -9,8 +9,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { MAX_MESSAGE_TEXT } from "../../lib/session-mail.ts";
-import { takeStanding } from "../../lib/workflow/standing.ts";
 import { type Peer } from "../../lib/session-tool.ts";
+import { wordOf } from "../../lib/workflow/session.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -35,45 +35,23 @@ describe("ask", () => {
 		const result = await board.call({ action: "ask", to: "billing-core", question: "any blockers?" });
 		expect(result.isError).toBeFalsy();
 		expect(board.sent).toHaveLength(1);
-		expect(board.joined).toEqual([self.address]);
+		expect(board.joined).toEqual([wordOf(self)]);
 	});
 
-	test("a teammate's name reaches the slot's holder, so the answer goes to a live session", async () => {
-		const board = harness();
-		const store = await board.store();
-		const taken = await takeStanding({
-			dir: store.dir,
-			lockDir: store.lockDir(),
-			now: 1,
-			label: "tom",
-			holder: { id: "s-billing-core", label: "billing-core" },
-			roster: undefined,
-			grants: [],
-		});
-		if (!taken.ok) throw new Error(taken.error);
+	test("a teammate's name reaches the record that carries it, so the answer goes to a live session", async () => {
+		// A row's word is its record's since #1099, so the name a lead types and the send target are the
+		// same lookup: the record's id is what the message is addressed with.
+		const board = harness({ peers: [{ id: "s-billing-core", label: "tom", listening: true }] });
 		expect((await board.call({ action: "ask", to: "tom", question: "any blockers?" })).isError).toBeFalsy();
-		// A name is the board's word and an address is the bus's (card #1059): the send goes to the
-		// holder's id, while the result still prints the name the lead typed.
 		expect(board.sent.map((entry) => entry.to)).toEqual(["s-billing-core"]);
 	});
 
-	test("a slot outlived by its session never answers: the live record carrying the name does", async () => {
-		// #1080: the seat renamed, its old slot stayed on disk holding a dead id, and the name reached
-		// that corpse while a live session answered to it — the slot is the claim, not the truth.
+	test("a name nothing wears is the bus's to resolve, which is what a typed address and an id are", async () => {
 		const board = harness();
-		const store = await board.store();
-		const taken = await takeStanding({
-			dir: store.dir,
-			lockDir: store.lockDir(),
-			now: 1,
-			label: "billing-core",
-			holder: { id: "s-corpse", label: "billing-core" },
-			roster: undefined,
-			grants: [],
-		});
-		if (!taken.ok) throw new Error(taken.error);
-		expect((await board.call({ action: "ask", to: "billing-core", question: "any blockers?" })).isError).toBeFalsy();
-		expect(board.sent.map((entry) => entry.to)).toEqual(["s-billing-core"]);
+		// The default roster names two sessions, and neither is `tom`: no owner is resolved, so the
+		// send goes out under the word the lead typed and the bus answers for it.
+		expect((await board.call({ action: "ask", to: "tom", question: "any blockers?" })).isError).toBeFalsy();
+		expect(board.sent.map((entry) => entry.to)).toEqual(["tom"]);
 	});
 
 	test("refuses a name two live records answer to, naming both ids and sending nothing", async () => {
@@ -118,7 +96,7 @@ describe("ask", () => {
 		// asker, so the route names the address it has.
 		expect(ask).toMatch(/^a[0-9a-f]{6}$/);
 		expect(sent[0]?.text).toContain(`Ask ${ask}: is #162 ready for review?`);
-		expect(sent[0]?.text).toContain(`session send to "${self.address}"`);
+		expect(sent[0]?.text).toContain(`session send to "${wordOf(self)}"`);
 		expect(sent[0]?.text).toContain(`re: ${ask}`);
 		expect(resultText(result)).toContain(`Asked billing-core — ask ${ask}.`);
 		// The ask expects the answer the bus will now demand: a reply that names no ask is refused.
@@ -137,7 +115,7 @@ describe("ask", () => {
 		const mine = self.id ?? "s-7f3a91c2";
 		peers.push(
 			{ id: "s-billing-core", label: "billing-core", listening: true },
-			{ id: mine, label: self.address, listening: true },
+			{ id: mine, label: wordOf(self), listening: true },
 		);
 		const result = await call({ action: "ask", to: "billing-core", question: "any blockers?" });
 		const ask = result.details.askId ?? "?";
@@ -169,7 +147,7 @@ describe("ask", () => {
 		const { call, me, sent } = harness();
 		const self = await me();
 		expect(resultText(await call({ action: "ask", question: "hello?" }))).toContain("ask needs a peer");
-		const own = await call({ action: "ask", to: self.name, question: "hello?" });
+		const own = await call({ action: "ask", to: wordOf(self), question: "hello?" });
 		expect(resultText(own)).toContain("the round already says what you hold");
 		expect(sent).toEqual([]);
 	});

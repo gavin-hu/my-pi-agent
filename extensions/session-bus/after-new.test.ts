@@ -15,15 +15,15 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import sessionBus from "./index.ts";
-import { createSessionBus } from "./runtime.ts";
-import { createBusStore } from "./store.ts";
 import { SESSION_TTL_MS } from "../../lib/session-roster.ts";
 import { busMessage, landMessage } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import sessionBus from "./index.ts";
+import { createSessionBus } from "./runtime.ts";
+import { createBusStore } from "./store.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -89,15 +89,16 @@ describe("a `/new` on a running bus", () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.register({ listen: false });
+		// The name is on the record (#1099), so the fixture takes one the way a team door does.
+		await before.bus.register({ listen: false, details: { team: { name: "tom" } } });
 
 		const after = land.open("s-new");
 		await reset(before);
 		await emit(after.pi, "session_start", { type: "session_start", reason: "new" }, after.ctx);
 		await after.bus.start(after.ctx);
 
-		// The row is the process's, and keeps the id the previous transcript minted; the address it holds
-		// is the one the bus derived, and no `/new` rewrites it.
+		// The row is the process's, and keeps the id and the name the previous transcript took; no `/new`
+		// rewrites either.
 		expect((await after.bus.status()).me).toEqual({ id: "s-old", label: "tom" });
 		// Pi's title is the transcript owner's, so a served start writes nothing to it: the row is the team's
 		// fact, and `/resume` is where a person's own name shows (card #1057).
@@ -108,7 +109,7 @@ describe("a `/new` on a running bus", () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.register({ wake: true });
+		await before.bus.register({ wake: true, details: { team: { name: "tom" } } });
 		await before.bus.claim(["/repo/src/a.ts"]);
 		await reset(before);
 
@@ -173,7 +174,7 @@ describe("a `/reload` on a running bus", () => {
 		const land = world();
 		const before = land.open("s-one", PID, "custom");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.register({ listen: false });
+		await before.bus.register({ listen: false, details: { team: { name: "custom" } } });
 		const begun = await createBusStore({ dir: land.dir }).session("s-one");
 		expect(begun?.label).toBe("custom");
 

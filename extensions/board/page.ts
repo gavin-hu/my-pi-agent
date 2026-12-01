@@ -13,12 +13,15 @@
  * isolated module cache, so a module variable would be one copy per extension.
  */
 
+import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
 import { type Launch, openPageInBrowser, urlLauncher } from "../../lib/browser.ts";
+import { messageOf } from "../../lib/errors.ts";
+import { type MountSource, mintToken } from "../../lib/http/index.ts";
+import type { IdleReason } from "../../lib/http/sink.ts";
 import { isRemoteTurn } from "../../lib/interaction.ts";
+import { sameLabel } from "../../lib/session-address.ts";
 import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
 import {
 	BOARD_BASE,
 	clearPointer,
@@ -30,12 +33,10 @@ import {
 	settlePointer,
 	urlOf,
 } from "../../lib/workflow/page-pointer.ts";
-import { mintToken, type MountSource } from "../../lib/http/index.ts";
-import { messageOf } from "../../lib/errors.ts";
-import type { IdleReason } from "../../lib/http/sink.ts";
-import { join } from "node:path";
 import type { Actor } from "../../lib/workflow/rules.ts";
 import { pageActor } from "../../lib/workflow/seat.ts";
+import type { BoardSession } from "../../lib/workflow/session.ts";
+import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
 import { BOARD_CLIENT_JS } from "./view/client.ts";
@@ -224,18 +225,24 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		if (lead === "") return failed(new Error("no lead is named — set `team.lead` in bytefly.json, then `/board`"));
 		const seat = pageActor(lead);
 		/**
-		 * The name a note's seat answers to now: the slot that holds it, or the note's own word.
+		 * The name a note's seat answers to now, from the roster row its id names.
 		 *
-		 * A note spells its seat as a label it wrote, and a page from before #1065 wrote the bus's address
+		 * A note spells its seat as a word it wrote, and a page from before #1065 wrote the bus's address
 		 * there — so a viewer that printed the note's word and its session's name in one sentence read
-		 * `board: my-pi-agent serving … · team: gavin`. The slot is asked once, where this page already
-		 * holds the store; a seat no slot holds keeps the note's word, which still names the page.
+		 * `board: my-pi-agent serving … · team: gavin`. Since #1099 the name is on the record, so one
+		 * roster read answers it; a seat the bus no longer holds keeps the note's word, which still names
+		 * the page.
 		 */
 		const seatWord = async (pointer: PagePointer): Promise<string> => {
-			const { readSlots, slotNameOf } = await import("../../lib/session-slots.ts");
-			// A slots directory nobody can read is not a reason to answer nothing.
-			const { slots } = await readSlots(store.dir).catch(() => ({ slots: [] }));
-			return slotNameOf(slots, pointer.seat) ?? pointer.seat.label;
+			const { teammateOf } = await import("../../lib/session-teammate.ts");
+			const rows = await runtime.roster(ctx.cwd).catch(() => undefined);
+			// By id when the note carries one, else by the word it wrote: a note from before ids spells the
+			// seat as an address, and the row the bus holds for it is the row that answers.
+			const row =
+				pointer.seat.id === undefined
+					? rows?.find((entry) => sameLabel(entry.label, pointer.seat.label))
+					: rows?.find((entry) => entry.id === pointer.seat.id);
+			return teammateOf(row?.details)?.name ?? pointer.seat.label;
 		};
 		/** Watch the page another session serves: its note is the URL, its seat the name. */
 		const attach = async (pointer: PagePointer): Promise<PageStart> => {
@@ -274,11 +281,9 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			ctx.ui.notify(`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
 		};
 		try {
-			// The slots a teammate's name comes from, loaded here rather than at registration: a page is the
-			// only surface that draws every session at once, and the module owns the board's lock.
-			const { readSlots, standingsDir } = await import("../../lib/session-slots.ts");
 			// One snapshot for this page's life: the watch pushes on every event, so the pile it holds is
-			// read again only when `cards/` moved, and the cache goes with the page.
+			// read again only when `cards/` moved, and the cache goes with the page. A teammate's name is on
+			// its record since #1099, so the frame reads no directory for one.
 			const snapshot = createSnapshot({
 				store,
 				actor,
@@ -286,12 +291,6 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				bus: () => runtime.bus(ctx.cwd),
 				host: () => runtime.host(),
 				planDir: () => runtime.planDir(ctx.cwd),
-				// A row's name is a slot, so the page reads the directory that holds them — under the
-				// snapshot's own stamp, which is what keeps it from being a read per frame.
-				standings: {
-					dir: standingsDir(store.dir),
-					read: async () => (await readSlots(store.dir)).slots,
-				},
 			});
 			const started = await createBoardServer({
 				mount: deps.mount,

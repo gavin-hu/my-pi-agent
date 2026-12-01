@@ -18,9 +18,9 @@
  * a different card, and a different rule — this one protects the row's shape.
  */
 
+import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test } from "bun:test";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { relative } from "./helpers/scan.ts";
 
@@ -59,7 +59,7 @@ function proseWords(row: string): number {
 const LIB_ROW_WORDS = 40;
 
 /** The table's prose total; it only falls, like every budget in the tree. */
-const LIB_INDEX_WORDS = 1111;
+const LIB_INDEX_WORDS = 1092;
 
 describe("the shared index", () => {
 	test("every lib module has a row in lib/README.md", () => {

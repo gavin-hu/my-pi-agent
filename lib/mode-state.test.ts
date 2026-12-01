@@ -9,13 +9,13 @@
 
 import { describe, expect, test } from "bun:test";
 import {
-	LEAD_MODE_ENTRY_TYPE,
-	PLAN_MODE_ENTRY_TYPE,
 	isPlanModeEnabled,
+	LEAD_MODE_ENTRY_TYPE,
 	lastModeState,
 	mayEnter,
 	mayEnterFrom,
 	modeOf,
+	PLAN_MODE_ENTRY_TYPE,
 } from "./mode-state.ts";
 
 // --- The plan-mode flag -----------------------------------------------------
@@ -56,16 +56,16 @@ describe("isPlanModeEnabled", () => {
 
 describe("lastModeState", () => {
 	/** One persisted mode entry of either type. */
-	function entry(entryType: string, enabled: unknown, removed?: unknown, as?: unknown): unknown {
+	function entry(entryType: string, enabled: unknown, removed?: unknown, extra?: unknown): unknown {
 		const data: Record<string, unknown> = { enabled };
 		if (removed !== undefined) data.removed = removed;
-		if (as !== undefined) data.as = as;
+		if (extra !== undefined) data.as = extra;
 		return { type: "custom", customType: entryType, data };
 	}
-	const plan = (enabled: unknown, removed?: unknown, as?: unknown): unknown =>
-		entry(PLAN_MODE_ENTRY_TYPE, enabled, removed, as);
-	const lead = (enabled: unknown, removed?: unknown, as?: unknown): unknown =>
-		entry(LEAD_MODE_ENTRY_TYPE, enabled, removed, as);
+	const plan = (enabled: unknown, removed?: unknown, extra?: unknown): unknown =>
+		entry(PLAN_MODE_ENTRY_TYPE, enabled, removed, extra);
+	const lead = (enabled: unknown, removed?: unknown, extra?: unknown): unknown =>
+		entry(LEAD_MODE_ENTRY_TYPE, enabled, removed, extra);
 
 	test("is auto for an empty or unrelated branch", () => {
 		expect(modeOf([])).toBe("auto");
@@ -96,20 +96,12 @@ describe("lastModeState", () => {
 		expect(lastModeState([lead(true, ["edit", 3, null])])).toEqual({ mode: "lead", removed: ["edit"] });
 	});
 
-	test("reads lead mode's return ticket, and only lead mode's", () => {
-		expect(lastModeState([lead(true, ["edit"], "tom")])).toEqual({ mode: "lead", removed: ["edit"], as: "tom" });
-		// A ticket the branch wrote as something no name can be is no ticket, rather than a name to hand a
-		// join; an empty one is the same answer.
-		expect(lastModeState([lead(true, [], 3)])).toEqual({ mode: "lead", removed: [] });
-		expect(lastModeState([lead(true, [], "")])).toEqual({ mode: "lead", removed: [] });
-		// Plan has nothing to give back, so a stray ticket on its entry is not read.
+	test("ignores the return ticket an older build wrote, which nothing can put back now", () => {
+		// #1099 deleted the ticket with the store it restored a name into: a name lives on the session's
+		// record, so an entry carrying `as` is read as the mode it names and nothing else. An old branch
+		// therefore resumes without a stale field in the state.
+		expect(lastModeState([lead(true, ["edit"], "tom")])).toEqual({ mode: "lead", removed: ["edit"] });
 		expect(lastModeState([plan(true, [], "tom")])).toEqual({ mode: "plan", removed: [] });
-		// The last valid entry wins with its ticket, and a withdrawn one leaves none behind.
-		expect(lastModeState([lead(true, [], "tom"), lead(true, [], "jack")])).toEqual({
-			mode: "lead",
-			removed: [],
-			as: "jack",
-		});
 		expect(lastModeState([lead(true, [], "tom"), lead(false)])).toEqual({ mode: "auto" });
 	});
 });

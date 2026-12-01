@@ -352,21 +352,18 @@ loader keeps rather than a copy of the default.
 ### session.ts
 
 What a board call works on and who it writes as: `BoardSession`, `TeamStanding` — what the
-last join did, so a claim joins and `/board status` can say — `SessionName` with the two
-readers that turn it into one word, and `openBoardSession`. One store per working directory,
+last join did, so a claim joins and `/board status` can say — `SessionName` with `wordOf`, the
+one reader that turns it into a word, and `openBoardSession`. One store per working directory,
 opened on first use and remembered, because the repository lookup shells out to git; a failed
 open is not remembered, so one bad read does not outlive the call that hit it.
 
-The identity is two words, and they are not interchangeable (#1059). `SessionName.name` is the
-team's — the slot that holds this session, else the first free `team.teammates` name, else the
-id-derived one, and no page is read for it (#1065) — and `actorOf` is what a card op is made as,
-so a card records the name. `SessionName.address` is the bus's, derived from Pi's
-title, the repository and the id, and `busActorOf` is what a standing or a seat lease records,
-because that is the word a notice reaches. The Pi session id rides both, and it is what keeps a
-card held across a transcript reset. The row `who` reads the id off is the id's own first, then
-the one this *process* serves — a `/new` keeps that record, so the id a card is owned by
-survives the reset — and never a row another machine wrote, whose pid is a number that may
-coincide.
+The identity is one word (#1099). `SessionName.name` is the team's, read off the session's own
+record — `details.team`, through [`session-teammate.ts`](../session-teammate.ts) — and absent
+when nobody took one; `actorOf` is what a card op is made as, so a card records it, and `wordOf`
+is the name or the id's tail. `who` reads no store and no config: it is one roster read, the
+id's own row first and then the one this *process* serves — a `/new` keeps that record, so the
+id a card is owned by survives the reset — and never a row another machine wrote, whose pid is
+a number that may coincide.
 
 One session per *host*, not one per extension: `board` and `team` load with separate module
 caches, so two sessions would mean the seat `/board` sets is invisible to every write `team`
@@ -419,7 +416,10 @@ The one join every door asks for, so a claim through `board` and one through `te
 answer it differently, and neither can the page. `JoinSession` is the standing, the clock,
 and this machine's roster read — all the rule reads, and the read is the host-named one
 (`ownRoster`), because the pid half of the answer means nothing over rows no machine vouches
-for — and `joinTeam` asks while the roster holds no `live` record of this session: the row its
+for. `namePool` is beside it because a join is where a name is decided: the live records that
+wear one, the project's list, and the retired set, gathered once for both doors that name a
+session — and the one place the old `standings/` store is migrated, since every such door comes
+through here. `joinTeam` asks while the roster holds no `live` record of this session: the row its
 id names, else the row this process serves, because a `/new` keeps the record and hands the
 transcript a new id (#915, #1056). A standing stays true after the bus stops, the TTL prunes
 the record, or `/resume` takes the seat over, so a claim that trusted it would write a card
@@ -442,6 +442,33 @@ clause both doors print for a state, so `listening` is one name rather than a bo
 round word for the same watch; `teamStatus` prefers the live
 record too, and prints no team once the bus no longer holds the session, because a name no
 peer resolves is worse than no name at all.
+
+### team-name.ts
+
+The take: which name a session answers to, decided before any record is written. The seat's word
+(`team.lead`, taken over any other wearer), the name this session already wears while no older live
+claim answers to it too, the name a person typed, or the first name the project's list leaves free —
+and a refusal in the words the door prints. `Wearer` is one live record's claim and `wearerOf` settles
+two claims on one name by the record's start time and then its id, so a `--take`, a sync client or two
+panes drawing one name still leave exactly one session holding it, and the loser re-takes at its next
+register. `freeNames` reads the same three sets the draw does, so a join's printed pool cannot offer a
+name a take would refuse.
+
+### standings-legacy.ts
+
+The one-shot migration off `standings/`, and the only reason it exists is that a retirement cannot be
+re-derived: a holder's file is dropped (the session takes a name again at its next join) while a
+person's decision is moved into `team.json` before the directory is renamed. `readLegacy` parses the
+old shape itself rather than importing the store it replaces, because that store is gone and a
+migration that revived it would put a second one back in the tree.
+
+### team-retired.ts
+
+The names a person retired, as board state: `<board>/team.json`, beside `seat.json`, holding a reason,
+a person to ask and the moment. It is the one name that outlives the sessions that wore it, because it
+is a decision rather than a session fact. `retireName` and `liftName` are one locked write each, and
+both refuse a record this build cannot read — debris is never repaired into "nothing is retired". What
+is *worn* is handed in: whether a retired name is still in use is the roster's answer, not this file's.
 
 ### seat.ts
 

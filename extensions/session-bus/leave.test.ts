@@ -17,7 +17,7 @@ import { SESSION_UNREGISTER_REQUEST, type Unregistered } from "../../lib/session
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
-import { busToolSession as session, joinBusSession as joins } from "../../test/helpers/fixtures/session-bus-tool.ts";
+import { joinBusSession as joins, busToolSession as session } from "../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import sessionBus from "./index.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
@@ -70,7 +70,7 @@ describe("leaving the bus", () => {
 		const owner = createSessionBus({} as ExtensionAPI, bus);
 		const { ctx: ownerCtx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await owner.start(ownerCtx);
-		await owner.register({});
+		await owner.register({ details: { team: { name: "tom" } } });
 		await owner.claim(["src/a.ts"]);
 
 		// The other pane: the same id, a process that is not the row's owner.
@@ -111,7 +111,7 @@ describe("leaving the bus", () => {
 		});
 		const { ctx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await bus.start(ctx);
-		await bus.register({ wake: true });
+		await bus.register({ wake: true, details: { team: { name: "tom" } } });
 
 		await expect(bus.unregister()).rejects.toThrow(/not writable/);
 
@@ -127,7 +127,7 @@ describe("leaving the bus", () => {
 		expect(before).toBe("s2");
 
 		await tom.bus.unregister();
-		await tom.bus.register({});
+		await tom.bus.register({ details: { team: { name: "tom" } } });
 
 		const after = await tom.bus.status();
 		expect(after.onBus).toBe(true);
@@ -169,7 +169,8 @@ describe("the leave request", () => {
 
 	test("answers what the bus gave up, and the session reads as off the bus", async () => {
 		const { pi, bus, ctx } = await mounted(scratchDir(temps, "pi-leave-"));
-		await bus.register({});
+		// The word the row is filed under, taken the way a team door takes one (#1099).
+		await bus.register({ details: { team: { name: "tom" } } });
 		await bus.claim(["src/a.ts"]);
 
 		const answered = new Promise<Unregistered>((resolve) => {

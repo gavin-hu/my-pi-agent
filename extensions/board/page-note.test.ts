@@ -9,16 +9,16 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ProbeFetch } from "../../lib/workflow/page-pointer.ts";
+import { readPointer } from "../../lib/workflow/page-pointer.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
+import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
-import type { ProbeFetch } from "../../lib/workflow/page-pointer.ts";
-import { readPointer } from "../../lib/workflow/page-pointer.ts";
-import { STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
 import { createBoardPage } from "./page.ts";
 
 const temps = makeTempTracker();
@@ -67,10 +67,10 @@ describe("a note the serving session took with it", () => {
 		expect(await viewer.status()).toEqual({ running: false });
 	});
 
-	test("names the seat a note spells as an address by the slot that holds it", async () => {
+	test("names the seat a note spells as an address by the name its record carries", async () => {
 		// A note from before #1065 wrote the bus's address into its seat, and `/board status` then printed
-		// `board: my-pi-agent serving … · team: gavin` — two vocabularies in one sentence. The viewer reads
-		// the slot once, where it already holds the board's store, and the line speaks one name.
+		// `board: my-pi-agent serving … · team: gavin` — two vocabularies in one sentence. Since #1099 the
+		// name is on the session's record, so one roster read speaks it.
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const board = boardHarness({ cwd, agentDir, now: NOW, track: temps.track, sessionId: "s-viewer" });
@@ -80,19 +80,13 @@ describe("a note the serving session took with it", () => {
 			join(store.dir, "page.json"),
 			JSON.stringify({ port: 4812, token: "note", seat: { label: "my-pi-agent" }, startedAt: NOW }),
 		);
-		mkdirSync(join(store.dir, STANDINGS_DIR_NAME), { recursive: true });
-		writeFileSync(
-			join(store.dir, STANDINGS_DIR_NAME, "gavin.json"),
-			JSON.stringify({
-				v: 1,
-				label: "gavin",
-				kind: "teammate",
-				grants: [],
-				holder: { label: "my-pi-agent", pid: 1 },
-				since: NOW,
-				lastSeen: NOW,
-			}),
-		);
+		// The record the note's seat is: filed under the address the note wrote, and named since #1099.
+		writeBusRecord(await board.runtime.busDir(cwd), {
+			id: "s-gavin",
+			label: "my-pi-agent",
+			lastSeen: NOW,
+			details: { team: { name: "gavin" } },
+		});
 		const viewer = pageFor(board, async () => ({ ok: true }));
 
 		const start = await viewer.start(board.ctx);

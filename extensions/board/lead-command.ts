@@ -64,8 +64,7 @@ export async function runLead(call: LeadCall, args: string): Promise<LeadAnswer>
 		// session that leaves twice with the same card reads the verb that frees it.
 		if (answer.blocked !== undefined) return { text: formatStillOn(answer.blocked), tone: "warning" };
 		const team = teamClause(answer.facts);
-		const kept = answer.leftover === undefined ? undefined : `the bus kept the name (${sanitizeLine(answer.leftover)})`;
-		const clauses = ["lead mode off", answer.was ? undefined : "this session was not seated", team.clause, kept].filter(
+		const clauses = ["lead mode off", answer.was ? undefined : "this session was not seated", team.clause].filter(
 			(clause): clause is string => clause !== undefined,
 		);
 		return { text: clauses.join(" · "), tone: team.tone };
@@ -103,8 +102,7 @@ function teamClause(facts: LeaveFacts | undefined): { clause?: string; tone: "in
 		case "absent":
 			return { clause: "the bus had no record of this session", tone: "info" };
 		case "gone": {
-			const kept = facts.kept === undefined ? undefined : `the bus kept the name (${sanitizeLine(facts.kept)})`;
-			const clause = [`off the team as ${sanitizeLine(facts.label)}`, formatReleased(facts.released), kept]
+			const clause = [`off the team as ${sanitizeLine(facts.name)}`, formatReleased(facts.released)]
 				.filter((part): part is string => part !== undefined)
 				.join(" · ");
 			return { clause, tone: "info" };

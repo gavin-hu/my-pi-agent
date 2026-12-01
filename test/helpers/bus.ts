@@ -16,8 +16,8 @@ import { readdir, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { createBusStore } from "../../extensions/session-bus/store.ts";
 import type { BusMessage, SessionRecord } from "../../extensions/session-bus/types.ts";
-import { readMailLedger, untoldIn } from "../../lib/session-mail.ts";
 import { INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "../../lib/session-files.ts";
+import { readMailLedger, untoldIn } from "../../lib/session-mail.ts";
 import { tempDir } from "./env.ts";
 import type { TempTracker } from "./git.ts";
 
@@ -33,6 +33,8 @@ export interface BusRecord {
 	watching?: { armed: boolean; wake: boolean };
 	/** The machine that wrote the record, for a case about a bus this machine did not write. */
 	host?: string;
+	/** The extensions' block, which is where a team name lives since #1099. */
+	details?: Record<string, unknown>;
 }
 
 /** The fields every writer emits, for a fixture that only cares about a few of them. */
@@ -113,7 +115,8 @@ export const registeredRecord = (
 	label: string,
 	watching: { armed: boolean; wake: boolean } = { armed: true, wake: false },
 	id = "s-lead",
-): SessionRecord => ({ ...sessionRecord(id), label, watching });
+	details?: Record<string, unknown>,
+): SessionRecord => ({ ...sessionRecord(id), label, watching, ...(details === undefined ? {} : { details }) });
 
 /** One message file's contents, written under `to`'s inbox. */
 export const busMessage = (id: string, to: string, at = 100): BusMessage => ({

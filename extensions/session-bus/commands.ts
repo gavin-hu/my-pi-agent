@@ -8,21 +8,20 @@
  * context cannot name a session, so the join is `session({action:"join"})`,
  * `/team join [<label>]`, or the board's `w`.
  *
- * `clean`, `drop` and `forget` are the exceptions, and they are commands because of what they
+ * `clean` and `drop` are the exceptions, and they are commands because of what they
  * destroy: mail this session never read, mail no record holds, and a name that is a signature — so
  * a person clears them and no session's tool call can. They are one table over four surfaces (the
  * description, the typo line, the completer and the parser), and each asks before it destroys when
  * there is a UI to ask in. A bare `drop` prints the mail a drop could name — the board draws no row
- * for it — while a bare `forget` names its syntax, because a gone row is already visible. A bare
- * `clean` clears what the message TTL would have taken anyway.
+ * for it — and a bare `clean` clears what the message TTL would have taken anyway.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/errors.ts";
 import { formatAge, parseAge, sanitizeLine } from "../../lib/format.ts";
-import { formatClean, formatDrop, formatForget, formatWatch, formatStatus, formatUnaccounted } from "./format.ts";
-import { COMMAND_NAME, FORGET_WORD, MESSAGE_TTL_MS, forgetCommand } from "./protocol.ts";
 import type { SessionChannel } from "./api.ts";
+import { formatClean, formatDrop, formatStatus, formatUnaccounted, formatWatch } from "./format.ts";
+import { COMMAND_NAME, MESSAGE_TTL_MS } from "./protocol.ts";
 
 /** How often the open board re-reads the bus. */
 const BOARD_POLL_MS = 1_000;
@@ -204,37 +203,6 @@ async function dropUnaccounted(
 	});
 }
 
-/**
- * `/sessions forget [<label|id>…]`: free a stopped session's name.
- *
- * A bare verb frees nothing and names the syntax: a gone row is already on the board, so there is
- * nothing to reveal the way a bare `drop` reveals mail with no row at all.
- */
-async function forgetStopped(
-	ctx: ExtensionCommandContext,
-	bus: SessionChannel,
-	names: readonly string[],
-): Promise<void> {
-	await doorRun(ctx, bus, async () => {
-		if (names.length === 0) {
-			return {
-				text: `Name a session: \`${forgetCommand("<label|id>")}…\` frees a stopped session's name.`,
-				kind: "info",
-			};
-		}
-		const named = names.map((name) => `- ${sanitizeLine(name)}`).join("\n");
-		const ok =
-			!ctx.hasUI ||
-			(await ctx.ui.confirm(
-				`Forget ${names.length === 1 ? "this stopped session" : `these ${names.length} stopped sessions`}?`,
-				`The name goes free for a new session to take, and its claim on every path goes back.\n${named}`,
-			));
-		if (!ok) return { text: "Nothing was forgotten.", kind: "info" };
-		const result = await bus.forget(names);
-		return { text: formatForget(result), kind: toneOf(result.kept.length) };
-	});
-}
-
 /** One word of the door: how it is spelled, what follows it, and the run behind it. */
 interface DoorWord {
 	word: string;
@@ -251,7 +219,6 @@ interface DoorWord {
 const SESSIONS_WORDS: readonly DoorWord[] = [
 	{ word: "clean", argument: "[<age>]", what: "clears this session's own outdated mail", run: cleanOwn },
 	{ word: "drop", argument: "<id>…", what: "clears mail no record holds", run: dropUnaccounted },
-	{ word: FORGET_WORD, argument: "<label|id>…", what: "frees a stopped session's name", run: forgetStopped },
 ];
 
 /** The words as one line, for the description and for the line a typo reads. */
@@ -268,16 +235,13 @@ type Completion = { value: string; label: string };
 /**
  * The arguments a word takes, as far as the bus can say without joining it.
  *
- * A `drop` and a `forget` name facts only the bus holds — the ids no record accounts for, the
- * labels a stopped session left behind — so they are read from the snapshot rather than typed
- * back from memory.
+ * A `drop` names facts only the bus holds — the ids no record accounts for — so it is read from the
+ * snapshot rather than typed back from memory.
  */
 async function argumentsFor(bus: SessionChannel, word: string): Promise<string[]> {
 	if (word === "clean") return [...CLEAN_AGES];
 	const status = await bus.snapshot();
 	if (word === "drop") return (status.unaccounted?.messages ?? []).map((entry) => entry.message.id);
-	if (word === FORGET_WORD)
-		return status.sessions.filter((entry) => entry.state === "gone").map((entry) => entry.label);
 	return [];
 }
 

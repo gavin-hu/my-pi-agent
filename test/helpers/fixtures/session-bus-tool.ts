@@ -78,5 +78,11 @@ export function busToolSession(
  */
 export async function joinBusSession(target: BusToolSession): Promise<void> {
 	await target.bus.start(target.ctx);
-	await target.bus.register({ listen: false });
+	// The word a record is filed under is a name since #1099, so the fixture hands one over the way a
+	// team door does — the name the case gave the session, which is what another session sends to.
+	const name = target.ctx.sessionManager.getSessionName();
+	await target.bus.register({
+		listen: false,
+		...(name === undefined ? {} : { details: { team: { name } } }),
+	});
 }

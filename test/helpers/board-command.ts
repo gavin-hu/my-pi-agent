@@ -10,25 +10,25 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BOARD_COMMAND, type LeadDoor, registerCommands } from "../../extensions/board/commands.ts";
+import type { RosterSession } from "../../lib/session-roster.ts";
+import type { Deliver, Register, Registered, RegisterInput } from "../../lib/session-tool.ts";
+import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
+import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
+import { personActor } from "../../lib/workflow/signs.ts";
+import type { BoardStore } from "../../lib/workflow/store.ts";
 import { boardHarness } from "./board.ts";
-import { registeredRecord } from "./bus.ts";
 import { runner } from "./board-signs.ts";
+import { registeredRecord } from "./bus.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
 import { makeTempTracker } from "./git.ts";
-import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
-import type { Register, RegisterInput, Registered } from "../../lib/session-tool.ts";
-import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
-import type { RosterSession } from "../../lib/session-roster.ts";
-import { BOARD_COMMAND, type LeadDoor, registerCommands } from "../../extensions/board/commands.ts";
-import type { Deliver } from "../../lib/session-tool.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
 
 /** The person at the keyboard: the one actor a sign is taken from. */
 const PERSON = personActor();
-import type { VerifyRun } from "../../lib/workflow/verify.ts";
+
 import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/board/page.ts";
+import type { VerifyRun } from "../../lib/workflow/verify.ts";
 
 /** A page that records every call and answers with a fixed status. */
 export function fakeBoardPage(): { page: BoardPage; calls: string[] } {
@@ -139,12 +139,21 @@ export function fakeBoardSession(name = "agent-slead"): BoardSession & {
 		now: () => 0,
 		// A page's words name no machine: this board reads no identity.
 		host: async () => undefined,
-		who: async () => ({ id: "s-lead", name, address: name }),
+		who: async () => ({ id: "s-lead", name }),
 		// No bus on this board: a crossing would be a request the page's words never make.
 		cross: async () => undefined,
 		team: { last: () => standing, record: (result) => void (standing = result) },
 		recorded: (label = name, watching = { armed: true, wake: true }) => {
-			roster.push({ id: "s-lead", label, mode: "tui", lastSeen: 0, mail: 0, watching });
+			// The name a join writes lives in the record's block since #1099, so a seeded record carries it.
+			roster.push({
+				id: "s-lead",
+				label,
+				mode: "tui",
+				lastSeen: 0,
+				mail: 0,
+				watching,
+				details: { team: { name: label } },
+			});
 		},
 	};
 }
@@ -222,20 +231,16 @@ export async function signingBoard(
 	// The command's own context, made early because the slot names *its* session: the holder a standing
 	// records is the address of the id the line is typed under.
 	const { ctx, notifications } = fakeCtx({ cwd: harness.ctx.cwd, sessionId: "s-command" });
-	// The command's session wears the lead's name the only way a name exists now: the slot it holds
-	// (#1059). A `null` seat leaves it under the draw's name, which is the peer the gate refuses.
+	// The command's session wears the lead's name the only way a name exists since #1099: on its own
+	// record. A `null` seat leaves it unnamed, which is the peer-derived word the gate refuses.
 	if (seat !== null) {
-		const { takeStanding } = await import("../../lib/workflow/standing.ts");
-		const { holderOf } = await import("../../lib/session-slots.ts");
-		const { busActorOf } = await import("../../lib/workflow/session.ts");
+		const { writeBusRecord } = await import("./bus.ts");
 		const who = await harness.runtime.who(ctx, harness.ctx.cwd);
-		await takeStanding({
-			dir: store.dir,
-			lockDir: store.lockDir(),
-			now: 1_000,
+		writeBusRecord(await harness.runtime.busDir(harness.ctx.cwd), {
+			id: who.id ?? "s-command",
 			label: seat,
-			holder: holderOf(busActorOf(who)),
-			roster: await harness.runtime.roster(harness.ctx.cwd),
+			lastSeen: 1_000,
+			details: { team: { name: seat } },
 		});
 	}
 	const card = await store.create({ title: "One", paths: [] }, me, 1_000);

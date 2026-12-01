@@ -13,22 +13,22 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { boardHarness } from "../../test/helpers/board.ts";
-import { actorOf } from "../../lib/workflow/session.ts";
-import { writeJoinedRecord } from "../../test/helpers/bus.ts";
-import { defaultLabel } from "../../lib/session-address.ts";
+import { shortId } from "../../lib/session-address.ts";
 import { heldBy } from "../../lib/workflow/lead.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
+import { boardHarness } from "../../test/helpers/board.ts";
+import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { mutate } from "./actions.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "./types.ts";
 
 const NOW = 100_000;
 const CORE = "s-core";
-const CORE_NAME = defaultLabel(undefined, CORE);
+const CORE_NAME = shortId(CORE);
 
 /** A registered tool, its board, and the two reads a case makes: `call`, and the store behind it. */
 function harness() {
-	const board = boardHarness({ lead: defaultLabel(undefined, "s-lead"), now: NOW });
+	const board = boardHarness({ lead: shortId("s-lead"), now: NOW });
 	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
 	const tool = board.fake.pi.tools.get("board");
 	if (!tool) throw new Error("the board tool was not registered");
