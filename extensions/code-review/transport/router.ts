@@ -28,7 +28,7 @@ import {
 	scriptHeaders,
 } from "../../../lib/http/index.ts";
 import { tokenMatches } from "../../../lib/http/token.ts";
-import { isInsideReal } from "../../../lib/path.ts";
+import { isInsideReal } from "../../../lib/core/path.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/web/index.ts";
 import type { StreamRegistry } from "../../../lib/web/streams.ts";
 import type { ReviewSnapshot } from "../git/diff.ts";

@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GOAL_TOOL } from "../../lib/tool-names.ts";
+import { GOAL_TOOL } from "../../lib/host/tool-names.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { resultEntry, todoEntry } from "../../test/helpers/fixtures/goal.ts";

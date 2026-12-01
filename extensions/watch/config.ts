@@ -6,8 +6,8 @@
  * clamped to a safe range.
  */
 
-import { clampInteger } from "../../lib/json.ts";
-import { loadConfigSection } from "../../lib/config.ts";
+import { clampInteger } from "../../lib/core/json.ts";
+import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface WatchConfig {
 	/** Allow starting watchers; false refuses `add`. Default: true. */

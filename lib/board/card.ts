@@ -14,7 +14,7 @@
  * Value-only: no I/O, no state.
  */
 
-import { EMPTY_PATH, outsideRepository, overLimit, pageSource, sanitizeLine, tooManyPaths } from "../format.ts";
+import { EMPTY_PATH, outsideRepository, overLimit, pageSource, sanitizeLine, tooManyPaths } from "../core/format.ts";
 import { type Contract, isContract, isHandoff, type Handoff } from "./contract.ts";
 import { isSign, type SignRecord } from "./sign.ts";
 import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";

@@ -13,7 +13,7 @@ import { boardHarness, signAsPerson } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
 

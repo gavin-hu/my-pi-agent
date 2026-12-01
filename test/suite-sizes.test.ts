@@ -81,8 +81,8 @@ const LONG_SUITES: Record<string, number> = {
 	// the reset gave that question a second row to consider, and one suite asked it twice.
 	"lib/workflow/door.test.ts": 604,
 	"lib/workflow/view.test.ts": 414,
-	"lib/core.test.ts": 844,
-	"lib/requirements.test.ts": 733,
+	"lib/host/requirements.test.ts": 733,
+	"lib/host/platform.test.ts": 657,
 	// 1245 -> 1125: the status controller's lifecycle moved to its own suite when a
 	// navigation case here needed room (#947); the split lands the pair of keys once, so the
 	// entry falls rather than the number being raised.
@@ -99,7 +99,7 @@ const LONG_SUITES: Record<string, number> = {
 	// this card split it, which is why there is no entry for it here.
 	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
 	// modules and the request matrix are one question — which edge is allowed — asked four ways.
-	"test/layering.test.ts": 423,
+	"test/layering.test.ts": 518,
 	"test/dependencies.test.ts": 630,
 	"test/release.test.ts": 633,
 	"test/settings-coverage.test.ts": 490,

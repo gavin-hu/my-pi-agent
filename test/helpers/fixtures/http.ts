@@ -7,7 +7,7 @@
  * same: how many timers were armed, and how many were cancelled.
  */
 
-import type { ArmTimer } from "../../../lib/timer.ts";
+import type { ArmTimer } from "../../../lib/core/timer.ts";
 
 /** A grace timer that only fires when the test says so, counting arms and cancellations. */
 export function graceTimer(): { timer: ArmTimer; fire(): void; armed: number; cancelled: number } {

@@ -19,7 +19,7 @@ import {
 	isWork,
 	ROLES,
 	WORKSPACE_READERS,
-} from "../lib/policy.ts";
+} from "../lib/host/policy.ts";
 import { LEAD_ALLOWED_TOOLS } from "../extensions/board/runtime.ts";
 import { PLAN_ALLOWED_TOOLS } from "../extensions/plan/policy.ts";
 import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/workflow/actions.ts";
@@ -38,7 +38,7 @@ import {
 	TODO_TOOL,
 	WATCH_TOOL,
 	WRITE_TOOL,
-} from "../lib/tool-names.ts";
+} from "../lib/host/tool-names.ts";
 import { REGISTERED } from "./helpers/registry.ts";
 
 /** The built-in tools this package's modes judge, which no extension registers. */

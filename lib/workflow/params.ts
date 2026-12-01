@@ -17,8 +17,8 @@ import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from 
 import { CARD_TYPES, PRIORITIES } from "../board/mark.ts";
 import { MAX_CONTRACT } from "../board/contract.ts";
 import { MAX_LABEL } from "../session/who.ts";
-import { listOf } from "../format.ts";
-import { StringEnum } from "../tool-schema.ts";
+import { listOf } from "../core/format.ts";
+import { StringEnum } from "../host/tool-schema.ts";
 import { BOARD_ACTIONS, CARD_ACTIONS, SEAT_VERBS } from "./actions.ts";
 import { movableLanes } from "./transitions.ts";
 

@@ -10,7 +10,7 @@ import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, realpathSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join } from "node:path";
-import { type RepeatTimer } from "../../../lib/timer.ts";
+import { type RepeatTimer } from "../../../lib/core/timer.ts";
 import { DEFAULT_CONFIG, LIVE_MAX_CLIENTS, type ServeConfig } from "../config/config.ts";
 import { createGitDiff, type DiffList, type GitDiffProvider } from "../git/git.ts";
 import { changeIndexOf, createLiveChannel, createLiveStatus, frameOf, type LiveClient } from "../live/live.ts";

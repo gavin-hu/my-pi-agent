@@ -15,10 +15,10 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { cardArg } from "../board/card.ts";
-import { messageOf } from "../errors.ts";
-import { listOf } from "../format.ts";
+import { messageOf } from "../core/errors.ts";
+import { listOf } from "../core/format.ts";
 import { busLoaded } from "../session/client.ts";
-import { textResult } from "../tool-result.ts";
+import { textResult } from "../host/tool-result.ts";
 import { CARD_VERBS, type CardAction } from "./actions.ts";
 import { refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, type Opened, openCall } from "./call.ts";

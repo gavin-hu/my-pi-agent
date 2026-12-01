@@ -46,6 +46,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `test`: lib/ is split into core/ and host/, both rungs gated (#1125)
+
 - `board`: the lead is the seat, not a configured name (#1121)
 
 - `watch`: /watchers lists and manages the watchers (#1117)
@@ -4014,7 +4016,7 @@ so the queue reads as the one thing somebody owes an answer to.
   `action` and step `status`, `job`'s `signal`, `goal`'s `status`, `subagent`'s `agentScope`, and
   the eight other schemas built from `StringEnum`. Pi 1.5.0 types pi-ai's `StringEnum` against its
   own `pi-schema`, so a parameter built from it inferred as `unknown`, while Pi's runtime kept
-  handing extensions TypeBox's `TUnsafe`; [`lib/tool-schema.ts`](./lib/tool-schema.ts) owns that
+  handing extensions TypeBox's `TUnsafe`; [`lib/host/tool-schema.ts`](./lib/host/tool-schema.ts) owns that
   type now, so the check passes against the pinned 1.4.0 floor and the newest published peers
   alike. No tool's schema JSON, and no tool's behaviour, changes.
 - `test`: the `pi.exec` and render-context doubles carry what Pi 1.5 added (`truncated`,

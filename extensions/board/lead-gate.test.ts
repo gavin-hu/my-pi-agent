@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { modeRefusal } from "../../lib/mode-entry.ts";
+import { modeRefusal } from "../../lib/host/mode-entry.ts";
 import { seatCannot } from "../../lib/workflow/lead.ts";
 import { LEAD_GUIDANCE } from "./runtime.ts";
 

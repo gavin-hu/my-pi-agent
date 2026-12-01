@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { NOTICE_TYPE, type NoticeDetails } from "../../../lib/notice.ts";
+import { NOTICE_TYPE, type NoticeDetails } from "../../../lib/host/notice.ts";
 import { createRailSource, type RailSource } from "../chrome.ts";
 import { createPadStore, type PadSource } from "../pad.ts";
 import { NoticeComponent } from "./component.ts";

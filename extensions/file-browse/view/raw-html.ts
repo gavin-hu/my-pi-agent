@@ -25,7 +25,7 @@
  * how `<details>` wraps Markdown.
  */
 
-import { decodeCodePoint, escapeHtml } from "../../../lib/escape.ts";
+import { decodeCodePoint, escapeHtml } from "../../../lib/core/escape.ts";
 import { emitImage, emitImageLink, EXTERNAL_ATTRS } from "./emit.ts";
 import { type LinkBase, resolveImage, resolveLink } from "./urls.ts";
 

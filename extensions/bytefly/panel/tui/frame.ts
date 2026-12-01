@@ -12,7 +12,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../../lib/format.ts";
+import { sanitizeLine } from "../../../../lib/core/format.ts";
 import {
 	detailBlockRows,
 	dockListFrame,

@@ -10,7 +10,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ENV_ROOT } from "../../../lib/env.ts";
+import { ENV_ROOT } from "../../../lib/host/env.ts";
 import type { LoopbackHandler, LoopbackRequest, LoopbackReply, MountSpec } from "../../../lib/http/index.ts";
 import { execP, makeRepo, makeTempTracker } from "../../../test/helpers/git.ts";
 import { fakeCtx } from "../../../test/helpers/context.ts";

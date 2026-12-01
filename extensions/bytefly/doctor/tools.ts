@@ -8,8 +8,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/format.ts";
-import { missingFindings } from "../../../lib/requirements.ts";
+import { sanitizeLine } from "../../../lib/core/format.ts";
+import { missingFindings } from "../../../lib/host/requirements.ts";
 import { reuseText, toolDetails } from "../../../lib/tui/chrome.ts";
 import {
 	elapsedSuffix,

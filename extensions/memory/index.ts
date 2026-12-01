@@ -11,7 +11,7 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { registerCommands } from "./commands.ts";
 import { loadMemoryConfig } from "./config.ts";
 import { buildInjection, MEMORY_CONTEXT_MARKER } from "./format.ts";
@@ -53,7 +53,7 @@ export default function memory(pi: ExtensionAPI): void {
 	const runtime = createMemoryRuntime(pi);
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
-	let retention: Promise<typeof import("../../lib/notice.ts")> | undefined;
+	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
 
 	registerTools(pi, runtime);
 	registerCommands(pi, runtime);
@@ -88,7 +88,7 @@ export default function memory(pi: ExtensionAPI): void {
 
 	// Keep only the newest injection; older runs' copies are dropped.
 	pi.on("context", async (event) => {
-		const { retainNewest } = await (retention ??= import("../../lib/notice.ts"));
+		const { retainNewest } = await (retention ??= import("../../lib/host/notice.ts"));
 		const kept = retainNewest(event.messages, isMemoryContext);
 		return kept ? { messages: kept } : undefined;
 	});

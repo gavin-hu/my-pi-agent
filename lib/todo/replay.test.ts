@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { toolResultEntry } from "../../test/helpers/entries.ts";
-import { TODO_TOOL } from "../tool-names.ts";
+import { TODO_TOOL } from "../host/tool-names.ts";
 import type { TodoItem } from "./item.ts";
 import { lastList } from "./replay.ts";
 

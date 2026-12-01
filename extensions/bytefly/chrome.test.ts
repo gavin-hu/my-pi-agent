@@ -10,8 +10,8 @@ import {
 	TUI_KEYBINDINGS,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import type { NoticeDetails, NoticeSeverity } from "../../lib/notice.ts";
-import { NOTICE_TYPE } from "../../lib/notice.ts";
+import type { NoticeDetails, NoticeSeverity } from "../../lib/host/notice.ts";
+import { NOTICE_TYPE } from "../../lib/host/notice.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { coloringTheme, createFakePi, emit, fakeMarkdownTheme, fakeTheme, fakeTui } from "../../test/helpers/fakes.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";

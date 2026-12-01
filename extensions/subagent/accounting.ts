@@ -12,7 +12,7 @@
  * spawn failure), so it publishes nothing at all.
  */
 
-import type { SubagentFinishedEvent } from "../../lib/events.ts";
+import type { SubagentFinishedEvent } from "../../lib/host/events.ts";
 import type { SingleResult } from "./types.ts";
 
 /** The event for one finished run, or `null` when it produced no usage. */

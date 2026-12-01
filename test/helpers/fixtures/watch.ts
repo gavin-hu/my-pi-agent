@@ -3,7 +3,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_CONFIG, type WatchConfig } from "../../../extensions/watch/config.ts";
-import type { KillTreeFn, SpawnFn } from "../../../lib/spawn.ts";
+import type { KillTreeFn, SpawnFn } from "../../../lib/host/spawn.ts";
 import { createWatchRuntime, type WatchRuntime } from "../../../extensions/watch/runtime.ts";
 import type { WatchRecord } from "../../../extensions/watch/types.ts";
 import { makeClock, type Clock } from "../clock.ts";

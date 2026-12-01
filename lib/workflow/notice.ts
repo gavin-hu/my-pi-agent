@@ -14,7 +14,7 @@
  * Pure: no clock (the caller passes the moment), no files, and no extension.
  */
 
-import { clipText } from "../format.ts";
+import { clipText } from "../core/format.ts";
 import { MAX_MESSAGE_TEXT, type MessageKind } from "../session/mail.ts";
 import { type Card, type CardOwner } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";

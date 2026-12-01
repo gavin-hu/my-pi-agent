@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "./env.ts";
+import { resolveEffectiveCwd } from "./host/env.ts";
 import { createExecRunner, gitCommonDir, remoteUrl, repoRoot, rootCommit } from "./git/index.ts";
 
 /** Hex characters kept from the digest: collision-free in practice and short enough for a path. */

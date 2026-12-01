@@ -5,7 +5,7 @@
  */
 
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
-import { failedResult, textResult } from "../../lib/tool-result.ts";
+import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import type { AgentConfig } from "./agents.ts";
 import type { RunOptions } from "./run.ts";
 import { MAX_CONCURRENCY, MODEL_OUTPUT_CAP, PREVIOUS_OUTPUT_CAP, type SubagentArgs } from "./schema.ts";

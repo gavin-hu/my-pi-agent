@@ -18,7 +18,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../test/helpers/join-fixture.ts";
 import { type RosterSession, SESSION_TTL_MS } from "../session/roster.ts";
 import { NO_BUS_ERROR } from "../session/client.ts";
-import { startTokenOf } from "../spawn.ts";
+import { startTokenOf } from "../host/spawn.ts";
 import { createMemberTools, joinTeam, onTeam, teamStatus } from "./join.ts";
 import { stateOfRecord } from "./session.ts";
 

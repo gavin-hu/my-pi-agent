@@ -7,7 +7,7 @@
  * to when it runs reddens here rather than in a case about a widget.
  */
 import { describe, expect, test } from "bun:test";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { emit, emitCollect, makeFakePi } from "../../test/helpers/fakes.ts";
 import { resultEntry } from "../../test/helpers/fixtures/goal.ts";

@@ -14,7 +14,7 @@
 
 import { BorderedLoader, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { UserMessage } from "@earendil-works/pi-ai";
-import { sanitizeLine } from "../../lib/format.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import { type Clarification, type ClarifyAnswer, type ClarifyQuestion, parseClarification } from "./clarify-parse.ts";
 import { buildClarifyMessages } from "./clarify-prompt.ts";
 

@@ -34,7 +34,7 @@ import { recordOf, sameWord, type Who } from "./who.ts";
 import type { SessionDetails } from "./details.ts";
 import type { HostRecord } from "./hosts.ts";
 import type { WaitingPage } from "./ledger.ts";
-import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../spawn.ts";
+import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../host/spawn.ts";
 
 /** How long a record's heartbeat stays believable: the rule the bus prunes by. */
 export const SESSION_TTL_MS = 10 * 60_000;
@@ -531,7 +531,7 @@ async function readRecords(dir: string): Promise<RecordedSession[] | undefined> 
 	const { SESSIONS_DIR_NAME } = await import("./layout.ts");
 	const { parseSessionRecord, seenOf } = await import("./record.ts");
 	const { watchingOf } = await import("./mail.ts");
-	const { readDocuments } = await import("../json.ts");
+	const { readDocuments } = await import("../core/json.ts");
 	const { records, missing } = await readDocuments(join(dir, SESSIONS_DIR_NAME), parseSessionRecord);
 	if (missing) return undefined;
 	return records.map((record) => {

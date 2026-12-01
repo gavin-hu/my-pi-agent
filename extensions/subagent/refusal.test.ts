@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
-import { SUBAGENT_FINISHED_CHANNEL } from "../../lib/events.ts";
+import { SUBAGENT_FINISHED_CHANNEL } from "../../lib/host/events.ts";
 import { callTool, resultText } from "../../test/helpers/tools.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import {

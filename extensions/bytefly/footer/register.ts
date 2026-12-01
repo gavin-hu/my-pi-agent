@@ -13,8 +13,8 @@
 
 import { homedir } from "node:os";
 import { type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL, type TeammateEvent } from "../../../lib/events.ts";
-import { asRecord } from "../../../lib/json.ts";
+import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL, type TeammateEvent } from "../../../lib/host/events.ts";
+import { asRecord } from "../../../lib/core/json.ts";
 import { sessionIdOf } from "../../../lib/session/self.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";

@@ -19,9 +19,9 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
-import { messageOf } from "../../lib/errors.ts";
-import { createPendingReporter, registerPendingChannel } from "../../lib/report.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { messageOf } from "../../lib/core/errors.ts";
+import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
 import { registerCommands } from "./commands.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { registerRequests } from "./requests.ts";

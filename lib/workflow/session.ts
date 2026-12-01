@@ -24,7 +24,7 @@
 import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../env.ts";
+import { resolveEffectiveCwd } from "../host/env.ts";
 import { PLANS_DIR_NAME } from "../plans/paths.ts";
 import type { HostIdentity } from "../session/hosts.ts";
 import type { SessionRecord } from "../session/record.ts";
@@ -362,7 +362,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 	let claimsModule: Promise<typeof import("./claims.ts")> | undefined;
 	// The seat's reader, deferred for the same reason: `modeOf` is only needed to dress an actor, and
 	// a static import here would put `mode-state` in this entry's graph whether or not a card moves.
-	let modeState: Promise<typeof import("../mode-state.ts")> | undefined;
+	let modeState: Promise<typeof import("../host/mode-state.ts")> | undefined;
 	const agentDir = options.agentDir;
 	/** The real open, unless a suite supplied one: the store a call works on. */
 	const open = options.open ?? ((cwd: string) => openBoard(pi, cwd, agentDir === undefined ? {} : { agentDir }));
@@ -384,7 +384,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// card back — read it (`leadAuthority`), and a session holding the lease under any name is a
 			// lead at both without it (#825, #1065). Deferred and cached in this closure, so a session
 			// with no seat pays one load of a small pure module and nothing after that.
-			const { holdsSeat } = await (modeState ??= import("../mode-state.ts"));
+			const { holdsSeat } = await (modeState ??= import("../host/mode-state.ts"));
 			const seatHeld = holdsSeat(ctx.sessionManager.getBranch());
 			// The record is this session's name and its id: two rows can be its own — the one its id
 			// names, and the one this process served before a `/new` replaced the transcript, because a

@@ -21,7 +21,7 @@ import {
 	parseRequestUrl,
 	type ServeResponse,
 } from "../../lib/http/index.ts";
-import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/timer.ts";
+import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/core/timer.ts";
 import { mintToken } from "../../lib/http/index.ts";
 import { stripFeedback, type PlanAnnotation } from "./feedback.ts";
 import type { PlanStore, StoredPlan } from "./plans.ts";

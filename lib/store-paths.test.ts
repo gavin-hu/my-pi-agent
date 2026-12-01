@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { tempDir } from "../test/helpers/env.ts";
 import { makeTempTracker } from "../test/helpers/git.ts";
 import { migrateStoreDir } from "./store-paths.ts";
-import { isInside, isInsideReal } from "./path.ts";
+import { isInside, isInsideReal } from "./core/path.ts";
 
 const temps = makeTempTracker();
 

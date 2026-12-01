@@ -11,7 +11,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { onRailsSuppressed, onUpperRailChanged } from "../../lib/rails.ts";
+import { onRailsSuppressed, onUpperRailChanged } from "../../lib/host/rails.ts";
 import { hasOpen } from "../../lib/todo/list.ts";
 import { DEFAULT_TODO_CONFIG, type TodoConfig } from "./config.ts";
 import { shouldNudge } from "./nudge.ts";

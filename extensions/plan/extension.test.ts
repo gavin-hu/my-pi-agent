@@ -10,8 +10,8 @@
 import { describe, expect, test } from "bun:test";
 import planMode, { PLAN_MODE_MARKER } from "./index.ts";
 import { PLAN_TOOL } from "./runtime.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
-import { requestPlanMode, requestPlanToggle } from "../../lib/mode-entry.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { requestPlanMode, requestPlanToggle } from "../../lib/host/mode-entry.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { otherMessage } from "../../test/helpers/entries.ts";
 import { withEnv } from "../../test/helpers/env.ts";

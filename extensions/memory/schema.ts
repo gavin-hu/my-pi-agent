@@ -7,8 +7,8 @@
  */
 
 import { Type, type Static } from "typebox";
-import { overLimit, sanitizeLine } from "../../lib/format.ts";
-import { StringEnum } from "../../lib/tool-schema.ts";
+import { overLimit, sanitizeLine } from "../../lib/core/format.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { MEMORY_ACTIONS, MEMORY_SCOPES, type MemoryAction, type MemoryScope } from "./types.ts";
 
 /** Maximum length of one note, in characters. */

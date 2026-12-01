@@ -15,7 +15,7 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { effectiveRealCwd, isExtensionEnabled } from "../../lib/env.ts";
+import { effectiveRealCwd, isExtensionEnabled } from "../../lib/host/env.ts";
 import type { Launch } from "../../lib/browser.ts";
 import type { ServeConfig } from "./config/config.ts";
 import type { FileServer, RootReaders } from "./transport/server.ts";
@@ -77,7 +77,7 @@ export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}
 	const resolvePage = async (target: string, cwd: string, ctx: ExtensionContext): Promise<ResolvedPage | undefined> => {
 		const [{ loadConfig }, { loadServeConfig }] = await Promise.all([
 			import("./config/config.ts"),
-			import("../../lib/serve-config.ts"),
+			import("../../lib/host/serve-config.ts"),
 		]);
 		const config = loadConfig(cwd);
 		// The tab's switch is `serve`'s, read from the directory `serve` reads its port from, so
@@ -100,7 +100,7 @@ export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}
 	/** The page a `/browse` opens: a named file's own view, or the root's listing. */
 	const pageUrlOf = async (url: string, file: string | undefined): Promise<string> => {
 		if (file === undefined) return url;
-		const { encodePath } = await import("../../lib/path.ts");
+		const { encodePath } = await import("../../lib/core/path.ts");
 		return `${url}view/${encodePath(file)}`;
 	};
 
@@ -116,7 +116,7 @@ export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}
 	const openPage = async (url: string, autoOpen: boolean, ctx: ExtensionContext): Promise<void> => {
 		const [{ openPageInBrowser, urlLauncher }, { isRemoteTurn }] = await Promise.all([
 			import("../../lib/browser.ts"),
-			import("../../lib/interaction.ts"),
+			import("../../lib/host/interaction.ts"),
 		]);
 		const launch = deps.open === undefined ? deps.launch : urlLauncher(deps.open);
 		const outcome = openPageInBrowser(url, {
@@ -158,7 +158,7 @@ export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}
 
 	/** The asynchronous half of a follow: resolve the root the page should serve now. */
 	const reRoot = async (current: RunningServer, nextBase: string): Promise<void> => {
-		const { isInside } = await import("../../lib/path.ts");
+		const { isInside } = await import("../../lib/core/path.ts");
 		const { relativePath } = await import("./files/paths.ts");
 		const inside = isInside(current.base, current.server.root);
 		const rel = inside ? relativePath(current.base, current.server.root) : "";
@@ -180,7 +180,7 @@ export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}
 		const { root, file, config, autoOpen } = resolved;
 		const create = deps.createServer ?? (await import("./transport/server.ts")).createFileServer;
 		const { requestMount } = await import("../../lib/http/index.ts");
-		const { WORKTREE_CHANGED_CHANNEL } = await import("../../lib/events.ts");
+		const { WORKTREE_CHANGED_CHANNEL } = await import("../../lib/host/events.ts");
 		try {
 			const outcome = await create({
 				root,

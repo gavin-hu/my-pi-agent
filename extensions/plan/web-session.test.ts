@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ArmTimer } from "../../lib/timer.ts";
+import type { ArmTimer } from "../../lib/core/timer.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import {

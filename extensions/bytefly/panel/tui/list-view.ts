@@ -10,7 +10,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../../lib/format.ts";
+import { sanitizeLine } from "../../../../lib/core/format.ts";
 import { clip, padTo } from "../../../../lib/tui/columns.ts";
 import { checkbox, listRow } from "../../../../lib/tui/rows.ts";
 import { rowBadge } from "../format.ts";

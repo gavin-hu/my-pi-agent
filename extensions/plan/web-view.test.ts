@@ -13,7 +13,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { ArmTimer } from "../../lib/timer.ts";
+import type { ArmTimer } from "../../lib/core/timer.ts";
 import { type TestBrowser } from "../../test/helpers/browser.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";

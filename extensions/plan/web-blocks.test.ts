@@ -9,7 +9,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { ReviewPageData } from "../../extensions/plan/web-page.ts";
+import type { ReviewPageData } from "./web-page.ts";
 import type { TestBrowser } from "../../test/helpers/browser.ts";
 import {
 	launchReviewBrowser,

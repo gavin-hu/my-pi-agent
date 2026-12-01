@@ -5,7 +5,7 @@ import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createFakePi, fakeTheme } from "../../test/helpers/fakes.ts";
 import { makeCtx, makeHarnessSuite } from "../../test/helpers/fixtures/watch.ts";
-import type { SpawnFn } from "../../lib/spawn.ts";
+import type { SpawnFn } from "../../lib/host/spawn.ts";
 import { DEFAULT_CONFIG } from "./config.ts";
 import { createWatchRuntime } from "./runtime.ts";
 import { registerCommands } from "./commands.ts";

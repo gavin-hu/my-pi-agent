@@ -10,7 +10,7 @@
  */
 
 import { basename } from "node:path";
-import { fenceLanguage, highlightLines } from "../../lib/highlight.ts";
+import { fenceLanguage, highlightLines } from "../../lib/core/highlight.ts";
 import { codeBody, fenceInfo, type PlanBlock } from "./blocks.ts";
 import {
 	MAX_ANNOTATIONS,

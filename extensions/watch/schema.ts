@@ -8,12 +8,12 @@
  */
 
 import { Type, type Static } from "typebox";
-import { optionalString } from "../../lib/json.ts";
-import { StringEnum } from "../../lib/tool-schema.ts";
+import { optionalString } from "../../lib/core/json.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { assertSafePattern } from "./pattern.ts";
 import { readPattern } from "./format.ts";
 import { WATCH_ACTIONS, type WatchAction } from "./types.ts";
-import { overLimit } from "../../lib/format.ts";
+import { overLimit } from "../../lib/core/format.ts";
 
 /** Longest accepted label. */
 export const MAX_LABEL = 120;

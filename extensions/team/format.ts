@@ -6,7 +6,7 @@
  * rather than to the command that no longer reaches one.
  */
 
-import { sanitizeLine } from "../../lib/format.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import { teamPhrase } from "../../lib/workflow/round-text.ts";
 
 /**

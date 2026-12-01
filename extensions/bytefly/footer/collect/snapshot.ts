@@ -17,7 +17,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { DelegationLedger } from "../delegation.ts";
 import { createPricer } from "../price/price.ts";
 import type { ByteflyConfig } from "../price/types.ts";
-import { zeroUsage } from "../../../../lib/usage.ts";
+import { zeroUsage } from "../../../../lib/host/usage.ts";
 import type { ContextInfo, DelegationTotals, FooterData, PricedUsage, StatusSnapshot } from "../types.ts";
 import { usageRecords } from "./entries.ts";
 

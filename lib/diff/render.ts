@@ -12,9 +12,9 @@
  * why a registration graph imports `modes.ts` or `status.ts` instead of the barrel.
  */
 
-import { escapeHtml } from "../escape.ts";
-import { highlightLines, type HighlightLanguage } from "../highlight.ts";
-import { createBudget, HIGHLIGHT_PLAIN_NOTE, type ScanBudget } from "../highlight-scan.ts";
+import { escapeHtml } from "../core/escape.ts";
+import { highlightLines, type HighlightLanguage } from "../core/highlight.ts";
+import { createBudget, HIGHLIGHT_PLAIN_NOTE, type ScanBudget } from "../core/highlight-scan.ts";
 import type { DiffLine } from "./parse.ts";
 
 /**

@@ -46,10 +46,10 @@ bun run check            # before landing: format, types, tests
   nothing above it but `lib/session/who.ts`; its tiers are `test/layering.test.ts`'s: floors
   import freely, the domain's public modules allowlisted, `door`/`answer`/`view` a surface's
   contract.
-- Shared names live in `lib/tool-names.ts`; shared glyphs and status keys in
+- Shared names live in `lib/host/tool-names.ts`; shared glyphs and status keys in
   `lib/tui/glyphs.ts`.
 - An entry pays for its static graph: a module nothing needs before the first draw loads
-  with `import()` where used (`lib/lazy.ts`); `test/dependencies.test.ts` holds the
+  with `import()` where used (`lib/core/lazy.ts`); `test/dependencies.test.ts` holds the
   budget, which may only fall.
 - State that must survive `/resume` and `/tree` lives in tool-result `details` or a
   custom entry, rebuilt from the branch; widgets are derived, never authoritative.
@@ -98,7 +98,7 @@ Three are gated; the fourth is review-only.
 
 - Add an extension by [`#adding-an-extension`](./CONTRIBUTING.md#adding-an-extension) and a
   skill by [`#adding-a-packaged-skill`](./CONTRIBUTING.md#adding-a-packaged-skill); a missed
-  row fails a gate: `REQUIREMENTS` in `lib/requirements.ts`, `test/suite-manifest.ts`, the
+  row fails a gate: `REQUIREMENTS` in `lib/host/requirements.ts`, `test/suite-manifest.ts`, the
   catalog in both entry READMEs (`test/naming.test.ts`, `test/docs-parity.test.ts`), and a
   skill's own page at `docs/skills/<name>.md` (`test/skill-docs.test.ts`).
 - An extension's doc is `docs/extensions/<name>.md` on the

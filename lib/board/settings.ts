@@ -10,8 +10,8 @@
  * that composite, because a screen that declared its own default would drift from the loader's.
  */
 
-import { asRecord, clampInteger } from "../json.ts";
-import { loadConfigSection } from "../config.ts";
+import { asRecord, clampInteger } from "../core/json.ts";
+import { loadConfigSection } from "../host/config.ts";
 import { labelKey, normalizeLabel } from "../session/who.ts";
 
 /** The largest limit a misconfigured file may ask for. */

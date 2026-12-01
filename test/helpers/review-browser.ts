@@ -20,7 +20,7 @@ import { comparisonOf } from "./review-scope.ts";
 import { createReviewStore } from "../../extensions/code-review/review/store.ts";
 import { createReviewHandler } from "../../extensions/code-review/transport/router.ts";
 import { createReviewPage } from "../../extensions/code-review/transport/server.ts";
-import type { ArmTimer } from "../../lib/timer.ts";
+import type { ArmTimer } from "../../lib/core/timer.ts";
 import { suiteTab, type TestBrowser } from "./browser.ts";
 import { testMountSource } from "./serve.ts";
 

@@ -16,7 +16,7 @@
  * Value-only: no module state, no host access.
  */
 
-import { sanitizeLine } from "../format.ts";
+import { sanitizeLine } from "../core/format.ts";
 
 /** Every phase a goal can hold: being designed, final and pursued, or done. */
 export const GOAL_STATUSES = ["planning", "active", "achieved"] as const;

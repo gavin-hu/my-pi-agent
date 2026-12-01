@@ -12,7 +12,7 @@
  * the record: no I/O, no state.
  */
 
-import { sanitizeLine } from "../format.ts";
+import { sanitizeLine } from "../core/format.ts";
 import type { Card, FieldError } from "./card.ts";
 
 /**

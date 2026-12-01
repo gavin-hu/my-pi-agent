@@ -36,7 +36,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../errors.ts";
+import { messageOf } from "../core/errors.ts";
 import { type RosterSession, rosterStateOf, sessionRow } from "../session/roster.ts";
 import { teammateOf } from "../team/teammate.ts";
 import {
@@ -47,7 +47,7 @@ import {
 	type RegisterInput,
 	type Watching,
 } from "../session/client.ts";
-import { startTokenOf } from "../spawn.ts";
+import { startTokenOf } from "../host/spawn.ts";
 import type { BoardSession, TeamState } from "./session.ts";
 import { stateOfRecord } from "./session.ts";
 import type { NamePool, Wearer } from "../team/name.ts";

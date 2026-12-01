@@ -15,7 +15,7 @@ import {
 import { MAX_OBJECTIVE, normalizeGoal } from "./schema.ts";
 import { GoalHeader, GoalWidget, goalWidgetLines } from "./tui.ts";
 import type { Goal } from "./types.ts";
-import { overLimit } from "../../lib/format.ts";
+import { overLimit } from "../../lib/core/format.ts";
 
 const active: Goal = { objective: "Ship the parser", status: "active" };
 const planning: Goal = { objective: "Ship the parser", status: "planning" };

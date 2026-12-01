@@ -9,15 +9,15 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, Key } from "@earendil-works/pi-tui";
-import { messageOf } from "../../../lib/errors.ts";
-import { formatAge, sanitizeLine } from "../../../lib/format.ts";
+import { messageOf } from "../../../lib/core/errors.ts";
+import { formatAge, sanitizeLine } from "../../../lib/core/format.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/chrome.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/tui/dock-screen.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { keyValueRow } from "../../../lib/tui/rows.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
-import { plural } from "../../../lib/format.ts";
+import { plural } from "../../../lib/core/format.ts";
 import { MESSAGE_TTL_MS } from "../protocol.ts";
 import {
 	type SessionRow,
