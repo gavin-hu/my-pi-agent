@@ -8,7 +8,8 @@
 
 import { stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { formatDuration, formatTokens, sanitizeLine, shortenPath } from "../../lib/core/format.ts";
+import { formatDuration, formatTokens, sanitizeLine, shortenPath } from "../../lib/core/text.ts";
+
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
 import { USAGE_COUNTERS, zeroUsage } from "../../lib/host/usage.ts";

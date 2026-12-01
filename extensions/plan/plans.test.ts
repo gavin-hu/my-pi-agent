@@ -41,7 +41,7 @@ import {
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
-import { shortenPath } from "../../lib/core/format.ts";
+import { shortenPath } from "../../lib/core/text.ts";
 import { createFakePi, fakeTheme as theme } from "../../test/helpers/fakes.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";

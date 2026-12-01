@@ -390,12 +390,12 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * `wechat`'s 30 already held one of slack over its 29, so the total went 704 -> 718. That
  * is what the seam costs. What it buys is `session-bus`: the one entry that needs the
  * boundary and no document, which swaps `config.ts` for `json.ts` at the same count.
- * `board`'s and `team`'s rows go up one for `lib/board/kind.ts`: the card's kind and its two normalizers are read by the record's
- * parser and by every write that records a card, so they cannot defer behind the call that needs one, and moving them out of
- * `card.ts` is what keeps that module under the line bar. They go up one more for `lib/workflow/signs.ts`, by the same trade: the
- * sign rules moved out of `lead.ts` to bring that module under the bar, and the new module cannot defer — `config.ts` reads
- * `normalizeLead` before any surface draws, `steps.ts` reads `signMark` and `owesAnnouncement` on the write path, and
- * `rules.ts` reads `announced` to decide an operation.
+ * `board`'s and `team`'s rows go up one for `lib/board/kind.ts` and one for `lib/workflow/signs.ts`: the card's kind, its two
+ * normalizers and the sign rules are read by the record's parser, by every write, and by `config.ts` before any surface draws,
+ * so they cannot defer behind the call that needs them, and moving them out is what keeps `card.ts` and `lead.ts` under the bar.
+ *
+ * #1126 split json into `value.ts`/`files.ts` and format into `text.ts`/`copy.ts`; each entry
+ * that reached both halves deferred what it does not need before its first draw (card #1126).
  */
 const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// 88 -> 89 (#864): `doctor/schema.ts` reads `RUN_DOCTOR_TOOL`, so the entry pays `lib/tool-names.ts` — the
@@ -529,7 +529,7 @@ describe("registration module budget", () => {
 			["lib/git/runner.ts", "the cluster repo-key loads with it"],
 			["lib/git/read.ts", "the cluster repo-key loads with it"],
 			["extensions/plan/plan-files.ts", "the write, setSteps and saveFeedback calls"],
-			["lib/json.ts", "the temp name plan-files keeps"],
+			["lib/core/files.ts", "the temp name plan-files keeps"],
 			["lib/rails.ts", "the index command, which loads it with the dock"],
 			["extensions/plan/review-lazy.ts", "the review screen, on exit"],
 		];

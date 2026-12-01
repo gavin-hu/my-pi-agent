@@ -20,7 +20,7 @@ import type {} from "@earendil-works/pi-agent-core";
 import { scratchDir, useEnv, wroteConfig } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
-import { readJson, readJsonResult } from "../core/json.ts";
+import { readJson, readJsonResult } from "../core/files.ts";
 import {
 	asBoolean,
 	asRecord,
@@ -29,7 +29,7 @@ import {
 	cleanString,
 	optionalString,
 	stringList,
-} from "../core/json.ts";
+} from "../core/value.ts";
 import { ENV_DISABLED_EXTENSIONS, ENV_OFFLINE, ENV_ROOT } from "../host/env.ts";
 
 import { escapeHtml } from "../core/escape.ts";

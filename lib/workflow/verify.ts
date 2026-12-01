@@ -20,7 +20,8 @@ import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type ChildSink, type ChildSlot, createChildSupervisor } from "../host/child.ts";
 import { messageOf } from "../core/errors.ts";
-import { sanitizeLine, shortenPath } from "../core/format.ts";
+import { sanitizeLine, shortenPath } from "../core/text.ts";
+
 import { createExecRunner, currentBranch, defaultBranch, gitCommonDir, headSha, type RunGit } from "../git/index.ts";
 import type { Card } from "../board/card.ts";
 import type { SizeGatesOutcome, Verification } from "../board/contract.ts";

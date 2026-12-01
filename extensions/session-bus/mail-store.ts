@@ -6,7 +6,7 @@
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred
  * import rather than a static one — that entry has exactly the static module budget it is allowed,
  * and one more evaluation fails `test/dependencies.test.ts`. Nothing here imports a module of this
- * extension: the layout and the writes come from `lib/session/layout.ts` and `lib/json.ts`, which
+ * extension: the layout and the writes come from `lib/session/layout.ts` and `lib/core/files.ts`, which
  * the entry loads anyway, so this file is loaded only when the first read needs it.
  *
  * Pure I/O over one directory, as the store is: no state of its own, and no clock but the one a
@@ -15,9 +15,9 @@
 
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { sanitizeLine } from "../../lib/core/format.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
 import { busPaths, storedName } from "../../lib/session/layout.ts";
-import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/core/json.ts";
+import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/core/files.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../../lib/session/mail.ts";
 import type { BusStore } from "./store.ts";
 import type { CleanResult, DiscardResult, KeptMail, MailScope } from "./types.ts";

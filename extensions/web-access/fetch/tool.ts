@@ -9,8 +9,9 @@
  * `bytefly.json` (the `web-access.fetch` section) configures it.
  */
 
+import { createPageCache, type PageCache } from "./cache.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatTokens } from "../../../lib/core/format.ts";
+import { formatTokens } from "../../../lib/core/text.ts";
 import { WEB_FETCH_TOOL } from "../../../lib/host/tool-names.ts";
 import { reuseText } from "../../../lib/tui/chrome.ts";
 import {
@@ -26,10 +27,8 @@ import { paint } from "../../../lib/tui/tokens.ts";
 import { ARROW, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { charLength } from "../text.ts";
 import { oneLine } from "../transcript.ts";
-import { createPageCache, type PageCache } from "./cache.ts";
 import type { WebFetchConfig } from "./config.ts";
 import type { Passage } from "./find.ts";
-import { formatMatches, formatPage } from "./format.ts";
 import type { FetchDeps, PageResult } from "./page.ts";
 import { resolveRequest, WebFetchOutput, WebFetchParams, type FetchResponse, type WebFetchArgs } from "./schema.ts";
 import type { FetchRequest } from "./types.ts";
@@ -101,6 +100,7 @@ async function pageResult(
 
 	if (finding) {
 		const { findPassages } = await import("./find.ts");
+		const { formatMatches } = await import("./format.ts");
 		// Request one extra so a full list proves more hits exist; only the cap is shown.
 		const found = findPassages(page.text, request.find, {
 			mode: request.mode,
@@ -124,6 +124,7 @@ async function pageResult(
 		// Find results are not paged, so the caller keeps reading from the same offset.
 		nextIndex = request.startIndex;
 	} else {
+		const { formatPage } = await import("./format.ts");
 		const paged = formatPage({
 			finalUrl: page.finalUrl,
 			title: page.title,

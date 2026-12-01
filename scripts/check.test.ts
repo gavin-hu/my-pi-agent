@@ -27,7 +27,7 @@ import { display, type Facts, hintFor, PARALLEL_HINT_MS, parseParallel, planFor,
 const LEAF: Facts = { changed: ["lib/workflow/verify.ts"] };
 
 /** A suite no other suite imports, so the case that runs the runner recurses into nothing. */
-const LEAF_SUITE = "lib/core/json.test.ts";
+const LEAF_SUITE = "lib/core/files.test.ts";
 
 /** The commands as `display` spells them, which is what a reader sees and what a case can read. */
 function lines(facts: Facts): string[] {

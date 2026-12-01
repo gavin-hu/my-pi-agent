@@ -9,7 +9,7 @@
  */
 
 import { resolve } from "node:path";
-import { sanitizeLine, stripControlChars } from "../../lib/core/format.ts";
+import { sanitizeLine, stripControlChars } from "../../lib/core/text.ts";
 import type { AgentConfig } from "./agents.ts";
 import { formatUsageStats } from "./format.ts";
 import type { RunOptions } from "./run.ts";

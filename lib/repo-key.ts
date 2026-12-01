@@ -18,7 +18,6 @@ import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "./host/env.ts";
-import { createExecRunner, gitCommonDir, remoteUrl, repoRoot, rootCommit } from "./git/index.ts";
 
 /** Hex characters kept from the digest: collision-free in practice and short enough for a path. */
 export const REPO_KEY_LENGTH = 12;
@@ -101,6 +100,7 @@ function settingsRootOf(common: string | undefined, root: string): string {
  */
 export async function repoKeyFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<RepoKey> {
 	try {
+		const { createExecRunner, gitCommonDir, repoRoot } = await import("./git/index.ts");
 		const run = createExecRunner(pi);
 		const [common, root] = await Promise.all([gitCommonDir(run, cwd), repoRoot(run, cwd)]);
 		if (root)
@@ -193,6 +193,7 @@ export interface RepoIdentity {
  */
 export async function repoIdFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<RepoIdentity> {
 	try {
+		const { createExecRunner, remoteUrl, rootCommit } = await import("./git/index.ts");
 		const run = createExecRunner(pi);
 		const remote = await remoteUrl(run, cwd);
 		const fromRemote = remote === undefined ? undefined : repoIdOf(remote);

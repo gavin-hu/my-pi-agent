@@ -13,7 +13,6 @@
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { TODO_TOOL } from "../../lib/host/tool-names.ts";
-import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { currentItem } from "../../lib/todo/list.ts";
 import { callLine, detailsOrLine, rejectionLine } from "../../lib/tui/tool.ts";
@@ -51,7 +50,8 @@ function toStructuredContent(todos: Todo[], action: "write" | "clear", error?: s
  * Build the tool result for one call. A rejected call (`error` set) carries the
  * unchanged list so the model can retry, and is marked `isError`.
  */
-function todoResult(todos: Todo[], action: "write" | "clear", error?: string) {
+async function todoResult(todos: Todo[], action: "write" | "clear", error?: string) {
+	const { failedResult, textResult } = await import("../../lib/host/tool-result.ts");
 	const details: TodoDetails = error === undefined ? { todos, action } : { todos, action, error };
 	const structuredContent = toStructuredContent(todos, action, error);
 	return error === undefined
@@ -85,12 +85,12 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 			// The argument is required even though a replayed branch may carry no list: a call
 			// with none is a refusal to report, never a clear.
 			if (!Array.isArray(todosArg)) {
-				return todoResult(runtime.getTodos(), action, refusalText({ reason: "not-a-list" }));
+				return await todoResult(runtime.getTodos(), action, refusalText({ reason: "not-a-list" }));
 			}
 			const read = readList(todosArg);
-			if (!read.ok) return todoResult(runtime.getTodos(), action, refusalText(read.refusal));
+			if (!read.ok) return await todoResult(runtime.getTodos(), action, refusalText(read.refusal));
 			runtime.setTodos(read.items, ctx);
-			return todoResult(read.items, action);
+			return await todoResult(read.items, action);
 		},
 
 		renderCall(args, theme, context) {

@@ -11,7 +11,6 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "./errors.ts";
-import { formatHealth, memoryHealth } from "./doctor.ts";
 import { formatNotice, scopeLabel } from "./format.ts";
 import type { MemoryRuntime } from "./runtime.ts";
 import { MEMORY_SCOPES, type MemoryScope } from "./types.ts";
@@ -136,6 +135,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: MemoryRuntime): void
 				}
 				case "doctor": {
 					// Read-only: the report names what to fix, and `m` in the picker merges a pair.
+					const { formatHealth, memoryHealth } = await import("./doctor.ts");
 					const paths = runtime.paths();
 					if (!paths) {
 						notify(ctx, "Memory is not initialized yet.");

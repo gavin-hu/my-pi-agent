@@ -19,7 +19,6 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isPursued } from "../../lib/goal/record.ts";
-import { planConsent, requestPlanMode } from "../../lib/host/mode-entry.ts";
 import { isPlanModeEnabled } from "../../lib/host/mode-state.ts";
 import { PLAN_TOOL } from "../../lib/host/tool-names.ts";
 import type { Goal, GoalStatus } from "./types.ts";
@@ -45,6 +44,7 @@ export async function goalPhase(
 	if (!options.ask || !ctx.hasUI) return "active";
 	// Do not ask about a phase this session cannot enter.
 	if (!pi.getAllTools().some((tool) => tool.name === PLAN_TOOL)) return "active";
+	const { planConsent, requestPlanMode } = await import("../../lib/host/mode-entry.ts");
 	const approved = await ctx.ui.confirm(PLAN_ASK, planConsent(ctx));
 	if (!approved) return "active";
 	return (await requestPlanMode(pi, ctx)) ? "planning" : "active";

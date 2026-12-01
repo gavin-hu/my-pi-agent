@@ -20,7 +20,7 @@
  * pays for it.
  */
 
-import { plural } from "../../lib/core/format.ts";
+import { plural } from "../../lib/core/text.ts";
 import { presenceOf, rosterStateOf, type SessionPresence } from "../../lib/session/roster.ts";
 import { labelKey } from "../../lib/session/who.ts";
 import { type TeammateRow, teammateOf } from "../../lib/team/teammate.ts";

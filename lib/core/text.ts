@@ -1,9 +1,11 @@
 /**
- * Pure text/number formatting shared across extensions, plus the one way a function's body
- * crosses into a page's bundle: {@link pageSource}.
+ * Text and numbers as a renderer shows them, and the one way a function's body crosses into a
+ * page's bundle: {@link pageSource}.
  *
- * No terminal access and no theme: these turn numbers and text into the short
- * strings a renderer shows.
+ * No terminal access and no theme: these turn numbers and text into the short strings a renderer
+ * shows. The page boundary lives here because a spliced body is a string the same callers print,
+ * and its `*_JS` constants sit beside the functions they wrap. The sentences a refusal prints are
+ * `copy.ts`, because a refusal is not formatting.
  */
 
 import { homedir } from "node:os";
@@ -225,38 +227,6 @@ export function pathRef(rel: string, line: number, endLine?: number, side?: "new
 
 /** {@link pathRef} as the review page's bundle receives it. */
 export const PATH_REF_JS = pageSource(pathRef);
-
-/**
- * A field a card cannot keep because it is too long: the length it arrived at, the cap, and what
- * to trim.
- *
- * One body, because "must be at most 1000 characters" sent a caller back to guess at the number it
- * sent, and the guess is a whole turn: the sentence a refusal prints is where the edit is made.
- */
-export function overLimit(what: string, length: number, limit: number): string {
-	return `${what} is ${length} characters; the limit is ${limit} — trim ${length - limit}.`;
-}
-
-/**
- * The three refusals a path list earns, in the one wording both normalizers print.
- *
- * Only the sentence is shared: a caller keeps its own reading of the path — a claim resolves it
- * against the repository, a card's hint compares it lexically — and its own cap, which is why the
- * two that carry a value are functions and the fixed one is a constant.
- */
-export function tooManyPaths(limit: number): string {
-	// Both readings are prefixes — a card's hint in the write gate, a claim in the bus's overlap rule —
-	// so the route a reader needs past the cap is the same for each: the directory, not its files.
-	return `at most ${limit} paths are allowed. A path is a prefix, so name the directory its files share.`;
-}
-
-/** A path entry that cleans to nothing, or that its caller treats as empty. */
-export const EMPTY_PATH = "every path must be a non-empty string.";
-
-/** A path outside the repository, in the spelling the caller gave it. */
-export function outsideRepository(path: string): string {
-	return `path "${path}" is outside the repository.`;
-}
 
 /**
  * A tail bounded to `maxChars`: the end of the joined lines, with the truncation

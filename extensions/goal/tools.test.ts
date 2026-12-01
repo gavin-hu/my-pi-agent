@@ -14,7 +14,7 @@ import { MAX_OBJECTIVE } from "./schema.ts";
 import { TOOL_NAME, registerTools } from "./tools.ts";
 import { WIDGET_KEY } from "./tui.ts";
 import type { Goal } from "./types.ts";
-import { overLimit } from "../../lib/core/format.ts";
+import { overLimit } from "../../lib/core/copy.ts";
 
 const theme = fakeTheme;
 const model = { id: "test-model" };

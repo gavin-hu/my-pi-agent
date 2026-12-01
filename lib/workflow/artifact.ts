@@ -27,7 +27,8 @@
 
 import { statSync } from "node:fs";
 import { isAbsolute, relative } from "node:path";
-import { sanitizeLine, shortenPath } from "../core/format.ts";
+import { sanitizeLine, shortenPath } from "../core/text.ts";
+
 import { isInside } from "../core/path.ts";
 import { isContainedPlan, isPlanFileName, legacyPlanStore, resolvePlanArg } from "../plans/paths.ts";
 import type { Card } from "../board/card.ts";

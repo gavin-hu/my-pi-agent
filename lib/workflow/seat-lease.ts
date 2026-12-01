@@ -49,7 +49,7 @@ import { randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hasErrorCode, messageOf } from "../core/errors.ts";
-import { FILE_MODE, ensurePrivateDir } from "../core/json.ts";
+import { ensurePrivateDir, FILE_MODE } from "../core/files.ts";
 import { sameWho } from "../session/who.ts";
 import { cardRef } from "../board/card.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";

@@ -10,7 +10,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine, stripControlChars } from "../../../lib/core/format.ts";
+import { sanitizeLine, stripControlChars } from "../../../lib/core/text.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { toolCallTitle } from "../../../lib/tui/tool.ts";
 

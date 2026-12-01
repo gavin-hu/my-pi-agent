@@ -9,7 +9,7 @@
  * defined`, on the first paint, while every suite was green because `bun`'s transpiler leaves
  * the call site alone.
  *
- * `lib/format.ts`'s `pageSource` strips that, so the rule is not "the body must be
+ * `lib/core/text.ts`'s `pageSource` strips that, so the rule is not "the body must be
  * self-contained" — a body may call a helper the page also holds — but "the body crosses
  * through `pageSource`", which survives the next refactor that hoists a helper.
  *
