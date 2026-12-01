@@ -13,13 +13,12 @@
  * - **A quiet session's pill carries its age.** "quiet" alone does not tell a lead whether to
  *   reclaim the card a session dropped; the heartbeat age does.
  *
- * The tail — labels the bus has no record of, holding nothing — folds into one row, because
- * that set only grows and eighteen rows of "no record · 1 done" are one fact printed
- * eighteen times.
+ * A label the bus has no record of, holding nothing, is history — not a row, and not a fold: the
+ * column is about who is here, so the row that stated those labels once each is gone with them.
  */
 
-export function fleetJs(rules: { historyLine: string }): string {
-	return fleetTemplate.replace("__HISTORY_LINE__", rules.historyLine);
+export function fleetJs(): string {
+	return fleetTemplate;
 }
 
 const fleetTemplate = String.raw`(function () {
@@ -30,8 +29,6 @@ const fleetTemplate = String.raw`(function () {
   var ago = board.ago;
   var plural = board.plural;
   var unreadableText = board.unreadableText;
-
-__HISTORY_LINE__
 
   /**
    * The word a session's state is read as; a colour never carries it alone.
@@ -217,44 +214,6 @@ __HISTORY_LINE__
   }
 
   /**
-   * The folded history row: the labels nothing answers to, counted once.
-   *
-   * It wears the same absence its rows would — a hollow dot — and the count is the round
-   * text's own sentence, so the page and /team cannot describe one board two ways.
-   */
-  function historyRow(history, folded) {
-    var finished = 0;
-    for (var i = 0; i < history.length; i++) finished += history[i].cards.done.length;
-    var row = el("li", "bf-row " + N.agent);
-    row.setAttribute("data-state", "absent");
-    var mark = el("span", "bf-row__mark", "\u25cb");
-    mark.setAttribute("aria-hidden", "true");
-    row.appendChild(mark);
-    var body = el("div", N.agentBody);
-    row.appendChild(body);
-    var button = el("button", N.fold);
-    button.type = "button";
-    button.setAttribute("data-fold", "team-history");
-    button.setAttribute("aria-expanded", String(!folded));
-    var dot = el("span", N.dot);
-    dot.setAttribute("data-state", "absent");
-    dot.setAttribute("aria-hidden", "true");
-    button.appendChild(dot);
-    button.appendChild(document.createTextNode(historyLine(history.length, finished)));
-    button.addEventListener("click", function () { board.toggleFold("team-history"); });
-    body.appendChild(button);
-    return row;
-  }
-
-  /** Whether the history starts folded: once, like a lane, and the reader decides after. */
-  function historyFolded(count) {
-    if (count < board.foldAt.roster) return false;
-    board.collapsed = board.collapsed || {};
-    if (board.collapsed["team-history"] === undefined) board.collapsed["team-history"] = true;
-    return board.collapsed["team-history"] === true;
-  }
-
-  /**
    * A caption's count, in the one shape both the eye and a screen reader can read.
    *
    * The noun is the caller's, because the columns count different things: agents, cards, and
@@ -301,11 +260,9 @@ __HISTORY_LINE__
   board.fleetColumn = function (view, decisions) {
     var joined = board.rosterOf(view);
     var agents = joined.agents;
-    var history = joined.history;
     var machines = joined.machines;
-    var folded = historyFolded(history.length);
     var needs = decisions.length;
-    var sig = [folded ? "folded" : "open", joined.roster === null ? "no bus" : "bus", String(needs)];
+    var sig = [joined.roster === null ? "no bus" : "bus", String(needs)];
     function row(agent) {
       var ids = [];
       for (var i = 0; i < agent.cards.live.length; i++) {
@@ -317,34 +274,23 @@ __HISTORY_LINE__
       ].join(",");
     }
     for (var i = 0; i < agents.length; i++) sig.push(row(agents[i]));
-    sig.push("--");
-    for (var j = 0; j < history.length; j++) sig.push(row(history[j]));
     // A machine's row moves on its name and its state, never on its age: the age is drawn by the
     // ticker, and a signature that carried it would repaint the column every second.
     for (var m = 0; m < machines.length; m++) sig.push("@" + machines[m].name + ":" + machines[m].state);
 
     return {
       sig: sig.join("|"),
-      count: agents.length + history.length,
+      count: agents.length,
       build: function (slot) {
-        slot.appendChild(board.captionOf("Agents", agents.length + history.length, "agent"));
-        if (agents.length + history.length === 0) {
+        slot.appendChild(board.captionOf("Agents", agents.length, "agent"));
+        if (agents.length === 0) {
           slot.appendChild(el("p", N.teamEmpty, joined.roster === null ? "session-bus is not loaded here" : "nobody is here yet"));
           return;
         }
         var list = el("ul", N.agents);
         for (var k = 0; k < agents.length; k++) list.appendChild(agentCard(agents[k], view, needs));
-        // The machines after the sessions and before the history: a reader scans who is here, then
-        // where else here is, then what has finished.
-        for (var m = 0; m < machines.length; m++) list.appendChild(machineRow(machines[m]));
-        if (history.length > 0) {
-          list.appendChild(historyRow(history, folded));
-          if (folded) {
-            slot.appendChild(list);
-            return;
-          }
-          for (var h = 0; h < history.length; h++) list.appendChild(agentCard(history[h], view, needs));
-        }
+        // The machines after the sessions: a reader scans who is here, then where else here is.
+        for (var m2 = 0; m2 < machines.length; m2++) list.appendChild(machineRow(machines[m2]));
         slot.appendChild(list);
       }
     };

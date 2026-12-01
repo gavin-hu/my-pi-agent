@@ -30,7 +30,7 @@
  */
 
 import { join } from "node:path";
-import { sameWord, type Who } from "./who.ts";
+import { recordOf, sameWord, type Who } from "./who.ts";
 import type { SessionDetails } from "./details.ts";
 import type { HostRecord } from "./hosts.ts";
 import type { WaitingPage } from "./ledger.ts";
@@ -372,20 +372,6 @@ export function peersWithAlarm(
 }
 
 /**
- * The roster row one owner names: the record with the card's id when it carries one, else the label
- * a card written before ids carries.
- *
- * An id with no record is `absent`; a label a later session took is not that session's record. The
- * id is what `holds` compares first, so liveness cannot let a reused name answer for a card it does
- * not own. The label branch is the one case with no id to compare — a record written before the
- * field, or a handoff the bus could not name — which is also where the label still addresses mail.
- */
-function recordOf(roster: readonly RosterSession[], owner: { id?: string; label: string }): RosterSession | undefined {
-	if (owner.id !== undefined) return roster.find((session) => session.id === owner.id);
-	return roster.find((session) => sameWord(session.label, owner.label));
-}
-
-/**
  * What the bus says about one owner, and the two absences kept apart.
  *
  * `undefined` is "this repository has no bus to ask": a machine that has recorded nobody cannot be
@@ -454,7 +440,7 @@ interface RecordedSession {
 export interface TeamRead {
 	/** `undefined` when the bus has never been used in this repository. */
 	roster: RosterSession[] | undefined;
-	/** The queue that same read drew, so a page pays no second pass for it. */
+	/** The mail that same read found, so a page pays no second pass for it. */
 	waiting: WaitingPage;
 	/**
 	 * The machine entries under `hosts/`: every machine that has written here, this one included.
@@ -468,8 +454,6 @@ export interface TeamRead {
 
 /** What one read of the bus needs beyond the directory. */
 export interface TeamReadOptions {
-	/** How many waiting messages to draw. */
-	limit?: number;
 	/**
 	 * This machine's host id, so a record's machine can be judged at the read.
 	 *
@@ -503,7 +487,7 @@ export async function readRoster(dir: string, options: TeamReadOptions = {}): Pr
  */
 export async function readTeam(dir: string, options: TeamReadOptions = {}): Promise<TeamRead> {
 	const records = await readRecords(dir);
-	if (records === undefined) return { roster: undefined, waiting: { messages: [], dropped: 0 } };
+	if (records === undefined) return { roster: undefined, waiting: { messages: [], replies: new Set<string>() } };
 	const ledgerFiles = await import("./ledger.ts");
 	const { readHosts } = await import("./hosts.ts");
 	const [ledger, hosts] = await Promise.all([
@@ -526,7 +510,7 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
 				),
 			)
 			.sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id)),
-		waiting: ledgerFiles.pageOf(ledger, options.limit),
+		waiting: ledgerFiles.mailOf(ledger),
 		...(hosts.length === 0 ? {} : { hosts }),
 	};
 }
