@@ -79,7 +79,7 @@ ladder rather than one flat namespace.
 | [`workflow/ids.ts`](./workflow/ids.ts) | Card numbering: `nextCardId`, `NEXT_ID_FILE`. |
 | [`workflow/lock.ts`](./workflow/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
 | [`workflow/config.ts`](./workflow/config.ts) | The `board` section of `bytefly.json`, read once and handed to `applyOp` whole. |
-| [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, the seat, the id a card records, the two names it answers to (`SessionName`, `actorOf`, `busActorOf`), the bus's records, and `cross` — the lane crossing every write reports. |
+| [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, its row's name and seat, and `cross`, the lane crossing every write reports. |
 | [`workflow/proven-remove.ts`](./workflow/proven-remove.ts) | Removing a file only when proved: `removeIfProven`. |
 | [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
 | [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
@@ -98,7 +98,9 @@ ladder rather than one flat namespace.
 | [`workflow/round.ts`](./workflow/round.ts) | The lead's round: `gateOf`, `ready`, `unassigned`. |
 | [`workflow/round-text.ts`](./workflow/round-text.ts) | The round's rows: `withLiveOwner`, `LEAD_ROUND`, `teamPhrase`. |
 | [`workflow/skipped.ts`](./workflow/skipped.ts) | The sentence for the card files a board refused. |
-| [`workflow/teammates.ts`](./workflow/teammates.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`, over `session-slots.ts`'s `TeammateRow`. |
+| [`workflow/team-name.ts`](./workflow/team-name.ts) | The take: which name a session answers to, and the pool it draws from. |
+| [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The names a person retired, in `<board>/team.json`. |
+| [`workflow/teammates.ts`](./workflow/teammates.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot: the shape a client knows. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
@@ -112,7 +114,7 @@ ladder rather than one flat namespace.
 | [`session-roster.ts`](./session-roster.ts) | The bus read as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
 | [`session-mail.ts`](./session-mail.ts) | The bus's mail as data: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
 | [`session-tool.ts`](./session-tool.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
-| [`session-address.ts`](./session-address.ts) | The name a session is addressed by: `MAX_LABEL`, `normalizeLabel`, `shortId`, `defaultLabel`, `normalizeTeammates`, `isTeammate`, `labelKey`, `sameLabel`, `sessionNameOf`, `sessionIdOf`. |
+| [`session-address.ts`](./session-address.ts) | The words a session is named by: `MAX_LABEL`, `normalizeLabel`, `shortId`, `normalizeTeammates`, `isTeammate`, `labelKey`, `sameLabel`, `sessionNameOf`, `sessionIdOf`. |
 | [`requirements.ts`](./requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
 | [`child.ts`](./child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
 | [`shell.ts`](./shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |
