@@ -1,11 +1,11 @@
 /**
- * The mail no record holds: what a status names, and the one door that clears it.
+ * The mail no record holds: what a status names, and the door that clears it.
  *
  * The bus already counted this mail and could do nothing else with it — a person had to delete the
- * JSON by hand. Two things are new, and they are held here: the status names each message (sender,
- * kind, age, body) and `/sessions drop <id>` clears one, refusing any id a record's inbox still
- * carries. The drop is the store's, so the cases drive it where it is decided: the file, and the
- * records read at the moment of the delete.
+ * JSON by hand. Two things are held here: the status names each message (sender, kind, age, body),
+ * and `discard` clears one, refusing any id another record's inbox still carries. The discard is the
+ * store's, so the cases drive it where it is decided: the file, and the records read at the moment
+ * of the delete.
  *
  * A suite of its own because the three obvious homes are barred: `store.test.ts` sits exactly at
  * the 400-line bar, and `runtime.test.ts` and `extension.test.ts` are named in `LONG_SUITES` at
@@ -137,35 +137,58 @@ describe("the status naming the mail", () => {
 	});
 });
 
-describe("the store's drop", () => {
+describe("the store's discard", () => {
 	test("removes the file, and the inbox it emptied", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { bus } = await harness(dir);
 		await land(dir, "s-gone");
-		expect(await bus.dropUnaccounted([ORPHAN])).toEqual({ dropped: [ORPHAN], kept: [] });
+		expect(await bus.discard([ORPHAN])).toEqual({ discarded: [ORPHAN], kept: [] });
 		expect((await bus.status()).unaccounted).toBeUndefined();
 		await bus.stop();
 	});
 
-	test("keeps the copy a live session still has to read, and names its holder", async () => {
+	test("removes this session's own mail, which is the row the board's x is drawn on", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { bus } = await harness(dir);
-		// One broadcast, two files: one recipient the bus holds, one it does not.
 		await land(dir, "s-live");
-		await land(dir, "s-gone");
-		expect(await bus.dropUnaccounted([ORPHAN])).toEqual({
-			dropped: [ORPHAN],
-			kept: [{ id: ORPHAN, reason: "held", holder: "frontend" }],
+		// One door for both kinds: the mail in this inbox is the person's to clear, and the store does
+		// not need a scope to know which inbox that is — the runtime names it.
+		expect(await bus.discard([ORPHAN])).toEqual({ discarded: [ORPHAN], kept: [] });
+		expect((await bus.peek()).unread.size).toBe(0);
+		await bus.stop();
+	});
+
+	test("keeps the copy another session still has to read, and names its holder", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const { bus } = await harness(dir);
+		// One broadcast, two files: one recipient the bus holds, one it does not. The held one is a
+		// peer's, which is the guard — this session's own copy is the person's to clear, and the test
+		// below proves it.
+		await createBusStore({ dir }).writeSession({
+			id: "s-peer",
+			label: "backend",
+			pid: 1,
+			cwd: "/repo",
+			repoRoot: "/repo",
+			mode: "json",
+			startedAt: NOW,
+			lastSeen: NOW,
 		});
-		expect((await bus.peek()).unread.size).toBe(1);
+		await land(dir, "s-peer");
+		await land(dir, "s-gone");
+		expect(await bus.discard([ORPHAN])).toEqual({
+			discarded: [ORPHAN],
+			kept: [{ id: ORPHAN, reason: "held", holder: "backend" }],
+		});
+		expect((await bus.peek()).unread.size).toBe(0);
 		await bus.stop();
 	});
 
 	test("refuses an id the bus holds nowhere", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { bus } = await harness(dir);
-		expect(await bus.dropUnaccounted(["1794000000000-aaaaaaaa"])).toEqual({
-			dropped: [],
+		expect(await bus.discard(["1794000000000-aaaaaaaa"])).toEqual({
+			discarded: [],
 			kept: [{ id: "1794000000000-aaaaaaaa", reason: "missing" }],
 		});
 		await bus.stop();
@@ -175,8 +198,8 @@ describe("the store's drop", () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { bus } = await harness(dir);
 		await land(dir, "s-gone");
-		// The listing said nobody holds it; between that read and the drop, the id is on the bus again.
-		// The attribution is read here rather than by the caller for exactly this window.
+		// The listing said nobody holds it; between that read and the discard, the id is on the bus
+		// again. The attribution is read here rather than by the caller for exactly this window.
 		expect((await bus.status()).unaccounted?.count).toBe(1);
 		await createBusStore({ dir }).writeSession({
 			id: "s-gone",
@@ -188,8 +211,8 @@ describe("the store's drop", () => {
 			startedAt: NOW,
 			lastSeen: NOW,
 		});
-		expect(await bus.dropUnaccounted([ORPHAN])).toEqual({
-			dropped: [],
+		expect(await bus.discard([ORPHAN])).toEqual({
+			discarded: [],
 			kept: [{ id: ORPHAN, reason: "held", holder: "tina" }],
 		});
 		expect((await bus.status()).unaccounted).toBeUndefined();
@@ -199,7 +222,7 @@ describe("the store's drop", () => {
 	test("a bus that never started refuses rather than guessing where the mail is", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const bus = createSessionBus({} as ExtensionAPI, { dir, heartbeatMs: 0, watchMs: 0 });
-		await expect(bus.dropUnaccounted([ORPHAN])).rejects.toThrow("session bus is not started.");
+		await expect(bus.discard([ORPHAN])).rejects.toThrow("session bus is not started.");
 	});
 });
 

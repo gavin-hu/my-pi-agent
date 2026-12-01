@@ -113,7 +113,7 @@ export function whoText(cards: readonly Card[], now: number, roster?: readonly R
 				.map((row) => ({ head, row })),
 		);
 		// Two records may hold one name (#925), and answering with the first row would be answering a
-		// different question: the sentence names both ids, the way `/sessions forget` words it.
+		// different question: the sentence names both ids, the way a session's own row prints one.
 		if (matches.length > 1) {
 			const ids = matches.flatMap(({ row }) => (row.id === undefined ? [] : [row.id]));
 			const how = ids.length === matches.length ? `use one of their ids: ${ids.join(", ")}` : "/team who lists them";
