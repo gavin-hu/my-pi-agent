@@ -191,7 +191,7 @@ function ladderEdges(): Edge[] {
 const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "actions.ts", why: "the closed action list and the docs a tool registers" },
 	{ module: "activity.ts", why: "the activity line a page prints" },
-	{ module: "answer.ts", why: "the tool result's shape and its refusal sentence" },
+	{ module: "answer.ts", why: "the tool result's shape, its refusal sentence, and the card fact a row prints" },
 	{ module: "claims.ts", why: "the claim a store opens" },
 	{ module: "dispatch.ts", why: "the one call that runs a parsed action" },
 	{ module: "door.ts", why: "the store every surface opens" },

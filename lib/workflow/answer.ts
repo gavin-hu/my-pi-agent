@@ -10,7 +10,8 @@
  * stated here too, so a surface and a rule meet in one module rather than in the rule's own.
  */
 
-import type { Card, CardOwner } from "../board/card.ts";
+import { type Card, type CardOwner, owesHandoff } from "../board/card.ts";
+import { signRecord } from "../board/sign.ts";
 import type { Lane } from "../board/lane.ts";
 import type { NoticeField } from "../board/contract.ts";
 import type { SessionPresence } from "../session/roster.ts";
@@ -351,4 +352,20 @@ export interface HolderFact {
 	owner: CardOwner;
 	/** What the bus said about it; `quiet` and `gone` are the two that let a peer take the card. */
 	state: SessionPresence;
+}
+
+/**
+ * Whether the card's ledger is missing the record of a notice somebody owed it.
+ *
+ * A state about the card, not a decision about a write: `notices.ts` asks whether *this* call owes
+ * one, and `isUntold` asks whether the card still reads as never told. Two notices make that true: a
+ * handoff the bus never took, wherever the card sits, and the sign that opens the move the card is on
+ * — `approve` in `plan`, `review` in `execute`. The lead's rollup groups these cards and the
+ * transcript's row says so on the card, so the rule is stated here once for both of them.
+ */
+export function isUntold(card: Card): boolean {
+	if (owesHandoff(card)) return true;
+	if (card.lane !== "plan" && card.lane !== "execute") return false;
+	const record = signRecord(card, card.lane === "plan" ? "approve" : "review");
+	return record !== undefined && record.told === undefined;
 }

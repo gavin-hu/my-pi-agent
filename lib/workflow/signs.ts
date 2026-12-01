@@ -11,7 +11,7 @@
  */
 
 import { artifactRefusal } from "./artifact.ts";
-import { type Card, holds, MAX_NOTES, normalizeNote, owesHandoff } from "../board/card.ts";
+import { type Card, holds, MAX_NOTES, normalizeNote } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { BoardConfig } from "./config.ts";
 import { LANE_RULES } from "./transitions.ts";
@@ -67,22 +67,6 @@ export function signNote(
 	const parsed = normalizeNote(raw);
 	if ("error" in parsed) return { error: parsed.error };
 	return { fields: appendNote(card, actor.label, now, parsed.text), wrote: true };
-}
-
-/**
- * Whether the card's ledger is missing the record of a notice somebody owed it.
- *
- * A state about the card, not a decision about a write: `notices.ts` asks whether *this* call owes
- * one, and `isUntold` asks whether the card still reads as never told. Two notices make that true: a
- * handoff the bus never took, wherever the card sits, and the sign that opens the move the card is on
- * — `approve` in `plan`, `review` in `execute`. The lead's rollup groups these cards and the
- * transcript's row says so on the card, so the rule is stated here once for both of them.
- */
-export function isUntold(card: Card): boolean {
-	if (owesHandoff(card)) return true;
-	if (card.lane !== "plan" && card.lane !== "execute") return false;
-	const record = signRecord(card, card.lane === "plan" ? "approve" : "review");
-	return record !== undefined && record.told === undefined;
 }
 
 /**

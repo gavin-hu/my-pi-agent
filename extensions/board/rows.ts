@@ -15,10 +15,10 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { type Card, holds } from "../../lib/board/card.ts";
+import { isUntold } from "../../lib/workflow/answer.ts";
 import { cardRef } from "../../lib/board/card.ts";
 import { DEFAULT_PRIORITY, priorityOf } from "../../lib/board/mark.ts";
 import { gateOf } from "../../lib/workflow/round.ts";
-import { isUntold } from "../../lib/workflow/signs.ts";
 import { DECISION_TONE, GATE_WORD } from "../../lib/workflow/tone.ts";
 import { LANE_WORDS } from "../../lib/workflow/tone.ts";
 import type { Actor } from "../../lib/board/contract.ts";
