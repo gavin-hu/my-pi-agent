@@ -20,16 +20,8 @@ import { pageSource } from "../format.ts";
 import { normalizeLabel, sameWord } from "../session/who.ts";
 import type { SessionPresence } from "../session/roster.ts";
 import { artifactRefusal } from "./artifact.ts";
-import {
-	type Card,
-	type CardOwner,
-	cardRef,
-	holds,
-	laneSince,
-	MAX_NOTES,
-	normalizeNote,
-	owesHandoff,
-} from "../board/card.ts";
+import { type Card, type CardOwner, holds, laneSince, MAX_NOTES, normalizeNote, owesHandoff } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import type { BoardConfig } from "./config.ts";
 import { LANE_RULES } from "../board/lanes.ts";
 import {

@@ -43,7 +43,7 @@ const QUIET_BATCH = 200;
  */
 export async function cardRecordedPlans(planDir: string): Promise<Map<string, string> | undefined> {
 	const [{ recordedPlanCards }, { BOARD_DIR_NAME }] = await Promise.all([
-		import("../../lib/board/read.ts"),
+		import("../../lib/board/pile.ts"),
 		import("../../lib/board/path.ts"),
 	]);
 	const boardDir = join(dirname(planDir), BOARD_DIR_NAME);

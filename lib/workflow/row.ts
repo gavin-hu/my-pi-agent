@@ -11,7 +11,9 @@
  * The rollup's text is `lib/workflow/round-text.ts`, because `team` prints it too.
  */
 
-import { type Card, cardRef, DEFAULT_PRIORITY, dependsOf, priorityOf } from "../board/card.ts";
+import { type Card, dependsOf } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../board/mark.ts";
 import { type CardBlock } from "../board/lanes.ts";
 import type { Sign } from "../board/contract.ts";
 import { CONTRACT_LINE_OWED } from "../board/contract.ts";
@@ -20,7 +22,7 @@ import { LANE_RULES } from "../board/lanes.ts";
 import { GATE_WORD } from "./tone.ts";
 import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "./links.ts";
 import { skippedText } from "./skipped.ts";
-import type { Skip } from "../board/read.ts";
+import type { Skip } from "../board/pile.ts";
 import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../format.ts";
 import { ranClause } from "./round-text.ts";
 

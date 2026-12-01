@@ -38,7 +38,7 @@ is the one-line reason a shelf records — at `MAX_BLOCKED`, because a shelf's s
 block's are the same one-liner in a row. Each answers `{ error }` instead of throwing,
 because a bad argument is a refusal a reader can act on.
 `isCard` is the shape every read is held to and `isEndedCard` the older finished record —
-`read.ts` maps a past shape onto this one, so the router, the tool, and the page see the
+`pile.ts` maps a past shape onto this one, so the router, the tool, and the page see the
 same record or none.
 
 `CardShelved` is a pool card set aside: when, by whom, why, and an optional `until`, with
@@ -57,7 +57,7 @@ reads a card's own links. `laneSince` says
 when the card entered the lane it is in, computed from the lane log because a stored clock
 would be one more field to keep true.
 
-### kind.ts
+### mark.ts
 
 What kind of work a card is (`type`) and whether it breaks an existing user (`breaking`),
 the two facts a changelog line answers. `CARD_TYPES` is the closed table — feature, bug,
@@ -68,7 +68,7 @@ the key only when it is true. Both fields are optional, so a card written before
 existed is still a card; `card.ts` holds the two keys and imports the type, which is why this
 is its own module rather than four more rules in that record's row.
 
-### read.ts
+### pile.ts
 
 The one gate a card file read passes. `readCard` maps every version this build can read
 onto the current record — a v1 file's `status`, `plan`, and `blockedBy`/`blocker` become

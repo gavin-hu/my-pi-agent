@@ -52,7 +52,8 @@ import {
 	syncElapsedTimer,
 	type ToolMessageResult,
 } from "../../lib/tui/tool.ts";
-import { type Card, type CardOwner, cardArg, cardRef, cardRefOf } from "../../lib/board/card.ts";
+import { type Card, type CardOwner } from "../../lib/board/card.ts";
+import { cardArg, cardRef, cardRefOf } from "../../lib/board/card.ts";
 import type { TeamState } from "../../lib/workflow/join.ts";
 import { indexOf } from "../../lib/workflow/links.ts";
 import { mayOp } from "../../lib/workflow/rules.ts";

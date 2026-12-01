@@ -15,7 +15,8 @@
 
 import { sameWord } from "../session/who.ts";
 import type { SessionPresence } from "../session/roster.ts";
-import { type Card, cardRef, holds, normalizeNote } from "../board/card.ts";
+import { type Card, holds, normalizeNote } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import type { BoardConfig } from "./config.ts";
 import {
 	askLead,

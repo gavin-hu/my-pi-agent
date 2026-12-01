@@ -4,7 +4,7 @@
  * A board is a directory — `<agent-dir>/board/<repo-key>/cards/0004.json` — so these are the
  * names a reader follows rather than an index: `cards/` is the board, `archive/` is where a
  * finished card is set aside, `ended/` keeps the record of a `drop` alone, and the counter
- * beside them is the id two machines agree through (`ids.ts`).
+ * beside them is the id two machines agree through (`id.ts`).
  *
  * The write lock lives in a fourth place: this machine's, keyed like the board, because a
  * store a sync client replicates must not carry a lock a peer on another machine reads as

@@ -7,7 +7,8 @@
  * nothing on one side.
  */
 
-import { type Card, cardArg, normalizeCardId } from "../board/card.ts";
+import { type Card } from "../board/card.ts";
+import { cardArg, normalizeCardId } from "../board/card.ts";
 import { textResult } from "../tool-result.ts";
 import type { BoardAction } from "./actions.ts";
 import { type BoardDetails, refusal } from "./answer.ts";

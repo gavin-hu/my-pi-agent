@@ -9,7 +9,8 @@
  * Value-only: no I/O, no clock, no git. The chain is handed in, and `resolveLanding` answers from it.
  */
 
-import { type Card, cardRef, holds } from "../board/card.ts";
+import { type Card, holds } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import type { Landing } from "../board/card.ts";
 import { normalizeInstruction } from "../board/contract.ts";
 import { isLead, isPerson } from "./signs.ts";

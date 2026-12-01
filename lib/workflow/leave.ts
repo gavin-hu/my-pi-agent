@@ -17,7 +17,8 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../format.ts";
 import type { Unregister } from "../session/client.ts";
-import { cardRef, holds } from "../board/card.ts";
+import { holds } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import { actorOf, type BoardSession, type SessionName, wordOf } from "./session.ts";
 
 /**

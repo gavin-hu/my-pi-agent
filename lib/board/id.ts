@@ -1,26 +1,27 @@
 /**
  * The card ids a board hands out, and the counter two machines agree through.
  *
- * Split out of `store.ts` when that module reached the size bar. The move is behaviour-neutral
- * and deliberately reached with `import()` from `create` rather than statically: `test/dependencies.test.ts`
- * pins the modules each entry *evaluates* and every row may only fall, so a second statically
- * imported module would fail a gate nobody can raise. `store.ts` therefore holds no static
- * import of this module, which is also why `NEXT_ID_FILE` lives here and its one reader imports
- * it from here.
+ * Split out of `store.ts` when that module reached the size bar, and the ids a caller spells grew
+ * here because the record's shape is not where a caller names one. The allocator stays behind an
+ * `import()` from `create` rather than a static edge: `test/dependencies.test.ts` pins the modules
+ * each entry *evaluates* and every row may only fall, so the counter's reader is not paid by a
+ * board that has not added a card yet. `NEXT_ID_FILE` is spelled here beside the allocator that
+ * reads it: a name in the board's directory that only this module opens.
  *
  * No state: every answer is read from the piles and the counter file.
  */
 
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { FILE_MODE, ensurePrivateDir } from "../json.ts";
-import { CARD_FILE, readdirSafe } from "./read.ts";
 
 /** The counter beside the piles: the highest id any machine has issued from this board. */
 export const NEXT_ID_FILE = "next-id.json";
 
 /** The highest id a directory holds, or 0 when it holds none. */
 async function highestId(dir: string): Promise<number> {
+	// The pile's own reader arrives with the first allocation: a card's *spelling* is a pure
+	// string rule that every entry pays for, and the directory walk is not.
+	const { CARD_FILE, readdirSafe } = await import("./pile.ts");
 	const entries = await readdirSafe(dir);
 	let highest = 0;
 	for (const entry of entries) {
@@ -68,6 +69,7 @@ async function readIdCounter(dir: string): Promise<number> {
 /** Record the highest id issued. Best-effort: a counter that cannot be written only costs the guard. */
 async function writeIdCounter(dir: string, value: number): Promise<void> {
 	try {
+		const { FILE_MODE, ensurePrivateDir } = await import("../json.ts");
 		ensurePrivateDir(dir);
 		await writeFile(join(dir, NEXT_ID_FILE), `${JSON.stringify({ value }, null, "\t")}\n`, { mode: FILE_MODE });
 	} catch {

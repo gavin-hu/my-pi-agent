@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ENDED_VERSION, isEndedCard } from "./ended.ts";
+import { ENDED_VERSION, isEndedCard } from "./card.ts";
 
 /** One tombstone as the store writes it, so a case varies exactly the field it is about. */
 const ended = {

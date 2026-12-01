@@ -10,13 +10,13 @@
  * The record is untrusted when it comes back off disk: a file may be half-written
  * by a process that died, hand-edited, or left by an older version. {@link isCard}
  * is the shape every read is held to; the reader that maps an older shape onto this
- * one is `read.ts`, so the router, the tool, and the page see the same record or none.
+ * one is `pile.ts`, so the router, the tool, and the page see the same record or none.
  * Value-only: no I/O, no state.
  */
 
 import { EMPTY_PATH, outsideRepository, overLimit, pageSource, sanitizeLine, tooManyPaths } from "../format.ts";
 import { type Contract, isContract, isHandoff, type Handoff, isSign, type Sign } from "./contract.ts";
-import { CARD_TYPES, type CardType } from "./kind.ts";
+import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";
 import { type CardBlock, isBlock, LANE_RULES, LANES, type Lane, MAX_BLOCKED } from "./lanes.ts";
 /** The schema version this build writes. A file with another value is refused, never migrated in place. */
 export const CARD_VERSION = 2;
@@ -30,14 +30,6 @@ export const CARD_VERSION = 2;
  * names rather than guesses at.
  */
 export const SUPPORTED_VERSIONS = [1, CARD_VERSION] as const;
-
-/**
- * The ended-card record's own version.
- *
- * The ledger is not the card: it is written once, never read back, and must not move when
- * the card record does, or every record a past build wrote would disagree with its own
- * validator.
- */
 
 /** Longest title, in characters. One line, so it cannot wrap a lane row. */
 export const MAX_TITLE = 120;
@@ -74,15 +66,6 @@ export const MAX_LOG = 8;
 
 /** How many other cards one card may wait on. */
 export const MAX_DEPENDS = 6;
-
-/** The priorities a card may carry, most urgent first — the order a lane sorts by. */
-export const PRIORITIES = ["high", "normal", "low"] as const;
-
-/** One priority a card can carry. */
-export type Priority = (typeof PRIORITIES)[number];
-
-/** What an absent priority means: a card is ordinary until somebody says otherwise. */
-export const DEFAULT_PRIORITY: Priority = "normal";
 
 /** Who holds a card: the session id when it is known, and always the label it is addressed by. */
 export interface CardOwner {
@@ -301,26 +284,6 @@ export function normalizePathHints(raw: unknown): { paths: string[] } | FieldErr
 	return { paths };
 }
 
-/**
- * The priority as stored: one of {@link PRIORITIES}, or the reason it cannot be.
- *
- * Anything absent is `normal`, so `add` needs no default of its own and an older
- * card file reads as the ordinary feature it was.
- */
-export function normalizePriority(raw: unknown): { priority: Priority } | FieldError {
-	const allowed = PRIORITIES.join(", ");
-	if (raw === undefined) return { priority: DEFAULT_PRIORITY };
-	if (typeof raw !== "string") return { error: `priority must be one of ${allowed}.` };
-	const priority = sanitizeLine(raw).trim().toLowerCase();
-	const known = PRIORITIES.find((entry) => entry === priority);
-	return known === undefined ? { error: `priority must be one of ${allowed}.` } : { priority: known };
-}
-
-/** A card's priority, with the absent field read as its meaning. */
-export function priorityOf(card: Card): Priority {
-	return card.priority ?? DEFAULT_PRIORITY;
-}
-
 /** A card's dependencies, with the absent field read as its meaning. */
 export function dependsOf(card: Pick<Card, "dependsOn">): readonly string[] {
 	return card.dependsOn ?? [];
@@ -338,11 +301,6 @@ export function dependsOf(card: Pick<Card, "dependsOn">): readonly string[] {
 export function laneSince(card: Card): number | undefined {
 	const last = card.log?.at(-1);
 	return last !== undefined && last.lane === card.lane ? last.at : undefined;
-}
-
-/** Where a card's priority sits in {@link PRIORITIES}: the lane sort's first key after the lane. */
-export function priorityRank(card: Card): number {
-	return PRIORITIES.indexOf(priorityOf(card));
 }
 
 /**
@@ -434,36 +392,6 @@ export function isShelved(value: unknown): value is CardShelved {
 	if (typeof shelved.by !== "string" || shelved.by === "") return false;
 	if (typeof shelved.note !== "string" || shelved.note === "" || shelved.note.length > MAX_BLOCKED) return false;
 	return shelved.until === undefined || Number.isInteger(shelved.until);
-}
-
-/** A card id without the file name's padding: the record carries `4`, its file is `0004.json`. */
-export function canonicalCardId(id: string): string {
-	return id.replace(/^0+(?=\d)/, "");
-}
-
-/** A card id as a caller writes it (`4`, `#4`, `0004`), in its canonical spelling. */
-export function normalizeCardId(raw: unknown): string | undefined {
-	if (typeof raw !== "string") return undefined;
-	const id = raw.trim().replace(/^#/, "");
-	return /^[0-9]+$/.test(id) ? canonicalCardId(id) : undefined;
-}
-
-/** The id as everything user-facing writes it. */
-export function cardRef(id: string): string {
-	return `#${id}`;
-}
-
-/** A `card` argument read once: the id every spelling names, or the sentence saying why none. */
-export function cardArg(raw: unknown): { id: string } | { error: string } {
-	if (raw === undefined) return { error: 'card is required: pass the id, e.g. "4".' };
-	const id = normalizeCardId(raw);
-	return id === undefined ? { error: `"${String(raw)}" is not a card id.` } : { id };
-}
-
-/** The ref a call line prints for a `card` argument, and nothing when it names no card. */
-export function cardRefOf(raw: unknown): string {
-	const id = normalizeCardId(raw);
-	return id === undefined ? "" : cardRef(id);
 }
 
 /**
@@ -594,4 +522,77 @@ function isNote(value: unknown): boolean {
 	if (typeof value !== "object" || value === null) return false;
 	const note = value as Record<string, unknown>;
 	return typeof note.by === "string" && typeof note.at === "number" && typeof note.text === "string";
+}
+
+/** The version of the tombstone record itself; it moves with neither the card record nor time. */
+export const ENDED_VERSION = 1;
+
+/** What a dropped card leaves: its spent id and what it was. */
+export interface EndedCard {
+	/** Schema version for the record itself; it moves with neither the card record nor time. */
+	v: 1;
+	/** The id that is now spent, without padding. */
+	id: string;
+	/** What the card was called, so a note that names its id still reads. */
+	title: string;
+	/** The lane it was in when it ended. */
+	lane: Lane;
+	/** Who ended it. */
+	by: string;
+	/** The owner it had, when it had one. */
+	owner?: CardOwner;
+	/** When it ended. */
+	at: number;
+	/** Why it ended: the operation, which is `drop` today. */
+	why: "dropped";
+}
+
+/** Whether `value` is a tombstone this build can read. */
+export function isEndedCard(value: unknown): value is EndedCard {
+	if (typeof value !== "object" || value === null) return false;
+	const ended = value as Record<string, unknown>;
+	if (ended.v !== ENDED_VERSION) return false;
+	if (typeof ended.id !== "string" || !/^[0-9]+$/.test(ended.id)) return false;
+	if (typeof ended.title !== "string" || ended.title === "") return false;
+	if (!LANES.includes(ended.lane as Lane)) return false;
+	if (typeof ended.by !== "string" || ended.by === "") return false;
+	if (!isOwner(ended.owner)) return false;
+	if (typeof ended.at !== "number" || !Number.isInteger(ended.at)) return false;
+	return ended.why === "dropped";
+}
+
+/**
+ * A card's id as a caller spells it.
+ *
+ * Pure string rules, and here rather than beside the allocator because every surface pays for the
+ * spelling: a second module for them is a module on the board entry's graph, which may only fall.
+ */
+/** A card id without the file name's padding: the record carries `4`, its file is `0004.json`. */
+export function canonicalCardId(id: string): string {
+	return id.replace(/^0+(?=\d)/, "");
+}
+
+/** A card id as a caller writes it (`4`, `#4`, `0004`), in its canonical spelling. */
+export function normalizeCardId(raw: unknown): string | undefined {
+	if (typeof raw !== "string") return undefined;
+	const id = raw.trim().replace(/^#/, "");
+	return /^[0-9]+$/.test(id) ? canonicalCardId(id) : undefined;
+}
+
+/** The id as everything user-facing writes it. */
+export function cardRef(id: string): string {
+	return `#${id}`;
+}
+
+/** A `card` argument read once: the id every spelling names, or the sentence saying why none. */
+export function cardArg(raw: unknown): { id: string } | { error: string } {
+	if (raw === undefined) return { error: 'card is required: pass the id, e.g. "4".' };
+	const id = normalizeCardId(raw);
+	return id === undefined ? { error: `"${String(raw)}" is not a card id.` } : { id };
+}
+
+/** The ref a call line prints for a `card` argument, and nothing when it names no card. */
+export function cardRefOf(raw: unknown): string {
+	const id = normalizeCardId(raw);
+	return id === undefined ? "" : cardRef(id);
 }

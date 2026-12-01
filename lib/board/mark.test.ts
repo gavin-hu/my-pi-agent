@@ -8,7 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { billingCard as card } from "../../test/helpers/fixtures/board.ts";
 import { isCard, matchesQuery } from "./card.ts";
-import { CARD_TYPES, breakingOf, normalizeBreaking, normalizeType } from "./kind.ts";
+import { CARD_TYPES, breakingOf, normalizeBreaking, normalizeType } from "./mark.ts";
 
 describe("normalizeType and the breaking marker", () => {
 	test("an absent type is no type, and an absent marker is not breaking", () => {
