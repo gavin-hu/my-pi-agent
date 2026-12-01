@@ -208,10 +208,12 @@ export function registerCommands(
 				return;
 			}
 			// One read serves both readings: the round needs the cards and the roster, and so does a
-			// question about one member — only what each prints differs. The roster is read as data, so a
+			// question about one member — only what each prints differs. The roster is read with this machine
+			// named, because the round prints a member's *state*: over rows no machine vouches for, the pid
+			// half of the liveness rule is skipped and a session that died reads live for its whole TTL. A
 			// repository with no bus prints the round and says nothing about who is here rather than failing.
 			const store = await session.store(ctx.cwd);
-			const [cards, roster] = await Promise.all([store.list(), session.roster(ctx.cwd)]);
+			const [cards, roster] = await Promise.all([store.list(), session.ownRoster(ctx.cwd)]);
 			const now = session.now();
 			// The name a row draws is on its own record since #1099, so both shapes share one projection and
 			// no directory: the listing printed the slot where the round printed the record's label (#1083).
