@@ -1,17 +1,14 @@
 /**
  * team — the lead's round over the shared board.
  *
- * `board` owns the cards; `team` owns the lead's round over them. `assign` records a session that
- * is already running as the card's owner and then sends it a handoff — dispatch cannot start a
- * peer's turn, and the page and the docs say so — `offer` broadcasts one to whoever is
- * free, and `ask` puts a question to one peer. The three are the verbs that reach another
- * session; a card's own state is `board`'s. Its one command, `/team`, prints the round the
- * board's Team tab draws without a browser, and takes the three words that change this session's
- * own membership or answer a question about it: `join`, `exit`, and `who`.
+ * `board` owns the cards and `card` one card's life; `team` owns the round a lead reads over them, and
+ * the membership a session needs to be reached at all. Its one command, `/team`, prints the round the
+ * board's Team tab draws without a browser, and takes the words that change this session's own
+ * membership or answer a question about it: `join`, `exit`, and `who`.
  *
- * Either extension works without the other: `board` is the work list, and `team` is
- * the lead's half of it. The factory only registers; the store opens on first use, so a
- * session that never works a card writes nothing and binds nothing.
+ * There is no `team` tool. A handoff is `card hand`, a question is `session send kind: "ask"`, and the
+ * seat is `board seat` — three verbs of two nouns, each on the tool that owns the noun. What is left
+ * here is what a command alone can do: a person's door onto a team and the round it asks about.
  *
  * Load with:  pi --extension ./extensions/team --extension ./extensions/session-bus
  */
@@ -20,11 +17,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "../../lib/env.ts";
 import type { TeammateEvent } from "../../lib/events.ts";
 import { createRegister, createUnregister, type Register, type Unregister } from "../../lib/session/client.ts";
-import { TEAM_TOOL } from "../../lib/tool-names.ts";
-import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
 import { registerCommands } from "./commands.ts";
-import { registerTools } from "./tools.ts";
 
 export interface TeamDeps {
 	/** Test seam: a session with a temp agent directory and a fixed clock. */
@@ -46,14 +40,12 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	const leave = deps.leave ?? createUnregister(pi);
 
 	/**
-	 * The model's tool list, as the team's own question: `team` is offered while this session is on
-	 * the team, and never otherwise — `solo` is false because there is nothing to hand over with no
-	 * bus, which is the one place this differs from `board`. `lib/workflow/join.ts` is outside this
-	 * entry's static graph and loads on the first turn that asks, because `test/dependencies.test.ts`
-	 * holds what an entry pays at load.
+	 * The membership read a turn makes for the bar's word, and for nothing else.
+	 *
+	 * `lib/workflow/join.ts` is outside this entry's static graph and loads on the first turn that asks,
+	 * because `test/dependencies.test.ts` holds what an entry pays at load.
 	 */
 	let memberModule: Promise<typeof import("../../lib/workflow/join.ts")> | undefined;
-	let memberTools: MemberTools | undefined;
 	/**
 	 * The name this session was last announced as, so neither a turn nor a door repeats it.
 	 *
@@ -116,15 +108,19 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 		announced = facts;
 		await announceTeammate(facts);
 	};
+	/**
+	 * The model's tool list is no longer this entry's business: `board` and `card` are offered by the
+	 * extension that owns them, and a membership changes nothing about which verbs exist. What a turn
+	 * does own is the bar's word for this transcript, which is a fact the bus holds and this layer
+	 * reads.
+	 */
 	const offerTools = async (ctx: ExtensionContext): Promise<void> => {
-		const module = await (memberModule ??= import("../../lib/workflow/join.ts"));
-		memberTools ??= module.createMemberTools(pi, session, [TEAM_TOOL], { solo: false });
-		await announceIfChanged(ctx, await memberTools.sync(ctx));
+		const gate = await (memberModule ??= import("../../lib/workflow/join.ts"));
+		await announceIfChanged(ctx, await gate.onTeam(session, ctx));
 	};
 
 	// The doors are given the same announce a turn uses, so `/team join` and `/team leave` reach the
 	// bar themselves: a command starts no turn, and a chip that waited for one would be the bug.
-	registerTools(pi, session, { team });
 	registerCommands(pi, session, { team, leave, announce });
 	// The two lifecycle points this entry did not have before the tool had an audience. Both ask the
 	// bus's record, so a `/resume` needs nothing stored and a membership change shows up at once.

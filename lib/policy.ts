@@ -48,7 +48,6 @@ import {
 	SESSION_TOOL,
 	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
-	TEAM_TOOL,
 	TODO_TOOL,
 	WATCH_TOOL,
 	WEB_FETCH_TOOL,
@@ -114,7 +113,6 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 		// A card is one tool over fourteen verbs: `show` reads, the rest write it.
 		byAction: (raw) => (isReadAction(CARD_VERBS, raw) ? "none" : "board"),
 	},
-	[TEAM_TOOL]: { class: "board" },
 	[SESSION_TOOL]: { class: "board" },
 	[CODE_REVIEW_TOOL]: { class: "board" },
 	// A working tree.

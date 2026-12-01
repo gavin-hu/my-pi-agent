@@ -22,6 +22,7 @@
 import { randomBytes } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import { clipText } from "../format.ts";
 import { asRecord } from "../json.ts";
 
 /** What a message is for: a note, a broadcast, a question, or work handed over. */
@@ -245,4 +246,36 @@ export function watchingOf(value: unknown): { armed: boolean; wake: boolean } | 
 	if (typeof value !== "object" || value === null) return undefined;
 	const { armed, wake } = value as Record<string, unknown>;
 	return typeof armed === "boolean" && typeof wake === "boolean" ? { armed, wake } : undefined;
+}
+
+/**
+ * The id one ask carries, quotable in the reply.
+ *
+ * Minted by the asker rather than taken from the bus's `messageId`: that one is written into the record
+ * when the message is sent, and this id has to be inside the text being sent. Three random bytes is
+ * enough for a session's questions, and the prefix keeps it from reading as a session id.
+ */
+export function askId(): string {
+	return `a${randomBytes(3).toString("hex")}`;
+}
+
+/** What the asker asks when they name no question: an ask with no text is a message nobody can act on. */
+export const DEFAULT_QUESTION = "how is it going?";
+
+/**
+ * What an ask says: the question, and the one way back.
+ *
+ * The reply target is written out because an `ask` is the one kind with no protocol of its own, and the
+ * answer it expects is the reason the id on the wire matters: a `replyTo` that names no ask is refused
+ * (#1047), so the sentence names the ask and where the answer goes. Clipped to the bus's limit like
+ * every other body here.
+ */
+export function askText(question: string, ask: string, reply: { to: string }): string {
+	return clipText(
+		[
+			`Ask ${ask}: ${question}`,
+			`Reply with \`session send to "${reply.to}" replyTo "${ask}"\` — the ask waits on that answer, and the bus prints it as \`re: ${ask}\`.`,
+		].join("\n"),
+		MAX_MESSAGE_TEXT,
+	);
 }

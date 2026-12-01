@@ -207,8 +207,8 @@ export const REQUIREMENTS: Readonly<Record<string, ExtensionRequirements>> = {
 	todo: {},
 	goal: {},
 	serve: { notes: ["Without it `/board`, `/browse`, and the plan's browser page refuse, naming it."] },
-	board: {},
-	team: { notes: ["`assign` needs `session-bus` loaded to deliver a handoff; without it the card is untouched."] },
+	board: { notes: ["`card hand` needs `session-bus` loaded to deliver a handoff; without it the card is untouched."] },
+	team: {},
 	plan: {
 		notes: ["Needs an interactive UI to enter plan mode."],
 	},
