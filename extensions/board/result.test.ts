@@ -10,13 +10,13 @@
 import { describe, expect, test } from "bun:test";
 import { coloringTheme } from "../../test/helpers/fakes.ts";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
-import { type Card } from "../../lib/workflow/card.ts";
-import { LANE_RULES } from "../../lib/workflow/lanes.ts";
+import { type Card } from "../../lib/board/card.ts";
+import { LANE_RULES } from "../../lib/workflow/transitions.ts";
 import { GATES, GATE_WORD } from "../../lib/workflow/tone.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import type { RoundSummary } from "../../lib/workflow/round.ts";
 import { REASON_TONE } from "../../lib/workflow/tone.ts";
-import { collapsedLine, resultInput } from "./result.ts";
+import { collapsedLine, resultInput } from "./render.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TUI_TOKENS, type TuiRole } from "../../lib/tui/tokens.ts";
 import { TONE_ROLE } from "./tone.ts";

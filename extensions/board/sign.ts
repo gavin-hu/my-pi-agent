@@ -10,14 +10,13 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, normalizeCardId } from "../../lib/workflow/card.ts";
+import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
 import { createDeliver } from "../../lib/session/client.ts";
 import { messageOf } from "../../lib/errors.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
-import { personActor, type Sign, signMark, signWord } from "../../lib/workflow/signs.ts";
-import type { CardOp } from "../../lib/workflow/rules.ts";
-import type { ArtifactProof } from "../../lib/workflow/artifact.ts";
-import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
+import { personActor, type SignKind, signMark, signWord } from "../../lib/board/sign.ts";
+import type { ArtifactProof, CardOp } from "../../lib/workflow/answer.ts";
+import type { BoardStore, MutateResult } from "../../lib/workflow/door.ts";
 import { type Door, type Line, WHY_FLAG, type WordParse } from "./commands.ts";
 
 /**
@@ -37,7 +36,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 	let result: MutateResult;
 	let store: BoardStore;
 	let lead: string;
-	let sign: Sign;
+	let sign: SignKind;
 	// The pen is the person's and nobody else's: a `/` word is a keystroke, which is the one fact this
 	// system can read as attendance, so a session typing this line signs as the person it cannot be.
 	const actor = personActor();
@@ -61,7 +60,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 		// An approval covers the plan the card names as well as its wording, so it is proved before the
 		// write — the same proof the tool hands in, from the one module that reads it. A spot-check needs
 		// none: the run is the presentation's, and the `done` move proves the plan then.
-		const proof = sign === "approve" ? await import("./proof.ts") : undefined;
+		const proof = sign === "approve" ? await import("../../lib/workflow/proof.ts") : undefined;
 		const artifact = proof === undefined ? undefined : await proof.provedPlan(door.session, ctx.cwd, store, id);
 		result = await store.mutate(id, signOp(sign, why, artifact), actor, door.session.now());
 	} catch (error) {
@@ -88,7 +87,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 	// exactly as the tool does. The sign's own signer may record it, which is why the actor the line
 	// was written with is the one handed on: `announced` compares with `signedAs`.
 	if (result.notice !== sign) return { text, tone: "info" };
-	const { settleNotice } = await import("./notices.ts");
+	const { settleNotice } = await import("../../lib/workflow/notices.ts");
 	// The message and the record are one body, shared with the tool's door, settled on the store this
 	// line already opened: `announced` compares with the mark that sign carries.
 	const settled = await settleNotice({
@@ -114,7 +113,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
  * No run rides a sign any more: the run is the one a session presented, and the person's word answers
  * that ask rather than starting a command of its own — `requestRefusal` refuses a card nobody presented.
  */
-function signOp(sign: Sign, why: string | undefined, artifact: ArtifactProof | undefined): CardOp {
+function signOp(sign: SignKind, why: string | undefined, artifact: ArtifactProof | undefined): CardOp {
 	if (sign === "review") return why === undefined ? { kind: "review" } : { kind: "review", override: why };
 	return { kind: "approve", ...(artifact === undefined ? {} : { artifact }) };
 }

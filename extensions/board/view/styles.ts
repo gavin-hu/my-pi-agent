@@ -10,8 +10,8 @@
  * with rows under it, and the only box on the page is the record in its dialog.
  */
 
-import { LANE_RULES, LANES, type LaneRole } from "../../../lib/workflow/lanes.ts";
-import { BOARD_TONES } from "../../../lib/workflow/tone.ts";
+import { LANES } from "../../../lib/board/lane.ts";
+import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../../../lib/workflow/tone.ts";
 import { pageSheet } from "../../../lib/web/index.ts";
 
 /**
@@ -44,7 +44,7 @@ export const LANE_PAPER: Record<LaneRole, string> = {
 };
 
 const LANE_ROLE_CSS = LANES.map((lane) => {
-	const role = LANE_RULES[lane].role;
+	const role = LANE_WORDS[lane].role;
 	return (
 		`.bf-lane[data-lane="${lane}"],.bf-row[data-lane="${lane}"],.board-dialog__state[data-lane="${lane}"],.board-dot[data-lane="${lane}"]{--lane-role:var(--${role})}` +
 		`.bf-row[data-lane="${lane}"]{--note-paper:var(${LANE_PAPER[role]})}`

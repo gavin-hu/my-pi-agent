@@ -12,13 +12,13 @@
  * tool re-checks that the file is there.
  */
 
-import { personActor } from "../../lib/workflow/signs.ts";
-import type { Verification } from "../../lib/workflow/contract.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
-import type { Lane } from "../../lib/workflow/lanes.ts";
-import { type BoardStore, createStore } from "../../lib/workflow/store.ts";
+import { personActor } from "../../lib/board/sign.ts";
+import type { Verification } from "../../lib/board/contract.ts";
+import type { Actor } from "../../lib/board/contract.ts";
+import type { Lane } from "../../lib/board/lane.ts";
+import { type BoardStore, createStore } from "../../lib/workflow/door.ts";
 import { boardConfig } from "../../lib/workflow/config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../lib/workflow/limits.ts";
+import { DEFAULT_WIP, MAX_WIP } from "../../lib/board/settings.ts";
 
 /**
  * A store whose per-session cap is out of the way.

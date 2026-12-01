@@ -30,12 +30,13 @@ import type { HostIdentity } from "../session/hosts.ts";
 import type { SessionRecord } from "../session/record.ts";
 import { presenceOf, type RosterSession, readRoster, readTeam, sessionRow, type TeamRead } from "../session/roster.ts";
 import { shortId } from "../session/who.ts";
-import { type Card, normalizeCardId } from "./card.ts";
+import { type Card } from "../board/card.ts";
+import { normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
-import type { Actor } from "./rules.ts";
-import type { HolderFact } from "./signs.ts";
-import { type BoardStore, type MutateResult, openBoard } from "./store.ts";
+import type { Actor } from "../board/contract.ts";
+import type { HolderFact } from "./answer.ts";
+import { type BoardStore, type MutateResult, openBoard } from "./door.ts";
 
 /**
  * What a line says about the team: the name this session wears, and whether mail reaches it.

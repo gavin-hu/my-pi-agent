@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { isContract, missingContractFields } from "./contract.ts";
+import { isContract, missingContractFields } from "../board/contract.ts";
 import { noVerifyCommand } from "./lead.ts";
 import {
 	applyOp,

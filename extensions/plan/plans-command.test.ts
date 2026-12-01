@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { CARD_VERSION } from "../../lib/workflow/card.ts";
+import { CARD_VERSION } from "../../lib/board/card.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { makePlanPi, planCtx, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";

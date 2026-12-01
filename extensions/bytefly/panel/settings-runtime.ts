@@ -112,7 +112,7 @@ function applyAppSetting(store: SettingsStore, row: SettingDescriptor, raw: stri
 }
 
 /** Why `row` cannot be written in `scope`, or `undefined` when it can. */
-function refusal(row: SettingDescriptor, scope: WriteScope, trusted: boolean): string | undefined {
+function settingsRefusal(row: SettingDescriptor, scope: WriteScope, trusted: boolean): string | undefined {
 	if (scope === "project" && !trusted) {
 		return UNTRUSTED_SETTINGS_NOTE;
 	}
@@ -181,7 +181,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 				deps.onError?.(`${row.label} is edited as text, not cycled.`);
 				return;
 			}
-			const refused = refusal(row, scope, deps.trusted);
+			const refused = settingsRefusal(row, scope, deps.trusted);
 			if (refused !== undefined) {
 				deps.onError?.(refused);
 				return;
@@ -205,7 +205,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 				deps.onError?.(`${id} is not a setting.`);
 				return false;
 			}
-			const refused = refusal(row, scope, deps.trusted);
+			const refused = settingsRefusal(row, scope, deps.trusted);
 			if (refused !== undefined) {
 				deps.onError?.(refused);
 				return false;
@@ -234,7 +234,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 				deps.onError?.(`${row.label} is a Pi setting; Pi has no unset, so set the value instead.`);
 				return false;
 			}
-			const refused = refusal(row, scope, deps.trusted);
+			const refused = settingsRefusal(row, scope, deps.trusted);
 			if (refused !== undefined) {
 				deps.onError?.(refused);
 				return false;

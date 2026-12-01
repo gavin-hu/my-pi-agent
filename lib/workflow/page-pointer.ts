@@ -23,7 +23,7 @@ import { access, link, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hasErrorCode } from "../errors.ts";
 import { abortableSleep } from "../timer.ts";
-import { removeIfProven } from "./proven-remove.ts";
+import { removeIfProven } from "../board/write.ts";
 
 /** The file, beside the board's `cards/` directory. */
 export const PAGE_FILE = "page.json";

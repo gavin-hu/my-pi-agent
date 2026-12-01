@@ -23,10 +23,12 @@
  * Pure: no I/O and no clock of its own.
  */
 
-import { type Card, dependsOf } from "./card.ts";
-import { contractApproved, missingContractFields } from "./contract.ts";
+import { type Card, dependsOf } from "../board/card.ts";
+import { contractApproved, missingContractFields } from "../board/contract.ts";
 import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
-import { currentReview, isUntold, liveRequest } from "./signs.ts";
+import { currentReview } from "../board/sign.ts";
+import { isUntold } from "./answer.ts";
+import { liveRequest } from "./signs.ts";
 import { labelKey } from "../session/who.ts";
 import { type Gate } from "./tone.ts";
 

@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
-import { type Card, laneSince } from "./card.ts";
-import { currentReview } from "./signs.ts";
+import { type Card, laneSince } from "../board/card.ts";
+import { currentReview } from "../board/sign.ts";
 import { REASON_FOR_JS, REASON_KINDS, reasonFor } from "./reason.ts";
 
 const NOW = 1_000_000;

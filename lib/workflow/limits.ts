@@ -7,48 +7,17 @@
  * session can start. The limit is a hard gate rather than a hint — a lane that is over its
  * limit is a queue nobody is reviewing, and a warning nobody reads is the same as no limit.
  *
- * The two numbers are turned into a {@link WipLimits} here and clamped to `1..MAX_WIP`, so a
- * typo cannot stop a board; where they are read from is `config.ts`, which reads the whole
- * `board` section once per store and hands it to `applyOp`. That keeps `rules.ts` pure: the
- * rule decides, the owner of the setting supplies the number, and this module is only the
- * arithmetic and the sentence.
+ * The two numbers are read from the `board` section by `board/settings.ts`, which owns the shape and
+ * the default they are read into and clamps each to `1..MAX_WIP` so a typo cannot stop a board, and
+ * `config.ts` hands the result to `applyOp`. That keeps `rules.ts` pure: the rule decides, the owner
+ * of the setting supplies the number, and this module is only the arithmetic and the sentence.
  */
 
-import { clampInteger } from "../json.ts";
-import { type Card, cardRef, holds } from "./card.ts";
-import { LANE_RULES, type Lane } from "./lanes.ts";
-
-/** The lanes a limit applies to: the two a card is pulled into. */
-export type LimitedLane = "plan" | "execute";
-
-/** The limits one board enforces: two lanes, and one session. */
-export type WipLimits = Record<LimitedLane, number> & {
-	/**
-	 * How many cards one session may hold in flight. The lane caps bound a team; this bounds a
-	 * session, which is the "one card at a time" rule with a number behind it.
-	 */
-	perOwner: number;
-};
-
-/** A board's limits when nobody said otherwise: one card per session, three planning, five in flight. */
-export const DEFAULT_WIP: WipLimits = { perOwner: 1, plan: 3, execute: 5 };
-
-/** The largest limit a misconfigured file may ask for. */
-export const MAX_WIP = 20;
-
-/**
- * The limits a config section asks for, each clamped into range.
- *
- * A missing key keeps the default, so a user who sets only `execute` keeps the ordinary
- * `plan` limit rather than a zero that would freeze the board.
- */
-export function normalizeWip(raw: Record<string, unknown> | undefined, base: WipLimits = DEFAULT_WIP): WipLimits {
-	return {
-		perOwner: clampInteger(raw?.perOwner, base.perOwner, 1, MAX_WIP),
-		plan: clampInteger(raw?.plan, base.plan, 1, MAX_WIP),
-		execute: clampInteger(raw?.execute, base.execute, 1, MAX_WIP),
-	};
-}
+import { type Card, holds } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import type { Lane } from "../board/lane.ts";
+import { DEFAULT_WIP, type LimitedLane, type WipLimits } from "../board/settings.ts";
+import { LANE_RULES } from "./transitions.ts";
 
 /** The limit a lane is held to, or `undefined` when the lane is not pulled. */
 export function limitOf(lane: Lane, limits: WipLimits): number | undefined {

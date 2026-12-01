@@ -13,16 +13,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { boardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
 import {
-	boardConfig,
-	DEFAULT_BOARD_CONFIG,
 	DEFAULT_TEAM_CONFIG,
+	DEFAULT_WIP,
+	MAX_WIP,
 	normalizeTeamConfig,
 	normalizeWipConfig,
-	readBoardConfig,
 	readTeamConfig,
-} from "./config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "./limits.ts";
+} from "../board/settings.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -125,19 +124,19 @@ describe("normalizeWipConfig", () => {
 });
 
 describe("readBoardConfig", () => {
-	test("reads board.wip and the team from the project's bytefly.json", () => {
+	test("reads board.wip and the team from the project's bytefly.json", async () => {
 		const cwd = projectWith({
 			board: { wip: { perOwner: 1, plan: 2, execute: 4 } },
 			team: { lead: "team-lead", teammates: ["team-lead", "tom"] },
 		});
-		expect(readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual({
+		expect(await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual({
 			wip: { perOwner: 1, plan: 2, execute: 4 },
 			lead: "team-lead",
 			teammates: ["team-lead", "tom"],
 		});
 	});
 
-	test("each section is normalized over the global one key by key", () => {
+	test("each section is normalized over the global one key by key", async () => {
 		const agentDir = agentWith({
 			board: { wip: { perOwner: 1, plan: 1, execute: 2 } },
 			team: { lead: "team-lead", teammates: ["team-lead"] },
@@ -145,22 +144,24 @@ describe("readBoardConfig", () => {
 		const cwd = projectWith({ team: { lead: "billing-lead" } });
 		// The project named the lead and said nothing about the numbers or the list, so the global
 		// answers hold for both.
-		expect(readBoardConfig(cwd, { agentDir })).toEqual({
+		expect(await readBoardConfig(cwd, { agentDir })).toEqual({
 			wip: { perOwner: 1, plan: 1, execute: 2 },
 			lead: "billing-lead",
 			teammates: ["team-lead"],
 		});
 	});
 
-	test("a project that empties its team says so, and the global list does not come back", () => {
+	test("a project that empties its team says so, and the global list does not come back", async () => {
 		const agentDir = agentWith({ team: { teammates: ["team-lead", "tom"] } });
 		const cwd = projectWith({ team: { teammates: [] } });
-		expect(readBoardConfig(cwd, { agentDir }).teammates).toEqual([]);
+		expect((await readBoardConfig(cwd, { agentDir })).teammates).toEqual([]);
 	});
 
-	test("a malformed file is the default board, not a broken one", () => {
+	test("a malformed file is the default board, not a broken one", async () => {
 		const cwd = projectWith("{ not json");
-		expect(readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual(DEFAULT_BOARD_CONFIG);
+		expect(await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual(
+			DEFAULT_BOARD_CONFIG,
+		);
 	});
 });
 

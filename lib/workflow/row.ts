@@ -1,0 +1,302 @@
+/**
+ * The model-facing text for one card or one listing.
+ *
+ * Text is the model's channel, so it carries the facts a next decision needs — the
+ * id, the lane, who holds it, what it still owes, how urgent it is, and what it
+ * waits for — and the renderer carries the styling. Ages and sizes stay out: a note is
+ * read for what it says, and the page is where "3m ago" belongs.
+ *
+ * `board` is optional because a single card's answer sometimes comes without the rest
+ * of the board: the ids are still named, and only the lane of each dependency is lost.
+ * The rollup's text is `lib/workflow/round-text.ts`, because `team` prints it too.
+ */
+
+import { type Card, dependsOf } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../board/mark.ts";
+import { type CardBlock } from "../board/lane.ts";
+import type { SignRecord } from "../board/sign.ts";
+import { CONTRACT_LINE_OWED } from "../board/contract.ts";
+import { gateOf } from "./round.ts";
+import { LANE_RULES } from "./transitions.ts";
+import { GATE_WORD } from "./tone.ts";
+import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "./links.ts";
+import { skippedText } from "./skipped.ts";
+import type { Skip } from "../board/mark.ts";
+import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../format.ts";
+import { ranClause } from "./round-text.ts";
+
+/**
+ * What a claim adds to the card: the next step, in the order the board enforces.
+ *
+ * A claim is the one call that commits a session to a card, and the board will not record
+ * that card's plan until one exists — so the call that opens the work is the one place the
+ * order has to be said. It is a line of the transcript, not a field: nothing reads it back.
+ */
+export const CLAIM_NEXT =
+	"  next: design it in plan mode, `plan` action `write`, then `contract` with the path it returned";
+
+/**
+ * One card: the headline, then the state a reader needs in order to act on it.
+ *
+ * `planGone` is the one fact a read can have and a card cannot say: the caller stat'ed the plan it
+ * recorded, and the line that names the file is where a reader acts on it.
+ */
+export function formatCard(card: Card, board?: BoardIndex, now?: number, planGone = false): string {
+	return [`${cardRef(card.id)} ${card.lane} · ${card.title}`, ...detailLines(card, board, now, planGone)].join("\n");
+}
+
+/**
+ * What a listing cannot show, and therefore has to say.
+ *
+ * A footnote is the difference between a listing and the board: an omission nobody
+ * accounted for reads as a smaller board — or as history that was deleted.
+ */
+export interface ListingNotes {
+	/** Finished cards the board holds that a lane-less listing left out. */
+	hiddenDone: number;
+	/** Cards set aside in the archive, which no board read opens. */
+	archived: number;
+	/** Card files this build could not read. */
+	skipped: readonly Skip[];
+	/**
+	 * Whether a filter made this a slice rather than the board.
+	 *
+	 * An empty slice is the reader's own question answered with nothing, which is not the same
+	 * statement as a board with no cards — the page draws the two apart for the same reason.
+	 */
+	narrowed?: boolean;
+}
+
+/** What an empty listing says: the board's own state, or the reader's filter answered with nothing. */
+function emptyListing(notes: ListingNotes): string {
+	if (notes.narrowed === true) {
+		// A filter can be answered with nothing by the lane rule rather than by the query: a
+		// card that matched and was left out because it is finished is not a card that did not
+		// match, and "No cards match." beside the hidden count below contradicted it.
+		return notes.hiddenDone > 0 ? "No open cards match." : "No cards match.";
+	}
+	// Only a board holding nothing at all is empty: a finished card, one set aside, or a file this
+	// build refused is still on it, and the notes under this line account for each.
+	const nothing = notes.hiddenDone === 0 && notes.archived === 0 && notes.skipped.length === 0;
+	return nothing ? "The board is empty." : "No open cards.";
+}
+
+/**
+ * A board's listing: the cards, then the footnotes a reader cannot see.
+ *
+ * One body, because the footnotes belong to the listing: a card file this build cannot
+ * read, the finished cards a plain listing left out, and the cards an `archive` set aside.
+ */
+export function formatBoard(shown: readonly Card[], notes: ListingNotes): string {
+	const lines = shown.length === 0 ? [emptyListing(notes)] : shown.map(listLine);
+	// A finished card is history rather than work, so a listing that names no lane leaves
+	// them out; the count is what keeps the omission from reading as a smaller board.
+	if (notes.hiddenDone > 0) {
+		const them = notes.hiddenDone === 1 ? "it" : "them";
+		lines.push(`${plural(notes.hiddenDone, "done card")} hidden; pass lane: "done" to read ${them}.`);
+	}
+	for (const note of [archiveNote(notes.archived), skippedText(notes.skipped)]) {
+		if (note !== "") lines.push(note);
+	}
+	return lines.join("\n");
+}
+
+/**
+ * The archive's listing: what is set aside, and the files there this build refused.
+ *
+ * The archive is read on request only, so this has no lane footnote of its own — every
+ * card in the pile is finished, and a `done` lane would be a second way to say it.
+ */
+export function formatArchive(shown: readonly Card[], skipped: readonly Skip[]): string {
+	const lines = shown.length === 0 ? ["The archive is empty."] : shown.map(listLine);
+	const unreadable = skippedText(skipped);
+	if (unreadable !== "") lines.push(unreadable);
+	return lines.join("\n");
+}
+
+/**
+ * The one sentence a board listing adds so its archive is not mistaken for deleted history.
+ *
+ * Empty when nothing is set aside, so the ordinary board says nothing new.
+ */
+export function archiveNote(count: number): string {
+	if (count === 0) return "";
+	return `${plural(count, "card")} ${count === 1 ? "is" : "are"} set aside in the archive; pass archived: true to read ${count === 1 ? "it" : "them"}.`;
+}
+
+/** The dropped id, which is the only thing left of the card. */
+export function formatDropped(id: string): string {
+	return `${cardRef(id)} dropped, with its notes.`;
+}
+
+/**
+ * The ids an archive set aside, and how to read them again.
+ *
+ * A move has to name the way back or it reads like a deletion: the card is out of the
+ * board and its notes and plan are still in its file.
+ */
+export function formatArchived(ids: readonly string[]): string {
+	const theirs = ids.length === 1 ? "its" : "their";
+	return `${plural(ids.length, "card")} archived: ${cardRefs(ids)} — out of the board, ${theirs} notes and plan still readable with archived: true.`;
+}
+
+/**
+ * ` · not told` on a sign whose message was never settled, for a card that can still be told.
+ *
+ * A gate that is open and an owner who never heard is the state a reader has to catch, so the block
+ * says it. A finished card draws nothing: every sign written before the field existed has no record
+ * of its message, and calling a closed card's sign "not told" would be a fact about the migration
+ * rather than about the card.
+ */
+function notTold(sign: SignRecord | undefined, card: Card): string {
+	return sign !== undefined && sign.told === undefined && card.lane !== "done" ? " · not told" : "";
+}
+
+/**
+ * ` · not told` on a handoff whose message the bus never took.
+ *
+ * The same fact as a sign's, read off the ownership record instead: present `handoff` is what says a
+ * message was owed, so a claim draws nothing, and a released card carries neither because the owner
+ * it lived on is gone. A finished card says nothing, for the reason a sign's does not.
+ */
+function unresolvedMark(card: Card): string {
+	return card.owner?.handoff?.unresolved === true && card.lane !== "done" ? " · unresolved" : "";
+}
+
+/** ` · not told` on a handoff whose message the bus never took. */
+function handoffNotTold(card: Card): string {
+	const handoff = card.owner?.handoff;
+	return handoff !== undefined && handoff.told === undefined && card.lane !== "done" ? " · not told" : "";
+}
+
+/** A block as one line: the sentence, and the kind beside it when one was recorded. */
+export function blockText(block: CardBlock): string {
+	const note = block.note ?? "nothing recorded";
+	return block.kind === undefined ? note : `${note} (${block.kind})`;
+}
+
+/**
+ * The shelf's bound, as a clause on its own line: how long is left, or that the moment has passed.
+ *
+ * The board has no janitor, so an expired shelf changes nothing — the card waits exactly where it
+ * is, and this sentence is the whole effect a wake date has. `formatAge` takes the earlier moment
+ * first, so the remaining width is the age of now measured from the bound.
+ */
+function untilClause(until: number | undefined, now: number | undefined): string {
+	if (until === undefined || now === undefined) return "";
+	if (until <= now) return " · its date has passed";
+	const left = formatAge(until, now);
+	return left === "now" ? " · due any moment" : ` · due in ${left}`;
+}
+
+/** A one-line listing: the id, the lane, the title, who holds it, and what it owes. */
+function listLine(card: Card): string {
+	const holder = card.owner === undefined ? "unassigned" : card.owner.label;
+	const urgency = priorityOf(card) === DEFAULT_PRIORITY ? "" : ` · ${priorityOf(card)}`;
+	// The gate a card still owes, in the word the transcript's row prints for the same fact: a
+	// listing without it read a card waiting for a signature like one that had it.
+	const gate = gateOf(card);
+	const owed = gate === undefined ? "" : ` · ${GATE_WORD[gate]}`;
+	const waits = dependsOf(card).length === 0 ? "" : ` · waits on ${cardRefs(dependsOf(card))}`;
+	// The blocked lane carries a fact of its own, and it says it here: the sentence, or the
+	// kind, is one short phrase, so a listing stays one line.
+	const blocked = card.blocked === undefined ? "" : ` · blocked: ${blockText(card.blocked)}`;
+	// A shelf is the one fact a pool card carries that its holder word cannot: the card still reads
+	// unassigned, and the reason it is not work is here.
+	const shelved = card.shelved === undefined ? "" : ` · shelved: ${sanitizeLine(card.shelved.note)}`;
+	return `${cardRef(card.id)} ${card.lane} · ${card.title} · ${holder}${urgency}${owed}${waits}${blocked}${shelved}`;
+}
+
+/** The state lines under a card's headline. */
+function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = false): string[] {
+	const lines: string[] = [];
+	if (card.owner !== undefined)
+		lines.push(`  owner: ${card.owner.label}${unresolvedMark(card)}${handoffNotTold(card)}`);
+	// An offer's age is the fact a reader acts on, which is the one place an age belongs in
+	// this text: the value is whether anybody has had time to answer.
+	if (card.offeredAt !== undefined && now !== undefined) {
+		lines.push(`  offered: ${ageWords(formatAge(now, card.offeredAt))}, and nobody took it`);
+	}
+	if (card.blocked !== undefined) lines.push(`  blocked: ${blockText(card.blocked)}`);
+	// A shelf's reason is the line a reader acts on, and its bound is the one thing a clock is
+	// needed for: an expired shelf is a sentence here, never a write, because nothing wakes a card.
+	if (card.shelved !== undefined) {
+		lines.push(`  shelved: ${sanitizeLine(card.shelved.note)}${untilClause(card.shelved.until, now)}`);
+	}
+	if (priorityOf(card) !== DEFAULT_PRIORITY) lines.push(`  priority: ${priorityOf(card)}`);
+	// The card stores the path resolved, so the line is shortened the way the `write` action shows
+	// it: an absolute home directory is noise in every read of the same card. A path whose file is
+	// gone says so here, because the next move this reader takes is the one that would refuse.
+	if (card.planPath !== undefined) {
+		lines.push(`  plan: ${shortenPath(card.planPath)}${planGone ? " · gone" : ""}`);
+	}
+	// The contract is what a reader is asked to agree to, so the block says it in full and
+	// says who signed it: an approval is a fact about that wording, and a review about the
+	// work, and neither is inferable from the lane.
+	if (card.contract !== undefined) {
+		// A line the contract still owes says so rather than trailing off: the transcript has no
+		// reason line beside the block, so this is the only place the fact can be said.
+		const owed = (text: string) => (text === "" ? CONTRACT_LINE_OWED : text);
+		lines.push(`  goal: ${owed(card.contract.goal)}`);
+		lines.push(`  acceptance: ${owed(card.contract.acceptance)}`);
+		lines.push(`  scope out: ${owed(card.contract.scopeOut)}`);
+		// The command sits with the promise it proves, not with the sign: it is what the card asks
+		// for, and a reader deciding whether to run it is reading the contract. A card that still owes
+		// one says so, because the refusal that would tell its holder is a move away.
+		if (card.contract.verify !== undefined) lines.push(`  verify: ${card.contract.verify}`);
+		else if (!LANE_RULES[card.lane].terminal) lines.push(`  verify: ${CONTRACT_LINE_OWED}`);
+		const approved = card.contract.approved;
+		lines.push(`  approved: ${approved === undefined ? "nobody yet" : `${approved.by}${notTold(approved, card)}`}`);
+	}
+	if (card.review !== undefined) {
+		const reason = card.review.byInstruction;
+		// The sign says what ran and what it exited with, in the one sentence the person's line and the
+		// page's dialog print too: `round-text.ts` owns the words, so three surfaces cannot disagree
+		// about which tree a spot-check proved.
+		const happened = ranClause(card.review.verified);
+		lines.push(
+			`  reviewed: ${card.review.by}${reason === undefined ? "" : ` · by instruction: ${reason}`}${happened}${notTold(card.review, card)}`,
+		);
+	}
+	// The merge the review became, beside the sign it came from: the one question a finished card
+	// could not answer before — which commit is this — is answered without leaving the transcript.
+	if (card.landed !== undefined) lines.push(`  landed: ${card.landed.sha.slice(0, 7)}`);
+
+	if (card.paths.length > 0) lines.push(`  paths: ${card.paths.join(", ")}`);
+	if (dependsOf(card).length > 0) lines.push(`  waits on: ${waitingOf(card, board)}`);
+	// The mirror question, for the same board: what leaving this card undone holds up. Only
+	// a card with the board in hand can answer it, which is why a bare card read omits it.
+	if (board !== undefined) {
+		const dependents = openDependentsOf(card.id, board);
+		if (dependents.length > 0) {
+			const which = dependents.length === 1 ? "card" : "cards";
+			lines.push(`  waited on by ${dependents.length} ${which}: ${lanesText(dependents)}`);
+		}
+	}
+	if (card.notes.length > 0) {
+		const last = card.notes.at(-1);
+		if (last) lines.push(`  last note (${last.by}): ${last.text}`);
+	}
+	const dropped = card.notesDropped > 0 ? ` (${card.notesDropped} earlier dropped)` : "";
+	lines.push(`  ${plural(card.notes.length, "note")}${dropped}`);
+	// The lane history has its own cap, and a card that lost transitions to it says so: the
+	// rollup names the card, and this is the line that says what it lost.
+	if ((card.logDropped ?? 0) > 0) lines.push(`  ${card.logDropped} earlier lane changes dropped`);
+	return lines;
+}
+
+/**
+ * The cards a card waits on, each with its lane when the board is there to say it.
+ *
+ * The lane is what turns a list of ids into a decision: `#2 (done)` is a card about to
+ * start, and `#2 (execute)` is one to leave alone.
+ */
+function waitingOf(card: Card, board: BoardIndex | undefined): string {
+	return dependsOf(card)
+		.map((id) => {
+			const blocker = board?.get(id);
+			return blocker === undefined ? cardRef(id) : `${cardRef(id)} (${blocker.lane})`;
+		})
+		.join(", ");
+}

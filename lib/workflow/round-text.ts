@@ -20,8 +20,9 @@
 
 import { pageSource, plural } from "../format.ts";
 import { sameWord } from "../session/who.ts";
-import { type Card, cardRef } from "./card.ts";
-import type { Verification } from "./contract.ts";
+import { type Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import type { Verification } from "../board/contract.ts";
 import type { TeamState } from "./join.ts";
 import type { RoundSummary } from "./round.ts";
 import type { DecisionKind } from "./tone.ts";

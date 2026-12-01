@@ -13,9 +13,8 @@ import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { shortId } from "../../lib/session/who.ts";
-import { BOARD_ACTIONS as LIB_BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
-import { MAX_NOTES } from "../../lib/workflow/card.ts";
-import { MAX_CONTRACT } from "../../lib/workflow/contract.ts";
+import { MAX_NOTES } from "../../lib/board/card.ts";
+import { MAX_CONTRACT } from "../../lib/board/contract.ts";
 import { NOT_ON_TEAM } from "../../lib/workflow/join.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
@@ -28,7 +27,8 @@ import type { FakePiOptions } from "../../test/helpers/fakes.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { registerTools } from "./tools.ts";
-import { ACTION_FIELDS, BOARD_ACTION_DOCS, BOARD_ACTIONS, type BoardDetails } from "./types.ts";
+import { ACTION_FIELDS, BOARD_ACTION_DOCS, BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
+import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -154,11 +154,11 @@ describe("the registration", () => {
 		}
 	});
 
-	test("publishes the board's own verb list, so the read split and this enum cannot drift", () => {
-		// The actions moved to `lib/workflow/actions.ts` because plan mode has to classify a call
-		// by the same list this schema publishes. A local copy here would read as one list
-		// and be another, which is how the old `BOARD_READ_ACTION` string went wrong.
-		expect(BOARD_ACTIONS).toBe(LIB_BOARD_ACTIONS);
+	test("publishes every action the domain's own list names", () => {
+		// One owner, `lib/workflow/actions.ts`: the schema is hand-written beside it, so what is
+		// checked is that every action reached the published parameters, not that two copies agree.
+		const published = JSON.stringify(harness().tool.parameters);
+		for (const action of BOARD_ACTIONS) expect(published).toContain(`"${action}"`);
 	});
 
 	test("names every group the lead's rollup reports", () => {

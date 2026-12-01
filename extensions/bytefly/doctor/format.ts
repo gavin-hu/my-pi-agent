@@ -186,7 +186,7 @@ export function reportSummary(report: ExtensionReport): string {
  * lines. Problems come first: `includeInfo` is the screen's expand toggle, and
  * a clean extension says so rather than padding the pane with notes.
  */
-export function detailLines(
+export function doctorDetailLines(
 	report: ExtensionReport | undefined,
 	theme: Theme,
 	width: number,

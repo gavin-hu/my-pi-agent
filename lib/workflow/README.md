@@ -24,7 +24,7 @@ The one-line index of the same modules is the `workflow/` block of [`../README.m
 The shape one card file holds, the caps a write is held to, and the parser that decides
 whether a file on disk is still a card. `CARD_VERSION` with `SUPPORTED_VERSIONS` and
 `ENDED_VERSION` say which builds wrote what; `Card`, `CardOwner`, `CardNote`,
-`CardBlock` (from [`lanes.ts`](./lanes.ts)), `CardShelved`, `CardTransition`,
+`CardBlock` (from [`lane.ts`](../board/lane.ts)), `CardShelved`, `CardTransition`,
 `CardLanded`, and the `EndedCard` a finished card becomes
 are the record, and `MAX_TITLE` / `MAX_PATHS` / `MAX_PATH` / `MAX_PLAN` / `MAX_NOTE` /
 `MAX_NOTES` / `MAX_LOG` / `MAX_DEPENDS` are its caps. Ownership, priority
@@ -38,14 +38,14 @@ is the one-line reason a shelf records — at `MAX_BLOCKED`, because a shelf's s
 block's are the same one-liner in a row. Each answers `{ error }` instead of throwing,
 because a bad argument is a refusal a reader can act on.
 `isCard` is the shape every read is held to and `isEndedCard` the older finished record —
-`read.ts` maps a past shape onto this one, so the router, the tool, and the page see the
+`pile.ts` maps a past shape onto this one, so the router, the tool, and the page see the
 same record or none.
 
 `CardShelved` is a pool card set aside: when, by whom, why, and an optional `until`, with
 `isShelved` as its guard. It stays in this module beside `offeredAt`, the other fact a pool
 card can carry, because a shelf is a decision about the pool rather than a place a card can
 be — no lane owns it — and it arrived here because the block's record left for
-[`lanes.ts`](./lanes.ts) when this module reached its line bar. `at` keeps its moment when a
+[`lane.ts`](../board/lane.ts) when this module reached its line bar. `at` keeps its moment when a
 repeat `shelve` fixes the reason, and a passed `until` is a sentence the card's own line
 prints rather than a move, because nothing on this board wakes a card.
 
@@ -57,7 +57,7 @@ reads a card's own links. `laneSince` says
 when the card entered the lane it is in, computed from the lane log because a stored clock
 would be one more field to keep true.
 
-### kind.ts
+### mark.ts
 
 What kind of work a card is (`type`) and whether it breaks an existing user (`breaking`),
 the two facts a changelog line answers. `CARD_TYPES` is the closed table — feature, bug,
@@ -68,7 +68,7 @@ the key only when it is true. Both fields are optional, so a card written before
 existed is still a card; `card.ts` holds the two keys and imports the type, which is why this
 is its own module rather than four more rules in that record's row.
 
-### read.ts
+### pile.ts
 
 The one gate a card file read passes. `readCard` maps every version this build can read
 onto the current record — a v1 file's `status`, `plan`, and `blockedBy`/`blocker` become
@@ -77,29 +77,29 @@ onto the current record — a v1 file's `status`, `plan`, and `blockedBy`/`block
 rewritten, so a board full of older cards reads as a board rather than as a pile of
 refusals, and each card takes the new shape on its next write.
 
-### lanes.ts
+### lane.ts and transitions.ts
 
-The lane vocabulary as data, and the one table that decides what each lane means.
-`LANES` / `Lane` (backlog, plan, execute, blocked, done) and `LANE_RULES` carry each
-lane's label, its empty word, its colour role, and the three facts the rest of the board
-reads off it: `ownerless` (the pool), `terminal` (finished), `pulled` (held to a WIP
-limit). The page receives the table in its snapshot and the tool's schema is generated
-from `LANES`, so a lane cannot be spelled one way in a schema and another in a renderer.
-
-`TRANSITIONS` is the other half: every lane change a move may make, with the
-`Requirement`s (`REQUIREMENTS`: contract, approval, review, artifact, blocker, waiting) in
-front of it. `steps.ts` enforces them, and `transitionOf` / `targetsFrom` are the same table
-asked about one move — `targetsFrom` is the list a refusal prints. The tool's `lane`
-description names `movableLanes()` instead: which targets exist depends on the card's own
-lane and a schema has no card, so it offers every lane but `backlog` and leaves the route to
-the refusal. `laneIndex` and `isLane` are the questions left.
-
-The `blocked` lane's own record lives here too: `CardBlock` (the kind, and the one line a
+The lane vocabulary as data, split where the record ends and the rule begins.
+[`lane.ts`](../board/lane.ts) holds `LANES` / `Lane` (backlog, plan, execute, blocked, done),
+`isLane`, and the `blocked` lane's own record: `CardBlock` (the kind, and the one line a
 person reads), `BLOCKERS` / `BlockerKind`, the `MAX_BLOCKED` cap, `normalizeBlock` for a
 `move`'s two parameters (`blocker`, `blockedBy`), `blockFields`, the fields that move writes,
 and `isBlock`, the guard `isCard` applies. A block is what entering this lane records, and
 this table is one every entry holding a card already pays — which is why the record moved
-here rather than into a module of its own when [`card.ts`](./card.ts) reached its line bar.
+there rather than into a module of its own when [`card.ts`](../board/card.ts) reached its line bar.
+
+`transitions.ts` is the rule: the three facts the rest of the board reads off `LANE_RULES`
+— `ownerless` (the pool), `terminal` (finished), `pulled` (held to a WIP limit) — the
+`TRANSITIONS` a move may make with the `Requirement`s (`REQUIREMENTS`: contract, approval,
+review, artifact, blocker, waiting) in front of them, and the questions `laneIndex`,
+`targetsFrom`, `transitionOf` and `movableLanes` ask of them. `steps.ts` enforces the gates,
+and `targetsFrom` is the list a refusal prints. The tool's `lane` description names
+`movableLanes()` instead: which targets exist depends on the card's own lane and a schema has
+no card, so it offers every lane but `backlog` and leaves the route to the refusal.
+
+The words are [`tone.ts`](./tone.ts)'s: `LANE_WORDS` carries each lane's label, its empty word and
+its colour role, and `LANE_RULES` takes them from there rather than a second copy. The page receives
+them in its snapshot, and the tool's schema from `LANES`, so no lane can be spelled two ways.
 
 ### contract.ts
 
@@ -155,27 +155,28 @@ and a card cannot be dropped while another waits on it.
 
 How many cards a pulled lane may hold, and the sentence that refuses the next one. The
 board is a pull system whose binding constraint is the person who approves and spot-checks,
-so `plan` and `execute` are gated rather than advised. `WipLimits`, `DEFAULT_WIP` (3 and
-5), `MAX_WIP`, and `normalizeWip` over `clampInteger` turn the settings into numbers, so a
-typo cannot stop a board; `limitOf` / `countIn` answer a lane's `Requirement`; and
-`wipRefusal` names the count, the limit, and the ways out.
+so `plan` and `execute` are gated rather than advised. `limitOf` / `countIn` answer a lane's
+`Requirement`; and `wipRefusal` names the count, the limit, and the ways out.
 
-The arithmetic only: where the numbers are read from is `config.ts`, which hands them to
-`applyOp` whole so `rules.ts` stays pure.
+The arithmetic only: the `board` section is read by [`board/settings.ts`](../board/settings.ts),
+which states the shape a setting is read into (`WipLimits`) and its default (`DEFAULT_WIP`, 3 and
+5), and clamps `MAX_WIP` over `clampInteger` so a typo cannot stop a board; `config.ts` hands
+the numbers to `applyOp` whole so `rules.ts` stays pure.
 
 ### artifact.ts
 
 Whether a path is a plan of this repository, which is the one thing the board asks of the
-plan store. `PlanArtifact` is the record the fact is about — the plan's name inside the store,
-so another host joins it to its own store — and `ArtifactCheck` is that record or the sentence
-refusing it: one fact for the state machine to order. `planForContract` requires a `.md` this
+plan store. `PlanArtifact` (stated in `answer.ts`, with the rest of the surface's contract) is the
+record the fact is about — the plan's name inside the store, so another host joins it to its own
+store — and `ArtifactCheck` is that record or the sentence refusing it: one fact for the state
+machine to order. `planForContract` requires a `.md` this
 repository's store holds whose file is there, and answers the name a card keeps;
 `planForExecute` requires the recorded plan to still be there, answers the record the card holds
 verbatim (a name, or the absolute path an older card stored), and names `contractRoute` as the
 way out. The path rules come from [`../plans/paths.ts`](../plans/paths.ts), so the board and the
 plan tool cannot disagree about what a plan path is; the board still never reads a plan.
 
-`ArtifactProof` is why the fact is a question as often as an answer: a door proves a plan before
+`ArtifactProof`, in `answer.ts` beside it, is why the fact is a question as often as an answer: a door proves a plan before
 `store.mutate` takes the board's lock, so a fact taken there is a fact about a moment the write
 has left. `proved` takes the deferred answer where the rule asks for it — inside the locked pass —
 and a caller that already holds one may hand the fact itself. `planIsGone` and `gonePlans` are the
@@ -185,11 +186,23 @@ before it is a file to `stat` — the page passes the session's memoized `planDi
 
 ## The lifecycle
 
+### answer.ts
+
+The contract a surface and a rule meet in, and the only module either has to read for it:
+`CardOp` is the op a surface hands in — the named mutations, with the plan proof, landing verdict
+and holder fact each may carry — `Prepared` is what a rule answers with, and the four shapes they
+name (`ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`) are stated here so a door and
+the rule that reads its answer share one definition. `BoardDetails`, `ArchiveOutcome` and
+`refusal` are the result's state and its refusal sentence, which the renderer and the tool read
+from this module too.
+
 ### rules.ts
 
 The card lifecycle as a pure function of the card, the operation, who asked, the clock, the
-other cards, and the board's limits. `Actor`, `CardOp`, and `createCard` define the inputs;
-`mayOp` is the same decision without the write, which is what `team` asks before it sends a
+other cards, and the board's limits. `Actor` and `createCard` define the inputs, `CardOp` (stated
+in `answer.ts`) is the operation;
+`mayOp` is the same decision without the write, which is what `team` asks through the store's
+`refusalFor` before it sends a
 handoff — a dry run is a question, not a mutation performed as a fake session; and `applyOp`
 is one switch over the card *and* the board index, so a lane change cannot be reachable from
 one surface and refused from another.
@@ -221,11 +234,12 @@ changing the record — `archive` moves the file, and that is the store's write.
 ### the announcement, in signs.ts
 
 A sign nobody heard is a gate nobody knows is open, so the card records when its message was settled:
-`Sign.told`, absent while the sign still owes one. `signRecord` reads the sign a gate holds,
-`owesAnnouncement` says whether a call owes the message — a fresh stamp always, a repeat only while
-the record says the first never landed — and `announced` writes the moment, refused to anybody but
-that sign's own signer (`signedAs`, so the person's mark counts and a session wearing the lead's name
-does not). A failed send leaves the fact absent, which is what makes a repeat sign the retry.
+`SignRecord.told` ([`../board/sign.ts`](../board/sign.ts)), absent while the sign still owes one.
+`signRecord` reads the sign a gate holds, `owesAnnouncement` says whether a call owes the message — a
+fresh stamp always, a repeat only while the record says the first never landed — and `announced`
+writes the moment, refused to anybody but that sign's own signer (`signedAs`, so the person's mark
+counts and a session wearing the lead's name does not). A failed send leaves the fact absent, which
+is what makes a repeat sign the retry.
 
 ### the spot-check, in lead.ts
 
@@ -234,7 +248,7 @@ the other steps: the contract's `verify` line names a command, the signer's own 
 `evidenceFor` holds the result to three rules rather than trusting it — the card's contract has to
 name that command (a green for the *old* wording is the failure this exists to prevent), the exit
 has to be zero, and an override carries none, because an instruction is not a check. The accepted
-run rides the sign as `Sign.verified`, and the `done` gate reads it: a card whose contract names a
+run rides the sign as `SignRecord.verified`, and the `done` gate reads it: a card whose contract names a
 command needs a result newer than the sign's own writes. The sentences are `SIGN_WORDS`'s here,
 with the rest a refusal says.
 
@@ -294,6 +308,9 @@ this lane a slot, would this link close a loop, does anything wait on the card b
 the files it refused (`Skip`), and the bytes they occupy, so a page's frame reads the board
 once; `list` and `skipped` are its two halves, and `list` orders a lane by priority then id.
 
+Two read questions a surface asks the store rather than a rule: `refusalFor` is `mayOp` with the
+store's own board and settings, which is how `team` checks a handoff before it sends one, and
+`plansGone` is the plan-gone stat over a frame's cards, resolving the store the session names.
 `archive` renames a finished card's file into the `archive/` pile beside the cards without
 rewriting it, so `read` finds a card in either pile while `list` still reads the board alone —
 and only the board's pile is writable: `mutate` hands `applyOp` the place it found the card
@@ -318,35 +335,25 @@ and `concurrency.test.ts` is that pair. `create` takes none, and neither does a 
 Neither removal is a plain unlink: a stat and a removal are two instants, and so are a read and a
 removal. Two takers of one abandoned lock both removed, the second took the first taker's fresh
 lock, and both creates then succeeded — two writers on one board. So both go through
-`proven-remove.ts`, which proves the file it moved aside: the age rule for a takeover, the token
-for a release. A fresh rival's lock is put back and the create that follows decides between them;
+`board/write.ts`'s `removeIfProven`, which proves the file it moved aside: the age rule for a
+takeover, the token for a release. A fresh rival's lock is put back and the create that follows decides between them;
 `beforeTakeOver` is the suite's seam into that window, since a rival written from `create` fires
 before the age check and is never stale.
 
-### proven-remove.ts
-
-`removeIfProven(path, prove)` — remove a file only if the copy this call took aside proves it. A
-rename is one instant, so the file `prove` reads is the file that was at the name; a name taken
-again meanwhile keeps its newer file, and the moved copy is removed either way so a refusal leaves
-nothing beside the one it kept. `false` is not a failure: something was there that this call did
-not earn, or nothing was. The proof is the caller's question — a lock's token or age, a page
-note's token — and this module is the window and the restore, which is why `lock.ts` and
-`page-pointer.ts` share it rather than each carrying a copy.
-
 ### config.ts
 
-The `board` and `team` sections of `bytefly.json`, read once: `TeamConfig` (`lead` and
-`teammates`), `BoardConfig` (that plus `wip`), `DEFAULT_TEAM_CONFIG` / `DEFAULT_BOARD_CONFIG`,
-`normalizeTeamConfig` / `normalizeWipConfig` / `normalizeBoardConfig` — each key falling back on
-its own, so a file that sets one keeps the others — `readTeamConfig` (what the footer draws from)
-and `readBoardConfig`, the project's section over the global one. The default is one lead and five
-names, from `gavin`, and a stated list replaces it whole — `[]` included, which is a team of nobody.
+The `board` and `team` sections of `bytefly.json` composed into one record: `BoardConfig` (`lead`,
+`teammates` and `wip`), `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, and `readBoardConfig`, the
+project's section over the global one. The default is one lead and five names, from `gavin`, and a
+stated list replaces it whole — `[]` included, which is a team of nobody.
 The sections are read together when the store opens, because a board that asked the file on every
 write would spend a stat to answer a question nobody changed. `addTeammate` writes the whole list
 the project then states.
 
-The arithmetic of a limit stays in `limits.ts` and the signer rule stays in `signs.ts`; this
-module is the file. `extensions/bytefly` imports it too, so the settings screen shows what the
+Both sections' readers are the floor's, [`board/settings.ts`](../board/settings.ts), with the shapes,
+the defaults and the clamps a value is read into; the arithmetic of a limit stays in `limits.ts` and
+the signer rule stays in `board/sign.ts`; this module is the pair.
+`extensions/bytefly` reads the floor's two sections directly, so the settings screen shows what the
 loader keeps rather than a copy of the default.
 
 ### session.ts
@@ -398,7 +405,7 @@ is a sentence, and a conflict is neither.
 
 The acceptance command a contract may name, and the one run a spot-check records. The board
 executes nothing of its own: `verifySpotCheck(card, cwd, run, now, tree)` reads the contract's
-`verify` line, runs it through the `VerifyRun` seam, and answers either the record
+`verify` line, runs it through `answer.ts`'s `VerifyRun` seam, and answers either the record
 (`{ cmd, exit, at, root, branch, checkout, sha }`) or the sentence that stops the sign — so the
 tool's `review` and the person's `/board sign` word a red command the same way, from one body.
 `runVerification` is the production seam: a shell in the card's directory, its merged output
@@ -462,26 +469,29 @@ default name. The page writes nothing, so the id decides no ownership.
 
 ### signs.ts
 
-What a sign is: who may write one, what it records, and which one still speaks. `Lead` (the
-team name a signature carries, declared in `contract.ts` beside the words a sign says),
-`normalizeLead` over [`../session/who.ts`](../session/who.ts), and the person at the keyboard —
+The ask and the presentation a person answers. What a sign is, who may write one and which one still
+speaks is [`../board/sign.ts`](../board/sign.ts)'s, because it is the record's floor and reaches no
+rule: `Lead` (the team name a signature carries, declared in `contract.ts` beside the words a sign
+says), `normalizeLead` over [`../session/who.ts`](../session/who.ts), and the person at the keyboard —
 `PERSON_LABEL` (`you`), `personActor` / `isPerson`, whose actor carries the id `person:you` — which
 is the *only* actor `/board sign` writes, and the one actor a file can name
 that is not a holder. #1042 took the label off the pen: `isLead` still compares a label, and it now
 authorises moves and take-backs alone.
 
-The **presentation** is the half a session may write: `SignRequest` (whose `id` is what a delegation
-names), `presentGate` (the lane, the asker, the gate and the account, in the order a reader meets
-them), `requestRefusal` (nothing presented, or presented before the card moved — `signStale`'s
-compare and not a second rule), `present` (the op), and `answered` (the contract a sign consumes).
-A **delegation** is `Sign.delegation` on the same contract — one session, one card, one sign, one
+The **presentation** is the half a session may write, and its two shapes are the floor's in
+[`../board/sign.ts`](../board/sign.ts): `SignRequest` (whose `id` is what a delegation names) and
+`Delegation`. The rules above them live here: `presentGate` (the lane, the asker, the gate and the
+account, in the order a reader meets them), `requestRefusal` (nothing presented, or presented before
+the card moved — `signStale`'s compare and not a second rule), `present` (the op), and `answered` (the
+contract a sign consumes).
+A **delegation** is `SignRecord.delegation` on the same contract — one session, one card, one sign, one
 deadline — read by `grantFor` as one compare against the clock, written by `lend`, and spent by
 `penMark`, which records `delegated: {by, at}` instead of the person's mark.
 
-`signMark` / `signedAs` are what a sign records and whose it is: the name *and* the person's mark, because a comparison on
+`signMark` / `signedAs` (`board/sign.ts`) are what a sign records and whose it is: the name *and* the person's mark, because a comparison on
 the label alone would read a session signing under the lead's name back as the person's.
 
-Which sign speaks is the question three readers must answer alike, so it is one rule here:
+Which sign speaks is the question three readers must answer alike, so it is one rule in `board/sign.ts`:
 `laneReview` asks whether this execution had one at all, `signStale` whether the card has been
 written since, and `currentReview` is both — the lead's queue, the card's reason line, and the
 `done` gate each read it rather than deciding for themselves. `CURRENT_REVIEW_JS` is the same
@@ -590,6 +600,12 @@ revision moved, a teammate's state did, or the rollup's clock pushed a card into
 a membership time alone decides has to be in there, or the tab keeps a frame that is no longer
 true. A client cannot invent a state the model surface would not report.
 
+`laneFacts(lane)` is the same judgement for a surface that holds only a lane and no snapshot: the
+lane's `order` in a listing, the `ownerless`, `terminal` and `pulled` facts a row and a limit turn
+on, and `route`, the sentence a refusal prints back to the lane. Every field is derived from
+`transitions.ts`'s table rather than stated a second time, which is why the page, the transcript
+and a write gate cannot describe one lane two ways.
+
 ### page-pointer.ts
 
 How a second session finds the page a repository already serves. A page is one loopback server
@@ -655,8 +671,8 @@ snapshot's.
   need a write belongs in an operation, and the store applies it with a re-read.
 - **One action table.** `actions.ts` answers both "what may be called" and "what only reads",
   and `lib/policy.ts` reads it rather than keeping a list.
-- **One lane table.** `lanes.ts` decides a lane's words, colour, ownership, and the moves out
-  of it; the tool's enum, the page's snapshot, and `steps.ts` all read it.
+- **One lane vocabulary.** `board/lane.ts` holds the record, `transitions.ts` the moves out of
+  it, and `tone.ts` the words and colour; the tool's enum, the page, and `steps.ts` all read them.
 - **One body per page rule.** Anything the browser bundle needs is a `*_JS` export here,
   spliced in by the extension's bundle — never a second copy written in JavaScript.
 - **One set of sign words.** `contract.ts`'s `SIGN_WORDS` is what each refusal and each sign says, so the two

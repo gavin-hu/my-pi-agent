@@ -10,7 +10,8 @@
 import { sanitizeLine } from "../../lib/format.ts";
 import { ALARM_REASON } from "../../lib/session/roster.ts";
 import { type DeliveryFailure, notDeliveredLine } from "../../lib/session/client.ts";
-import { type Card, cardRef } from "../../lib/workflow/card.ts";
+import { type Card } from "../../lib/board/card.ts";
+import { cardRef } from "../../lib/board/card.ts";
 import { teamPhrase } from "../../lib/workflow/round-text.ts";
 import type { TeamAction } from "./types.ts";
 
