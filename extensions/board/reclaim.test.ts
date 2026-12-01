@@ -104,7 +104,7 @@ describe("a reclaim's message", () => {
 		);
 		writeBusRecord(await lead.board.runtime.busDir(lead.board.ctx.cwd), { id: PEER_ID, label: PEER, lastSeen: NOW });
 
-		const taken = await lead.callCard({ action: "release", id: "1" });
+		const taken = await lead.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(taken.isError).toBeFalsy();
 		expect(lead.sent).toHaveLength(1);
 		expect(lead.sent[0]).toMatchObject({ kind: "event", to: PEER_ID, about: "1" });
@@ -132,13 +132,13 @@ describe("a peer's reclaim", () => {
 		// A heartbeat this fresh says the holder is running, so its card is its own.
 		writeBusRecord(await peer.board.runtime.busDir(cwd), { id: PEER_ID, label: PEER, lastSeen: NOW });
 
-		const refused = await other.callCard({ action: "release", id: "1" });
+		const refused = await other.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(refused.details.error).toContain(`#1 is held by ${PEER}`);
 		expect(refused.details.error).toContain(`only the lead (${LEAD})`);
 		// The refusal carries the card it left alone, so the next call starts from the truth.
 		expect(refused.details.card?.owner?.label).toBe(PEER);
 
-		const taken = await lead.callCard({ action: "release", id: "1" });
+		const taken = await lead.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(taken.details.error).toBeUndefined();
 		expect(taken.details.card).toMatchObject({ lane: "backlog", by: LEAD });
 		expect(taken.details.card?.owner).toBeUndefined();
@@ -153,7 +153,7 @@ describe("a peer's reclaim", () => {
 		await peer.callCard({ action: "take", id: "1" });
 		writeBusRecord(await peer.board.runtime.busDir(cwd), { id: PEER_ID, label: PEER, lastSeen: NOW });
 
-		const taken = await seated.callCard({ action: "release", id: "1" });
+		const taken = await seated.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(taken.details.error).toBeUndefined();
 		expect(taken.details.card).toMatchObject({ lane: "backlog" });
 		expect(taken.details.card?.owner).toBeUndefined();
@@ -168,7 +168,7 @@ describe("a peer's reclaim", () => {
 		// A bus that exists and names somebody else, so the holder is `absent` rather than unknown.
 		writeBusRecord(await other.board.runtime.busDir(cwd), { id: LEAD_ID, label: LEAD, lastSeen: NOW });
 
-		const refused = await other.callCard({ action: "release", id: "1" });
+		const refused = await other.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(refused.details.error).toContain(`#1 is held by ${PEER}`);
 		expect(refused.details.error).toContain("The bus has no record of that session");
 		expect(refused.details.card?.owner?.label).toBe(PEER);
@@ -180,9 +180,9 @@ describe("a peer's reclaim", () => {
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 
-		const refused = await other.callCard({ action: "release", id: "1" });
+		const refused = await other.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(refused.details.error).toContain("Nothing here says whether that session is running");
-		expect((await lead.callCard({ action: "release", id: "1" })).details.card?.lane).toBe("backlog");
+		expect((await lead.callCard({ action: "release", id: "1", from: PEER_ID })).details.card?.lane).toBe("backlog");
 	});
 });
 
@@ -215,6 +215,7 @@ async function executable(claims: Claims): Promise<{
 	/** The holder's own session, so a case can make the write the tool would not. */
 	runtime: BoardSession;
 	call: (args: Record<string, unknown>) => Promise<{ details: BoardDetails; text: string }>;
+	callCard: (args: Record<string, unknown>) => Promise<{ details: BoardDetails; text: string }>;
 }> {
 	const board = boardHarness({ now: NOW, lead: LEAD, track: temps.track, claims, sessionId: "s-holder" });
 	// The holder's name is its record's, so the clause has one word to name rather than a drawn one: a
@@ -227,24 +228,30 @@ async function executable(claims: Claims): Promise<{
 	});
 	registerTools(board.fake.pi, board.runtime);
 	const tool = board.fake.pi.tools.get("board");
+	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
-	const call = async (args: Record<string, unknown>): Promise<{ details: BoardDetails; text: string }> => {
-		const result = (await tool.execute("call-1", args, undefined, undefined, board.ctx)) as {
-			content: Array<{ text: string }>;
-			details: BoardDetails;
+	if (!cardTool) throw new Error("the card tool was not registered");
+	const caller =
+		(definition: NonNullable<typeof tool>) =>
+		async (args: Record<string, unknown>): Promise<{ details: BoardDetails; text: string }> => {
+			const result = (await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
+				content: Array<{ text: string }>;
+				details: BoardDetails;
+			};
+			return { details: result.details, text: result.content[0]?.text ?? "" };
 		};
-		return { details: result.details, text: result.content[0]?.text ?? "" };
-	};
+	const call = caller(tool);
+	const callCard = caller(cardTool);
 	await call({ action: "add", title: "One", paths: ["src/api"] });
-	await call({ action: "claim", card: "1" });
+	await callCard({ action: "take", id: "1" });
 	// A plan file in this repository's store, which `contract` requires and `move` proves.
 	const dir = await board.runtime.planDir(board.ctx.cwd);
 	mkdirSync(dir, { recursive: true });
 	const plan = join(dir, "one.md");
 	writeFileSync(plan, "# One\n");
-	await call({
+	await callCard({
 		action: "contract",
-		card: "1",
+		id: "1",
 		path: plan,
 		goal: "g",
 		acceptance: "a",
@@ -258,14 +265,14 @@ async function executable(claims: Claims): Promise<{
 	await store.mutate("1", { kind: "present", sign: "approve", artifact: proof }, { id: "s-peer", label: LEAD }, NOW);
 	const approved = await store.mutate("1", { kind: "approve", artifact: proof }, personActor(), NOW);
 	if (!approved.ok) throw new Error(`the lead could not sign: ${approved.error}`);
-	return { cwd: board.ctx.cwd, agentDir: board.agentDir, runtime: board.runtime, call };
+	return { cwd: board.ctx.cwd, agentDir: board.agentDir, runtime: board.runtime, call, callCard };
 }
 
 describe("the crossing the tool reports", () => {
 	test("a move into execute carries the claim on the result", async () => {
 		const claims = bus();
-		const { call } = await executable(claims);
-		const moved = await call({ action: "move", card: "1", lane: "execute" });
+		const { callCard } = await executable(claims);
+		const moved = await callCard({ action: "move", id: "1", lane: "execute" });
 		expect(moved.details.card?.lane).toBe("execute");
 		expect(moved.details.held).toBe("claimed 1 path");
 		// The clause carries the continuation indent its neighbours do, so it reads as a line of
@@ -276,10 +283,10 @@ describe("the crossing the tool reports", () => {
 
 	test("leaving execute releases them, and says nothing", async () => {
 		const claims = bus();
-		const { call } = await executable(claims);
-		await call({ action: "move", card: "1", lane: "execute" });
+		const { callCard } = await executable(claims);
+		await callCard({ action: "move", id: "1", lane: "execute" });
 		claims.sent.length = 0;
-		const parked = await call({ action: "move", card: "1", lane: "blocked", blocker: "decision" });
+		const parked = await callCard({ action: "move", id: "1", lane: "blocked", blocker: "decision" });
 		expect(parked.details.card?.lane).toBe("blocked");
 		expect(parked.details.held).toBeUndefined();
 		expect(claims.sent).toEqual([{ call: "release", paths: ["src/api"] }]);
@@ -289,10 +296,10 @@ describe("the crossing the tool reports", () => {
 		// The trap #596 lost the paths to: `edit` changed the hints and nothing else asked the bus, so
 		// an added path was free for a peer and a removed one still blocked them.
 		const claims = bus();
-		const { call } = await executable(claims);
-		await call({ action: "move", card: "1", lane: "execute" });
+		const { callCard } = await executable(claims);
+		await callCard({ action: "move", id: "1", lane: "execute" });
 		claims.sent.length = 0;
-		const edited = await call({ action: "edit", card: "1", paths: ["src/web"] });
+		const edited = await callCard({ action: "edit", id: "1", paths: ["src/web"] });
 		expect(edited.details.card?.paths).toEqual(["src/web"]);
 		expect(edited.details.held).toBe("claimed 1 path, released 1 path");
 		expect(edited.text).toContain("\n  claimed 1 path, released 1 path");
@@ -304,10 +311,10 @@ describe("the crossing the tool reports", () => {
 
 	test("an edit that changes no path asks the bus nothing", async () => {
 		const claims = bus();
-		const { call } = await executable(claims);
-		await call({ action: "move", card: "1", lane: "execute" });
+		const { callCard } = await executable(claims);
+		await callCard({ action: "move", id: "1", lane: "execute" });
 		claims.sent.length = 0;
-		const edited = await call({ action: "edit", card: "1", title: "One, renamed" });
+		const edited = await callCard({ action: "edit", id: "1", title: "One, renamed" });
 		expect(edited.details.card?.title).toBe("One, renamed");
 		expect(edited.details.held).toBeUndefined();
 		expect(claims.sent).toEqual([]);
@@ -318,8 +325,8 @@ describe("the crossing the tool reports", () => {
 		// holder's, `review` refused a card the lead could hold, and a reclaim only moved the problem —
 		// so the tool reads the holder for a `done` and the rule admits the lead when it is absent.
 		const claims = bus();
-		const { call, cwd, agentDir, runtime } = await executable(claims);
-		await call({ action: "move", card: "1", lane: "execute" });
+		const { callCard, cwd, agentDir, runtime } = await executable(claims);
+		await callCard({ action: "move", id: "1", lane: "execute" });
 		const store = await runtime.store(cwd);
 		// A spot-check with no commit named: this repository is not git, so the close owes no landing.
 		await store.mutate(
@@ -344,9 +351,9 @@ describe("the crossing the tool reports", () => {
 		// The holder takes its own card back, so the release is its own and frees them: a quiet
 		// result is the right one, and the paths it could not take were named at entry.
 		const claims = bus(["src/api"]);
-		const { call } = await executable(claims);
-		await call({ action: "move", card: "1", lane: "execute" });
-		const taken = await call({ action: "reclaim", card: "1" });
+		const { callCard } = await executable(claims);
+		await callCard({ action: "move", id: "1", lane: "execute" });
+		const taken = await callCard({ action: "release", id: "1" });
 		expect(taken.details.card?.lane).toBe("backlog");
 		expect(taken.details.held).toBeUndefined();
 	});
@@ -355,8 +362,8 @@ describe("the crossing the tool reports", () => {
 		// The card is another session's, so the release frees nothing and the clause is the only
 		// notice anybody gets: the holder's claims outlive the card until that session stops.
 		const claims = bus(["src/api"]);
-		const { call, cwd, agentDir } = await executable(claims);
-		await call({ action: "move", card: "1", lane: "execute" });
+		const { callCard, cwd, agentDir } = await executable(claims);
+		await callCard({ action: "move", id: "1", lane: "execute" });
 		// A lead's session: the lead's name is on its record, which is what a sign compares (#1059, #1099).
 		const lead = boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId: "s-repair", claims });
 		writeBusRecord(await lead.board.runtime.busDir(cwd), {
@@ -365,7 +372,7 @@ describe("the crossing the tool reports", () => {
 			lastSeen: NOW,
 			details: { team: { name: LEAD } },
 		});
-		const reclaimed = await lead.callCard({ action: "release", id: "1" });
+		const reclaimed = await lead.callCard({ action: "release", id: "1", from: HOLDER });
 		expect(reclaimed.details.card?.lane).toBe("backlog");
 		expect(reclaimed.details.held).toBe(
 			`1 path stays held by ${HOLDER} — freed by its own card leaving \`execute\`, an \`edit\` narrowing its \`paths\`, or the sweep ten minutes past its heartbeat`,
