@@ -15,11 +15,13 @@ extensions rather than private to one. A helper used by only one extension
 belongs in that extension instead — see `extensions/web-access/http.ts` and
 `extensions/plan/path-guard.ts`.
 
-Here the modules also divide by direction, not only by topic: `workflow/` is the
-domain, `git/` and `plans/` are the compute halves it may use, and `http/`,
-`web/`, `tui/`, `diff/` and `browser.ts` are surfaces it may not reach — nor may
-they reach it. `test/layering.test.ts` holds both halves, so the tree stays a
-ladder rather than one flat namespace.
+Here the modules also divide by direction, not only by topic: `session/` is the
+bus's floor — records, reads and the caller contract; `team/` is the vocabulary
+above it — the key a record carries, the take, the retirement, the team's section;
+and `workflow/` is the domain, with `git/` and `plans/` as the compute halves it
+may use. `http/`, `web/`, `tui/`, `diff/` and `browser.ts` are surfaces none of the
+three may reach — nor may they reach the domain. `test/layering.test.ts` holds
+every edge, so the tree stays a ladder rather than one flat namespace.
 
 | Module | Responsibility |
 |---|---|
