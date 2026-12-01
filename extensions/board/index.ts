@@ -25,7 +25,7 @@ import {
 	type Unregister,
 } from "../../lib/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
-import type { Card } from "../../lib/board/card.ts";
+import { type Card, holds } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../../lib/workflow/session.ts";
@@ -188,8 +188,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const seatBusy = async (ctx: ExtensionContext): Promise<string | undefined> => {
 		const store = await session.store(ctx.cwd);
 		const me = actorOf(await session.who(ctx, ctx.cwd));
-		const { seatTakeRefusal } = await import("../../lib/workflow/seat-answer.ts");
-		return seatTakeRefusal({ store, me });
+		const working = (await store.list()).find((card) => card.lane === "execute" && holds(card, me));
+		const { workingRefusal } = await import("../../lib/workflow/seat-lease.ts");
+		return workingRefusal(working);
 	};
 	const leadDoor: LeadDoor = {
 		async take(ctx) {
