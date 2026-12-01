@@ -1,24 +1,22 @@
 /**
  * Parameter schema and validation for the `goal` tool.
  *
- * Pure: no host APIs, no terminal. Invalid input throws a model-readable
- * `Error` before any state changes, so the model can retry with a corrected
- * objective instead of silently corrupting the goal.
+ * Pure: no host APIs, no terminal. The text boundary is here — sanitizing, the cap, and the
+ * model's own status list — while the rules a write is held to are
+ * `lib/goal/record.ts`'s `resolveGoal`, so the tool cannot accept a transition the record
+ * would refuse. Invalid input throws a model-readable `Error` before any state changes, so
+ * the model retries with a corrected objective instead of corrupting the goal.
  */
 
 import { Type, type Static } from "typebox";
 import { overLimit, sanitizeLine } from "../../lib/format.ts";
-import { MAX_GOAL_OBJECTIVE } from "../../lib/goal-state.ts";
+import { type Goal, MAX_OBJECTIVE, resolveGoal } from "../../lib/goal/record.ts";
+
+export { MAX_OBJECTIVE } from "../../lib/goal/record.ts";
 import { StringEnum } from "../../lib/tool-schema.ts";
-import { GOAL_ACTIONS, GOAL_MODEL_STATUSES, GOAL_STATUSES, type Goal, type GoalStatus } from "./types.ts";
+import { GOAL_ACTIONS, GOAL_STATUSES, type GoalStatus, MODEL_STATUSES } from "./types.ts";
 
-/**
- * Maximum length of the objective. Owned by `lib/goal-state.ts`, so a reader of
- * the published state applies the same limit as this validator.
- */
-export const MAX_OBJECTIVE = MAX_GOAL_OBJECTIVE;
-
-const GoalStatusEnum = StringEnum(GOAL_MODEL_STATUSES, {
+const GoalStatusEnum = StringEnum(MODEL_STATUSES, {
 	description:
 		'"achieved" completes the goal; an explicit "active" records a final objective. Omit it to let the goal workflow decide the phase, which asks once whether to plan first.',
 });
@@ -50,44 +48,39 @@ export const GoalResult = Type.Object({
 
 export type GoalArgs = Static<typeof GoalParams>;
 
+/** The sentence a refused write prints, so the model can correct it. */
+const REFUSAL_TEXT: Record<string, string> = {
+	"blank-achieve":
+		'an empty objective clears the goal; to mark the goal achieved, resend the full objective with status "achieved".',
+	"model-cannot-draft": `status must be one of ${MODEL_STATUSES.join(", ")}.`,
+};
+
 function normalizeStatus(raw: unknown): GoalStatus {
 	if (raw === undefined) return "active";
 	const value = typeof raw === "string" ? raw.trim().toLowerCase() : undefined;
-	if (value && (GOAL_MODEL_STATUSES as readonly string[]).includes(value)) return value as GoalStatus;
-	throw new Error(`status must be one of ${GOAL_MODEL_STATUSES.join(", ")}.`);
+	if (value && (MODEL_STATUSES as readonly string[]).includes(value)) return value as GoalStatus;
+	throw new Error(`status must be one of ${MODEL_STATUSES.join(", ")}.`);
 }
 
 /**
- * Validate and normalize the model's goal.
+ * Validate and normalize the model's goal, or refuse it.
  *
- * Returns `null` when the objective is empty or only whitespace on an
- * active/default goal, which is the clear signal. A blank objective with
- * `status: "achieved"` is rejected instead, so completing a goal can never be
- * mistaken for clearing it. Otherwise returns the sanitized objective and a
- * validated status (defaulting to `active`). Rejects an over-long objective and
- * an unknown status.
+ * Returns `null` for the clear signal, which `resolveGoal` allows only with a blank
+ * objective — an `achieved` goal with none is refused, so completing a goal can never be
+ * mistaken for clearing it. The status is validated first, so an unknown value is rejected
+ * even when the objective is empty, matching the documented contract.
  */
 export function normalizeGoal(raw: unknown): Goal | null {
 	const args = (raw ?? {}) as Partial<GoalArgs>;
-	// Validate the status first so an unknown value is rejected even when the
-	// objective is empty (a clear), matching the documented contract.
 	const status = normalizeStatus(args.status);
-	// `sanitizeLine` is the shared boundary for model text: control characters
-	// become spaces and the result collapses to one line.
+	// `sanitizeLine` is the shared boundary for model text: control characters become
+	// spaces and the result collapses to one line.
 	const objective = typeof args.objective === "string" ? sanitizeLine(args.objective) : "";
-	if (!objective) {
-		// An empty objective is the clear signal — but only for an active/default
-		// goal. "Achieved" is a transition that must carry the objective it
-		// completes, so a blank objective here is a model error, not a clear.
-		if (status === "achieved") {
-			throw new Error(
-				'an empty objective clears the goal; to mark the goal achieved, resend the full objective with status "achieved".',
-			);
-		}
-		return null;
+	const resolved = resolveGoal({ objective, status }, "model");
+	if ("refusal" in resolved) throw new Error(REFUSAL_TEXT[resolved.refusal] ?? "the goal was refused.");
+	if (resolved.goal === null) return null;
+	if (resolved.goal.objective.length > MAX_OBJECTIVE) {
+		throw new Error(overLimit("objective", resolved.goal.objective.length, MAX_OBJECTIVE));
 	}
-	if (objective.length > MAX_OBJECTIVE) {
-		throw new Error(overLimit("objective", objective.length, MAX_OBJECTIVE));
-	}
-	return { objective, status };
+	return resolved.goal;
 }

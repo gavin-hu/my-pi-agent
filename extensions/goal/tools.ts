@@ -19,7 +19,8 @@ import { formatCallText, formatGoalText } from "./format.ts";
 import { goalPhase } from "./plan-route.ts";
 import type { GoalRuntime } from "./runtime.ts";
 import { GoalParams, GoalResult, normalizeGoal, type GoalArgs } from "./schema.ts";
-import { openTodoCount } from "./state.ts";
+import { recordGoal } from "./record.ts";
+import { openTodoCount } from "./open-todos.ts";
 import { GoalHeader } from "./tui.ts";
 import type { Goal, GoalAction, GoalDetails } from "./types.ts";
 
@@ -84,7 +85,7 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 			try {
 				const parsed = normalizeGoal(args);
 				if (parsed === null) {
-					runtime.setGoal(null, ctx);
+					recordGoal(pi, runtime, null, ctx);
 					return goalResult({ goal: null, action: "clear" });
 				}
 				// A `set` may start the planning phase: the phase is asked about and
@@ -101,7 +102,7 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 								objective: parsed.objective,
 								status: ctx ? await goalPhase(pi, ctx, previous, { ask: true }) : "active",
 							};
-				runtime.setGoal(goal, ctx);
+				recordGoal(pi, runtime, goal, ctx);
 				const action = goal.status === "achieved" ? "achieve" : "set";
 				const openTodos = action === "achieve" && ctx ? await openTodoCount(ctx.sessionManager.getBranch()) : 0;
 				return goalResult({ goal, action }, { openTodos });
