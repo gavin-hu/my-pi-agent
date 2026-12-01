@@ -4,10 +4,10 @@
  * `board` and `team` sit above the bus and may not import it, and Pi loads each extension with its
  * own module cache, so a call between them is a request on `pi.events`. `lib/bus-request.ts` owns the
  * handshake; this module owns the answers, and they are one module because they are one subject and
- * one direction: a join and a leave change this session's membership, a send carries the message a
- * signature or a notice is, a claim and a release are the paths a card holds, and the roster is what
- * a caller addresses a name from. One module rather than five also keeps the `session-bus` entry's
- * static graph inside the row it may only fall under.
+ * one direction: a register and an unregister change this session's membership, a send carries the
+ * message a signature or a notice is, a claim and a release are the paths a card holds, and the
+ * roster is what a caller addresses a name from. One module rather than five also keeps the
+ * `session-bus` entry's static graph inside the row it may only fall under.
  *
  * Every answer returns a result, including a failure, so a caller never waits on a listener that
  * threw. The *claim* is the answer, not the result: a listener that must start the bus answers with
@@ -16,10 +16,11 @@
  *
  * Three decisions live here rather than in the requests:
  *
- * - A join starts the bus and a leave does not. A start mints the record, and a person asking to
- *   leave must not be joined by the act of leaving.
- * - A join writes the watch the request asked for and nothing about the address: that is derived
- *   from what the session is, and a teammate's name belongs to its slot.
+ * - A register starts the bus and an unregister does not. A start mints the record, and a person
+ *   asking to leave must not be registered by the act of leaving.
+ * - A register writes the watch the request asked for and the details block it was handed, and
+ *   nothing about a word: that is derived from what the session is, and a teammate's name lives in
+ *   the details under the key of the extension that owns it (#1098).
  * - The roster covers itself. `listening` is `watching.armed`, flattened here by the session that
  *   owns the record, so no caller flattens a field it only reads over a channel — and a bus that
  *   cannot answer is `undefined`, which a caller draws differently from an empty team.
@@ -30,24 +31,24 @@ import { answerOn } from "../../lib/bus-request.ts";
 import { messageOf } from "../../lib/errors.ts";
 import {
 	type ClaimPathsResult,
-	type JoinResult,
-	type LeaveResult,
 	type Peer,
+	type Registered,
+	type RegisterRequest,
 	type ReleasePathsResult,
 	SESSION_CLAIM_REQUEST,
+	SESSION_REGISTER_REQUEST,
 	SESSION_RELEASE_REQUEST,
 	SESSION_SEND_REQUEST,
 	SESSION_STATUS_REQUEST,
+	SESSION_UNREGISTER_REQUEST,
 	sendOutcome,
 	type SendResult,
 	type SessionClaimRequest,
 	type SessionReleaseRequest,
 	type SessionSendRequest,
 	type SessionStatusRequest,
-	TEAM_JOIN_REQUEST,
-	TEAM_LEAVE_REQUEST,
-	type TeamJoinRequest,
-	type TeamLeaveRequest,
+	type Unregistered,
+	type UnregisterRequest,
 } from "../../lib/session-tool.ts";
 import type { SessionBus } from "./runtime.ts";
 import type { SessionStatus } from "./types.ts";
@@ -56,26 +57,28 @@ import type { SessionStatus } from "./types.ts";
 type StatusRow = SessionStatus["sessions"][number];
 
 export function registerRequests(pi: ExtensionAPI, bus: SessionBus): void {
-	answerOn(pi, TEAM_JOIN_REQUEST, join);
-	answerOn<LeaveResult, TeamLeaveRequest>(pi, TEAM_LEAVE_REQUEST, leave);
+	answerOn(pi, SESSION_REGISTER_REQUEST, register);
+	answerOn<Unregistered, UnregisterRequest>(pi, SESSION_UNREGISTER_REQUEST, unregister);
 	answerOn(pi, SESSION_SEND_REQUEST, send);
 	answerOn(pi, SESSION_CLAIM_REQUEST, claimed);
 	answerOn(pi, SESSION_RELEASE_REQUEST, released);
 	answerOn<Peer[] | undefined, SessionStatusRequest>(pi, SESSION_STATUS_REQUEST, roster);
 
-	async function join(request: TeamJoinRequest): Promise<JoinResult> {
+	async function register(request: RegisterRequest): Promise<Registered> {
 		try {
 			await bus.start(request.ctx);
-			const joined = await bus.join(request.input);
-			return { ok: true, label: joined.label, watching: joined.watching };
+			return { ok: true, record: await bus.register(request.input) };
 		} catch (error) {
 			return { ok: false, error: messageOf(error) };
 		}
 	}
 
-	async function leave(): Promise<LeaveResult> {
+	async function unregister(): Promise<Unregistered> {
 		try {
-			return { ok: true, ...(await bus.leave()) };
+			const left = await bus.unregister();
+			return left.removed
+				? { ok: true, removed: true, record: left.record, released: [...left.released] }
+				: { ok: true, removed: false };
 		} catch (error) {
 			return { ok: false, error: messageOf(error) };
 		}

@@ -32,6 +32,8 @@ import { type BusAnswer, requestOverBus } from "./bus-request.ts";
 import { messageOf } from "./errors.ts";
 import { sanitizeLine } from "./format.ts";
 import type { MessageKind } from "./session-mail.ts";
+import type { SessionDetails } from "./session-details.ts";
+import type { SessionRecord } from "./session-files.ts";
 import type { PeerRow } from "./session-roster.ts";
 import { SESSION_TOOL } from "./tool-names.ts";
 
@@ -54,8 +56,14 @@ export interface Watching {
  */
 export type Peer = PeerRow;
 
-/** What a join did: the label it landed on, and whether mail will reach the session. */
-export type JoinResult = { ok: true; label: string; watching: Watching } | { ok: false; error: string };
+/**
+ * What registering did: the row this process now serves, or why it did not.
+ *
+ * The record rather than a flattened pair: the id inside it is the handle a caller cannot know — a
+ * `/new` keeps the row the previous transcript minted (#915) — and the words a line prints are the
+ * caller's to read out of it.
+ */
+export type Registered = { ok: true; record: SessionRecord } | { ok: false; error: string };
 
 /**
  * One recipient a message could not be written for.
@@ -80,32 +88,33 @@ export function notDeliveredLine(failed: readonly DeliveryFailure[]): string | u
 	return `Not delivered to ${who}.`;
 }
 
-/** EventBus channel on which a caller asks `session-bus` to join the team for it. */
-export const TEAM_JOIN_REQUEST = "my-pi-agent/team-join/request";
+/** EventBus channel on which a caller asks `session-bus` to register this session. */
+export const SESSION_REGISTER_REQUEST = "my-pi-agent/session-register/request";
 
 /** EventBus channel on which a caller asks `session-bus` to send its message for it. */
 export const SESSION_SEND_REQUEST = "my-pi-agent/session-send/request";
 
 /**
- * What a join asks for: whether to listen, and whether mail may wake the session.
+ * What a register asks for: how to listen, and the extensions' half of the record.
  *
- * No address, and no name: the bus derives the one from what the session is, and a teammate's
- * name belongs to its slot (card #1059), so a join is a request to be reachable rather than a
- * request to be called something.
+ * No address and no name: the bus derives the one from what the session is, and a teammate's name
+ * lives in `details` under the key of the extension that owns it (#1098) — this seam stores the
+ * block and never reads inside it.
  */
-export interface TeamJoinInput {
+export interface RegisterInput {
 	wake?: boolean;
 	listen?: boolean;
+	details?: SessionDetails;
 }
 
-/** What a caller sends on {@link TEAM_JOIN_REQUEST}. */
-export interface TeamJoinRequest {
-	/** The caller's context; the bus starts and names through it. */
+/** What a caller sends on {@link SESSION_REGISTER_REQUEST}. */
+export interface RegisterRequest {
+	/** The caller's context; the bus starts and writes through it. */
 	ctx: ExtensionContext;
-	/** What to join as and how to listen. */
-	input: TeamJoinInput;
+	/** How to listen, and what to put on the record. */
+	input: RegisterInput;
 	/** Claimed once, with what the bus answered; the caller settles on that claim. */
-	respond(result: BusAnswer<JoinResult>): void;
+	respond(result: BusAnswer<Registered>): void;
 }
 
 /**
@@ -180,21 +189,21 @@ export interface SessionSendRequest {
 }
 
 /**
- * How an extension joins the team, whatever kind of context it is holding.
+ * How an extension registers its session, whatever kind of context it is holding.
  *
- * Two extensions ask — `board` when the page opens or a card is claimed, `team` for
- * `/team join` — and both hold a command or a tool context, so the request is the one
- * transport that works from either.
+ * Two extensions ask — `board` when a page opens or a card is claimed, `team` for `/team join` —
+ * and both hold a command or a tool context, so the request is the one transport that works from
+ * either.
  */
-export interface TeamJoin {
-	/** Join the team, listening as the request says. Never throws. */
-	join(ctx: ExtensionContext, input?: TeamJoinInput): Promise<JoinResult>;
+export interface Register {
+	/** Register this session, listening as the request says. Never throws. */
+	register(ctx: ExtensionContext, input?: RegisterInput): Promise<Registered>;
 }
 
-/** The production join, bound to one extension's `pi`. */
-export function createTeamJoin(pi: Pick<ExtensionAPI, "events" | "getAllTools">): TeamJoin {
+/** The production register, bound to one extension's `pi`. */
+export function createRegister(pi: Pick<ExtensionAPI, "events" | "getAllTools">): Register {
 	return {
-		join: (ctx, input) => join(pi, ctx, input ?? {}),
+		register: (ctx, input) => register(pi, ctx, input ?? {}),
 	};
 }
 
@@ -257,85 +266,87 @@ export function busLoaded(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
 }
 
 /**
- * Join the team: on the bus under the address the bus derives, and listening for mail.
+ * Register this session on the bus: a row of its own, the details it handed over, and a watch.
  *
- * One call for both halves, because that is one act — see `join` in
- * `extensions/session-bus` — and one transport for both kinds of caller: the request
- * travels on `pi.events` and the bus answers it.
+ * One call for both halves, because that is one act — see `register` in `extensions/session-bus` —
+ * and one transport for both kinds of caller: the request travels on `pi.events` and the bus
+ * answers it.
  *
- * With no bus loaded there is no listener, so the answer is the sentence the caller
- * reports rather than a promise that never settles: the `session` tool's presence is
- * checked here, and the shared handshake refuses the same way if a bus is loaded but
- * listening for nothing.
+ * With no bus loaded there is no listener, so the answer is the sentence the caller reports rather
+ * than a promise that never settles: the `session` tool's presence is checked here, and the shared
+ * handshake refuses the same way if a bus is loaded but listening for nothing.
  */
-export async function join(
+export async function register(
 	pi: Pick<ExtensionAPI, "events" | "getAllTools">,
 	ctx: ExtensionContext,
-	input: TeamJoinInput = {},
-): Promise<JoinResult> {
+	input: RegisterInput = {},
+): Promise<Registered> {
 	if (!busLoaded(pi)) return { ok: false, error: NO_BUS_ERROR };
-	return requestOverBus<JoinResult, TeamJoinRequest>(pi, {
-		channel: TEAM_JOIN_REQUEST,
+	return requestOverBus<Registered, RegisterRequest>(pi, {
+		channel: SESSION_REGISTER_REQUEST,
 		payload: (respond) => ({ ctx, input, respond }),
-		...refusals<JoinResult>(),
+		...refusals<Registered>(),
 	});
 }
 
-/** EventBus channel on which a caller asks `session-bus` to take this session off the team. */
-export const TEAM_LEAVE_REQUEST = "my-pi-agent/team-leave/request";
+/** EventBus channel on which a caller asks `session-bus` to take this session off the bus. */
+export const SESSION_UNREGISTER_REQUEST = "my-pi-agent/session-unregister/request";
 
 /**
- * What a leave did: the name it gave up, and the paths that went back.
+ * What unregistering did: the row it removed, or a session the bus never recorded.
  *
- * `ok` with no `label` is a session that was on no bus to leave — the truth a caller reports, not a
- * failure: nothing is left to give up, which is what the person asked for.
+ * `ok` with `removed: false` is a session that was on no bus to leave — the truth a caller reports,
+ * not a failure: nothing is left to give up, which is what the person asked for.
  */
-export type LeaveResult = { ok: true; label?: string; released: string[] } | { ok: false; error: string };
+export type Unregistered =
+	| { ok: true; removed: true; record: SessionRecord; released: string[] }
+	| { ok: true; removed: false }
+	| { ok: false; error: string };
 
-/** What a caller sends on {@link TEAM_LEAVE_REQUEST}. */
-export interface TeamLeaveRequest {
+/** What a caller sends on {@link SESSION_UNREGISTER_REQUEST}. */
+export interface UnregisterRequest {
 	/** The caller's context. */
 	ctx: ExtensionContext;
 	/** Claimed once, with what the bus answered; the caller settles on that claim. */
-	respond(result: BusAnswer<LeaveResult>): void;
+	respond(result: BusAnswer<Unregistered>): void;
 }
 
 /**
- * How an extension takes its session off the team, whatever kind of context it is holding.
+ * How an extension takes its session off the bus, whatever kind of context it is holding.
  *
- * A second seam beside {@link TeamJoin} rather than a fourth method on it: a caller that only asks
- * for a leave has no join to give, and every suite faking a join would otherwise owe a leave it
- * never asks for.
+ * A second seam beside {@link Register} rather than a third method on it: a caller that only
+ * unregisters has no register to give, and every suite faking a register would otherwise owe an
+ * unregister it never asks for.
  */
-export interface TeamLeave {
-	/** Leave the team. Never throws. */
-	leave(ctx: ExtensionContext): Promise<LeaveResult>;
+export interface Unregister {
+	/** Take this session off the bus. Never throws. */
+	unregister(ctx: ExtensionContext): Promise<Unregistered>;
 }
 
-/** The production leave, bound to one extension's `pi`. */
-export function createTeamLeave(pi: Pick<ExtensionAPI, "events" | "getAllTools">): TeamLeave {
-	return { leave: (ctx) => leave(pi, ctx) };
+/** The production unregister, bound to one extension's `pi`. */
+export function createUnregister(pi: Pick<ExtensionAPI, "events" | "getAllTools">): Unregister {
+	return { unregister: (ctx) => unregister(pi, ctx) };
 }
 
 /**
- * Leave the team: the bus drops this session's row, its claims, and its watch.
+ * Unregister: the bus drops this session's row, its claims, and its watch.
  *
- * No `start` is asked first, the way a join asks for one: a start mints the record, and a person
- * asking to leave must not be joined by the act of leaving. A session the bus never started answers
- * with nothing to give up.
+ * No `start` is asked first, the way a register asks for one: a start mints the record, and a person
+ * asking to leave must not be registered by the act of leaving. A session the bus never started
+ * answers with nothing to give up.
  *
  * With no bus loaded the caller reads the sentence rather than waiting for a listener that is not
- * there, as {@link join} does — a leave is a door of the same team, so it fails in the same words.
+ * there, as {@link register} does — a leave is a door of the same team, so it fails in the same words.
  */
-export async function leave(
+export async function unregister(
 	pi: Pick<ExtensionAPI, "events" | "getAllTools">,
 	ctx: ExtensionContext,
-): Promise<LeaveResult> {
+): Promise<Unregistered> {
 	if (!busLoaded(pi)) return { ok: false, error: NO_BUS_ERROR };
-	return requestOverBus<LeaveResult, TeamLeaveRequest>(pi, {
-		channel: TEAM_LEAVE_REQUEST,
+	return requestOverBus<Unregistered, UnregisterRequest>(pi, {
+		channel: SESSION_UNREGISTER_REQUEST,
 		payload: (respond) => ({ ctx, respond }),
-		...refusals<LeaveResult>(),
+		...refusals<Unregistered>(),
 	});
 }
 

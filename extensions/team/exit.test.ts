@@ -10,10 +10,11 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
-import type { LeaveResult } from "../../lib/session-tool.ts";
+import type { Unregistered } from "../../lib/session-tool.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/workflow/signs.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
+import { registeredRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { teamCommandHarness } from "../../test/helpers/team.ts";
 
@@ -32,26 +33,31 @@ type Mounted = ReturnType<typeof mount>;
 const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
 
 /** The leave seam, recording that it was asked and answering what the case says. */
-function leaving(answer: LeaveResult) {
+function leaving(answer: Unregistered) {
 	const asked: string[] = [];
-	return { asked, leave: { leave: async () => (asked.push("leave"), answer) } };
+	return { asked, leave: { unregister: async () => (asked.push("unregister"), answer) } };
 }
 
 describe("leaving the team", () => {
 	test("leaves a session that holds nothing, and names what it gave up", async () => {
-		const { asked, leave } = leaving({ ok: true, label: "billing-lead", released: ["src/billing"] });
+		const { asked, leave } = leaving({
+			ok: true,
+			removed: true,
+			record: registeredRecord("billing-lead"),
+			released: ["src/billing"],
+		});
 		const { command, ctx, notifications } = mount({ leave });
 
 		await command.handler("exit", ctx);
 
-		expect(asked).toEqual(["leave"]);
+		expect(asked).toEqual(["unregister"]);
 		expect(notifications.at(-1)).toBe(
 			"team: billing-lead is off the team — its record is gone and the label is free. Released: src/billing.",
 		);
 	});
 
 	test("says nothing was given up when there were no claims, and reads it as an ordinary answer", async () => {
-		const { leave } = leaving({ ok: true, label: "billing-lead", released: [] });
+		const { leave } = leaving({ ok: true, removed: true, record: registeredRecord("billing-lead"), released: [] });
 		const { command, ctx, notifications } = mount({ leave });
 
 		await command.handler("exit", ctx);
@@ -60,7 +66,7 @@ describe("leaving the team", () => {
 	});
 
 	test("asks who once, so one leave reads the standings once", async () => {
-		const { leave } = leaving({ ok: true, label: "billing-lead", released: [] });
+		const { leave } = leaving({ ok: true, removed: true, record: registeredRecord("billing-lead"), released: [] });
 		const { command, ctx, notifications, board } = mount({ leave });
 		// The blockers and the slot both need the session's name, and reading it twice pays the
 		// standings twice: `who` reads every slot on the board.
@@ -75,7 +81,7 @@ describe("leaving the team", () => {
 	});
 
 	test("reads a session that was on no bus as nothing to leave, not as a failure", async () => {
-		const { leave } = leaving({ ok: true, released: [] });
+		const { leave } = leaving({ ok: true, removed: false });
 		const { command, ctx, notifications } = mount({ leave });
 
 		await command.handler("exit", ctx);
@@ -122,7 +128,12 @@ describe("what holds a session on the team", () => {
 	}
 
 	test("refuses while a card is yours, names it, and never asks the bus", async () => {
-		const { asked, leave } = leaving({ ok: true, label: "billing-lead", released: [] });
+		const { asked, leave } = leaving({
+			ok: true,
+			removed: true,
+			record: registeredRecord("billing-lead"),
+			released: [],
+		});
 		const { command, ctx, notifications, board } = mount({ leave });
 		const id = await held(board, ctx);
 
@@ -135,7 +146,12 @@ describe("what holds a session on the team", () => {
 	});
 
 	test("refuses for the seat, because a session that left the team would still hold it", async () => {
-		const { asked, leave } = leaving({ ok: true, label: "billing-lead", released: [] });
+		const { asked, leave } = leaving({
+			ok: true,
+			removed: true,
+			record: registeredRecord("billing-lead"),
+			released: [],
+		});
 		const { command, ctx, notifications } = mount({ leave, branch: SEAT });
 
 		await command.handler("exit", ctx);
@@ -147,7 +163,7 @@ describe("what holds a session on the team", () => {
 	});
 
 	test("names both when the seat and a card hold it, each with its own door", async () => {
-		const { leave } = leaving({ ok: true, label: "billing-lead", released: [] });
+		const { leave } = leaving({ ok: true, removed: true, record: registeredRecord("billing-lead"), released: [] });
 		const { command, ctx, notifications, board } = mount({ leave, branch: SEAT });
 		const id = await handed(board, ctx);
 

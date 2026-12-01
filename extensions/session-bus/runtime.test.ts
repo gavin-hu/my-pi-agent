@@ -48,7 +48,7 @@ function bus(dir: string, root: string, now: () => number, watchMs = 0): Session
  */
 async function acting(session: SessionBus, ctx: ExtensionContext): Promise<void> {
 	await session.start(ctx);
-	await session.join({ listen: false });
+	await session.register({ listen: false });
 }
 
 describe("registration", () => {
@@ -87,7 +87,7 @@ describe("registration", () => {
 		expect(read.sessions).toEqual([]);
 		expect(await store.sessions()).toEqual([]);
 		// A name joins, in any mode.
-		await worker.join({ listen: false });
+		await worker.register({ listen: false });
 		expect((await store.sessions()).map((session) => session.label)).toEqual(["backend"]);
 		await terminal.stop();
 		await worker.stop();
@@ -237,8 +237,8 @@ describe("claims and labels", () => {
 		await acting(second, context("/repo/backend", "s2", "backend"));
 		// The address is what the session *is*: no door picks it (card #1059), so two sessions with two
 		// titles cannot collide on one.
-		expect((await first.join({ listen: false })).label).toBe("frontend");
-		expect((await second.join({ listen: false })).label).toBe("backend");
+		expect((await first.register({ listen: false })).label).toBe("frontend");
+		expect((await second.register({ listen: false })).label).toBe("backend");
 		await first.stop();
 		await second.stop();
 	});
@@ -262,7 +262,7 @@ describe("the inbox watch", () => {
 	test("queues new mail once and leaves it on disk", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { frontend, backend, calls } = await pair(dir);
-		expect((await backend.join({ wake: true })).watching).toEqual({ armed: true, wake: true });
+		expect((await backend.register({ wake: true })).watching).toEqual({ armed: true, wake: true });
 		await frontend.send({ to: "backend", text: "contract v2" });
 		await backend.poll();
 		expect(backend.pending().map((message) => message.text)).toEqual(["contract v2"]);
@@ -278,7 +278,7 @@ describe("the inbox watch", () => {
 	test("a watch without wake queues mail and leaves the turn alone", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { frontend, backend, calls } = await pair(dir);
-		await backend.join({});
+		await backend.register({});
 		await frontend.send({ to: "backend", text: "next turn, please" });
 		await backend.poll();
 		expect(backend.pending().map((message) => message.text)).toEqual(["next turn, please"]);
@@ -290,7 +290,7 @@ describe("the inbox watch", () => {
 	test("a message read with inbox is never announced afterwards", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { frontend, backend, calls } = await pair(dir);
-		await backend.join({ wake: true });
+		await backend.register({ wake: true });
 		await frontend.send({ to: "backend", text: "read me first" });
 		expect(await backend.inbox()).toHaveLength(1);
 		await backend.poll();
@@ -305,7 +305,7 @@ describe("the inbox watch", () => {
 		const { frontend, backend } = await pair(dir);
 		const third = bus(dir, "/repo/third", () => 1_000);
 		await acting(third, context("/repo/third", "s3", "third"));
-		await backend.join({ wake: true });
+		await backend.register({ wake: true });
 		await frontend.send({ to: "*", kind: "event", text: "build failed" });
 		await backend.poll();
 		expect(backend.pending().map((message) => message.kind)).toEqual(["event"]);
@@ -318,12 +318,12 @@ describe("the inbox watch", () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { frontend, backend } = await pair(dir);
 		const store = createBusStore({ dir });
-		await backend.join({ wake: true });
+		await backend.register({ wake: true });
 		expect((await store.session("s2"))?.watching).toEqual({ armed: true, wake: true });
 		// The peer reads it in the status rows it already asks for, not a second call.
 		const seen = (await frontend.status()).sessions.find((session) => session.id === "s2");
 		expect(seen?.watching).toEqual({ armed: true, wake: true });
-		await backend.join({ listen: false });
+		await backend.register({ listen: false });
 		expect((await store.session("s2"))?.watching).toEqual({ armed: false, wake: false });
 		await frontend.stop();
 		await backend.stop();
@@ -332,15 +332,15 @@ describe("the inbox watch", () => {
 	test("arming is idempotent, an explicit wake sets the mode, and stop is safe when unarmed", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { backend } = await pair(dir);
-		expect((await backend.join({ wake: true })).watching).toEqual({ armed: true, wake: true });
+		expect((await backend.register({ wake: true })).watching).toEqual({ armed: true, wake: true });
 		// An omitted `wake` keeps an armed watch's mode.
-		expect((await backend.join({})).watching).toEqual({ armed: true, wake: true });
-		expect((await backend.join({ wake: false })).watching).toEqual({ armed: true, wake: false });
+		expect((await backend.register({})).watching).toEqual({ armed: true, wake: true });
+		expect((await backend.register({ wake: false })).watching).toEqual({ armed: true, wake: false });
 		expect((await backend.status()).watching).toEqual({ armed: true, wake: false });
-		expect((await backend.join({ wake: true })).watching).toEqual({ armed: true, wake: true });
+		expect((await backend.register({ wake: true })).watching).toEqual({ armed: true, wake: true });
 		expect((await backend.status()).watching).toEqual({ armed: true, wake: true });
-		expect((await backend.join({ listen: false })).watching).toEqual({ armed: false, wake: false });
-		expect((await backend.join({ listen: false })).watching).toEqual({ armed: false, wake: false });
+		expect((await backend.register({ listen: false })).watching).toEqual({ armed: false, wake: false });
+		expect((await backend.register({ listen: false })).watching).toEqual({ armed: false, wake: false });
 		expect((await backend.status()).watching).toBeUndefined();
 		await backend.stop();
 	});
@@ -348,13 +348,13 @@ describe("the inbox watch", () => {
 	test("enabling wake over mail already queued signals that burst", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { frontend, backend, calls } = await pair(dir);
-		await backend.join({});
+		await backend.register({});
 		await frontend.send({ to: "backend", text: "queued first" });
 		await backend.poll();
 		expect(backend.pending()).toHaveLength(1);
 		expect(calls).toEqual([]);
 
-		await backend.join({ wake: true });
+		await backend.register({ wake: true });
 		expect(calls).toHaveLength(1);
 
 		await frontend.stop();
@@ -378,18 +378,18 @@ describe("the inbox watch", () => {
 			},
 		});
 		await acting(backend, context("/repo/backend", "s2", "backend"));
-		await backend.join({});
+		await backend.register({});
 		expect(ticks).toHaveLength(1);
-		await backend.join({ listen: false });
+		await backend.register({ listen: false });
 		expect(stopped).toBe(1);
-		await backend.join({});
+		await backend.register({});
 		await backend.stop();
 		expect(stopped).toBe(2);
 	});
 
 	test("reported mail leaves the queue and the count, and stays on disk until inbox runs", async () => {
 		const { frontend, backend } = await pair(scratchDir(temps, "pi-session-bus-"));
-		await backend.join({});
+		await backend.register({});
 		await frontend.send({ to: "backend", text: "notice me" });
 		await backend.poll();
 		const [message] = backend.pending();
@@ -424,7 +424,7 @@ describe("the inbox watch", () => {
 				at: 1_000,
 			});
 		for (const id of ids(0xb0, 45)) await write(id);
-		await backend.join({ listen: true });
+		await backend.register({ listen: true });
 		expect(backend.pending()).toHaveLength(45);
 		backend.markReported(backend.pending().map((queued) => queued.id));
 
@@ -475,7 +475,7 @@ describe("board reads", () => {
 		const backend = bus(dir, "/repo/backend", now);
 		await acting(frontend, context("/repo/frontend", "s1", "frontend"));
 		await acting(backend, context("/repo/backend", "s2", "backend"));
-		await backend.join({});
+		await backend.register({});
 		await frontend.send({ to: "backend", text: "preview me" });
 
 		expect((await backend.peek()).mail.map((message) => message.text)).toEqual(["preview me"]);
@@ -526,7 +526,7 @@ describe("snapshot", () => {
 		await acting(first, context("/repo/frontend", "s1", "frontend"));
 		await acting(second, context("/repo/backend", "s2", "backend"));
 		await second.claim(["src/api"]);
-		await first.join({ wake: true });
+		await first.register({ wake: true });
 		await second.send({ to: "frontend", text: "notice me" });
 
 		const live = await first.snapshot();
@@ -597,7 +597,7 @@ describe("labels", () => {
 		await store.writeSession({ ...stale("dead", "lead"), pid: 4242, lastSeen: 1_000 });
 		const peer = bus(dir, "/repo", () => 601_001);
 		await acting(peer, context("/repo", "s9", "peer"));
-		await peer.join({ listen: false });
+		await peer.register({ listen: false });
 		expect((await store.sessions()).map((row) => row.label)).toEqual(["peer"]);
 		await peer.stop();
 	});
@@ -841,7 +841,7 @@ describe("heartbeat", () => {
 		// A headless session joins by naming itself, which is not the join-bus path,
 		// so the heartbeat has to be armed here too or it goes stale while idle.
 		await named.start(context("/repo", "s1", "lead", "json"));
-		await named.join({ listen: false });
+		await named.register({ listen: false });
 		expect(ticks).toHaveLength(1);
 		// A later reader must not arm a second ticker.
 		await named.status();
@@ -907,7 +907,7 @@ describe("a resume", () => {
 		const pane = bus(dir, "/repo/frontend", now);
 		const ctx = context("/repo/frontend", "s1", "billing-core");
 		await pane.start(ctx);
-		await pane.join({ listen: false });
+		await pane.register({ listen: false });
 		expect((await store.sessions()).map((session) => session.label).sort()).toEqual(["backend", "billing-core"]);
 
 		// Mail that arrived while the pane was open, and a claim it holds.
@@ -930,7 +930,7 @@ describe("a resume", () => {
 
 		// Rejoining takes the same label, because it derives from Pi's session name — which
 		// is what the doc means by "the footer and /resume agree with the record".
-		await resumed.join({ listen: false });
+		await resumed.register({ listen: false });
 		expect((await store.sessions()).map((session) => session.label).sort()).toEqual(["backend", "billing-core"]);
 
 		// The claim did not come back with the label: a resume releases what the session held.

@@ -33,10 +33,10 @@ import { sameLabel } from "../../lib/session-address.ts";
 import { ambiguousLabel, type PeerRow } from "../../lib/session-roster.ts";
 import {
 	createDeliver,
-	createTeamJoin,
+	createRegister,
 	type Deliver,
 	type DeliveryFailure,
-	type TeamJoin,
+	type Register,
 } from "../../lib/session-tool.ts";
 import { strayField } from "../../lib/stray-fields.ts";
 import { type ToolFailure, textResult, toolError } from "../../lib/tool-result.ts";
@@ -135,14 +135,14 @@ function continuationIndent(line: string): string {
 export interface TeamToolsDeps {
 	/** Test seam: the handoff transport. */
 	deliver?: Deliver;
-	/** Test seam: the join a verb makes, so a suite records it instead of asking a bus. */
-	team?: TeamJoin;
+	/** Test seam: the register a verb makes, so a suite records it instead of asking a bus. */
+	team?: Register;
 }
 
 /** The actions as the schema validates them. */
 export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: TeamToolsDeps = {}): void {
 	const deliver = deps.deliver ?? createDeliver(pi);
-	const team = deps.team ?? createTeamJoin(pi);
+	const team = deps.team ?? createRegister(pi);
 	// The steps the three verbs share, loaded on the first call that needs one: a session that only
 	// renders a transcript never pays for them.
 	let stepsModule: Promise<Steps> | undefined;

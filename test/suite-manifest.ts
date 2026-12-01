@@ -339,6 +339,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"mail-watch",
 		"record",
 		"record-readers",
+		"registry",
 		"runtime",
 		"watch-restore",
 		"watching",

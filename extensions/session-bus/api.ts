@@ -12,7 +12,8 @@
  */
 
 import type { ExtensionContext, SessionShutdownEvent, SessionStartEvent } from "@earendil-works/pi-coding-agent";
-import type { HostIdentity } from "../../lib/session-files.ts";
+import type { SessionDetails } from "../../lib/session-details.ts";
+import type { HostIdentity, SessionRecord } from "../../lib/session-files.ts";
 import type { LivenessFn, StartTokenFn } from "../../lib/spawn.ts";
 import type { RepeatTimer } from "../../lib/timer.ts";
 import type { WatchingState } from "./mail-watch.ts";
@@ -72,17 +73,15 @@ export interface SessionBusOptions {
 }
 
 /**
- * What leaving the bus gave up: the name this session was addressed by, and the claims it held.
+ * What unregistering gave up: the row it removed, and the claims that went back with it.
  *
- * Both are answers rather than nulls because a caller reports them: a person who left should read
- * which paths went back, and no label is a session that was on no bus to leave.
+ * A record rather than a word, because a door reports what happened — `/team exit` names the row it
+ * gave up out of this — and a session the bus never recorded answers `removed: false`, the truth a
+ * caller reports rather than a failure.
  */
-export interface LeaveOutcome {
-	/** The label peers addressed it by; absent when it was on no bus to leave. */
-	label?: string;
-	/** The paths that went back to nobody. */
-	released: string[];
-}
+export type Unregistration =
+	| { removed: true; record: SessionRecord; released: readonly string[] }
+	| { removed: false; released: readonly string[] };
 
 /**
  * The member half: the two writes that put this session on the bus and take it off it.
@@ -90,36 +89,42 @@ export interface LeaveOutcome {
  * Apart from the channel on purpose. A wake mode is the shape of the channel a task runs on, not a
  * decision inside it, so the half that sets it is handed to the two doors that mean membership —
  * `/team join`'s request and the commands — and never to a tool. A surface that does not receive it
- * cannot join, which is the boundary stated as a type instead of a rule.
+ * cannot register, which is the boundary stated as a type instead of a rule.
+ *
+ * Keyed by the id the bus holds, never by one a caller supplies: after a `/new` the row keeps the id
+ * the previous transcript minted (#915), so `register` answers with the record and the id inside it is
+ * the only handle a caller has. `details` is the extensions' half of that record — an opaque block
+ * merged by top-level key, which the bus stores and never reads (#1098).
  */
-export interface SessionMembership {
+export interface SessionRegistry {
 	/**
-	 * Join the team: join the bus under the address it derives from this session, and listen for
-	 * mail unless `listen` is false. One action, because they are one act — a session on
-	 * the bus that will not hear mail is on it, but not on the team.
+	 * Register this process: mint a row or serve the one it already has, put `details` on it, and listen
+	 * for mail unless `listen` is false. One action, because they are one act — a session on the bus
+	 * that will not hear mail is on it, but not on the team.
 	 *
-	 * No address, because none is any door's to choose (card #1059): the bus derives it from Pi's
-	 * title, the repository and the id, and a teammate's name is the board's slot.
+	 * A block past the record's size or key limit is refused before anything is written, so the row a
+	 * caller reads after the refusal is the row it had before it.
 	 */
-	join(input: { wake?: boolean; listen?: boolean }): Promise<{ label: string; watching: WatchingState }>;
+	register(input: { wake?: boolean; listen?: boolean; details?: SessionDetails }): Promise<SessionRecord>;
 	/**
-	 * Leave the team without ending the process: the row goes, its claims go, the watch stops.
+	 * Take this session off the bus without ending the process: the row goes, its claims go, the watch
+	 * stops.
 	 *
-	 * The answer says what was given up. The start is kept — the store, the record's id, and what a
-	 * card names — so a later `join` re-adds the same row under the same id rather than a stranger's;
-	 * `stop` stays the host's door and does this at the end of a process.
+	 * The answer names the row it removed. The start is kept — the store, the record's id, and what a
+	 * card names — so a later `register` re-adds the same row under the same id rather than a
+	 * stranger's; `stop` stays the host's door and does this at the end of a process.
 	 *
 	 * Refused when another pane with this session id owns the row — a `/resume` in a second pane
 	 * registers one id twice, and the one leaving must not strip the one still working — and a failed
 	 * write leaves the session as it was rather than as a row nobody beats.
 	 */
-	leave(): Promise<LeaveOutcome>;
+	unregister(): Promise<Unregistration>;
 }
 
 /**
  * What every reader, sender, and watcher may do, and the lifecycle every caller runs.
  *
- * No membership and no claims: `join`/`leave` are {@link SessionMembership}'s and
+ * No membership and no claims: `register`/`unregister` are {@link SessionRegistry}'s and
  * `claim`/`release` {@link SessionClaims}'s, so a surface handed this half can neither put a
  * session on the bus nor take a path on it.
  */
@@ -238,4 +243,4 @@ export interface SessionClaims {
 }
 
 /** All three halves, as `runtime.ts` answers them: a caller takes the one it is entitled to. */
-export interface SessionBus extends SessionChannel, SessionMembership, SessionClaims {}
+export interface SessionBus extends SessionChannel, SessionRegistry, SessionClaims {}

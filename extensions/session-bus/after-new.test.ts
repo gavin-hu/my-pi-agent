@@ -89,7 +89,7 @@ describe("a `/new` on a running bus", () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.join({ listen: false });
+		await before.bus.register({ listen: false });
 
 		const after = land.open("s-new");
 		await reset(before);
@@ -108,7 +108,7 @@ describe("a `/new` on a running bus", () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.join({ wake: true });
+		await before.bus.register({ wake: true });
 		await before.bus.claim(["/repo/src/a.ts"]);
 		await reset(before);
 
@@ -128,7 +128,7 @@ describe("a `/new` on a running bus", () => {
 		await land.beat();
 		const peer = land.open("s-peer", PID + 1);
 		await emit(peer.pi, "session_start", { type: "session_start", reason: "startup" }, peer.ctx);
-		await peer.bus.join({ listen: false });
+		await peer.bus.register({ listen: false });
 
 		expect((await store.session("s-old"))?.id).toBe("s-old");
 		expect((await store.claims()).map((claim) => [claim.path, claim.owner])).toEqual([["src/a.ts", "s-old"]]);
@@ -138,7 +138,7 @@ describe("a `/new` on a running bus", () => {
 		const land = world();
 		const before = land.open("s-old");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.join({ listen: false });
+		await before.bus.register({ listen: false });
 		await land.beat();
 		// A peer's message, landed after the cursor the reset will carry: nothing has been told about it.
 		await landMessage(land.dir, busMessage("m9", "s-old", land.now()), land.now());
@@ -173,7 +173,7 @@ describe("a `/reload` on a running bus", () => {
 		const land = world();
 		const before = land.open("s-one", PID, "custom");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.join({ listen: false });
+		await before.bus.register({ listen: false });
 		const begun = await createBusStore({ dir: land.dir }).session("s-one");
 		expect(begun?.label).toBe("custom");
 
@@ -187,7 +187,7 @@ describe("a `/reload` on a running bus", () => {
 		await emit(after.pi, "session_start", { type: "session_start", reason: "reload" }, after.ctx);
 		await after.bus.start(after.ctx);
 		// The start adopts the row, so the join it makes is the one that puts the adopted facts on disk.
-		await after.bus.join({ listen: false });
+		await after.bus.register({ listen: false });
 
 		const kept = await createBusStore({ dir: land.dir }).session("s-one");
 		// Pi's transcript title is this session's, and the row keeps the address derived from it: the

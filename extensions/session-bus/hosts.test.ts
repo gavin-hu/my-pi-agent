@@ -42,7 +42,7 @@ async function joined(bus: ReturnType<typeof busAt>, id: string): Promise<Extens
 	const ctx = fakeCtx({ cwd: "/repo", sessionId: id, sessionName: id, mode: "tui", hasUI: true })
 		.ctx as ExtensionContext;
 	await bus.start(ctx);
-	await bus.join({ listen: false });
+	await bus.register({ listen: false });
 	return ctx;
 }
 

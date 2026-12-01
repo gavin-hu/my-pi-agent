@@ -26,16 +26,43 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../env.ts";
 import { PLANS_DIR_NAME } from "../plans/paths.ts";
-import type { HostIdentity } from "../session-files.ts";
+import type { HostIdentity, SessionRecord } from "../session-files.ts";
 import { defaultLabel, labelKey, normalizeLabel, sessionIdOf, sessionNameOf } from "../session-address.ts";
 import { presenceOf, type RosterSession, readRoster, readTeam, type TeamRead, sessionRow } from "../session-roster.ts";
-import type { JoinResult } from "../session-tool.ts";
 import { type Card, normalizeCardId } from "./card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
 import type { HolderFact } from "./signs.ts";
 import type { Actor } from "./rules.ts";
 import { type BoardStore, type MutateResult, openBoard } from "./store.ts";
+
+/**
+ * What a line says about the team: the word this session is under, and whether mail reaches it.
+ *
+ * The listening fact is optional because two answers are honest without it: a record written before
+ * the field existed, and a session a bus never recorded. A line that guessed would accuse a peer of
+ * ignoring mail, so the word is left out instead. A refusal carries `fix` when the door could tell
+ * what the caller should do next: the bus's reason is a fact about what happened, and the door a
+ * reader reaches for is `/team join`, which cannot help with no bus at all.
+ *
+ * Here rather than in the module that words it (`lib/workflow/join.ts`) because this is where the
+ * standing is kept: the answer a door records and the line a surface prints are one shape, and a
+ * second one is the mirror drifting from what it mirrors (#1098).
+ */
+export type TeamState = { label: string; listening?: boolean } | { error: string; fix?: string };
+
+/**
+ * What a register answered, as a line reads it: the word its peers resolve, and the watch it states.
+ *
+ * One body, because two doors record the same answer — `lib/workflow/join.ts` after it asks, and
+ * `/team join` after it asks the same seam — and a second copy is how the mirror and the line it
+ * mirrors drift apart (#1098).
+ */
+export function stateOfRecord(record: SessionRecord): TeamState {
+	return record.watching === undefined
+		? { label: record.label }
+		: { label: record.label, listening: record.watching.armed };
+}
 
 /**
  * Where this session stands on the team, as the one place that keeps it.
@@ -45,13 +72,14 @@ import { type BoardStore, type MutateResult, openBoard } from "./store.ts";
  * happened — `/board status` names the label and whether mail is listened for — and
  * because the next ask reads more than the last answer: a failure is asked again, and so
  * is a success the bus no longer holds, which is the roster half in `lib/workflow/join.ts`.
- * A failure is kept so a line can say why, and `ok` is what a caller reads to decide.
+ * The answer is a `TeamState`, not the request that produced it: the bus answers with the record,
+ * and the words a line carries are this side's (#1098).
  */
 export interface TeamStanding {
-	/** What the last join did, or undefined when this session has not asked. */
-	last(): JoinResult | undefined;
+	/** What the last register did, or `undefined` when this session has not asked. */
+	last(): TeamState | undefined;
 	/** Record what an attempt did; a failed one is kept, and asked again. */
-	record(result: JoinResult): void;
+	record(state: TeamState): void;
 }
 
 /**
@@ -340,7 +368,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 	const planDirs = new Map<string, Promise<string>>();
 	/** This machine's identity, once one is there to read: a miss is asked again, not remembered. */
 	let identity: Promise<HostIdentity | undefined> | undefined;
-	let standing: JoinResult | undefined;
+	let standing: TeamState | undefined;
 	// The crossing's rule, loaded on the first lane change: a session that never moves a card pays
 	// nothing for it, and the deferral is what keeps both entries' registration graphs where they are.
 	let claimsModule: Promise<typeof import("./claims.ts")> | undefined;

@@ -39,8 +39,8 @@ async function pair(dir: string): Promise<{ frontend: SessionBus; backend: Sessi
 	const backend = make();
 	await frontend.start(context("s1", "frontend"));
 	await backend.start(context("s2", "backend"));
-	await frontend.join({ listen: false });
-	await backend.join({ listen: false });
+	await frontend.register({ listen: false });
+	await backend.register({ listen: false });
 	return { frontend, backend };
 }
 
@@ -63,9 +63,9 @@ describe("the listening field a join writes", () => {
 	test("reads the other way once the watch is armed, so the field is a fact and not a default", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { frontend, backend } = await pair(dir);
-		await backend.join({});
+		await backend.register({});
 		expect((await createBusStore({ dir }).session("s2"))?.watching).toEqual({ armed: true, wake: false });
-		await backend.join({ wake: true });
+		await backend.register({ wake: true });
 		expect((await readRoster(dir))?.find((session) => session.id === "s2")?.watching).toEqual({
 			armed: true,
 			wake: true,

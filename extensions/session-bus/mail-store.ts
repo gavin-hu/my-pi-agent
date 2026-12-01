@@ -16,15 +16,7 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { sanitizeLine } from "../../lib/format.ts";
-import {
-	busPaths,
-	dropIfEmpty,
-	dropStaleTemps,
-	JSON_SUFFIX,
-	listJson,
-	readJsonAs,
-	storedName,
-} from "../../lib/session-files.ts";
+import { busPaths, dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs, storedName } from "../../lib/session-files.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../../lib/session-mail.ts";
 import type { BusStore } from "./store.ts";
 import type { CleanResult, DropResult, KeptMail } from "./types.ts";
@@ -137,7 +129,8 @@ export function createMailStore(dir: string): MailStore {
 			await rm(path, { force: true });
 			removed++;
 		}
-		await dropStaleTemps(directory);
+		// Deferred for the same reason `store.ts` defers it: a sweep is not on the registration path.
+		await (await import("../../lib/session-temps.ts")).dropStaleTemps(directory);
 		await dropIfEmpty(directory);
 		return removed;
 	}

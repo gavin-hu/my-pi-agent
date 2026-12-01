@@ -61,11 +61,7 @@ describe("/team join", () => {
 		);
 		// The standing is the session's, not this command's: `/board status` reports the team
 		// whichever door put it there, so this door has to record what it did.
-		expect(board.runtime.team.last()).toEqual({
-			ok: true,
-			label: "billing-lead",
-			watching: { armed: true, wake: false },
-		});
+		expect(board.runtime.team.last()).toEqual({ label: "billing-lead", listening: true });
 	});
 
 	test("writes no teammate to the project: the slot is the name, not the list", async () => {
