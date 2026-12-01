@@ -169,7 +169,14 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 						now: call.runtime.now(),
 					};
 				};
-				const landed = await landCardDoor({ pi: call.pi, runtime: call.runtime, ctx: call.ctx, me: call.me, seat, card: raw });
+				const landed = await landCardDoor({
+					pi: call.pi,
+					runtime: call.runtime,
+					ctx: call.ctx,
+					me: call.me,
+					seat,
+					card: raw,
+				});
 				return landed.kind === "landed"
 					? textResult(landed.text, { action: call.action, me: call.me, card: landed.card })
 					: refusal(call.action, call.me, landed.error, landed.card);
@@ -310,7 +317,12 @@ async function present(call: CardCall, raw: string, args: CardArgs): Promise<Cal
 	const { signOfLane } = await import("./signs.ts");
 	const sign = signOfLane(card);
 	if (sign === undefined) {
-		return refusal(call.action, call.me, `${raw} is in ${card.lane}; a signature is asked for in plan or execute.`, card);
+		return refusal(
+			call.action,
+			call.me,
+			`${raw} is in ${card.lane}; a signature is asked for in plan or execute.`,
+			card,
+		);
 	}
 	// The plan proof and the run are the same two facts the sign used to carry — the report a person
 	// reads — and a red check still writes nothing, which is what keeps it from asking.

@@ -41,7 +41,7 @@ export type { ClaimConflict, DeliveryFailure };
 /**
  * One read of a recipient's inbox.
  *
- * The watch and `inbox` ask two questions of the same directory — which mail is new,
+ * The watch and a read ask two questions of the same directory — which mail is new,
  * and which mail is gone — and one readdir answers both, so a queue's health never
  * depends on what a single page happened to cover.
  */
@@ -63,15 +63,8 @@ export interface InboxPeek {
 	 * which is the only age a file without a readable `at` has. The sweep is a joined session's
 	 * heartbeat, so a bus nobody joins expires nothing. The list is what this
 	 * walk reached: it stops at the page's `limit`, so a refusal behind a full page is named
-	 * once the mail in front of it is consumed.
+	 * once the caller pages past the front.
 	 */
-	unreadable: string[];
-}
-
-/** What a consuming read took, and what it refused to touch. */
-export interface InboxRead {
-	messages: BusMessage[];
-	/** Files left on disk because this build cannot read them; a sweep past their TTL ends them. */
 	unreadable: string[];
 }
 

@@ -95,7 +95,7 @@ describe("the board's verb table", () => {
 	test("discarding answers with the sender, and says why a copy stayed", async () => {
 		expect(discardLine({ discarded: ["1-a"], kept: [] }, busMessage())).toBe("Discarded the message from backend.");
 		expect(discardLine({ discarded: [], kept: [{ id: "1-a", reason: "held", holder: "backend" }] }, busMessage())).toBe(
-			"Not discarded: backend still has it — read it with `session inbox` there.",
+			"Not discarded: backend still has it — read it with `session read` there.",
 		);
 		expect(discardLine({ discarded: [], kept: [{ id: "1-a", reason: "missing" }] }, busMessage())).toBe(
 			"Not discarded: that message is not waiting on this bus any more.",

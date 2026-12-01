@@ -31,7 +31,12 @@ import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
 import { BOARD_TOOL, CARD_TOOL } from "../../lib/tool-names.ts";
 import type { RoundSummary } from "../../lib/workflow/round.ts";
-import { type BoardAction, type CardAction, normalizeBoardAction, normalizeCardAction } from "../../lib/workflow/actions.ts";
+import {
+	type BoardAction,
+	type CardAction,
+	normalizeBoardAction,
+	normalizeCardAction,
+} from "../../lib/workflow/actions.ts";
 import type { ArchiveOutcome, BoardDetails } from "../../lib/workflow/answer.ts";
 import { BoardParams, CardParams } from "../../lib/workflow/params.ts";
 
@@ -335,12 +340,7 @@ export const renderCardResult: CardRenderers["renderResult"] = (result, options,
 	resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });
 
 /** What both tools' results draw, so the two surfaces cannot answer one result two ways. */
-function resultBlock(input: {
-	result: AgentToolResult<BoardDetails>;
-	expanded: boolean;
-	theme: Theme;
-	last: unknown;
-}) {
+function resultBlock(input: { result: AgentToolResult<BoardDetails>; expanded: boolean; theme: Theme; last: unknown }) {
 	const { result, expanded, theme } = input;
 	const text = reuseText(input.last);
 	const details = toolDetails<BoardDetails>(result.details);

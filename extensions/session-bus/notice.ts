@@ -23,7 +23,7 @@ const MAX_PREVIEW = 200;
 
 /** What a waking turn is told to do with a handoff: work it, not acknowledge it. */
 const HANDOFF_HINT =
-	"A handoff is work you now own: run `session inbox`, record the card's plan, and start it — the message names the two moves that wait on the lead, so do not just acknowledge it.";
+	"A handoff is work you now own: read it with `session read`, record the card's plan, and start it — the message names the two moves that wait on the lead, so do not just acknowledge it.";
 
 /** `1 handoff`, `2 new messages` — a burst of handoffs is named as the work it is. */
 function headlineOf(messages: readonly BusMessage[]): string {
@@ -72,7 +72,7 @@ export function mailNotice(messages: BusMessage[]): NoticeMessage {
 			...(more > 0 ? { more: `… ${more} more` } : {}),
 			hint: messages.some((message) => message.kind === "handoff")
 				? HANDOFF_HINT
-				: "Run `session inbox` to read and consume them.",
+				: "Read them with `session read`; every file is kept, so the read can be repeated.",
 		}),
 		details: { source: "session-bus", title: headline, items },
 	});
@@ -86,7 +86,7 @@ export function mailNotice(messages: BusMessage[]): NoticeMessage {
 export function waitingNotice(count: number): NoticeMessage {
 	const headline = `${plural(count, "message")} waiting`;
 	return noticeMessage({
-		content: `${BUS_CONTEXT_MARKER} ${headline} — run \`session inbox\``,
+		content: `${BUS_CONTEXT_MARKER} ${headline} — run \`session read\``,
 		details: { source: "session-bus", title: headline },
 	});
 }

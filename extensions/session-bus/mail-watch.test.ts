@@ -170,9 +170,9 @@ describe("the armed inbox watch", () => {
 		target.remember("1000-a");
 		await target.watch.watch({});
 		expect(target.watch.pending().map((message) => message.id)).toEqual(["1001-a"]);
-		// The mail behind a told id leaves the inbox — consumed, or expired — and the next poll
+		// The mail behind a told id leaves the inbox — discarded, or expired — and the next poll
 		// writes back the shorter set, which is the number a peer counts.
-		await target.store.inbox("s2", 1);
+		await target.store.discard({ ids: ["1000-a"], own: "s2" });
 		await target.watch.poll();
 		expect(target.told()).toEqual([]);
 	});
@@ -184,9 +184,9 @@ describe("the armed inbox watch", () => {
 		await target.watch.watch({});
 		expect(target.watch.pending()).toHaveLength(2);
 
-		// Consumed by a reader that did not mark it reported, or expired: either way the mail
-		// left the inbox with its file, so there is nothing left to announce.
-		await target.store.inbox("s2", 1);
+		// Discarded by a person, or expired: either way the mail left the inbox with its file, so
+		// there is nothing left to announce.
+		await target.store.discard({ ids: ["1000-a"], own: "s2" });
 		await target.watch.poll();
 		expect(target.watch.pending().map((message) => message.id)).toEqual(["1001-a"]);
 	});
@@ -246,16 +246,15 @@ describe("the armed inbox watch", () => {
 		expect(target.wakes).toHaveLength(1);
 	});
 
-	test("does not queue mail consumed while the poll was reading", async () => {
+	test("does not queue mail told while the poll was reading", async () => {
 		const target = await fixture({ hold: true });
 		await target.write(1_000);
 		const arming = target.watch.watch({});
 		await waitFor(() => target.held());
 
-		// The model's own `inbox` call lands between the read and the append: the page this
-		// poll is carrying names a message this session already has.
-		const consumed = await target.store.inbox("s2", 10);
-		target.watch.markReported(consumed.messages.map((message) => message.id));
+		// The model's own read lands between the read and the append: it records the id and keeps
+		// the file, and the page this poll is carrying names a message this session already has.
+		target.watch.markReported(["1000-a"]);
 
 		target.release();
 		await arming;
@@ -280,8 +279,9 @@ describe("the armed inbox watch", () => {
 		await fill(target, 1_000, 2);
 		await target.watch.watch({});
 		expect(target.watch.size()).toBe(2);
-		// Consuming a file changes the depth without changing what was announced.
-		await target.store.inbox("s2", 1);
+		// A file leaving the inbox — discarded, or expired — changes the depth without changing
+		// what was announced.
+		await target.store.discard({ ids: ["1000-a"], own: "s2" });
 		await target.watch.poll();
 		expect(target.watch.size()).toBe(1);
 		await target.watch.watch({ stop: true });

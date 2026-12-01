@@ -53,7 +53,7 @@ export { TOOL_NAME };
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
 export const SessionParams = Type.Object({
-	action: StringEnum(["status", "send", "inbox", "read"] as const, {
+	action: StringEnum(["status", "send", "read"] as const, {
 		description: "`status` joins nothing; `read` marks the mail told.",
 	}),
 	to: Type.Optional(
@@ -98,7 +98,7 @@ type SessionArgs = Static<typeof SessionParams>;
 /** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
 	"Coordinate parallel sessions: `status` (sessions, unread, claims), " +
-	"`send` (a label/id, `*` for all, or `kind: \"ask\"` for a question), `read` (the mail, marked told). " +
+	'`send` (a label/id, `*` for all, or `kind: "ask"` for a question), `read` (the mail, marked told). ' +
 	"Joining is a person's (`/team join`); a path is claimed by the card that names it.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
@@ -221,8 +221,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 					case "read": {
 						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
 						// file, so this is the call for a burst the notice only previewed. It is the one read of the
-						// mail there is: `inbox` consumed, `read` records, and the two differed only in that side
-						// effect — a difference a caller had to remember for nothing.
+						// mail there is: a second read shows the same page again.
 						const page = await bus.read(normalizeLimit(args.limit));
 						const text = formatRead(page.mail, Math.max(0, page.unread.size - page.mail.length), page.unreadable);
 						return textResult(text, {

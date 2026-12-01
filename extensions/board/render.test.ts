@@ -27,13 +27,11 @@ function harness() {
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
 	if (!cardTool) throw new Error("the card tool was not registered");
-	const callAs =
-		(definition: NonNullable<typeof tool>) =>
-		async (args: Record<string, unknown>) =>
-			(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
-				content: Array<{ text: string }>;
-				details: BoardDetails;
-			};
+	const callAs = (definition: NonNullable<typeof tool>) => async (args: Record<string, unknown>) =>
+		(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
+			content: Array<{ text: string }>;
+			details: BoardDetails;
+		};
 	return { tool, cardTool, call: callAs(tool), callCard: callAs(cardTool) };
 }
 

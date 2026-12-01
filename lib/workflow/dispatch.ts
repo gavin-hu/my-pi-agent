@@ -33,11 +33,7 @@ export interface ActionInput {
 	/** The dispatch's own seams: the notice it owes a person, and the check it runs for a sign. */
 	deps: CallSeams;
 	/** The read that prints the seat's line unfitted: the surface's module, handed in rather than reached. */
-	readState: (input: {
-		runtime: BoardSession;
-		ctx: ExtensionContext;
-		me: BoardDetails["me"];
-	}) => Promise<CallResult>;
+	readState: (input: { runtime: BoardSession; ctx: ExtensionContext; me: BoardDetails["me"] }) => Promise<CallResult>;
 	args: BoardArgs;
 }
 

@@ -36,22 +36,24 @@ describe("sessions", () => {
 		await store.writeMessage("s1", busMessage("100-a", "s1"));
 		await store.removeSession("s1");
 		expect(await readdir(join(dir, "inbox"))).toHaveLength(1);
-		expect((await store.inbox("s1", 10)).messages.map((entry) => entry.id)).toEqual(["100-a"]);
+		expect((await store.peek("s1", { limit: 10 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
 	});
 });
 
 describe("inbox", () => {
-	test("stores one file per message, consumes oldest first, and counts unread", async () => {
+	test("stores one file per message, pages it oldest first, and keeps every one", async () => {
 		const { store } = busStoreFixture(temps);
 		await store.writeMessage("s2", busMessage("100-a", "s2"));
 		await store.writeMessage("s2", busMessage("101-b", "s2"));
 		expect(await untoldOf(store.dir, "s2")).toBe(2);
-		const first = await store.inbox("s2", 1);
-		expect(first.messages.map((entry) => entry.id)).toEqual(["100-a"]);
-		expect(await untoldOf(store.dir, "s2")).toBe(1);
-		const rest = await store.inbox("s2", 10);
-		expect(rest.messages.map((entry) => entry.id)).toEqual(["101-b"]);
-		expect(await store.inbox("s2", 10)).toEqual({ messages: [], unreadable: [] });
+		const first = await store.peek("s2", { limit: 1 });
+		expect(first.mail.map((entry) => entry.id)).toEqual(["100-a"]);
+		// A page is not a deletion: the file is still there, so the count still holds both.
+		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
+		expect(await untoldOf(store.dir, "s2")).toBe(2);
+		// The page behind the front is the one the caller has not been shown, so it names what it has.
+		const known = new Set(first.mail.map((entry) => entry.id));
+		expect((await store.peek("s2", { limit: 10, known })).mail.map((entry) => entry.id)).toEqual(["101-b"]);
 	});
 
 	test("a told id is not counted, and an id no file names changes nothing", async () => {
@@ -67,25 +69,24 @@ describe("inbox", () => {
 		expect((await store.peek("s2", { limit: 10 })).mail).toHaveLength(2);
 	});
 
-	test("a limit of zero reads nothing and consumes nothing", async () => {
+	test("a limit of zero reads nothing and keeps the mail", async () => {
 		const { store } = busStoreFixture(temps);
 		await store.writeMessage("s2", busMessage("100-a", "s2"));
 		// The page is decided before the front is read, so a caller that asked for no messages is
-		// not handed the first one — and, on the consuming read, does not lose it either.
-		expect(await store.inbox("s2", 0)).toEqual({ messages: [], unreadable: [] });
+		// not handed the first one — and the file stays where the next read finds it.
 		expect(await store.peek("s2", { limit: 0 })).toEqual({ mail: [], unread: new Set(["100-a"]), unreadable: [] });
 		expect(await untoldOf(store.dir, "s2")).toBe(1);
+		expect((await store.peek("s2", { limit: 10 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
 	});
 
-	test("peek reads a message without consuming it", async () => {
+	test("a read shows the message, and a second read shows it again", async () => {
 		const { store } = busStoreFixture(temps);
 		await store.writeMessage("s2", busMessage("100-a", "s2"));
 		expect((await store.peek("s2", { limit: 10 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
+		// Kept, not consumed: the same page comes back, and nothing was taken off the count.
 		expect((await store.peek("s2", { limit: 10 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
 		expect(await untoldOf(store.dir, "s2")).toBe(1);
-		expect((await store.inbox("s2", 10)).messages.map((entry) => entry.id)).toEqual(["100-a"]);
-		expect(await untoldOf(store.dir, "s2")).toBe(0);
-		expect(await store.peek("s2", { limit: 10 })).toEqual({ mail: [], unread: new Set(), unreadable: [] });
+		expect((await store.peek("s2", { limit: 10 })).unread).toEqual(new Set(["100-a"]));
 	});
 
 	test("peek pages from the front of the inbox, and skips the ids the caller has", async () => {
@@ -110,9 +111,10 @@ describe("inbox", () => {
 			"1053-a",
 			"1054-a",
 		]);
-		// Consuming still starts at the front, so a limit never starves.
-		expect((await store.inbox("s2", 1)).messages.map((entry) => entry.id)).toEqual(["1000-a"]);
-		expect(await untoldOf(store.dir, "s2")).toBe(54);
+		// Every page starts at the front, so a limit never starves — and it takes nothing off the
+		// count, because a read keeps every file.
+		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["1000-a"]);
+		expect(await untoldOf(store.dir, "s2")).toBe(55);
 	});
 
 	test("orders the queue by when mail arrived, not by the clock the sender wrote it with", async () => {
@@ -127,10 +129,14 @@ describe("inbox", () => {
 		await stampArrival(dir, "8000-tie", 1_000);
 		await stampArrival(dir, "1000-behind", 1_001);
 		const page = (await store.peek("s2", { limit: 10 })).mail.map((entry) => entry.id);
-		// The page is in the order it walked, which `at` would not give; consuming takes that front.
+		// The page is in the order it walked, which `at` would not give; every page starts there.
 		expect(page).toEqual(["8000-tie", "9000-ahead", "1000-behind"]);
-		expect((await store.inbox("s2", 1)).messages.map((entry) => entry.id)).toEqual(["8000-tie"]);
-		expect((await store.inbox("s2", 10)).messages.map((entry) => entry.id)).toEqual(["9000-ahead", "1000-behind"]);
+		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["8000-tie"]);
+		const known = new Set(["8000-tie"]);
+		expect((await store.peek("s2", { limit: 10, known })).mail.map((entry) => entry.id)).toEqual([
+			"9000-ahead",
+			"1000-behind",
+		]);
 	});
 
 	test("names a message it cannot parse and leaves it for the TTL", async () => {
@@ -148,10 +154,10 @@ describe("inbox", () => {
 		expect(await store.peek("s2", { limit: 10 })).toEqual(peeked);
 		expect(await store.peek("s2", { limit: 10 })).toEqual(peeked);
 
-		// Consuming does not destroy it: it may be mail a newer build can read, so the read
-		// reports the name and leaves the file where it is.
-		expect(await store.inbox("s2", 10)).toEqual({ messages: [], unreadable: [file] });
+		// A read does not destroy it: it may be mail a newer build can read, so the file stays
+		// where it is and the next read names it again.
 		expect(await readdir(join(dir, "inbox", inbox))).toEqual([file]);
+		expect((await store.peek("s2", { limit: 10 })).unread.size).toBe(1);
 		// The row's number is the mail its reader can open, so this file is named and not counted.
 		expect(await untoldOf(store.dir, "s2")).toBe(0);
 
@@ -160,7 +166,7 @@ describe("inbox", () => {
 		expect(await readdir(join(dir, "inbox", inbox))).toEqual([file]);
 	});
 
-	test("names a refusal behind a full page once the mail in front of it is consumed", async () => {
+	test("names a refusal behind a full page once the caller pages past the front", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		for (const id of ["100-a", "101-b", "102-c"]) await store.writeMessage("s2", busMessage(id, "s2"));
 		const [inbox] = await readdir(join(dir, "inbox"));
@@ -177,9 +183,10 @@ describe("inbox", () => {
 		// The badge counts what a reader can open, so the file nothing can read is not in it.
 		expect(await untoldOf(store.dir, "s2")).toBe(2);
 
-		// Consuming the page puts it at the front, where the next read names it.
-		await store.inbox("s2", 2);
-		expect((await store.peek("s2", { limit: 2 })).unreadable).toEqual([broken]);
+		// Paging past the front is what reaches it: the caller names the two it has, and the walk
+		// starts behind them.
+		const known = new Set(first.mail.map((entry) => entry.id));
+		expect((await store.peek("s2", { limit: 2, known })).unreadable).toEqual([broken]);
 	});
 
 	test("keeps an unparseable file inside the TTL and prunes it past it by its mtime", async () => {
