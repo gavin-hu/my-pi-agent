@@ -136,7 +136,7 @@ describe("a send that reached some peers", () => {
 
 		const result = await frontend.tool.execute(
 			"call",
-			{ action: "send", to: "backend", kind: "handoff", text: "take #2" },
+			{ action: "send", to: "backend", kind: "handoff", text: "take #2", about: "#2" },
 			undefined,
 			undefined,
 			frontend.ctx,

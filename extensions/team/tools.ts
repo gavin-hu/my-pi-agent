@@ -523,7 +523,9 @@ async function askPeer(
 	// fallback the sentence then admits to. One read serves the delivery warnings below too.
 	const peers = await deliver.peers(ctx).catch(() => undefined);
 	const self = peers?.find((peer) => (me.id !== undefined ? peer.id === me.id : sameLabel(peer.label, me.address)));
-	const reply: ReplyRoute = self === undefined ? { to: me.address, byId: false } : { to: self.id, byId: true };
+	// The ask's own id is the reply's target since #1047: the asker is named by its address, and the
+	// id a peer answers with rides the envelope (`key`) rather than living only in the prose.
+	const reply: ReplyRoute = { to: self === undefined ? me.address : self.id };
 	const ask = askId();
 	// The slot is read once the question is about to leave, so a refused ask pays no store: a name the
 	// team holds is addressed by its live holder's id, and one it does not is the bus's to resolve.
@@ -533,7 +535,7 @@ async function askPeer(
 	let delivered: string[];
 	let failed: DeliveryFailure[];
 	try {
-		const sent = await deliver.send(ctx, { kind: "ask", to: addressed, text: askText(asked, ask, reply) });
+		const sent = await deliver.send(ctx, { kind: "ask", to: addressed, text: askText(asked, ask, reply), key: ask });
 		if (!sent.ok) return refusal("ask", `the ask did not reach ${to}: ${sent.error}`);
 		delivered = sent.delivered;
 		failed = sent.failed;
