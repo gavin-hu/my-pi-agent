@@ -63,6 +63,8 @@ export type SignResult = (id: string, kind?: "approve" | "review", at?: number) 
 export interface ToolsHarness {
 	runtime: ReturnType<typeof boardHarness>["runtime"];
 	ctx: ReturnType<typeof boardHarness>["ctx"];
+	/** The host, for a case about what a mode does to the tool set rather than to the board. */
+	fake: ReturnType<typeof boardHarness>["fake"];
 	/** `board`'s five verbs: read, state, add, seat, archive. */
 	call: Caller;
 	/** `card`'s fourteen, every one of which names an `id`. */
@@ -94,6 +96,8 @@ export interface ToolSurface {
 export interface ToolsOptions extends FakeCtxOptions {
 	agentDir?: string;
 	exec?: FakePiOptions["exec"];
+	/** The tools this session has active, for a case about the seat's narrowing. */
+	active?: FakePiOptions["active"];
 	/** The names a bare join may draw; the default is the reviewer's, so a seed reads as a session. */
 	teammates?: readonly string[];
 	/** Whether the `session` tool is loaded, which is how the board knows it is a team's. */
@@ -104,8 +108,8 @@ export interface ToolsOptions extends FakeCtxOptions {
 
 /** Both tools over one board, registered once. */
 export function boardTools(options: ToolsOptions = {}): ToolsHarness {
-	const { agentDir, exec, teammates = [REVIEWER.label], bus, track, ...ctxOptions } = options;
-	const board = boardHarness({ agentDir, exec, teammates, now: NOW, track, ...ctxOptions });
+	const { agentDir, exec, active, teammates = [REVIEWER.label], bus, track, ...ctxOptions } = options;
+	const board = boardHarness({ agentDir, exec, active, teammates, now: NOW, track, ...ctxOptions });
 	if (bus === true) board.fake.pi.allTools = [{ name: "session" }];
 	// A contract names a command, so `present` at the review gate runs one: this answers without
 	// starting a process, and a case about the run passes its own.
@@ -123,6 +127,7 @@ export function boardTools(options: ToolsOptions = {}): ToolsHarness {
 	return {
 		runtime: board.runtime,
 		ctx: board.ctx,
+		fake: board.fake,
 		call: call(boardTool),
 		callCard: call(cardTool),
 		sign: signWith(board.runtime, board.ctx),
