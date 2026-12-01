@@ -25,7 +25,7 @@ import {
 import { buildView } from "./view.ts";
 
 const NOW = 1_760_000_000_000;
-const UNWRITTEN_MS = 30 * 60 * 1_000;
+const UNTOUCHED_MS = 30 * 60 * 1_000;
 
 // A card a minute old, as the store would have written it.
 const card = minuteOldCards(NOW);
@@ -45,7 +45,7 @@ describe("formatRound", () => {
 		// The groups overlap on purpose: #2 is live for its owner and unplanned for the
 		// lead, and one line each is what says both.
 		expect(formatRound(cards, buildRound(cards, NOW)).split("\n")).toEqual([
-			"2 owners · 4 features · 0 ready · 1 unassigned · 0 shelved · 0 unplanned · 0 awaiting approval · 1 awaiting review · 0 untold · 0 requested · 1 blocked · 0 unwritten · 1 done, 1 archivable",
+			"2 owners · 4 features · 0 ready · 1 unassigned · 0 shelved · 0 unplanned · 0 awaiting approval · 1 awaiting review · 0 untold · 0 requested · 1 blocked · 0 untouched · 1 done, 1 archivable",
 			"billing-core (2 cards): #2 execute, #3 blocked",
 			"billing-other (0 cards, 1 done)",
 			"unassigned (1): #1 backlog",
@@ -94,25 +94,25 @@ describe("formatRound", () => {
 		expect(formatRound(cards, buildRound(cards, NOW))).toContain("unapproved (1): #2 plan");
 	});
 
-	test("an unwritten card in flight is not unplanned-by-accident", () => {
+	test("an untouched card in flight is not unplanned-by-accident", () => {
 		const stale = card("2", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" });
-		const aged = { ...stale, updatedAt: NOW - UNWRITTEN_MS - 1 };
-		expect(formatRound([aged], buildRound([aged], NOW))).toContain("unwritten (1): #2 execute");
+		const aged = { ...stale, updatedAt: NOW - UNTOUCHED_MS - 1 };
+		expect(formatRound([aged], buildRound([aged], NOW))).toContain("untouched (1): #2 execute");
 	});
 
-	test("names an executing card nobody has spot-checked, before the card is unwritten", () => {
+	test("names an executing card nobody has spot-checked, before the card is untouched", () => {
 		// The lead's half of the flow is two signatures, so the text states both queues: this one
 		// is owed from the minute the card enters `execute`.
 		const fresh = card("2", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" });
 		const lines = formatRound([fresh], buildRound([fresh], NOW)).split("\n");
 		expect(lines).toContain("unreviewed (1): #2 execute");
 		expect(lines[0]).toContain("1 awaiting review");
-		expect(lines).not.toContain("unwritten (1): #2 execute");
+		expect(lines).not.toContain("untouched (1): #2 execute");
 	});
 
 	test("an empty board is a headline of zeroes, not a refusal", () => {
 		expect(formatRound([], buildRound([], NOW))).toBe(
-			"0 owners · 0 features · 0 ready · 0 unassigned · 0 shelved · 0 unplanned · 0 awaiting approval · 0 awaiting review · 0 untold · 0 requested · 0 blocked · 0 unwritten · 0 done",
+			"0 owners · 0 features · 0 ready · 0 unassigned · 0 shelved · 0 unplanned · 0 awaiting approval · 0 awaiting review · 0 untold · 0 requested · 0 blocked · 0 untouched · 0 done",
 		);
 	});
 
@@ -129,7 +129,7 @@ describe("formatRound", () => {
 			"untold",
 			"requested",
 			"blocked",
-			"unwritten",
+			"untouched",
 		]);
 		// The headline is these words joined: one count, one sentence, whichever surface prints it.
 		expect(tally.map((entry) => entry.word).join(" · ")).toBe(

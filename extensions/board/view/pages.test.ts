@@ -573,7 +573,7 @@ describe("the class contract", () => {
 		expect(DECISION_TONE.gone).toBe("danger");
 		// The pill reads the table the terminal reads, spliced into the bundle: the stylesheet has
 		// one sentence rule, not one per kind, which is how `gone` came to be drawn quieter than
-		// `unwritten` while being ranked above it.
+		// `untouched` while being ranked above it.
 		expect(BOARD_CLIENT_JS).toContain("var tone = decisionTone(entry.kind);");
 		expect(BOARD_CLIENT_JS).toContain("chipNode({ label: DECISION_LABEL[entry.kind] || entry.kind");
 		for (const kind of DECISION_KINDS) {

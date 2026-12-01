@@ -3,7 +3,7 @@
  *
  * A frame is a whole snapshot, so the page is offered one every second and pushed only when
  * this string moved. Every fact a reader can see belongs in it, or the tab keeps a frame that
- * is no longer true — which is why the rollup's clock is one of them: `unwritten` is a
+ * is no longer true — which is why the rollup's clock is one of them: `untouched` is a
  * membership time alone decides, and a card going quiet moved the queue without moving any
  * card's revision.
  *
@@ -14,7 +14,7 @@
 import { describe, expect, test } from "bun:test";
 import { type Card, signatureOf } from "../board/card.ts";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
-import { UNWRITTEN_MS } from "./round.ts";
+import { UNTOUCHED_MS } from "./round.ts";
 import { buildView } from "./view.ts";
 
 const NOW = 5_000;
@@ -51,18 +51,18 @@ describe("the frame's signature", () => {
 		expect(view([]).sig).not.toBe(base.sig);
 	});
 
-	test("moves when the clock pushes a card into the rollup's unwritten set", () => {
+	test("moves when the clock pushes a card into the rollup's untouched set", () => {
 		// One executing card, last written at `NOW`, and nothing else happens: the only fact that
 		// changes is that half an hour went by, and the queue is where a lead reads that.
 		const quiet = cardFixture("1", { lane: "execute", owner: { label: "billing-core" }, updatedAt: NOW });
-		const early = view([quiet], NOW + UNWRITTEN_MS - 60_000);
-		const late = view([quiet], NOW + UNWRITTEN_MS + 60_000);
-		expect(early.round.unwritten).toEqual([]);
-		expect(late.round.unwritten.map((entry) => entry.id)).toEqual(["1"]);
+		const early = view([quiet], NOW + UNTOUCHED_MS - 60_000);
+		const late = view([quiet], NOW + UNTOUCHED_MS + 60_000);
+		expect(early.round.untouched).toEqual([]);
+		expect(late.round.untouched.map((entry) => entry.id)).toEqual(["1"]);
 		expect(late.sig).not.toBe(early.sig);
 		// It is the membership and not the minute: the same age twice is the same frame, so a
 		// quiet board still pushes nothing.
-		expect(view([quiet], NOW + UNWRITTEN_MS + 60_000).sig).toBe(late.sig);
+		expect(view([quiet], NOW + UNTOUCHED_MS + 60_000).sig).toBe(late.sig);
 	});
 
 	test("moves on a join, a quiet, and mail, and not on a heartbeat", () => {

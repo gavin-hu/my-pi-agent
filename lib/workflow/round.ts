@@ -4,15 +4,15 @@
  * This is what `board read round: true` returns and what the page's Team tab draws, so
  * the two cannot disagree about who holds what. It deliberately reads nothing but
  * the cards: a session's liveness is `session status`'s answer, and the board has
- * to work when `session-bus` is not loaded. `unwritten` therefore means what a card can
+ * to work when `session-bus` is not loaded. `untouched` therefore means what a card can
  * know — nobody has written its file in half an hour — not that its owner's process is
  * gone, and not that a session is free: a session holding nothing is the roster's `idle`,
  * which is a bus fact this rollup never reads.
  *
  * The groups overlap on purpose. A `plan` card with no contract and no writes for half
- * an hour is both `unplanned` and, once it is executing, `unwritten`; hiding it in one of
+ * an hour is both `unplanned` and, once it is executing, `untouched`; hiding it in one of
  * the two would lose half the reason a lead should look at it. The same holds for
- * `unreviewed` and `unwritten`: one says the lead owes a look, the other that nobody has
+ * `unreviewed` and `untouched`: one says the lead owes a look, the other that nobody has
  * written the card.
  *
  * It also owns the gate each of its three queues is about — the contract, the approval, the
@@ -32,8 +32,8 @@ import { liveRequest } from "./signs.ts";
 import { labelKey } from "../session/who.ts";
 import { type Gate } from "./tone.ts";
 
-/** How long an `execute` card may go unwritten before the rollup calls it that. */
-export const UNWRITTEN_MS = 30 * 60 * 1_000;
+/** How long an `execute` card may go without a write before the rollup calls it `untouched`. */
+export const UNTOUCHED_MS = 30 * 60 * 1_000;
 
 /**
  * What a card still owes in the lane it is in, or `undefined` when it owes no route gate.
@@ -154,8 +154,8 @@ export interface RoundSummary<T extends Card = Card> {
 	 * ready — so a reader can tell "five cards need me" from "two of them are waiting on my hand".
 	 */
 	requested: T[];
-	/** `execute` cards with no write for {@link UNWRITTEN_MS}: possibly a dead owner. */
-	unwritten: T[];
+	/** `execute` cards with no write for {@link UNTOUCHED_MS}: possibly a dead owner. */
+	untouched: T[];
 	/** Finished cards, in the board's own order — priority, then age — kept as history. */
 	done: T[];
 	/**
@@ -193,7 +193,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 	const blocked: T[] = [];
 	const untold: T[] = [];
 	const requested: T[] = [];
-	const unwritten: T[] = [];
+	const untouched: T[] = [];
 	const done: T[] = [];
 	// The graph is asked once, not per card: `blockersOf` reads the whole board for every pool card
 	// and every page frame builds a round.
@@ -219,7 +219,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 		if (gate === "contract") unplanned.push(card);
 		else if (gate === "approval") unapproved.push(card);
 		else if (gate === "review") unreviewed.push(card);
-		if (card.lane === "execute" && now - card.updatedAt >= UNWRITTEN_MS) unwritten.push(card);
+		if (card.lane === "execute" && now - card.updatedAt >= UNTOUCHED_MS) untouched.push(card);
 		// Every owed notice is one predicate, so the row that prints `untold` and this group cannot
 		// disagree about a card: a handoff the bus never took, and the sign this lane is waiting on.
 		if (isUntold(card)) untold.push(card);
@@ -263,7 +263,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 		blocked,
 		untold,
 		requested,
-		unwritten,
+		untouched,
 		done,
 		archivable: archivableOf(cards, done),
 	};

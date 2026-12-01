@@ -96,6 +96,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: the rollup's no-write clock is `untouched` on every surface (#1124)
+
 - `board`: a review whose root names no checkout says so, not `spawn /bin/sh ENOENT` (#1123)
 
 - `board`: the seat's word is the holder's name, resolved from the roster (#1118)
