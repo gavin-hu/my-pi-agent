@@ -98,20 +98,6 @@ export function seatTakes(actor: Actor): string | undefined {
 }
 
 /**
- * Why the seat may not be taken while a card of this session's is in `execute`, or undefined.
- *
- * The seat narrows the tool set to coordination and refuses `edit`, so a card held in `execute` is work
- * it structurally cannot do — and the roster a stand-down restores is the leave such a card would
- * refuse. That is the one partial a mode may not start with, so the door asks before it writes.
- * {@link seatTakes} is the same rule at the door where a seated session reaches for a card.
- */
-export function seatWorks(actor: Actor, cards: readonly Card[]): string | undefined {
-	const working = cards.find((card) => card.lane === "execute" && holds(card, actor));
-	if (working === undefined) return undefined;
-	return `the seat cannot \`edit\`: ${cardRef(working.id)} execute is yours — \`board release ${working.id}\` frees it.`;
-}
-
-/**
  * Why the seat may not open `execute` on `card`, or `undefined` when it may.
  *
  * Only a card the seat itself holds is refused. One it does not hold is the door a lead has without

@@ -25,7 +25,7 @@ import {
 	type Unregister,
 } from "../../lib/session/client.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
-import type { Card } from "../../lib/board/card.ts";
+import { cardRef, type Card, holds } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, actorOf, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
@@ -205,12 +205,15 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 *
 	 * The seat narrows the tool set to coordination and refuses `edit`, so a card in `execute` is work it
 	 * cannot do — and the roster a stand-down restores is the leave that card would refuse. One read of
-	 * the store, and a sentence from the gate ladder that already owns those words.
+	 * the store, and the sentence is this door's: a rule module that owned it would be the domain
+	 * deciding for an extension (`test/layering.test.ts`).
 	 */
 	const seatBusy = async (ctx: ExtensionContext): Promise<string | undefined> => {
-		const { seatWorks } = await import("../../lib/workflow/lead.ts");
 		const store = await session.store(ctx.cwd);
-		return seatWorks(actorOf(await session.who(ctx, ctx.cwd)), await store.list());
+		const me = actorOf(await session.who(ctx, ctx.cwd));
+		const working = (await store.list()).find((card) => card.lane === "execute" && holds(card, me));
+		if (working === undefined) return undefined;
+		return `the seat cannot \`edit\`: ${cardRef(working.id)} execute is yours — \`board release ${working.id}\` frees it.`;
 	};
 	const leadDoor: LeadDoor = {
 		async take(ctx) {

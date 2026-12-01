@@ -79,7 +79,9 @@ describe("the /lead door", () => {
 
 		expect(door.calls).toEqual(["drop"]);
 		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe("lead mode off · seat given back · off the team as gavin · Released: lib/workflow/leave.ts.");
+		expect(answer.text).toBe(
+			"lead mode off · seat given back · off the team as gavin · Released: lib/workflow/leave.ts.",
+		);
 	});
 
 	test("a drop the mode never made leaves the roster it found, and says so", async () => {
@@ -95,7 +97,9 @@ describe("the /lead door", () => {
 		});
 
 		expect(answer.tone).toBe("warning");
-		expect(answer.text).toBe("lead mode off · seat given back\nteam: still on the team — #1067 execute is yours.\n  board release 1067");
+		expect(answer.text).toBe(
+			"lead mode off · seat given back\nteam: still on the team — #1067 execute is yours.\n  board release 1067",
+		);
 	});
 
 	test("a bus that refused the leave is a clause in the warning tone, not a stuck mode", async () => {
