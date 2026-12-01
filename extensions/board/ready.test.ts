@@ -170,7 +170,7 @@ describe("a contract that became approvable", () => {
 		// The name answers no record here, so the lease is the one record left that names a session to
 		// send to — and its holder is the address the bus resolves where the name is not.
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
-		const held = await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { label: ADDRESS } });
+		const held = await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: ADDRESS } });
 		expect(held.ok).toBe(true);
 		const plan = await halfContract(who);
 

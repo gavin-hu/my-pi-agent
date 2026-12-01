@@ -53,6 +53,8 @@ function stubPage(calls: string[], options: StubPageOptions = {}): BoardPage {
 /** The clock these cases are judged against, and the name the stub session answers to. */
 const NOW = 50_000;
 const LABEL = "billing-lead";
+/** The id this stub's host reports: a lease records one, and the word a line prints is derived from it. */
+const MY_ID = "s-billing-lead";
 
 /**
  * A session with a board of its own, and the one call that takes the seat in it.
@@ -66,9 +68,12 @@ function seatSession(): BoardSession & { seat(): Promise<void> } {
 	const board = { dir, lockDir: join(dir, "presence") };
 	return {
 		...stubSession({ board, now: NOW }),
+		// The record is an id, so this stub's host reports one — the word for it is resolved at print, and
+		// the seat it holds is compared by the id alone.
+		who: async () => ({ id: MY_ID, name: LABEL }),
 		seat: async () => {
-			const taken = await takeSeat({ ...board, now: NOW, holder: { label: LABEL } });
-			if (!taken.ok) throw new Error(taken.error);
+			const taken = await takeSeat({ ...board, now: NOW, holder: { id: MY_ID } });
+			if (!taken.ok) throw new Error(taken.refusal.kind);
 		},
 	};
 }
