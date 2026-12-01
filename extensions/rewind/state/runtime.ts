@@ -16,7 +16,7 @@ import { createOperationQueue } from "../transport/queue.ts";
 import { applyRestore, planRestore, type PlanResult, type RestoreInput } from "../transport/restore.ts";
 import { createSnapshot } from "../transport/snapshot.ts";
 import { createStatusChip } from "../status.ts";
-import { belongsToRoot, listSnapshots, pruneSnapshots } from "../transport/store.ts";
+import { belongsToRoot, listSnapshots, pruneSnapshots, sweepStaleRefs } from "../transport/store.ts";
 import { createTempIndexStore } from "../transport/temp-index.ts";
 import { lastUserEntryId } from "./timeline.ts";
 import type { Snapshot, SnapshotReason, RestoreSummary } from "../types.ts";
@@ -110,7 +110,11 @@ export function createRuntime(pi: ExtensionAPI): RewindRuntime {
 					entryId: lastUserEntryId(ctx.sessionManager.getBranch()),
 				},
 			);
+			// Two passes over one namespace: the sweep drops the refs this build cannot
+			// list, then the cap drops the oldest it can. Both ride `autoPrune`, the
+			// switch that already documents that refs are deleted without being asked.
 			if (config.autoPrune) {
+				await sweepStaleRefs(runGit, root, config.refNamespace);
 				await pruneSnapshots(runGit, root, config.refNamespace, config.max, root);
 			}
 			return snapshot;
