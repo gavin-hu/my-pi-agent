@@ -12,9 +12,11 @@
  * same way: a name no live record holds is refused rather than written down, because an id is what a
  * lease can keep.
  *
- * What this module owns is the answering — which verb, which argument, and the one notice a
- * displacement owes. It reaches no other extension: the board's runtime reads the same record on its
- * next turn and turns the mode on or off, so the two never call each other.
+ * What this module owns is the answering — which verb, which argument, the one card a grant is for,
+ * and the one notice a displacement owes. The card is here rather than in a page because a grant's
+ * withdrawal must not leave work nobody may write: the verb parks it in the same call. It reaches no
+ * other extension: the board's runtime reads the same record on its next turn and turns the mode on
+ * or off, so the two never call each other.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -23,25 +25,32 @@ import { peerNamed } from "../session/roster.ts";
 import type { Deliver } from "../session/client.ts";
 import { namedRows, type TeammateRow, wordFor } from "../team/teammate.ts";
 import { isSeatVerb, SEAT_VERBS } from "./actions.ts";
-import type { Actor } from "../board/contract.ts";
+import { type Actor } from "../board/contract.ts";
+import { type Card, cardRef, holds } from "../board/card.ts";
 import type { BoardStore } from "./door.ts";
 import { handedSeatLine } from "./door.ts";
 import type { BoardSession } from "./session.ts";
 import {
 	dropSeat,
+	grantLine,
 	handedNotice,
 	handSeat,
 	NO_ID_REFUSAL,
+	readSeat,
 	refusalLine,
 	seatHolderOf,
 	seatLine,
+	type SeatHolder,
 	type SeatLease,
 	type SeatNamer,
 	type SeatRefusal,
+	setWorkSeat,
 	takeRefusedLine,
 	takeSeat,
 	tellDisplaced,
 } from "./seat-lease.ts";
+
+import { seatWorking } from "./lead.ts";
 
 /** What one call did: the line the model reads, or why it did nothing. */
 export type SeatAnswer = { ok: true; text: string } | { ok: false; error: string };
@@ -62,7 +71,7 @@ export interface SeatCall {
 	deliver: Deliver;
 	/** The call's clock. */
 	now: number;
-	/** `take` (the default), `hand`, or `drop`. */
+	/** `take` (the default), `hand`, `drop`, `work` or `unwork`. */
 	verb: unknown;
 	/** The peer a `hand` names. */
 	to: unknown;
@@ -99,12 +108,20 @@ export async function seatAnswer(call: SeatCall): Promise<SeatAnswer> {
 	const announce = () => call.pi.events.emit(SEAT_CHANGED_CHANNEL, { session: holder.id });
 
 	if (verb === "take") {
+		// The take-side question, asked once for both doors (`/lead` asks the same function): a session
+		// working an `execute` card would lose the tools it needs, and this take carries no grant.
+		const busy = await seatTakeRefusal({ store: call.store, me: call.me });
+		if (busy !== undefined) return { ok: false, error: busy };
 		const answer = await takeSeat({ ...board, now, holder, steal: call.steal === true });
 		if (!answer.ok) return { ok: false, error: takeRefusedLine(answer.refusal, namer, now) };
 		announce();
 		// `takeSeat` answers with the record it wrote; a take that wrote none was refused above.
 		const told = await tellDisplaced(send, answer.displaced, namer(holder.id), namer);
 		return { ok: true, text: `${seatLine(answer.lease as SeatLease, namer, now)}.${told}` };
+	}
+
+	if (verb === "work" || verb === "unwork") {
+		return grantAnswer(call, { board, holder, now, namer, send, announce, work: verb === "work" });
 	}
 
 	if (verb === "hand") {
@@ -131,4 +148,102 @@ export async function seatAnswer(call: SeatCall): Promise<SeatAnswer> {
 	if (!answer.ok) return { ok: false, error: heldBy(answer.refusal) };
 	announce();
 	return { ok: true, text: "seat: dropped — no session holds it." };
+}
+
+/** What one grant verb needs from the call it is answering, resolved once by {@link seatAnswer}. */ interface GrantParts {
+	board: { dir: string; lockDir: string };
+	holder: SeatHolder;
+	now: number;
+	namer: SeatNamer;
+	send: (to: string, text: string) => Promise<string | undefined>;
+	announce: () => void;
+	/** `true` for `work`, `false` for `unwork`. */
+	work: boolean;
+}
+
+/**
+ * `work` and `unwork`: the seat's one permission, granted or withdrawn in one write.
+ *
+ * `work` is the seat's door as well as the grant's — a session holding no seat takes it in the same
+ * write — because the one flow that needs a working seat is a session already editing, and a plain
+ * `take` would narrow the tools that card needs (`seatWorking`). A seat somebody else holds is the
+ * take's own refusal, in the take's own words, so the door it names is the door that works.
+ *
+ * `unwork` parks the card the seat holds: a seat that may not write cannot leave one in `execute`,
+ * which is exactly the strand the grant exists to prevent. The move is the board's own `blocked` lane,
+ * so the reason a reader sees is the card's note; a park that cannot land is a clause on the answer,
+ * the way a notice the bus refused is, rather than a refusal after the lease was already written.
+ */
+async function grantAnswer(call: SeatCall, parts: GrantParts): Promise<SeatAnswer> {
+	const { board, holder, now, namer, send, work } = parts;
+	const before = await readSeat(board.dir);
+	const held = before.kind === "lease" && before.lease.work === true;
+	// A grant is a permission, not a renewal: asking for what the record already says costs no write.
+	if (work && held) return { ok: true, text: `seat: \`work\` already granted · ${namer(holder.id)}` };
+	const answer = work
+		? await takeSeat({ ...board, now, holder, work: true })
+		: await setWorkSeat({ ...board, now, holder, work: false });
+	if (!answer.ok) {
+		return work
+			? { ok: false, error: takeRefusedLine(answer.refusal, namer, now) }
+			: { ok: false, error: refusedLine(answer.refusal, namer, now) };
+	}
+	const lease = answer.lease as SeatLease;
+	const told = await tellDisplaced(send, answer.displaced, namer(holder.id), namer);
+	parts.announce();
+	if (work) return { ok: true, text: `${grantLine(lease, namer, now, true)}.${told}` };
+	const parked = await park(call);
+	return { ok: true, text: `${held ? grantLine(lease, namer, now, false) : "seat: `work` already off"}${parked}.` };
+}
+
+/**
+ * Why an `unwork` was refused, or nothing when it was not: the grant's own verb, in the seat's words.
+ *
+ * A seat somebody else holds is the fact, not advice: the verb is the holder's, and the door is the
+ * one the sentence already names.
+ */
+function refusedLine(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
+	return refusal.kind === "none"
+		? "there is no seat on this board — `take` first."
+		: `this session does not hold the seat: ${refusalLine(refusal, namer, now)}.`;
+}
+
+/**
+ * Park the card the seat holds, and say what happened in one clause.
+ *
+ * At most one card, because the grant is one card (`board.wip.perOwner`), and only the two lanes a
+ * grant is spent in: a card in the pool is nobody's and a finished one is history.
+ */
+async function park(call: SeatCall): Promise<string> {
+	const held: Card | undefined = (await call.store.list()).find(
+		(card) => (card.lane === "plan" || card.lane === "execute") && holds(card, call.me),
+	);
+	if (held === undefined) return "";
+	const moved = await call.store.mutate(
+		held.id,
+		{
+			kind: "move",
+			lane: "blocked",
+			blocker: "decision",
+			blockedBy: `the seat's \`work\` grant was withdrawn — \`board seat work\` gives it back`,
+		},
+		call.me,
+		call.now,
+	);
+	return moved.ok
+		? ` · ${cardRef(held.id)} parked on the decision`
+		: ` · ${cardRef(held.id)} could not be parked (${moved.error}); \`card move ${held.id} blocked\` records it`;
+}
+
+/**
+ * Why this session may not take the seat it means to, or `undefined` when it may.
+ *
+ * The one question the two takes ask — the mode's `/lead` door and this module's `board seat take` —
+ * because the seat narrows the tools a card in `execute` needs, and the stand-down that would give
+ * them back is the leave that card refuses. The sentence is `lead.ts`'s; the card is this module's,
+ * since it is the seat's record and the seat's store that answer whether there is one.
+ */
+export async function seatTakeRefusal(input: { store: BoardStore; me: Actor }): Promise<string | undefined> {
+	const working = (await input.store.list()).find((card) => card.lane === "execute" && holds(card, input.me));
+	return working === undefined ? undefined : seatWorking(working.id);
 }

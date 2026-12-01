@@ -238,10 +238,21 @@ export function termText(term: number): string {
 	return `${Math.max(1, Math.round(term / 60_000))}m`;
 }
 
-/** The line a take answers with: who holds it, the term, and the word that gives it back. */
+/** The line a take answers with: who holds it, the term, and what the seat may do. */
 export function seatLine(lease: SeatLease, namer: SeatNamer, now: number): string {
 	const word = namer(lease.holder.id);
-	return `seat: ${word} · lease ${termText(lease.leaseUntil - now)} · writes refused until \`/lead drop\``;
+	// The one clause that differs by the grant, because it is the one consequence a reader acts on:
+	// the coordination seat refuses writes, and the working seat is gated by its card instead.
+	const may = lease.work === true ? "one card, gated as a peer" : "writes refused until `/lead drop`";
+	return `seat: ${word} · lease ${termText(lease.leaseUntil - now)} · ${may}`;
+}
+
+/** The line a grant answers with, and a withdrawal: the seat's own words for what it may now do. */
+export function grantLine(lease: SeatLease, namer: SeatNamer, now: number, work: boolean): string {
+	const word = namer(lease.holder.id);
+	return work
+		? `seat: \`work\` granted · ${word} · lease ${termText(lease.leaseUntil - now)} left · one card, gated as a peer`
+		: `seat: \`work\` withdrawn · ${word} · lease ${termText(lease.leaseUntil - now)} left · writes refused until \`/lead drop\``;
 }
 
 /** The line a renewal answers with: the seat is still this session's, and for how long. */
@@ -377,7 +388,10 @@ export async function readSeat(dir: string): Promise<SeatRead> {
 }
 
 /** Take the seat for one holder, or say who holds it. */
-export async function takeSeat(file: SeatFile & { holder: SeatHolder; steal?: boolean }): Promise<SeatWrite> {
+/** Take the seat for one holder, or say who holds it. `work` asks for the grant in the same write. */
+export async function takeSeat(
+	file: SeatFile & { holder: SeatHolder; steal?: boolean; work?: boolean },
+): Promise<SeatWrite> {
 	return underLock(file, async (current) => {
 		const refusal = takeRefusal(current.kind === "lease" ? current.lease : undefined, file.holder, file.now);
 		if (refusal !== undefined && file.steal !== true) return { ok: false, refusal };
@@ -385,7 +399,7 @@ export async function takeSeat(file: SeatFile & { holder: SeatHolder; steal?: bo
 			return { ok: false, refusal: { kind: "unreadable", why: current.why } };
 		}
 		const previous = current.kind === "lease" ? current.lease : undefined;
-		const lease = nextLease(file.holder, file.now, previous);
+		const lease = nextLease(file.holder, file.now, previous, file.work);
 		const failed = await writeSeat(file, lease);
 		if (failed !== undefined) return { ok: false, refusal: failed };
 		const displaced = previous !== undefined && !sameSeat(previous.holder, file.holder) ? previous : undefined;
