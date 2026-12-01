@@ -66,16 +66,16 @@ export const BoardParams = Type.Object({
 		StringEnum(CARD_TYPES, { description: "`add`: what the card changes about the package; absent draws nothing." }),
 	),
 	breaking: Type.Optional(Type.Boolean({ description: "`add`: an existing user must change something." })),
-	verb: Type.Optional(StringEnum(SEAT_VERBS, { description: "`seat`: `take` (the default), `hand` or `drop`." })),
+	verb: Type.Optional(
+		StringEnum(SEAT_VERBS, { description: "`seat`: `take` (the default), `hand`, `drop`, `work` or `unwork`." }),
+	),
 	to: Type.Optional(
 		Type.String({
 			maxLength: MAX_LABEL,
 			description: "`seat hand`: the peer — a teammate's name or id, as `/team` lists them.",
 		}),
 	),
-	steal: Type.Optional(
-		Type.Boolean({ description: "`seat take`: displace a live holder — it is told, and can take it back." }),
-	),
+	steal: Type.Optional(Type.Boolean({ description: "`seat take`: displace a live holder, who is told." })),
 	olderThan: Type.Optional(
 		Type.String({
 			description: "`archive`: only cards finished at least this long ago (`30d`, `12h`, `90m`); absent sweeps all.",

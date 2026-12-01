@@ -31,14 +31,14 @@ export const BOARD_ACTIONS = ["read", "state", "add", "seat", "archive"] as cons
 export type BoardAction = (typeof BOARD_ACTIONS)[number];
 
 /**
- * The verbs a seat call takes: the lease's three, named by the tool that offers them.
+ * The verbs a seat call takes: the lease's lifecycle (`take`, `hand`, `drop`) and its one grant
+ * (`work`, `unwork`).
  *
- * Here rather than in the lease, because a verb is what the lease can do — take it, hand it on, give it
- * back — and this is the module a schema may import without loading the store: `params.ts` publishes the
- * three, and `seat-lease.ts` answers them. A copy beside the store is how a verb the lease cannot answer
- * gets offered.
+ * Here rather than in the lease, because a verb is what the lease can do and this is the module a
+ * schema may import without loading the store: `params.ts` publishes them, and `seat-lease.ts`
+ * answers them. A copy beside the store is how a verb the lease cannot answer gets offered.
  */
-export const SEAT_VERBS = ["take", "hand", "drop"] as const;
+export const SEAT_VERBS = ["take", "hand", "drop", "work", "unwork"] as const;
 
 /** One seat verb. */
 export type SeatVerb = (typeof SEAT_VERBS)[number];
@@ -113,7 +113,7 @@ export const BOARD_VERBS: Verbs<BoardAction> = {
 			"awaiting approval, awaiting review, untold, requested, blocked, untouched, done, archivable",
 		state: "prints the seat's line unfitted: standing, owed, decide, more",
 		add: "creates a `backlog` card",
-		seat: "takes the board's seat (`take`, the default), hands it to a peer, or drops it; a live holder needs `steal`",
+		seat: "takes the seat, hands it on, drops it, or grants `work` for one card — `unwork` takes it back",
 		archive: "sets finished cards aside — never one an open card waits on — and `olderThan` bounds the sweep",
 	},
 	fields: {
