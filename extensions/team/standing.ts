@@ -12,8 +12,8 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { labelKey } from "../../lib/session-address.ts";
-import type { RosterSession } from "../../lib/session-roster.ts";
+import { labelKey } from "../../lib/session/who.ts";
+import type { RosterSession } from "../../lib/session/roster.ts";
 import { wornOf } from "../../lib/workflow/join.ts";
 import { readSeat, type SeatHolder, seatState } from "../../lib/workflow/seat-lease.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
@@ -58,7 +58,7 @@ export async function joinClause(input: {
 	me: StandingActor;
 	taken: string | undefined;
 }): Promise<string> {
-	const { freeNames } = await import("../../lib/workflow/team-name.ts");
+	const { freeNames } = await import("../../lib/team/name.ts");
 	const { namePool } = await import("../../lib/workflow/join.ts");
 	const [pool, roster] = await Promise.all([
 		namePool(input.session, input.ctx.cwd, undefined),
@@ -184,7 +184,7 @@ function namesOf(names: readonly string[]): string {
 /**
  * The notice a displaced session is owed when another takes its name: `lib/workflow/team-name.ts`'s.
  */
-export { takenNotice } from "../../lib/workflow/team-name.ts";
+export { takenNotice } from "../../lib/team/name.ts";
 
 /** The unread mail this session's roster row reports. */
 export function unreadMail(roster: readonly RosterSession[] | undefined, me: StandingActor): number {

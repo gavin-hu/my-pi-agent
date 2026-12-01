@@ -13,7 +13,7 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { SESSION_UNREGISTER_REQUEST, type Unregistered } from "../../lib/session-tool.ts";
+import { SESSION_UNREGISTER_REQUEST, type Unregistered } from "../../lib/session/tool.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";

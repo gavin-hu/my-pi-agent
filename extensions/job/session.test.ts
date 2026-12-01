@@ -5,7 +5,7 @@
  * A job is a process, so its record must outlive the session that started it; a peer's
  * records are read to keep ids unique and to keep its work running, and only a session
  * whose process is gone may be taken over. The rule that decides which of those it is
- * lives in `lib/session-roster.ts` and is asked here, so the marker, the adoption, and the
+ * lives in `lib/session/roster.ts` and is asked here, so the marker, the adoption, and the
  * reaping these cases pin cannot drift apart.
  *
  * The harness is the shared one — fake spawn, fake liveness, temp registry — so a case

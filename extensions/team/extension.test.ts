@@ -62,7 +62,7 @@ describe("the team extension", () => {
 			// Both, because membership asks the host-named read: this double names no machine, so the two
 			// are one read, and a case that planted a record here would otherwise see the stub's refusal.
 			const readThisRoster = async () => {
-				const { readRoster } = await import("../../lib/session-roster.ts");
+				const { readRoster } = await import("../../lib/session/roster.ts");
 				return readRoster(dir);
 			};
 			return {

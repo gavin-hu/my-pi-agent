@@ -30,11 +30,11 @@
  */
 
 import { join } from "node:path";
-import { sameLabel } from "./session-address.ts";
-import type { SessionDetails } from "./session-details.ts";
-import type { HostRecord } from "./session-files.ts";
-import type { WaitingPage } from "./session-mail.ts";
-import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "./spawn.ts";
+import { sameWord, type Who } from "./who.ts";
+import type { SessionDetails } from "./details.ts";
+import type { HostRecord } from "./hosts.ts";
+import type { WaitingPage } from "./mail.ts";
+import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../spawn.ts";
 
 /** How long a record's heartbeat stays believable: the rule the bus prunes by. */
 export const SESSION_TTL_MS = 10 * 60_000;
@@ -214,14 +214,6 @@ export function peerRowOf(session: PeerSource, now: number): PeerRow {
 	};
 }
 
-/** A name to address: the id a card or a caller kept, and the label it is spelled as. */
-export interface PeerName {
-	/** The session id, when the caller has one; a name a person typed is both fields. */
-	id?: string;
-	/** The label the name is spelled as. */
-	label: string;
-}
-
 /**
  * The rows a name may reach: gone is not an addressee, and `self` — the asking session — is one
  * whatever its record says, because a session is its own recipient. Absent state and quiet remain.
@@ -256,12 +248,13 @@ export interface PeerLookup {
  *
  * `self` is the asking session, kept addressable whatever its record says.
  */
-export function lookupPeer(rows: readonly PeerRow[] | undefined, name: PeerName, self?: string): PeerLookup {
+export function lookupPeer(rows: readonly PeerRow[] | undefined, name: Who, self?: string): PeerLookup {
 	if (rows === undefined) return {};
 	const live = addressable(rows, self);
 	const byId = name.id === undefined ? undefined : live.find((row) => row.id === name.id);
 	if (byId !== undefined) return { peer: byId };
-	const matches = live.filter((row) => sameLabel(row.label, name.label));
+	const spelled = name.label;
+	const matches = spelled === undefined ? [] : live.filter((row) => sameWord(row.label, spelled));
 	if (matches.length === 1) return { peer: matches[0] };
 	const ambiguous = matches.length > 1 ? matches.map((row) => row.id) : undefined;
 	const stopped = name.id === undefined ? undefined : rows.find((row) => row.id === name.id);
@@ -286,7 +279,7 @@ export function ambiguousLabel(label: string, ids: readonly string[]): string {
 /** The record a name reaches, or nothing: {@link lookupPeer} with the ambiguity dropped, because a
  * caller that only addresses does not word one. The stopped record and the nothing are what a card
  * and a handoff fall back on. */
-export function peerOf(rows: readonly PeerRow[] | undefined, name: PeerName): PeerRow | undefined {
+export function peerOf(rows: readonly PeerRow[] | undefined, name: Who): PeerRow | undefined {
 	return lookupPeer(rows, name).peer;
 }
 
@@ -389,7 +382,7 @@ export function peersWithAlarm(
  */
 function recordOf(roster: readonly RosterSession[], owner: { id?: string; label: string }): RosterSession | undefined {
 	if (owner.id !== undefined) return roster.find((session) => session.id === owner.id);
-	return roster.find((session) => sameLabel(session.label, owner.label));
+	return roster.find((session) => sameWord(session.label, owner.label));
 }
 
 /**
@@ -511,8 +504,8 @@ export async function readRoster(dir: string, options: TeamReadOptions = {}): Pr
 export async function readTeam(dir: string, options: TeamReadOptions = {}): Promise<TeamRead> {
 	const records = await readRecords(dir);
 	if (records === undefined) return { roster: undefined, waiting: { messages: [], dropped: 0 } };
-	const mail = await import("./session-mail.ts");
-	const { readHosts } = await import("./session-files.ts");
+	const mail = await import("./mail.ts");
+	const { readHosts } = await import("./hosts.ts");
 	const [ledger, hosts] = await Promise.all([
 		mail.readMailLedger(
 			dir,
@@ -551,9 +544,10 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
  * which files are sessions is the point of them sharing this walk.
  */
 async function readRecords(dir: string): Promise<RecordedSession[] | undefined> {
-	const { SESSIONS_DIR_NAME, parseSessionRecord, readDocuments, seenOf, watchingOf } = await import(
-		"./session-files.ts"
-	);
+	const { SESSIONS_DIR_NAME } = await import("./layout.ts");
+	const { parseSessionRecord, seenOf } = await import("./record.ts");
+	const { watchingOf } = await import("./mail.ts");
+	const { readDocuments } = await import("../json.ts");
 	const { records, missing } = await readDocuments(join(dir, SESSIONS_DIR_NAME), parseSessionRecord);
 	if (missing) return undefined;
 	return records.map((record) => {

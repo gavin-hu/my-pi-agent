@@ -12,7 +12,6 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
-import { sessionIdOf, sessionNameOf } from "../../lib/session-address.ts";
 import { registerCommands } from "./commands.ts";
 import { loadMemoryConfig } from "./config.ts";
 import { buildInjection, MEMORY_CONTEXT_MARKER } from "./format.ts";
@@ -31,7 +30,9 @@ export { MEMORY_CONTEXT_MARKER };
  * opens the board's store.
  */
 async function labelOfSession(pi: Pick<ExtensionAPI, "exec">, ctx: ExtensionContext): Promise<string | undefined> {
-	const { normalizeLabel } = await import("../../lib/session-address.ts");
+	const { normalizeLabel } = await import("../../lib/session/who.ts");
+	// Deferred for the same reason: this call is a read, not a start.
+	const { sessionIdOf, sessionNameOf } = await import("../../lib/session/self.ts");
 	const named = normalizeLabel(sessionNameOf(ctx), "");
 	const id = sessionIdOf(ctx);
 	if (id === undefined) return named || undefined;

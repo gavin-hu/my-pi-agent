@@ -22,8 +22,8 @@
 import { randomBytes } from "node:crypto";
 import { readdir, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { sanitizeLine } from "./format.ts";
-import { asRecord } from "./json.ts";
+import { sanitizeLine } from "../format.ts";
+import { asRecord } from "../json.ts";
 
 /** What a message is for: a note, a broadcast, a question, or work handed over. */
 export type MessageKind = "message" | "event" | "ask" | "handoff";
@@ -171,15 +171,20 @@ export interface Arrival {
 }
 
 /**
- * The bus's layout and its mechanical reads, reached where a read needs them.
+ * The bus's layout and the document reads, reached where a read needs them.
  *
  * This module is the mail ledger: `board`'s client bundle splices `unreadableText` out of it, and
- * `session-bus` loads the rest, so a static import of `lib/session-files.ts` put the whole file
- * layer in that entry's registration graph. Every use is inside an async body — the one exception,
- * `idOfFile`, moved to its only caller — so the layer is loaded here instead, once per process.
+ * `session-bus` loads the rest, so a static import of either file layer put the whole of it in that
+ * entry's registration graph. Every use is inside an async body — the one exception, `idOfFile`,
+ * moved to its only caller — so both are loaded here instead, once per process.
  */
-async function busFiles(): Promise<typeof import("./session-files.ts")> {
-	return import("./session-files.ts");
+async function sessionLayout(): Promise<typeof import("./layout.ts")> {
+	return import("./layout.ts");
+}
+
+/** The document layer: one file listed, one parsed. Deferred for the reason above. */
+async function docFiles(): Promise<typeof import("../json.ts")> {
+	return import("../json.ts");
 }
 
 /**
@@ -194,7 +199,7 @@ async function busFiles(): Promise<typeof import("./session-files.ts")> {
  * already read.
  */
 export async function listArrivals(dir: string): Promise<Arrival[]> {
-	const { listJson } = await busFiles();
+	const { listJson } = await docFiles();
 	const names = await listJson(dir);
 	const stamped = await Promise.all(
 		names.map((name) =>
@@ -234,7 +239,7 @@ function sameSend(a: unknown, b: BusMessage): boolean {
  * inbox this asks, and `fromLabel` may have been renamed since — none of them changes the message.
  */
 export async function holdsMessage(dir: string, message: BusMessage): Promise<boolean> {
-	const { readJsonAs } = await busFiles();
+	const { readJsonAs } = await docFiles();
 	if (message.key === undefined) return false;
 	for (const { name } of await listArrivals(dir)) {
 		if (sameSend(readJsonAs(join(dir, name), isBusMessage), message)) return true;
@@ -265,7 +270,7 @@ export async function listMessages(dir: string): Promise<string[]> {
 
 /** The inbox directories under one repository's bus, hashed as the bus names them. */
 async function inboxDirs(busDir: string): Promise<string[]> {
-	const { busPaths } = await busFiles();
+	const { busPaths } = await sessionLayout();
 	try {
 		const entries = await readdir(busPaths(busDir).inbox, { withFileTypes: true });
 		return entries
@@ -333,7 +338,8 @@ export interface MailLedger {
  * would eat the mail it was describing.
  */
 export async function readMailLedger(busDir: string, records: readonly MailRecord[]): Promise<MailLedger> {
-	const { readJsonAs, storedName } = await busFiles();
+	const { readJsonAs } = await docFiles();
+	const { storedName } = await sessionLayout();
 	const held = new Map(records.map((record) => [storedName(record.id), record]));
 	const byId = new Map<string, WaitingMail>();
 	const inboxes: InboxMail[] = [];
@@ -511,4 +517,32 @@ export function unreadableText(files: readonly string[]): string {
 	const named = files.slice(0, 3).join(", ");
 	const rest = files.length > 3 ? ` and ${files.length - 3} more` : "";
 	return `Mail this build cannot read: ${named}${rest} — left on disk, cleared by the TTL.`;
+}
+
+/**
+ * The watch a session asked for, in one word.
+ *
+ * `off` is a door's `listen: false` and is never turned back on by another door; absent is a record
+ * written before this field existed. A start adopts it, so a restart restores what the user asked
+ * for instead of the mode the next join happens to spell.
+ */
+export type WatchMode = "off" | "on" | "wake";
+
+/** The watch field's own guard, for the word a record states beside the pair a peer reads. */
+export function isWatchMode(value: unknown): value is WatchMode {
+	return value === "off" || value === "on" || value === "wake";
+}
+
+/**
+ * The listening field, read only when it is the shape the bus writes.
+ *
+ * A malformed field is not a reason to hide a teammate: the row still draws, and the only thing
+ * lost is the claim that mail will reach it. Here rather than in a reader because
+ * `lib/session-tool.ts` reads the same field over a tool result rather than over a file — one
+ * reader for one shape.
+ */
+export function watchingOf(value: unknown): { armed: boolean; wake: boolean } | undefined {
+	if (typeof value !== "object" || value === null) return undefined;
+	const { armed, wake } = value as Record<string, unknown>;
+	return typeof armed === "boolean" && typeof wake === "boolean" ? { armed, wake } : undefined;
 }

@@ -5,15 +5,15 @@
  * `store.ts` and the lifecycle in `runtime.ts`.
  */
 
-import type { ClaimRecord, SessionRecord } from "../../lib/session-files.ts";
+import type { ClaimRecord, SessionRecord } from "../../lib/session/record.ts";
 /**
  * The mail shape is the bus's, and two readers outside the bus need it: the message's
- * fields, its guard, and the order a queue is read in live in `lib/session-mail.ts`, so the
+ * fields, its guard, and the order a queue is read in live in `lib/session/mail.ts`, so the
  * page and the bus cannot hold two ideas of what a message is.
  */
-import type { BusMessage, UnaccountedPage } from "../../lib/session-mail.ts";
-import type { RosterState } from "../../lib/session-roster.ts";
-import type { ClaimConflict, DeliveryFailure } from "../../lib/session-tool.ts";
+import type { BusMessage, UnaccountedPage } from "../../lib/session/mail.ts";
+import type { RosterState } from "../../lib/session/roster.ts";
+import type { ClaimConflict, DeliveryFailure } from "../../lib/session/tool.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.
@@ -22,8 +22,9 @@ import type { ClaimConflict, DeliveryFailure } from "../../lib/session-tool.ts";
  * document's shape and the test that accepts it are one idea. This re-export is the same pattern
  * the line above uses for a message.
  */
-export type { ClaimRecord, SessionMode, SessionRecord, WatchMode } from "../../lib/session-files.ts";
-export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } from "../../lib/session-mail.ts";
+export type { ClaimRecord, SessionMode, SessionRecord } from "../../lib/session/record.ts";
+export type { WatchMode } from "../../lib/session/mail.ts";
+export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } from "../../lib/session/mail.ts";
 
 /**
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.

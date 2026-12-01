@@ -12,13 +12,13 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { busLoaded } from "../../lib/session-tool.ts";
+import { busLoaded } from "../../lib/session/tool.ts";
 import type { TeamState } from "../../lib/workflow/join.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { teamPhrase } from "../../lib/workflow/round-text.ts";
 
 export type { TeamState } from "../../lib/workflow/join.ts";
-export type { Register } from "../../lib/session-tool.ts";
+export type { Register } from "../../lib/session/tool.ts";
 
 /**
  * What the team is, as a clause for a `/board` line.

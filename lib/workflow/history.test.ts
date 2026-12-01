@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { PLURAL_JS, plural } from "../format.ts";
-import { sameLabel, SAME_LABEL_JS } from "../session-address.ts";
+import { sameWord, SAME_WHO_JS } from "../session/who.ts";
 import { HISTORY_LINE_JS, HISTORY_OWNER_JS, historyLine, isHistoryOwner, type RosterLabel } from "./round-text.ts";
 
 describe("the history owner", () => {
@@ -36,11 +36,12 @@ describe("the history line the browser receives", () => {
 		// The history row compares two labels through the shared helper, which the page must then
 		// hold too: a body calling a name its fragment lacks is a `ReferenceError` on the Team tab,
 		// and no static check over the bundle knows a string is a function.
-		expect(HISTORY_OWNER_JS).toContain("sameLabel(");
-		expect(SAME_LABEL_JS).toBe(String(sameLabel));
+		expect(HISTORY_OWNER_JS).toContain("sameWord(");
+		// The page holds the word comparison and the identity join together: `sameWho` calls `sameWord`.
+		expect(SAME_WHO_JS).toContain(String(sameWord));
 	});
 
-	test("answers what the module answers, with `plural` and `sameLabel` in the fragment's scope", () => {
+	test("answers what the module answers, with `plural` and `sameWord` in the fragment's scope", () => {
 		// The body calls `plural` rather than carrying a second wording for `1 owner`, the same
 		// way the fragment it is spliced into holds one `plural` for the whole page.
 		const browserLine = new Function("plural", `return (${HISTORY_LINE_JS});`)(plural) as (
@@ -51,7 +52,7 @@ describe("the history line the browser receives", () => {
 		expect(browserLine(1, 1)).toBe(historyLine(1, 1));
 		expect(browserLine(2, 3)).toBe("2 owners with no record · 3 done");
 		expect(historyLine(1, 1)).toContain(browserPlural(1, "owner"));
-		const browserHistory = new Function("sameLabel", `return (${HISTORY_OWNER_JS});`)(sameLabel) as (
+		const browserHistory = new Function("sameWord", `return (${HISTORY_OWNER_JS});`)(sameWord) as (
 			id: string | undefined,
 			label: string,
 			held: number,

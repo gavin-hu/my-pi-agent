@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { freeNames, type NamePool, takeName, takenNotice, type Wearer, wearerOf } from "./team-name.ts";
+import { freeNames, type NamePool, takeName, takenNotice, type Wearer, wearerOf } from "./name.ts";
 
 const ME = "01a22f1b-a2d2-76de-b517-4679275430dc";
 const OTHER = "01a22f00-1111-7222-8333-944455556666";
