@@ -103,7 +103,7 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 							};
 				runtime.setGoal(goal, ctx);
 				const action = goal.status === "achieved" ? "achieve" : "set";
-				const openTodos = action === "achieve" && ctx ? openTodoCount(ctx.sessionManager.getBranch()) : 0;
+				const openTodos = action === "achieve" && ctx ? await openTodoCount(ctx.sessionManager.getBranch()) : 0;
 				return goalResult({ goal, action }, { openTodos });
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
