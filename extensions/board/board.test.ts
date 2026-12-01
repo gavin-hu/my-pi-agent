@@ -215,12 +215,12 @@ describe("list", () => {
 		expect(resultText(result)).toContain(`${LEAD} (0 cards, 1 done)`);
 	});
 
-	test("folds the owners a bus has no record of into one line, in the Team tab's words", async () => {
+	test("leaves the owners a bus has no record of out of the rollup, and out of its count", async () => {
 		const board = harness();
 		const { call, callCard } = board;
 		const store = await board.runtime.store(board.ctx.cwd);
-		// A label that ever claimed a card stays an owner, so a board that has been worked for a
-		// while is mostly owners nothing answers to: one fact, stated once.
+		// A label the bus cannot answer for and that holds nothing is not a row: the set only grows
+		// with every label that ever claimed a card, so it is left out rather than stated once.
 		const finished: Array<[string, string]> = [
 			["s-old", "billing-old"],
 			["s-older", "billing-older"],
@@ -230,16 +230,19 @@ describe("list", () => {
 			const card = await store.create({ title: `${label} shipped ${index}`, paths: [] }, owner, NOW);
 			await advance(store, card.id, "done", { owner }, NOW);
 		}
-		// This session is on the bus, so its own row is not history — the rollup is the only read near it.
+		// This session is on the bus, so its own row is kept — the rollup is the only read near it.
 		await joinBus(board, LEAD_ID, LEAD);
 		await call({ action: "add", title: "Held here" });
 		await callCard({ action: "take", id: "3" });
 		const result = await call({ action: "read", round: true });
-		expect(resultText(result)).toContain("2 owners with no record · 2 done");
+		expect(resultText(result)).not.toContain("with no record");
 		expect(resultText(result)).not.toContain("billing-old (0 cards, 1 done)");
-		// The details are unchanged: the fold is what the text does, not what the rollup holds.
-		// Both sides sorted: `LEAD` is the name this session derives from its id, so its
-		// spelling is the vocabulary's business and the order here is not a reading.
+		// The headline counts the owners the block names, so a count and its lines cannot disagree.
+		const text = resultText(result);
+		const rollup = text.slice(text.indexOf("\n\n") + 2);
+		expect(rollup.startsWith("1 owner ")).toBe(true);
+		expect(text).toContain(`${LEAD} (1 card): #3`);
+		// The details are unchanged: which owners the rollup holds is not the text's question.
 		expect(result.details.round?.owners.map((group) => group.label).sort()).toEqual(
 			["billing-old", "billing-older", LEAD].sort(),
 		);

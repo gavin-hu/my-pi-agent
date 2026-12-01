@@ -612,7 +612,7 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 	});
 
 	test(
-		"pins the lead first, folds the owners nothing answers to, and keeps a frame still",
+		"pins the lead first, leaves the owners nothing answers to out, and keeps a frame still",
 		async () => {
 			// A long history: three labels that finished and are gone, one that still holds a card, and the two sessions that are here.
 			const folder = mkdtempSync(join(tmpdir(), "pi-board-history-"));
@@ -681,10 +681,10 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 				// The lead is the first row however the bus orders them, and it says so.
 				expect((await names())[0]).toBe("team-lead");
 				expect(await page.getAttribute(".board-agent", "data-lead")).toBe("1");
-				expect(await rows()).toBe(4);
-				const history = '.board-fold[data-fold="team-history"]';
-				expect((await page.textContent(history))?.trim()).toBe("3 owners with no record · 7 done");
-				expect(await page.getAttribute(history, "aria-expanded")).toBe("false");
+				expect(await rows()).toBe(3);
+				// The three labels that finished and are gone are not rows at all, so nothing states them:
+				// no fold, no count, and no control that could unfold one.
+				expect(await page.$('.board-fold[data-fold="team-history"]')).toBe(null);
 				// The waiting row carries its recipient's state, which is the point of drawing it.
 				expect(await page.textContent(".board-mail")).toContain("billing-peer");
 				expect(await page.textContent(".board-mail")).toContain("billing-holder");
@@ -698,11 +698,10 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 				await board.ticked(page);
 				expect(await agentsSig()).toBe(settled);
 
-				// The filter narrows cards, so the roster stands still: only the middle column empties, and the fold stays shut.
+				// The filter narrows cards, so the roster stands still: only the middle column empties.
 				await page.fill("#board-filter", "billing-old");
 				await page.waitForSelector('[data-pane="needs-you"]:has-text("nothing matches")', { timeout: PAINT_MS });
-				expect(await rows()).toBe(4);
-				expect(await page.getAttribute(history, "aria-expanded")).toBe("false");
+				expect(await rows()).toBe(3);
 				expect(await agentsSig()).toBe(settled);
 
 				// Mail is a fact the column does not print, and the roster's own chip is: it arrives on the next frame without anyone reloading.

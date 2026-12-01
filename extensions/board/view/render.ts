@@ -99,11 +99,11 @@ const renderTemplate = String.raw`(function () {
    * and counts the rest behind one control. Five rows of a queue is a lead's afternoon; sixty
    * is a wall between the reader and the three swimlanes the column exists to preview.
    */
-  var FOLD_AT = { done: 6, roster: 3, lane: 24, queue: 5 };
+  var FOLD_AT = { done: 6, lane: 24, queue: 5 };
 
   var CHANGE_MS = __CHANGE_MS__;
 
-  /** The same table, for the fragments painted after this one: team folds two lists. */
+  /** The same table, for the fragments painted after this one: a lane folds on its own count. */
   board.foldAt = FOLD_AT;
 
 __RUNTIME__
