@@ -74,7 +74,8 @@ and refuses `to` yourself (`take` is that act) and a card the board would refuse
 
 **The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is a person
 at the keyboard typing `/board sign <id>`; the review gate runs the contract's `verify` command first, in the tree
-`root` names, and refuses the ask when the module or suite size gates are red or the command fails. A session may
+`root` names, and refuses the ask when the module or suite size gates are red or the command fails. A `root` that
+names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
 not sign a card it holds — it releases it first — and the seat is not the pen: `/board lend <id> [15m]` lends the
 session that presented one signature. A sign that the card has outgrown is re-made by presenting again; a sign a
 card no longer owes is refused rather than silently kept.

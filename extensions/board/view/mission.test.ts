@@ -220,7 +220,7 @@ describe("the mission control's contracts", () => {
 		// them under — the five kinds that owe an owner are the lanes' facts, not the seat's queue.
 		expect(BOARD_CLIENT_JS).not.toContain("var BANDS =");
 		expect(BOARD_CLIENT_JS).not.toContain("BANDS.of[");
-		for (const kind of ['"gone"', '"untold"', '"approval"', '"unwritten"']) {
+		for (const kind of ['"gone"', '"untold"', '"approval"', '"untouched"']) {
 			expect(BOARD_CLIENT_JS).toContain(kind);
 		}
 		for (const gone of ['"blocked"', '"unplanned"', '"unassigned"']) {
@@ -228,7 +228,7 @@ describe("the mission control's contracts", () => {
 		}
 		// The one judgement the page makes for itself is gated on the holder's own state: silence is
 		// not enough while the bus can say the holder is inside a turn.
-		expect(BOARD_CLIENT_JS).toContain("round.unwritten.filter(function (card) { return !holderBusy(view, card); })");
+		expect(BOARD_CLIENT_JS).toContain("round.untouched.filter(function (card) { return !holderBusy(view, card); })");
 		expect(BOARD_CLIENT_JS).toContain("row.working === true");
 		// The list is folded, never cut: five rows, and one control that draws the rest.
 		expect(BOARD_CLIENT_JS).toContain("var shown = folded ? entries.slice(0, board.foldAt.queue) : entries;");

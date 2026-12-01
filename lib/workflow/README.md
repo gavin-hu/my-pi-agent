@@ -512,12 +512,12 @@ The lead's rollup computed from the cards alone: `buildRound` with `RoundSummary
 approved and nothing open still waits on), unassigned, and shelved — unplanned (a contract
 still missing a line, or a plan never recorded), unapproved, unreviewed (every card in `execute` until somebody has
 spot-checked it, so the second gate is owed from the lane change rather than from a clock),
-blocked, unwritten (`UNWRITTEN_MS`, half an hour), and done. It reads nothing but the cards,
+blocked, untouched (`UNTOUCHED_MS`, half an hour), and done. It reads nothing but the cards,
 so the board works with `session-bus` unloaded; a session that is merely idle is a bus fact
 this rollup never reads.
 
-The groups overlap on purpose: a card can be both `unplanned` and `unwritten`, and `unreviewed`
-and `unwritten` say different things — one that the lead owes a look, the other that nobody has
+The groups overlap on purpose: a card can be both `unplanned` and `untouched`, and `unreviewed`
+and `untouched` say different things — one that the lead owes a look, the other that nobody has
 written the card. Hiding it in one group would lose half the reason to look. `archivableOf` is
 the finished pile `archive` is offered.
 
@@ -584,7 +584,7 @@ as a `ViewCard` carrying the priority it acts on, the moment it entered its lane
 re-deciding one. The owner arrives under the name the roster holds for its id ([`round-text.ts`](./round-text.ts)),
 so a session that renamed after claiming a card is one row in the Agents column rather than a live
 one beside a label nothing answers to. `sig` is what makes a push cheap: the page is re-sent only when a card's
-revision moved, a teammate's state did, or the rollup's clock pushed a card into `unwritten` —
+revision moved, a teammate's state did, or the rollup's clock pushed a card into `untouched` —
 a membership time alone decides has to be in there, or the tab keeps a frame that is no longer
 true. A client cannot invent a state the model surface would not report.
 

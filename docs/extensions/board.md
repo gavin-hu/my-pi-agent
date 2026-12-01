@@ -19,7 +19,7 @@ ships, and the lane is the record of which one is owed.
 |---|---|
 | Read the board | `board read` — the open lanes, the card's owner, and what each card owes |
 | Narrow the read | `board read lane: "plan"`, `mine: true`, or `query: "billing"`; `archived: true` opens the pile behind it |
-| Read the lead's round | `board read round: true`, or `/team` — owners, features, ready, unassigned, shelved, unplanned, awaiting approval, awaiting review, untold, requested, blocked, unwritten, done, and `, N archivable` |
+| Read the lead's round | `board read round: true`, or `/team` — owners, features, ready, unassigned, shelved, unplanned, awaiting approval, awaiting review, untold, requested, blocked, untouched, done, and `, N archivable` |
 | Put a feature on it | `board add title: "…" paths: ["src/billing"]` — a call, because `add` takes a title rather than a card id |
 | Say what kind of work it is | `type` on `add`: `feature`, `bug`, `refactor`, `docs`, `test`, or `chore`; `breaking: true` flags a change a user must act on |
 | Read the seat's state whole | `board state` — the four lines of the lead's turn block unfitted: standing, owed, decide, and more |

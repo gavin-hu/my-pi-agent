@@ -12,10 +12,10 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import { unwrittenExecution } from "../../../test/helpers/board-execution.ts";
+import { untouchedExecution } from "../../../test/helpers/board-execution.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
-import { UNWRITTEN_MS } from "../../../lib/workflow/round.ts";
+import { UNTOUCHED_MS } from "../../../lib/workflow/round.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
@@ -220,7 +220,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		// the set it is excluded from has to have a member, or the exclusion proves nothing.
 		const asking = (await askRows(page)).map((row) => row.card);
 		const writing = (await board.store.list())
-			.filter((card) => card.lane === "execute" && clock.now() - card.updatedAt < UNWRITTEN_MS)
+			.filter((card) => card.lane === "execute" && clock.now() - card.updatedAt < UNTOUCHED_MS)
 			.map((card) => String(card.id));
 		expect(writing.length).toBeGreaterThan(0);
 		expect(asking.length).toBeGreaterThan(0);
@@ -229,17 +229,17 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		// judges for itself, and it names the value it judged with. The wait is on that ask's own
 		// pill: the sequence passes through an ask of its own (`needs approval`) before this state.
 		const quiet = await silentExecution();
-		await waitFor(async () => (await askRow(page, quiet.id))?.pill === "no writes", PAINT_MS);
+		await waitFor(async () => (await askRow(page, quiet.id))?.pill === "untouched", PAINT_MS);
 		const row = await askRow(page, quiet.id);
 		if (row === undefined) throw new Error("the column drew no ask about card " + quiet.id);
 		// The sentence is the page's, so its age is read against the reader's clock; what a case can
 		// hold is the shape the wording promises and the value the decision keyed on.
-		expect(row.pill).toBe("no writes");
+		expect(row.pill).toBe("untouched");
 		expect(row.said).toMatch(/^last write \d+[a-z]+( \d+[a-z]+)? ago$/);
 		expect(row.tone).toBe("dim");
 		// The sentence carries the age, so the row keeps no second copy of it.
 		expect(row.stamp).toBe("");
-		expect(quiet.at).toBeLessThan(clock.now() - UNWRITTEN_MS);
+		expect(quiet.at).toBeLessThan(clock.now() - UNTOUCHED_MS);
 	});
 
 	test("keeps a pool past its limit to one line, and still reaches a card by filter", async () => {
@@ -367,9 +367,9 @@ async function unreadContract(index: number): Promise<void> {
 
 /** An execution nobody has written to for longer than the window: the ask the page judges itself. */
 function silentExecution(): Promise<{ id: string; at: number }> {
-	return unwrittenExecution(
+	return untouchedExecution(
 		board.store,
 		{ id: "s-silent", label: "silent-holder" },
-		clock.now() - UNWRITTEN_MS - 6 * 60_000,
+		clock.now() - UNTOUCHED_MS - 6 * 60_000,
 	);
 }
