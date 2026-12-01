@@ -85,8 +85,8 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | [`watch`](./docs/extensions/watch.md) | `watch`, `/watch` | 跟踪文件或命令输出，匹配到行时提醒你，或把该行交给智能体。 |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions`（屏幕） | 协调同一仓库上的并行会话：对等会话、简短消息、收件箱与路径声明。 |
 | [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |
-| [`board`](./docs/extensions/board.md) | `board`、`git`、`/board`、`/lead` | 每个仓库一块共享看板：会话提交，由人签名。 |
-| [`team`](./docs/extensions/team.md) | `team`、`/team` | 看板上的 lead 轮次：assign、offer、ask，以及席位本身 —— 不启动任何进程。 |
+| [`board`](./docs/extensions/board.md) | `board`、`card`、`git`、`/board`、`/lead` | 每个仓库一块共享看板：整块列表、按 id 的单张卡片，由人签名。 |
+| [`team`](./docs/extensions/team.md) | `/team` | 看板上的 lead 轮次，以及会话被寻址所需的成员身份 —— 不启动任何进程。 |
 | [`context`](./docs/extensions/context.md) | `/context` | 显示上下文窗口的去向，并从报告中触发压缩。 |
 
 ### 保护你的工作

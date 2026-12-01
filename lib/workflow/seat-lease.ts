@@ -40,22 +40,6 @@ import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { removeIfProven, renameInto } from "../board/write.ts";
 import { notToldLine } from "./lead.ts";
 
-/**
- * The verbs a seat call takes: the lease's three, named by the tool that offers them.
- *
- * Here rather than in the surface, because a verb is what the lease can do — take it, hand it on, give
- * it back — and a second copy in the tool is how a verb the lease cannot answer gets offered.
- */
-export const SEAT_VERBS = ["take", "hand", "drop"] as const;
-
-/** One seat verb. */
-export type SeatVerb = (typeof SEAT_VERBS)[number];
-
-/** Whether a value is one of the seat's verbs, so an unknown one is a refusal and not a crash. */
-export function isSeatVerb(value: unknown): value is SeatVerb {
-	return typeof value === "string" && (SEAT_VERBS as readonly string[]).includes(value);
-}
-
 /** The record's file, beside the board's `cards/` directory and the page's `page.json`. */
 export const SEAT_FILE = "seat.json";
 
