@@ -4,7 +4,7 @@
  * A `*_JS` constant is a page's copy of a function: the fragment holds the *body*, under its
  * own name, because a page has no import graph. The host loads an extension through a
  * transpiler, though, and it rewrites a call to an *imported* binding into a module member —
- * `sameLabel(a, b)` becomes `(0, _sessionLabel.sameLabel)(a, b)` — so a body spliced as
+ * `sameWord(a, b)` becomes `(0, _sessionLabel.sameWord)(a, b)` — so a body spliced as
  * `String(fn)` reached the page calling a module nothing holds: `_sessionLabel is not
  * defined`, on the first paint, while every suite was green because `bun`'s transpiler leaves
  * the call site alone.
@@ -159,6 +159,31 @@ function splices(): Splice[] {
 	return found;
 }
 
+/**
+ * A `__TOKEN__` a module's template spells and never replaces.
+ *
+ * A fragment is one `String.raw` template with the bodies at tokens in it, so a token left alone is
+ * a name the page resolves at runtime and nothing else reports: the bundle parses, every suite that
+ * does not open a browser is green, and the first draw throws.
+ */
+function unfilled(): { file: string; token: string }[] {
+	const holes: { file: string; token: string }[] = [];
+	for (const root of [libDir, extensionsDir]) {
+		for (const file of sourceFiles(root)) {
+			const text = textOf(file);
+			// Only a module that splices at all is a fragment's builder: `__proto__` in a lookup table is
+			// not a token, and the uppercase spelling is what the convention already holds to.
+			if (!text.includes(".replace(")) continue;
+			for (const match of text.matchAll(/__(?!PROTO__)[A-Z][A-Z0-9_]*__/g)) {
+				const token = match[0];
+				const replaced = text.includes(`.replace("${token}",`) || text.includes(`.replace('${token}',`);
+				if (!replaced) holes.push({ file: relative(file), token });
+			}
+		}
+	}
+	return holes.sort((a, b) => `${a.file}:${a.token}`.localeCompare(`${b.file}:${b.token}`));
+}
+
 /** The sites that stringify a function by a route other than `pageSource`, as `file:line: why`. */
 function unrouted(found: readonly Splice[], functions: ReadonlySet<string>): string[] {
 	const offenders: string[] = [];
@@ -201,6 +226,16 @@ describe("the bodies a page receives", () => {
 		);
 		expect(missing).toEqual([]);
 		expect(index.size).toBeGreaterThan(50);
+	});
+
+	test("leave no placeholder in the template they fill", () => {
+		// A fragment substitutes a body at a `__NAME__` token, so a token with no `.replace` beside it
+		// is a `ReferenceError` the first time the page draws — which is what #1100 shipped once, with
+		// every suite green: the body was spliced, the placeholder it belonged in was not replaced.
+		expect(
+			unfilled().map((hole) => `${hole.file}: ${hole.token}`),
+			"replace the token, or drop it",
+		).toEqual([]);
 	});
 
 	test("name nothing of their own with a leading underscore", () => {

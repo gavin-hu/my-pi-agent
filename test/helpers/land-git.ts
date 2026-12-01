@@ -149,7 +149,7 @@ export const TYPED_CARD: Card = { ...CARD, type: "bug" };
  */
 export const LIB_CARD: Card = boardCard("857", {
 	title: "a roster read of its own record",
-	paths: ["lib/session-roster.ts", "lib/workflow/join.ts"],
+	paths: ["lib/session/roster.ts", "lib/workflow/join.ts"],
 });
 
 /**

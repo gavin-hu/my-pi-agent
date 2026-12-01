@@ -9,7 +9,7 @@
  * like. The roster is the board's own read of the same records — the one the page's Team tab and
  * the round already use — so resolving here costs one read and needs no bus to be loaded.
  *
- * Which record a name reaches is `lib/session-roster.ts`'s `peerOf`, the rule the round addresses
+ * Which record a name reaches is `lib/session/roster.ts`'s `peerOf`, the rule the round addresses
  * by as well: a card cannot be addressed one way by the sign that closes it and another by the
  * handoff that assigned it. What is the board's own is the fallback — a name no record answers to
  * keeps the card's word, so the bus names the ambiguity in its own sentence instead of the board
@@ -32,7 +32,7 @@ import {
 	peerNamed,
 	peerOf,
 	peerRowOf,
-} from "../../lib/session-roster.ts";
+} from "../../lib/session/roster.ts";
 import type { CardOwner } from "../../lib/workflow/card.ts";
 import type { Lead } from "../../lib/workflow/contract.ts";
 import type { SeatHolder } from "../../lib/workflow/seat-lease.ts";

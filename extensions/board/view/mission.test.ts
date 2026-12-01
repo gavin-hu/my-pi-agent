@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { WAITING_LIMIT } from "../../../lib/session-mail.ts";
+import { WAITING_LIMIT } from "../../../lib/session/mail.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
 import { buildView } from "../../../lib/workflow/view.ts";
 import { ownRules, boardDocument as pageOf } from "../../../test/helpers/board-document.ts";

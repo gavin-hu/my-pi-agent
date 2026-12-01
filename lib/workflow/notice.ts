@@ -15,12 +15,12 @@
  */
 
 import { clipText } from "../format.ts";
-import { MAX_MESSAGE_TEXT, type MessageKind } from "../session-mail.ts";
+import { MAX_MESSAGE_TEXT, type MessageKind } from "../session/mail.ts";
 import { type Card, type CardOwner, cardRef } from "./card.ts";
 import { askLead, type Handoff, leadName, SIGN_WORDS } from "./contract.ts";
 import { type Lead, TELL_FIELDS } from "./contract.ts";
 import type { Sign } from "./signs.ts";
-import { type PeerRow, peerNamed } from "../session-roster.ts";
+import { type PeerRow, peerNamed } from "../session/roster.ts";
 import type { Actor } from "./rules.ts";
 
 /** One transition a notice is composed for. */

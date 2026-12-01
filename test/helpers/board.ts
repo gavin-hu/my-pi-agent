@@ -20,7 +20,7 @@ import type { BoardDetails } from "../../extensions/board/types.ts";
 import { SHARED_CONFIG_FILE } from "../../lib/config.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
-import { shortId } from "../../lib/session-address.ts";
+import { shortId } from "../../lib/session/who.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
 import { MAX_WIP } from "../../lib/workflow/limits.ts";

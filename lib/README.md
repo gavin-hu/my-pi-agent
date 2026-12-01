@@ -15,11 +15,13 @@ extensions rather than private to one. A helper used by only one extension
 belongs in that extension instead — see `extensions/web-access/http.ts` and
 `extensions/plan/path-guard.ts`.
 
-Here the modules also divide by direction, not only by topic: `workflow/` is the
-domain, `git/` and `plans/` are the compute halves it may use, and `http/`,
-`web/`, `tui/`, `diff/` and `browser.ts` are surfaces it may not reach — nor may
-they reach it. `test/layering.test.ts` holds both halves, so the tree stays a
-ladder rather than one flat namespace.
+Here the modules also divide by direction, not only by topic: `session/` is the
+bus's floor — records, reads and the caller contract; `team/` is the vocabulary
+above it — the key a record carries, the take, the retirement, the team's section;
+and `workflow/` is the domain, with `git/` and `plans/` as the compute halves it
+may use. `http/`, `web/`, `tui/`, `diff/` and `browser.ts` are surfaces none of the
+three may reach — nor may they reach the domain. `test/layering.test.ts` holds
+every edge, so the tree stays a ladder rather than one flat namespace.
 
 | Module | Responsibility |
 |---|---|
@@ -34,7 +36,7 @@ ladder rather than one flat namespace.
 | [`report.ts`](./report.ts) | The pending-report channel: `createPendingReporter`, `registerPendingChannel`, and the turn-edge handlers that report at the next turn. |
 | [`effects.ts`](./effects.ts) | The surfaces a call can land on, as a vocabulary: `EFFECT_CLASSES`, `EffectClass`. |
 | [`errors.ts`](./errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
-| [`format.ts`](./format.ts) | Text and number formatting for renderers: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `plural`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `MAX_OUTPUT_LINE`, `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`, `pathRef`, `shortenPath`, `pageSource`. |
+| [`format.ts`](./format.ts) | Text and numbers for renderers: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `plural`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `MAX_OUTPUT_LINE`, `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`, `pathRef`, `shortenPath`, `pageSource`. |
 | [`timer.ts`](./timer.ts) | Cancellable timer seams: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`. |
 | [`lines.ts`](./lines.ts) | `LineSplitter`, the byte-safe splitter for a stream of program output: buffers bytes and decodes only at a newline, so a UTF-8 character split across two reads survives, and caps an over-long line instead of dropping it. Shared by `job`, `watch`, and `subagent`. |
 | [`pool.ts`](./pool.ts) | `mapConcurrent`: one async read per entry with at most `limit` calls in flight and results in input order, so a directory listing or a status sweep fans out without an unbounded burst or a per-entry round trip. Shared by `file-browse` and `worktree`. |
@@ -98,31 +100,35 @@ ladder rather than one flat namespace.
 | [`workflow/round.ts`](./workflow/round.ts) | The lead's round: `gateOf`, `ready`, `unassigned`. |
 | [`workflow/round-text.ts`](./workflow/round-text.ts) | The round's rows: `withLiveOwner`, `LEAD_ROUND`, `teamPhrase`. |
 | [`workflow/skipped.ts`](./workflow/skipped.ts) | The sentence for the card files a board refused. |
-| [`workflow/team-name.ts`](./workflow/team-name.ts) | The take: which name a session answers to, and the pool it draws from. |
-| [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The names a person retired, in `<board>/team.json`. |
-| [`workflow/teammates.ts`](./workflow/teammates.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
+| [`team/name.ts`](./team/name.ts) | The take: which name a session answers to, and the pool it draws from (`takeName`, `wearerOf`, `freeNames`, `takenNotice`). |
+| [`team/retirement.ts`](./team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
+| [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The one locked write a retirement takes: `readNames`, `retireName`, `liftName`. |
+| [`team/tab.ts`](./team/tab.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot: the shape a client knows. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
 | [`workflow/tone.ts`](./workflow/tone.ts) | The colour, words and order a lane, a reason and a decision row wear, as both surfaces read them. |
 | [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does: one sentence for the card face, the lead's queue, and the transcript. |
-| [`session-files.ts`](./session-files.ts) | The bus on disk: the layout names, `busPaths`, `writeJsonAtomic`, `publishNew`, `readDocument`, `readDocuments`, `MAX_DETAIL_KEYS`, `SessionRecord`, `ClaimRecord`, `SessionMode`, `WatchMode`, `parseSessionRecord`, `parseClaimRecord`, `storedName`, `HostRecord`, `HostIdentity`, `readHostIdentity`, `ensureHostIdentity`. |
-| [`session-details.ts`](./session-details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `withDetails`, `DetailsWrite`. |
-| [`session-temps.ts`](./session-temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
-| [`session-teammate.ts`](./session-teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`. |
-| [`session-roster.ts`](./session-roster.ts) | The bus read as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
-| [`session-mail.ts`](./session-mail.ts) | The bus's mail as data: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
-| [`session-tool.ts`](./session-tool.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
-| [`session-address.ts`](./session-address.ts) | The words a session is named by: `MAX_LABEL`, `normalizeLabel`, `shortId`, `normalizeTeammates`, `isTeammate`, `labelKey`, `sameLabel`, `sessionNameOf`, `sessionIdOf`. |
+| [`session/layout.ts`](./session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
+| [`session/hosts.ts`](./session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
+| [`session/record.ts`](./session/record.ts) | A document's shape: `SessionRecord`, `ClaimRecord`, `SessionMode`, the parsers, `claimsWithLiveLabels`, `seenOf`. |
+| [`session/details.ts`](./session/details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `MAX_DETAIL_KEYS`, `withDetails`. |
+| [`session/temps.ts`](./session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
+| [`team/teammate.ts`](./team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
+| [`session/roster.ts`](./session/roster.ts) | The bus as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
+| [`session/mail.ts`](./session/mail.ts) | The mail and its watch: `WatchMode`, `isWatchMode`, `watchingOf`, `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
+| [`session/tool.ts`](./session/tool.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
+| [`session/who.ts`](./session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
+| [`session/self.ts`](./session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
 | [`requirements.ts`](./requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
 | [`child.ts`](./child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
 | [`shell.ts`](./shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |
 | [`spawn.ts`](./spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
 | [`goal-state.ts`](./goal-state.ts) | The goal entry on the branch: `PublishedGoal`, `PublishedGoalStatus`, `GOAL_ENTRY_TYPE`, `MAX_GOAL_OBJECTIVE`, `isPursuedGoal`, `lastGoal`. |
-| [`todo/item.ts`](./todo/item.ts) | One row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `statusOf`, `itemKey`, `isOpen`, `labelOf`. |
-| [`todo/read.ts`](./todo/read.ts) | The list boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
-| [`todo/replay.ts`](./todo/replay.ts) | The branch fold: `lastList`. |
-| [`todo/list.ts`](./todo/list.ts) | What a list says now: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
+| [`todo/item.ts`](./todo/item.ts) | Row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `readStatus`, `itemKey`, `isOpen`, `labelOf`. |
+| [`todo/read.ts`](./todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
+| [`todo/replay.ts`](./todo/replay.ts) | Fold: `lastList`. |
+| [`todo/list.ts`](./todo/list.ts) | Facts: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
 | [`stray-fields.ts`](./stray-fields.ts) | Stray-field refusal: `ActionFields` and `strayField`. |
 | [`tool-schema.ts`](./tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
 | [`tool-names.ts`](./tool-names.ts) | Tool names and one parameter name that more than one extension must agree on, so an orchestrating `ctx.executeTool()` call or schema probe breaks the build on a rename. |

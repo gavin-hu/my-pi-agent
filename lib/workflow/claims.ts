@@ -30,7 +30,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { type Card, cardRef } from "./card.ts";
 import type { MutateResult } from "./store.ts";
 import { plural, sanitizeLine } from "../format.ts";
-import { sameLabel } from "../session-address.ts";
+import { sameWord } from "../session/who.ts";
 import {
 	busLoaded,
 	type ClaimConflict,
@@ -38,7 +38,7 @@ import {
 	claimPaths,
 	type ReleasePathsResult,
 	releasePaths,
-} from "../session-tool.ts";
+} from "../session/tool.ts";
 
 /** The bus calls this module needs, as one seam a suite can answer. */
 export interface Claims {
@@ -258,7 +258,7 @@ async function releasedClause(
 	// A writer taking its own card back is not this: whatever it could not release is a third
 	// session's, already named when the card entered. The compare is a label rather than `holds`,
 	// so a peer wearing the holder's name reads as the holder and stays silent.
-	if (holder === undefined || sameLabel(holder.label, card.by)) return undefined;
+	if (holder === undefined || sameWord(holder.label, card.by)) return undefined;
 	const verb = answer.notOwned.length === 1 ? "stays" : "stay";
 	// The doors are the fact and the reader's next move is to stop waiting for one that will not open:
 	// a holder's own card leaving `execute` releases its paths, an `edit` narrowing them releases the

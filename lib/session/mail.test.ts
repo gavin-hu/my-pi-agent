@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { scratchDir } from "../test/helpers/env.ts";
-import { makeTempTracker } from "../test/helpers/git.ts";
-import { INBOX_DIR_NAME, storedName } from "./session-files.ts";
+import { scratchDir } from "../../test/helpers/env.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
+import { INBOX_DIR_NAME, storedName } from "./layout.ts";
 import {
 	type BusMessage,
 	isBusMessage,
@@ -19,7 +19,7 @@ import {
 	unaccountedOf,
 	untoldIn,
 	WAITING_LIMIT,
-} from "./session-mail.ts";
+} from "./mail.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

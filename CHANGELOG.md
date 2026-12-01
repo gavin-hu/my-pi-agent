@@ -34,6 +34,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `session-bus`: a session's identity has one shape, and the bus and the team are two directories (#1100)
+
 - `team`: a name lives on the session's record, so a /sessions row prints it (#1099)
 
 - `session-bus`: answer the session API over one typed transport (#1097)

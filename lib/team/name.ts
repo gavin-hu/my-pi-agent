@@ -17,8 +17,8 @@
  * which of the two answers, and no session is left with a name nobody can resolve.
  */
 
-import { labelKey, sameLabel, shortId } from "../session-address.ts";
-import type { Retirement } from "./team-retired.ts";
+import { labelKey, sameWord, shortId } from "../session/who.ts";
+import type { Retirement } from "./retirement.ts";
 
 /** One session that wears a name: the id a notice reaches, and the name it answers to. */
 export interface Wearer {
@@ -78,7 +78,7 @@ export type NameAnswer =
  */
 export function wearerOf(name: string, worn: readonly Wearer[]): Wearer | undefined {
 	const claims = worn
-		.filter((wearer) => sameLabel(wearer.name, name))
+		.filter((wearer) => sameWord(wearer.name, name))
 		.sort((a, b) => startOf(a) - startOf(b) || a.id.localeCompare(b.id));
 	return claims[0];
 }
@@ -119,7 +119,7 @@ export function takeName(pool: NamePool): NameAnswer {
  * session that wore it takes its own again.
  */
 function keepsMine(pool: NamePool, mine: string): boolean {
-	if (pool.seat !== true && sameLabel(mine, pool.lead)) return false;
+	if (pool.seat !== true && sameWord(mine, pool.lead)) return false;
 	const claim = wearerOf(mine, pool.worn);
 	return pool.id === undefined || claim === undefined || claim.id === pool.id;
 }
@@ -176,4 +176,10 @@ export function freeNames(pool: Pick<NamePool, "teammates" | "worn" | "retired" 
  */
 export function takenNotice(name: string, taker: string): string {
 	return `${taker} took the label "${name}" — \`/team join ${name}\` takes it back.`;
+}
+
+/** Whether `name` is one of the team's, compared without case the way a label is addressed. */
+export function isTeammate(name: string | null | undefined, team: readonly string[]): boolean {
+	if (name === null || name === undefined) return false;
+	return team.some((member) => sameWord(member, name));
 }

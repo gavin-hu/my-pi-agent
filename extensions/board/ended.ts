@@ -21,7 +21,7 @@ import { cardRef, holds } from "../../lib/workflow/card.ts";
 import { LANE_RULES } from "../../lib/workflow/lanes.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { listOf } from "../../lib/format.ts";
-import { presenceOf } from "../../lib/session-roster.ts";
+import { presenceOf } from "../../lib/session/roster.ts";
 
 /** What a sweep needs of the session, so a suite drives it without a bus. */
 export type SweepSession = Pick<BoardSession, "store" | "who" | "ownRoster" | "now">;

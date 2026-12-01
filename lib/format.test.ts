@@ -49,25 +49,25 @@ function transpiled(source: string): (...args: never[]) => unknown {
 describe("pageSource", () => {
 	test("writes a namespace call back to the helper's own name", () => {
 		// The reported crash, whole: the board's history rule arrived at the page calling
-		// `_sessionLabel.sameLabel`, a module nothing splices into the bundle.
+		// `_sessionLabel.sameWord`, a module nothing splices into the bundle.
 		const body = transpiled(`function isHistoryOwner(label, roster) {
-			for (const session of roster) if ((0, _sessionLabel.sameLabel)(session.label, label)) return false;
+			for (const session of roster) if ((0, _sessionLabel.sameWord)(session.label, label)) return false;
 			return true;
 		}`);
 		const source = pageSource(body);
-		expect(source).toContain("sameLabel(session.label, label)");
+		expect(source).toContain("sameWord(session.label, label)");
 		expect(source).not.toContain("_sessionLabel");
 		// What the page runs: the same comparison, beside the helper the fragment splices.
 		const page = new Function(
-			`${source}\nfunction sameLabel(a, b) { return a.toLowerCase() === b.toLowerCase(); }\nreturn isHistoryOwner;`,
+			`${source}\nfunction sameWord(a, b) { return a.toLowerCase() === b.toLowerCase(); }\nreturn isHistoryOwner;`,
 		)() as (label: string, roster: { label: string }[]) => boolean;
 		expect(page("Team", [{ label: "team" }])).toBe(false);
 		expect(page("Team", [{ label: "bob" }])).toBe(true);
 	});
 
 	test("writes a namespace read back too, so a helper passed as a value still resolves", () => {
-		const source = pageSource(transpiled(`function pick() { const f = _labels.sameLabel; return f; }`));
-		expect(source).toContain("const f = sameLabel;");
+		const source = pageSource(transpiled(`function pick() { const f = _labels.sameWord; return f; }`));
+		expect(source).toContain("const f = sameWord;");
 		expect(source).not.toContain("_labels");
 	});
 

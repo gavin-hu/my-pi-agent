@@ -12,7 +12,7 @@
  * The heartbeat only ticks while a job runs, because that is when the repaint
  * clock runs: a session that has finished its work stops writing, and its marker
  * ages. That is why age alone is not death — the rule is the roster's own
- * (`lib/session-roster.ts`'s `live` / `quiet` / `gone`), read here over a
+ * (`lib/session/roster.ts`'s `live` / `quiet` / `gone`), read here over a
  * marker, and *only* `gone` lets another session take anything over. A marker
  * whose process is alive is evidence of an owner, not litter, so pruning keeps
  * it; the start token is what tells an idle session apart from a reused pid.
@@ -27,7 +27,7 @@
 
 import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type RosterSeams, type RosterState, rosterStateOf } from "../../lib/session-roster.ts";
+import { type RosterSeams, type RosterState, rosterStateOf } from "../../lib/session/roster.ts";
 import { FILE_MODE, ensurePrivateDir } from "../../lib/json.ts";
 import { sessionMarkerPath } from "./paths.ts";
 
