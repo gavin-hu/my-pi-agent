@@ -40,7 +40,7 @@ const NAMESPACE_DEFAULT = /(?<![\w$.])_[A-Za-z$][\w$]*\.default\b/;
  * The body is JavaScript on its own there: a fragment splices the helper's *body*, under its
  * own name, because a page has no import graph. The host loads an extension through a
  * transpiler, though, and it rewrites a call to an *imported* binding into a member of that
- * module's namespace — `sameLabel(a, b)` arrives as `(0, _sessionLabel.sameLabel)(a, b)` — so
+ * module's namespace — `sameWord(a, b)` arrives as `(0, _sessionLabel.sameWord)(a, b)` — so
  * a body written in one module and spliced from another called a name the page never has:
  * `_sessionLabel is not defined`, on the first paint, with every static check green, because
  * `bun`'s transpiler leaves the call site alone.

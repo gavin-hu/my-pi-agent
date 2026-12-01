@@ -22,7 +22,7 @@ import { randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { hasErrorCode, messageOf } from "../errors.ts";
 import { ensurePrivateDir, FILE_MODE } from "../json.ts";
-import { labelKey } from "../session/address.ts";
+import { labelKey } from "../session/who.ts";
 import { asTeamNames, TEAM_VERSION, teamFile, type TeamNames } from "../team/retirement.ts";
 import { type BoardLock, lockBoard } from "./lock.ts";
 import { renameInto } from "./store.ts";

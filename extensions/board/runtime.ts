@@ -42,7 +42,7 @@ import { messageOf } from "../../lib/errors.ts";
 import { modeRefusal } from "../../lib/mode-entry.ts";
 import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/mode-state.ts";
 import { createRolePolicy, EFFECTS, ROLES, type RolePolicy, supportsReadOnlyDelegation } from "../../lib/policy.ts";
-import { normalizeLabel, sameLabel } from "../../lib/session/address.ts";
+import { normalizeLabel, sameWord } from "../../lib/session/who.ts";
 import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
@@ -396,7 +396,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 						next = false;
 					}
 				}
-			} else if (sameLabel(holder.label, lead)) {
+			} else if (sameWord(holder.label, lead)) {
 				// The record still wears the seat's word, and this session no longer holds it: a bare take
 				// gives it up. Asked only while the record says so, because a register every turn is a file a
 				// sync client fights over.

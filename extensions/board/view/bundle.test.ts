@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { AGE_WORDS_JS } from "../../../lib/format.ts";
 import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
 import { HISTORY_OWNER_JS } from "../../../lib/workflow/round-text.ts";
-import { LABEL_KEY_JS, SAME_LABEL_JS } from "../../../lib/session/address.ts";
+import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";
 import { duplicateFunctions, missingBundleBodies } from "../../../test/helpers/bundle.ts";
 import { BOARD_CLIENT_JS, boardClientJs } from "./client.ts";
 import { unfilledPlaceholders } from "../../../test/helpers/bundle.ts";
@@ -30,13 +30,13 @@ function bundle(secondBody: string | undefined): string {
 
 describe("the fragments' bodies", () => {
 	test("carries the one label comparison the history row calls, and the key its maps are written under", () => {
-		// `isHistoryOwner` crosses as source and compares two labels through `sameLabel`, and both the
+		// `isHistoryOwner` crosses as source and compares two labels through `sameWord`, and both the
 		// roster and active fragments key their maps with `labelKey`. A fragment has no import graph, so
 		// every body either calls has to reach the string — the failure is a `ReferenceError` on the
 		// first paint with every static check green, which is why both halves are asserted here.
-		expect(HISTORY_OWNER_JS).toContain("sameLabel(");
-		expect(BOARD_CLIENT_JS).toContain("function sameLabel(");
-		expect(BOARD_CLIENT_JS).toContain(SAME_LABEL_JS);
+		expect(HISTORY_OWNER_JS).toContain("sameWord(");
+		expect(BOARD_CLIENT_JS).toContain("function sameWord(");
+		expect(BOARD_CLIENT_JS).toContain(SAME_WHO_JS);
 		expect(BOARD_CLIENT_JS).toContain("function labelKey(");
 		expect(BOARD_CLIENT_JS).toContain(LABEL_KEY_JS);
 	});
@@ -102,9 +102,9 @@ describe("the fragments' bodies", () => {
 	test("fails a spliced body whose helper never reached the string", () => {
 		// The hazard the splice above exists for, in four lines: the rule calls a helper, and the
 		// bundle that carries the rule would not carry the helper.
-		const spliced = `function isHistoryOwner(label, held, roster) { return sameLabel(label, label); }`;
-		expect(missingBundleBodies(spliced, ["isHistoryOwner", "sameLabel"])).toEqual(["sameLabel"]);
-		expect(missingBundleBodies(`${spliced}\n${SAME_LABEL_JS}`, ["sameLabel"])).toEqual([]);
+		const spliced = `function isHistoryOwner(label, held, roster) { return sameWord(label, label); }`;
+		expect(missingBundleBodies(spliced, ["isHistoryOwner", "sameWord"])).toEqual(["sameWord"]);
+		expect(missingBundleBodies(`${spliced}\n${SAME_WHO_JS}`, ["sameWord"])).toEqual([]);
 		// The key half is the same hazard on a map: `owners[labelKey(group.label)]` with no body for
 		// `labelKey` is a page that throws where it draws its Agents column.
 		const keyed = `function agentRow(group) { return owners[labelKey(group.label)]; }`;
