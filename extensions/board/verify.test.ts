@@ -108,9 +108,9 @@ describe("a spot-check whose contract names a command", () => {
 		const run = runner();
 		const who = bench({ verify: run });
 		await claimedWithContract(who);
-		const refused = await who.peer.call({
+		const refused = await who.peer.callCard({
 			action: "contract",
-			card: "1",
+			id: "1",
 			path: await writePlan(who.peer),
 			verify: "",
 		});

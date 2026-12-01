@@ -73,10 +73,10 @@ describe("a review that will be refused", () => {
 	test("runs nothing for a card the lane cannot spot-check", async () => {
 		const run = runner();
 		const who = board(run);
-		await promised(who);
+		await who.lead.call({ action: "add", title: "One" });
 		const refused = await who.lead.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("finished work is spot-checked in execute");
+		expect(resultText(refused)).toContain("a signature is asked for in plan or execute");
 		// The store still decides the sentence; the gate's only word here is "no process".
 		expect(run.ran).toEqual([]);
 	});
@@ -117,11 +117,11 @@ describe("a review that will be refused", () => {
 	test("answers the gate's refusal before the note's", async () => {
 		const run = runner();
 		const who = board(run);
-		await promised(who);
-		const refused = await who.lead.callCard({ action: "present", id: "1", note: "x".repeat(MAX_NOTE + 2) });
-		// A card that cannot be signed at all is the answer worth reading first; the note is the last
+		await reviewable(who);
+		const refused = await who.other.callCard({ action: "present", id: "1", note: "x".repeat(MAX_NOTE + 2) });
+		// A card this session cannot present at all is the answer worth reading first; the note is the last
 		// cheap word before the process, not the first.
-		expect(resultText(refused)).toContain("finished work is spot-checked in execute");
+		expect(resultText(refused)).toContain("is presented by its holder or the lead");
 		expect(run.ran).toEqual([]);
 	});
 
