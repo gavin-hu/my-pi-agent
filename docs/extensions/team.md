@@ -12,7 +12,7 @@ The board's Team tab is the same round as a page: three columns that count thems
 one. **AGENTS** gives each session a card named by its record's name (`gavin`, `sam`) and titled with the
 bus's own word for it, the lead pinned first — a monogram, its state and age, `lead`/`you` chips, its missions.
 **NEEDS YOU** is the seat's queue over `blocked`, `execute`, `plan` and `backlog`, counting only what the
-seat can finish: `approval`, `untold`, `gone`, `unwritten`; folded at five, with `The board · N open`
+seat can finish: `approval`, `untold`, `gone`, `untouched`; folded at five, with `The board · N open`
 counting the lanes and a large pool reduced to one line and a door. **ACTIVITY** draws unread mail as a
 block — a fill and an accent edge — above a flat recent history; reading consumes nothing, and
 `WAITING` counts sends, one row each however many inboxes it reached, while a card's chip counts its
