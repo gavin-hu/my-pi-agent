@@ -24,7 +24,7 @@ import {
 	type Register,
 	type Unregister,
 } from "../../lib/session/client.ts";
-import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/tool-names.ts";
 import { cardRef, type Card, holds } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
@@ -58,7 +58,7 @@ export interface BoardDeps {
  * table refuses none of them — a name that was both would be silently skipped rather than gated, so
  * `enter-gate.test.ts` pins the disjointness rather than leaving it to a comment.
  */
-export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, TEAM_TOOL, SESSION_TOOL];
+export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_TOOL];
 
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	if (!isExtensionEnabled("board")) return;
@@ -219,7 +219,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		const me = actorOf(await session.who(ctx, ctx.cwd));
 		const working = (await store.list()).find((card) => card.lane === "execute" && holds(card, me));
 		if (working === undefined) return undefined;
-		return `the seat cannot \`edit\`: ${cardRef(working.id)} execute is yours — \`board release ${working.id}\` frees it.`;
+		return `the seat cannot \`edit\`: ${cardRef(working.id)} execute is yours — \`card release ${working.id}\` frees it.`;
 	};
 	const leadDoor: LeadDoor = {
 		async take(ctx) {
@@ -287,7 +287,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	let memberTools: MemberTools | undefined;
 	const offerTools = async (ctx: ExtensionContext): Promise<boolean> => {
 		const module = await (memberModule ??= import("../../lib/workflow/join.ts"));
-		memberTools ??= module.createMemberTools(pi, session, [BOARD_TOOL], { solo: true });
+		memberTools ??= module.createMemberTools(pi, session, [BOARD_TOOL, CARD_TOOL], { solo: true });
 		// The answer is whether the tool is offered now, which the turn start below needs: it is the
 		// fact that decides whether this turn draws the card line or the door.
 		return await memberTools.sync(ctx);
@@ -372,10 +372,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		}
 		if (held.length === 0) return undefined;
 		const store = await session.store(ctx.cwd);
-		const { writeRefusal } = await (gateModule ??= import("./write-gate.ts"));
+		const { gateRefusal } = await (gateModule ??= import("./write-gate.ts"));
 		// The pin is `lib/policy.ts`'s body, the one plan mode also runs; the gate only decides when.
 		const { pinReadOnlySubagent } = await (policyModule ??= import("../../lib/policy.ts"));
-		return writeRefusal(
+		return gateRefusal(
 			held,
 			{ tool: toolName, input },
 			{

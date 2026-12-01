@@ -65,7 +65,7 @@ export type { SessionMode };
 /** The refusal every door says when this session has no record on the bus. */
 export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts it on.";
 
-type SessionAction = "status" | "send" | "inbox" | "read";
+type SessionAction = "status" | "send" | "read";
 
 /**
  * The mail's kinds, and the field they are written in, are `lib/session/mail.ts`'s — the one
@@ -74,7 +74,7 @@ type SessionAction = "status" | "send" | "inbox" | "read";
  */
 export type { MessageKind } from "../../lib/session/mail.ts";
 
-const ACTIONS: readonly SessionAction[] = ["status", "send", "inbox", "read"];
+const ACTIONS: readonly SessionAction[] = ["status", "send", "read"];
 
 /** The session mode as the record stores it. */
 export function sessionMode(mode: string | undefined): SessionMode {
@@ -101,7 +101,6 @@ export function normalizeAction(raw: unknown): SessionAction | undefined {
 export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
 	status: [],
 	send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
-	inbox: ["limit"],
 	read: ["limit"],
 };
 

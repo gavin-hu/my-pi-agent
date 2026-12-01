@@ -378,8 +378,8 @@ export function nextRefusal(ask: NextAsk): string | undefined {
 	if (first === undefined) return undefined;
 	const named = open.map((card) => `${cardRef(card.id)} in ${card.lane}`).join(", ");
 	return open.length === 1
-		? `board: ${named} is still yours — close it, or \`board release ${first.id}\` to start fresh`
-		: `board: ${named} are still yours — close each, or \`board release <id>\` to start fresh`;
+		? `board: ${named} is still yours — close it, or \`card release ${first.id}\` to start fresh`
+		: `board: ${named} are still yours — close each, or \`card release <id>\` to start fresh`;
 }
 
 /** The cards this session holds, or the answer that says the board could not be read for them. */

@@ -41,7 +41,7 @@ export type { ClaimConflict, DeliveryFailure };
 /**
  * One read of a recipient's inbox.
  *
- * The watch and `inbox` ask two questions of the same directory — which mail is new,
+ * The watch and a read ask two questions of the same directory — which mail is new,
  * and which mail is gone — and one readdir answers both, so a queue's health never
  * depends on what a single page happened to cover.
  */
@@ -63,15 +63,8 @@ export interface InboxPeek {
 	 * which is the only age a file without a readable `at` has. The sweep is a joined session's
 	 * heartbeat, so a bus nobody joins expires nothing. The list is what this
 	 * walk reached: it stops at the page's `limit`, so a refusal behind a full page is named
-	 * once the mail in front of it is consumed.
+	 * once the caller pages past the front.
 	 */
-	unreadable: string[];
-}
-
-/** What a consuming read took, and what it refused to touch. */
-export interface InboxRead {
-	messages: BusMessage[];
-	/** Files left on disk because this build cannot read them; a sweep past their TTL ends them. */
 	unreadable: string[];
 }
 
@@ -182,14 +175,16 @@ export interface BoardSnapshot {
 
 /** Structured result carried in the `session` tool's details. */
 export interface SessionDetails {
-	action: "status" | "send" | "inbox" | "read";
+	action: "status" | "send" | "read";
 	status?: SessionStatus;
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
 	failed?: DeliveryFailure[];
 	messageId?: string;
+	/** With an `ask`: the id the question carries, so a reply can name it. */
+	askId?: string;
 	messages?: BusMessage[];
-	/** With inbox: files this build cannot read, named in the text and left on disk. */
+	/** Files this build cannot read, named in the text and left on disk. */
 	unreadable?: string[];
 	error?: string;
 }

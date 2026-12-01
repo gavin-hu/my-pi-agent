@@ -259,7 +259,7 @@ describe("inbox", () => {
 		// One full-length body is the ceiling: the read takes it whole rather than a sliver of each.
 		expect(read.shown).toBe(1);
 		expect(lines[0]).toContain(burst[0]?.text ?? "");
-		expect(lines.at(-1)).toBe(`… ${burst.length - read.shown} more in the inbox — run \`inbox\` again.`);
+		expect(lines.at(-1)).toBe(`… ${burst.length - read.shown} more in the inbox — run \`read\` again.`);
 		expect(read.text.length).toBeLessThan(INBOX_BUDGET + 200);
 
 		// Short mail is unaffected: the ceiling counts whole bodies, and twenty short ones fit.
@@ -270,7 +270,7 @@ describe("inbox", () => {
 	test("counts the mail the caller's limit left behind into the same tail", () => {
 		const read = formatInbox([message()], 3);
 		expect(read.shown).toBe(1);
-		expect(read.text).toEndWith("… 3 more in the inbox — run `inbox` again.");
+		expect(read.text).toEndWith("… 3 more in the inbox — run `read` again.");
 	});
 
 	test("renders the first message whatever its size, so a read never shows nothing", () => {

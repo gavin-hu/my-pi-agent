@@ -116,26 +116,27 @@ describe("lag reminder integration", () => {
 		expect(await emitFirst(pi, "agent_before_settle", settle, ctx)).toBeDefined();
 	});
 
-	test("does not remind for a card write or a bus message, and does remind for a review", async () => {
-		// The other half of the class: a card and the bus live in the agent directory too, so a claim,
-		// a note or a send says nothing about the checkout. `review` is the one board call that can have
-		// done work, because it runs the contract's command in the tree the card names. It comes last
-		// because the reminder is capped at one per user turn, so an earlier one would mask it.
+	test("does not remind for a card write or a bus message, and does remind for a presented run", async () => {
+		// The other half of the class: a card and the bus live in the agent directory too, so a take,
+		// a note or a send says nothing about the checkout. A `card present` at the review gate is the
+		// one card call that can have done work, because it runs the contract's command in the tree the
+		// card names. It comes last because the reminder is capped at one per user turn, so an earlier
+		// one would mask it.
 		const { pi, ctx } = await started([resultEntry([pending("one")])]);
 		pi.allTools = [
 			{ name: "board", annotations: { readOnlyHint: false } },
 			{ name: "session", annotations: { readOnlyHint: false } },
 		];
-		const call = (toolName: string, action: string) => ({
+		const call = (toolName: string, action: string, extra: Record<string, unknown> = {}) => ({
 			type: "tool_execution_end",
 			toolName,
-			result: { details: { action } },
+			result: { details: { action, ...extra } },
 		});
 		await emit(pi, "tool_execution_end", call("board", "contract"), ctx);
 		await emit(pi, "tool_execution_end", call("session", "send"), ctx);
 		expect(await emitFirst(pi, "agent_before_settle", settle, ctx)).toBeUndefined();
 
-		await emit(pi, "tool_execution_end", call("board", "review"), ctx);
+		await emit(pi, "tool_execution_end", call("card", "present", { sign: "review" }), ctx);
 		expect(await emitFirst(pi, "agent_before_settle", settle, ctx)).toBeDefined();
 	});
 
@@ -153,12 +154,12 @@ describe("lag reminder integration", () => {
 	});
 
 	test("does not remind for a call that cannot change a checkout", async () => {
-		// `memory`, `team`, `send_wechat`, `open_path` and `code_review` all declare
-		// `readOnlyHint: false` — a note, a bus verb, a send, an app launch, a served page — so the
-		// hint alone counted each as work on the tree. `code_review` is not `board review`: the board
-		// verb runs the contract's command in a checkout, while this one serves a page.
+		// `memory`, `send_wechat`, `open_path` and `code_review` all declare
+		// `readOnlyHint: false` — a note, a send, an app launch, a served page — so the hint alone
+		// counted each as work on the tree. `code_review` is not a presented run: the `card present`
+		// at the review gate runs the contract's command in a checkout, while this one serves a page.
 		const { pi, ctx } = await started([resultEntry([pending("one")])]);
-		const calls = ["memory", "team", "send_wechat", "open_path", "code_review"];
+		const calls = ["memory", "send_wechat", "open_path", "code_review"];
 		pi.allTools = calls.map((name) => ({ name, annotations: { readOnlyHint: false } }));
 		for (const toolName of calls) {
 			await emit(pi, "tool_execution_end", { type: "tool_execution_end", toolName }, ctx);

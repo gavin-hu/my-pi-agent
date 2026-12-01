@@ -27,9 +27,9 @@ describe("a board that names no lead", () => {
 		await claimedWithContract(board);
 		// Nobody is the lead on this board, so the holder is the only session that may ask: a stranger
 		// is told so, and the ask it cannot make writes nothing.
-		const refused = await board.lead.call({ action: "approve", card: "1" });
+		const refused = await board.lead.callCard({ action: "present", id: "1" });
 		expect(resultText(refused)).toContain("#1 is presented by its holder or the lead");
-		const asked = await board.peer.call({ action: "approve", card: "1" });
+		const asked = await board.peer.callCard({ action: "present", id: "1" });
 		expect(asked.details.card?.contract?.request?.by).toBe(PEER_ID);
 		expect(asked.details.card?.contract?.approved).toBeUndefined();
 	});

@@ -29,7 +29,7 @@ export type EnterHatch = "team" | "solo";
 
 /** The clause both hatches open with, so they cannot drift about what the claim is for. */
 const CLAIM =
-	"claim one (`board claim <id>`, and `board list` shows the pool) so the plan has a card to record it against";
+	"take one (`card take <id>`, and `board read` shows the pool) so the plan has a card to record it against";
 
 /** What each build can offer instead of a claim. */
 const HATCH: Record<EnterHatch, string> = {

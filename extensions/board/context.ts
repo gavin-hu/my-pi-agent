@@ -180,7 +180,7 @@ export const MAX_OWED_IDS = 2;
  * What the `DECIDE:` line spends: how many cards it names, and how much of each decision it keeps.
  *
  * A block's sentence is up to `MAX_BLOCKED` characters and says what a person owes the card; the
- * ids and the gist are what the seat acts on, and the card itself is one `board list <id>` away.
+ * ids and the gist are what the seat acts on, and the card itself is one `card show <id>` away.
  */
 export const MAX_BLOCKED_SHOWN = 2;
 export const MAX_BLOCKED_WHY_CHARS = 60;

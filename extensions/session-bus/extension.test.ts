@@ -37,6 +37,19 @@ function setup(dir: string) {
 	return { ...fake, bus, ctx, notices, command: fake.commands.get("sessions") };
 }
 
+/** A second session's bus and context on the same directory, joined by the case that needs it. */
+function peerSession(dir: string, sessionId: string, sessionName: string) {
+	const bus = createSessionBus({} as ExtensionAPI, {
+		dir,
+		repo: { root: "/repo", key: "shared" },
+		now: () => 1_000,
+		heartbeatMs: 0,
+		watchMs: 0,
+	});
+	const ctx = fakeCtx({ cwd: "/repo", sessionId, sessionName }).ctx as ExtensionContext;
+	return { bus, ctx };
+}
+
 describe("a board's register request", () => {
 	test("files the record under the id's tail, carrying no word of its own", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
@@ -176,14 +189,7 @@ describe("session-bus extension", () => {
 		await joined(bus, ctx);
 		await bus.claim(["src/api"]);
 
-		const peer = createSessionBus({} as ExtensionAPI, {
-			dir,
-			repo: { root: "/repo", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s2", sessionName: "integrator" }).ctx as ExtensionContext;
+		const { bus: peer, ctx: peerCtx } = peerSession(dir, "s2", "integrator");
 		await joined(peer, peerCtx);
 		await peer.send({ to: "frontend", text: "contract v2 landed" });
 
@@ -212,14 +218,7 @@ describe("session-bus extension", () => {
 	test("an armed wake raises exactly one turn for new mail", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx, customMessages } = setup(dir);
-		const peer = createSessionBus({} as ExtensionAPI, {
-			dir,
-			repo: { root: "/repo", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s2", sessionName: "integrator" }).ctx as ExtensionContext;
+		const { bus: peer, ctx: peerCtx } = peerSession(dir, "s2", "integrator");
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 
@@ -247,14 +246,7 @@ describe("session-bus extension", () => {
 	test("without wake the notice waits for the next turn, and arrives once", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx, customMessages } = setup(dir);
-		const peer = createSessionBus({} as ExtensionAPI, {
-			dir,
-			repo: { root: "/repo", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s3", sessionName: "verify-billing" }).ctx as ExtensionContext;
+		const { bus: peer, ctx: peerCtx } = peerSession(dir, "s3", "verify-billing");
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 
@@ -266,10 +258,16 @@ describe("session-bus extension", () => {
 
 		const first = await emitFirst(pi, "before_agent_start", {}, ctx);
 		expect(first?.message.content).toContain("verify-billing · ask · is checkout.ts free?");
-		expect(first?.message.content).toContain("Run `session inbox` to read and consume them.");
+		expect(first?.message.content).toContain(
+			"Read them with `session read`; every file is kept, so the read can be repeated.",
+		);
 		await bus.read(1);
 		expect((await emitFirst(pi, "before_agent_start", {}, ctx))?.message.content).toContain("message waiting");
-		expect(await bus.inbox()).toHaveLength(1);
+		// The read keeps the file, so the standing line keeps naming it; clearing the mail is a
+		// person's door, and the line goes with the file.
+		const [kept] = (await bus.peek()).mail;
+		if (!kept) throw new Error("the message was not kept");
+		await bus.discard([kept.id]);
 		expect(await emitFirst(pi, "before_agent_start", {}, ctx)).toBeUndefined();
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
@@ -278,14 +276,7 @@ describe("session-bus extension", () => {
 	test("a wake that arrives mid-turn raises one turn once the run settles", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx, customMessages } = setup(dir);
-		const peer = createSessionBus({} as ExtensionAPI, {
-			dir,
-			repo: { root: "/repo", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s4", sessionName: "integrator" }).ctx as ExtensionContext;
+		const { bus: peer, ctx: peerCtx } = peerSession(dir, "s4", "integrator");
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 		await bus.register({ wake: true, ...namedFrom(ctx) });
@@ -302,8 +293,9 @@ describe("session-bus extension", () => {
 		expect(customMessages[0]?.message.content).toContain("mid-turn");
 		// The settle retry already reported it; the waiting file still says its line.
 		expect((await emitFirst(pi, "before_agent_start", {}, ctx))?.message.content).toContain("message waiting");
-		// Announcing never consumes: only `inbox` deletes, which clears the line.
-		expect(await bus.inbox()).toHaveLength(1);
+		// Announcing never consumes, and the read keeps every file: the file still says its line
+		// until a person clears it.
+		expect((await bus.peek()).mail).toHaveLength(1);
 
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
@@ -312,14 +304,7 @@ describe("session-bus extension", () => {
 	test("an aborted run leaves the inbox wake for the next turn", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx, customMessages } = setup(dir);
-		const peer = createSessionBus({} as ExtensionAPI, {
-			dir,
-			repo: { root: "/repo", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s7", sessionName: "integrator" }).ctx as ExtensionContext;
+		const { bus: peer, ctx: peerCtx } = peerSession(dir, "s7", "integrator");
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 		await bus.register({ wake: true, ...namedFrom(ctx) });
@@ -342,14 +327,7 @@ describe("session-bus extension", () => {
 	test("arming mid-turn wakes for mail already waiting once the run settles", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx, customMessages } = setup(dir);
-		const peer = createSessionBus({} as ExtensionAPI, {
-			dir,
-			repo: { root: "/repo", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s5", sessionName: "integrator" }).ctx as ExtensionContext;
+		const { bus: peer, ctx: peerCtx } = peerSession(dir, "s5", "integrator");
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await bus.register({ listen: false, ...namedFrom(ctx) });
 		await joined(peer, peerCtx);
@@ -372,14 +350,7 @@ describe("session-bus extension", () => {
 	test("a plain armed watch waits for the next turn after a settle", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx, customMessages } = setup(dir);
-		const peer = createSessionBus({} as ExtensionAPI, {
-			dir,
-			repo: { root: "/repo", key: "shared" },
-			now: () => 1_000,
-			heartbeatMs: 0,
-			watchMs: 0,
-		});
-		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s6", sessionName: "integrator" }).ctx as ExtensionContext;
+		const { bus: peer, ctx: peerCtx } = peerSession(dir, "s6", "integrator");
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 		await bus.register(namedFrom(ctx));

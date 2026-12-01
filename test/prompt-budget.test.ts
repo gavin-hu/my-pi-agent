@@ -28,7 +28,7 @@ import { PLAN_MODE_MARKER, planModeContext } from "../extensions/plan/index.ts";
 import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
 import { formatWorktreeSection } from "../extensions/worktree/index.ts";
 import type { WorktreeState } from "../extensions/worktree/state.ts";
-import { LEAD_ROUND } from "../lib/workflow/round-text.ts";
+import { CARD_VERBS } from "../lib/workflow/actions.ts";
 import { numberedCard } from "./helpers/fixtures/board.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
 
@@ -146,38 +146,21 @@ interface Ceiling {
  * rows while stating three of its own facts twice (#959).
  */
 const CEILINGS: readonly Ceiling[] = [
-	// 8,156 before the restating bullets were cut; 7,200 held until `review` took the one-line
-	// `override`; 6,378 after every union became a string enum; 6,284 when the two note fields
-	// merged; 6,282 after #821, where `lane` gave up the transition clause `move`'s own doc states
-	// and `root` gained the tree it names, paid out of that deletion.
-	// 6,282 → 6,225 after #831: `contract`'s doc gave up the four field names its own parameters state
-	// (−46), and `reclaim` gained the claim it leaves behind (+29, less than the deletion, so the
-	// ceiling falls with the surface rather than staying where it was).
-	// 6,225 → 6,197 after #944: `shelve` and `unshelve` (+129) and `until` (+83) were paid for by four
-	// restatements — `list`'s `lane`/`mine`/`card` clauses, `move`'s `override` clause, `archive`'s
-	// bound clause (its own `olderThan` states it), and `contract`'s "because the wording changed" —
-	// plus shorter `action`, `query`, `path`, `verify` and `priority` descriptions. `review`'s
-	// `session send` parenthetical and `list`'s group names were deliberately kept: each is a fact
-	// stated nowhere else on this surface.
-	// 6,197 → 6,181 after #1018: `review` gained the one line a lead signs against — a landed tree is
-	// the signed one plus its `CHANGELOG.md` bullet (+71) — paid for by the step list `land` no longer
-	// restates, and by `move`, `claim`, `contract`, `approve`, `shelve` and `review` each giving up a
-	// word they said twice.
-	// 6,181 → 6,131 at #1042: `approve` and `review` say "presents" and name the word that signs,
-	// and `review` gives up `override` — a close by instruction is the keyboard's, so the tool's
-	// schema no longer offers one.
-	// 6,131 → 6,098 at #1045: `state` joined the verbs (+119 for its sentence, its place in the verb
-	// list and the action enum) and was paid for by three cuts — guideline 1's "`approve` gates that,
-	// `review` gates `done`, both signs are the lead's" (−75), the `blocker` parameter's "a blocked
-	// card resumes in `plan`…" (−88, the move refusal prints the targets), and `card`'s "for one
-	// card" (−14) less the 11 that sentence needed to say `state` reads no card. 6,098 → 6,066 at #1049: `ready` joined `list`'s group list (+7), paid by `state`'s sentence naming its four sections (−39).
-	{ tool: "board", max: 6_066, guidelines: 361, longest: 150 },
+	// This surface's long fall is #821 through #1049 (8,156 to 6,066): every union became a string
+	// enum, the caps moved from prose into the schema, `approve` and `review` merged into one `present`,
+	// and each verb gave up the sentences its own fields state. The history stays in git; what a reader
+	// needs here is the number and the fact that it may only fall.
+	{ tool: "board", max: 3_136, guidelines: 262, longest: 102 },
+	// A new row, and the whole of what a card costs: fourteen verbs, one required id, and the workflow
+	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
+	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
+	// field's own sentence about a stopped owner and the lead.
+	{ tool: "card", max: 4_896, guidelines: 316, longest: 127 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
 	// 3,111 before the verb list stopped being written twice; 2,349 after `claim`/`reclaim` left;
 	// 2,335 when `action` became a string enum and the bus's bounds moved into the schema.
-	{ tool: "team", max: 2_335, guidelines: 662, longest: 167 },
 	// 2,135 before the parameters stopped restating the description; 2,159 after #748's bounds;
 	// 2,154 after #821 — the `action` doc took the fact that separates the two readers (`inbox`
 	// consumes, `read` keeps), and the description's `(consume/show)` copy is what paid for it.
@@ -192,7 +175,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// 1,929 → 1,688 after #1055: `claim` and `release` left the tool with their field table row,
 	// the `holder` parameter, the guideline that told a model to lock a file, and the two sentences
 	// of description — the surface falls with the verbs, which is the only direction it may move.
-	{ tool: "session", max: 1_688, guidelines: 269, longest: 129 },
+	// 1,688 to 1,687 at the one-tool-per-noun landing: `inbox` left the verb list and the `ask` kind
+	// arrived, and the description, the `action` doc and the second bullet were rewritten to pay for
+	// the exchange, so the surface fell by a character rather than keeping the old number.
+	{ tool: "session", max: 1_687, guidelines: 275, longest: 121 },
 	{ tool: "plan", max: 5_575, guidelines: 617, longest: 157 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
@@ -260,26 +246,29 @@ describe("the always-on tool surfaces", () => {
 	});
 });
 
-describe("the team tool surface", () => {
-	test("keeps every verb in the description", async () => {
-		// The verb list is written once, in the description: the `action` parameter used to repeat
-		// every sentence of it, and the copy is what drifted. `claim` and `reclaim` left because they
-		// were two doors onto `board`'s store ops; the round keeps the verbs that reach another session.
-		const tool = await toolNamed("team");
-		for (const verb of ["assign", "offer", "ask"]) expect(tool.description).toContain(`\`${verb}\``);
+describe("the card tool surface", () => {
+	test("keeps every verb in the description, in the table's order", async () => {
+		// A verb the schema accepts but the description never names is one a model finds by guessing.
+		const tool = await toolNamed("card");
+		for (const verb of CARD_VERBS.actions) expect(tool.description).toContain("`" + verb + "`");
 	});
 
-	test("states the lead's duty once, in the tool a lead works in", async () => {
-		// `board`'s `approve` doc gave the `team.lead` key up to this bullet, so the two cannot
-		// disagree about who signs; the gate's own sentence stays in the action doc that owns it.
-		const tool = await toolNamed("team");
-		const naming = tool.promptGuidelines.filter((guideline) => guideline.includes("team.lead"));
-		expect(naming).toHaveLength(1);
-		expect(naming[0]).toContain("`approve`");
-		expect(naming[0]).toContain("`review`");
-		// The round's one line, spliced from `lib/workflow/round-text.ts`: `/team`'s description says
-		// the same sentence, so the two surfaces that name the round cannot describe it differently.
-		expect(naming[0]).toContain(LEAD_ROUND);
+	test("requires the id every one of its verbs names, and the board requires none", async () => {
+		// The one rule that tells the surfaces apart: an id picks the card, and the board has no such
+		// field at all, so a call cannot half-name a card.
+		const card = await toolNamed("card");
+		const board = await toolNamed("board");
+		expect(card.parameters?.required).toEqual(["action", "id"]);
+		expect(board.parameters?.properties?.id).toBeUndefined();
+		expect(board.parameters?.properties?.card).toBeUndefined();
+	});
+
+	test("states the order once, in the tool a card is worked with", async () => {
+		// No verb doc can say the order, and a checklist stopping at `execute` leaves the second
+		// signature to a paragraph read only at `done`: one bullet carries the whole route.
+		const order = (await toolNamed("card")).promptGuidelines.filter((guideline) => guideline.includes("`present`"));
+		expect(order).toHaveLength(1);
+		for (const verb of ["take", "contract", "execute", "done"]) expect(order[0]).toContain("`" + verb + "`");
 	});
 });
 
@@ -288,7 +277,7 @@ describe("the session tool surface", () => {
 		// The prose and the schema cannot drift apart: every verb a caller can pass is one the
 		// description tells it about.
 		const tool = await toolNamed("session");
-		for (const action of ["status", "send", "inbox", "read"]) {
+		for (const action of ["status", "send", "read"]) {
 			expect(tool.description).toContain(`\`${action}\``);
 		}
 		// Neither membership nor a path claim is one of them: the description names the two doors
@@ -296,68 +285,19 @@ describe("the session tool surface", () => {
 		expect(tool.description).toContain("`/team join`");
 	});
 
-	test("says which reader consumes the mail, in the field the verb is chosen in", async () => {
-		// `inbox` consumes what it showed and `read` keeps every file (`tools.ts`), which is the
-		// difference between losing mail and keeping it. The one-word standoff `(consume/show)` is
-		// what a model read as a blur, so the sentence lives in the `action` description — where the
-		// choice is made — and the description gave up its copy to pay for it.
+	test("says what the one read does, in the field the verb is chosen in", async () => {
+		// `read` marks what it showed as told and keeps every file, which is the difference between
+		// losing mail and keeping it. The sentence lives in the `action` description, where the choice
+		// is made, because the description's own copy of it is what a model read as a blur.
 		const tool = await toolNamed("session");
-		expect(tool.parameters?.properties?.action?.description).toContain("`inbox` consumes, `read` keeps");
+		expect(tool.parameters?.properties?.action?.description).toContain("`read` marks the mail told");
 	});
 });
 
 describe("the board tool surface", () => {
 	test("keeps three guidelines, and leaves every other fact to the field or action that owns it", async () => {
-		// 8,156 characters before the restating bullets were cut; the ceiling is what the
-		// three that are not already in the schema, the description, or the action docs cost.
-		// 7,200 held until `review` took the one-line `override`, which is the record a card
-		// closed outside the gate had no way to carry: that parameter costs ~200 and buys the
-		// difference between a forced close and a signed one. A card's `type` and `breaking`
-		// cost ~330 more, paid by the description's facet list and by dropping the parameter
-		// descriptions that restated the action docs. The surface then drifted 7 under 7,400
-		// without the sentence here saying so, which is why the number below is measured rather
-		// than quoted: 6,986 today, after a pass that deleted only what was written twice —
-		// `contract` repeating `path`'s sentence, `list` repeating the refusal `card` names and
-		// the `query` match `query` names, `verify` repeating the approval rule the contract's
-		// line already states, and `action` pointing at the description right above it — and
-		// tightened `approve` and `archived` without losing a field. The last four came off
-		// `verify`, which stopped promising that an empty command takes the line off the moment a
-		// contract could not be approved without one. `round`'s nine group names stayed:
-		// `tools.test.ts` holds that every group the rollup reports reaches the model named.
-		// 7,193 for `olderThan`: the archive sweep's one bound, a parameter and its line in the
-		// action doc, which buys the difference between clearing a graveyard and archiving what
-		// just shipped. The workflow then moved into the first guideline — both gates, so a
-		// checklist no longer stops at `execute` — paid by 12 characters off the second and the
-		// 14 `approve`'s doc gave up when `team` took the config key. Then two sentences changed
-		// hands: `reclaim`'s gained the lead's authority it had dropped (+23, the sentence `team`
-		// had been stating alone), paid by the two gate clauses `approve` and `review` still
-		// carried and the first guideline already states (-75) — 7,121. Then `reclaim` gained the
-		// holder's case (+38: a holder's reclaim is its own `release`, and the name alone does not
-		// say so), paid by `edit`'s field list that every parameter description already states (-69).
-		// 7,013, measured rather than quoted: the surface stood 77 under the 7,090 this comment had
-		// been calling "today", and `query` took the card's id in for no character at all —
-		// `or a note matches` → `or note match` funds `id, `. It then stood 15 under 7,013 without this
-		// comment hearing of it — 6,998 at the base of the cap raise. That raise cost 31: 2 for the two
-		// note descriptions' digits, and 29 for the cap clause `verify` never stated until it shared
-		// `MAX_CONTRACT` with its three siblings. It gave back 30, which is why the surface is 6,999:
-		// `review` repeated `approve`'s "the lead, who does not hold the card" and now says "the same
-		// lead" (-23), and `blockedBy` writes `≤` where it wrote "at most" (-7) — which is how its 200
-		// came to be the `MAX_BLOCKED` every other capped description reads.
-		//
-		// #748 then moved every cap out of the prose and into the schema, which is where Pi validates
-		// it: the five union fields became string enums (-670, the form a provider that supports
-		// neither `anyOf` nor `const` needs) and the caps became `maxLength`/`maxItems` read from their
-		// constants (+49 against the deleted `≤N characters` clauses). 6,378 ≤ 6,378 then, and that
-		// was the largest single fall the surface had taken. The bounds themselves are held by
-		// `tool-caps.test.ts`, which reads them from the registered schemas; this file is budgets.
-		// #752 then merged the two note fields — `add`'s `note` and the `text` three other verbs
-		// published for the same thing — so one field's JSON left while a description absorbed it:
-		// 6,378 → 6,284, and the ceiling fell with the surface rather than keeping 94 characters
-		// nobody measured: 6,284 ≤ 6,284. #821 spent the passage the other way: `root` gained the tree
-		// it names (+58) and `lane` gave up the transition clause `move`'s own doc already states, so
-		// the four blocks come to 6,282 and the ceiling lives in `CEILINGS` with the others.
-		//
-		// What stays here is the shape, not the price: three bullets, one idea each.
+		// The price is `CEILINGS`' row; what this case holds is the shape, not the price: three bullets,
+		// one idea each, and none of them a fact a field or a verb doc already states.
 		const tool = await toolNamed("board");
 		expect(tool.promptGuidelines).toHaveLength(3);
 	});

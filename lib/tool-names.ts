@@ -24,13 +24,6 @@ export const GOAL_TOOL = "goal";
  */
 export const PLAN_TOOL = "plan";
 
-/**
- * The `team` tool: the lead's half of the board. `team` registers it, and a session
- * holding the seat lists it by name — a rename that missed the list would take
- * dispatch away from the one mode built to dispatch.
- */
-export const TEAM_TOOL = "team";
-
 /** The `subagent` tool, which plan mode pins to read-only delegation. */
 export const SUBAGENT_TOOL = "subagent";
 
@@ -113,11 +106,20 @@ export const JOB_TOOL = "job";
 export const WATCH_TOOL = "watch";
 
 /**
- * The `board` tool: the shared feature list. Plan mode keeps it active because its
- * `list` action is a read of the repository's cards, so the name is shared while the
- * write actions stay the board's to refuse.
+ * The `board` tool: the shared feature list, read as a collection. Plan mode keeps it active because
+ * its `read` verb reads the repository's cards, so the name is shared while the write verbs stay the
+ * board's to refuse.
  */
 export const BOARD_TOOL = "board";
+
+/**
+ * The `card` tool: one card, by the id every one of its verbs names.
+ *
+ * A second name rather than a second half of {@link BOARD_TOOL}, because the two answer two questions —
+ * "what is on the board" and "what is this card" — and an id is the difference a model can see. Plan
+ * mode keeps it active for `show` alone, as it does the board for `read`.
+ */
+export const CARD_TOOL = "card";
 
 /**
  * The `read_doc` tool. `file-read` registers it, and the plan, rewind, and

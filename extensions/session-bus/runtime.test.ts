@@ -129,7 +129,7 @@ describe("registration", () => {
 });
 
 describe("messages", () => {
-	test("sends to a label and consumes once", async () => {
+	test("sends to a label, and the read keeps it", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const now = () => 1_000;
 		const first = bus(dir, "/repo/frontend", now);
@@ -139,10 +139,11 @@ describe("messages", () => {
 
 		const sent = await first.send({ to: "backend", text: "contract v2", kind: "message", paths: ["src/api"] });
 		expect(sent.delivered).toEqual(["backend"]);
-		const messages = await second.inbox();
-		expect(messages).toHaveLength(1);
-		expect(messages[0]).toMatchObject({ text: "contract v2", fromLabel: "frontend", paths: ["src/api"] });
-		expect(await second.inbox()).toEqual([]);
+		const page = await second.read();
+		expect(page.mail).toHaveLength(1);
+		expect(page.mail[0]).toMatchObject({ text: "contract v2", fromLabel: "frontend", paths: ["src/api"] });
+		// Kept: a second read shows the same message rather than an empty inbox.
+		expect((await second.read()).mail).toHaveLength(1);
 		await first.stop();
 		await second.stop();
 	});
@@ -287,12 +288,12 @@ describe("the inbox watch", () => {
 		await backend.stop();
 	});
 
-	test("a message read with inbox is never announced afterwards", async () => {
+	test("a message read is never announced afterwards", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { frontend, backend, calls } = await pair(dir);
 		await backend.register({ wake: true });
 		await frontend.send({ to: "backend", text: "read me first" });
-		expect(await backend.inbox()).toHaveLength(1);
+		expect((await backend.read()).mail).toHaveLength(1);
 		await backend.poll();
 		expect(backend.pending()).toEqual([]);
 		expect(calls).toEqual([]);
@@ -387,7 +388,7 @@ describe("the inbox watch", () => {
 		expect(stopped).toBe(2);
 	});
 
-	test("reported mail leaves the queue and the count, and stays on disk until inbox runs", async () => {
+	test("reported mail leaves the queue and the count, and stays on disk for the next read", async () => {
 		const { frontend, backend } = await pair(scratchDir(temps, "pi-session-bus-"));
 		await backend.register({});
 		await frontend.send({ to: "backend", text: "notice me" });
@@ -397,9 +398,9 @@ describe("the inbox watch", () => {
 		backend.markReported([message.id]);
 		await backend.poll();
 		expect(backend.pending()).toEqual([]);
-		// Told is not consumed: the number a peer reads falls, and the body stays for `inbox`.
+		// Reported is not consumed: the number a peer reads falls, and the body stays for a read.
 		expect((await backend.status()).sessions.find((row) => row.id === "s2")?.unread).toBe(0);
-		expect(await backend.inbox()).toHaveLength(1);
+		expect((await backend.peek()).mail).toHaveLength(1);
 		await frontend.stop();
 		await backend.stop();
 	});
@@ -431,9 +432,9 @@ describe("the inbox watch", () => {
 		for (const id of ids(0x00, 5)) await write(id);
 		await backend.poll();
 		expect(backend.pending().map((queued) => queued.id)).toEqual(ids(0x00, 5));
-		// Consuming the front — the reported forty-five they arrived behind — takes them too, and
-		// leaves nothing announced a second time.
-		await backend.inbox(50);
+		// A read names the whole front — the reported forty-five they arrived behind included —
+		// so nothing is announced a second time, and every file stays.
+		await backend.read(50);
 		expect(backend.pending()).toEqual([]);
 		await frontend.stop();
 		await backend.stop();
@@ -479,10 +480,10 @@ describe("board reads", () => {
 		await frontend.send({ to: "backend", text: "preview me" });
 
 		expect((await backend.peek()).mail.map((message) => message.text)).toEqual(["preview me"]);
-		// Nothing is queued for a report and nothing was deleted: `inbox` still owns both.
+		// Nothing is queued for a report, and nothing was deleted: a read shows the same message again.
 		expect(backend.pending()).toEqual([]);
 		expect((await createBusStore({ dir }).peek("s2", { limit: 0 })).unread.size).toBe(1);
-		expect(await backend.inbox()).toHaveLength(1);
+		expect((await backend.peek()).mail).toHaveLength(1);
 		await frontend.stop();
 		await backend.stop();
 	});
@@ -735,7 +736,7 @@ describe.skipIf(!canCreateSymlinks())("symlinked paths", () => {
 
 		// A message's paths and a release are keyed by the target too, not just a claim.
 		await first.send({ to: "two", text: "paths", paths: ["link/src/api.ts"] });
-		expect((await second.inbox(5)).map((entry) => entry.paths)).toEqual([["target/src/api.ts"]]);
+		expect((await second.peek()).mail.map((entry) => entry.paths)).toEqual([["target/src/api.ts"]]);
 		expect(await first.release(["link/src/api.ts"])).toEqual({ released: ["target/src/api.ts"], notOwned: [] });
 		await first.stop();
 		await second.stop();
@@ -910,7 +911,6 @@ describe("a resume", () => {
 		await pane.register({ listen: false, ...namedFrom(ctx) });
 		expect((await store.sessions()).map((session) => session.label).sort()).toEqual(["backend", "billing-core"]);
 
-		// Mail that arrived while the pane was open, and a claim it holds.
 		await peer.send({ to: "billing-core", text: "before the resume" });
 		await pane.claim(["src/billing"]);
 

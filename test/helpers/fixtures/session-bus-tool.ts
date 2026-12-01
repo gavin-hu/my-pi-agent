@@ -28,7 +28,7 @@ export interface SessionTool {
 		signal?: undefined,
 		update?: undefined,
 		ctx?: ExtensionContext,
-	): Promise<{ content: Array<{ text: string }>; details: any; isError?: true }>;
+	): Promise<{ content: Array<{ type: string; text?: string }>; details: any; isError?: true }>;
 	renderCall(args: unknown, theme: unknown, context?: { lastComponent?: unknown }): { render(width: number): string[] };
 	renderResult(
 		result: { content: Array<{ type: string; text?: string }>; details: unknown },

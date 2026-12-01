@@ -70,14 +70,14 @@ describe("the sweep at a turn start", () => {
 	test("releases a card whose owner's session is gone, and names it", async () => {
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
 		const said = await releaseEnded(lead.board.runtime, lead.board.ctx);
 		expect(said).toBe("released #1 from a session that ended");
 		// The card is back in the pool, with the reclaim's own history behind it rather than the
 		// sweep's: the store wrote the crossing, the sweep only decided to ask for it.
-		const card = (await lead.call({ action: "list", card: "1" })).details.card;
+		const card = (await lead.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");
 		expect(card?.owner).toBeUndefined();
 	});
@@ -85,56 +85,56 @@ describe("the sweep at a turn start", () => {
 	test("releases a card whose owner names this machine and a dead process", async () => {
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		// The record this build writes: a machine named, and a pid that is not running. Read without a
 		// machine the row is foreign, its pid is skipped, and the sweep waits out the owner's TTL.
 		const host = await ensureHostIdentity(lead.board.agentDir);
 		await record(peer.board.runtime, cwd, { host: host.id, pid: DEAD_PID, lastSeen: NOW });
 
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #1 from a session that ended");
-		expect((await lead.call({ action: "list", card: "1" })).details.card?.owner).toBeUndefined();
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner).toBeUndefined();
 	});
 
 	test("leaves a card whose owner is on another machine, whose pid names nothing here", async () => {
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		await record(peer.board.runtime, cwd, { host: "another-machine", pid: DEAD_PID, lastSeen: NOW });
 
 		// A stranger's pid is a local process by coincidence, so only its heartbeat is evidence.
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBeUndefined();
-		expect((await lead.call({ action: "list", card: "1" })).details.card?.lane).toBe("plan");
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.lane).toBe("plan");
 	});
 
 	test("leaves a quiet owner alone, because a long turn looks exactly like it", async () => {
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		// No pid, and a heartbeat older than the TTL: the bus cannot say the process ended, which is
 		// the one answer a person still has to give by hand.
 		await record(peer.board.runtime, cwd, { lastSeen: NOW - 60 * 60 * 1000 });
 
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBeUndefined();
-		expect((await lead.call({ action: "list", card: "1" })).details.card?.lane).toBe("plan");
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.lane).toBe("plan");
 	});
 
 	test("leaves a card alone when the bus cannot answer for its owner", async () => {
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		// A bus that exists but holds no record of the peer: `absent` is not `gone`, because a live
 		// session that never joined writes nothing either.
 		await record(lead.board.runtime, cwd, { id: LEAD_ID, label: LEAD, pid: DEAD_PID, lastSeen: NOW });
 
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBeUndefined();
-		expect((await lead.call({ action: "list", card: "1" })).details.card?.lane).toBe("plan");
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.lane).toBe("plan");
 	});
 
 	test("leaves the caller's own card alone when its own record reads gone", async () => {
 		const { cwd, lead, peer } = board();
 		for (const title of ["One", "Two"]) await lead.call({ action: "add", title });
-		await lead.call({ action: "claim", card: "1" });
-		await peer.call({ action: "claim", card: "2" });
+		await lead.callCard({ action: "take", id: "1" });
+		await peer.callCard({ action: "take", id: "2" });
 		// The record a `/resume` inherits: this session's own id, and the pid of the process that
 		// crashed. Both owners read `gone`, and only the peer's card is one to release — the sweep runs
 		// right after this session re-claimed #1's paths, so taking it back would undo its own turn.
@@ -143,8 +143,8 @@ describe("the sweep at a turn start", () => {
 
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #2 from a session that ended");
 		// Still held, and still the caller's: the guard narrowed the sweep rather than disarming it.
-		expect((await lead.call({ action: "list", card: "1" })).details.card?.owner?.id).toBe(LEAD_ID);
-		expect((await lead.call({ action: "list", card: "2" })).details.card?.owner).toBeUndefined();
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner?.id).toBe(LEAD_ID);
+		expect((await lead.callCard({ action: "show", id: "2" })).details.card?.owner).toBeUndefined();
 	});
 
 	test("leaves alone the card a session serves across a `/new`", async () => {
@@ -157,19 +157,19 @@ describe("the sweep at a turn start", () => {
 		const lead = open(LEAD_ID);
 		const before = open(PEER_ID);
 		await lead.call({ action: "add", title: "One" });
-		await before.call({ action: "claim", card: "1" });
+		await before.callCard({ action: "take", id: "1" });
 		await record(before.board.runtime, cwd, { pid, lastSeen: NOW });
 
 		const after = open("after-a-new");
 		expect((await after.board.runtime.who(after.board.ctx, cwd)).id).toBe(PEER_ID);
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBeUndefined();
-		expect((await lead.call({ action: "list", card: "1" })).details.card?.owner?.id).toBe(PEER_ID);
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner?.id).toBe(PEER_ID);
 	});
 
 	test("skips a refusal and still releases the card it can", async () => {
 		const { cwd, lead, peer } = board();
 		for (const title of ["One", "Two"]) await lead.call({ action: "add", title });
-		for (const id of ["1", "2"]) await peer.call({ action: "claim", card: id });
+		for (const id of ["1", "2"]) await peer.callCard({ action: "take", id: id });
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
 		// The store's own refusal, as a race produces it: another session swept #1 between this
@@ -187,7 +187,7 @@ describe("the sweep at a turn start", () => {
 			},
 		};
 		expect(await releaseEnded(racing, lead.board.ctx)).toBe("released #2 from a session that ended");
-		expect((await lead.call({ action: "list", card: "2" })).details.card?.lane).toBe("backlog");
+		expect((await lead.callCard({ action: "show", id: "2" })).details.card?.lane).toBe("backlog");
 	});
 
 	test("says nothing on a board with no bus, and on one with nothing to release", async () => {
@@ -199,7 +199,7 @@ describe("the sweep at a turn start", () => {
 		// A bus, and a card held by a session that is running: the sweep is a no-op, not a message.
 		const running = board();
 		await running.lead.call({ action: "add", title: "One" });
-		await running.peer.call({ action: "claim", card: "1" });
+		await running.peer.callCard({ action: "take", id: "1" });
 		await record(running.peer.board.runtime, running.cwd, { lastSeen: NOW });
 		expect(await releaseEnded(running.lead.board.runtime, running.lead.board.ctx)).toBeUndefined();
 	});
@@ -207,7 +207,7 @@ describe("the sweep at a turn start", () => {
 	test("counts every card it released in one clause", async () => {
 		const { cwd, lead, peer } = board();
 		for (const title of ["One", "Two"]) await lead.call({ action: "add", title });
-		for (const id of ["1", "2"]) await peer.call({ action: "claim", card: id });
+		for (const id of ["1", "2"]) await peer.callCard({ action: "take", id: id });
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #1 and #2 from sessions that ended");
@@ -219,7 +219,7 @@ describe("the sweep at a turn start", () => {
 		// again — the branch that handed it to the same-named session was the re-seat, retired in #918.
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 		const resumed: BoardSession = {
 			...lead.board.runtime,
@@ -227,7 +227,7 @@ describe("the sweep at a turn start", () => {
 		};
 
 		expect(await releaseEnded(resumed, lead.board.ctx)).toBe("released #1 from a session that ended");
-		const card = (await lead.call({ action: "list", card: "1" })).details.card;
+		const card = (await lead.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");
 		expect(card?.owner).toBeUndefined();
 	});
@@ -237,7 +237,7 @@ describe("the sweep at a turn start", () => {
 		// running. Nothing is written.
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		await record(peer.board.runtime, cwd, { lastSeen: NOW });
 		const resumed: BoardSession = {
 			...lead.board.runtime,
@@ -245,7 +245,7 @@ describe("the sweep at a turn start", () => {
 		};
 
 		expect(await releaseEnded(resumed, lead.board.ctx)).toBeUndefined();
-		const card = (await lead.call({ action: "list", card: "1" })).details.card;
+		const card = (await lead.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("plan");
 		expect(card?.owner?.id).toBe(PEER_ID);
 	});
@@ -255,7 +255,7 @@ describe("the sweep at a turn start", () => {
 		// bounded rather than permanent: the next turn after it ages to `gone` pools the card.
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		await record(peer.board.runtime, cwd, { lastSeen: NOW - 60 * 60 * 1000 });
 		const resumed: BoardSession = {
 			...lead.board.runtime,
@@ -263,14 +263,14 @@ describe("the sweep at a turn start", () => {
 		};
 
 		expect(await releaseEnded(resumed, lead.board.ctx)).toBeUndefined();
-		expect((await lead.call({ action: "list", card: "1" })).details.card?.owner?.id).toBe(PEER_ID);
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner?.id).toBe(PEER_ID);
 	});
 
 	test("pools cards from two stopped sessions in one clause", async () => {
 		const { cwd, lead, peer } = board();
 		for (const title of ["One", "Two"]) await lead.call({ action: "add", title });
-		await peer.call({ action: "claim", card: "1" });
-		await lead.call({ action: "claim", card: "2" });
+		await peer.callCard({ action: "take", id: "1" });
+		await lead.callCard({ action: "take", id: "2" });
 		// Both records are gone, and neither card is this session's: the sweep pools both, and the clause
 		// counts what it wrote rather than who had held it.
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
@@ -313,7 +313,7 @@ describe("the turn start the sweep runs in", () => {
 		// `buildBoardContext` answers for an empty held list with something to report.
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
 		const content = await turnStart(lead.board.runtime, lead.board.ctx);
@@ -329,7 +329,7 @@ describe("the turn start the sweep runs in", () => {
 	test("pools a card whose owner is only a label", async () => {
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		shaped(lead.board.agentDir, "1", (card) => {
 			const owner = card.owner as { label: string; id?: string };
 			owner.id = undefined;
@@ -340,7 +340,7 @@ describe("the turn start the sweep runs in", () => {
 		// sweep has to read the card as it is on disk, not as the claim left it in memory.
 		const fresh = boardTool({ cwd, agentDir: lead.board.agentDir, lead: LEAD, now: NOW, sessionId: LEAD_ID });
 		expect(await releaseEnded(fresh.board.runtime, fresh.board.ctx)).toBe("released #1 from a session that ended");
-		const card = (await fresh.call({ action: "list", card: "1" })).details.card;
+		const card = (await fresh.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");
 		expect(card?.owner).toBeUndefined();
 	});
@@ -352,14 +352,14 @@ describe("the turn start the sweep runs in", () => {
 	test("keeps the review it finds, because a sweep did not make it", async () => {
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		shaped(lead.board.agentDir, "1", (card) => {
 			card.review = { by: LEAD, at: NOW - 1 };
 		});
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #1 from a session that ended");
-		const card = (await lead.call({ action: "list", card: "1" })).details.card;
+		const card = (await lead.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");
 		expect(card?.review?.by).toBe(LEAD);
 	});

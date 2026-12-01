@@ -22,7 +22,6 @@ import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { SweepBound } from "./bound.ts";
 import { formatArchived } from "../../lib/workflow/row.ts";
 import { refusal } from "../../lib/workflow/answer.ts";
-import type { BoardArgs } from "../../lib/workflow/params.ts";
 import type { ArchiveOutcome, BoardDetails } from "../../lib/workflow/answer.ts";
 
 /** What a caller's `olderThan` said: the bound, no bound at all, or the sentence refusing it. */
@@ -97,23 +96,30 @@ export async function sweepFinished(
 	return result;
 }
 
+/** Which form of the verb was asked: one card, or a sweep with an optional bound. */
+export interface ArchiveNames {
+	/** The one card `card archive` names. */
+	card?: string;
+	/** The age bound `board archive` sweeps with. */
+	olderThan?: string;
+}
+
 /**
  * `archive`: a finished card leaves the board without being destroyed.
  *
- * One card, or — with no card named — every finished card, because clearing a board is
- * the errand and a lead should not run sixty calls. Each move is its own locked read-check-write,
- * so a sweep is best-effort (a rival's move can still be refused) and reports what it set aside.
+ * One card, or — with no card named — every finished card, because clearing a board is the errand and a
+ * lead should not run sixty calls. Each move is its own locked read-check-write, so a sweep is
+ * best-effort (a rival's move can still be refused) and reports what it set aside. The two forms are two
+ * tools' verbs: `card archive` names one, `board archive` sweeps — so a call cannot ask for both, which
+ * is what the stray-field rule already guarantees and what this split states.
  */
 export async function archiveCards(
 	store: BoardStore,
 	me: BoardDetails["me"],
-	args: BoardArgs,
+	args: ArchiveNames,
 	now: number,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	if (args.card !== undefined) {
-		if (args.olderThan !== undefined) {
-			return refusal("archive", me, "`olderThan` sizes a sweep, so it takes no `card`: archive the card by naming it.");
-		}
 		const arg = cardArg(args.card);
 		if ("error" in arg) return refusal("archive", me, arg.error);
 		const id = arg.id;

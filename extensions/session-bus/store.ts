@@ -30,7 +30,6 @@ import type {
 	DeliveryFailure,
 	DiscardResult,
 	InboxPeek,
-	InboxRead,
 	LapsedClaims,
 	MailScope,
 	SessionRecord,
@@ -73,15 +72,10 @@ export interface BusStore {
 		fields: Omit<BusMessage, "to" | "toLabel">,
 	): Promise<{ delivered: string[]; failed: DeliveryFailure[] }>;
 	/**
-	 * Read up to `limit` messages from the front of a recipient's inbox without consuming
-	 * them, skipping the ids the caller already has, with every id still unread.
+	 * Read up to `limit` messages from the front of a recipient's inbox, skipping the ids the caller
+	 * already has and keeping every file, with every id still unread.
 	 */
 	peek(id: string, options: { limit: number; known?: ReadonlySet<string> }): Promise<InboxPeek>;
-	/**
-	 * Read and consume up to `limit` messages from the front of a recipient's inbox, naming the
-	 * files it could not validate instead of deleting them. A limit of zero consumes nothing.
-	 */
-	inbox(id: string, limit: number): Promise<InboxRead>;
 	/**
 	 * Remove the mail `ids` name from this session's inbox and the inboxes no record holds, and name
 	 * what stayed: another record's copy stays where its reader can return it.
@@ -501,10 +495,6 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		// it, because this entry's static module budget is exactly full (see `mailStore`).
 		async peek(id, options) {
 			return (await mailStore()).peek(id, options);
-		},
-
-		async inbox(id, limit) {
-			return (await mailStore()).inbox(id, limit);
 		},
 
 		async discard({ ids, own }) {

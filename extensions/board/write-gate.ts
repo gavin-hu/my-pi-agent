@@ -100,7 +100,7 @@ export interface GateDeps {
  * goal verbs are how a card leaves its lane, and a refusal that trapped a session in one would be
  * a board nobody could use.
  */
-export function writeRefusal(held: readonly Card[], call: GateCall, deps: GateDeps): string | undefined {
+export function gateRefusal(held: readonly Card[], call: GateCall, deps: GateDeps): string | undefined {
 	const live = held.filter((card) => card.lane !== "done");
 	if (live.length === 0) return undefined;
 	const executing = live.filter((card) => card.lane === "execute");
@@ -152,7 +152,7 @@ function scopeRefusal(executing: readonly Card[], input: unknown, root: string):
 	if (scoped.some((card) => card.paths.some((hint) => isInsideReal(resolve(root, hint), target)))) return undefined;
 	const card = scoped[0];
 	const named = card.paths.map((path) => `\`${path}\``).join(", ");
-	return `board: ${cardRef(card.id)} in execute names ${named}; ${requested} is outside them — \`board edit ${card.id} paths [...]\` adds it.`;
+	return `board: ${cardRef(card.id)} in execute names ${named}; ${requested} is outside them — \`card edit ${card.id} paths [...]\` adds it.`;
 }
 
 /** The refusal for a `bash` call the lane does not allow, or `undefined` when it is read-only git. */
@@ -197,13 +197,13 @@ interface Subject {
 }
 
 /** The door a batch names, since there is no single card to move. */
-const MOVE_ASKS = "Move the one you are working with `board move <id> execute`";
+const MOVE_ASKS = "Move the one you are working with `card move <id> lane: execute`";
 
 /** The other half of that door: one whose contract nobody approved is not movable yet. */
 const NEEDS_CONTRACT = "a card nobody approved needs `contract` first";
 
 /** The batch's escape hatch: one release per card the session is not working. */
-const RELEASE_ASKS = "Or `board release <id>` for the card you are not working.";
+const RELEASE_ASKS = "Or `card release <id>` for the card you are not working.";
 
 function subjectOf(cards: readonly Card[]): Subject {
 	const only = cards.length === 1 ? cards[0] : undefined;
@@ -236,12 +236,12 @@ function listed(parts: readonly string[]): string {
 /** What still stands between the card and execute, as the one clause that ends the refusal. */
 function routeSentence(card: Card): string {
 	if (card.contract?.approved === undefined) return `${capitalized(laneFacts(card.lane).route)} Approval clears it.`;
-	return `\`board move ${card.id} execute\` clears it.`;
+	return `\`card move ${card.id} lane: execute\` clears it.`;
 }
 
 /** The escape hatch: a session that is not doing this card's work releases it and writes. */
 function exitSentence(card: Card): string {
-	return `Or \`board release ${card.id}\` to work without it.`;
+	return `Or \`card release ${card.id}\` to work without it.`;
 }
 
 /** `sentence` with its first letter up, because it follows a full stop or a colon. */

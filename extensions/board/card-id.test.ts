@@ -24,7 +24,7 @@ afterAll(() => temps.flush());
 const NOW = 60_000;
 
 /** The lane a seeded card reaches, through the gate, on this board. */
-async function seed(board: ReturnType<typeof boardTool>["board"], id: string, lane: "done"): Promise<void> {
+async function seedLane(board: ReturnType<typeof boardTool>["board"], id: string, lane: "done"): Promise<void> {
 	const store = await board.runtime.store(board.ctx.cwd);
 	const me = actorOf(await board.runtime.who(board.ctx, board.ctx.cwd));
 	await advance(store, id, lane, { owner: me }, NOW);
@@ -32,31 +32,25 @@ async function seed(board: ReturnType<typeof boardTool>["board"], id: string, la
 
 describe("a zero-padded card id", () => {
 	test("reads the card its digits name, from the board and from the archive", async () => {
-		const { board, call } = boardTool({ now: NOW, track: temps.track });
+		const { board, call, callCard } = boardTool({ now: NOW, track: temps.track });
 		await call({ action: "add", title: "Open one" });
 		await call({ action: "add", title: "Finished one" });
-		await seed(board, "2", "done");
-		const open = await call({ action: "list", card: "0001" });
+		await seedLane(board, "2", "done");
+		const open = await callCard({ action: "show", id: "0001" });
 		expect(open.details.card?.id).toBe("1");
 		expect(resultText(open)).toContain("#1 backlog · Open one");
-		// One answer, whichever pile was asked about: card 1 is on the board.
-		expect((await call({ action: "list", archived: true, card: "0001" })).details.error).toBe(
-			"#1 is on the board, not in the archive.",
-		);
-		await call({ action: "archive", card: "2" });
-		const aside = await call({ action: "list", archived: true, card: "0002" });
+		await callCard({ action: "archive", id: "2" });
+		const aside = await callCard({ action: "show", id: "0002" });
 		expect(aside.details.card?.id).toBe("2");
 		expect(resultText(aside)).toContain("#2 done · Finished one");
-		// And the board answers with the archive's own sentence, rather than denying it is there.
-		expect((await call({ action: "list", card: "0002" })).details.error).toBe(
-			"#2 is archived; pass archived: true to read it.",
-		);
+		// A read of the archive says the card is there rather than denying it: the record is read-only.
+		expect(resultText(aside)).toContain("archived: the record is read-only");
 	});
 
 	test("writes the card its digits name", async () => {
-		const { call } = boardTool({ now: NOW, track: temps.track });
+		const { call, callCard } = boardTool({ now: NOW, track: temps.track });
 		await call({ action: "add", title: "One" });
-		const noted = await call({ action: "note", card: "#0001", note: "padded" });
+		const noted = await callCard({ action: "note", id: "#0001", note: "padded" });
 		expect(noted.details.card?.id).toBe("1");
 		expect(noted.details.card?.notes.at(-1)?.text).toBe("padded");
 	});
@@ -65,13 +59,13 @@ describe("a zero-padded card id", () => {
 		// The subject formatted the argument's own spelling, so a supported `#0001` and `0004` read
 		// `##0001` and `#0004` in the transcript where the result beside them said `#1` and `#4`.
 		const { board } = boardTool({ now: NOW, track: temps.track });
-		const tool = board.fake.pi.tools.get("board");
-		if (!tool) throw new Error("the board tool was not registered");
+		const tool = board.fake.pi.tools.get("card");
+		if (!tool) throw new Error("the card tool was not registered");
 		const line = (args: Record<string, unknown>): string =>
 			tool.renderCall(args, fakeTheme, { lastComponent: undefined }).render(80).join("\n");
-		expect(line({ action: "list", card: "#0001" })).toContain("list #1");
-		expect(line({ action: "move", card: "0004", lane: "plan" })).toContain("move #4");
+		expect(line({ action: "show", id: "#0001" })).toContain("show #1");
+		expect(line({ action: "move", id: "0004", lane: "plan" })).toContain("move #4");
 		// A name that is no card draws no ref at all, rather than a ref for nothing.
-		expect(line({ action: "list", card: "four" })).not.toContain("#four");
+		expect(line({ action: "show", id: "four" })).not.toContain("#four");
 	});
 });

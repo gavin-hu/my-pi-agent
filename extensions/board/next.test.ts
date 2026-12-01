@@ -33,7 +33,7 @@ describe("the boundary's answer", () => {
 
 	test("names the card in design, and the release that clears the door", () => {
 		expect(nextRefusal({ held: [numberedCard("916", { lane: "plan" })] })).toBe(
-			"board: #916 in plan is still yours — close it, or `board release 916` to start fresh",
+			"board: #916 in plan is still yours — close it, or `card release 916` to start fresh",
 		);
 	});
 
@@ -48,7 +48,7 @@ describe("the boundary's answer", () => {
 	test("lists every open card rather than the first, so releasing one is not a guess", () => {
 		const held: Card[] = [numberedCard("916", { lane: "plan" }), numberedCard("917", { lane: "execute" })];
 		expect(nextRefusal({ held })).toBe(
-			"board: #916 in plan, #917 in execute are still yours — close each, or `board release <id>` to start fresh",
+			"board: #916 in plan, #917 in execute are still yours — close each, or `card release <id>` to start fresh",
 		);
 	});
 });
@@ -97,17 +97,17 @@ function commandBoard(options: { tainted?: boolean } = {}) {
 		await command.handler(args, ctx);
 		return { notifications: notices, order };
 	};
-	return { run, call: tool.call };
+	return { run, call: tool.call, callCard: tool.callCard };
 }
 
 describe("/board next", () => {
 	test("refuses while this session's card is still in design, and starts nothing", async () => {
 		const board = commandBoard();
 		await board.call({ action: "add", title: "One", paths: [] });
-		await board.call({ action: "claim", card: "1" });
+		await board.callCard({ action: "take", id: "1" });
 		const { notifications, order } = await board.run("next");
 		expect(notifications.at(-1)).toEqual({
-			message: "board: #1 in plan is still yours — close it, or `board release 1` to start fresh",
+			message: "board: #1 in plan is still yours — close it, or `card release 1` to start fresh",
 			kind: "warning",
 		});
 		expect(order).toEqual([]);
@@ -116,10 +116,10 @@ describe("/board next", () => {
 	test("goes ahead when the only card is parked on a decision", async () => {
 		const board = commandBoard();
 		await board.call({ action: "add", title: "One", paths: [] });
-		await board.call({ action: "claim", card: "1" });
-		await board.call({
+		await board.callCard({ action: "take", id: "1" });
+		await board.callCard({
 			action: "move",
-			card: "1",
+			id: "1",
 			lane: "blocked",
 			blocker: "decision",
 			blockedBy: "waiting on the API owner",

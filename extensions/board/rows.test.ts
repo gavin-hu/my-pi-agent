@@ -123,7 +123,7 @@ describe("a card row at a narrow width", () => {
 			done: [],
 			archivable: [],
 		};
-		const input = resultInput({ action: "list", me: ME, round, cards: [] });
+		const input = resultInput({ action: "read", me: ME, round, cards: [] });
 		if (input?.kind !== "sections") throw new Error("a rollup is sections");
 		// The body section: the index above it names the debt in ids and carries no row to measure.
 		const section = input.sections.find((entry) => entry.rows.length > 0);

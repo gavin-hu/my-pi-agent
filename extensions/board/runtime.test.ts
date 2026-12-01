@@ -39,7 +39,7 @@ const ACTIVE = [
 	"watch",
 	"powershell",
 	"board",
-	"team",
+	"card",
 	"session",
 	"plan",
 	"todo",
@@ -297,7 +297,7 @@ describe("lead runtime — the gate", () => {
 		const { runtime } = await armed();
 		for (const tool of [
 			"board",
-			"team",
+			"card",
 			"session",
 			"todo",
 			"goal",
@@ -374,7 +374,7 @@ describe("lead runtime — what it allows", () => {
 	test("allows the seat's own verbs and the readers, and nothing else", () => {
 		for (const tool of [
 			"board",
-			"team",
+			"card",
 			"session",
 			"plan",
 			"todo",

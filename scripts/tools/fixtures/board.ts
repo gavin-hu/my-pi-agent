@@ -1,6 +1,5 @@
 /**
- * The board and team tools in the gallery: a listing, the lead's rollup, and the two
- * round actions.
+ * The two nouns in the gallery: the board read as a collection, and one card through its life.
  *
  * The `details` here are the extensions' own types, so a change to them breaks this
  * file's build rather than the gallery's picture. The cards are `lib/workflow`'s own
@@ -13,9 +12,9 @@ import { join } from "node:path";
 import { shortenPath } from "../../../lib/format.ts";
 import type { Card } from "../../../lib/board/card.ts";
 import { buildRound } from "../../../lib/workflow/round.ts";
+import { CLAIM_NEXT, formatCard } from "../../../lib/workflow/row.ts";
 import { plansDirFor } from "../../../lib/plans/paths.ts";
 import type { BoardDetails } from "../../../lib/workflow/answer.ts";
-import type { TeamDetails } from "../../../extensions/team/types.ts";
 import type { ToolFixture } from "./types.ts";
 
 const NOW = 1_760_000_000_000;
@@ -133,20 +132,31 @@ const DONE = card({
 
 const UNASSIGNED = card({ id: "5", title: "Invoice totals round the wrong way", paths: ["src/billing/totals"] });
 
+/** The pool's card once a session takes it: the same card, in `plan`, with an owner. */
+const TAKEN = card({
+	...UNASSIGNED,
+	lane: "plan",
+	owner: { id: "s-lead", label: "billing-lead" },
+	rev: 2,
+	by: "billing-lead",
+	updatedAt: NOW - 30_000,
+});
+
 /** The board the listing and the rollup share. */
 const CARDS = [UNASSIGNED, AWAITING, PLANNED, UNPLANNED, BLOCKED, DONE];
 
 const ME = { id: "s-lead", label: "billing-lead" };
 
-/** A listing: the lanes in order, oldest first. */
-const LISTED: BoardDetails = { action: "list", me: ME, cards: CARDS };
+/** A read: the lanes in order, oldest first. */
+const LISTED: BoardDetails = { action: "read", me: ME, cards: CARDS };
 
 /** The lead's rollup of the same board. */
-const ROUNDED: BoardDetails = { action: "list", me: ME, cards: CARDS, round: buildRound(CARDS, NOW) };
+const ROUNDED: BoardDetails = { action: "read", me: ME, cards: CARDS, round: buildRound(CARDS, NOW) };
 
-/** One assignment, as the tool reports it. */
-const ASSIGNED: TeamDetails = {
-	action: "assign",
+/** One handoff, as the card tool reports it. */
+const ASSIGNED: BoardDetails = {
+	action: "hand",
+	me: ME,
 	card: PLANNED,
 	assigned: { id: "s-core", label: "billing-core" },
 	delivered: ["billing-core"],
@@ -166,6 +176,12 @@ const HANDOFF_TEXT = [
 	"  The card is already owned by the peer; the handoff is in its inbox.",
 ].join("\n");
 
+/** One `present`: the ask the two lines below it are the result's own text for. */
+const PRESENTED: BoardDetails = { action: "present", sign: "approve", me: ME, card: AWAITING };
+
+/** The line the `present` call's result adds under the card: where the person's word is typed. */
+const PRESENT_NEXT = "presented · a person signs it: `/board sign 6`";
+
 /** One finished card set aside, as the tool reports it. */
 const ARCHIVED: BoardDetails = {
 	action: "archive",
@@ -179,7 +195,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		group: "package",
 		label: "a board in reading order, collapsed to one line",
 		identity: "#1",
-		args: { action: "list" },
+		args: { action: "read" },
 		result: {
 			content: [{ type: "text", text: "5 cards" }],
 			details: LISTED,
@@ -191,7 +207,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		group: "package",
 		label: "the lead's rollup, collapsed to the counts a lead acts on",
 		identity: "#2",
-		args: { action: "list", round: true },
+		args: { action: "read", round: true },
 		result: {
 			content: [{ type: "text", text: "6 cards · 1 owner" }],
 			details: ROUNDED,
@@ -203,7 +219,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		group: "package",
 		label: "the lead's rollup, ids first and the board drawn once",
 		identity: "#2",
-		args: { action: "list", round: true },
+		args: { action: "read", round: true },
 		options: { expanded: true },
 		result: {
 			content: [{ type: "text", text: "5 cards · 1 owner" }],
@@ -211,14 +227,38 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		},
 	},
 	{
-		name: "board-refused",
-		tool: "board",
+		name: "card",
+		tool: "card",
 		group: "package",
-		label: "a claim another session already holds",
-		args: { action: "claim", card: "1" },
+		label: "one card read: its lane, owner, contract and notes",
+		identity: "#1",
+		args: { action: "show", id: "1" },
+		result: {
+			content: [{ type: "text", text: formatCard(PLANNED) }],
+			details: { action: "show", me: ME, card: PLANNED } as BoardDetails,
+		},
+	},
+	{
+		name: "card-take",
+		tool: "card",
+		group: "package",
+		label: "a pool card taken into plan, with the next step the board enforces",
+		identity: "#5",
+		args: { action: "take", id: "5" },
+		result: {
+			content: [{ type: "text", text: [formatCard(TAKEN), CLAIM_NEXT].join("\n") }],
+			details: { action: "take", me: ME, card: TAKEN } as BoardDetails,
+		},
+	},
+	{
+		name: "card-refused",
+		tool: "card",
+		group: "package",
+		label: "a take another session already holds",
+		args: { action: "take", id: "1" },
 		result: {
 			content: [{ type: "text", text: "Error: #1 is held by billing-core." }],
-			details: { action: "claim", me: ME, card: PLANNED, error: "#1 is held by billing-core." } as BoardDetails,
+			details: { action: "take", me: ME, card: PLANNED, error: "#1 is held by billing-core." } as BoardDetails,
 			isError: true,
 		},
 	},
@@ -228,7 +268,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		group: "package",
 		label: "a finished card set aside, out of the board and still readable",
 		identity: "#4",
-		args: { action: "archive", card: "4" },
+		args: { action: "archive", olderThan: "30d" },
 		result: {
 			content: [
 				{
@@ -240,11 +280,11 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		},
 	},
 	{
-		name: "board-contract",
-		tool: "board",
+		name: "card-contract",
+		tool: "card",
 		group: "package",
 		label: "a contract written, waiting for a session that does not hold the card",
-		args: { action: "contract", card: "6", path: fixturePlanPath(fixturePlanDir(), "totals-rounding") },
+		args: { action: "contract", id: "6", path: fixturePlanPath(fixturePlanDir(), "totals-rounding") },
 		result: {
 			content: [{ type: "text", text: "#6 plan · Round invoice totals at the boundary" }],
 			details: { action: "contract", me: ME, card: AWAITING } as BoardDetails,
@@ -252,10 +292,10 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "board-gated",
-		tool: "board",
+		tool: "card",
 		group: "package",
 		label: "a move to execute refused until the contract is approved",
-		args: { action: "move", card: "6", lane: "execute" },
+		args: { action: "move", id: "6", lane: "execute" },
 		result: {
 			// The payload and the details carry the same sentence, as the tool's own refusal does:
 			// the model is told the route, and the block draws the half a person needs.
@@ -276,32 +316,23 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		},
 	},
 	{
-		name: "team",
+		name: "card-present",
+		tool: "card",
 		group: "package",
-		label: "a card handed to a running session",
-		args: { action: "assign", card: "1", to: "billing-core" },
+		label: "a contract presented, waiting for a person's word",
+		identity: "#6",
+		args: { action: "present", id: "6" },
 		result: {
-			content: [{ type: "text", text: HANDOFF_TEXT }],
-			details: ASSIGNED,
+			content: [{ type: "text", text: [formatCard(AWAITING), PRESENT_NEXT].join("\n") }],
+			details: PRESENTED,
 		},
 	},
 	{
-		name: "team-assigning",
-		tool: "team",
+		name: "card-hand",
+		tool: "card",
 		group: "package",
-		label: "a handoff in flight, waiting on the bus (live elapsed)",
-		args: { action: "assign", card: "1", to: "billing-core" },
-		options: { isPartial: true, elapsedMs: 1800 },
-		result: { content: [] },
-	},
-	{
-		name: "team-expanded",
-		tool: "team",
-		group: "package",
-		label: "the same handoff, expanded to the lines the model got",
-		identity: "#1",
-		args: { action: "assign", card: "1", to: "billing-core" },
-		options: { expanded: true },
+		label: "a card handed to a running session",
+		args: { action: "hand", id: "1", to: "billing-core" },
 		result: {
 			content: [{ type: "text", text: HANDOFF_TEXT }],
 			details: ASSIGNED,

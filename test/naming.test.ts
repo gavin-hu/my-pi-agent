@@ -116,6 +116,7 @@ describe("extension tool naming", () => {
 	test("the full registered set matches the reviewed snapshot", () => {
 		expect([...names].sort()).toEqual([
 			"board",
+			"card",
 			"code_review",
 			"git",
 			"goal",
@@ -129,7 +130,6 @@ describe("extension tool naming", () => {
 			"send_wechat",
 			"session",
 			"subagent",
-			"team",
 			"todo",
 			"watch",
 			"web_fetch",

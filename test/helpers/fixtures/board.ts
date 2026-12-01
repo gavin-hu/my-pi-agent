@@ -6,9 +6,16 @@
  * off behind a cast. The shape and its version live here; a suite keeps only the
  * scenario that makes its cases read: the billing card, a numbered card, one a minute
  * old. Value-only: every call returns a fresh object, so no two tests share one.
+ *
+ * The result suites read one board too: the two actors, a claimed card, the rollup and the
+ * width a row is drawn at live here, so `result.test.ts` and `result-rollup.test.ts` name
+ * the same shape.
  */
 
 import { type Card, CARD_VERSION } from "../../../lib/board/card.ts";
+import type { Actor } from "../../../lib/board/contract.ts";
+import { TUI_TOKENS, type TuiRole } from "../../../lib/tui/tokens.ts";
+import type { RoundSummary } from "../../../lib/workflow/round.ts";
 import type { BoardView } from "../../../lib/workflow/view.ts";
 
 /** A card, complete, in the backlog: every field the store writes, at a neutral value. */
@@ -56,8 +63,7 @@ export function minuteOldCards(now: number): (id: string, overrides?: Partial<Ca
 	return (id, overrides = {}) => numberedCard(id, { createdAt: now - 60_000, updatedAt: now - 60_000, ...overrides });
 }
 
-/** The card `id` as a page frame draws it, whichever lane it is in. */
-export function drawnOf(
+/** The card `id` as a page frame draws it, whichever lane it is in. */ export function drawnOf(
 	view: Pick<BoardView, "lanes">,
 	id: string,
 ): BoardView["lanes"][number]["cards"][number] | undefined {
@@ -67,4 +73,49 @@ export function drawnOf(
 /** The text the model reads from a tool result, which is what a board and a team case assert on. */
 export function resultText(result: { content: Array<{ text: string }> }): string {
 	return result.content.map((block) => block.text).join("\n");
+}
+
+/** The session reading a board result, and the peer whose cards it shows. */
+export const SELF: Actor = { id: "s-me", label: "billing-core" };
+export const PEER: Actor = { id: "s-peer", label: "api-core" };
+
+/** One card, as a file would carry it: claimed, because a result row shows its owner. */
+export function resultCard(overrides: Partial<Card> = {}): Card {
+	return boardCard("4", {
+		lane: "plan",
+		priority: "normal",
+		owner: { label: PEER.label, id: PEER.id },
+		log: [],
+		createdAt: 1_000,
+		updatedAt: 1_000,
+		...overrides,
+	});
+}
+
+/** The narrowest width that still shows a card's facts, so a clipped row cannot hide one. */
+export const RESULT_WIDTH = 120;
+
+/** A rollup holding only the groups a case names, so the case states the one fact it is about. */
+export function resultRollup(groups: Partial<RoundSummary> = {}): RoundSummary {
+	return {
+		owners: [],
+		ready: [],
+		unassigned: [],
+		shelved: [],
+		unplanned: [],
+		unapproved: [],
+		unreviewed: [],
+		untold: [],
+		requested: [],
+		blocked: [],
+		unwritten: [],
+		done: [],
+		archivable: [],
+		...groups,
+	};
+}
+
+/** The bracket `coloringTheme` paints a role with, so a case can name the tone it expects. */
+export function paintedRole(role: TuiRole): string {
+	return `[${TUI_TOKENS[role]}]`;
 }

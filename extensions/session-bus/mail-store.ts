@@ -1,7 +1,7 @@
 /**
- * The bus's mail, as files: paging an inbox, consuming it, discarding what a person clears, and
- * ending what the message TTL has taken. Counting is not here — `lib/session/mail.ts`'s ledger is
- * the one reader of "written and not told", so a number and the queue it describes agree.
+ * The bus's mail, as files: paging an inbox, discarding what a person clears, and ending what the
+ * message TTL has taken. Counting is not here — `lib/session/mail.ts`'s ledger is the one reader of
+ * "written and not told", so a number and the queue it describes agree.
  *
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred
  * import rather than a static one — that entry has exactly the static module budget it is allowed,
@@ -34,7 +34,7 @@ import type { CleanResult, DiscardResult, KeptMail, MailScope } from "./types.ts
 export const idOfFile = (name: string): string => name.slice(0, -JSON_SUFFIX.length);
 
 /** The half of the store that owns the inboxes. */
-export type MailStore = Pick<BusStore, "peek" | "inbox"> & {
+export type MailStore = Pick<BusStore, "peek"> & {
 	/**
 	 * End the mail past its TTL, in this session's inbox and in the ones no record holds — with the
 	 * held inboxes given, because the records are the store's to read and this module never loads it.
@@ -67,30 +67,29 @@ export function createMailStore(dir: string): MailStore {
 	/**
 	 * Up to `limit` messages from the front of a recipient's inbox, oldest first.
 	 *
-	 * The front is the queue, not a detail: consuming starts there so a limit never starves,
-	 * and so does a read, because the caller names the ids it already has. The order is when
-	 * the mail arrived, not the clock the sender stamped it with, so no peer's clock decides
-	 * where its mail sits. A file name holds the id, so a skip costs no read — which is what
-	 * lets a watch page a backlog one poll at a time without reading the same file twice.
+	 * The front is the queue, not a detail: a page starts there so a limit never starves, and the
+	 * caller names the ids it already has to read on past it. The order is when the mail arrived,
+	 * not the clock the sender stamped it with, so no peer's clock decides where its mail sits. A
+	 * file name holds the id, so a skip costs no read — which is what lets a watch page a backlog
+	 * one poll at a time without reading the same file twice.
 	 *
-	 * Only the consuming read deletes, and it deletes only what it read. A file this build
-	 * cannot validate is named back to the caller instead: it may be mail a newer build can
-	 * read — a renamed field, a stricter guard — and destroying it on the way past is how one
-	 * build's parser silently eats another's message. The message TTL ends it through its
+	 * Nothing here deletes: a read keeps every file, so a second read shows them again. A file this
+	 * build cannot validate is named back to the caller instead of being removed: it may be mail a
+	 * newer build can read — a renamed field, a stricter guard — and destroying it on the way past
+	 * is how one build's parser silently eats another's message. The message TTL ends it through its
 	 * mtime, so nothing it cannot read accumulates.
 	 *
-	 * The walk stops at `limit` messages, so the names it reports are the ones it reached: a
-	 * refusal behind a full page is named once the mail in front of it is consumed. Reading
-	 * every name to find one would cost the whole backlog on every poll, which is the read this
-	 * store exists to page. A limit of zero walks nothing, in either read: the page is decided
-	 * before the front is read, not after it.
+	 * The walk stops at `limit` messages, so the names it reports are the ones it reached: a refusal
+	 * behind a full page is named once the caller pages past the front. Reading every name to find
+	 * one would cost the whole backlog on every poll, which is the read this store exists to page. A
+	 * limit of zero walks nothing: the page is decided before the front is read, not after it.
 	 */
 	async function readMessages(
 		directory: string,
 		names: readonly string[],
-		options: { limit: number; known?: ReadonlySet<string>; remove: boolean },
+		options: { limit: number; known?: ReadonlySet<string> },
 	): Promise<{ messages: BusMessage[]; unreadable: string[] }> {
-		const { limit, known, remove } = options;
+		const { limit, known } = options;
 		const messages: BusMessage[] = [];
 		const unreadable: string[] = [];
 		for (const name of names) {
@@ -105,10 +104,9 @@ export function createMailStore(dir: string): MailStore {
 				continue;
 			}
 			messages.push(message);
-			if (remove) await rm(path, { force: true });
 		}
-		// In the order it walked: the page a read shows is the front it deleted, and a message's
-		// own `at` cannot reorder it after the fact.
+		// In the order it walked: the page a read shows is the front of the inbox, and a message's own
+		// `at` cannot reorder it after the fact.
 		return { messages, unreadable };
 	}
 
@@ -145,13 +143,8 @@ export function createMailStore(dir: string): MailStore {
 		async peek(id, options) {
 			const directory = inboxDir(id);
 			const names = await listMessages(directory);
-			const { messages, unreadable } = await readMessages(directory, names, { ...options, remove: false });
+			const { messages, unreadable } = await readMessages(directory, names, options);
 			return { mail: messages, unread: new Set(names.map(idOfFile)), unreadable };
-		},
-
-		async inbox(id, limit) {
-			const directory = inboxDir(id);
-			return readMessages(directory, await listMessages(directory), { limit, remove: true });
 		},
 
 		/**

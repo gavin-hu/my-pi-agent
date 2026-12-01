@@ -19,7 +19,7 @@ import {
 } from "../../lib/session/client.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
-import { boardHarness, cardFile, takeSeatFor } from "../../test/helpers/board.ts";
+import { boardHarness, cardFile, takeSeatFor, type BoardToolResult } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -51,6 +51,25 @@ function inLane(lane: Card["lane"], overrides: Partial<Card> = {}): Card {
 	// A lane somebody works in has a plan recorded; only the pool has no artifact to name.
 	const planPath = lane === "backlog" ? undefined : "plans/one.md";
 	return billingCard({ lane, owner, planPath, ...overrides });
+}
+
+/**
+ * The two tools over a board this suite registered on: `call` is the collection, `callCard` one card.
+ *
+ * The factory's turn is this suite's subject, so a case wires the factory itself rather than the
+ * shared harness; what it still shares is the shape of a call, named here once.
+ */
+function toolsOf(harness: ReturnType<typeof boardHarness>): {
+	call: (args: Record<string, unknown>) => Promise<BoardToolResult>;
+	callCard: (args: Record<string, unknown>) => Promise<BoardToolResult>;
+} {
+	const registered = (name: string) => {
+		const tool = harness.fake.pi.tools.get(name);
+		if (tool === undefined) throw new Error(`the ${name} tool was not registered`);
+		return async (args: Record<string, unknown>) =>
+			(await tool.execute("call-1", args, undefined, undefined, harness.ctx)) as BoardToolResult;
+	};
+	return { call: registered("board"), callCard: registered("card") };
 }
 
 /** The bus claims the factory's handler is given: recording, and loading on demand. */
@@ -209,11 +228,9 @@ describe("the factory's turn", () => {
 			const harness = boardHarness({ now: NOW, lead: LEAD, track: temps.track });
 			const bus = claims();
 			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), claims: bus });
-			const tool = harness.fake.pi.tools.get("board");
-			if (!tool) throw new Error("the board tool was not registered");
-			const call = (args: Record<string, unknown>) => tool.execute("call-1", args, undefined, undefined, harness.ctx);
+			const { call, callCard } = toolsOf(harness);
 			await call({ action: "add", title: "One", paths: ["src/api"] });
-			await call({ action: "claim", card: "1" });
+			await callCard({ action: "take", id: "1" });
 			const starters = harness.fake.handlers.get("before_agent_start") ?? [];
 			expect(starters).toHaveLength(1);
 			const first = (await starters[0]?.({}, harness.ctx)) as
@@ -227,7 +244,7 @@ describe("the factory's turn", () => {
 			// own result already named the next step.
 			expect(await starters[0]?.({}, harness.ctx)).toBeUndefined();
 			await call({ action: "add", title: "Two", paths: [] });
-			await call({ action: "claim", card: "2" });
+			await callCard({ action: "take", id: "2" });
 			expect(await starters[0]?.({}, harness.ctx)).toBeUndefined();
 		});
 	});
@@ -276,11 +293,9 @@ describe("the factory's turn", () => {
 			});
 			// No `claims` seam: the production one, which is the thing this case exists to prove.
 			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording() });
-			const tool = harness.fake.pi.tools.get("board");
-			if (!tool) throw new Error("the board tool was not registered");
-			const call = (args: Record<string, unknown>) => tool.execute("call-1", args, undefined, undefined, harness.ctx);
+			const { call, callCard } = toolsOf(harness);
 			await call({ action: "add", title: "One", paths: ["src/api"] });
-			await call({ action: "claim", card: "1" });
+			await callCard({ action: "take", id: "1" });
 			// The lane the gates put a card in, written straight: this case is about the turn start,
 			// and the two signs are proved by their own suites.
 			const file = cardFile(harness.agentDir, "1");
@@ -313,11 +328,9 @@ describe("the factory's turn", () => {
 					release: async () => ({ ok: true as const, released: [], notOwned: [] }),
 				},
 			});
-			const tool = harness.fake.pi.tools.get("board");
-			if (!tool) throw new Error("the board tool was not registered");
-			const call = (args: Record<string, unknown>) => tool.execute("call-1", args, undefined, undefined, harness.ctx);
+			const { call, callCard } = toolsOf(harness);
 			await call({ action: "add", title: "One", paths: ["src/api"] });
-			await call({ action: "claim", card: "1" });
+			await callCard({ action: "take", id: "1" });
 			const file = cardFile(harness.agentDir, "1");
 			const written = JSON.parse(readFileSync(file, "utf8")) as { rev: number };
 			writeFileSync(file, JSON.stringify({ ...written, lane: "execute", rev: written.rev + 1 }));
@@ -332,11 +345,9 @@ describe("the factory's turn", () => {
 		await withEnv(ENABLED, async () => {
 			const harness = boardHarness({ now: NOW, lead: LEAD, track: temps.track });
 			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), claims: claims() });
-			const tool = harness.fake.pi.tools.get("board");
-			if (!tool) throw new Error("the board tool was not registered");
-			const call = (args: Record<string, unknown>) => tool.execute("call-1", args, undefined, undefined, harness.ctx);
+			const { call, callCard } = toolsOf(harness);
 			await call({ action: "add", title: "One", paths: [] });
-			await call({ action: "claim", card: "1" });
+			await callCard({ action: "take", id: "1" });
 			const starters = harness.fake.handlers.get("before_agent_start") ?? [];
 			expect(await starters[0]?.({}, harness.ctx)).toBeDefined();
 			expect(await starters[0]?.({}, harness.ctx)).toBeUndefined();
@@ -352,11 +363,9 @@ describe("the factory's turn", () => {
 		await withEnv(ENABLED, async () => {
 			const harness = boardHarness({ now: NOW, lead: LEAD, track: temps.track });
 			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), claims: claims() });
-			const tool = harness.fake.pi.tools.get("board");
-			if (!tool) throw new Error("the board tool was not registered");
-			const call = (args: Record<string, unknown>) => tool.execute("call-1", args, undefined, undefined, harness.ctx);
+			const { call, callCard } = toolsOf(harness);
 			await call({ action: "add", title: "One", paths: [] });
-			await call({ action: "claim", card: "1" });
+			await callCard({ action: "take", id: "1" });
 			const starters = harness.fake.handlers.get("before_agent_start") ?? [];
 			expect(await starters[0]?.({}, harness.ctx)).toBeDefined();
 			expect(await starters[0]?.({}, harness.ctx)).toBeUndefined();

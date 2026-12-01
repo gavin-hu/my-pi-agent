@@ -31,7 +31,7 @@ that report the same error from the same function are.
 - **Survivor**: the card with a complete contract, else the one with the clearest
   acceptance, else the lower id. The survivor takes the folded titles and any notes worth
   keeping before the others are dropped: a dropped card's notes do not come back.
-- **Write**: `note` the survivor with the folded ids, then `drop` each other card. A drop is
+- **Write**: `card note` the survivor with the folded ids, then `card drop` each other card. A drop is
   refused while another card waits on it, so clear that link first, or leave the card.
 - Do not fold a card that is in `execute`, or one with an approval or a review: that is
   someone's work, not a duplicate.
@@ -46,7 +46,7 @@ landed, or the feature the card names was removed.
   the commit or the file; "old" is not a reason.
 - A bug that may no longer reproduce is **read first**, not stale: reproduction is the
   evidence, and the card may still be real.
-- **Write**: `note` the evidence on the card, then `drop`. A stale card whose work another
+- **Write**: `card note` the evidence on the card, then `card drop`. A stale card whose work another
   card waits on cannot be dropped; say so and leave it.
 
 ## Decision
@@ -55,11 +55,11 @@ A person has to choose: a product answer, a name, a scope, or whether the card i
 The card cannot move until the answer exists.
 
 - **Why it is not `blocked`**: the `blocked` lane needs an owner, and an unowned card cannot
-  enter it. A triage must not claim cards to make a queue look better.
+  enter it. A triage must not take cards to make a queue look better.
 - **Evidence**: the card's own note says what is unresolved, or the contract/acceptance
   cannot be written without an answer. Name the question, not the card's title.
-- **Write**: none in triage. If the user wants it queued, the handoff is `claim` then
-  `move blocked blocker decision blockedBy "<the question>"`, which holds the card and
+- **Write**: none in triage. If the user wants it queued, the handoff is `card take` then
+  `card move … lane: "blocked" blocker "decision" blockedBy "<the question>"`, which holds the card and
   spends the session's in-flight slot; say that cost.
 
 ## Ready
@@ -72,8 +72,8 @@ The work can be planned and contracted without another decision.
   it sits in the wave, and `type: "refactor"` is what makes it one.
 - If a contract is already recorded, say whether it is approved; an approved contract in
   the pool can be executed just-in-time (see below).
-- **Write**: the wave proposes `claim`, `contract`, `approve` (the lead or the person), then
-  `move execute`; the triage itself stops at the proposal.
+- **Write**: the wave proposes `card take`, `card contract`, `card present` (a person signs at the
+  keyboard), then `card move … lane: "execute"`; the triage itself stops at the proposal.
 
 ## Later
 
@@ -99,7 +99,7 @@ Real work, ordered behind another wave.
 
 ## Pre-approval, when the user wants it
 
-`release` returns a card to the pool with its contract **and** its approval, because the
+`card release` returns a card to the pool with its contract **and** its approval, because the
 plan did not change. A wave can therefore be planned and approved in `plan`, released, and
 executed just-in-time.
 
@@ -116,9 +116,9 @@ executed just-in-time.
   duplicate with a note and a drop instead.
 - Do not raise the limits to fit the queue; name the setting and let the user decide.
 - Do not drop a card another card waits on, sign a gate, move a card to `execute`, or close
-  one. Those are the board's verbs, and the triage stops before them.
+  one. Those are `card`'s verbs, and the triage stops before them.
 - Do not run the project's full check in triage; name the narrow command the card will use.
 - Do not read a refactor from a title, or a priority from a note: `type` and `priority` are
   fields on the card, and a class guessed from prose is the one thing a reviewer cannot check.
 - Do not write on a card in flight; its slot and its gate are the report's business, not a
-  `note`'s.
+  `card note`'s.
