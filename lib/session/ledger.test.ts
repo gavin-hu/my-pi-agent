@@ -1,5 +1,5 @@
 /**
- * The mail a board counts: the queue a page draws, and the files no record holds.
+ * The mail a board counts: the page the bus holds, the asks a reply names, and the files no record holds.
  *
  * Every case writes real files into a temp bus directory — arrival order, a message that will not
  * parse, a fan-out folded by recipient — because those are properties of a directory, not of a
@@ -15,13 +15,12 @@ import { INBOX_DIR_NAME, storedName } from "./layout.ts";
 import { MAX_MESSAGE_TEXT } from "./mail.ts";
 import {
 	type MailRecord,
-	pageOf,
+	mailOf,
 	readMailLedger,
 	unaccountedMail,
 	unaccountedOf,
 	untoldIn,
 	type WaitingPage,
-	WAITING_LIMIT,
 } from "./ledger.ts";
 
 const temps = makeTempTracker();
@@ -32,15 +31,14 @@ const NOW = 1_700_000_000_000;
 const busDir = (): string => mailBusDir(temps);
 
 /** The page a caller draws from one read of the bus: the projection every surface uses. */
-const queuePage = async (dir: string, limit?: number): Promise<WaitingPage> =>
-	pageOf(await readMailLedger(dir, []), limit);
+const busPage = async (dir: string): Promise<WaitingPage> => mailOf(await readMailLedger(dir, []));
 
 describe("the waiting queue", () => {
 	test("is empty where no bus has ever written, and where only records exist", async () => {
 		const dir = busDir();
-		expect((await queuePage(dir)).messages).toEqual([]);
+		expect((await busPage(dir)).messages).toEqual([]);
 		mkdirSync(join(dir, INBOX_DIR_NAME), { recursive: true });
-		expect((await queuePage(dir)).messages).toEqual([]);
+		expect((await busPage(dir)).messages).toEqual([]);
 	});
 
 	test("reads the front of the queue first, by when it landed", async () => {
@@ -48,7 +46,7 @@ describe("the waiting queue", () => {
 		landMessage(dir, "hash-a", { id: "m-2" }, NOW + 2_000);
 		landMessage(dir, "hash-a", { id: "m-1" }, NOW + 1_000);
 		landMessage(dir, "hash-b", { id: "m-3" }, NOW + 3_000);
-		expect((await queuePage(dir)).messages.map((row) => row.id)).toEqual(["m-1", "m-2", "m-3"]);
+		expect((await busPage(dir)).messages.map((row) => row.id)).toEqual(["m-1", "m-2", "m-3"]);
 	});
 
 	test("orders by arrival, not by the sender's own clock", async () => {
@@ -57,7 +55,7 @@ describe("the waiting queue", () => {
 		// the queue is the inbox's clock, so it is read last.
 		landMessage(dir, "hash-a", { id: "m-ahead", at: NOW + 86_400_000 }, NOW + 1_000);
 		landMessage(dir, "hash-a", { id: "m-late-stamp", at: 1 }, NOW + 2_000);
-		expect((await queuePage(dir)).messages.map((row) => row.id)).toEqual(["m-ahead", "m-late-stamp"]);
+		expect((await busPage(dir)).messages.map((row) => row.id)).toEqual(["m-ahead", "m-late-stamp"]);
 	});
 
 	test("draws a broadcast once, naming every recipient it waits for", async () => {
@@ -65,7 +63,7 @@ describe("the waiting queue", () => {
 		landMessage(dir, "hash-a", { id: "m-all", kind: "event", to: "s-2", toLabel: "billing-core" }, NOW);
 		landMessage(dir, "hash-b", { id: "m-all", kind: "event", to: "s-3", toLabel: "ops-helper" }, NOW);
 		landMessage(dir, "hash-c", { id: "m-all", kind: "event", to: "s-4", toLabel: "team-lead" }, NOW);
-		const page = await queuePage(dir);
+		const page = await busPage(dir);
 		expect(page.messages).toHaveLength(1);
 		expect(page.messages[0]?.to).toEqual([
 			{ id: "s-2", label: "billing-core" },
@@ -83,7 +81,7 @@ describe("the waiting queue", () => {
 		// One session's message reached two inboxes, which is one recipient twice over.
 		landMessage(dir, "hash-a", { id: "m-twice", kind: "event", to: "s-5", toLabel: "ops-helper" }, NOW + 1_000);
 		landMessage(dir, "hash-b", { id: "m-twice", kind: "event", to: "s-5", toLabel: "ops-helper" }, NOW + 1_000);
-		const page = await queuePage(dir);
+		const page = await busPage(dir);
 		expect(page.messages.map((row) => row.to)).toEqual([
 			[
 				{ id: "s-2", label: "billing-core" },
@@ -93,19 +91,14 @@ describe("the waiting queue", () => {
 		]);
 	});
 
-	test("caps the page at the queue's own limit, oldest first", async () => {
+	test("is the whole bus in arrival order: the cap belongs to the surface that draws it", async () => {
 		const dir = busDir();
-		for (let index = 0; index < WAITING_LIMIT + 3; index++) {
+		for (let index = 0; index < 9; index++) {
 			landMessage(dir, "hash-a", { id: `m-${String(index).padStart(2, "0")}` }, NOW + index * 1_000);
 		}
-		const page = await queuePage(dir);
-		expect(page.messages).toHaveLength(WAITING_LIMIT);
+		const page = await busPage(dir);
+		expect(page.messages).toHaveLength(9);
 		expect(page.messages[0]?.id).toBe("m-00");
-		// What the cap left out is counted, so a queue read to the bottom cannot look quiet.
-		expect(page.dropped).toBe(3);
-		// A caller decides its own cap; the default is only the page's.
-		expect((await queuePage(dir, 2)).messages).toHaveLength(2);
-		expect(await queuePage(dir, 0)).toEqual({ messages: [], dropped: WAITING_LIMIT + 3 });
 	});
 
 	test("skips a file that will not parse or is not a message, and keeps the queue behind it", async () => {
@@ -116,7 +109,7 @@ describe("the waiting queue", () => {
 		writeFileSync(join(inbox, "half.json"), JSON.stringify({ id: "m-half", from: "s-1" }), "utf-8");
 		writeFileSync(join(inbox, "notes.txt"), "not mail\n", "utf-8");
 		landMessage(dir, "hash-a", { id: "m-1" }, NOW);
-		expect((await queuePage(dir)).messages.map((row) => row.id)).toEqual(["m-1"]);
+		expect((await busPage(dir)).messages.map((row) => row.id)).toEqual(["m-1"]);
 	});
 
 	test("never consumes: every file is byte-identical after a read", async () => {
@@ -124,8 +117,8 @@ describe("the waiting queue", () => {
 		landMessage(dir, "hash-a", { id: "m-1" }, NOW);
 		landMessage(dir, "hash-b", { id: "m-all", kind: "event" }, NOW);
 		const before = inboxSnapshot(dir);
-		await queuePage(dir);
-		await queuePage(dir, 1);
+		await busPage(dir);
+		await busPage(dir);
 		expect(inboxSnapshot(dir)).toEqual(before);
 	});
 
@@ -137,7 +130,7 @@ describe("the waiting queue", () => {
 			{ id: "m-1", text: "the gateway owner is on holiday; take the webhook drift card" },
 			NOW,
 		);
-		expect((await queuePage(dir)).messages[0]?.text).toBe(
+		expect((await busPage(dir)).messages[0]?.text).toBe(
 			"the gateway owner is on holiday; take the webhook drift card",
 		);
 	});
@@ -280,14 +273,15 @@ describe("the mail ledger", () => {
 		expect(unaccountedOf(ledger).messages.map((row) => row.message.id)).toEqual(["m-2"]);
 	});
 
-	test("pages the queue it read, and says what the page left out", async () => {
+	test("names the asks a reply answers, by the ask's id and by the key its asker minted", async () => {
 		const dir = busDir();
-		landMessage(dir, storedName("s-1"), { id: "m-1", to: "s-1" }, NOW + 1_000);
-		landMessage(dir, storedName("s-1"), { id: "m-2", to: "s-1" }, NOW + 2_000);
-		landMessage(dir, storedName("s-1"), { id: "m-3", to: "s-1" }, NOW + 3_000);
-		const page = pageOf(await readMailLedger(dir, [record("s-1")]), 2);
-		expect(page.messages.map((message) => message.id)).toEqual(["m-1", "m-2"]);
-		expect(page.dropped).toBe(1);
+		landMessage(dir, storedName("s-1"), { id: "m-ask", kind: "ask", key: "a1b2c3d", to: "s-1" }, NOW);
+		landMessage(dir, storedName("s-1"), { id: "m-reply", to: "s-1", replyTo: "m-ask" }, NOW + 1_000);
+		landMessage(dir, storedName("s-1"), { id: "m-reply-key", to: "s-1", replyTo: "a1b2c3d" }, NOW + 2_000);
+		const page = await busPage(dir);
+		// The set holds what a reply carried, so an ask is answered by either word it may be named by.
+		expect([...page.replies].sort()).toEqual(["a1b2c3d", "m-ask"]);
+		expect(page.replies.has("m-other")).toBe(false);
 	});
 });
 
