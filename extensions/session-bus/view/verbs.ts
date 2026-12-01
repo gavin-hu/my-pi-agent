@@ -74,9 +74,9 @@ const removal: BoardVerb = {
 	press(row, ctx) {
 		switch (row?.kind) {
 			case "message":
-				return discard(row.message, ctx);
+				return pressDiscard(row.message, ctx);
 			case "claim":
-				return release(row.claim, ctx);
+				return pressRelease(row.claim, ctx);
 			case "session":
 				return { kind: "say", text: sessionDoor(row.row) };
 			default:
@@ -132,7 +132,7 @@ export function sessionDoor(row: SessionRow): string {
 }
 
 /** The question and the answer for one message. */
-function discard(message: BusMessage, ctx: VerbContext): VerbPress {
+function pressDiscard(message: BusMessage, ctx: VerbContext): VerbPress {
 	const sender = sanitizeLine(message.fromLabel);
 	return {
 		kind: "ask",
@@ -145,7 +145,7 @@ function discard(message: BusMessage, ctx: VerbContext): VerbPress {
 }
 
 /** The question and the answer for one claim. */
-function release(claim: ClaimRecord, ctx: VerbContext): VerbPress {
+function pressRelease(claim: ClaimRecord, ctx: VerbContext): VerbPress {
 	const path = sanitizeLine(claim.path);
 	if (claim.owner !== ctx.me) {
 		return { kind: "say", text: `${path} is ${sanitizeLine(claim.ownerLabel)}'s claim; not released.` };
