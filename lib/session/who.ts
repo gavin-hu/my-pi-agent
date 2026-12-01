@@ -89,6 +89,22 @@ export function sameWho(a: Who, b: Who): boolean {
 	return sameWord(a.label, b.label);
 }
 
+/**
+ * The row of a list that answers for one owner: the id when the owner carries one, else the word.
+ *
+ * Three surfaces asked this with three walks — the bus's roster, the page's teammates and the
+ * rollup's label rows — and each decided a renamed session differently. The id wins whenever the
+ * owner has one, so a label a later session took cannot lend this owner that session's liveness; the
+ * word is the fallback for a card written before ids (#925), which is also where a label addresses.
+ */
+export function recordOf<T extends { id?: string; label: string }>(
+	rows: readonly T[],
+	owner: { id?: string; label: string },
+): T | undefined {
+	if (owner.id !== undefined) return rows.find((row) => row.id === owner.id);
+	return rows.find((row) => sameWord(row.label, owner.label));
+}
+
 /** The comparison, as the browser receives it: `sameWho` calls `sameWord`, so both ship. */
 export const SAME_WHO_JS = [sameWord, sameWho].map(pageSource).join("\n\n");
 
