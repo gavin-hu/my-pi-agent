@@ -127,16 +127,22 @@ export function signSession(options: {
 	// process, and a case about the run passes its own `verify` over it.
 	registerTools(board.fake.pi, runtime, { verify: runner(), ...deps });
 	const tool = board.fake.pi.tools.get("board");
+	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
+	if (!cardTool) throw new Error("the card tool was not registered");
+	/** One call against whichever tool's verbs the case names. */
+	const call = (definition: typeof tool) => async (args: Record<string, unknown>) =>
+		(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
+			content: Array<{ text: string }>;
+			details: BoardDetails;
+			isError?: boolean;
+		};
 	return {
 		board,
-		async call(args: Record<string, unknown>) {
-			return (await tool.execute("call-1", args, undefined, undefined, board.ctx)) as {
-				content: Array<{ text: string }>;
-				details: BoardDetails;
-				isError?: boolean;
-			};
-		},
+		/** `board`'s five verbs: read, state, add, seat, archive. */
+		call: call(tool),
+		/** `card`'s fourteen, every one of which names an `id`. */
+		callCard: call(cardTool),
 	};
 }
 

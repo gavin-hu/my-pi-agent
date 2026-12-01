@@ -1,118 +1,101 @@
 /**
- * The board's action table: the list the tool publishes, the two classifications each action
- * carries — the read/write kind plan mode and rewind ask about, and the state/work effect the
- * todo nudge asks about — the refusal sentence built from the kind, and the answers for a value
- * the tool has not normalized yet.
+ * The two verb tables: the verbs each tool publishes, the three answers each verb carries — the
+ * read/write kind plan mode and rewind ask about, the state/work effect the todo nudge asks about,
+ * and the one-sentence doc and field list the tool publishes — the refusal sentence built from the
+ * kind, and the answers for a value the tool has not normalized yet.
  *
- * A table is only worth having if the two halves cannot disagree, so what is pinned here
- * is the shape: one kind and one effect per action, the reads being exactly the actions plan
- * mode admits, `review` being the only action that can change a tree, an unknown string never
- * counting as either, and a phrase that reads correctly for however many reads the table holds.
+ * A table is only worth having if its halves cannot disagree, so what is pinned here is the shape:
+ * one kind and one effect per verb, the reads being exactly the verbs plan mode admits, `land` and a
+ * review's `present` being the two that can change a tree, an unknown string never counting as
+ * either, and a phrase that reads correctly for however many reads a table holds.
  */
 
 import { describe, expect, test } from "bun:test";
 import {
-	BOARD_ACTION_EFFECT,
-	BOARD_ACTION_KIND,
 	BOARD_ACTIONS,
-	BOARD_READ_ACTIONS,
-	boardWriteRefusal,
-	isBoardReadAction,
-	isBoardWorkAction,
+	BOARD_VERBS,
+	CARD_ACTIONS,
+	CARD_VERBS,
+	isPresentedRun,
+	isReadAction,
+	isWorkAction,
+	normalize,
+	readActions,
 	readActionsText,
+	type Verbs,
+	writeRefusal,
 } from "./actions.ts";
 
-describe("the action table", () => {
-	test("classifies every action it lists, and lists nothing it does not classify", () => {
-		expect(Object.keys(BOARD_ACTION_KIND).sort()).toEqual([...BOARD_ACTIONS].sort());
-		for (const action of BOARD_ACTIONS) expect(["read", "write"]).toContain(BOARD_ACTION_KIND[action]);
-	});
+/** Both tables, so a case over "the verbs" walks both tools' surfaces. */
+const TABLES: readonly Verbs<string>[] = [BOARD_VERBS, CARD_VERBS];
 
-	test("names the reads the table holds, and admits exactly them in plan mode", () => {
-		// Two since `state` joined: the listing, and the door that prints the seat's line unfitted.
-		expect([...BOARD_READ_ACTIONS]).toEqual(["list", "state"]);
-		expect(isBoardReadAction("list")).toBe(true);
-		expect(isBoardReadAction("state")).toBe(true);
-	});
-
-	test("counts every other action as a write, so none of them slips past plan mode", () => {
-		const writes = BOARD_ACTIONS.filter((action) => !BOARD_READ_ACTIONS.includes(action));
-		expect(writes).toHaveLength(BOARD_ACTIONS.length - BOARD_READ_ACTIONS.length);
-		for (const action of writes) expect(isBoardReadAction(action), action).toBe(false);
-	});
-
-	test("does not read a value the tool has not normalized yet", () => {
-		// The action is whatever the model sent: `board` itself refuses an unknown action,
-		// but the read-only policy answers first, so a guess here would admit a write.
-		expect(isBoardReadAction("list ")).toBe(false);
-		expect(isBoardReadAction("LIST")).toBe(false);
-		expect(isBoardReadAction("face")).toBe(false);
-		expect(isBoardReadAction(undefined)).toBe(false);
-		expect(isBoardReadAction(42)).toBe(false);
-	});
-
-	test("classifies every action's effect, and names the two that are work", () => {
-		// A card is written to `~/.pi/agent/board/<repo.key>`, which is not the checkout, so a
-		// claim or a note is the board's state. `review` runs the contract's verify command as a
-		// real child process in the tree the card names, and `land` fetches, merges and pushes the
-		// trunk itself — the one action whose work is the checkout's history rather than its files.
-		// Both are work for the reason `bash` is: a distinction the read/write kind cannot draw,
-		// because each is a write either way.
-		expect(Object.keys(BOARD_ACTION_EFFECT).sort()).toEqual([...BOARD_ACTIONS].sort());
-		for (const action of BOARD_ACTIONS) expect(["state", "work"]).toContain(BOARD_ACTION_EFFECT[action]);
-		expect(BOARD_ACTIONS.filter((action) => BOARD_ACTION_EFFECT[action] === "work")).toEqual(["review", "land"]);
-	});
-
-	test("answers work for `review` and `land`, and never for a value it has not normalized", () => {
-		expect(isBoardWorkAction("review")).toBe(true);
-		expect(isBoardWorkAction("land")).toBe(true);
-		for (const action of BOARD_ACTIONS) {
-			if (action === "review" || action === "land") continue;
-			expect(isBoardWorkAction(action), action).toBe(false);
+describe("the verb tables", () => {
+	test("classifies every verb it lists, and lists nothing it does not classify", () => {
+		for (const verbs of TABLES) {
+			expect(Object.keys(verbs.kind).sort()).toEqual([...verbs.actions].sort());
+			expect(Object.keys(verbs.effect).sort()).toEqual([...verbs.actions].sort());
+			expect(Object.keys(verbs.docs).sort()).toEqual([...verbs.actions].sort());
+			expect(Object.keys(verbs.fields).sort()).toEqual([...verbs.actions].sort());
+			for (const verb of verbs.actions) expect(["read", "write"]).toContain(verbs.kind[verb]);
 		}
-		// The nudge spends a model request on a false positive, so an unreadable value is not work.
-		expect(isBoardWorkAction("review ")).toBe(false);
-		expect(isBoardWorkAction("REVIEW")).toBe(false);
-		expect(isBoardWorkAction(undefined)).toBe(false);
-		expect(isBoardWorkAction(42)).toBe(false);
-	});
-});
-
-describe("readActionsText", () => {
-	test("names the reads the table holds, in its order", () => {
-		// The refusal a model reads is the table said aloud, so it cannot name an action the
-		// table classifies as a write.
-		expect(readActionsText()).toBe("`list` or `state` read");
 	});
 
-	test("inflects for one read and for several", () => {
-		// Two actions is the case this function exists for, and since `state` joined the table the
-		// plural is the one a refusal ships: the singular is the branch a caller has to ask for.
-		// `archive` stands in as a second name — the phrase reads whatever list it is given.
-		expect(readActionsText(["list"])).toBe("`list` reads");
-		expect(readActionsText(["list", "archive"])).toBe("`list` or `archive` read");
+	test("names the reads each table holds, and admits exactly them in plan mode", () => {
+		// The board reads the collection; the card reads one card, and `show` is that read.
+		expect(readActions(BOARD_VERBS)).toEqual(["read", "state"]);
+		expect(readActions(CARD_VERBS)).toEqual(["show"]);
+		expect(isReadAction(BOARD_VERBS, "read")).toBe(true);
+		expect(isReadAction(CARD_VERBS, "show")).toBe(true);
+		expect(isReadAction(CARD_VERBS, "take")).toBe(false);
 	});
 
-	test("never builds an empty phrase, because the table always holds a read", () => {
-		// The phrase is read as "only … it" in a refusal, so no reads at all would say
-		// "only  it". The table is what keeps that impossible.
-		expect(BOARD_READ_ACTIONS.length).toBeGreaterThan(0);
-	});
-});
-
-describe("boardWriteRefusal", () => {
-	test("names the verb, the reads, and the order that avoids the refusal", () => {
-		const text = boardWriteRefusal("claim", "plan exit to proceed.");
-		expect(text).toContain("`claim` changes the board");
-		expect(text).toContain("only `list` or `state` read it");
-		expect(text).toContain("claim the card before you plan");
-		expect(text).toContain("record its plan once the plan is approved");
-		// Plan mode supplies its own exit guidance, so the sentence has one source per fact.
-		expect(text.endsWith("plan exit to proceed.")).toBe(true);
+	test("counts every other verb as a write, so none of them slips past plan mode", () => {
+		for (const verbs of TABLES) {
+			const reads = readActions(verbs);
+			const writes = verbs.actions.filter((verb) => !reads.includes(verb));
+			expect(writes).toHaveLength(verbs.actions.length - reads.length);
+			for (const verb of writes) expect(isReadAction(verbs, verb), verb).toBe(false);
+		}
 	});
 
-	test("names the tool itself when the call carried no verb", () => {
-		expect(boardWriteRefusal(undefined, "guidance")).toContain("`board` changes the board");
-		expect(boardWriteRefusal("  ", "guidance")).toContain("`board` changes the board");
+	test("works a tree only for the verbs that run something in it", () => {
+		// `land` fetches, merges and pushes; `present` is the one verb whose effect the lane decides, so
+		// its answer is read off the result rather than the table.
+		for (const verb of BOARD_ACTIONS) expect(isWorkAction(BOARD_VERBS, verb), verb).toBe(false);
+		for (const verb of CARD_ACTIONS) expect(isWorkAction(CARD_VERBS, verb), verb).toBe(verb === "land");
+		expect(isWorkAction(CARD_VERBS, "present", { sign: "review" })).toBe(true);
+		expect(isWorkAction(CARD_VERBS, "present", { sign: "approve" })).toBe(false);
+		expect(isPresentedRun({ sign: "review" })).toBe(true);
+		expect(isPresentedRun({ sign: "approve" })).toBe(false);
+		expect(isPresentedRun(undefined)).toBe(false);
+	});
+
+	test("answers nothing for a value the tool has not normalized", () => {
+		// A call's verb is whatever the model sent, and a result recorded before the fold may carry none:
+		// an unknown string is never a read and never work, because the miss is the cheaper failure.
+		for (const verbs of TABLES) {
+			expect(normalize(verbs, "nonesuch")).toBeUndefined();
+			expect(normalize(verbs, undefined)).toBeUndefined();
+			expect(isReadAction(verbs, "nonesuch")).toBe(false);
+			expect(isWorkAction(verbs, "nonesuch")).toBe(false);
+			expect(isWorkAction(verbs, undefined)).toBe(false);
+		}
+	});
+
+	test("refuses a write in plan mode by naming the reads it still has", () => {
+		const refusal = writeRefusal(CARD_VERBS, "take", "Exit plan mode first.");
+		expect(refusal).toContain("`take` changes the card");
+		expect(refusal).toContain("only `show` reads it");
+		expect(refusal).toContain("Exit plan mode first.");
+		// The board's two reads are named as a pair, in the table's own order.
+		expect(writeRefusal(BOARD_VERBS, "add", "")).toContain("only `read` or `state` read it");
+		// An unknown verb names the tool, because there is no verb to name.
+		expect(writeRefusal(CARD_VERBS, "nonesuch", "")).toContain("`card` changes the card");
+	});
+
+	test("phrases the reads for however many a table holds", () => {
+		expect(readActionsText(BOARD_VERBS)).toBe("`read` or `state` read");
+		expect(readActionsText(CARD_VERBS)).toBe("`show` reads");
+		expect(readActionsText(BOARD_VERBS, [])).toBe(" read");
 	});
 });
