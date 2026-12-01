@@ -54,7 +54,7 @@ const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.
 
 export const SessionParams = Type.Object({
 	action: StringEnum(["status", "send", "inbox", "read"] as const, {
-		description: "`status` joins nothing; `inbox` consumes, `read` keeps.",
+		description: "`status` joins nothing; `read` marks the mail told.",
 	}),
 	to: Type.Optional(
 		Type.String({
@@ -97,18 +97,17 @@ type SessionArgs = Static<typeof SessionParams>;
 
 /** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
-	"Coordinate parallel Pi sessions: `status` (sessions, unread, claims), " +
-	"`send` (a label/id, `*` for every live session, or `kind: \"ask\"` for a question with a reply route), " +
-	"`read` (the mail, marked told). Joining the bus is a person's command (`/team join`), and a path is " +
-	"claimed by the card that names it.";
+	"Coordinate parallel sessions: `status` (sessions, unread, claims), " +
+	"`send` (a label/id, `*` for all, or `kind: \"ask\"` for a question), `read` (the mail, marked told). " +
+	"Joining is a person's (`/team join`); a path is claimed by the card that names it.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
 export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read.";
 
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
-	"Mail waits in an inbox until its session runs, so end the turn after a send — a `sleep` holds the very turn that would report it.",
-	'Send `kind: "event"` for contract, build, or test changes another session needs; `kind: "ask"` when you need an answer, and reply to one with `replyTo`.',
+	"Mail waits for the peer's next turn, so end the turn after a send — a `sleep` holds that turn.",
+	'Send `kind: "event"` for a change another session needs; `kind: "ask"` when you need an answer, and reply with `replyTo`.',
 	"Never put credentials or secrets in a session-bus message.",
 ];
 
