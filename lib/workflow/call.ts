@@ -24,7 +24,7 @@ import { attempt } from "../errors.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "../tool-result.ts";
 import { textResult } from "../tool-result.ts";
-import { type AnyVerb, normalize, type Verbs } from "./actions.ts";
+import { type AnyVerb, normalize, VERBS, type Verbs } from "./actions.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
 import { refusal } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
@@ -143,7 +143,14 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
 	// card, joined anything, or sent a message on its way to the refusal.
 	const { strayField } = await import("../stray-fields.ts");
-	const stray = strayField(action, args as Record<string, unknown>, verbs.fields);
+	// The other tool's table is the sibling: a field this verb does not read may be that tool's verb's,
+	// and the refusal has to name the call that would take it — a split surface answering "belongs to
+	// no action" would send the caller looking for a bug in its own arguments.
+	const siblings = VERBS.filter((table) => table.tool !== verbs.tool).map((table) => ({
+		tool: table.tool,
+		fields: table.fields,
+	}));
+	const stray = strayField(action, args as Record<string, unknown>, verbs.fields, siblings);
 	if (stray !== undefined) return { ok: false, result: refusal(action as AnyVerb, me, stray) };
 	const store = await runtime.store(ctx.cwd);
 	const now = runtime.now();
@@ -184,7 +191,11 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 			return await moveProofs(runtime, ctx.cwd, store, rawCard, lane, pi, declared);
 		},
 		verifiedFor: async (target, rawCard, root) =>
-			await verifiedFor({ pi, deps, me, note: (args as { note?: unknown }).note, runtime, ctx, store: target }, rawCard, root),
+			await verifiedFor(
+				{ pi, deps, me, note: (args as { note?: unknown }).note, runtime, ctx, store: target },
+				rawCard,
+				root,
+			),
 		closingInstruction: async (rawCard, raw, lane, verdict) =>
 			await closingInstruction(store, rawCard, raw, me, lane, verdict),
 		closingDeclaration: async (rawCard, raw, lane) => await closingDeclaration(store, rawCard, raw, me, lane),
