@@ -205,9 +205,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 				clock.now() - 5_000,
 			);
 			const after = await board.reuse();
-			expect(Number(await headCount(after, "#board-team [data-pane=waiting] .bf-section__cap"))).toBe(
-				Number(head) - 1,
-			);
+			expect(Number(await headCount(after, "#board-team [data-pane=waiting] .bf-section__cap"))).toBe(Number(head) - 1);
 		},
 		CASE_MS,
 	);

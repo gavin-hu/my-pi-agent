@@ -22,8 +22,6 @@ describe("an owner no record answers", () => {
 		// An owner whose id the bus still holds is somebody, whatever word the row draws; and an owner
 		// whose id it dropped is nobody's, even when a stranger's row holds the same name.
 		expect(noRecordOf({ id: "s-core", label: "billing-old" }, [{ id: "s-core", label: "renamed" }])).toBe(false);
-		expect(noRecordOf({ id: "s-gone", label: "billing-core" }, [{ id: "s-core", label: "billing-core" }])).toBe(
-			true,
-		);
+		expect(noRecordOf({ id: "s-gone", label: "billing-core" }, [{ id: "s-core", label: "billing-core" }])).toBe(true);
 	});
 });
