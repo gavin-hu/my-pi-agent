@@ -16,6 +16,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { SEAT_CHANGED_CHANNEL } from "../events.ts";
 import type { Deliver } from "../session/client.ts";
 import { normalizeLabel } from "../session/who.ts";
+import { isSeatVerb, SEAT_VERBS } from "./actions.ts";
 import type { Actor } from "../board/contract.ts";
 import type { BoardStore } from "./door.ts";
 import { handedSeatLine } from "./door.ts";
@@ -24,10 +25,8 @@ import {
 	dropSeat,
 	handedNotice,
 	handSeat,
-	isSeatVerb,
 	type SeatHolder,
 	type SeatLease,
-	SEAT_VERBS,
 	seatLine,
 	takeSeat,
 	tellDisplaced,

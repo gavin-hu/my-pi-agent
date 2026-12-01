@@ -18,8 +18,7 @@ import { CARD_TYPES, PRIORITIES } from "../board/mark.ts";
 import { MAX_CONTRACT } from "../board/contract.ts";
 import { listOf } from "../format.ts";
 import { StringEnum } from "../tool-schema.ts";
-import { BOARD_ACTIONS, CARD_ACTIONS } from "./actions.ts";
-import { SEAT_VERBS } from "./seat-lease.ts";
+import { BOARD_ACTIONS, CARD_ACTIONS, SEAT_VERBS } from "./actions.ts";
 import { movableLanes } from "./transitions.ts";
 
 /** The `board` parameters: the collection, and the seat that signs and lands. */

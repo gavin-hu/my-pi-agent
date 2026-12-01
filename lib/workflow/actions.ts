@@ -30,6 +30,24 @@ export const BOARD_ACTIONS = ["read", "state", "add", "seat", "archive"] as cons
 /** One `board` verb. */
 export type BoardAction = (typeof BOARD_ACTIONS)[number];
 
+/**
+ * The verbs a seat call takes: the lease's three, named by the tool that offers them.
+ *
+ * Here rather than in the lease, because a verb is what the lease can do — take it, hand it on, give it
+ * back — and this is the module a schema may import without loading the store: `params.ts` publishes the
+ * three, and `seat-lease.ts` answers them. A copy beside the store is how a verb the lease cannot answer
+ * gets offered.
+ */
+export const SEAT_VERBS = ["take", "hand", "drop"] as const;
+
+/** One seat verb. */
+export type SeatVerb = (typeof SEAT_VERBS)[number];
+
+/** Whether a value is one of the seat's verbs, so an unknown one is a refusal and not a crash. */
+export function isSeatVerb(value: unknown): value is SeatVerb {
+	return typeof value === "string" && (SEAT_VERBS as readonly string[]).includes(value);
+}
+
 /** The `card` tool's verbs: one card, by the id every one of them names. */
 export const CARD_ACTIONS = [
 	"show",
