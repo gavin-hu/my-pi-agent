@@ -97,14 +97,14 @@ function commandBoard(options: { tainted?: boolean } = {}) {
 		await command.handler(args, ctx);
 		return { notifications: notices, order };
 	};
-	return { run, call: tool.call };
+	return { run, call: tool.call, callCard: tool.callCard };
 }
 
 describe("/board next", () => {
 	test("refuses while this session's card is still in design, and starts nothing", async () => {
 		const board = commandBoard();
 		await board.call({ action: "add", title: "One", paths: [] });
-		await board.call({ action: "claim", card: "1" });
+		await board.callCard({ action: "take", id: "1" });
 		const { notifications, order } = await board.run("next");
 		expect(notifications.at(-1)).toEqual({
 			message: "board: #1 in plan is still yours — close it, or `board release 1` to start fresh",
@@ -116,7 +116,7 @@ describe("/board next", () => {
 	test("goes ahead when the only card is parked on a decision", async () => {
 		const board = commandBoard();
 		await board.call({ action: "add", title: "One", paths: [] });
-		await board.call({ action: "claim", card: "1" });
+		await board.callCard({ action: "take", id: "1" });
 		await board.call({
 			action: "move",
 			card: "1",

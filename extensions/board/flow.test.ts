@@ -26,15 +26,21 @@ function harness(cwd: string, agentDir: string, sessionId: string, lead: string)
 	const board = boardHarness({ cwd, agentDir, sessionId, lead, now: NOW });
 	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
 	const tool = board.fake.pi.tools.get("board");
+	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
+	if (!cardTool) throw new Error("the card tool was not registered");
+	/** One call, against whichever tool's verbs the case names. */
+	const caller = (definition: NonNullable<typeof tool>) => async (args: Record<string, unknown>) =>
+		(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
+			content: Array<{ text: string }>;
+			details: BoardDetails;
+			isError?: boolean;
+		};
 	return {
 		store: board,
-		call: async (args: Record<string, unknown>) =>
-			(await tool.execute("call-1", args, undefined, undefined, board.ctx)) as {
-				content: Array<{ text: string }>;
-				details: BoardDetails;
-				isError?: boolean;
-			},
+		/** `board`'s five verbs, and `card`'s fourteen. */
+		call: caller(tool),
+		callCard: caller(cardTool),
 		sign: async (id: string, kind: "approve" | "review" = "approve") => {
 			const store = await board.runtime.store(board.ctx.cwd);
 			return signAsPerson(store, id, kind, NOW);
@@ -59,12 +65,12 @@ describe("the whole flow, two sessions", () => {
 		await board.call({ action: "add", title: "One" });
 
 		// The claim is the last call with no plan behind it, and it says so.
-		const claimed = await peer.call({ action: "claim", card: "1" });
+		const claimed = await peer.callCard({ action: "take", id: "1" });
 		expect(claimed.details.card?.lane).toBe("plan");
 		expect(resultText(claimed)).toContain("next: design it in plan mode");
 
 		// No contract yet: `execute` names the contract, not the plan.
-		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
+		expect(resultText(await peer.callCard({ action: "move", id: "1", lane: "execute" }))).toContain(
 			"its contract needs goal, acceptance, scopeOut, and verify",
 		);
 
@@ -82,23 +88,23 @@ describe("the whole flow, two sessions", () => {
 		expect(resultText(contracted)).toContain("approved: nobody yet");
 
 		// The holder presents, the person signs: the tool is the ask, the store the signature.
-		expect((await peer.call({ action: "approve", card: "1" })).details.card?.contract?.request?.by).toBe(
+		expect((await peer.callCard({ action: "present", id: "1" })).details.card?.contract?.request?.by).toBe(
 			shortId("s-peer"),
 		);
-		expect(resultText(await peer.call({ action: "move", card: "1", lane: "execute" }))).toContain(
+		expect(resultText(await peer.callCard({ action: "move", id: "1", lane: "execute" }))).toContain(
 			"is not approved yet",
 		);
 		await peer.sign("1");
 		expect((await peer.call({ action: "list", card: "1" })).details.card?.contract?.approved?.by).toBe(LEAD);
-		expect((await peer.call({ action: "move", card: "1", lane: "execute" })).details.card?.lane).toBe("execute");
+		expect((await peer.callCard({ action: "move", id: "1", lane: "execute" })).details.card?.lane).toBe("execute");
 
 		// Finished work needs somebody else's look, and the plan must have survived.
-		expect(resultText(await peer.call({ action: "move", card: "1", lane: "done" }))).toContain(
+		expect(resultText(await peer.callCard({ action: "move", id: "1", lane: "done" }))).toContain(
 			"has no spot-check recorded",
 		);
-		expect((await board.call({ action: "review", card: "1" })).details.card?.review).toBeUndefined();
+		expect((await board.callCard({ action: "present", id: "1" })).details.card?.review).toBeUndefined();
 		await peer.sign("1", "review");
-		const done = await peer.call({ action: "move", card: "1", lane: "done" });
+		const done = await peer.callCard({ action: "move", id: "1", lane: "done" });
 		expect(done.details.card?.lane).toBe("done");
 	});
 });
