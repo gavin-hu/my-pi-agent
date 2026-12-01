@@ -140,13 +140,15 @@ describe("the row Enter opens", () => {
 });
 
 describe("the roles a key wears", () => {
-	test("colours each key by its consequence: read is the primary, delete the one that discards", () => {
+	test("colours each key by its consequence: read is the primary, the three that discard are warnings", () => {
 		const { component } = screen([summary("role1")], [], { theme: coloringTheme });
 
 		const frame = component.render(120).join("\n");
 
 		expect(frame).toContain("[accent]Enter read");
 		expect(frame).toContain("[warning]d delete");
+		expect(frame).toContain("[warning]s sweep");
+		expect(frame).toContain("[warning]S all stores");
 		// Navigation stays faint, and `faint` is the `dim` token.
 		expect(frame).toContain("[dim]Esc close");
 	});
@@ -158,14 +160,6 @@ describe("the row the screen draws", () => {
 		const { component } = screen([{ ...summary("wide1"), title }]);
 
 		expect(component.render(120).join("\n")).toContain(title);
-	});
-
-	test("names the card that records a plan, so the refusal is not a surprise", () => {
-		const { component } = screen([summary("card1")], [], {
-			cards: new Map([["2026-10-01-0900-card1.md", "1105"]]),
-		});
-
-		expect(component.render(120).join("\n")).toContain("⬥ #1105");
 	});
 
 	test("fits the capture gate's widths, 46 and 50 among them", () => {
@@ -206,13 +200,84 @@ describe("d", () => {
 	test("shows a refusal in the notice row, in the warn role", async () => {
 		const { component } = screen([summary("card1")], [], {
 			theme: coloringTheme,
-			onDelete: async () => ({ refused: "card #1105 records it" }),
+			onDelete: async () => ({ refused: "its review is open in a browser tab" }),
 		});
 
 		component.handleInput("d");
 		component.handleInput("y");
 		await settle(0);
 
-		expect(component.render(80).join("\n")).toContain("[warning]card #1105 records it");
+		expect(component.render(80).join("\n")).toContain("[warning]its review is open in a browser tab");
+	});
+});
+
+describe("s and S", () => {
+	test("asks with the counts a sweep would take, and reports what it did", async () => {
+		const asked: string[] = [];
+		let runs = 0;
+		const { component } = screen([summary("sweep1")], [], {
+			onSweep: async (scope) => {
+				asked.push(scope);
+				return {
+					question: "Sweep this store: remove 1 plan · 1 kept? y/N",
+					run: async () => {
+						runs += 1;
+						return "plan: removed 1 plan from 1 store";
+					},
+				};
+			},
+		});
+
+		component.handleInput("s");
+		await settle(0);
+		expect(component.render(80).join("\n")).toContain("Sweep this store: remove 1 plan");
+		// `n` answers the question and runs nothing: the store is untouched.
+		component.handleInput("n");
+		expect(runs).toBe(0);
+
+		component.handleInput("s");
+		await settle(0);
+		component.handleInput("y");
+		await settle(0);
+		expect(runs).toBe(1);
+		expect(component.render(80).join("\n")).toContain("plan: removed 1 plan from 1 store");
+		expect(asked).toEqual(["store", "store"]);
+	});
+
+	test("reports instead of asking when the scope has nothing to take", async () => {
+		const { component } = screen([summary("empty1")], [], {
+			onSweep: async () => ({ report: "plan: nothing to remove · 1 kept in 1 store" }),
+		});
+
+		component.handleInput("s");
+		await settle(0);
+
+		// A question whose only honest answer is `n` is noise, so the counts are the whole news.
+		expect(component.render(80).join("\n")).toContain("nothing to remove");
+	});
+
+	test("S asks every store, and Esc cancels the question rather than the screen", async () => {
+		const scopes: string[] = [];
+		let closed = 0;
+		const { component } = screen([summary("machine1")], [], {
+			onClose: () => {
+				closed += 1;
+			},
+			onSweep: async (scope) => {
+				scopes.push(scope);
+				return {
+					question: "Sweep every store: remove 2 plans from 3 stores · 1 kept? y/N",
+					run: async () => "plan: removed 2 plans from 3 stores",
+				};
+			},
+		});
+
+		component.handleInput("S");
+		await settle(0);
+		expect(scopes).toEqual(["machine"]);
+		expect(component.render(80).join("\n")).toContain("Sweep every store");
+
+		component.handleInput("\u001b");
+		expect(closed).toBe(0);
 	});
 });
