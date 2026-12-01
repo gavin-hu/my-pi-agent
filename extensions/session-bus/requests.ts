@@ -49,7 +49,7 @@ import {
 	type SessionStatusRequest,
 	type Unregistered,
 	type UnregisterRequest,
-} from "../../lib/session/tool.ts";
+} from "../../lib/session/client.ts";
 import type { SessionBus } from "./runtime.ts";
 import type { SessionStatus } from "./types.ts";
 

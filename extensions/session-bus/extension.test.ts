@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { onRailsSuppressed } from "../../lib/rails.ts";
-import { type Registered, SESSION_REGISTER_REQUEST } from "../../lib/session/tool.ts";
+import { type Registered, SESSION_REGISTER_REQUEST } from "../../lib/session/client.ts";
 import { fakeCtx, mountCustom } from "../../test/helpers/context.ts";
 import { scratchDir, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";

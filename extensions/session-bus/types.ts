@@ -11,9 +11,10 @@ import type { ClaimRecord, SessionRecord } from "../../lib/session/record.ts";
  * fields, its guard, and the order a queue is read in live in `lib/session/mail.ts`, so the
  * page and the bus cannot hold two ideas of what a message is.
  */
-import type { BusMessage, UnaccountedPage } from "../../lib/session/mail.ts";
+import type { BusMessage } from "../../lib/session/mail.ts";
+import type { UnaccountedPage } from "../../lib/session/ledger.ts";
 import type { RosterState } from "../../lib/session/roster.ts";
-import type { ClaimConflict, DeliveryFailure } from "../../lib/session/tool.ts";
+import type { ClaimConflict, DeliveryFailure } from "../../lib/session/client.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.
@@ -24,7 +25,8 @@ import type { ClaimConflict, DeliveryFailure } from "../../lib/session/tool.ts";
  */
 export type { ClaimRecord, SessionMode, SessionRecord } from "../../lib/session/record.ts";
 export type { WatchMode } from "../../lib/session/mail.ts";
-export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } from "../../lib/session/mail.ts";
+export type { BusMessage, MessageKind } from "../../lib/session/mail.ts";
+export type { UnaccountedMessage, UnaccountedPage } from "../../lib/session/ledger.ts";
 
 /**
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.
