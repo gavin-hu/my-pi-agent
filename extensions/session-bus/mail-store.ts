@@ -6,7 +6,7 @@
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred
  * import rather than a static one — that entry has exactly the static module budget it is allowed,
  * and one more evaluation fails `test/dependencies.test.ts`. Nothing here imports a module of this
- * extension: the layout and the writes come from `lib/session/layout.ts` and `lib/json.ts`, which
+ * extension: the layout and the writes come from `lib/session/layout.ts` and `lib/core/files.ts`, which
  * the entry loads anyway, so this file is loaded only when the first read needs it.
  *
  * Pure I/O over one directory, as the store is: no state of its own, and no clock but the one a

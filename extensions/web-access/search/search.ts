@@ -7,7 +7,6 @@
  * object created per extension instance, so there is no module-level state.
  */
 
-import { messageOf } from "../../../lib/core/errors.ts";
 import { abortableSleep } from "../../../lib/core/timer.ts";
 import { createFetchRunner, type HttpRunner } from "../http.ts";
 import { resolveSearchApiKey, type WebSearchConfig } from "./config.ts";
@@ -107,6 +106,7 @@ export async function runSearch(
 		});
 	} catch (error) {
 		if (error instanceof WebSearchError) throw error;
+		const { messageOf } = await import("../../../lib/core/errors.ts");
 		throw new WebSearchError(`Search failed: ${messageOf(error)}`);
 	}
 

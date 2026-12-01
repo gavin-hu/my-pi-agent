@@ -17,7 +17,7 @@
 
 import type { NetworkInterfaceInfo } from "node:os";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type BusAnswer, requestOverBus } from "../host/bus-request.ts";
+import type { BusAnswer } from "../host/bus-request.ts";
 import { messageOf } from "../core/errors.ts";
 import type { ArmTimer } from "../core/timer.ts";
 import type { IdleGrace } from "./sink.ts";
@@ -147,7 +147,8 @@ export type MountSource = (spec: MountSpec) => Promise<MountOutcome>;
  * request, so a session running without `serve` fails with a sentence instead of
  * hanging or binding a rival socket.
  */
-export function requestMount(pi: Pick<ExtensionAPI, "events">, spec: MountSpec): Promise<MountOutcome> {
+export async function requestMount(pi: Pick<ExtensionAPI, "events">, spec: MountSpec): Promise<MountOutcome> {
+	const { requestOverBus } = await import("../host/bus-request.ts");
 	return requestOverBus<MountOutcome, MountRequest>(pi, {
 		channel: HTTP_MOUNT_CHANNEL,
 		payload: (respond) => ({ spec, respond }),
