@@ -472,6 +472,7 @@ export const LIB_SUITES: readonly string[] = [
 	"core/highlight",
 	"host/interaction",
 	"core/json",
+	"core/markdown",
 	"core/floor",
 	"host/platform",
 	"host/proc",

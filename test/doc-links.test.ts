@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { posix as pathPosix } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { anchorsIn, linksIn, resolveDocLink } from "../lib/core/markdown.ts";
 import { posixPath } from "./helpers/files.ts";
 import { filesIn, repo, textOf } from "./helpers/scan.ts";
 
@@ -32,48 +33,10 @@ describe("doc links", () => {
 		return [...rootDocs, ...trees.flatMap((tree) => filesIn(tree))].filter((file) => file.endsWith(".md")).sort();
 	}
 
-	const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
-	const HEADING = /^#{1,6}\s+(.+?)\s*$/;
 	const FENCE = /^\s*(?:```|~~~)/;
-
-	/** GitHub's heading anchor: link text kept, emphasis dropped, punctuation gone, spaces hyphenated. */
-	function anchorOf(heading: string): string {
-		return heading
-			.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-			.replace(/[`*]/g, "")
-			.toLowerCase()
-			.replace(/[^\p{L}\p{N} _-]/gu, "")
-			.trim()
-			.replace(/ /g, "-");
-	}
-
-	/** The anchors a rendered page offers, including GitHub's `-1`, `-2` suffixes for repeats. */
-	function anchorsOf(text: string): Set<string> {
-		const anchors = new Set<string>();
-		const seen = new Map<string, number>();
-		let fenced = false;
-		for (const line of text.split("\n")) {
-			if (FENCE.test(line)) {
-				fenced = !fenced;
-				continue;
-			}
-			const heading = fenced ? null : HEADING.exec(line)?.[1];
-			if (heading === undefined || heading === null) continue;
-			const base = anchorOf(heading);
-			const count = seen.get(base) ?? 0;
-			seen.set(base, count + 1);
-			anchors.add(count === 0 ? base : `${base}-${count}`);
-		}
-		return anchors;
-	}
 
 	test("a doc path keeps one separator style whatever the host's join does", () => {
 		expect(docPath("D:\\a\\my-pi-agent", "docs", "..", "README.md")).toBe("D:/a/my-pi-agent/README.md");
-	});
-
-	test("hyphenates each space, so an em dash between words leaves two", () => {
-		// GitHub replaces every space, it does not collapse a run of them.
-		expect(anchorOf("`price` — cost calculation")).toBe("price--cost-calculation");
 	});
 
 	/** A table's `|---|:--:|` separator row, which fixes the column count its header opens. */
@@ -125,19 +88,27 @@ describe("doc links", () => {
 		const offenders: string[] = [];
 		for (const file of docFiles()) {
 			const relative = file.slice(repo.length + 1);
-			const dir = file.slice(0, file.lastIndexOf("/"));
-			for (const [, link] of textOf(file).matchAll(MARKDOWN_LINK)) {
-				if (!link.startsWith("./") && !link.startsWith("../") && !link.startsWith("#")) continue;
-				const hash = link.indexOf("#");
-				const target = hash === -1 ? link : link.slice(0, hash);
-				const anchor = hash === -1 ? "" : link.slice(hash + 1);
-				const path = target === "" ? file : docPath(dir, target);
-				if (!existsSync(path)) {
-					offenders.push(`${relative}: ${link} (no such path)`);
+			// A root doc links from the repository's own directory, which has no name to slice off.
+			const slash = relative.lastIndexOf("/");
+			const dir = slash === -1 ? "" : relative.slice(0, slash);
+			for (const link of linksIn(textOf(file))) {
+				// An anchor on the page itself resolves to this file. A relative link that names nothing
+				// inside the repository is an escape; anything else (a URL, a mail address) is no link this
+				// guard answers for — one rule, which the landing door reads too (`lib/core/markdown.ts`).
+				const inside = resolveDocLink(dir, link.target);
+				const relativeTarget = link.target.startsWith("./") || link.target.startsWith("../");
+				if (relativeTarget && inside === undefined) {
+					offenders.push(`${relative}: ${link.link} (outside the repository)`);
 					continue;
 				}
-				if (anchor !== "" && (!statSync(path).isFile() || !anchorsOf(textOf(path)).has(anchor))) {
-					offenders.push(`${relative}: ${link} (no such anchor)`);
+				if (!relativeTarget && link.target !== "") continue;
+				const path = link.target === "" ? file : docPath(repo, inside ?? "");
+				if (!existsSync(path)) {
+					offenders.push(`${relative}: ${link.link} (no such path)`);
+					continue;
+				}
+				if (link.anchor !== "" && (!statSync(path).isFile() || !anchorsIn(textOf(path)).has(link.anchor))) {
+					offenders.push(`${relative}: ${link.link} (no such anchor)`);
 				}
 			}
 		}
