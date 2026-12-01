@@ -495,6 +495,7 @@ export const LIB_SUITES: readonly string[] = [
 	"session-files",
 	"session-peer",
 	"session-roster",
+	"session-teammate",
 	"session-mail",
 	"session-tool",
 	"session-tool-send",
