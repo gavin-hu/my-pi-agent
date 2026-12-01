@@ -38,6 +38,7 @@ import { BASH_TOOL, BOARD_TOOL, QUESTION_TOOL, SUBAGENT_TOOL } from "../../lib/t
 import { clip } from "../../lib/tui/columns.ts";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
+import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, BASH_BLOCKED_GUIDANCE, BLOCKED_GUIDANCE, PLAN_SAFE_TOOLS } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
@@ -123,7 +124,8 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	});
 
 	registerTools(pi, runtime, web);
-	registerCommands(pi, runtime, web);
+	registerCommands(pi, runtime);
+	registerPlansCommand(pi, runtime, web);
 
 	pi.registerFlag("plan", {
 		description: "Start in plan mode (read-only exploration)",
@@ -173,8 +175,11 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 				pi,
 				PLAN_TOGGLE_REQUEST,
 				(request) => {
-					runtime.toggle(request.ctx);
-					request.ctx.ui.notify(planModeNotice(runtime.isEnabled()), "info");
+					// The state it left, and a notice only when the branch moved: a refusal has already
+					// said why, so "disabled" here would claim a change nobody made.
+					const before = runtime.isEnabled();
+					const after = runtime.toggle(request.ctx);
+					if (after !== before) request.ctx.ui.notify(planModeNotice(after), "info");
 					return runtime.isEnabled();
 				},
 				answers,

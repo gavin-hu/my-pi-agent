@@ -58,7 +58,6 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/goal/tools.test.ts": 792,
 	"extensions/memory/store.test.ts": 655,
 	"extensions/memory/view/memory-picker.test.ts": 406,
-	"extensions/plan/commands.test.ts": 515,
 	"extensions/plan/extension.test.ts": 493,
 	"extensions/plan/feedback.test.ts": 499,
 	"extensions/plan/plans.test.ts": 1359,
@@ -112,15 +111,14 @@ const LONG_SUITES: Record<string, number> = {
  * The named suites' total, written down so only a split can move it.
  *
  * 43,485 was the ceiling for the declared suites; the seven root contracts named below it are
- * 4,274 more, so the ceiling is 47,759, and it may only fall from here. Two facts, not one: the
- * ledger measures 42,268 + 4,274 = 46,542 against it, because the declared half carried 1,217
- * lines of headroom when the root half joined. The gap is history rather than permission — a
- * split lowers the ceiling, and nothing raises it again. `extensions/plan/commands.test.ts` came
- * down 48 that way when its runtime double moved to `test/helpers/plan-command.ts` (#862). The
- * `any` ban's pass moved eight suites' doubles into `test/helpers/` for the same reason and took
- * 124 more off it.
+ * 4,274 more. The ledger measures 41,753 + 4,274 = 46,027 against the 46,361 below, and the
+ * 334-line gap is history rather than permission — a split lowers the ceiling, and nothing raises
+ * it again. `extensions/plan/commands.test.ts` left this table when its store's words moved to
+ * `plans-command.test.ts`, which took 515 off it (#1105); it had come down 48 before that when its
+ * runtime double moved to `test/helpers/plan-command.ts` (#862), and the `any` ban's pass took 124
+ * more off it.
  */
-const LONG_SUITE_TOTAL = 46876;
+const LONG_SUITE_TOTAL = 46361;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 

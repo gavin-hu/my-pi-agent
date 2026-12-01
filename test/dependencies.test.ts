@@ -334,9 +334,9 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * to carry: "reached through X" names one carrier, and a static import is a graph edge that can be
  * moved into a function without changing what any caller waits on.
  *
- * `plan` went 56 -> 57: the transcript's approved-plan preview draws the review
- * screen's task box through the kit's `checkbox` rather than keeping a second copy
- * of the two roles, and the row grammar brings its own margin with it.
+ * `plan` went 56 -> 57 for the transcript's preview drawing the review's task box through the
+ * kit's `checkbox`, and 53 -> 54 for `plans-command.ts`: a command's completer is synchronous, so
+ * a `/plans` line's four words exist before the first turn while its verbs load behind the handler.
  *
  * `session-bus` went 44 -> 45 for `send-request.ts` and 45 -> 46 for `claim-request.ts`, and came
  * back to 42 when the two folded into `requests.ts` with the membership pair (#1097). The reason
@@ -422,7 +422,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// so that +1 cannot come back the way `json` did, and `tools/nested` behind synchronous
 	// `planMerge` (`todo-seed.ts:37`). Re-derive any price with `staticGraph`
 	// (`test/helpers/graph.ts`) over a reader that drops one specifier.
-	plan: 53, // 53 <= 53 (#803)
+	plan: 54, // 53 -> 54 (#1105): a command's completer is synchronous, so /plans' four words are static
 	team: 54, // 54 <= 54 (#748)
 	job: 46, // lib/stray-fields.ts: this dispatch is synchronous, so the guard cannot defer (see #896)
 	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.

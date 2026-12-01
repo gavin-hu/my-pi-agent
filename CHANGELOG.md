@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `plan`: the store gets its own /plans door, and /plan takes only tasks (#1105)
+
 - `session-bus`: the board clears mail and claims, and `/sessions` takes no words (#1101)
 
 - `session-bus`: register a session under a generic details block (#1098)

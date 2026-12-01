@@ -1,5 +1,5 @@
 /**
- * The plan page as a reader sees it: the view `/plan list`'s Enter opens.
+ * The plan page as a reader sees it: the view `/plans`'s Enter opens.
  *
  * A view is the review's page with the deciding half removed, so what has to hold is
  * negative at every layer — the router refuses a viewer's token on every route in the
