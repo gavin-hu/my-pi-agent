@@ -21,6 +21,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { sanitizeLine, shortenPath } from "../../lib/format.ts";
 import { isRemoteTurn } from "../../lib/interaction.ts";
 import type { PlanStore, PlanSummary, StoredPlan } from "./plans.ts";
+import type { PlanDeleteOutcome } from "./plan-index.ts";
 import type { PlanRuntime } from "./runtime.ts";
 import type { PlanWebReview } from "./web.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web-lazy.ts";
@@ -130,26 +131,35 @@ async function deleteRefusal(door: PlansDoor, plan: StoredPlan, name: string): P
 	return undefined;
 }
 
+/**
+ * The store's own removal, with the questions both a typed `delete` and the screen's `d` owe it.
+ *
+ * One body, so the two doors cannot refuse different plans: the card, the unreadable board and
+ * the open review are decided here, and the answers are the sentences a person reads.
+ */
+async function removePlan(door: PlansDoor, plan: StoredPlan): Promise<PlanDeleteOutcome> {
+	const name = basename(plan.path);
+	const refused = await deleteRefusal(door, plan, name);
+	if (refused !== undefined) return { refused };
+	const removed = await door.runtime.plans.remove(door.ctx.cwd, plan.path);
+	return removed === undefined ? { refused: `${name} was already gone.` } : { removed: removed.revisions };
+}
+
 async function runDelete(door: PlansDoor, argument: string): Promise<void> {
 	const { ctx, runtime } = door;
 	const plan = await planNamed(runtime.plans, ctx, argument);
 	if (!plan) return;
+	const outcome = await removePlan(door, plan);
+	if ("refused" in outcome) {
+		ctx.ui.notify(outcome.refused, "warning");
+		return;
+	}
 	const name = basename(plan.path);
-	const refused = await deleteRefusal(door, plan, name);
-	if (refused !== undefined) {
-		ctx.ui.notify(refused, "warning");
-		return;
-	}
-	const removed = await runtime.plans.remove(ctx.cwd, plan.path);
-	if (!removed) {
-		ctx.ui.notify(`${name} was already gone.`, "info");
-		return;
-	}
-	if (removed.revisions === 0) {
+	if (outcome.removed === 0) {
 		ctx.ui.notify(`Removed ${name}.`, "info");
 		return;
 	}
-	const revisions = removed.revisions === 1 ? "1 revision" : `${removed.revisions} revisions`;
+	const revisions = outcome.removed === 1 ? "1 revision" : `${outcome.removed} revisions`;
 	ctx.ui.notify(`Removed ${name} and ${revisions}.`, "info");
 }
 
@@ -196,12 +206,23 @@ async function openStore(door: PlansDoor): Promise<void> {
 	let selected: PlanSummary | undefined;
 	const { withRailsSuppressed } = await import("../../lib/rails.ts");
 	const { PlanIndexComponent } = await import("./plan-index.ts");
+	// The card that records a plan is why `d` refuses it, so the row says so before the key is
+	// pressed. `undefined` is a board that could not be read: the row marks nothing, and the
+	// delete still refuses it through `removePlan`'s own read.
+	const { cardRecordedPlans } = await import("./prune.ts");
+	const cards = await cardRecordedPlans(dir).catch(() => undefined);
 	await withRailsSuppressed(pi, () =>
 		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
 			const component = new PlanIndexComponent({
 				summaries,
 				dir,
+				cards,
 				theme,
+				onDelete: async (summary) => {
+					const plan = await runtime.plans.read(ctx.cwd, summary.path);
+					if (!plan) return { refused: `No plan at ${sanitizeLine(summary.relativePath)}; it moved since the list.` };
+					return removePlan(door, plan);
+				},
 				onSelect: (summary) => {
 					selected = summary;
 					done();

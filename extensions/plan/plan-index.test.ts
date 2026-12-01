@@ -12,7 +12,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PlanIndexComponent } from "./plan-index.ts";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { PlanIndexComponent, type PlanIndexOptions } from "./plan-index.ts";
 import { createPlanStore, type PlanSummary } from "./plans.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
@@ -46,7 +47,7 @@ function summary(name: string): PlanSummary {
 }
 
 /** A component over `rows`, with the reload it is asked for recorded. */
-function screen(rows: readonly PlanSummary[], reloads: PlanSummary[][] = []) {
+function screen(rows: readonly PlanSummary[], reloads: PlanSummary[][] = [], extra: Partial<PlanIndexOptions> = {}) {
 	const picked: string[] = [];
 	const frames: number[] = [];
 	const component = new PlanIndexComponent({
@@ -63,8 +64,27 @@ function screen(rows: readonly PlanSummary[], reloads: PlanSummary[][] = []) {
 		},
 		viewportRows: () => 24,
 		now: () => FIXED.getTime(),
+		...extra,
 	});
 	return { component, picked, frames };
+}
+
+/**
+ * A theme double that writes the token it was asked for as its first letter, so a role a surface
+ * drops fails a case instead of silently falling back to plain text.
+ */
+function roleTheme(): PlanIndexOptions["theme"] {
+	const mark = (token: string, text: string): string => `${token.slice(0, 1).toUpperCase()}${text}`;
+	return {
+		fg: mark,
+		bg: (_token: string, text: string) => text,
+		bold: (text: string) => text,
+		dim: (text: string) => text,
+		italic: (text: string) => text,
+		underline: (text: string) => text,
+		inverse: (text: string) => text,
+		strikethrough: (text: string) => text,
+	} as unknown as PlanIndexOptions["theme"];
 }
 
 describe("the name a row shows", () => {
@@ -134,5 +154,83 @@ describe("the row Enter opens", () => {
 
 		// The plan is gone, so the row it occupied is the closest truthful answer.
 		expect(picked).toEqual([first.relativePath]);
+	});
+});
+
+describe("the roles a key wears", () => {
+	test("colours each key by its consequence: read is the primary, delete the one that discards", () => {
+		const { component } = screen([summary("role1")], [], { theme: roleTheme() });
+
+		const frame = component.render(80).join("\n");
+
+		expect(frame).toContain("AEnter read");
+		expect(frame).toContain("Wd delete");
+		// Navigation stays faint, and `faint` is the `dim` token.
+		expect(frame).toContain("DEsc close");
+	});
+});
+
+describe("the row the screen draws", () => {
+	test("gives the title the row, rather than a fixed 56 columns", () => {
+		const title = "A long plan title that runs past the old fixed cap of fifty-six columns";
+		const { component } = screen([{ ...summary("wide1"), title }]);
+
+		expect(component.render(120).join("\n")).toContain(title);
+	});
+
+	test("names the card that records a plan, so the refusal is not a surprise", () => {
+		const { component } = screen([summary("card1")], [], {
+			cards: new Map([["2026-10-01-0900-card1.md", "1105"]]),
+		});
+
+		expect(component.render(120).join("\n")).toContain("⬥ #1105");
+	});
+
+	test("fits the capture gate's widths, 46 and 50 among them", () => {
+		const long = {
+			...summary("long1"),
+			title: "a title wide enough that the row must lose its tail at the narrow end of the range",
+		};
+		for (const width of [46, 50, 80, 120]) {
+			for (const line of screen([long]).component.render(width)) {
+				expect(visibleWidth(line), `${width} columns`).toBeLessThanOrEqual(width);
+			}
+		}
+	});
+});
+
+describe("d", () => {
+	test("asks before removing, and reaches the command only on y", async () => {
+		const rows = [summary("gone1")];
+		const removed: string[] = [];
+		const { component } = screen(rows, [], {
+			onDelete: async (row) => {
+				removed.push(row.path);
+				return { removed: 0 };
+			},
+		});
+
+		component.handleInput("d");
+		expect(component.render(80).join("\n")).toContain("Delete 2026-10-01-0900-gone1.md? y/N");
+		component.handleInput("n");
+		expect(removed).toEqual([]);
+
+		component.handleInput("d");
+		component.handleInput("y");
+		await settle(0);
+		expect(removed).toEqual([rows[0]?.path]);
+	});
+
+	test("shows a refusal in the notice row, in the warn role", async () => {
+		const { component } = screen([summary("card1")], [], {
+			theme: roleTheme(),
+			onDelete: async () => ({ refused: "card #1105 records it" }),
+		});
+
+		component.handleInput("d");
+		component.handleInput("y");
+		await settle(0);
+
+		expect(component.render(80).join("\n")).toContain("Wcard #1105 records it");
 	});
 });

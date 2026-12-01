@@ -1106,7 +1106,7 @@ describe("plan index — age and notice", () => {
 		expect(lines[0]).toContain("Plans (2)");
 		expect(lines[0]).toContain("~/.pi/agent/plans/a1f9c02");
 		expect(lines[1]).toContain("Add rate limiting — 3/7 steps");
-		expect(lines[1]).toContain("~/.pi/agent/plans/a1f9c02/2026-10-16-1030-add-rate-limiting.md");
+		expect(lines[1]?.startsWith("  2026-10-16-1030-add-rate-limiting.md — ")).toBe(true);
 		expect(lines[2]).toContain("Older plan — 0/2 steps");
 	});
 
@@ -1129,7 +1129,7 @@ describe("plan index — age and notice", () => {
 
 	test("says where plans go when there are none", () => {
 		expect(formatPlanIndex([], "~/.pi/agent/plans/a1f9c02")).toBe(
-			"No plans in ~/.pi/agent/plans/a1f9c02 yet; `plan` action `write` saves one there.",
+			"No plans in ~/.pi/agent/plans/a1f9c02 yet. /plan <task> starts one.",
 		);
 	});
 
@@ -1196,12 +1196,12 @@ describe("plan index — screen", () => {
 		expect(h.text()).toContain("1mo ago");
 	});
 
-	test("shows the focused plan's path and modified time", () => {
+	test("shows the focused plan's handle and size, not a path the header repeats", () => {
 		const h = harness();
-		expect(h.text()).toContain("~/.pi/agent/plans/a1f9c02/2026-10-16-1030-add-rate-limiting.md");
-		// The path is long enough to clip the tail at 80 columns; the row still carries
-		// the modified time.
-		expect(h.text()).toContain("modified 202");
+		expect(h.text()).toContain("2026-10-16-1030-add-rate-limiting.md · 512 B");
+		// The stem is the handle, and the size is the fact the row above does not carry.
+		// Five rows and a detail row: the header already names the store.
+		expect(h.text()).not.toContain("~/.pi/agent/plans/a1f9c02/2026");
 	});
 
 	test("names the store's footprint in the summary line", () => {
