@@ -60,7 +60,7 @@ export interface BoardVerb {
  * `x`: remove what is under the cursor — a claim this session holds, or a message it may clear.
  *
  * A peer's claim is refused with its holder's name, and a session row is not a thing `x` removes at
- * all: its row goes when its process does, and this session's own row goes through `/team exit`,
+ * all: its row goes when its process does, and this session's own row goes through `/team leave`,
  * which owns the blockers. Neither is hinted, because the footer does not advertise what it cannot
  * do — but pressing the key there still answers, which is cheaper than a key that looks dead.
  */
@@ -127,7 +127,7 @@ export function discardLine(result: DiscardResult, message: BusMessage): string 
 /** The door a session row points at, said rather than offered: a row is not a thing `x` removes. */
 export function sessionDoor(row: SessionRow): string {
 	return row.self
-		? "That is you: `/team exit` takes this session off the bus."
+		? "That is you: `/team leave` takes this session off the bus."
 		: "A peer's row is its own: it leaves when its process does.";
 }
 

@@ -27,7 +27,7 @@ describe("the refusal", () => {
 		const refused = planEntryRefusal([], "team");
 		expect(refused).toContain("plan mode needs a card you hold");
 		expect(refused).toContain("`board claim <id>`");
-		expect(refused).toContain("`/team exit`");
+		expect(refused).toContain("`/team leave`");
 	});
 
 	test("a held card is the whole allowance, whatever lane it is in", () => {
@@ -39,7 +39,7 @@ describe("the refusal", () => {
 	test("a solo board names no door it does not have", () => {
 		const refused = planEntryRefusal([], "solo");
 		expect(refused).toContain("`board add`");
-		expect(refused).not.toContain("/team exit");
+		expect(refused).not.toContain("/team leave");
 	});
 });
 

@@ -1,13 +1,13 @@
 /**
  * Getting off the team: what holds a session there, and the leave itself.
  *
- * `/team exit` and `/lead` ask the same three questions, and neither extension may import the
+ * `/team leave` and `/lead` ask the same three questions, and neither extension may import the
  * other, so the body lives here. The words stay with the doors: this module answers facts — the
  * blockers, the bus's result, the label that went and what it freed — plus the sentences every door
  * prints the same way, the blockers' head and the claims that went back.
  *
  * The seat is the one fact that differs by door (`LeaveDoor`): it holds a session on the team for
- * `/team exit`, whose door is `/lead`, and it is not a reason for `/lead` to refuse itself.
+ * `/team leave`, whose door is `/lead`, and it is not a reason for `/lead` to refuse itself.
  *
  * The blockers are read before the bus is asked, which is the order a leaving session needs: a
  * refusal must leave the team and the standing exactly as they were, never half applied. Joining is
@@ -55,7 +55,7 @@ export function formatReleased(released: readonly string[]): string | undefined 
 /**
  * Whose door is asking, which decides whether the seat holds this session on the team.
  *
- * `/team exit` is refused by the seat — its door is `/lead` — while `/lead` is the door that gives
+ * `/team leave` is refused by the seat — its door is `/lead` — while `/lead` is the door that gives
  * the seat back: the same fact holds a session for one caller and is the caller's own move for the
  * other. A leave that could not tell them apart would either strand a seated session or refuse the
  * toggle that was meant to free it.
@@ -65,7 +65,7 @@ export type LeaveDoor = "team" | "lead";
 /**
  * What holds this session on the team, each with the verb that frees it.
  *
- * The seat comes first for `/team exit`, then every open card the session holds. The seat leads
+ * The seat comes first for `/team leave`, then every open card the session holds. The seat leads
  * because a leave from that door would otherwise give back a session whose next sign put it on the
  * bus again; the cards follow in the store's order, and each door is the verb that frees it rather
  * than advice about it. The seat's own door passes `"lead"`: it is giving the seat back, so the seat

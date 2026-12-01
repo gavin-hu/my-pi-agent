@@ -8,13 +8,11 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { readNames } from "../../lib/workflow/team-retired.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { fakeDeliver, fakeTeam, heldName, joinCommand, retiredName } from "../../test/helpers/team-join.ts";
-import { TEAM_USAGE } from "./commands.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -33,7 +31,7 @@ describe("/team join's name", () => {
 			// Nothing was written: the name is refused before the bus is asked.
 			expect(inputs).toEqual([]);
 			expect(notifications.at(-1)).toBe(
-				'team: not on the team — the label "billing-core" is retired (left after #1005) — ask gavin to lift it.',
+				'team: not on the team — the label "billing-core" is retired (left after #1005) — only gavin can free it.',
 			);
 		});
 	});
@@ -70,46 +68,23 @@ describe("/team join's name", () => {
 	});
 });
 
-describe("the lead's two verbs", () => {
-	test("retire and lift are words of their own in the usage a typo prints", async () => {
-		expect(TEAM_USAGE).toContain("/team retire <label>");
-		expect(TEAM_USAGE).toContain("/team lift <label>");
-	});
-
-	test("a session that does not hold the seat cannot retire or lift", async () => {
-		const board = boardHarness({ now: NOW, project: false, track: temps.track });
-		const command = joinCommand(board, fakeTeam(board).team);
-		const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
-		await command.handler('retire billing-core --because "left" --ask gavin', ctx);
-		expect(notifications.at(-1)).toBe(
-			"team: not retired — this session does not hold the seat — `/board` or `team seat take` first.",
-		);
-		await command.handler("lift billing-core", ctx);
-		expect(notifications.at(-1)).toBe(
-			"team: not lifted — this session does not hold the seat — `/board` or `team seat take` first.",
-		);
-	});
-
-	test("the seat records a retirement in the team's own file, and lifting it frees the name", async () => {
+describe("a name a person retired", () => {
+	test("is still refused, though no word retires one any more", async () => {
+		// The verbs are gone: a name is retired in `<board>/team.json` by hand now. The record is still read
+		// when a join picks a name, so a retirement an older release wrote keeps its name barred — and this
+		// is the case that says so if the read path is ever swept away with the doors.
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			const command = joinCommand(board, fakeTeam(board).team);
+			const { team, inputs } = fakeTeam(board);
+			const command = joinCommand(board, team);
+			await retiredName(board, "billing-core", "left after #1005", "gavin", NOW);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
-			const store = await board.runtime.store(board.cwd);
-			// The seat is the lease's, and this session holds it: `takeSeatFor` writes the record `/lead` writes.
-			const { takeSeatFor } = await import("../../test/helpers/board.ts");
-			await takeSeatFor(board);
-			await command.handler("retire billing-core --because left --ask gavin", ctx);
+			await command.handler("join billing-core", ctx);
+			// Nothing was written: the name is refused before the bus is asked.
+			expect(inputs).toEqual([]);
 			expect(notifications.at(-1)).toBe(
-				"team: retired billing-core — `/team join billing-core` refuses until a lead lifts it.",
+				'team: not on the team — the label "billing-core" is retired (left after #1005) — only gavin can free it.',
 			);
-			expect(await readNames(store.dir)).toEqual({
-				kind: "names",
-				names: { v: 1, retired: { "billing-core": { why: "left", ask: "gavin", at: board.now } } },
-			});
-			await command.handler("lift billing-core", ctx);
-			expect(notifications.at(-1)).toBe("team: lifted billing-core — the label is joinable again.");
-			expect(await readNames(store.dir)).toEqual({ kind: "names", names: { v: 1, retired: {} } });
 		});
 	});
 });

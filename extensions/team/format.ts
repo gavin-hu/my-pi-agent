@@ -41,7 +41,7 @@ export function formatNotJoined(reason: string): string {
 }
 
 /**
- * What `/team exit` gave up: the name it was wearing.
+ * What `/team leave` gave up: the name it was wearing.
  *
  * The name is said to be free, because that is the fact a session comes back for: it lived on the row
  * that just went, so nothing else on the bus holds it. The claims it freed are the leave's own
@@ -52,7 +52,7 @@ export function formatLeft(name: string): string {
 	return `team: ${sanitizeLine(name)} is off the team — its record is gone and the name is free.`;
 }
 
-/** `/team exit` did not land, and the bus's own sentence says why. */
+/** `/team leave` did not land, and the bus's own sentence says why. */
 export function formatNotLeft(reason: string): string {
 	return `team: still on the team — ${sanitizeLine(reason)}`;
 }

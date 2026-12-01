@@ -41,7 +41,7 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to
 	// the same team, and the command is a request over `pi.events` because it cannot call a tool.
 	const team = deps.team ?? createRegister(pi);
-	// The other way out of the same team, on the same transport: `/team exit` is a command, so it
+	// The other way out of the same team, on the same transport: `/team leave` is a command, so it
 	// cannot call the bus's own unregister either.
 	const leave = deps.leave ?? createUnregister(pi);
 
@@ -122,7 +122,7 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 		await announceIfChanged(ctx, await memberTools.sync(ctx));
 	};
 
-	// The doors are given the same announce a turn uses, so `/team join` and `/team exit` reach the
+	// The doors are given the same announce a turn uses, so `/team join` and `/team leave` reach the
 	// bar themselves: a command starts no turn, and a chip that waited for one would be the bug.
 	registerTools(pi, session, { team });
 	registerCommands(pi, session, { team, leave, announce });

@@ -104,7 +104,7 @@ record carries the name, the mail, the watch, the claims and the card across the
 | the two signatures | the lead, never a session holding the card | written on the card |
 | a path claim | one session | released, or that session ends — and, for a claim from another machine, when that machine's heartbeat stops |
 | a label | one session — the standing it joined | its heartbeat stops and ten minutes pass, or the next join takes it with `--take` |
-| a retired label | a person — the seat's `/team retire` | only `/team lift`, by the same seat |
+| a retired label | a person, editing `<board>/team.json` | the same person, editing the same file |
 | an inbox message | one recipient | read, or after 24 hours |
 
 ## A stopped owner
