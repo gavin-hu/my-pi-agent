@@ -18,14 +18,15 @@
  *
  * A lead is the one name this cannot be answered for alone: a project states the person's name, and
  * since #1077 a bus record is addressed by the derivation of a session's title or id, so no record
- * answers to the name. The fallback is the seat — its holder is recorded as an address, because a
- * standing, a lease and a notice's audience all name a session by the word the bus resolves — and
- * the seat's absence is the board's way of saying nothing can be reached.
+ * answers to the name. The fallback is the seat — its holder is an id, and a notice is addressed by
+ * that id, so what the bus resolves is the live record rather than a word somebody typed — and the
+ * seat's absence is the board's way of saying nothing can be reached.
  *
  * Pure: a filter over records a caller read, and the caller's clock for the liveness rule.
  */
 
 import { type PeerRow, type RosterSession, type RosterState, peerNamed, peerOf, peerRowOf } from "../session/roster.ts";
+import { shortId } from "../session/who.ts";
 import type { CardOwner } from "../board/card.ts";
 import type { Lead } from "../board/contract.ts";
 import type { SeatHolder } from "./seat-lease.ts";
@@ -63,8 +64,8 @@ export function recipientOf(owner: CardOwner, roster: readonly RosterSession[] |
  *
  * The record for the name is asked first, because a board with no lease can still have its lead on
  * the bus. That is the ordinary case and it keeps the record's own label, watch and liveness.
- * Then the seat answers, and the holder records an address — so what leaves here is always a word
- * the bus resolves, and a person's name is only ever the one a record already held.
+ * Then the seat answers, by the id its lease records — the one thing a rename cannot move — and a
+ * holder the roster does not list keeps the id's tail, the word every other surface prints for it.
  *
  * `undefined` is the board's word for "nothing can be reached here", and it is not a roster that
  * could not be read: "no roster" is "cannot say", so the seat still answers, and only a name no
@@ -78,7 +79,9 @@ export function leadRecipient(
 ): Recipient | undefined {
 	const peer = recipientRow(peerNamed(rowsOf(roster, now), lead));
 	if (peer !== undefined) return peer;
-	return seat === undefined ? undefined : recipientOf(seat, roster, now);
+	// The fallback is the id, and the label a result prints when no row answers is its tail: `CardOwner`
+	// is the shape this resolver reads, and a holder has no word of its own to hand it.
+	return seat === undefined ? undefined : recipientOf({ id: seat.id, label: shortId(seat.id) }, roster, now);
 }
 
 /** The roster as the rows a name is resolved in, with one state per record rather than one per question. */

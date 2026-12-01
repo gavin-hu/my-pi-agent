@@ -21,7 +21,17 @@ import type { Card } from "../board/card.ts";
 import { missingSign } from "./lead.ts";
 import { type LandRow, landCard } from "./land.ts";
 import type { Actor } from "../board/contract.ts";
-import { holderText, type SeatHolder, type SeatRead, seatState } from "./seat-lease.ts";
+import {
+	holderText,
+	NO_ID_REFUSAL,
+	refusalLine,
+	type SeatHolder,
+	type SeatNamer,
+	type SeatRead,
+	type SeatRefusal,
+	seatHolderOf,
+	seatState,
+} from "./seat-lease.ts";
 import { currentReview } from "../board/sign.ts";
 
 /** The store the door reads: what it asks of a board, and nothing more, so a suite can answer it. */
@@ -31,16 +41,16 @@ export interface LandStore {
 }
 
 /**
- * The seat as the record keeps it, and the holder this session is on it: one read and one clock.
+ * The seat as the record keeps it, one clock, and the one way this door spells a holder's id.
  *
- * The holder is the bus address, not the name a card is written as — that is the identity `seat.json`
- * stores (`busActorOf`), so `sameSeat` compares like with like and a board with no bus compares the
- * same word on both sides (#1069).
+ * The holder is this session's own id — {@link seatHolderOf}'s answer, and never a word — so
+ * `sameSeat` compares like with like and the sentence that names the holder resolves the word from
+ * the roster the same call already read (#1069, #1099).
  */
 export interface LandSeat {
 	read: SeatRead;
-	holder: SeatHolder;
 	now: number;
+	namer: SeatNamer;
 }
 
 /** What the door is handed: the tool's call, and the session making it. */
@@ -85,21 +95,22 @@ export function proofText(rows: readonly LandRow[]): string {
 /**
  * Why this session may not land, or `undefined` when the lease names it.
  *
- * One sentence per state of the record, because the fix differs: an absent or unreadable record is a
- * `take`, a lapsed one is the same, and a live peer's is a take that displaces it. The mode entry is
- * not asked: it narrows this session's tools and says nothing about who is the lead (#1069).
+ * One sentence per state of the record, because the fix differs: an absent record is a `take`, a
+ * lapsed one is the same, and a live peer's is a take that displaces it. The fact is
+ * `refusalLine`'s and the advice is this door's — the door a person would open is `team seat take`,
+ * the only one that takes flags. The mode entry is not asked: it narrows this session's tools and
+ * says nothing about who is the lead (#1069).
  */
-function seatRefusal(seated: LandSeat, me: Actor): string | undefined {
-	const { read, holder, now } = seated;
+function seatRefusal(seated: LandSeat, holder: SeatHolder, me: Actor): string | undefined {
+	const { read, now, namer } = seated;
 	const only = "Only a session holding the seat lands a card";
-	if (read.kind === "unreadable") {
-		return `${only}: the seat record cannot be read (${read.why}) — \`team seat take\` replaces it.`;
+	if (read.kind === "lease") {
+		if (seatState(read.lease, holder, now) === "mine") return undefined;
+		return `${only}: ${holderText(read.lease, namer, now)} — \`team seat take\` takes it over, and this session is ${me.label}.`;
 	}
-	if (read.kind === "none") {
-		return `${only}: there is no seat on this board — \`team seat take\` takes it, and this session is ${me.label}.`;
-	}
-	if (seatState(read.lease, holder, now) === "mine") return undefined;
-	return `${only}: ${holderText(read.lease, now)} — \`team seat take\` takes it over, and this session is ${me.label}.`;
+	const refusal: SeatRefusal = read.kind === "none" ? { kind: "none" } : { kind: "unreadable", why: read.why };
+	const advice = read.kind === "none" ? `takes it, and this session is ${me.label}` : "replaces it";
+	return `${only}: ${refusalLine(refusal, namer, now)} — \`team seat take\` ${advice}.`;
 }
 
 /**
@@ -111,7 +122,11 @@ function seatRefusal(seated: LandSeat, me: Actor): string | undefined {
  */
 export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAnswer> {
 	const { pi, runtime, ctx, me, card: raw } = options;
-	const refused = seatRefusal(await options.seat(), me);
+	// The seat's holder is an id or nothing: a host that reports none leaves this session unable to
+	// hold the seat at all, which is one sentence rather than a lease nobody can be addressed at.
+	const holder = seatHolderOf(me);
+	if (holder === undefined) return { kind: "refused", error: `land needs a seat: ${NO_ID_REFUSAL}` };
+	const refused = seatRefusal(await options.seat(), holder, me);
 	if (refused !== undefined) return { kind: "refused", error: refused };
 	const id = normalizeCardId(raw ?? "");
 	if (id === undefined) {

@@ -25,8 +25,8 @@ const ROOT = mkdtempSync(join(tmpdir(), "pi-seat-runtime-"));
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 const NOW = 1_000_000;
-const GAVIN: SeatHolder = { id: "s-gavin", label: "gavin" };
-const MIKE: SeatHolder = { id: "s-mike", label: "mike" };
+const GAVIN: SeatHolder = { id: "gavin" };
+const MIKE: SeatHolder = { id: "mike" };
 
 const ACTIVE = [
 	"read",
@@ -87,15 +87,7 @@ interface CaseDeps extends LeadDeps {
 
 let cases = 0;
 
-function caseDeps(
-	options: {
-		active?: string[];
-		pinnedSubagent?: boolean;
-		branch?: unknown[];
-		holder?: SeatHolder;
-		broken?: boolean;
-	} = {},
-) {
+function caseDeps(options: { active?: string[]; pinnedSubagent?: boolean; branch?: unknown[]; broken?: boolean } = {}) {
 	const n = cases++;
 	const dir = join(ROOT, `board-${n}`);
 	const lockDir = join(ROOT, `presence-${n}`);
@@ -106,9 +98,11 @@ function caseDeps(
 		board: async () => {
 			if (options.broken === true) throw new Error("no store here");
 			// The project's lead, which the runtime takes as the name its seat writes as.
-			return { dir, lockDir, lead: GAVIN.label };
+			return { dir, lockDir, lead: "gavin" };
 		},
-		holder: async () => options.holder ?? GAVIN,
+		holder: async () => GAVIN,
+		// No record answers here, so the word is the id's tail — and these ids spell their tails as their words.
+		rows: async () => [],
 		name: async (_ctx, to) => {
 			renamed.push(to);
 			return {};
@@ -128,7 +122,7 @@ function caseDeps(
 		renamed,
 		seatAt: async (holder, now) => {
 			const taken = await takeSeat({ dir, lockDir, now, holder });
-			if (!taken.ok) throw new Error(taken.error);
+			if (!taken.ok) throw new Error(taken.refusal.kind);
 		},
 		at: (next) => {
 			clock.now = next;

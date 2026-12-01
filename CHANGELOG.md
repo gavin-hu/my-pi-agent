@@ -94,6 +94,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: the seat's word is the holder's name, resolved from the roster (#1118)
+
 - `team`: a dead local holder is not live in the round or in a join decision (#1093)
 
 - `rewind`: the ref store sweeps a snapshot it cannot read (#1119)
