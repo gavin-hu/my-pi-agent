@@ -30,23 +30,28 @@ describe("a message's references", () => {
 		const backend = session(dir, "/repo/backend", "s2", "backend");
 		await joins(frontend);
 		await joins(backend);
+		// An ask is answered by mail, so its asker has to be listening: the fixture joins with the watch
+		// off, which is the refusal this call would otherwise meet.
+		await backend.bus.watchMode("on");
 
-		// The asker names its question with the envelope's `key`, which is what the answer retypes —
-		// asserted as the stored field, not as the prose that repeats it (#1047).
+		// The ask's id is the tool's own now — an ask is a verb, not a `kind` a caller labels — and the
+		// answer retypes the id the send answered with; both are asserted as stored fields, not prose.
 		const asked = await backend.tool.execute(
 			"call",
-			{ action: "send", to: "frontend", text: "is #162 ready?", kind: "ask", key: "a1b2c3" },
+			{ action: "send", to: "frontend", text: "is #162 ready?", kind: "ask" },
 			undefined,
 			undefined,
 			backend.ctx,
 		);
 		expect(asked.isError).toBeFalsy();
+		const ask = asked.details.askId as string;
+		expect(ask).toMatch(/^\w+$/);
 		const inbox = await frontend.tool.execute("call", { action: "read" }, undefined, undefined, frontend.ctx);
-		expect(inbox.details.messages[0]).toMatchObject({ kind: "ask", key: "a1b2c3" });
+		expect(inbox.details.messages[0]).toMatchObject({ kind: "ask", key: ask });
 
 		const sent = await frontend.tool.execute(
 			"call",
-			{ action: "send", to: "backend", text: "yes", replyTo: "a1b2c3", about: "4" },
+			{ action: "send", to: "backend", text: "yes", replyTo: ask, about: "4" },
 			undefined,
 			undefined,
 			frontend.ctx,
@@ -54,7 +59,7 @@ describe("a message's references", () => {
 		expect(sent.details.delivered).toEqual(["backend"]);
 		// The recipient reads them back from the file, not from the sender's word.
 		const read = await backend.tool.execute("call", { action: "read" }, undefined, undefined, backend.ctx);
-		expect(read.details.messages[0]).toMatchObject({ replyTo: "a1b2c3", about: "4" });
+		expect(read.details.messages[0]).toMatchObject({ replyTo: ask, about: "4" });
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});

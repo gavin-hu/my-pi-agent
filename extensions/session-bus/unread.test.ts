@@ -60,7 +60,7 @@ describe("the mail a session has not been told about", () => {
 		expect(read.isError).toBeFalsy();
 		expect(read.details.messages).toHaveLength(2);
 		expect(read.content[0]?.text).toContain("contract v2");
-		expect(read.content[0]?.text).toContain("Kept in the inbox");
+		expect(read.content[0]?.text).toContain("Marked told; every file is kept");
 
 		// Told, not consumed: the count is the peer's, and the bodies are still the inbox's to give.
 		expect(await unreadOf(backend.bus)).toBe(0);
