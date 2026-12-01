@@ -119,7 +119,6 @@ describe("the page's mode setter", () => {
 			() => bus.send({ to: "*", kind: "event", text: "hello" }),
 			() => bus.claim(["src/api"]),
 			() => bus.release(["src/api"]),
-			() => bus.inbox(),
 			() => bus.read(),
 		];
 		for (const verb of writing) await expect(verb()).rejects.toThrow("/team join");

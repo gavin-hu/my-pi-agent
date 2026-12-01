@@ -40,14 +40,26 @@ describe("the landed argument", () => {
 	test("is a sha, not a word", async () => {
 		const tools = harness();
 		await blocked(tools);
-		const refused = await tools.callCard({ action: "move", id: "1", lane: "blocked", blocker: "decision", landed: "main" });
+		const refused = await tools.callCard({
+			action: "move",
+			id: "1",
+			lane: "blocked",
+			blocker: "decision",
+			landed: "main",
+		});
 		expect(resultText(refused)).toContain("seven to forty hexadecimal characters");
 	});
 
 	test("answers a close, and has nothing to say about a move to another lane", async () => {
 		const tools = harness();
 		await blocked(tools);
-		const refused = await tools.callCard({ action: "move", id: "1", lane: "blocked", blocker: "decision", landed: "86cb16e" });
+		const refused = await tools.callCard({
+			action: "move",
+			id: "1",
+			lane: "blocked",
+			blocker: "decision",
+			landed: "86cb16e",
+		});
 		expect(resultText(refused)).toContain("a landing closes a card; it has nothing to say about a move to blocked.");
 	});
 

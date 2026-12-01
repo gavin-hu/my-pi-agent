@@ -119,7 +119,7 @@ export function discardLine(result: DiscardResult, message: BusMessage): string 
 	if (result.discarded.length > 0) return `Discarded the message from ${sanitizeLine(message.fromLabel)}.`;
 	const kept = result.kept[0];
 	if (kept?.reason === "held") {
-		return `Not discarded: ${sanitizeLine(kept.holder)} still has it — read it with \`session inbox\` there.`;
+		return `Not discarded: ${sanitizeLine(kept.holder)} still has it — read it with \`session read\` there.`;
 	}
 	return "Not discarded: that message is not waiting on this bus any more.";
 }

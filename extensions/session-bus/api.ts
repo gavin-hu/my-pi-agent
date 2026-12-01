@@ -200,12 +200,11 @@ export interface SessionChannel {
 		about?: unknown;
 		paths?: unknown;
 	}): Promise<{ delivered: string[]; failed: DeliveryFailure[]; messageId: string }>;
-	inbox(limit?: number): Promise<BusMessage[]>;
 	/**
 	 * Show up to `limit` messages without deleting them, marking what it shows as told.
 	 *
-	 * The door for a burst a notice only previewed: the count falls because the mail reached the
-	 * model, and `inbox` stays the one call that removes a body.
+	 * The one read of the mail there is: the count falls because the mail reached the model, and every
+	 * file is kept — a burst a notice only previewed is read again rather than eaten.
 	 */
 	read(limit?: number): Promise<InboxPeek>;
 	/** Whether the armed watch asked for a triggered turn; the settle retry reads it. */

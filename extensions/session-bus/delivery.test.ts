@@ -43,13 +43,15 @@ describe("one message per key", () => {
 		await backend.bus.stop();
 	});
 
-	test("a resend after the copy was consumed is a message again", async () => {
+	test("a resend after the copy was discarded is a message again", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { frontend, backend } = await pair(dir);
 		await frontend.bus.send({ to: "backend", text: "review signed", key: "12-signed" });
-		await backend.bus.inbox();
-		// The key names the copy waiting under it, not the delivery for ever: once that copy is the
-		// recipient's, the same key is a reminder it can actually be told about.
+		const [kept] = (await backend.bus.peek()).mail;
+		if (!kept) throw new Error("the message was not delivered");
+		await backend.bus.discard([kept.id]);
+		// The key names the copy waiting under it, not the delivery for ever: once that copy is gone
+		// from the inbox, the same key is a reminder it can actually be told about.
 		await frontend.bus.send({ to: "backend", text: "review signed", key: "12-signed" });
 		expect((await backend.bus.peek()).mail.map((message) => message.text)).toEqual(["review signed"]);
 		await frontend.bus.stop();

@@ -148,8 +148,8 @@ describe("a send request", () => {
 			failed: [],
 		});
 		// The owner really holds it: the answer is not a claim the mail does not back.
-		const read = await createBusStore({ dir }).inbox("s2", 10);
-		expect(read.messages.map((message) => [message.fromLabel, message.kind, message.text])).toEqual([
+		const read = await createBusStore({ dir }).peek("s2", { limit: 10 });
+		expect(read.mail.map((message) => [message.fromLabel, message.kind, message.text])).toEqual([
 			["team-lead", "event", "#4 approved"],
 		]);
 

@@ -266,10 +266,16 @@ describe("session-bus extension", () => {
 
 		const first = await emitFirst(pi, "before_agent_start", {}, ctx);
 		expect(first?.message.content).toContain("verify-billing · ask · is checkout.ts free?");
-		expect(first?.message.content).toContain("Run `session inbox` to read and consume them.");
+		expect(first?.message.content).toContain(
+			"Read them with `session read`; every file is kept, so the read can be repeated.",
+		);
 		await bus.read(1);
 		expect((await emitFirst(pi, "before_agent_start", {}, ctx))?.message.content).toContain("message waiting");
-		expect(await bus.inbox()).toHaveLength(1);
+		// The read keeps the file, so the standing line keeps naming it; clearing the mail is a
+		// person's door, and the line goes with the file.
+		const [kept] = (await bus.peek()).mail;
+		if (!kept) throw new Error("the message was not kept");
+		await bus.discard([kept.id]);
 		expect(await emitFirst(pi, "before_agent_start", {}, ctx)).toBeUndefined();
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
@@ -302,8 +308,9 @@ describe("session-bus extension", () => {
 		expect(customMessages[0]?.message.content).toContain("mid-turn");
 		// The settle retry already reported it; the waiting file still says its line.
 		expect((await emitFirst(pi, "before_agent_start", {}, ctx))?.message.content).toContain("message waiting");
-		// Announcing never consumes: only `inbox` deletes, which clears the line.
-		expect(await bus.inbox()).toHaveLength(1);
+		// Announcing never consumes, and the read keeps every file: the file still says its line
+		// until a person clears it.
+		expect((await bus.peek()).mail).toHaveLength(1);
 
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);

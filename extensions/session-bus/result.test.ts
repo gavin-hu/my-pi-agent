@@ -172,7 +172,7 @@ describe("the collapsed result line", () => {
 describe("the waiting line", () => {
 	test("counts the inbox in one line, with no bodies", () => {
 		const one = waitingNotice(1);
-		expect(one.content).toBe("[SESSION BUS] 1 message waiting — run `session inbox`");
+		expect(one.content).toBe("[SESSION BUS] 1 message waiting — run `session read`");
 		expect(one.details.title).toBe("1 message waiting");
 		expect(one.details.items).toBeUndefined();
 		expect(waitingNotice(2).content).toContain("2 messages waiting");
