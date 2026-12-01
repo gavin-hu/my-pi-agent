@@ -30,7 +30,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { type Card, cardRef } from "./card.ts";
 import type { MutateResult } from "./store.ts";
 import { plural, sanitizeLine } from "../format.ts";
-import { sameLabel } from "../session-address.ts";
+import { sameLabel } from "../session/address.ts";
 import {
 	busLoaded,
 	type ClaimConflict,
@@ -38,7 +38,7 @@ import {
 	claimPaths,
 	type ReleasePathsResult,
 	releasePaths,
-} from "../session-tool.ts";
+} from "../session/tool.ts";
 
 /** The bus calls this module needs, as one seam a suite can answer. */
 export interface Claims {

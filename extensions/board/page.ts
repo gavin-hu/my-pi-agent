@@ -20,7 +20,7 @@ import { messageOf } from "../../lib/errors.ts";
 import { type MountSource, mintToken } from "../../lib/http/index.ts";
 import type { IdleReason } from "../../lib/http/sink.ts";
 import { isRemoteTurn } from "../../lib/interaction.ts";
-import { sameLabel } from "../../lib/session-address.ts";
+import { sameLabel } from "../../lib/session/address.ts";
 import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
 import {
 	BOARD_BASE,

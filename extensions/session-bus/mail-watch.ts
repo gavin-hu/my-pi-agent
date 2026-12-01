@@ -21,7 +21,7 @@
  */
 
 import type { RepeatTimer } from "../../lib/timer.ts";
-import { isWatchMode } from "../../lib/session-files.ts";
+import { isWatchMode } from "../../lib/session/files.ts";
 import type { BusMessage, InboxPeek, SessionRecord, WatchMode } from "./types.ts";
 
 export interface MailWatchOptions {

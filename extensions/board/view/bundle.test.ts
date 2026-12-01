@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { AGE_WORDS_JS } from "../../../lib/format.ts";
 import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
 import { HISTORY_OWNER_JS } from "../../../lib/workflow/round-text.ts";
-import { LABEL_KEY_JS, SAME_LABEL_JS } from "../../../lib/session-address.ts";
+import { LABEL_KEY_JS, SAME_LABEL_JS } from "../../../lib/session/address.ts";
 import { duplicateFunctions, missingBundleBodies } from "../../../test/helpers/bundle.ts";
 import { BOARD_CLIENT_JS, boardClientJs } from "./client.ts";
 import { unfilledPlaceholders } from "../../../test/helpers/bundle.ts";

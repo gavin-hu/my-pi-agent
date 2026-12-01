@@ -7,8 +7,8 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, SessionStartEvent } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { realPathOfNearest } from "../../lib/path.ts";
-import { BUS_DIR_NAME, ensureHostIdentity, type HostIdentity } from "../../lib/session-files.ts";
-import { messageId } from "../../lib/session-mail.ts";
+import { BUS_DIR_NAME, ensureHostIdentity, type HostIdentity } from "../../lib/session/files.ts";
+import { messageId } from "../../lib/session/mail.ts";
 import {
 	peerRowOf,
 	type RosterSeams,
@@ -16,7 +16,7 @@ import {
 	recordFacts,
 	rosterStateOf,
 	SESSION_TTL_MS,
-} from "../../lib/session-roster.ts";
+} from "../../lib/session/roster.ts";
 import { isPidAlive, startTokenOf } from "../../lib/spawn.ts";
 import { defaultInterval } from "../../lib/timer.ts";
 import type { SessionBus, SessionBusOptions } from "./api.ts";
@@ -366,7 +366,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// on the bus on its way to being told.
 			// Deferred: a block is merged on the first register, and the entry pays nothing for it at load.
 			const { withDetails } =
-				input.details === undefined ? { withDetails: undefined } : await import("../../lib/session-details.ts");
+				input.details === undefined ? { withDetails: undefined } : await import("../../lib/session/details.ts");
 			const merged =
 				input.details === undefined || withDetails === undefined ? undefined : withDetails(me.details, input.details);
 			if (merged !== undefined && !merged.ok) throw new Error(merged.error);

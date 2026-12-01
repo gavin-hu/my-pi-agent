@@ -19,7 +19,7 @@
 import type { Card } from "../../lib/workflow/card.ts";
 import type { CardOwner } from "../../lib/workflow/card.ts";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
-import type { DeliveryFailure } from "../../lib/session-tool.ts";
+import type { DeliveryFailure } from "../../lib/session/tool.ts";
 import { memberOf } from "../../lib/json.ts";
 
 /** The tool's name. `board` owns the cards; `team` owns the round. */

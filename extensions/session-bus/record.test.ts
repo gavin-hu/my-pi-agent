@@ -9,7 +9,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { readRoster } from "../../lib/session-roster.ts";
+import { readRoster } from "../../lib/session/roster.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createRecordWriter } from "./record.ts";

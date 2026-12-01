@@ -9,15 +9,15 @@
  * rules are therefore here once, and no caller spells a path of its own.
  *
  * A name is an identity, never a path: a session id, a claimed path, and a message's id become a
- * digest before they reach a file name. The write is `lib/json-doc.ts`'s — one document,
+ * digest before they reach a file name. The write is `lib/json.ts`'s — one document,
  * atomically — so this module holds only what a bus's documents *are*, and how one is found.
  */
 
 import { createHash, randomBytes } from "node:crypto";
 import { hostname } from "node:os";
 import { join } from "node:path";
-import { JSON_SUFFIX, listJson, publishNew, readJsonAs } from "./json-doc.ts";
-import type { SessionDetails } from "./session-details.ts";
+import { JSON_SUFFIX, listJson, publishNew, readJsonAs } from "../json.ts";
+import type { SessionDetails } from "./details.ts";
 
 /** The bus directory under the agent dir, `session-bus`. */
 export const BUS_DIR_NAME = "session-bus";

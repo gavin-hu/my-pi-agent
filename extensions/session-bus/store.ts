@@ -17,7 +17,7 @@ import {
 	readDocument,
 	replaceJson,
 	writeJsonAtomic,
-} from "../../lib/json-doc.ts";
+} from "../../lib/json.ts";
 import {
 	busPaths,
 	claimsWithLiveLabels,
@@ -27,8 +27,8 @@ import {
 	parseSessionRecord,
 	readHosts,
 	storedName,
-} from "../../lib/session-files.ts";
-import { type BusMessage, holdsMessage } from "../../lib/session-mail.ts";
+} from "../../lib/session/files.ts";
+import { type BusMessage, holdsMessage } from "../../lib/session/mail.ts";
 import type { MailStore } from "./mail-store.ts";
 import { claimsConflict, keepsOverlap } from "./overlap.ts";
 import type {
@@ -563,7 +563,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 				lapsed.push(claim);
 			}
 			// Deferred: a sweep is maintenance, not something this entry needs before its first call.
-			const { dropStaleTemps } = await import("../../lib/session-temps.ts");
+			const { dropStaleTemps } = await import("../../lib/session/temps.ts");
 			await dropStaleTemps(sessionsDir);
 			await dropStaleTemps(claimsDir);
 			return { claims: lapsed, refused };

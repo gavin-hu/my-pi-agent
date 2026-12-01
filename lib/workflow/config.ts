@@ -16,7 +16,7 @@
 
 import { asRecord } from "../json.ts";
 import { loadConfigSection } from "../config.ts";
-import { normalizeTeammates } from "../session-address.ts";
+import { normalizeTeammates } from "../session/address.ts";
 import type { Lead } from "./contract.ts";
 import { normalizeLead } from "./signs.ts";
 import { DEFAULT_WIP, normalizeWip, type WipLimits } from "./limits.ts";

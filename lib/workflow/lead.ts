@@ -13,8 +13,8 @@
  * Pure throughout: a name compare and a string, no clock and no file.
  */
 
-import { sameLabel } from "../session-address.ts";
-import type { SessionPresence } from "../session-roster.ts";
+import { sameLabel } from "../session/address.ts";
+import type { SessionPresence } from "../session/roster.ts";
 import { type Card, cardRef, holds, normalizeNote } from "./card.ts";
 import type { BoardConfig } from "./config.ts";
 import {

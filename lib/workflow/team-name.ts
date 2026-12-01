@@ -17,7 +17,7 @@
  * which of the two answers, and no session is left with a name nobody can resolve.
  */
 
-import { labelKey, sameLabel, shortId } from "../session-address.ts";
+import { labelKey, sameLabel, shortId } from "../session/address.ts";
 import type { Retirement } from "./team-retired.ts";
 
 /** One session that wears a name: the id a notice reaches, and the name it answers to. */

@@ -27,7 +27,7 @@ import { type Card, dependsOf } from "./card.ts";
 import { contractApproved, missingContractFields } from "./contract.ts";
 import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
 import { currentReview, isUntold, liveRequest } from "./signs.ts";
-import { labelKey } from "../session-address.ts";
+import { labelKey } from "../session/address.ts";
 import { type Gate } from "./tone.ts";
 
 /** How long an `execute` card may go unwritten before the rollup calls it that. */

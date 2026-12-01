@@ -14,7 +14,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { clipText, formatAge, plural, sanitizeLine } from "../../lib/format.ts";
-import { type PeerMark, peerMark, type RosterState } from "../../lib/session-roster.ts";
+import { type PeerMark, peerMark, type RosterState } from "../../lib/session/roster.ts";
 import { clip, usableWidth } from "../../lib/tui/columns.ts";
 import { GLYPH_GAP, GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { listRow, statusRow } from "../../lib/tui/rows.ts";

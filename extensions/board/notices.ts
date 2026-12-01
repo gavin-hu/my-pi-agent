@@ -26,9 +26,9 @@ import type { Actor } from "../../lib/workflow/rules.ts";
 import type { SeatHolder } from "../../lib/workflow/seat-lease.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import { messageOf } from "../../lib/errors.ts";
-import type { RosterSession } from "../../lib/session-roster.ts";
-import { ALARM_REASON, peerAlarm } from "../../lib/session-roster.ts";
-import { type Deliver, type SendInput } from "../../lib/session-tool.ts";
+import type { RosterSession } from "../../lib/session/roster.ts";
+import { ALARM_REASON, peerAlarm } from "../../lib/session/roster.ts";
+import { type Deliver, type SendInput } from "../../lib/session/tool.ts";
 import { type Recipient, leadRecipient, recipientOf } from "./recipient.ts";
 
 /**
@@ -195,7 +195,7 @@ function recipientFor(
 /**
  * The clause for a peer that will not read the message now: its record aged out, or its watch is off.
  *
- * Which of the two it is, and which outranks which, is `lib/session-roster.ts`'s `peerAlarm`, and
+ * Which of the two it is, and which outranks which, is `lib/session/roster.ts`'s `peerAlarm`, and
  * the words are `ALARM_REASON`'s, so a peer cannot be told it is asleep by one surface and quiet
  * by another.
  */

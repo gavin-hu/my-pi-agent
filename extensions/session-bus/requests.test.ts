@@ -4,7 +4,7 @@
  * `board` and `team` may not import the bus, and a command's context — like an event handler's —
  * has no `executeTool`, so a send, a join, a claim and a roster read all arrive here. One suite
  * rather than five because it is one module and one handshake: each case starts a real bus in a
- * scratch directory and asks the channel the way `lib/session-tool.ts` asks it, then reads the store
+ * scratch directory and asks the channel the way `lib/session/tool.ts` asks it, then reads the store
  * to prove the answer is not a claim the bus does not back.
  *
  * The send and claim halves moved here from `send-request.test.ts` and `claim-request.test.ts`
@@ -34,7 +34,7 @@ import {
 	type SessionStatusRequest,
 	type Unregistered,
 	type UnregisterRequest,
-} from "../../lib/session-tool.ts";
+} from "../../lib/session/tool.ts";
 import { blockInbox } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
@@ -85,7 +85,7 @@ async function memberSession(dir: string, id: string, name: string): Promise<Ses
 }
 
 /**
- * Ask the bus on one channel, the way `lib/session-tool.ts` asks it.
+ * Ask the bus on one channel, the way `lib/session/tool.ts` asks it.
  *
  * The answer is a function the payload carries, so a payload without one is not a request — which
  * is what the last case of each half proves.

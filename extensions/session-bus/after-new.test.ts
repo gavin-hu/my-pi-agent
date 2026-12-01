@@ -15,7 +15,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { SESSION_TTL_MS } from "../../lib/session-roster.ts";
+import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { busMessage, landMessage } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";

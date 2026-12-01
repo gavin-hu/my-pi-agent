@@ -14,7 +14,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ENV_ROOT } from "../env.ts";
-import { ensureHostIdentity } from "../session-files.ts";
+import { ensureHostIdentity } from "../session/files.ts";
 import { busDirFor, openBoardSession } from "./session.ts";
 import { createStore, openBoard } from "./store.ts";
 

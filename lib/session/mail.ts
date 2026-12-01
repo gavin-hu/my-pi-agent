@@ -22,8 +22,8 @@
 import { randomBytes } from "node:crypto";
 import { readdir, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { sanitizeLine } from "./format.ts";
-import { asRecord } from "./json.ts";
+import { sanitizeLine } from "../format.ts";
+import { asRecord } from "../json.ts";
 
 /** What a message is for: a note, a broadcast, a question, or work handed over. */
 export type MessageKind = "message" | "event" | "ask" | "handoff";
@@ -178,13 +178,13 @@ export interface Arrival {
  * entry's registration graph. Every use is inside an async body — the one exception, `idOfFile`,
  * moved to its only caller — so both are loaded here instead, once per process.
  */
-async function sessionFiles(): Promise<typeof import("./session-files.ts")> {
-	return import("./session-files.ts");
+async function sessionFiles(): Promise<typeof import("./files.ts")> {
+	return import("./files.ts");
 }
 
 /** The document layer: one file listed, one parsed. Deferred for the reason above. */
-async function docFiles(): Promise<typeof import("./json-doc.ts")> {
-	return import("./json-doc.ts");
+async function docFiles(): Promise<typeof import("../json.ts")> {
+	return import("../json.ts");
 }
 
 /**

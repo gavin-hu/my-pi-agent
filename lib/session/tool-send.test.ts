@@ -10,9 +10,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { fakeCtx } from "../test/helpers/context.ts";
-import { requestHost as host } from "../test/helpers/session-request.ts";
-import { SESSION_SEND_REQUEST, type SessionSendRequest, send } from "./session-tool.ts";
+import { fakeCtx } from "../../test/helpers/context.ts";
+import { requestHost as host } from "../../test/helpers/session-request.ts";
+import { SESSION_SEND_REQUEST, type SessionSendRequest, send } from "./tool.ts";
 
 /** A host that answers the send channel, so a request has somewhere to land. */
 function answerSend() {

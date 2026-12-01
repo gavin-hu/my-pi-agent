@@ -11,8 +11,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOARD_COMMAND, type LeadDoor, registerCommands } from "../../extensions/board/commands.ts";
-import type { RosterSession } from "../../lib/session-roster.ts";
-import type { Deliver, Register, Registered, RegisterInput } from "../../lib/session-tool.ts";
+import type { RosterSession } from "../../lib/session/roster.ts";
+import type { Deliver, Register, Registered, RegisterInput } from "../../lib/session/tool.ts";
 import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/workflow/signs.ts";

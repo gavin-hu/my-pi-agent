@@ -19,7 +19,7 @@
  */
 
 import { pageSource, plural } from "../format.ts";
-import { sameLabel } from "../session-address.ts";
+import { sameLabel } from "../session/address.ts";
 import { type Card, cardRef } from "./card.ts";
 import type { Verification } from "./contract.ts";
 import type { TeamState } from "./join.ts";

@@ -29,15 +29,15 @@ import type { ExtensionAPI, ExtensionContext, ExtensionToolContext, Theme } from
 import type { Static } from "typebox";
 import { attempt, messageOf } from "../../lib/errors.ts";
 import { plural, sanitizeUntrustedLine } from "../../lib/format.ts";
-import { sameLabel } from "../../lib/session-address.ts";
-import { ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/session-roster.ts";
+import { sameLabel } from "../../lib/session/address.ts";
+import { ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/session/roster.ts";
 import {
 	createDeliver,
 	createRegister,
 	type Deliver,
 	type DeliveryFailure,
 	type Register,
-} from "../../lib/session-tool.ts";
+} from "../../lib/session/tool.ts";
 import { strayField } from "../../lib/stray-fields.ts";
 import { type ToolFailure, textResult, toolError } from "../../lib/tool-result.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";

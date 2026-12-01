@@ -1,13 +1,13 @@
 /**
  * The one thing `team` says that no card transition does: the ask, and where its answer goes.
  *
- * The transport is `lib/session-tool.ts`'s `Deliver`, so a suite fakes one seam for both verbs
+ * The transport is `lib/session/tool.ts`'s `Deliver`, so a suite fakes one seam for both verbs
  * and the tool's ordering is testable without a bus.
  */
 
 import { randomBytes } from "node:crypto";
 import { clipText } from "../../lib/format.ts";
-import { MAX_MESSAGE_TEXT } from "../../lib/session-mail.ts";
+import { MAX_MESSAGE_TEXT } from "../../lib/session/mail.ts";
 
 /**
  * What the lead asks when it names no question.

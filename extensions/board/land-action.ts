@@ -15,7 +15,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../lib/env.ts";
 import { createExecRunner } from "../../lib/git/runner.ts";
-import { type Deliver, createDeliver } from "../../lib/session-tool.ts";
+import { type Deliver, createDeliver } from "../../lib/session/tool.ts";
 import { cardRef, normalizeCardId } from "../../lib/workflow/card.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import { missingSign } from "../../lib/workflow/lead.ts";

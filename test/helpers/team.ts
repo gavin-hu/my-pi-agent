@@ -12,7 +12,7 @@
  */
 
 import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/commands.ts";
-import type { Register, Unregister } from "../../lib/session-tool.ts";
+import type { Register, Unregister } from "../../lib/session/tool.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
