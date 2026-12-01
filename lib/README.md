@@ -62,9 +62,8 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`serve-config.ts`](./serve-config.ts) | The `serve` section of the shared `bytefly.json`, owned here because three extensions answer it: `ServeConfig` (`port`, where `0` takes the project's own; `autoOpen`), `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`'s clamp and boolean, `loadServeConfig`. |
 | [`workflow/`](./workflow/) | The shared feature board — the record, its lifecycle, the store, and the shapes every surface renders — whose per-module reasoning is its own doc: [`workflow/README.md`](./workflow/README.md). |
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `stateAt` and `laneSince`. |
-| [`board/ended.ts`](./board/ended.ts) | A finished card: `EndedCard`, `isEndedCard`. |
-| [`board/kind.ts`](./board/kind.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`. |
-| [`board/read.ts`](./board/read.ts) | Reading the pile: `readCard`, `scanPile`. |
+| [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
+| [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`board/lanes.ts`](./board/lanes.ts) | The lanes and their moves: `LANES`, `LANE_RULES`, `TRANSITIONS`, `contractRoute`, `move`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`, `isCard`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
@@ -91,8 +90,8 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/row.ts`](./workflow/row.ts) | A card as the transcript prints it: `formatCard`, `formatDropped`, `formatBoard`, `formatArchive`. |
 | [`workflow/writes.ts`](./workflow/writes.ts) | One write and the row it prints: `mutate`, `dropCard`, `reclaimOp`, `holderFact`. |
 | [`store-paths.ts`](./store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
-| [`board/ids.ts`](./board/ids.ts) | Card numbering: `nextCardId`, `NEXT_ID_FILE`. |
-| [`board/path.ts`](./board/path.ts) | Every name in a board's directory: the three piles, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
+| [`board/id.ts`](./board/id.ts) | Card numbering and spelling: `nextCardId`, `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg`, `cardRefOf`. |
+| [`board/path.ts`](./board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
 | [`board/lock.ts`](./board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
 | [`board/write.ts`](./board/write.ts) | Publishing one card file: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`. |
 | [`workflow/config.ts`](./workflow/config.ts) | The `board` section of `bytefly.json`, read once and handed to `applyOp` whole. |

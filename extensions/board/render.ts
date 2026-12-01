@@ -8,7 +8,8 @@
  */
 
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import { type Card, cardRef, cardRefOf } from "../../lib/board/card.ts";
+import { type Card } from "../../lib/board/card.ts";
+import { cardRef, cardRefOf } from "../../lib/board/card.ts";
 import { LANE_RULES } from "../../lib/board/lanes.ts";
 import { plural, sanitizeLine } from "../../lib/format.ts";
 import { type RoundTally as BoardTally, roundTally } from "../../lib/workflow/round-text.ts";

@@ -20,17 +20,16 @@ import {
 	type Card,
 	type CardOwner,
 	type CardShelved,
-	cardRef,
 	dependsOf,
 	holds,
 	normalizeNote,
 	normalizePathHints,
 	normalizePlanPath,
-	normalizePriority,
 	normalizeShelfNote,
 	normalizeTitle,
-	priorityOf,
 } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { breakingOf, normalizeBreaking, normalizePriority, normalizeType, priorityOf } from "../board/mark.ts";
 import { type BoardConfig } from "./config.ts";
 import {
 	CONTRACT_LINES,
@@ -41,7 +40,6 @@ import {
 	normalizeContractField,
 } from "../board/contract.ts";
 import type { LandingVerdict } from "./landing.ts";
-import { breakingOf, normalizeBreaking, normalizeType } from "../board/kind.ts";
 import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "../board/lanes.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
 import { answered, appendNote, owesAnnouncement, penMark, requestRefusal, signedAs, signNote } from "./signs.ts";

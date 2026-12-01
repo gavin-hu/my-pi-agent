@@ -14,7 +14,9 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { type Card, cardRef, DEFAULT_PRIORITY, holds, priorityOf } from "../../lib/board/card.ts";
+import { type Card, holds } from "../../lib/board/card.ts";
+import { cardRef } from "../../lib/board/card.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../../lib/board/mark.ts";
 import { gateOf } from "../../lib/workflow/round.ts";
 import { isUntold } from "../../lib/workflow/signs.ts";
 import { DECISION_TONE, GATE_WORD } from "../../lib/workflow/tone.ts";

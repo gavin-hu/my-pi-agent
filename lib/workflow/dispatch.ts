@@ -9,7 +9,8 @@
 
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card, cardArg, normalizeCardId } from "../board/card.ts";
+import { type Card } from "../board/card.ts";
+import { cardArg, normalizeCardId } from "../board/card.ts";
 import type { Verification } from "../board/contract.ts";
 import { type Lane, movableLanes } from "../board/lanes.ts";
 import { resolveEffectiveCwd } from "../env.ts";

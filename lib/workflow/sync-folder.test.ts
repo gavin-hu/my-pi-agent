@@ -18,7 +18,7 @@ import { permissiveStore } from "../../test/helpers/board-flow.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { Card } from "../board/card.ts";
 import type { Actor } from "../board/contract.ts";
-import { NEXT_ID_FILE } from "../board/ids.ts";
+import { NEXT_ID_FILE } from "../board/id.ts";
 import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();

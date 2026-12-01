@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { CARD_VERSION } from "./card.ts";
-import { readCard, recordedPlanCards, recordedPlans } from "./read.ts";
+import { readCard, recordedPlanCards, recordedPlans } from "./pile.ts";
 import { billingCard as card } from "../../test/helpers/fixtures/board.ts";
 
 describe("readCard", () => {

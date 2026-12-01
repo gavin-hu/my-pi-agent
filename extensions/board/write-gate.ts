@@ -28,7 +28,8 @@
 import { resolve } from "node:path";
 import { type ModePhrasing, readOnlyBashRefusal } from "../../lib/git/read-command.ts";
 import { isInsideReal } from "../../lib/path.ts";
-import { type Card, cardRef } from "../../lib/board/card.ts";
+import { type Card } from "../../lib/board/card.ts";
+import { cardRef } from "../../lib/board/card.ts";
 import { contractRoute } from "../../lib/board/lanes.ts";
 import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/tool-names.ts";
 

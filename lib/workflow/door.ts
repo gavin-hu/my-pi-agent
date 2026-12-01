@@ -38,9 +38,10 @@ import { repoKeyFor } from "../repo-key.ts";
 import { resolveEffectiveCwd } from "../env.ts";
 import { shortenPath } from "../format.ts";
 import { ensurePrivateDir } from "../json.ts";
-import { type Card, cardRef, type Priority } from "../board/card.ts";
-import { type CardType } from "../board/kind.ts";
-import { CARD_FILE, readCardFile, readdirSafe, type Skip, scanPile } from "../board/read.ts";
+import { type Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { type CardType, type Priority } from "../board/mark.ts";
+import { CARD_FILE, readCardFile, readdirSafe, type Skip, scanPile } from "../board/pile.ts";
 import { lockBoard } from "../board/lock.ts";
 import { indexOf } from "./links.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
@@ -54,7 +55,7 @@ const ATTEMPTS = 4;
 /** One pile of a board, as the store walks it. */
 type Piles = { cards: string; ended: string; archive: string };
 
-/** A card to add. The fields are already normalized by `board/card.ts` and `board/kind.ts`. */
+/** A card to add. The fields are already normalized by `board/card.ts` and `board/mark.ts`. */
 export interface CreateInput {
 	title: string;
 	paths: string[];
@@ -325,7 +326,7 @@ export function createStore(
 		await ensure();
 		// The counter's module loads with the first add rather than with the extension: the entry
 		// budgets in `test/dependencies.test.ts` may only fall, so a board that never adds pays nothing.
-		const { nextCardId } = await import("../board/ids.ts");
+		const { nextCardId } = await import("../board/id.ts");
 		const { publishCard } = await write();
 		const { cards, ended, archive } = await paths();
 		for (let attempt = 0; attempt < ATTEMPTS; attempt++) {

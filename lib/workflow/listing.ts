@@ -14,7 +14,8 @@
 import type { RosterSession } from "../session/roster.ts";
 import { textResult } from "../tool-result.ts";
 import { planIsGone } from "./artifact.ts";
-import { cardArg, cardRef, holds, matchesQuery } from "../board/card.ts";
+import { holds, matchesQuery } from "../board/card.ts";
+import { cardArg, cardRef } from "../board/card.ts";
 import { indexOf } from "./links.ts";
 import { buildRound } from "./round.ts";
 import { formatRound, withLiveOwner } from "./round-text.ts";

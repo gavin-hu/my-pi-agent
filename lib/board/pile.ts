@@ -21,7 +21,9 @@ import { readFile, readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { hasErrorCode } from "../errors.ts";
 import { mapConcurrent } from "../pool.ts";
-import { type Card, CARD_VERSION, canonicalCardId, isCard, priorityRank, SUPPORTED_VERSIONS } from "./card.ts";
+import { type Card, CARD_VERSION, isCard, SUPPORTED_VERSIONS } from "./card.ts";
+import { canonicalCardId } from "./card.ts";
+import { priorityRank } from "./mark.ts";
 
 import { BLOCKERS, type BlockerKind, type CardBlock, LANES, type Lane } from "./lanes.ts";
 
