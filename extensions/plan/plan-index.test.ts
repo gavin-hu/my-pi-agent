@@ -16,7 +16,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { PlanIndexComponent, type PlanIndexOptions } from "./plan-index.ts";
 import { createPlanStore, type PlanSummary } from "./plans.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
-import { fakeTheme } from "../../test/helpers/fakes.ts";
+import { coloringTheme, fakeTheme } from "../../test/helpers/fakes.ts";
 import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 import { settle } from "../../test/helpers/process.ts";
 
@@ -67,24 +67,6 @@ function screen(rows: readonly PlanSummary[], reloads: PlanSummary[][] = [], ext
 		...extra,
 	});
 	return { component, picked, frames };
-}
-
-/**
- * A theme double that writes the token it was asked for as its first letter, so a role a surface
- * drops fails a case instead of silently falling back to plain text.
- */
-function roleTheme(): PlanIndexOptions["theme"] {
-	const mark = (token: string, text: string): string => `${token.slice(0, 1).toUpperCase()}${text}`;
-	return {
-		fg: mark,
-		bg: (_token: string, text: string) => text,
-		bold: (text: string) => text,
-		dim: (text: string) => text,
-		italic: (text: string) => text,
-		underline: (text: string) => text,
-		inverse: (text: string) => text,
-		strikethrough: (text: string) => text,
-	} as unknown as PlanIndexOptions["theme"];
 }
 
 describe("the name a row shows", () => {
@@ -159,14 +141,14 @@ describe("the row Enter opens", () => {
 
 describe("the roles a key wears", () => {
 	test("colours each key by its consequence: read is the primary, delete the one that discards", () => {
-		const { component } = screen([summary("role1")], [], { theme: roleTheme() });
+		const { component } = screen([summary("role1")], [], { theme: coloringTheme });
 
-		const frame = component.render(80).join("\n");
+		const frame = component.render(120).join("\n");
 
-		expect(frame).toContain("AEnter read");
-		expect(frame).toContain("Wd delete");
+		expect(frame).toContain("[accent]Enter read");
+		expect(frame).toContain("[warning]d delete");
 		// Navigation stays faint, and `faint` is the `dim` token.
-		expect(frame).toContain("DEsc close");
+		expect(frame).toContain("[dim]Esc close");
 	});
 });
 
@@ -223,7 +205,7 @@ describe("d", () => {
 
 	test("shows a refusal in the notice row, in the warn role", async () => {
 		const { component } = screen([summary("card1")], [], {
-			theme: roleTheme(),
+			theme: coloringTheme,
 			onDelete: async () => ({ refused: "card #1105 records it" }),
 		});
 
@@ -231,6 +213,6 @@ describe("d", () => {
 		component.handleInput("y");
 		await settle(0);
 
-		expect(component.render(80).join("\n")).toContain("Wcard #1105 records it");
+		expect(component.render(80).join("\n")).toContain("[warning]card #1105 records it");
 	});
 });

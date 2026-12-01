@@ -12,7 +12,7 @@ import { basename, join } from "node:path";
 import { CARD_VERSION } from "../../lib/workflow/card.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { billingCard } from "../../test/helpers/fixtures/board.ts";
-import { makePlanPi, planCtx } from "../../test/helpers/fixtures/plan.ts";
+import { makePlanPi, planCtx, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import { fakePlanRuntime, type PlanCommandOptions } from "../../test/helpers/plan-command.ts";
 import { remoteCtx } from "../../test/helpers/remote-ui.ts";
 import type { PlanSummary, StoredPlan } from "./plans.ts";
@@ -20,15 +20,6 @@ import { completePlansArg, PLANS_WORDS, plansUsage, registerPlansCommand } from 
 import type { PlanReviewOptions, PlanReviewResult, PlanWebReview } from "./web.ts";
 
 const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
-
-function plan(content = "- one"): StoredPlan {
-	return {
-		path: PATH,
-		relativePath: "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md",
-		content,
-		bytes: content.length,
-	};
-}
 
 const summaries: PlanSummary[] = [
 	{
@@ -145,7 +136,7 @@ describe("the listing", () => {
 	});
 
 	test("opens the index in the TUI and reads the chosen plan", async () => {
-		const { readCalls, started, starts, send } = setup({ file: plan(), summaries });
+		const { readCalls, started, starts, send } = setup({ file: storedSamplePlan(), summaries });
 		const { ctx: tuiCtx, notifications } = planCtx({ mode: "tui", cwd: "/repo" });
 		// The screen selects the first plan immediately, as Enter on a focused row does.
 		tuiCtx.ui.custom = async (
@@ -190,7 +181,7 @@ describe("the listing", () => {
 
 describe("read", () => {
 	test("opens the plan's read-only page", async () => {
-		const { notifications, started, starts, send } = setup({ file: plan() });
+		const { notifications, started, starts, send } = setup({ file: storedSamplePlan() });
 
 		await send(`read ${PATH}`);
 
@@ -200,7 +191,7 @@ describe("read", () => {
 	});
 
 	test("names the file on a remote turn, where there is no browser to drive", async () => {
-		const { started, send } = setup({ file: plan() });
+		const { started, send } = setup({ file: storedSamplePlan() });
 		const { ctx: remote, notifications } = remoteCtx({ cwd: "/repo" });
 
 		await send(`read ${PATH}`, remote);
@@ -221,7 +212,7 @@ describe("read", () => {
 
 describe("delete", () => {
 	test("removes the plan and counts the revisions that went with it", async () => {
-		const { notifications, removeCalls, send } = setup({ file: plan(), revisions: 2 });
+		const { notifications, removeCalls, send } = setup({ file: storedSamplePlan(), revisions: 2 });
 
 		await send(`delete ${PATH}`);
 
@@ -233,7 +224,7 @@ describe("delete", () => {
 		const root = tempDir("plans-delete-card-");
 		const dir = join(root, "plans");
 		mkdirSync(dir, { recursive: true });
-		const file = plan();
+		const file = storedSamplePlan();
 		const card = billingCard({ planPath: basename(file.path) });
 		mkdirSync(join(root, "board", "cards"), { recursive: true });
 		writeFileSync(join(root, "board", "cards", "0004.json"), JSON.stringify({ ...card, v: CARD_VERSION }));
@@ -251,7 +242,7 @@ describe("delete", () => {
 		mkdirSync(dir, { recursive: true });
 		mkdirSync(join(root, "board", "cards"), { recursive: true });
 		writeFileSync(join(root, "board", "cards", "0004.json"), "{ not json");
-		const { notifications, removeCalls, send } = setup({ file: plan(), dir });
+		const { notifications, removeCalls, send } = setup({ file: storedSamplePlan(), dir });
 
 		await send(`delete ${PATH}`);
 
@@ -260,7 +251,7 @@ describe("delete", () => {
 	});
 
 	test("refuses a plan whose review is open in a tab", async () => {
-		const { notifications, removeCalls, send } = setup({ file: plan() }, PATH);
+		const { notifications, removeCalls, send } = setup({ file: storedSamplePlan() }, PATH);
 
 		await send(`delete ${PATH}`);
 
