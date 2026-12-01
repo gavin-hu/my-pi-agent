@@ -190,12 +190,14 @@ function catalogSections(): CatalogSection[] {
 
 /** The extension pages the sidebar lists, in nav order, with the group each sits under. */
 function navExtensionRows(): Array<{ name: string; group: string }> {
-	return nav.pages
-		.filter((row) => /^extensions\/[^/]+\.md$/.test(row.path) && row.path !== "extensions/README.md")
-		.map((row) => ({ name: row.path.slice("extensions/".length, -".md".length), group: row.group }))
-		// A page a registered tool owns (`card`, board's second surface) is indexed by
-		// `tools-and-commands.md` rather than by the catalog, whose rows are one per extension.
-		.filter((row) => !TOOL_PAGES.has(row.name));
+	return (
+		nav.pages
+			.filter((row) => /^extensions\/[^/]+\.md$/.test(row.path) && row.path !== "extensions/README.md")
+			.map((row) => ({ name: row.path.slice("extensions/".length, -".md".length), group: row.group }))
+			// A page a registered tool owns (`card`, board's second surface) is indexed by
+			// `tools-and-commands.md` rather than by the catalog, whose rows are one per extension.
+			.filter((row) => !TOOL_PAGES.has(row.name))
+	);
 }
 
 describe("the navigation's extension list", () => {
