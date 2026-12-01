@@ -112,11 +112,11 @@ approved.
 ## Read a plan later
 
 ```text
-/plan list
+/plans
 ```
 
-The list shows every saved plan with its title, when it last changed, and its
-step progress, newest first; `Enter` opens one in the browser to read. Plans live under
+The list shows every saved plan with its file name, title, when it last changed, and
+its step progress, newest first; `Enter` opens one in the browser to read. Plans live under
 `~/.pi/agent/repos/<repo-id>/plans/`, so every worktree of a repository shares the same
 store.
 

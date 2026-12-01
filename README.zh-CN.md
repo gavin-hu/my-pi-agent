@@ -64,6 +64,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 - `/bytefly` 打开控制中心：一次会话会改动的十六项设置、每个已加载的扩展与技能及其
   复选框，以及指出运行时缺项的 doctor 报告。
 - `/plan <任务>` 以只读规划模式开始一个任务。
+- `/plans` 列出已保存的计划；`read`、`delete`、`prune`、`path` 管理它们。
 - `/skill:init` 通过内置的简短访谈和先审阅的计划，创建或更新 Pi 实际读取的指令文件。
 
 ## 包含内容
@@ -75,7 +76,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 | 扩展 | 工具与命令 | 说明 |
 |---|---|---|
-| [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `--plan` | 只读规划：模型先调研，计划经你批准后才写入任何内容。 |
+| [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `/plans`, `--plan` | 只读规划：模型先调研，计划经你批准后才写入任何内容。 |
 | [`subagent`](./docs/extensions/subagent.md) | `subagent`, `/agents` | 把任务委派给运行在自己 Pi 进程中的专职智能体 —— 单个、并行、链式或在后台。 |
 | [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | 持久任务列表，同一时刻一项进行中，以一行式 widget 显示。 |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | 持久会话目标，保存在 widget 中，并在每个回合前重述。 |

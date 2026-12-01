@@ -1,7 +1,7 @@
 /**
  * The plan index: what a row is named, and what the cursor is on after a reload.
  *
- * `/plan list` is the one door onto reading a plan, so two things about it are worth a
+ * `/plans` is the one door onto reading a plan, so two things about it are worth a
  * suite of their own: the name a row shows (the document's own H1, not a `#` inside a
  * code sample), and the row `Enter` opens after `r` re-read the directory.
  *

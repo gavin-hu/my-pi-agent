@@ -43,7 +43,8 @@ it, and Pi's own built-in tools are not repeated here.
 | `/jobs` | [job](./extensions/job.md) | One screen of running jobs and recent ones, with their logs. |
 | `/memory` | [memory](./extensions/memory.md) | The note picker, plus edit, clear, path, and doctor. |
 | `/open` | [file-open](./extensions/file-open.md) | Open a path in the OS handler, or reveal it in the file manager. |
-| `/plan` | [plan](./extensions/plan.md) | Start a task read-only, toggle the mode, and list older plans. |
+| `/plan` | [plan](./extensions/plan.md) | Take write access away and review the plan before anything is written. |
+| `/plans` | [plan](./extensions/plan.md) | The saved plans: read, delete, prune, or print the store's path. |
 | `/review` | [code-review](./extensions/code-review.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
 | `/rewind` | [rewind](./extensions/rewind.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
 | `/sessions` | [session-bus](./extensions/session-bus.md) | Who is working in this repository, and what each session holds. |

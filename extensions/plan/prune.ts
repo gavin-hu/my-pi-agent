@@ -11,7 +11,7 @@
  *
  * - after a successful `write`, and at `session_start`, one bounded pass over *this*
  *   repository, silent — a session pays a fixed cost and reports nothing;
- * - `/plan prune [--dry-run]`, every store the machine holds, reported. It walks every repository
+ * - `/plans prune [--dry-run]`, every store the machine holds, reported. It walks every repository
  *   directory, which is what reclaims the ids no repository on this disk answers to any more, and
  *   it runs even when `plan.enabled` is false: that switch governs the automatic passes, not the
  *   person.
@@ -89,7 +89,7 @@ export async function sweepQuietly(pi: ExtensionAPI, cwd: string, options: { now
 	await sweepPlanStore(dir, { config, protectedNames, nowMs: options.nowMs ?? Date.now(), batch: QUIET_BATCH });
 }
 
-/** What one `/plan prune` did, or would do. */
+/** What one `/plans prune` did, or would do. */
 export interface PruneReport {
 	/** Stores the pass read. */
 	stores: number;
@@ -176,7 +176,7 @@ export async function pruneAll(
 	return report;
 }
 
-/** The sentence a `/plan prune` run prints, and the `--dry-run` one that asks first. */
+/** The sentence a `/plans prune` run prints, and the `--dry-run` one that asks first. */
 export function pruneText(report: PruneReport, dryRun: boolean): string {
 	const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? "" : "s"}`;
 	const size = formatSize(report.bytes);
