@@ -20,7 +20,7 @@ import { cardRef, normalizeCardId } from "../board/card.ts";
 import type { Card } from "../board/card.ts";
 import { missingSign } from "./lead.ts";
 import { type LandRow, landCard } from "./land.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 import { holderText, type SeatHolder, type SeatRead, seatState } from "./seat-lease.ts";
 import { currentReview } from "./signs.ts";
 

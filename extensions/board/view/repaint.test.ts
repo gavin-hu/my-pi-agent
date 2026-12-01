@@ -10,7 +10,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import type { Actor } from "../../../lib/workflow/rules.ts";
+import type { Actor } from "../../../lib/board/contract.ts";
 import type { BoardStore } from "../../../lib/workflow/door.ts";
 import { type Doc, type ElementLike, focusedId, hidden } from "../../../test/helpers/board-dom.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";

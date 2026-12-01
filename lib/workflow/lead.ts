@@ -27,7 +27,8 @@ import {
 	type Verification,
 } from "../board/contract.ts";
 import { contractRoute, LANE_RULES, type Lane } from "../board/lanes.ts";
-import type { Actor, Prepared } from "./rules.ts";
+import { Prepared } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 import {
 	currentReview,
 	type HolderFact,

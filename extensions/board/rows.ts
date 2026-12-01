@@ -19,7 +19,7 @@ import { gateOf } from "../../lib/workflow/round.ts";
 import { isUntold } from "../../lib/workflow/signs.ts";
 import { DECISION_TONE, GATE_WORD } from "../../lib/workflow/tone.ts";
 import { LANE_RULES } from "../../lib/board/lanes.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import { type BoardTone, REASON_TONE } from "../../lib/workflow/tone.ts";
 import { sanitizeLine } from "../../lib/format.ts";
 import { blockText } from "../../lib/workflow/row.ts";

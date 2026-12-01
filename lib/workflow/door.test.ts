@@ -1,11 +1,8 @@
 /**
- * The board store: file layout, id allocation, the write lock an update takes, the
- * revision it moves, and the reader that drops a file it cannot trust.
- *
- * Every case runs against a real directory, because the properties that matter —
- * an exclusive create, a rename over a live file, a temp file that is invisible to
- * the reader — are properties of the filesystem, not of a mock. The directory is a
- * temp dir under the OS temp root, removed at teardown.
+ * The board's door: file layout, id allocation, the write lock an update takes, the revision it
+ * moves, and the reader that drops a file it cannot trust. Every case runs against a real
+ * directory, because the properties that matter — an exclusive create, a rename over a live file,
+ * a temp file the reader cannot see — are the filesystem's, not a mock's.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -14,7 +11,8 @@ import { basename, dirname, join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { type Card, signatureOf } from "../board/card.ts";
-import { type Actor, createCard } from "./rules.ts";
+import { createCard } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 import { advance, permissiveStore } from "../../test/helpers/board-flow.ts";
 import { createStore, openBoard } from "./door.ts";
 

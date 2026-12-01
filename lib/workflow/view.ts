@@ -26,7 +26,7 @@ import { DEFAULT_WIP, limitOf, type WipLimits } from "./limits.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
 import { withLiveOwner } from "./round-text.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 import { buildRound, type RoundSummary } from "./round.ts";
 import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../team/tab.ts";
 

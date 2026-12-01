@@ -12,7 +12,7 @@ import type { Card } from "../board/card.ts";
 import { toolError } from "../tool-result.ts";
 import type { BoardAction } from "./actions.ts";
 import type { RoundSummary } from "./round.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** A result the transcript renders and the page's routes mirror. */
 export interface BoardDetails {

@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
-import type { Actor } from "../../../lib/workflow/rules.ts";
+import type { Actor } from "../../../lib/board/contract.ts";
 import { boardConfig } from "../../../lib/workflow/config.ts";
 import { createStore } from "../../../lib/workflow/door.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";

@@ -15,7 +15,7 @@ import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { boardConfig } from "./config.ts";
 import { DEFAULT_WIP } from "./limits.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();

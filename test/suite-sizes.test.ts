@@ -80,7 +80,7 @@ const LONG_SUITES: Record<string, number> = {
 	"lib/workflow/rules.test.ts": 673,
 	// `session.test.ts` left this ledger by splitting its `who` cases into `who.test.ts` (#915):
 	// the reset gave that question a second row to consider, and one suite asked it twice.
-	"lib/workflow/store.test.ts": 606,
+	"lib/workflow/door.test.ts": 604,
 	"lib/workflow/view.test.ts": 418,
 	"lib/core.test.ts": 844,
 	"lib/requirements.test.ts": 733,

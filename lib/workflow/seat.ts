@@ -17,7 +17,7 @@
  */
 
 import type { Lead } from "../board/contract.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** The prefix of a page's actor id, so one is never mistaken for a session id. */
 export const SEAT_ID_PREFIX = "board:";

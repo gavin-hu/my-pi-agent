@@ -21,7 +21,7 @@ import { askLead, type Handoff, leadName, SIGN_WORDS } from "../board/contract.t
 import { type Lead, TELL_FIELDS } from "../board/contract.ts";
 import type { Sign } from "./signs.ts";
 import { type PeerRow, peerNamed } from "../session/roster.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** One transition a notice is composed for. */
 export type NoticeKind = "assign" | "ready" | "offer" | "approve" | "review" | "land" | "reclaim";
