@@ -82,7 +82,7 @@ one flat namespace.
 | [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `unshelve`, `note`, `approve`, `review`, `drop`. |
 | [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it and which can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
 | [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, and its questions — `refusalFor`, `plansGone`. |
-| [`workflow/answer.ts`](./workflow/answer.ts) | The tool's result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`. |
+| [`workflow/answer.ts`](./workflow/answer.ts) | The tool's result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`, `isUntold`. |
 | [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
 | [`workflow/bound.ts`](./workflow/bound.ts) | The shelf bound a person writes: `shelfWidth`. |
 | [`workflow/dispatch.ts`](./workflow/dispatch.ts) | One action, dispatched: `runAction`, `ActionInput`. |
