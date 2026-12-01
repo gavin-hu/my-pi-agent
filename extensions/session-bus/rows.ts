@@ -254,8 +254,8 @@ export const busRowLine: TailRowLine<BusRow> = (row, width, theme) => {
 		case "message":
 			return messageRowLines(row.message, theme, width);
 		case "orphan": {
-			// The id is the actionable field — `/sessions drop <id>` is the only door — so it goes in the
-			// trailing cell whole, and the body it belongs to is what the row's text column shows.
+			// The id is the message's identity on every surface — a `replyTo` answers one, and the board's
+			// tab is keyed by one — so it goes in the trailing cell whole rather than clipped.
 			return statusRow(theme, width, {
 				marker: false,
 				glyph: GLYPHS.warn,

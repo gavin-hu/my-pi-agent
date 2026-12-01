@@ -39,7 +39,7 @@ describe("goal state", () => {
 		expect(reconstructGoal([command])).toEqual(planning("from command"));
 	});
 
-	test("openTodoCount counts only the items the list still has open", () => {
+	test("openTodoCount counts only the items the list still has open", async () => {
 		const branch = [
 			todoEntry([
 				{ content: "Close the docs", status: "completed" },
@@ -47,8 +47,8 @@ describe("goal state", () => {
 				{ content: "Write the notes", status: "pending" },
 			]),
 		];
-		expect(openTodoCount(branch)).toBe(2);
-		expect(openTodoCount([])).toBe(0);
+		expect(await openTodoCount(branch)).toBe(2);
+		expect(await openTodoCount([])).toBe(0);
 	});
 
 	test("settledGoal promotes a planning goal only once plan mode is off", () => {

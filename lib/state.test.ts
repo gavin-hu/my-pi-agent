@@ -1,18 +1,17 @@
 /**
- * The published session state: the goal a branch carries and the todo list.
+ * The published goal: the value a branch carries for the session.
  *
- * Both are replayed from untrusted branch entries, so the cases here are about
+ * The goal is replayed from untrusted branch entries, so the cases here are about
  * which write counts (a rejected call does not), what a malformed entry does
  * (nothing, rather than wiping a valid value), and the sanitizing a reader applies
- * before passing text onward.
+ * before passing text onward. The todo list's half of this file lives with its own
+ * modules in `lib/todo/`.
  */
 
 import { describe, expect, test } from "bun:test";
 import { GOAL_ENTRY_TYPE, isPursuedGoal, lastGoal, MAX_GOAL_OBJECTIVE } from "./goal-state.ts";
-import { type ExistingTodo, lastTodos, MAX_CONTENT, MAX_TODOS, normalizeTodos, TODO_STATUSES } from "./todo-state.ts";
 import { GOAL_TOOL, TODO_TOOL } from "./tool-names.ts";
 import { toolResultEntry } from "../test/helpers/entries.ts";
-import { overLimit } from "./format.ts";
 
 // --- The published goal -----------------------------------------------------
 
@@ -126,215 +125,5 @@ describe("isPursuedGoal", () => {
 	test("does not pursue an achieved goal or no goal", () => {
 		expect(isPursuedGoal({ objective: "x", status: "achieved" })).toBe(false);
 		expect(isPursuedGoal(null)).toBe(false);
-	});
-});
-
-// --- The todo list ----------------------------------------------------------
-
-/** A session entry carrying one todo tool result, optionally rejected. */
-function todoResult(todos: unknown, error?: string): unknown {
-	return toolResultEntry(
-		TODO_TOOL,
-		error === undefined ? { todos, action: "write" } : { todos, action: "write", error },
-	);
-}
-
-describe("normalizeTodos", () => {
-	test("treats missing input as an empty list", () => {
-		expect(normalizeTodos(undefined)).toEqual([]);
-		expect(normalizeTodos(null)).toEqual([]);
-		expect(normalizeTodos([])).toEqual([]);
-	});
-
-	test("keeps content and status, trimming content", () => {
-		expect(normalizeTodos([{ content: "  Write tests  ", status: "pending" }])).toEqual([
-			{ content: "Write tests", status: "pending" },
-		]);
-	});
-
-	test("collapses whitespace runs so content stays on one line", () => {
-		expect(normalizeTodos([{ content: "first\nsecond\tthird  fourth", status: "pending" }])).toEqual([
-			{ content: "first second third fourth", status: "pending" },
-		]);
-	});
-
-	test("strips control characters that could corrupt the terminal", () => {
-		const [todo] = normalizeTodos([{ content: "safe\u001b[31mRED\u0007", status: "pending" }]);
-		expect(todo.content).toBe("safe [31mRED");
-	});
-
-	test("rejects content that is only whitespace or control characters", () => {
-		expect(() => normalizeTodos([{ content: "\n\t\u001b\u0007", status: "pending" }])).toThrow("content is required");
-	});
-
-	test("keeps a non-blank activeForm and drops a blank one", () => {
-		const [withForm, withoutForm] = normalizeTodos([
-			{ content: "Run tests", status: "in_progress", activeForm: "  Running tests  " },
-			{ content: "Ship it", status: "pending", activeForm: "   " },
-		]);
-		expect(withForm.activeForm).toBe("Running tests");
-		expect(withoutForm.activeForm).toBeUndefined();
-	});
-
-	test("sanitizes activeForm like content, dropping one made only of control characters", () => {
-		const [sanitized] = normalizeTodos([
-			{ content: "Run tests", status: "in_progress", activeForm: "Running\ntests\u001b[0m" },
-		]);
-		expect(sanitized.activeForm).toBe("Running tests [0m");
-
-		const [dropped] = normalizeTodos([{ content: "Run tests", status: "pending", activeForm: "\u001b\u0007" }]);
-		expect(dropped.activeForm).toBeUndefined();
-	});
-
-	test("keeps an in_progress item that has no activeForm", () => {
-		expect(normalizeTodos([{ content: "Run tests", status: "in_progress" }])).toEqual([
-			{ content: "Run tests", status: "in_progress" },
-		]);
-		// A blank one is dropped rather than refused, so the row falls back to its content.
-		expect(normalizeTodos([{ content: "Run tests", status: "in_progress", activeForm: "  " }])).toEqual([
-			{ content: "Run tests", status: "in_progress" },
-		]);
-	});
-
-	test("rejects an over-long activeForm", () => {
-		expect(() =>
-			normalizeTodos([{ content: "Run tests", status: "in_progress", activeForm: "x".repeat(MAX_CONTENT + 1) }]),
-		).toThrow(overLimit(`Todo 1: activeForm`, MAX_CONTENT + 1, MAX_CONTENT));
-	});
-
-	test("accepts every declared status, in any case", () => {
-		for (const status of TODO_STATUSES) {
-			for (const form of [status, status.toUpperCase()]) {
-				expect(normalizeTodos([{ content: "A", status: form }])[0].status, form).toBe(status);
-			}
-		}
-	});
-
-	test("allows a single in_progress item", () => {
-		expect(
-			normalizeTodos([
-				{ content: "A", status: "completed" },
-				{ content: "B", status: "in_progress", activeForm: "Doing B" },
-				{ content: "C", status: "pending" },
-			]),
-		).toHaveLength(3);
-	});
-
-	test("rejects more than one in_progress item", () => {
-		expect(() =>
-			normalizeTodos([
-				{ content: "A", status: "in_progress", activeForm: "Doing A" },
-				{ content: "B", status: "in_progress", activeForm: "Doing B" },
-			]),
-		).toThrow("At most one todo may be in_progress");
-	});
-
-	test("rejects duplicate content case-insensitively", () => {
-		expect(() =>
-			normalizeTodos([
-				{ content: "Write tests", status: "pending" },
-				{ content: "write TESTS", status: "pending" },
-			]),
-		).toThrow("duplicate content");
-	});
-
-	test("rejects a missing description, an unknown status, and a non-array", () => {
-		expect(() => normalizeTodos([{ content: "   ", status: "pending" }])).toThrow("content is required");
-		expect(() => normalizeTodos([{ content: "A", status: "blocked" }])).toThrow("status must be one of");
-		expect(() => normalizeTodos("nope")).toThrow("todos must be an array");
-	});
-
-	test("rejects over-long content", () => {
-		expect(() => normalizeTodos([{ content: "x".repeat(MAX_CONTENT + 1), status: "pending" }])).toThrow(
-			overLimit(`Todo 1: content`, MAX_CONTENT + 1, MAX_CONTENT),
-		);
-	});
-
-	test("rejects too many items", () => {
-		const items = Array.from({ length: MAX_TODOS + 1 }, (_, i) => ({ content: `item ${i}`, status: "pending" }));
-		expect(() => normalizeTodos(items)).toThrow(`At most ${MAX_TODOS}`);
-	});
-});
-
-describe("lastTodos", () => {
-	const kept: ExistingTodo[] = [{ content: "Kept", status: "pending" }];
-
-	test("returns the last list written on the branch", () => {
-		const entries = [
-			todoResult([{ content: "One", status: "pending" }]),
-			todoResult([{ content: "Two", status: "completed" }]),
-		];
-		expect(lastTodos(entries)).toEqual([{ content: "Two", status: "completed" }]);
-	});
-
-	test("a rejected call does not change the list", () => {
-		expect(lastTodos([todoResult(kept), todoResult([{ content: "Ignored", status: "pending" }], "too many")])).toEqual(
-			kept,
-		);
-	});
-
-	test("a malformed entry does not wipe a valid list", () => {
-		const entries = [
-			todoResult(kept),
-			todoResult("not a list"),
-			{ type: "message", message: { role: "toolResult", toolName: TODO_TOOL, details: null } },
-			{ type: "message", message: { role: "toolResult", toolName: TODO_TOOL, details: "not a record" } },
-		];
-		expect(lastTodos(entries)).toEqual(kept);
-	});
-
-	test("ignores a write with one invalid item instead of partially applying it", () => {
-		const entries = [
-			todoResult(kept),
-			todoResult([
-				{ content: "Valid", status: "pending" },
-				{ content: "", status: "pending" },
-			]),
-		];
-		expect(lastTodos(entries)).toEqual(kept);
-	});
-
-	test("ignores a write with two in_progress items", () => {
-		const entries = [
-			todoResult(kept),
-			todoResult([
-				{ content: "A", status: "in_progress", activeForm: "Doing A" },
-				{ content: "B", status: "in_progress", activeForm: "Doing B" },
-			]),
-		];
-		expect(lastTodos(entries)).toEqual(kept);
-	});
-
-	test("a clear resets the state", () => {
-		expect(lastTodos([todoResult(kept), todoResult([])])).toEqual([]);
-	});
-
-	test("ignores results from other tools", () => {
-		const entries = [todoResult([{ content: "Mine", status: "pending" }]), toolResultEntry("bash", { todos: [] })];
-		expect(lastTodos(entries)).toEqual([{ content: "Mine", status: "pending" }]);
-	});
-
-	test("ignores non-message and malformed entries", () => {
-		const entries = [{ type: "label", targetId: "x" }, null, todoResult(kept)];
-		expect(lastTodos(entries)).toEqual(kept);
-	});
-
-	test("trims and sanitizes stored content", () => {
-		expect(lastTodos([todoResult([{ content: "  line one\nline two  ", status: "pending" }])])).toEqual([
-			{ content: "line one line two", status: "pending" },
-		]);
-	});
-
-	test("replays a legacy in_progress item without an activeForm", () => {
-		expect(lastTodos([todoResult([{ content: "Running", status: "in_progress" }])])).toEqual([
-			{ content: "Running", status: "in_progress" },
-		]);
-	});
-
-	test("does not alias the stored list", () => {
-		const stored = [{ content: "one", status: "pending" }];
-		const result = lastTodos([todoResult(stored)]);
-		result[0].content = "mutated";
-		expect(stored[0].content).toBe("one");
 	});
 });

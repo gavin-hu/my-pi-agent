@@ -10,7 +10,6 @@
  */
 
 import { lastGoal } from "../../lib/goal-state.ts";
-import { lastTodos } from "../../lib/todo-state.ts";
 import type { Goal } from "./types.ts";
 
 /**
@@ -43,9 +42,13 @@ export function settledGoal(goal: Goal | null, planModeOn: boolean): Goal | null
  *
  * `todo` is the *how* to the goal's *what*, so both paths that complete a goal
  * — the tool and `/goal done` — consult this count before closing the *what*
- * over an unfinished list. The list is replayed from the branch
- * (`lib/todo-state.ts`), never by importing the todo extension.
+ * over an unfinished list. The list is replayed from the branch (`lib/todo/`),
+ * never by importing the todo extension. Both modules are loaded when a goal
+ * closes rather than at registration, so a session that never completes a goal
+ * pays nothing for the list.
  */
-export function openTodoCount(entries: Iterable<unknown>): number {
-	return lastTodos(entries).filter((todo) => todo.status !== "completed").length;
+export async function openTodoCount(entries: Iterable<unknown>): Promise<number> {
+	const { progressOf } = await import("../../lib/todo/list.ts");
+	const { lastList } = await import("../../lib/todo/replay.ts");
+	return progressOf(lastList(entries)).open;
 }

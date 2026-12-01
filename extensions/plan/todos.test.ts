@@ -8,14 +8,14 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_TODOS, type ExistingTodo } from "../../lib/todo-state.ts";
+import { MAX_TODOS, type TodoItem } from "../../lib/todo/item.ts";
 import { MAX_STEP_LENGTH } from "./steps.ts";
 import { mergeTodos, mirrorStepStatuses } from "./todos.ts";
 
 describe("plan approval merge", () => {
 	const step = (content: string, status: "pending" | "completed" = "pending") => ({ content, status });
 
-	const existing: ExistingTodo[] = [
+	const existing: TodoItem[] = [
 		{ content: "Update CHANGELOG", status: "completed" },
 		{ content: "Fix the flaky test", status: "pending" },
 	];
@@ -52,7 +52,7 @@ describe("plan approval merge", () => {
 		// A plan refined after approval is approved again over the list the first approval
 		// made: a step it renamed leaves an untouched item behind, and only an item *this
 		// plan* seeded is a candidate — the user's own are never touched.
-		const afterFirstApproval: ExistingTodo[] = [
+		const afterFirstApproval: TodoItem[] = [
 			{ content: "Update CHANGELOG", status: "completed" },
 			{ content: "Add a token bucket", status: "pending" },
 			{ content: "Wire the limiter", status: "pending" },
@@ -78,7 +78,7 @@ describe("plan approval merge", () => {
 	test("records only what it appended, so a step the list already held stays the reader's", () => {
 		// The reader wrote the item first and the step only matches its text: recording the
 		// step's text here is what let a later refinement delete the reader's item.
-		const reader: ExistingTodo[] = [{ content: "Wire the limiter", status: "pending" }];
+		const reader: TodoItem[] = [{ content: "Wire the limiter", status: "pending" }];
 		const first = mergeTodos(reader, [step("Wire the limiter")], MAX_TODOS);
 		expect(first.seeded).toEqual([]);
 		const refined = mergeTodos(reader, [step("Wire the limiter into the router")], MAX_TODOS, undefined, first.seeded);
@@ -137,7 +137,7 @@ describe("plan approval merge", () => {
 	});
 
 	test("defers steps beyond the cap without dropping existing items", () => {
-		const full: ExistingTodo[] = Array.from({ length: MAX_TODOS }, (_, index) => ({
+		const full: TodoItem[] = Array.from({ length: MAX_TODOS }, (_, index) => ({
 			content: `Existing ${index}`,
 			status: "pending" as const,
 		}));
@@ -147,7 +147,7 @@ describe("plan approval merge", () => {
 	});
 
 	test("appends what fits when the list is nearly full", () => {
-		const nearlyFull: ExistingTodo[] = Array.from({ length: MAX_TODOS - 1 }, (_, index) => ({
+		const nearlyFull: TodoItem[] = Array.from({ length: MAX_TODOS - 1 }, (_, index) => ({
 			content: `Existing ${index}`,
 			status: "pending" as const,
 		}));
@@ -191,7 +191,7 @@ describe("plan approval merge", () => {
 		expect(mergeTodos([], [step("Add the cache")], MAX_TODOS).trailing).toBeUndefined();
 	});
 
-	const list: ExistingTodo[] = [
+	const list: TodoItem[] = [
 		{ content: "One", status: "pending" },
 		{ content: "Two", status: "in_progress", activeForm: "Doing two" },
 	];
@@ -269,7 +269,7 @@ describe("plan approval merge", () => {
 	});
 
 	test("mirror does not alias the list it was given", () => {
-		const input: ExistingTodo[] = [{ content: "One", status: "pending" }];
+		const input: TodoItem[] = [{ content: "One", status: "pending" }];
 		const mirror = mirrorStepStatuses(input, [{ step: 1, status: "completed", expected: "One" }]);
 
 		expect(input[0]?.status).toBe("pending");
@@ -290,9 +290,7 @@ describe("plan approval merge", () => {
 		// Approval skips a step the list already holds, so this item is not one the plan
 		// seeded — and it is still the same task, so ticking the step ticks it. Ownership
 		// decides what a re-approval may remove, not whether the words mean the task.
-		const reader: ExistingTodo[] = [
-			{ content: "Add the cache", status: "in_progress", activeForm: "Adding the cache" },
-		];
+		const reader: TodoItem[] = [{ content: "Add the cache", status: "in_progress", activeForm: "Adding the cache" }];
 		const merged = mergeTodos(reader, [step("Add the cache")], MAX_TODOS);
 		expect(merged).toMatchObject({ added: 0, skipped: 1, seeded: [] });
 		const mirror = mirrorStepStatuses(merged.todos, [{ step: 1, status: "completed", expected: "Add `the cache`" }]);

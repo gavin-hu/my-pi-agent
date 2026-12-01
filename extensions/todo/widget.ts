@@ -12,8 +12,8 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type Component } from "@earendil-works/pi-tui";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
+import { currentItem } from "../../lib/todo/list.ts";
 import { progressCount, todoLabel } from "./format.ts";
-import { currentTodo } from "./state.ts";
 import type { Todo } from "./types.ts";
 
 /** Widget key used with `ctx.ui.setWidget()`. */
@@ -26,7 +26,7 @@ export const WIDGET_KEY = "todo-widget";
  */
 function todoLine(todos: Todo[], theme: Theme): string {
 	const head = `${paint(theme, "accent", "Todos")}${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "faint", progressCount(todos))}`;
-	const current = currentTodo(todos);
+	const current = currentItem(todos);
 	if (!current) return `${head} ${paint(theme, "faint", "completed")}`;
 	return `${head}${paint(theme, "faint", SEPARATORS.item)}${todoLabel(current, theme)}`;
 }
