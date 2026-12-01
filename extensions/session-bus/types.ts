@@ -14,6 +14,7 @@ import type { ClaimRecord, SessionRecord } from "../../lib/session-files.ts";
  * page and the bus cannot hold two ideas of what a message is.
  */
 import type { BusMessage, UnaccountedPage } from "../../lib/session-mail.ts";
+import type { ClaimConflict, DeliveryFailure } from "../../lib/session-tool.ts";
 
 export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } from "../../lib/session-mail.ts";
 
@@ -25,6 +26,16 @@ export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } fro
  * the line above uses for a message.
  */
 export type { ClaimRecord, SessionMode, SessionRecord, WatchMode } from "../../lib/session-files.ts";
+
+/**
+ * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.
+ *
+ * `ClaimConflict` goes out on `session claim` and `DeliveryFailure` on `session send`, and both are
+ * read by a surface that only ever sees the answer — `team`'s result lines, `lib/workflow/claims.ts`'
+ * conflict sentence. A second declaration here would typecheck on both sides and disagree only where
+ * a caller reads a field, so this re-exports, as the two blocks above do for a record and a message.
+ */
+export type { ClaimConflict, DeliveryFailure };
 
 /**
  * One read of a recipient's inbox.
@@ -171,24 +182,6 @@ export type KeptForget =
 export interface ForgetResult {
 	forgotten: ForgottenSession[];
 	kept: KeptForget[];
-}
-
-/** A conflict returned by `session claim`. */
-export interface ClaimConflict {
-	path: string;
-	owner: string;
-	ownerLabel: string;
-}
-
-/**
- * One recipient a message could not be written for.
- *
- * A send is one file per inbox, so one failure does not undo the recipients already
- * written: the caller is told which peers hold the message and which do not.
- */
-export interface DeliveryFailure {
-	label: string;
-	error: string;
 }
 
 /**

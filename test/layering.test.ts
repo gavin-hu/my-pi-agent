@@ -233,6 +233,7 @@ describe("the request matrix", () => {
 		"SESSION_SEND_REQUEST",
 		"SESSION_CLAIM_REQUEST",
 		"SESSION_RELEASE_REQUEST",
+		"SESSION_STATUS_REQUEST",
 	];
 
 	/** The bus's own source, joined once: the one place a channel may be answered. */
