@@ -197,7 +197,7 @@ describe("session-bus extension", () => {
 		mounted.handleInput("\r");
 		expect(mounted.render(80).join("\n")).toContain("integrator · message");
 		mounted.handleInput("\x1b");
-		mounted.handleInput("\t");
+		for (let i = 0; i < 2; i++) mounted.handleInput("\t"); // Inbox → Unaccounted → Claims.
 		mounted.handleInput("x");
 		expect(mounted.render(80).join("\n")).toContain("Release src/api? y/N");
 		mounted.handleInput("y");

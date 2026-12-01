@@ -62,6 +62,26 @@ export const BUS_BOARD: BoardSnapshot = {
 			{ path: "src/api/routes.ts", owner: "3f9a2c1b7d40", ownerLabel: "billing-core", at: now - 5 * 60_000 },
 			{ path: "src/db", owner: "8c14de60a2f1", ownerLabel: "integrator", at: now - 3 * 60_000 },
 		],
+		// Mail whose recipient's record is gone: the Unaccounted tab's rows, and the cell on Sessions
+		// that points at them. One frame has to show both halves of that sentence.
+		unaccounted: {
+			count: 1,
+			messages: [
+				{
+					message: {
+						id: "1796031200000-1f4e9c2a",
+						from: "a71f90c3e5b2",
+						fromLabel: "verify-billing",
+						to: "a71f90c3e5b2",
+						toLabel: "verify-billing",
+						kind: "handoff",
+						text: "suite is green on the idempotency header; the 409 path is yours",
+						at: now - 26 * 60 * 60_000,
+					},
+					at: now - 26 * 60 * 60_000,
+				},
+			],
+		},
 	},
 	messages: [
 		{
