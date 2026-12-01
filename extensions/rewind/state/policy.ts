@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createRolePolicy, ROLES } from "../../../lib/policy.ts";
-import { QUESTION_TOOL } from "../../../lib/tool-names.ts";
+import { createRolePolicy, ROLES } from "../../../lib/host/policy.ts";
+import { QUESTION_TOOL } from "../../../lib/host/tool-names.ts";
 import type { RewindConfig } from "../config/config.ts";
 
 /** The interactive tool: it prompts the user and never touches the working tree. */

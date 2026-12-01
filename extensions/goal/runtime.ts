@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { announceRailChanged, onRailsSuppressed } from "../../lib/rails.ts";
+import { announceRailChanged, onRailsSuppressed } from "../../lib/host/rails.ts";
 import { DEFAULT_GOAL_CONFIG, type GoalConfig } from "./config.ts";
 import { GoalWidget, WIDGET_KEY } from "./tui.ts";
 import type { Goal } from "./types.ts";

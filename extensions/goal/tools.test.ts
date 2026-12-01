@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { PLAN_CONSENT, PLAN_ENTER_REQUEST, type PlanModeRequest } from "../../lib/mode-entry.ts";
+import { PLAN_CONSENT, PLAN_ENTER_REQUEST, type PlanModeRequest } from "../../lib/host/mode-entry.ts";
 import { fakeCtx, type FakeCtxOptions } from "../../test/helpers/context.ts";
 import { callTool } from "../../test/helpers/tools.ts";
 import { lastWidget } from "../../test/helpers/entries.ts";
@@ -14,7 +14,7 @@ import { MAX_OBJECTIVE } from "./schema.ts";
 import { TOOL_NAME, registerTools } from "./tools.ts";
 import { WIDGET_KEY } from "./tui.ts";
 import type { Goal } from "./types.ts";
-import { overLimit } from "../../lib/format.ts";
+import { overLimit } from "../../lib/core/format.ts";
 
 const theme = fakeTheme;
 const model = { id: "test-model" };

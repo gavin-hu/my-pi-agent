@@ -13,7 +13,7 @@
  * its third choice and a cancel word, and typing it must pick the choice.
  */
 
-import { INTERACTION_OTHER_LABEL, type InteractionRequest } from "../../../lib/interaction.ts";
+import { INTERACTION_OTHER_LABEL, type InteractionRequest } from "../../../lib/host/interaction.ts";
 import { sanitizeInbound, type PeerLanguage } from "../text/format.ts";
 
 /** A parsed reply: a resolved answer, the "other" choice, or a retry. */

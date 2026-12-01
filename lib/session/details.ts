@@ -12,7 +12,7 @@
  * record decides what to do with either.
  */
 
-import { messageOf } from "../errors.ts";
+import { messageOf } from "../core/errors.ts";
 
 /** What the extensions that own a surface put on one session: one key per owner. */
 export type SessionDetails = Readonly<Record<string, unknown>>;

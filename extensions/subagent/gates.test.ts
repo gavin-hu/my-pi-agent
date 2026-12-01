@@ -15,8 +15,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { WORKSPACE_READERS } from "../../lib/policy.ts";
-import { EGRESS_TOOLS, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
+import { WORKSPACE_READERS } from "../../lib/host/policy.ts";
+import { EGRESS_TOOLS, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
 import { BUILTIN_AGENTS, type AgentConfig } from "./agents.ts";
 import { buildAgentArgs, READ_ONLY_TOOLS, readOnlyTools } from "./invocation.ts";
 import { CHILD_ENV, CHILD_REFUSAL, runSingleAgent } from "./run.ts";

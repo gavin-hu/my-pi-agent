@@ -9,7 +9,8 @@
 import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
 
 /**
  * The environment a session needs to load every extension the manifest
@@ -57,6 +58,13 @@ export function modeOfOwnerOnlyWrite(prefix = "pi-mode-probe-"): number {
  * plus a prefix, which is the one line every suite that makes a working directory
  * repeats.
  */
+/** A temp file at the shared config's own name, holding `contents`; the tracker removes it. */
+export function wroteConfig(tracker: { track: (dir: string) => string }, prefix: string, contents: string): string {
+	const path = join(scratchDir(tracker, prefix), SHARED_CONFIG_FILE);
+	writeFileSync(path, contents);
+	return path;
+}
+
 export function scratchDir(tracker: { track: (dir: string) => string }, prefix: string): string {
 	return tracker.track(tempDir(prefix));
 }

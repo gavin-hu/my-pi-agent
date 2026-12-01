@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LineSplitter } from "../../lib/lines.ts";
+import { LineSplitter } from "../../lib/core/lines.ts";
 import { jobRecord } from "../../test/helpers/fixtures/job.ts";
 import { createJobChildren } from "./child.ts";
 import { DEFAULT_CONFIG } from "./config.ts";

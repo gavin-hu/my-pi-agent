@@ -22,7 +22,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { posixPath } from "./helpers/files.ts";
-import { RESERVED_PATHS, type StorageHome } from "../lib/storage.ts";
+import { RESERVED_PATHS, type StorageHome } from "../lib/core/storage.ts";
 import { dirsOf, extensionsDir } from "./helpers/scan.ts";
 
 // `join` resolves the `..` on every platform, including Windows, where the

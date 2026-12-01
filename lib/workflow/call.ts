@@ -19,11 +19,11 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { normalizeCardId } from "../board/card.ts";
 import type { Verification } from "../board/contract.ts";
 import type { Lane } from "../board/lane.ts";
-import { resolveEffectiveCwd } from "../env.ts";
-import { attempt } from "../errors.ts";
+import { resolveEffectiveCwd } from "../host/env.ts";
+import { attempt } from "../core/errors.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
-import type { ToolFailure, ToolResult } from "../tool-result.ts";
-import { textResult } from "../tool-result.ts";
+import type { ToolFailure, ToolResult } from "../host/tool-result.ts";
+import { textResult } from "../host/tool-result.ts";
 import { type AnyVerb, normalize, VERBS, type Verbs } from "./actions.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
 import { refusal } from "./answer.ts";
@@ -142,7 +142,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	const me = actorOf(known.value);
 	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
 	// card, joined anything, or sent a message on its way to the refusal.
-	const { strayField } = await import("../stray-fields.ts");
+	const { strayField } = await import("../host/stray-fields.ts");
 	// The other tool's table is the sibling: a field this verb does not read may be that tool's verb's,
 	// and the refusal has to name the call that would take it — a split surface answering "belongs to
 	// no action" would send the caller looking for a bug in its own arguments.

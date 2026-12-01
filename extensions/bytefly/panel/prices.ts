@@ -10,7 +10,7 @@
  * rate table this command exists instead of.
  */
 
-import { sanitizeLine } from "../../../lib/format.ts";
+import { sanitizeLine } from "../../../lib/core/format.ts";
 import type { PricedUsage } from "../footer/types.ts";
 import { formatCost } from "../footer/render/format.ts";
 import { recordsText } from "../footer/unpriced.ts";

@@ -11,8 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { messageOf } from "../../lib/errors.ts";
-import { isPidAlive } from "../../lib/spawn.ts";
+import { messageOf } from "../../lib/core/errors.ts";
+import { isPidAlive } from "../../lib/host/spawn.ts";
 import { execP, makeRepo, makeRepoWithRemote } from "../../test/helpers/git.ts";
 import {
 	age,

@@ -13,8 +13,8 @@
  */
 
 import { isAbsolute, resolve } from "node:path";
-import { isInside, isInsideReal, realPathOfNearest } from "../../lib/path.ts";
-import { WORKSPACE_READERS } from "../../lib/policy.ts";
+import { isInside, isInsideReal, realPathOfNearest } from "../../lib/core/path.ts";
+import { WORKSPACE_READERS } from "../../lib/host/policy.ts";
 import type { WorktreeConfig } from "./config.ts";
 import {
 	COMMAND_WRAPPERS,

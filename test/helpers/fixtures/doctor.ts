@@ -15,7 +15,7 @@ import {
 	type DoctorRuntime,
 	type DoctorSeamOverrides,
 } from "../../../extensions/bytefly/doctor/runtime.ts";
-import type { ExtensionReport, Finding, FindingSeverity } from "../../../lib/requirements.ts";
+import type { ExtensionReport, Finding, FindingSeverity } from "../../../lib/host/requirements.ts";
 import { fakeCtx } from "../context.ts";
 import { createFakePi, emit, type FakePi, type FakePiOptions } from "../fakes.ts";
 import { settle } from "../process.ts";

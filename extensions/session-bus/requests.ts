@@ -27,8 +27,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { answerOn } from "../../lib/bus-request.ts";
-import { messageOf } from "../../lib/errors.ts";
+import { answerOn } from "../../lib/host/bus-request.ts";
+import { messageOf } from "../../lib/core/errors.ts";
 import {
 	type ClaimPathsResult,
 	type Peer,

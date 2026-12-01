@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { KILL_GRACE_MS } from "../../lib/child.ts";
+import { KILL_GRACE_MS } from "../../lib/host/child.ts";
 import { readSessionMarker, touchSessionMarker } from "./session.ts";
 import { settle } from "../../test/helpers/process.ts";
 import { jobRecord, makeCtx, makeHarnessSuite, save, startJob } from "../../test/helpers/fixtures/job.ts";

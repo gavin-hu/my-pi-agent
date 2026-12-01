@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RepeatTimer } from "../../lib/timer.ts";
+import type { RepeatTimer } from "../../lib/core/timer.ts";
 import { createRepaintClock, type RepaintClockDeps } from "./clock.ts";
 
 /** A repeating timer a test fires by hand. */

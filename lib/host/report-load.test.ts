@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createFakePi, emit, emitFirst } from "../test/helpers/fakes.ts";
+import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
 import { registerPendingChannel } from "./report.ts";
 
 const ctx = {} as ExtensionContext;

@@ -18,7 +18,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { SEAT_CHANGED_CHANNEL } from "../events.ts";
+import { SEAT_CHANGED_CHANNEL } from "../host/events.ts";
 import { peerNamed } from "../session/roster.ts";
 import type { Deliver } from "../session/client.ts";
 import { namedRows, type TeammateRow, wordFor } from "../team/teammate.ts";

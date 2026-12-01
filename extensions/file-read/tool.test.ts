@@ -23,7 +23,7 @@ import { formatPage, summarizeRead } from "./paging.ts";
 import { formatReadCall, previewText, renderReadPath } from "./render.ts";
 import { registerReadTool } from "./tool.ts";
 import { TOOL_NAME } from "./schema.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { resultText } from "../../test/helpers/tools.ts";
 import { createFakePi, fakeTheme, type RenderContext, toolRenderContext } from "../../test/helpers/fakes.ts";

@@ -13,7 +13,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import type { Unregister } from "../../lib/session/client.ts";
 import { readSeat } from "../../lib/workflow/seat-lease.ts";
 import { actorOf } from "../../lib/workflow/session.ts";

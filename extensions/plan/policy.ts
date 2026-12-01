@@ -15,7 +15,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createRolePolicy, ROLES, WORKSPACE_READERS, type RolePolicy } from "../../lib/policy.ts";
+import { createRolePolicy, ROLES, WORKSPACE_READERS, type RolePolicy } from "../../lib/host/policy.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
@@ -28,7 +28,7 @@ import {
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
-} from "../../lib/tool-names.ts";
+} from "../../lib/host/tool-names.ts";
 
 /**
  * Tools that stay available while planning: structured readers (documents

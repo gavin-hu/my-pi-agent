@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { JOB_FINISHED_CHANNEL, type JobFinishedEvent, WATCH_MATCH_CHANNEL } from "../../../lib/events.ts";
+import { JOB_FINISHED_CHANNEL, type JobFinishedEvent, WATCH_MATCH_CHANNEL } from "../../../lib/host/events.ts";
 import { tempDir, withAgentDir } from "../../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../../test/helpers/fakes.ts";
 import { fakeFooterCtx } from "../../../test/helpers/fixtures/footer.ts";

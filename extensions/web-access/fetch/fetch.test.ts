@@ -12,7 +12,7 @@ import type { HttpResponse, HttpRunner } from "../http.ts";
 import { tempDir, useEnv } from "../../../test/helpers/env.ts";
 import { createFakePi, emit, fakeTheme } from "../../../test/helpers/fakes.ts";
 import { concatBytes, htmlResponse } from "../../../test/helpers/fixtures/web-access.ts";
-import type { PdfExtractor } from "../../../lib/pdf.ts";
+import type { PdfExtractor } from "../../../lib/host/pdf.ts";
 import { createPageCache, type CachedPage } from "./cache.ts";
 import { DEFAULT_FETCH_CONFIG, normalizeFetchConfig } from "./config.ts";
 import { findPassages, toCodePointOffset, type FindOptions } from "./find.ts";
@@ -22,7 +22,7 @@ import { resolveRequest, type FetchResponse, type WebFetchArgs } from "./schema.
 import { assertAllowedUrl, isBlockedHostname, isBlockedIp, SsrfError, type LookupImpl } from "./ssrf.ts";
 import { registerFetchTool, TOOL_NAME } from "./tool.ts";
 import type { FetchRequest } from "./types.ts";
-import { overLimit } from "../../../lib/format.ts";
+import { overLimit } from "../../../lib/core/format.ts";
 
 function cachePage(url: string, text = "hello", storedAt = 1000): CachedPage {
 	return {

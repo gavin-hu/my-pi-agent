@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LineSplitter } from "../../lib/lines.ts";
+import { LineSplitter } from "../../lib/core/lines.ts";
 import { type Harness, job, makeCtx, makeHarnessSuite, readLog, startJob } from "../../test/helpers/fixtures/job.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
 import { createLogWriter } from "./logs.ts";

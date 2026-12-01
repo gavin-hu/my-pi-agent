@@ -13,7 +13,7 @@
  * `price.rates`. No figure is quoted, because there is none to quote.
  */
 
-import { noticeMessage, type NoticeMessage } from "../../../lib/notice.ts";
+import { noticeMessage, type NoticeMessage } from "../../../lib/host/notice.ts";
 import type { UnpricedModel } from "./types.ts";
 
 /** How many keys the notice and its OS body name before they count the rest. */

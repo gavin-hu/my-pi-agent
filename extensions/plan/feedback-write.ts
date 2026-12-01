@@ -8,7 +8,7 @@
  */
 
 import { contentBlockAt, type PlanBlock } from "./blocks.ts";
-import { sanitizeLine } from "../../lib/format.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import type { PlanAnnotation, StoredMarker } from "./feedback.ts";
 
 /** A marker waiting to be placed after clean-plan line `at`. */

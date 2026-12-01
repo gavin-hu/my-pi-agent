@@ -42,7 +42,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 	}
 
 	let selected: PlanSummary | undefined;
-	const { withRailsSuppressed } = await import("../../lib/rails.ts");
+	const { withRailsSuppressed } = await import("../../lib/host/rails.ts");
 	const { PlanIndexComponent: Screen } = await import("./plan-index.ts");
 	// What a key does to the store loads with the screen, not with the command: a registration that
 	// carried the sweep would pay for a surface this session may never open.
@@ -56,7 +56,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 				onDelete: async (summary) => {
 					const plan = await runtime.plans.read(ctx.cwd, summary.path);
 					if (!plan) {
-						const { sanitizeLine } = await import("../../lib/format.ts");
+						const { sanitizeLine } = await import("../../lib/core/format.ts");
 						return { refused: `No plan at ${sanitizeLine(summary.relativePath)}; it moved since the list.` };
 					}
 					return removePlan(door, plan);
@@ -77,7 +77,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 	if (!selected) return;
 	const plan = await runtime.plans.read(ctx.cwd, selected.path);
 	if (!plan) {
-		const { sanitizeLine } = await import("../../lib/format.ts");
+		const { sanitizeLine } = await import("../../lib/core/format.ts");
 		ctx.ui.notify(`No plan at ${sanitizeLine(selected.relativePath)}; it moved since the list.`, "warning");
 		return;
 	}

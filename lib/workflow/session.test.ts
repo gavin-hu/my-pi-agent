@@ -13,7 +13,7 @@ import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { ENV_ROOT } from "../env.ts";
+import { ENV_ROOT } from "../host/env.ts";
 import { ensureHostIdentity } from "../session/hosts.ts";
 import { busDirFor, openBoardSession } from "./session.ts";
 import { createStore, openBoard } from "./door.ts";

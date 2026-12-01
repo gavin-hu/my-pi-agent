@@ -8,7 +8,7 @@
  * and a skill Pi refused to load carries the reason instead.
  */
 
-import type { ExtensionReport } from "../../../lib/requirements.ts";
+import type { ExtensionReport } from "../../../lib/host/requirements.ts";
 import type { ResourceItem } from "../picker/types.ts";
 
 /** The control center's sections: the two resource lists and the settings list. */

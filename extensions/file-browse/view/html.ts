@@ -17,15 +17,15 @@ import {
 	pageFooter,
 	tabTitle,
 } from "../../../lib/web/index.ts";
-import { escapeHtml } from "../../../lib/escape.ts";
+import { escapeHtml } from "../../../lib/core/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "./chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../files/files.ts";
-import { formatSize } from "../../../lib/format.ts";
-import { lastSegment } from "../../../lib/path.ts";
+import { formatSize } from "../../../lib/core/format.ts";
+import { lastSegment } from "../../../lib/core/path.ts";
 import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";
-import { detectLanguage, highlightLines, type HighlightLanguage } from "../../../lib/highlight.ts";
-import { createBudget, HIGHLIGHT_PLAIN_NOTE } from "../../../lib/highlight-scan.ts";
+import { detectLanguage, highlightLines, type HighlightLanguage } from "../../../lib/core/highlight.ts";
+import { createBudget, HIGHLIGHT_PLAIN_NOTE } from "../../../lib/core/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { encodePath } from "../files/paths.ts";

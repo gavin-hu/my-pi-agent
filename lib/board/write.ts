@@ -27,8 +27,8 @@
 import { randomBytes } from "node:crypto";
 import { link, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "../json.ts";
+import { hasErrorCode } from "../core/errors.ts";
+import { ensurePrivateDir, FILE_MODE } from "../core/json.ts";
 import type { Card, EndedCard } from "./card.ts";
 import { fileNameFor } from "./path.ts";
 import { readdirSafe } from "./pile.ts";

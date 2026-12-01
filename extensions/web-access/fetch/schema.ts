@@ -3,11 +3,11 @@
  */
 
 import { Type, type Static } from "typebox";
-import { StringEnum } from "../../../lib/tool-schema.ts";
+import { StringEnum } from "../../../lib/host/tool-schema.ts";
 import { MAX_BODY_CHARS, MAX_OUTPUT_CHARS, type WebFetchConfig } from "./config.ts";
 import type { FindMode } from "./find.ts";
 import type { FetchRequest } from "./types.ts";
-import { overLimit } from "../../../lib/format.ts";
+import { overLimit } from "../../../lib/core/format.ts";
 
 export const MAX_URL_LENGTH = 2048;
 export const MIN_CHARS = 200;

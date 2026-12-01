@@ -13,7 +13,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { lastWidget } from "../../test/helpers/entries.ts";
 import { resultEntry } from "../../test/helpers/fixtures/todo.ts";
 import { tempDir, useEnv, withAgentDir, withEnv } from "../../test/helpers/env.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { currentItem, hasOpen } from "../../lib/todo/list.ts";
 
 const pending = (content: string): Todo => ({ content, status: "pending" });

@@ -11,7 +11,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { boundedTail, sanitizeLine } from "../../lib/format.ts";
+import { boundedTail, sanitizeLine } from "../../lib/core/format.ts";
 import { clip, clipLabel, labelLine } from "../../lib/tui/columns.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { byRunningFirst, statusRow, type StatusRow } from "../../lib/tui/rows.ts";

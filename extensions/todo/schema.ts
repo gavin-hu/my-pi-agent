@@ -7,7 +7,7 @@
  */
 
 import { Type, type Static } from "typebox";
-import { StringEnum } from "../../lib/tool-schema.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { MAX_CONTENT, MAX_PLAN_PATH, MAX_TODOS, TODO_STATUSES } from "../../lib/todo/item.ts";
 
 /**

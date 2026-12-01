@@ -10,7 +10,7 @@
 
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { mapConcurrent } from "../../lib/pool.ts";
+import { mapConcurrent } from "../../lib/core/pool.ts";
 import { createExecRunner, defaultBranch } from "../../lib/git/index.ts";
 import { loadConfig } from "./config.ts";
 import { gapLines, type IsolationGap, isolationGaps } from "./gaps.ts";

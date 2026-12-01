@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PackageSource } from "@earendil-works/pi-coding-agent";
-import { writeConfigFile } from "../../../lib/config.ts";
+import { writeConfigFile } from "../../../lib/host/config.ts";
 import type { PackageUpdate } from "./types.ts";
 import { parseVersion } from "./version.ts";
 

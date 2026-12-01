@@ -10,7 +10,7 @@
 
 import { homedir } from "node:os";
 import { basename, dirname, join, posix, relative, resolve, sep } from "node:path";
-import { posixPath } from "../../../lib/path.ts";
+import { posixPath } from "../../../lib/core/path.ts";
 import { CONFIG_DIR_NAME, type PathMetadata } from "@earendil-works/pi-coding-agent";
 import type { Entry, ResourceItem, ResourceKind } from "./types.ts";
 

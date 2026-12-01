@@ -20,8 +20,8 @@
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import type { Component, TUI } from "@earendil-works/pi-tui";
-import { withRailsSuppressed } from "./rails.ts";
-import { defaultInterval, type RepeatTimer } from "./timer.ts";
+import { withRailsSuppressed } from "../host/rails.ts";
+import { defaultInterval, type RepeatTimer } from "../core/timer.ts";
 
 /** What the host accepts back from a screen's mount. */
 export type ScreenComponent = Component & { dispose?(): void };

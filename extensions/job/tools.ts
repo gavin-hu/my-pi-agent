@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { errorResult, textResult } from "../../lib/tool-result.ts";
+import { errorResult, textResult } from "../../lib/host/tool-result.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import {
 	callLine,

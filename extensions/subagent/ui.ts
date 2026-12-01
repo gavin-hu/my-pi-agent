@@ -6,7 +6,7 @@
  * the user initiated it.
  */
 
-import { sanitizeLine } from "../../lib/format.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { createStatusController, type StatusController } from "../../lib/tui/status-controller.ts";
 import type { BackgroundRun } from "./background.ts";

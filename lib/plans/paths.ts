@@ -24,7 +24,7 @@
 import { lstatSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
-import { isInside, isInsideReal } from "../path.ts";
+import { isInside, isInsideReal } from "../core/path.ts";
 
 /** The agent-directory entry plans are filed under. */
 export const PLANS_DIR_NAME = "plans";

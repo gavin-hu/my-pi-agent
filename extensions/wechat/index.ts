@@ -14,16 +14,16 @@
 
 import { type ExtensionAPI, type ExtensionContext, type Theme } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { isExtensionEnabled } from "../../lib/env.ts";
-import { lazy } from "../../lib/lazy.ts";
-import { isPidAlive } from "../../lib/spawn.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { lazy } from "../../lib/core/lazy.ts";
+import { isPidAlive } from "../../lib/host/spawn.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import type { Bridge, BridgeState } from "./bridge.ts";
 import type { MediaSweep } from "./state/media-sweep.ts";
 import type { WechatClient, WechatClientOptions } from "./transport/client.ts";
 import { registerCommands, type CommandDeps, type StartOutcome } from "./commands/commands.ts";
-import { messageOf } from "../../lib/errors.ts";
+import { messageOf } from "../../lib/core/errors.ts";
 import { loadWechatConfig, type WechatConfig } from "./config.ts";
 import {
 	accountKey,
@@ -168,9 +168,9 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 			bridgeModule.get(),
 			clientModule.get(),
 			import("./host/chat.ts"),
-			import("../../lib/interaction.ts"),
+			import("../../lib/host/interaction.ts"),
 			import("./text/channel.ts"),
-			import("../../lib/mode-state.ts"),
+			import("../../lib/host/mode-state.ts"),
 			import("./state/media-sweep.ts"),
 		]);
 		// The phone-chat contract rides on the turns the chat started: the marker on the UI

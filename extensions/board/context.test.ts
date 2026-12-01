@@ -9,8 +9,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import {
 	type ClaimPathsResult,
 	type ReleasePathsResult,
