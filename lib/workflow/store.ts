@@ -1,75 +1,59 @@
 /**
- * The board store: one directory of card files per repository, and the only code
- * that writes one.
+ * The board store: one directory of card files per repository, and the order a write takes.
  *
- * A board is a directory — `<agent-dir>/board/<repo-key>/cards/0004.json` — so a
- * reader needs no index, no daemon, and no dependency; the listing *is* the
- * index. The key comes from `lib/repo-key.ts`, so every worktree of one repository
- * shares one board, and a directory outside git keys on itself.
+ * A board is a directory — `<agent-dir>/board/<repo-key>/cards/0004.json` — so a reader needs no
+ * index, no daemon, and no dependency; the listing *is* the index. The key comes from
+ * `lib/repo-key.ts`, so every worktree of one repository shares one board, and a directory outside
+ * git keys on itself.
  *
- * **Create** needs no lock: it hard-links a temporary file onto the target name,
- * which fails when the name is taken, so two adds cannot share an id and the loser
- * simply retries with the next one. **Update** takes the board's write lock
- * (`lock.ts`), re-reads the card *and* the board, re-checks the preconditions, and
- * renames over the old file — the board's lock because three of the questions asked
- * are about other cards, and a per-card one let two writers answer them from two
- * snapshots. An operation says "apply when this holds", never "force this state".
+ * **Create** needs no lock: `board/write.ts` hard-links a temp onto the target name, which fails
+ * when the name is taken, so two adds cannot share an id and the loser retries with the next one.
+ * **Update** takes the board's write lock (`board/lock.ts`), re-reads the card *and* the board,
+ * re-checks the preconditions, and renames over the old file — the board's lock because three of
+ * the questions asked are about other cards, and a per-card one let two writers answer them from
+ * two snapshots. An operation says "apply when this holds", never "force this state".
  *
- * A write reads the whole board once, because `rules.ts` needs another card to answer
- * three of its questions: is this dependency finished, would this link close a loop,
- * and does anything wait on the card being dropped. The listing is the index here —
- * a board is tens of files, so the read is cheaper than the second source of truth a
- * cached index would be.
+ * What is *here* rather than in the floor is the order: read, lock, ask `applyOp`, check the rules'
+ * guard, then publish through `board/write.ts`, then prove the bytes that landed are the ones this
+ * pass wrote. The names are `board/path.ts`'s and the publishing is `board/write.ts`'s; this module
+ * decides when either happens, which is a rule about a write rather than a shape of one. Both are
+ * reached with `import()` from the call that needs them: a board that is opened and only read pays
+ * nothing for a writer, and the entry budget in `test/dependencies.test.ts` may only fall.
  *
- * Nothing prunes by itself. `cards/` is the board and `archive/` is where a finished card
- * is set aside by `archive` — its file moved rather than rewritten, so the record is
- * unchanged and the board stops paying for it — and `ended/` keeps the record of a `drop`
- * alone. The page shows the store's size, and `drop` is the only deletion.
+ * A write reads the whole board once, because `rules.ts` needs another card to answer three of its
+ * questions: is this dependency finished, would this link close a loop, and does anything wait on
+ * the card being dropped. The listing is the index here — a board is tens of files, so the read is
+ * cheaper than the second source of truth a cached index would be.
+ *
+ * Nothing prunes by itself. `cards/` is the board, `archive/` is where a finished card is set aside
+ * by `archive` — its file moved rather than rewritten, so the record is unchanged and the board
+ * stops paying for it — and `ended/` keeps the record of a `drop` alone. The page shows the store's
+ * size, and `drop` is the only deletion.
  */
 
-import { link, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyFor } from "../repo-key.ts";
 import { resolveEffectiveCwd } from "../env.ts";
-import { hasErrorCode, messageOf } from "../errors.ts";
 import { shortenPath } from "../format.ts";
-
-import { FILE_MODE, ensurePrivateDir } from "../json.ts";
+import { ensurePrivateDir } from "../json.ts";
 import { type Card, cardRef, type Priority } from "../board/card.ts";
-import type { EndedCard } from "../board/ended.ts";
-import type { NoticeKind } from "./notice.ts";
-import type { CardType } from "../board/kind.ts";
+import { type CardType } from "../board/kind.ts";
 import { CARD_FILE, readCardFile, readdirSafe, type Skip, scanPile } from "../board/read.ts";
-import { indexOf } from "./links.ts";
 import { lockBoard } from "../board/lock.ts";
+import { indexOf } from "./links.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
 import { type Actor, applyOp, type CardOp, createCard } from "./rules.ts";
-
-/** The directory under the agent directory that holds every board. */
-export const BOARD_DIR_NAME = "board";
-
-/** The subdirectory one board's cards live in. */
-export const CARDS_DIR_NAME = "cards";
-
-/** The subdirectory a dropped card leaves its record in. */
-const ENDED_DIR_NAME = "ended";
-
-/**
- * The subdirectory a finished card is set aside in.
- *
- * A second pile, not a second state: the file is moved here unchanged, so its notes and plan
- * stay readable, and the board's own reads stop opening it.
- */
-const ARCHIVE_DIR_NAME = "archive";
-
-/** An in-flight temp file older than this was left by a process that died. */
-const TEMP_STALE_MS = 60 * 60 * 1_000;
+import type { NoticeKind } from "./notice.ts";
 
 /** How many times an id collision or a changed card is retried before giving up. */
 const ATTEMPTS = 4;
 
-/** A card to add. The fields are already normalized by `card.ts` and `kind.ts`. */
+/** One pile of a board, as the store walks it. */
+type Piles = { cards: string; ended: string; archive: string };
+
+/** A card to add. The fields are already normalized by `board/card.ts` and `board/kind.ts`. */
 export interface CreateInput {
 	title: string;
 	paths: string[];
@@ -169,11 +153,6 @@ export interface BoardStore {
 	name(): string;
 }
 
-/** Where one repository's board lives. */
-export function boardDirFor(agentDir: string, key: string): string {
-	return join(agentDir, BOARD_DIR_NAME, key);
-}
-
 /** The board for `cwd`'s repository. The one construction point. */
 export async function openBoard(
 	pi: Pick<ExtensionAPI, "exec">,
@@ -190,7 +169,10 @@ export async function openBoard(
 	// repository" means.
 	const base = resolveEffectiveCwd(cwd);
 	const repo = await repoKeyFor(pi, base);
+	// The layout and the five-way directory rule are the floor's: a board opened once pays for
+	// them once, and the entry that only registers a tool pays for neither.
 	const { repoStoreDirFor } = await import("../store-paths.ts");
+	const { BOARD_DIR_NAME, boardDirFor, presenceDirFor } = await import("../board/path.ts");
 	const { dir, id } = await repoStoreDirFor(
 		pi,
 		base,
@@ -273,18 +255,27 @@ export function createStore(
 	// own directory: the page then says something true instead of something blank.
 	const root = options.root ?? dir;
 	const config = options.config ?? DEFAULT_BOARD_CONFIG;
-	const cardsDir = join(dir, CARDS_DIR_NAME);
-	const endedDir = join(dir, ENDED_DIR_NAME);
-	const archiveDir = join(dir, ARCHIVE_DIR_NAME);
+	/** The floor's names, loaded by the first call that needs one and never at registration. */
+	let layout: Promise<typeof import("../board/path.ts")> | undefined;
+	/** The floor's writer, loaded by the first write and never by a read. */
+	let writer: Promise<typeof import("../board/write.ts")> | undefined;
+	/** The three piles, joined once: {@link layout} is what names them. */
+	let piles: Piles | undefined;
 	/** The rules' own guard, loaded by the first write that asks and never at registration. */
 	let ruleGuard: Promise<typeof import("./stale-rule.ts")> | undefined;
 
+	const names = () => (layout ??= import("../board/path.ts"));
+	const write = () => (writer ??= import("../board/write.ts"));
+	const paths = async (): Promise<Piles> => (piles ??= (await names()).boardPaths(dir));
+
 	const ensure = async (): Promise<void> => {
-		ensurePrivateDir(cardsDir);
-		await sweepTemps(cardsDir);
+		const { cards, archive } = await paths();
+		ensurePrivateDir(cards);
+		const { sweepTemps } = await write();
+		await sweepTemps(cards);
 		// An archived card that was edited leaves a temp file in its own pile, and a process
 		// that died mid-write there is the same mess as one on the board.
-		await sweepTemps(archiveDir);
+		await sweepTemps(archive);
 	};
 
 	/**
@@ -293,16 +284,16 @@ export function createStore(
 	 * The size comes off the read rather than a second pass, because the bytes are already in
 	 * hand: a frame that walked the directory again would stat every file it just opened.
 	 */
-	const scan = (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> => scanPile(cardsDir);
+	const scan = async (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> => scanPile((await paths()).cards);
 
 	const list = async (): Promise<Card[]> => (await scan()).cards;
 
-	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> => scanPile(archiveDir);
+	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> => scanPile((await paths()).archive);
 
 	// A directory listing and a name pattern, with no file opened: a plain `list` prints this
 	// count so the archive it left out cannot read as history that was deleted.
 	const archivedCount = async (): Promise<number> =>
-		(await readdirSafe(archiveDir)).filter((entry) => CARD_FILE.test(entry)).length;
+		(await readdirSafe((await paths()).archive)).filter((entry) => CARD_FILE.test(entry)).length;
 
 	const skipped = async (): Promise<Skip[]> => (await scan()).skipped;
 
@@ -311,11 +302,18 @@ export function createStore(
 	 *
 	 * A card is where it lies: the archive is not a state a record carries, so every read by
 	 * id has to look in both places, and every write goes back to the one it was read from.
+	 * The place is the store's own word for it — `board` or `archive` — because only the store
+	 * can say which file it opened.
 	 */
-	const locate = async (id: string): Promise<{ card: Card; pile: string } | undefined> => {
-		for (const pile of [cardsDir, archiveDir]) {
+	const locate = async (id: string): Promise<{ card: Card; pile: string; place: "board" | "archive" } | undefined> => {
+		const { fileNameFor } = await names();
+		const { cards, archive } = await paths();
+		for (const [pile, place] of [
+			[cards, "board"],
+			[archive, "archive"],
+		] as const) {
 			const result = await readCardFile(pile, fileNameFor(id));
-			if ("card" in result) return { card: result.card, pile };
+			if ("card" in result) return { card: result.card, pile, place };
 		}
 		return undefined;
 	};
@@ -327,25 +325,16 @@ export function createStore(
 		// The counter's module loads with the first add rather than with the extension: the entry
 		// budgets in `test/dependencies.test.ts` may only fall, so a board that never adds pays nothing.
 		const { nextCardId } = await import("../board/ids.ts");
-		let lastError: unknown;
+		const { publishCard } = await write();
+		const { cards, ended, archive } = await paths();
 		for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-			const id = await nextCardId(dir, cardsDir, endedDir, archiveDir);
+			const id = await nextCardId(dir, cards, ended, archive);
 			const card = createCard(id, input, actor, now);
-			const temp = tempPath(cardsDir);
-			await writeFile(temp, serialize(card), { mode: FILE_MODE });
-			try {
-				// The exclusive create: two adds cannot produce one card, and the
-				// loser retries with the id it just learned was taken.
-				await link(temp, join(cardsDir, fileNameFor(id)));
-				return card;
-			} catch (error) {
-				lastError = error;
-				if (!hasErrorCode(error, "EEXIST")) throw error;
-			} finally {
-				await rm(temp, { force: true });
-			}
+			// The exclusive create: two adds cannot produce one card, and the loser retries with
+			// the id it just learned was taken.
+			if (await publishCard(cards, id, card)) return card;
 		}
-		throw new Error(`The board could not allocate a card id (${messageOf(lastError)}).`);
+		throw new Error(`The board could not allocate a card id after ${ATTEMPTS} attempts.`);
 	};
 
 	const mutate = async (id: string, op: CardOp, actor: Actor, now: number): Promise<MutateResult> => {
@@ -382,11 +371,10 @@ export function createStore(
 								: `${cardRef(id)} is there and this build cannot read it (${skip.file}: ${skip.why}).`,
 					};
 				}
-				const { card, pile } = found;
+				const { card, pile, place } = found;
 				// The preconditions are checked against the card as it is *now*, and against the board
 				// as it is now, under the one lock that keeps both still, so an operation is refused
-				// rather than forced. The pile is handed on too: only the store can say which one it read.
-				const place = pile === archiveDir ? "archive" : "board";
+				// rather than forced.
 				const result = applyOp(card, op, actor, now, indexOf(await list()), config, place);
 				if (!result.ok) return { ok: false, error: result.error, card };
 				// `...result` and not its fields: a repeat sign writes nothing and still owes its message,
@@ -399,24 +387,27 @@ export function createStore(
 				const { staleRule } = await (ruleGuard ??= import("./stale-rule.ts"));
 				const stale = staleRule(options.fingerprint);
 				if (stale !== undefined) return { ok: false, error: stale, card };
+				const { cards, ended, archive } = await paths();
+				const { moveCard, serialize, writeCardFile, writeEnded } = await write();
+				const { fileNameFor } = await names();
 				if (op.kind === "drop") {
 					// The record lands first: a crash between the two leaves a card that still
 					// exists with a note explaining it, never a card that is gone unexplained.
-					await writeEnded(endedDir, result.card, actor, now);
+					await writeEnded(ended, result.card, actor, now);
 					await rm(join(pile, fileNameFor(id)), { force: true });
 					return { ok: true, card: result.card, changed: true, dropped: true, archived: false, previous: card };
 				}
 				if (op.kind === "archive") {
 					// A card the board does not hold is already aside, and two sessions asking at
 					// once are one move rather than a second one.
-					if (pile === archiveDir) {
+					if (place === "archive") {
 						return { ok: true, card: result.card, changed: false, dropped: false, archived: false };
 					}
-					await moveCard(cardsDir, archiveDir, id);
+					await moveCard(cards, archive, id);
 					return { ok: true, card: result.card, changed: true, dropped: false, archived: true, previous: card };
 				}
 				// Written back to the board and nowhere else: an archived record refuses every write.
-				await writeCardFile(cardsDir, id, result.card);
+				await writeCardFile(cards, id, result.card);
 				wroteRev = result.card.rev;
 				await options.afterWrite?.(id);
 				// The guard. A rival — another pane here, or a file a sync client delivered — can
@@ -424,9 +415,9 @@ export function createStore(
 				// cannot order. `rev` is not an identity (it is bumped for the readers' change signal)
 				// and `by` is a label two machines can both sign, so the bytes are the only answer to
 				// "is this the file this pass wrote"; a byte-identical rival is no loss.
-				const landed = await readFile(join(cardsDir, fileNameFor(id)), "utf-8").catch(() => undefined);
+				const landed = await readFile(join(cards, fileNameFor(id)), "utf-8").catch(() => undefined);
 				if (landed !== serialize(result.card)) {
-					rivalRev = await revisionOnDisk(cardsDir, id);
+					rivalRev = await revisionOnDisk(cards, id);
 					changedUnderneath = true;
 					continue;
 				}
@@ -465,118 +456,9 @@ export function createStore(
 	};
 }
 
-/**
- * The directory a board's write lock lives in: this machine's, never the shared store's.
- *
- * Keyed like every other per-repository location, so a worktree and its checkout reach one
- * lock — and outside anything a sync client replicates, so a holder on another machine is not
- * mistaken for a local one.
- */
-export function presenceDirFor(agentDir: string, key: string): string {
-	return join(agentDir, "presence", key);
-}
-
 /** The revision on disk, when the file the guard read is still a card this build understands. */
 async function revisionOnDisk(dir: string, id: string): Promise<number | undefined> {
+	const { fileNameFor } = await import("../board/path.ts");
 	const read = await readCardFile(dir, fileNameFor(id));
 	return "card" in read ? read.card.rev : undefined;
-}
-
-/** `<id>.json`, zero-padded to four digits so a directory lists in card order. */
-function fileNameFor(id: string): string {
-	return `${id.padStart(4, "0")}.json`;
-}
-
-/**
- * Write the record of a card that has ended.
- *
- * Exclusive like a create, so the id ends once: a retry that finds the record already
- * there is the same end, not a second one.
- */
-async function writeEnded(endedDir: string, card: Card, actor: Actor, now: number): Promise<void> {
-	ensurePrivateDir(endedDir);
-	// The tombstone's own module loads with the drop that writes one: a board that never drops a card
-	// pays nothing for it, and the record's version is not a second literal here to drift.
-	const { ENDED_VERSION } = await import("../board/ended.ts");
-	const ended: EndedCard = {
-		v: ENDED_VERSION,
-		id: card.id,
-		title: card.title,
-		lane: card.lane,
-		by: actor.label,
-		...(card.owner === undefined ? {} : { owner: card.owner }),
-		at: now,
-		why: "dropped",
-	};
-	const temp = tempPath(endedDir);
-	await writeFile(temp, serialize(ended), { mode: FILE_MODE });
-	try {
-		await link(temp, join(endedDir, fileNameFor(card.id)));
-	} catch (error) {
-		if (!hasErrorCode(error, "EEXIST")) throw error;
-	} finally {
-		await rm(temp, { force: true });
-	}
-}
-
-/**
- * Move one card's file into the archive.
- *
- * A rename, not a write: the record does not change, and the pile it lies in is the whole
- * of what an archive means.
- */
-async function moveCard(from: string, to: string, id: string): Promise<void> {
-	ensurePrivateDir(to);
-	await renameInto(join(from, fileNameFor(id)), join(to, fileNameFor(id)));
-}
-
-/**
- * Rename one file over or onto another, with the fallback this platform needs.
- *
- * Windows refuses a rename onto an open file, so removing the target first is the only
- * way through there; every caller has already read what it is replacing, which is what
- * bounds what the removal can lose.
- */
-export async function renameInto(source: string, target: string): Promise<void> {
-	try {
-		await rename(source, target);
-	} catch (error) {
-		if (!hasErrorCode(error, "EPERM") && !hasErrorCode(error, "EACCES") && !hasErrorCode(error, "EEXIST")) throw error;
-		await rm(target, { force: true });
-		await rename(source, target);
-	}
-}
-
-/** Write one card: a temp file in the same directory, then a rename over the old one. */
-async function writeCardFile(dir: string, id: string, card: Card): Promise<void> {
-	const temp = tempPath(dir);
-	await writeFile(temp, serialize(card), { mode: FILE_MODE });
-	try {
-		await renameInto(temp, join(dir, fileNameFor(id)));
-	} catch (error) {
-		await rm(temp, { force: true });
-		throw error;
-	}
-}
-
-/** One record as the bytes a file holds: tab-indented JSON with a closing newline. */
-function serialize(record: Card | EndedCard): string {
-	return `${JSON.stringify(record, null, "\t")}\n`;
-}
-
-/** A temp path in the cards directory: never matched by the reader's own pattern. */
-function tempPath(cardsDir: string): string {
-	return join(cardsDir, `.tmp-${process.pid}-${Math.random().toString(16).slice(2, 10)}`);
-}
-
-/** Remove a temp file a process that died mid-write left behind. */
-async function sweepTemps(cardsDir: string): Promise<void> {
-	const entries = await readdirSafe(cardsDir);
-	const cutoff = Date.now() - TEMP_STALE_MS;
-	for (const entry of entries) {
-		if (!entry.startsWith(".tmp-")) continue;
-		const path = join(cardsDir, entry);
-		const info = await stat(path).catch(() => undefined);
-		if (info && info.mtimeMs < cutoff) await unlink(path).catch(() => undefined);
-	}
 }
