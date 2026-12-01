@@ -7,7 +7,7 @@
  */
 
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import type { InteractionLanguage } from "../../lib/interaction.ts";
+import type { InteractionLanguage } from "../../lib/host/interaction.ts";
 import { cancelledResult, collectAnswers, completedResult, OTHER_LABEL } from "./answers.ts";
 import type { Answer, AskResult, Question, Selection } from "./types.ts";
 

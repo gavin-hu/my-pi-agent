@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { JOB_FIELDS, JobParams, MAX_COMMAND, MAX_LABEL, MAX_STDIN, normalizeCall } from "./schema.ts";
 import { asAction } from "../../test/helpers/fixtures/job.ts";
-import { overLimit } from "../../lib/format.ts";
+import { overLimit } from "../../lib/core/format.ts";
 
 describe("job schema", () => {
 	test("rejects an unknown action", async () => {

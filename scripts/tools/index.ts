@@ -59,7 +59,7 @@ import wechat from "../../extensions/wechat/index.ts";
 import { registerTools as registerWorktreeTools } from "../../extensions/worktree/tools.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "../../test/helpers/env.ts";
-import { escapeHtml } from "../../lib/escape.ts";
+import { escapeHtml } from "../../lib/core/escape.ts";
 import { ansiLinesToHtml } from "../ansi-html.ts";
 import { captureFullPage } from "../capture/chrome.ts";
 import { numberArg } from "../cli.ts";

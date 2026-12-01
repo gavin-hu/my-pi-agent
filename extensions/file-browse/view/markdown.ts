@@ -27,7 +27,7 @@
  * answers one question about a README.
  */
 
-import { escapeHtml } from "../../../lib/escape.ts";
+import { escapeHtml } from "../../../lib/core/escape.ts";
 import {
 	FENCE,
 	type MarkdownAlign,
@@ -35,7 +35,7 @@ import {
 	type MarkdownListItem,
 	scanBlocks,
 } from "../../../lib/web/markdown-blocks.ts";
-import { fenceLanguage, highlightLines } from "../../../lib/highlight.ts";
+import { fenceLanguage, highlightLines } from "../../../lib/core/highlight.ts";
 import { type InlineContext, type LinkDefinition, referenceLabel, renderInline } from "./markdown-inline.ts";
 import {
 	closesSuppressed,

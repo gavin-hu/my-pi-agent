@@ -18,8 +18,8 @@ import {
 	type ExtensionCommandContext,
 	type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/format.ts";
-import { supportsCustomUI } from "../../../lib/interaction.ts";
+import { sanitizeLine } from "../../../lib/core/format.ts";
+import { supportsCustomUI } from "../../../lib/host/interaction.ts";
 import type { Bridge } from "../bridge.ts";
 import type { WechatClient } from "../transport/client.ts";
 import type { WechatConfig } from "../config.ts";
@@ -27,7 +27,7 @@ import type { StatusAction } from "../view/status-screen.ts";
 import type { LoginViewState } from "../view/login-screen.ts";
 import type { LoginOutcome } from "./login.ts";
 import { doctorReport } from "./doctor.ts";
-import { messageOf } from "../../../lib/errors.ts";
+import { messageOf } from "../../../lib/core/errors.ts";
 import { bridgeRemedy } from "../text/remedy.ts";
 import { peerLabel } from "../text/format.ts";
 import { defaultSleep } from "../timer.ts";

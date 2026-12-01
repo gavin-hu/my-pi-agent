@@ -16,9 +16,9 @@
 
 import { linkSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { tempPathFor } from "../../lib/json.ts";
-import { FILE_MODE, ensurePrivateDir } from "../../lib/json.ts";
-import { hasErrorCode } from "../../lib/errors.ts";
+import { tempPathFor } from "../../lib/core/json.ts";
+import { FILE_MODE, ensurePrivateDir } from "../../lib/core/json.ts";
+import { hasErrorCode } from "../../lib/core/errors.ts";
 
 /**
  * How many replaced revisions a plan keeps, as dotfiles beside it.

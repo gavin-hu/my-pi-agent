@@ -17,7 +17,7 @@
  *   keys resume where they were instead of jumping to the top.
  */
 
-import { pageSource } from "../../lib/format.ts";
+import { pageSource } from "../../lib/core/format.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 import type { ComposerDeps } from "./web-composer.ts";
 import { blockElements, type IslandBlock, setActive } from "./web-blocks.ts";

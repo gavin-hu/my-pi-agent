@@ -15,9 +15,9 @@
 
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { sanitizeLine } from "../../lib/format.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import { busPaths, storedName } from "../../lib/session/layout.ts";
-import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/json.ts";
+import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/core/json.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../../lib/session/mail.ts";
 import type { BusStore } from "./store.ts";
 import type { CleanResult, DiscardResult, KeptMail, MailScope } from "./types.ts";

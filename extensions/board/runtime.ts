@@ -38,13 +38,13 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/errors.ts";
+import { messageOf } from "../../lib/core/errors.ts";
 import { type TeammateRow, wordFor } from "../../lib/team/teammate.ts";
-import { modeRefusal } from "../../lib/mode-entry.ts";
-import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/mode-state.ts";
-import { createRolePolicy, EFFECTS, ROLES, type RolePolicy, supportsReadOnlyDelegation } from "../../lib/policy.ts";
-import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
-import { createToolSetFilter } from "../../lib/tool-set.ts";
+import { modeRefusal } from "../../lib/host/mode-entry.ts";
+import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/host/mode-state.ts";
+import { createRolePolicy, EFFECTS, ROLES, type RolePolicy, supportsReadOnlyDelegation } from "../../lib/host/policy.ts";
+import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
+import { createToolSetFilter } from "../../lib/host/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import type { TeamState } from "../../lib/workflow/join.ts";
 import type { LeaveFacts } from "../../lib/workflow/leave.ts";

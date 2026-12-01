@@ -27,7 +27,7 @@ import {
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { ENV_ROOT } from "../../lib/env.ts";
+import { ENV_ROOT } from "../../lib/host/env.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
 import { noSizeGatesSentence, SIZE_GATES, SIZE_GATE_FILES } from "../../lib/workflow/verify.ts";
 

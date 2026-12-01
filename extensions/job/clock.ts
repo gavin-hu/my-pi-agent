@@ -18,7 +18,7 @@
  * `close` event, so only a periodic pass can notice that its pid is gone.
  */
 
-import { defaultInterval, type RepeatTimer } from "../../lib/timer.ts";
+import { defaultInterval, type RepeatTimer } from "../../lib/core/timer.ts";
 import type { Job, JobRecord, JobStatus } from "./types.ts";
 
 export interface RepaintClockDeps {

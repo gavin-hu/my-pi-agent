@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { TEAMMATE_CHANNEL } from "../../../lib/events.ts";
+import { TEAMMATE_CHANNEL } from "../../../lib/host/events.ts";
 import { withRegisteredFooter } from "../../../test/helpers/fixtures/footer.ts";
 
 /** This footer's transcript id, which is the one `fakeFooterCtx` reports. */

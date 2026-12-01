@@ -21,7 +21,7 @@
  */
 
 import { basename, dirname } from "node:path";
-import type { ExtensionReport } from "../../../lib/requirements.ts";
+import type { ExtensionReport } from "../../../lib/host/requirements.ts";
 import { buildEntries, resourceKey } from "../picker/resources.ts";
 import type { ResourceItem, ResourceKind } from "../picker/types.ts";
 import type { PanelGroup, PanelModel, PanelRow, SkillInfo } from "./types.ts";

@@ -11,7 +11,7 @@
  * 600-line bar.
  */
 
-import { posixPath } from "../path.ts";
+import { posixPath } from "../core/path.ts";
 import type { Card } from "../board/card.ts";
 import { lowerFirst } from "./changelog.ts";
 

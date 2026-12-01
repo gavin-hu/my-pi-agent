@@ -12,7 +12,7 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { DEFAULT_COMPACTION_SETTINGS, estimateTokens, getLatestCompactionEntry } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../lib/format.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import type {
 	CompactionHistory,
 	CompactionSummary,

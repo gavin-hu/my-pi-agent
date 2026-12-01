@@ -11,9 +11,9 @@
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { basename, relative } from "node:path";
 import { Type } from "typebox";
-import { messageOf } from "../../lib/errors.ts";
-import { shortenPath } from "../../lib/format.ts";
-import { StringEnum } from "../../lib/tool-schema.ts";
+import { messageOf } from "../../lib/core/errors.ts";
+import { shortenPath } from "../../lib/core/format.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { inlineRow } from "../../lib/tui/columns.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";

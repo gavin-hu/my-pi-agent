@@ -7,7 +7,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { KillTreeFn, SpawnFn } from "../../lib/spawn.ts";
+import type { KillTreeFn, SpawnFn } from "../../lib/host/spawn.ts";
 import type { JobsConfig } from "./config.ts";
 
 export const JOB_STATUSES = ["running", "exited", "killed", "failed", "unknown"] as const;

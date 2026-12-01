@@ -6,8 +6,8 @@
  * named, written and revised is `plans.ts`'s, and plan mode has its own switch.
  */
 
-import { clampInteger } from "../../lib/json.ts";
-import { loadConfigSection } from "../../lib/config.ts";
+import { clampInteger } from "../../lib/core/json.ts";
+import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface PlanConfig {
 	/**

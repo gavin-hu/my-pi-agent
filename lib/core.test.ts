@@ -24,7 +24,7 @@ import {
 	readJson,
 	readJsonResult,
 	stringList,
-} from "./json.ts";
+} from "./core/json.ts";
 import {
 	configSection,
 	configValueAt,
@@ -37,7 +37,7 @@ import {
 	writeConfigValue,
 	writeConfigValueAt,
 	writeConfigValuesAt,
-} from "./config.ts";
+} from "./host/config.ts";
 import {
 	ENV_DISABLED_EXTENSIONS,
 	ENV_OFFLINE,
@@ -48,13 +48,13 @@ import {
 	isOffline,
 	resolveEffectiveCwd,
 	worktreeRoot,
-} from "./env.ts";
-import { messageOf } from "./errors.ts";
-import { escapeHtml } from "./escape.ts";
-import { burstText, isNotice, NOTICE_TYPE, noticeMessage, pruneStaleNotices } from "./notice.ts";
-import { isInside, isInsideReal, realPathOfNearest } from "./path.ts";
-import { createRolePolicy, ROLES } from "./policy.ts";
-import { errorResult, failedResult, textResult, toolError } from "./tool-result.ts";
+} from "./host/env.ts";
+import { messageOf } from "./core/errors.ts";
+import { escapeHtml } from "./core/escape.ts";
+import { burstText, isNotice, NOTICE_TYPE, noticeMessage, pruneStaleNotices } from "./host/notice.ts";
+import { isInside, isInsideReal, realPathOfNearest } from "./core/path.ts";
+import { createRolePolicy, ROLES } from "./host/policy.ts";
+import { errorResult, failedResult, textResult, toolError } from "./host/tool-result.ts";
 
 const temps = makeTempTracker();
 const env = useEnv({

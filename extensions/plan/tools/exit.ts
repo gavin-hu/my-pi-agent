@@ -10,10 +10,10 @@
 
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/format.ts";
+import { sanitizeLine } from "../../../lib/core/format.ts";
 import { mayPromote } from "../../../lib/goal/record.ts";
-import { GOAL_TOOL } from "../../../lib/tool-names.ts";
-import { failedResult } from "../../../lib/tool-result.ts";
+import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
+import { failedResult } from "../../../lib/host/tool-result.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import { checkbox } from "../../../lib/tui/rows.ts";
 import { expandHint, SEPARATORS } from "../../../lib/tui/glyphs.ts";

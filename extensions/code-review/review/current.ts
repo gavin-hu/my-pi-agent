@@ -7,8 +7,8 @@
  * three facts, and a copy in each is how they drift apart.
  */
 
-import { effectiveRealCwd } from "../../../lib/env.ts";
-import { lastSegment } from "../../../lib/path.ts";
+import { effectiveRealCwd } from "../../../lib/host/env.ts";
+import { lastSegment } from "../../../lib/core/path.ts";
 import type { ReviewConfig } from "../config/config.ts";
 import { createReviewReader, type ReviewReader, type SnapshotOutcome } from "../git/diff.ts";
 import type { ReviewPreset, ReviewScope } from "../scope.ts";

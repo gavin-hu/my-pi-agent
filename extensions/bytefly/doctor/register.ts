@@ -16,8 +16,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { WEB_SEARCH_PROVIDER_CHANNEL } from "../../../lib/events.ts";
-import { missingFindings } from "../../../lib/requirements.ts";
+import { WEB_SEARCH_PROVIDER_CHANNEL } from "../../../lib/host/events.ts";
+import { missingFindings } from "../../../lib/host/requirements.ts";
 import { loadConfig } from "./config.ts";
 import { warningNotice } from "./format.ts";
 import { createDoctorRuntime, type DoctorRuntime } from "./runtime.ts";

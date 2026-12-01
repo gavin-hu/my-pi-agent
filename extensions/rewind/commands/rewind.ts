@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { withRailsSuppressed } from "../../../lib/rails.ts";
+import { withRailsSuppressed } from "../../../lib/host/rails.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatChangeSummary, formatRestoreText, previewDiffText } from "../text/format.ts";
 import { PathPickerComponent } from "../view/path-picker.ts";

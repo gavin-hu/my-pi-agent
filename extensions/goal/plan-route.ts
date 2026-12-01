@@ -19,9 +19,9 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isPursued } from "../../lib/goal/record.ts";
-import { planConsent, requestPlanMode } from "../../lib/mode-entry.ts";
-import { isPlanModeEnabled } from "../../lib/mode-state.ts";
-import { PLAN_TOOL } from "../../lib/tool-names.ts";
+import { planConsent, requestPlanMode } from "../../lib/host/mode-entry.ts";
+import { isPlanModeEnabled } from "../../lib/host/mode-state.ts";
+import { PLAN_TOOL } from "../../lib/host/tool-names.ts";
 import type { Goal, GoalStatus } from "./types.ts";
 
 /** Dialog title: the question the phase answers. */

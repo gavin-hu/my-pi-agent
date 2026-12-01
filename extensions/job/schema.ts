@@ -7,12 +7,12 @@
  */
 
 import { Type, type Static } from "typebox";
-import { optionalString } from "../../lib/json.ts";
-import { StringEnum } from "../../lib/tool-schema.ts";
+import { optionalString } from "../../lib/core/json.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { JOB_ACTIONS, KILL_SIGNALS, type JobAction, type KillSignal } from "./types.ts";
 import { MAX_WAIT_MS } from "./waiters.ts";
-import { overLimit } from "../../lib/format.ts";
-import { strayField } from "../../lib/stray-fields.ts";
+import { overLimit } from "../../lib/core/format.ts";
+import { strayField } from "../../lib/host/stray-fields.ts";
 
 /** Longest accepted command string. */
 export const MAX_COMMAND = 4000;

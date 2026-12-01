@@ -13,7 +13,7 @@
  */
 
 import type { RosterSession } from "../session/roster.ts";
-import { textResult } from "../tool-result.ts";
+import { textResult } from "../host/tool-result.ts";
 import { planIsGone } from "./artifact.ts";
 import { holds, matchesQuery } from "../board/card.ts";
 import { cardArg, cardRef } from "../board/card.ts";

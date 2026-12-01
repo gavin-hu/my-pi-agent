@@ -9,7 +9,7 @@
 import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 
 /**
  * The environment a session needs to load every extension the manifest

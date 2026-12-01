@@ -9,8 +9,8 @@
  */
 
 import pkg from "../../../package.json";
-import { sanitizeLine } from "../../../lib/format.ts";
-import { noticeMessage, type NoticeItem, type NoticeMessage } from "../../../lib/notice.ts";
+import { sanitizeLine } from "../../../lib/core/format.ts";
+import { noticeMessage, type NoticeItem, type NoticeMessage } from "../../../lib/host/notice.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import type { UpdateOutcome } from "./state.ts";
 import type { PackageUpdate, PiRelease } from "./types.ts";

@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withAgentDir, withEnv } from "../../test/helpers/env.ts";

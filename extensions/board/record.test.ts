@@ -21,7 +21,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { sweepFinished, sweepText } from "../../lib/workflow/archive.ts";
 import { formatBoard, formatCard } from "../../lib/workflow/row.ts";
 import { registerTools } from "./tools.ts";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();

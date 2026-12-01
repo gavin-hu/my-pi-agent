@@ -17,7 +17,7 @@
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { posixPath } from "../lib/path.ts";
+import { posixPath } from "../lib/core/path.ts";
 
 const REPO = resolve(import.meta.dir, "..");
 

@@ -6,7 +6,7 @@
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, SessionStartEvent } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { realPathOfNearest } from "../../lib/path.ts";
+import { realPathOfNearest } from "../../lib/core/path.ts";
 import { BUS_DIR_NAME } from "../../lib/session/layout.ts";
 import type { HostIdentity } from "../../lib/session/hosts.ts";
 import { messageId } from "../../lib/session/mail.ts";
@@ -18,8 +18,8 @@ import {
 	rosterStateOf,
 	SESSION_TTL_MS,
 } from "../../lib/session/roster.ts";
-import { isPidAlive, startTokenOf } from "../../lib/spawn.ts";
-import { defaultInterval } from "../../lib/timer.ts";
+import { isPidAlive, startTokenOf } from "../../lib/host/spawn.ts";
+import { defaultInterval } from "../../lib/core/timer.ts";
 import type { SessionBus, SessionBusOptions } from "./api.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import {

@@ -24,7 +24,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { posixPath } from "../lib/path.ts";
+import { posixPath } from "../lib/core/path.ts";
 import {
 	createSourceFile,
 	forEachChild,

@@ -7,8 +7,8 @@
  * field is clamped.
  */
 
-import { clampInteger } from "../../lib/json.ts";
-import { loadConfigSection } from "../../lib/config.ts";
+import { clampInteger } from "../../lib/core/json.ts";
+import { loadConfigSection } from "../../lib/host/config.ts";
 import { FORMATS, type FormatId } from "./formats.ts";
 
 export interface ReadConfig {

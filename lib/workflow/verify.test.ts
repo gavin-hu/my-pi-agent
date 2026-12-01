@@ -12,8 +12,8 @@ import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createChildSupervisor } from "../child.ts";
-import type { SpawnedProcess, SpawnFn } from "../spawn.ts";
+import { createChildSupervisor } from "../host/child.ts";
+import type { SpawnedProcess, SpawnFn } from "../host/spawn.ts";
 import type { Card } from "../board/card.ts";
 import type { Verification } from "../board/contract.ts";
 import {

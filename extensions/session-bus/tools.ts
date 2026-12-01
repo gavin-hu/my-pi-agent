@@ -17,8 +17,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/session/mail.ts";
 import { notDeliveredLine, sendOutcome } from "../../lib/session/client.ts";
-import { errorResult, textResult } from "../../lib/tool-result.ts";
-import { StringEnum } from "../../lib/tool-schema.ts";
+import { errorResult, textResult } from "../../lib/host/tool-result.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/tui/tool.ts";
@@ -152,7 +152,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 			if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);
 			// Before the join and before any mailbox read: a refused call has touched nothing, and a
 			// field that reaches an action which never reads it would otherwise be dropped in silence.
-			const { strayField } = await import("../../lib/stray-fields.ts");
+			const { strayField } = await import("../../lib/host/stray-fields.ts");
 			const stray = strayField(action, args, ACTION_FIELDS);
 			if (stray !== undefined) return errorResult(action, stray);
 			try {

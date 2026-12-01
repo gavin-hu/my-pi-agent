@@ -9,8 +9,8 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import { ENV_ROOT } from "../../lib/env.ts";
-import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "../../lib/events.ts";
+import { ENV_ROOT } from "../../lib/host/env.ts";
+import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "../../lib/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
 import type { LockSelf } from "./git.ts";
 import type { WorktreeState } from "./state.ts";

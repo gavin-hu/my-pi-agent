@@ -10,7 +10,7 @@ import {
 	type InteractionAnswer,
 	isRemoteTurn,
 	type InteractionRequest,
-} from "../../../lib/interaction.ts";
+} from "../../../lib/host/interaction.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import { type ChatTurn, type HostEventName, openChatTurn } from "./chat.ts";
 

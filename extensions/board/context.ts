@@ -18,9 +18,9 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { attempt } from "../../lib/errors.ts";
-import { plural } from "../../lib/format.ts";
-import { ROLES } from "../../lib/policy.ts";
+import { attempt } from "../../lib/core/errors.ts";
+import { plural } from "../../lib/core/format.ts";
+import { ROLES } from "../../lib/host/policy.ts";
 import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { type Card, holds } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";

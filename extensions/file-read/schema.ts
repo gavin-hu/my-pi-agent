@@ -3,7 +3,7 @@
  */
 
 import { Type, type Static } from "typebox";
-import { READ_DOC_TOOL } from "../../lib/tool-names.ts";
+import { READ_DOC_TOOL } from "../../lib/host/tool-names.ts";
 import type { FormatId } from "./formats.ts";
 
 /** The tool's registered name, shared by the definition and its renderer. */

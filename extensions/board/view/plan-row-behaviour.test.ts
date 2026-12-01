@@ -20,7 +20,7 @@ import {
 	type BoardBrowser,
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
-import { shortenPath } from "../../../lib/format.ts";
+import { shortenPath } from "../../../lib/core/format.ts";
 import { type Doc, hidden } from "../../../test/helpers/board-dom.ts";
 import { CORE, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";

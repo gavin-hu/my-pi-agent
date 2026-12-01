@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type InteractionRequest, INTERACTION_OTHER_LABEL } from "../../../lib/interaction.ts";
+import { type InteractionRequest, INTERACTION_OTHER_LABEL } from "../../../lib/host/interaction.ts";
 import { formatPrompt, parsePromptAnswer, RETRY_NOTICE } from "./prompt.ts";
 
 describe("formatPrompt", () => {

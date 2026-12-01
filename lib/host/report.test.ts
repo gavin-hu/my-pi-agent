@@ -17,7 +17,7 @@ import {
 	type PendingChannelRuntime,
 	type PendingReporter,
 } from "./report.ts";
-import { createFakePi, emit, emitFirst } from "../test/helpers/fakes.ts";
+import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
 
 describe("createPendingReporter", () => {
 	interface Outcome {

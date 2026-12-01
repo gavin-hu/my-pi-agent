@@ -24,7 +24,7 @@ import {
 	type JobFinishedEvent,
 	WATCH_MATCH_CHANNEL,
 	type WatchMatchEvent,
-} from "../../../lib/events.ts";
+} from "../../../lib/host/events.ts";
 import { DEFAULT_NOTIFY_CONFIG, loadNotifyConfig } from "./config.ts";
 import { defaultSeams, type NotifySeams, sendNotification } from "./dispatch.ts";
 import { formatInputBody, formatJobBody, formatTurnBody, formatWatchBody, sessionLabel } from "./format.ts";

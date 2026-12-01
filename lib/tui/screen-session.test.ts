@@ -8,11 +8,11 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Component, TUI } from "@earendil-works/pi-tui";
-import { onRailsSuppressed } from "./rails.ts";
+import { onRailsSuppressed } from "../host/rails.ts";
 import { withPolledScreen, type PolledScreen } from "./screen-session.ts";
-import type { RepeatTimer } from "./timer.ts";
-import { fakeCtx } from "../test/helpers/context.ts";
-import { fakeTheme, makeFakePi } from "../test/helpers/fakes.ts";
+import type { RepeatTimer } from "../core/timer.ts";
+import { fakeCtx } from "../../test/helpers/context.ts";
+import { fakeTheme, makeFakePi } from "../../test/helpers/fakes.ts";
 
 /** A screen with nothing to draw: the handle behaviour is what is under test. */
 class Screen implements Component {

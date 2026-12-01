@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { ENV_ROOT } from "../../lib/env.ts";
+import { ENV_ROOT } from "../../lib/host/env.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
 import { useEnv, withAgentDir } from "../../test/helpers/env.ts";
 import { memorySuite, type MemorySuite } from "../../test/helpers/fixtures/memory.ts";
