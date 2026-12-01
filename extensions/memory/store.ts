@@ -6,7 +6,7 @@
  * bullet lines, and every other line is preserved on write, so the files stay
  * human-editable. Reads are size-capped and refuse a symlinked path; writes are
  * read-modify-write under the host's file-mutation queue and land through the one
- * atomic write in `lib/json.ts`, whose temp name is per process and per write.
+ * atomic write in `lib/core/files.ts`, whose temp name is per process and per write.
  */
 
 import { appendFileSync, existsSync, lstatSync, readFileSync, statSync } from "node:fs";

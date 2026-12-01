@@ -22,7 +22,7 @@ import { KILL_GRACE_MS } from "../../lib/host/child.ts";
 import { abortableSleep } from "../../lib/core/timer.ts";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { createJobChildren, type JobSeams } from "./child.ts";
-import { createExternalSweep, createRepaintClock } from "./clock.ts";
+import type { RepaintClock } from "./clock.ts";
 import { DEFAULT_CONFIG, loadConfig, type JobsConfig } from "./config.ts";
 import { compareJobs } from "./format.ts";
 import { jobsDir, loadRecords, loadRegistries, removeLegacyRegistry, removeRegistry, settleGone } from "./registry.ts";
@@ -217,7 +217,7 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 
 		pruneFinished();
 		persist();
-		clock.paint();
+		clock?.paint();
 		if (!disposed && status === "failed") ui.notifyFailure(job);
 	};
 
@@ -242,14 +242,14 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 			sessionId: () => sessionId,
 			changed: () => {
 				persist();
-				clock.paint();
+				clock?.paint();
 			},
 		},
 		onSettled: (id, outcome) => {
 			if (outcome.kind === "closed") finalize(id, outcome.code, outcome.signal);
 			else finalize(id, 1, null);
 		},
-		onPaint: () => clock.paint(),
+		onPaint: () => clock?.paint(),
 	});
 
 	/**
@@ -266,44 +266,9 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 		startToken: (pid) => children.startToken(pid),
 	});
 
-	/** Poll the jobs this session reattached, which have no `close` event to observe. */
-	const pollExternal = createExternalSweep({
-		records: () => jobs.values(),
-		sessionId: () => sessionId,
-		ownerPresent: (owner) => ownership.state(owner) !== "gone",
-		alive: (pid) => children.alive(pid),
-		owns: (job) => children.owns(job),
-		settleGone: settleGoneJob,
-		settle,
-		signal: (pid) => children.signal({ pid }, "SIGTERM"),
-		touchMarker: () => ownership.touch(),
-		changed: () => {
-			pruneFinished();
-			persist();
-			if (!disposed) ui.paint();
-		},
-	});
-
-	/**
-	 * The repaint clock: the only periodic hook the runtime arms.
-	 *
-	 * Its tick touches this session's liveness marker, polls the jobs it
-	 * reattached, and re-asserts the chip — which is otherwise only set on a job
-	 * transition, so anything that clears extension statuses (a session reload,
-	 * another UI path) would hide a still-running job's chip.
-	 */
-	const clock = createRepaintClock({
-		repaintMs: () => config.repaintMs,
-		running: () => [...jobs.values()].some((job) => job.status === "running"),
-		disposed: () => disposed,
-		touchMarker: () => ownership.touch(),
-		tick: () => {
-			ownership.touch();
-			pollExternal();
-			ui.setStatus();
-		},
-		repaint: () => ui.paint(),
-	});
+	/** The clock and the sweep, armed when a session loads: neither is needed to register. */
+	let pollExternal: (() => void) | undefined;
+	let clock: RepaintClock | undefined;
 
 	/** The session's registry load, so a reader waits rather than reading half a merge. */
 	let loading: Promise<void> = Promise.resolve();
@@ -388,7 +353,48 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 		// Anything the last session settled unannounced belongs to its table, not this one.
 		heldCompletions = [];
 		heldWakes = [];
-		clock.stop();
+		if (clock === undefined) {
+			const { createExternalSweep, createRepaintClock } = await import("./clock.ts");
+			/** Poll the jobs this session reattached, which have no `close` event to observe. */
+			pollExternal = createExternalSweep({
+				records: () => jobs.values(),
+				sessionId: () => sessionId,
+				ownerPresent: (owner) => ownership.state(owner) !== "gone",
+				alive: (pid) => children.alive(pid),
+				owns: (job) => children.owns(job),
+				settleGone: settleGoneJob,
+				settle,
+				signal: (pid) => children.signal({ pid }, "SIGTERM"),
+				touchMarker: () => ownership.touch(),
+				changed: () => {
+					pruneFinished();
+					persist();
+					if (!disposed) ui.paint();
+				},
+			});
+
+			/**
+			 * The repaint clock: the only periodic hook the runtime arms.
+			 *
+			 * Its tick touches this session's liveness marker, polls the jobs it
+			 * reattached, and re-asserts the chip — which is otherwise only set on a job
+			 * transition, so anything that clears extension statuses (a session reload,
+			 * another UI path) would hide a still-running job's chip.
+			 */
+			clock = createRepaintClock({
+				repaintMs: () => config.repaintMs,
+				running: () => [...jobs.values()].some((job) => job.status === "running"),
+				disposed: () => disposed,
+				touchMarker: () => ownership.touch(),
+				tick: () => {
+					ownership.touch();
+					pollExternal?.();
+					ui.setStatus();
+				},
+				repaint: () => ui.paint(),
+			});
+		}
+		clock?.stop();
 		children.disposeAll();
 		waiters.resolveAll();
 
@@ -396,7 +402,7 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 		// worktree root: entering or leaving a worktree mid-session must not move it
 		// out from under the records already collected here. Jobs still run in the
 		// effective root (`start` uses `effectiveCwd`).
-		config = options.config ?? loadConfig(ctx.cwd);
+		config = options.config ?? (await loadConfig(ctx.cwd));
 		store().setDirectory(await storeDirFor(ctx.cwd));
 		sessionId = ctx.sessionManager.getSessionId();
 		store().setSession(sessionId);
@@ -435,7 +441,7 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 
 		pruneFinished();
 		persist();
-		clock.paint();
+		clock?.paint();
 	}
 
 	async function start(startOptions: StartOptions, ctx: ExtensionContext): Promise<Job> {
@@ -452,7 +458,7 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 		await openSeam();
 		const job = children.start(startOptions, { cwd, windows: isWindows() });
 		persist();
-		clock.paint();
+		clock?.paint();
 		return job;
 	}
 
@@ -488,7 +494,7 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 			waiters.resolve(id);
 			children.removeArtifacts(job);
 			persist();
-			clock.paint();
+			clock?.paint();
 			return { cleared: 1 };
 		}
 
@@ -509,7 +515,7 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 			cleared++;
 		}
 		persist();
-		clock.paint();
+		clock?.paint();
 		return { cleared };
 	}
 
@@ -535,7 +541,7 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 
 	async function shutdown(): Promise<void> {
 		disposed = true;
-		clock.stop();
+		clock?.stop();
 		const running = [...jobs.values()].filter(
 			(job) => job.status === "running" && !job.detached && job.sessionId === sessionId,
 		);

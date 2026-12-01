@@ -7,7 +7,6 @@
  */
 
 import { clampInteger } from "../../lib/core/value.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface WatchConfig {
 	/** Allow starting watchers; false refuses `add`. Default: true. */
@@ -90,6 +89,7 @@ export function normalizeConfig(raw: Record<string, unknown> | undefined, base: 
 }
 
 /** Load the effective config for a working directory. */
-export function loadConfig(cwd: string): WatchConfig {
+export async function loadConfig(cwd: string): Promise<WatchConfig> {
+	const { loadConfigSection } = await import("../../lib/host/config.ts");
 	return loadConfigSection(cwd, "watch", DEFAULT_CONFIG, normalizeConfig);
 }

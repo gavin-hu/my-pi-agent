@@ -8,8 +8,8 @@
  * come back as an error result.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { errorResult, textResult } from "../../lib/host/tool-result.ts";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import {
 	callLine,

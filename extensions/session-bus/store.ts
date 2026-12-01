@@ -22,7 +22,6 @@ import { busPaths, storedName } from "../../lib/session/layout.ts";
 import { type HostIdentity, type HostRecord } from "../../lib/session/hosts.ts";
 import { type BusMessage, holdsMessage } from "../../lib/session/mail.ts";
 import type { MailStore } from "./mail-store.ts";
-import { claimsConflict, keepsOverlap } from "./overlap.ts";
 import type {
 	ClaimConflict,
 	ClaimRecord,
@@ -335,6 +334,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		at: number,
 		seams: ClaimSeams = {},
 	): Promise<{ claimed: string[]; conflicts: ClaimConflict[] }> {
+		const { claimsConflict } = await import("./overlap.ts");
 		const existing = await readClaims();
 		const conflicts: ClaimConflict[] = [];
 		for (const path of paths) {
@@ -400,6 +400,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	 * repository; that is also why `ClaimRecord` does not grow an mtime field.
 	 */
 	async function settleOverlaps(mine: readonly string[], owner: string): Promise<ClaimConflict[]> {
+		const { claimsConflict, keepsOverlap } = await import("./overlap.ts");
 		const conflicts: ClaimConflict[] = [];
 		if (mine.length === 0) return conflicts;
 		const held = await readClaims();
