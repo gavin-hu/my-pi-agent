@@ -16,6 +16,7 @@
  */
 
 import type { CardType } from "../board/mark.ts";
+import { linksIn } from "../core/markdown.ts";
 
 /** Keep a Changelog's subsections, in the order the file must hold them. */
 export const CHANGELOG_SECTIONS = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"] as const;
@@ -141,6 +142,56 @@ function firstAbove(lines: readonly string[], open: number, close: number, rank:
 		if (name !== undefined && CHANGELOG_SECTIONS.indexOf(name as ChangelogSection) > rank) return index;
 	}
 	return undefined;
+}
+
+/**
+ * The changelog's foot reference: `[Unreleased]: https://…` or `[0.31.0]: https://…`.
+ *
+ * A pointer, not a record. Cutting a version rewrites `[Unreleased]` to the new tag and adds the new
+ * version's line beneath it, so a landing that removes one of these has not overwritten a peer's
+ * bullet — it has done what every release does.
+ */
+const FOOT_REFERENCE = /^\[[^\]]+\]:\s+https?:\/\//;
+
+/** The changelog's foot references, trimmed: the lines a version cut rewrites and no reader of the list sees. */
+export function referencesOf(text: string): string[] {
+	return text
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => FOOT_REFERENCE.test(line));
+}
+
+/** The file without those lines, so a cut's rewrites can be set aside on both sides of a comparison. */
+export function withoutReferences(text: string): string {
+	return text
+		.split("\n")
+		.filter((line) => !FOOT_REFERENCE.test(line.trim()))
+		.join("\n");
+}
+
+/** One link a branch rewrote: the path it named at the fork, and the path it names now. */
+export interface LinkMove {
+	/** The target the fork's file carried: `./lib/tool-schema.ts`. */
+	from: string;
+	/** The target the branch's file carries now. */
+	to: string;
+}
+
+/**
+ * The link targets a branch's changelog rewrote, paired by position.
+ *
+ * Read only once the prose matched with the paths blanked, so a move here is the *only* kind of
+ * difference the file has: a link changed where the two files agree on everything around it. The
+ * landing proves each one against the branch's tree (`lib/workflow/land.ts`); this module only says
+ * which targets changed.
+ */
+export function linkMoves(forked: string, branch: string): LinkMove[] {
+	const before = linksIn(forked).map((link) => link.target);
+	const after = linksIn(branch).map((link) => link.target);
+	return before.flatMap((from, index) => {
+		const to = after[index];
+		return to === undefined || to === from ? [] : [{ from, to }];
+	});
 }
 
 /** The index after the window's last non-blank line, where a new final subsection begins. */

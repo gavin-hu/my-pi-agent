@@ -100,6 +100,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: a landing accepts a changelog link the move left behind (#1128)
+
 - `session-bus`: an ask survives the inbox that read it, so a reply can name it (#1111)
 
 - `board`: the rollup's no-write clock is `untouched` on every surface (#1124)

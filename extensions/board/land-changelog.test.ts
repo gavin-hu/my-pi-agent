@@ -9,7 +9,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Card } from "../../lib/board/card.ts";
 import { landingGate, landingVerdict } from "../../lib/workflow/landing.ts";
@@ -75,6 +75,40 @@ function land(repo: string, sha: string, branch: string) {
 	return landCard({ card: CARD, cwd: repo, reviewed: { sha, branch }, run: runGit });
 }
 
+/** The bullet a moved module leaves dangling: the shape #1125 had to land by hand. */
+const MOVED_LINK = "- shipped [the schema](./lib/tool-schema.ts)";
+
+/** The changelog a move starts from: one bullet that links a module the branch will move. */
+const MOVED_CHANGELOG = ["# Clog", "", "## [Unreleased]", "", "### Added", "", MOVED_LINK, ""].join("\n");
+
+/**
+ * A repository whose branch moved `lib/tool-schema.ts` to `lib/host/tool-schema.ts`.
+ *
+ * `bullet` is the line the branch's changelog carries in place of {@link MOVED_LINK} — the move's own
+ * repair for the case that lands, a restyle or a dead end for the two that do not. `keepOld` leaves the
+ * old path in the tree, which is what a rewrite of a live link looks like.
+ */
+async function movedRepo(bullet: string, keepOld = false): Promise<{ repo: string; sha: string; branch: string }> {
+	const { repo } = await makeRepoWithRemote("pi-land-moved-");
+	mkdirSync(join(repo, "lib"), { recursive: true });
+	writeFileSync(join(repo, "lib/tool-schema.ts"), "export const schema = 1;\n");
+	writeFileSync(join(repo, "CHANGELOG.md"), MOVED_CHANGELOG);
+	await git(["add", "CHANGELOG.md", "lib/tool-schema.ts"], repo);
+	await git(["commit", "-qm", "a changelog and the module it links"], repo);
+	await git(["push", "-q", "origin", "main"], repo);
+	await git(["checkout", "-q", "-b", "worktree-seven"], repo);
+	mkdirSync(join(repo, "lib/host"), { recursive: true });
+	writeFileSync(join(repo, "lib/host/tool-schema.ts"), "export const schema = 1;\n");
+	writeFileSync(join(repo, "own.ts"), "export const own = 1;\n");
+	writeFileSync(join(repo, "CHANGELOG.md"), MOVED_CHANGELOG.replace(MOVED_LINK, bullet));
+	if (!keepOld) await git(["rm", "-q", "lib/tool-schema.ts"], repo);
+	await git(["add", "own.ts", "CHANGELOG.md", "lib/host/tool-schema.ts"], repo);
+	await git(["commit", "-qm", "the card's own work"], repo);
+	const sha = (await git(["rev-parse", "HEAD"], repo)).trim();
+	await git(["checkout", "-q", "main"], repo);
+	return { repo, sha, branch: "worktree-seven" };
+}
+
 describe("a landing in a real repository", () => {
 	test("one merge whose changelog is the base's with this card's bullet, pushed as a named ref", async () => {
 		const { repo, sha, branch } = await readyRepo();
@@ -127,6 +161,47 @@ describe("a landing in a real repository", () => {
 		expect((await git(["rev-parse", "origin/main"], repo)).trim()).toBe(before);
 		expect((await git(["status", "--porcelain"], repo)).trim()).toBe("");
 		expect(await git(["show", `${before}:CHANGELOG.md`], repo)).toBe(RELEASED);
+	});
+
+	test("lands a branch that moved a module, and carries the repaired link into the merge", async () => {
+		// #1125's shape: the branch rewrote a historical bullet because the module it named moved, and
+		// `doc-links` requires the rewrite. The landing tolerates it because the old path left the tree
+		// and the new one is in it, and the merge carries the repair — not the dead link — because the
+		// merge takes main's copy of the file.
+		const { repo, sha, branch } = await movedRepo("- shipped [the schema](./lib/host/tool-schema.ts)");
+		const answer = await land(repo, sha, branch);
+		if ("error" in answer) throw new Error(answer.error);
+		const landed = await git(["show", `${answer.merge}:CHANGELOG.md`], repo);
+		expect(landed).toContain("[the schema](./lib/host/tool-schema.ts)");
+		expect(landed).not.toContain("[the schema](./lib/tool-schema.ts)");
+		expect(landed).toContain(BULLET);
+	});
+
+	test("refuses a branch that rewrote a link whose old target is still in the tree", async () => {
+		// A restyle the branch made for its own reasons, not a move: the file it stopped naming is still
+		// there, so nothing forced the edit and the bullet rule still governs the file.
+		const { repo, sha, branch } = await movedRepo("- shipped [the schema](./own.ts)", true);
+		const before = (await git(["rev-parse", "HEAD"], repo)).trim();
+		const answer = await land(repo, sha, branch);
+		if (!("error" in answer)) throw new Error("expected the landing to be refused");
+		expect(answer.error).toContain("is still in this tree");
+		expect(answer.error).toContain("lib/tool-schema.ts");
+		// Nothing was merged, written or pushed.
+		expect((await git(["rev-parse", "HEAD"], repo)).trim()).toBe(before);
+		expect((await git(["rev-parse", "origin/main"], repo)).trim()).toBe(before);
+		expect((await git(["status", "--porcelain"], repo)).trim()).toBe("");
+	});
+
+	test("refuses a rewrite whose new target is in no file the branch has", async () => {
+		// The old path is gone and the new one is invented: a move the tree does not confirm is a dead
+		// end, and a landing would write a link nobody can follow.
+		const { repo, sha, branch } = await movedRepo("- shipped [the schema](./lib/host/nothing.ts)");
+		const before = (await git(["rev-parse", "HEAD"], repo)).trim();
+		const answer = await land(repo, sha, branch);
+		if (!("error" in answer)) throw new Error("expected the landing to be refused");
+		expect(answer.error).toContain("this tree carries no");
+		expect(answer.error).toContain("lib/host/nothing.ts");
+		expect((await git(["rev-parse", "HEAD"], repo)).trim()).toBe(before);
 	});
 
 	test("closes in the same turn, naming a merge its own bullet did not move (#1070)", async () => {
