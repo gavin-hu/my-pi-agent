@@ -26,6 +26,7 @@ import { formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
 import {
 	ACTION_FIELDS,
 	MAX_LABEL,
+	MAX_LIMIT,
 	MAX_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
@@ -89,7 +90,7 @@ export const SessionParams = Type.Object({
 		}),
 	),
 	limit: Type.Optional(
-		Type.Integer({ minimum: 1, maximum: 50, description: "Messages shown or consumed; default 20." }),
+		Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "Messages shown or consumed; default 20." }),
 	),
 });
 

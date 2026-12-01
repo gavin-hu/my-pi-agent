@@ -16,6 +16,7 @@ import { BLOCKERS, LANES, MAX_BLOCKED } from "../board/lane.ts";
 import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../board/card.ts";
 import { CARD_TYPES, PRIORITIES } from "../board/mark.ts";
 import { MAX_CONTRACT } from "../board/contract.ts";
+import { MAX_LABEL } from "../session/who.ts";
 import { listOf } from "../format.ts";
 import { StringEnum } from "../tool-schema.ts";
 import { BOARD_ACTIONS, CARD_ACTIONS, SEAT_VERBS } from "./actions.ts";
@@ -68,7 +69,7 @@ export const BoardParams = Type.Object({
 	verb: Type.Optional(StringEnum(SEAT_VERBS, { description: "`seat`: `take` (the default), `hand` or `drop`." })),
 	to: Type.Optional(
 		Type.String({
-			maxLength: 40,
+			maxLength: MAX_LABEL,
 			description: "`seat hand`: the peer — a teammate's name or id, as `/team` lists them.",
 		}),
 	),
@@ -96,7 +97,7 @@ export const CardParams = Type.Object({
 	}),
 	from: Type.Optional(
 		Type.String({
-			maxLength: 40,
+			maxLength: MAX_LABEL,
 			description:
 				"`release`: the holder to take it back from — a stopped owner's card, or any, as the lead. Absent releases your own.",
 		}),
@@ -191,7 +192,7 @@ export const CardParams = Type.Object({
 	),
 	to: Type.Optional(
 		Type.String({
-			maxLength: 40,
+			maxLength: MAX_LABEL,
 			description: "`hand`: a peer's name or id, or `*` for every live session.",
 		}),
 	),

@@ -138,11 +138,11 @@ export const SESSION_FIXTURES: ToolFixture[] = [
 		},
 	},
 	{
-		name: "session-inbox",
+		name: "session-read",
 		tool: "session",
 		group: "package",
 		label: "a handoff and a message, with one file this build cannot read",
-		args: { action: "inbox" },
+		args: { action: "read" },
 		options: { expanded: true },
 		result: {
 			content: [
@@ -152,7 +152,7 @@ export const SESSION_FIXTURES: ToolFixture[] = [
 				},
 			],
 			details: {
-				action: "inbox",
+				action: "read",
 				messages: [
 					{
 						id: "0002-emma",

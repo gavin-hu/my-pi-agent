@@ -192,6 +192,7 @@ const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "actions.ts", why: "the closed action list and the docs a tool registers" },
 	{ module: "activity.ts", why: "the activity line a page prints" },
 	{ module: "answer.ts", why: "the tool result's shape, its refusal sentence, and the card fact a row prints" },
+	{ module: "card-dispatch.ts", why: "the call that runs a parsed card verb" },
 	{ module: "claims.ts", why: "the claim a store opens" },
 	{ module: "dispatch.ts", why: "the one call that runs a parsed action" },
 	{ module: "door.ts", why: "the store every surface opens" },
@@ -349,9 +350,8 @@ describe("the dependency layers", () => {
 	});
 
 	// The rule that forbade the spelling `lib/board` was the rename of #1089 proved finished, not a
-	// layering invariant: `lib/team/` and `lib/session/` already carry surface names, and #1102 puts
-	// the record's floor back under `lib/board/` on purpose. What replaced it is the ladder above,
-	// which says which directory may reach which — a name proves nothing about a direction.
+	// layering invariant: `lib/team/` and `lib/session/` already carry surface names, and #1102 puts the
+	// record's floor back under `lib/board/`. The ladder above says which directory reaches which.
 
 	test("a served prefix is spelled only by the page that claims it", () => {
 		// Two pages answer on the session's one origin, and each prefix is mounted only while its
