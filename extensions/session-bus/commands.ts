@@ -84,8 +84,17 @@ async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext
 					releaseClaim: async (path) => {
 						const released = await bus.releaseStored(path);
 						if (holder.screen) await reader(holder.screen);
-						const name = sanitizeLine(path);
-						return released ? `Released ${name}.` : `${name} is no longer yours.`;
+						return released;
+					},
+					discard: async (ids) => {
+						const result = await bus.discard(ids);
+						if (holder.screen) await reader(holder.screen);
+						return result;
+					},
+					clean: async (scope) => {
+						const cleared = await bus.clean(scope);
+						if (holder.screen) await reader(holder.screen);
+						return cleared;
 					},
 				},
 				onClose: screen.close,
