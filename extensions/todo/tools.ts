@@ -15,8 +15,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { TODO_TOOL } from "../../lib/tool-names.ts";
 import { failedResult, textResult } from "../../lib/tool-result.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { normalizeTodos } from "../../lib/todo-state.ts";
-import { currentTodo } from "./state.ts";
+import { currentItem } from "../../lib/todo/list.ts";
 import { callLine, detailsOrLine, rejectionLine } from "../../lib/tui/tool.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { paint } from "../../lib/tui/tokens.ts";
@@ -78,17 +77,20 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+			// The parser is needed when a call arrives, never on the start path, so an entry
+			// does not pay a module for it.
+			const { readList, refusalText } = await import("../../lib/todo/read.ts");
 			const todosArg = (params as Partial<TodoArgs> | undefined)?.todos;
 			const action = Array.isArray(todosArg) && todosArg.length === 0 ? "clear" : "write";
-			try {
-				if (!Array.isArray(todosArg)) throw new Error("todos must be an array.");
-				const todos = normalizeTodos(todosArg);
-				runtime.setTodos(todos, ctx);
-				return todoResult(todos, action);
-			} catch (error) {
-				const message = error instanceof Error ? error.message : String(error);
-				return todoResult(runtime.getTodos(), action, message);
+			// The argument is required even though a replayed branch may carry no list: a call
+			// with none is a refusal to report, never a clear.
+			if (!Array.isArray(todosArg)) {
+				return todoResult(runtime.getTodos(), action, refusalText({ reason: "not-a-list" }));
 			}
+			const read = readList(todosArg);
+			if (!read.ok) return todoResult(runtime.getTodos(), action, refusalText(read.refusal));
+			runtime.setTodos(read.items, ctx);
+			return todoResult(read.items, action);
 		},
 
 		renderCall(args, theme, context) {
@@ -119,7 +121,7 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 			// fact a scrollback cannot recover from it: where the work stands. Expanding draws
 			// the list itself, in the model's order.
 			if (!expanded) {
-				const current = currentTodo(details.todos);
+				const current = currentItem(details.todos);
 				text.setText(
 					current === undefined
 						? paint(theme, "ok", `${GLYPHS.check} `) + paint(theme, "meta", "all done")

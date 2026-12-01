@@ -119,7 +119,10 @@ ladder rather than one flat namespace.
 | [`shell.ts`](./shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |
 | [`spawn.ts`](./spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
 | [`goal-state.ts`](./goal-state.ts) | The goal entry on the branch: `PublishedGoal`, `PublishedGoalStatus`, `GOAL_ENTRY_TYPE`, `MAX_GOAL_OBJECTIVE`, `isPursuedGoal`, `lastGoal`. |
-| [`todo-state.ts`](./todo-state.ts) | The todo entry on the branch: `TODO_STATUSES`, `TodoStatus`, `ExistingTodo`, `MAX_TODOS`, `MAX_CONTENT`, `normalizeTodos`, `lastTodos`. |
+| [`todo/item.ts`](./todo/item.ts) | One row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `statusOf`, `itemKey`, `isOpen`, `labelOf`. |
+| [`todo/read.ts`](./todo/read.ts) | The list boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
+| [`todo/replay.ts`](./todo/replay.ts) | The branch fold: `lastList`. |
+| [`todo/list.ts`](./todo/list.ts) | What a list says now: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
 | [`stray-fields.ts`](./stray-fields.ts) | Stray-field refusal: `ActionFields` and `strayField`. |
 | [`tool-schema.ts`](./tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
 | [`tool-names.ts`](./tool-names.ts) | Tool names and one parameter name that more than one extension must agree on, so an orchestrating `ctx.executeTool()` call or schema probe breaks the build on a rename. |

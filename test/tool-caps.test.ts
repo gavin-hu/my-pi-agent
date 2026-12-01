@@ -29,7 +29,7 @@ import { MAX_WAIT_MS } from "../extensions/job/waiters.ts";
 import { MAX_LABEL as WATCH_LABEL, MAX_EXCLUDE, MAX_PATTERN, MAX_SOURCE } from "../extensions/watch/schema.ts";
 import { MAX_LABEL } from "../lib/session-address.ts";
 import { MAX_PATHS as MAX_SESSION_PATHS, MIN_PATHS } from "../extensions/session-bus/protocol.ts";
-import { MAX_CONTENT } from "../lib/todo-state.ts";
+import { MAX_CONTENT } from "../lib/todo/item.ts";
 import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
 import { MAX_MESSAGE_TEXT } from "../lib/session-mail.ts";
 import { MAX_BODY_CHARS } from "../extensions/web-access/fetch/config.ts";
