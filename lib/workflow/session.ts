@@ -35,7 +35,7 @@ import { normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
 import type { Actor } from "../board/contract.ts";
-import type { HolderFact } from "./signs.ts";
+import type { HolderFact } from "./answer.ts";
 import { type BoardStore, type MutateResult, openBoard } from "./door.ts";
 
 /**

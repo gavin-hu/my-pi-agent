@@ -13,7 +13,8 @@
 import type { Card } from "../../../lib/board/card.ts";
 import { boardConfig, type BoardConfig } from "../../../lib/workflow/config.ts";
 import type { Contract } from "../../../lib/board/contract.ts";
-import type { LandingCommit, LandingProof, LandingVerdict } from "../../../lib/workflow/landing.ts";
+import type { LandingVerdict } from "../../../lib/workflow/answer.ts";
+import type { LandingCommit, LandingProof } from "../../../lib/workflow/landing.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/board/settings.ts";
 import { indexOf } from "../../../lib/workflow/links.ts";
 import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "../../../lib/workflow/rules.ts";

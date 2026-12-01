@@ -13,18 +13,16 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { ArtifactProof } from "../../lib/workflow/artifact.ts";
+import { type ArtifactProof, type CardOp, type VerifyRun } from "../../lib/workflow/answer.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
 import type { Lead } from "../../lib/board/contract.ts";
 import { isLead, personActor, type SignKind, signMark } from "../../lib/board/sign.ts";
-import { CardOp } from "../../lib/workflow/rules.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
 import { plural } from "../../lib/format.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/door.ts";
-import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { messageOf } from "../../lib/errors.ts";
 import { createDeliver, type Deliver } from "../../lib/session/client.ts";
 import { boardTeamClause } from "./join.ts";

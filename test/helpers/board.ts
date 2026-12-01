@@ -28,7 +28,7 @@ import { takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/board/sign.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
-import type { VerifyRun } from "../../lib/workflow/verify.ts";
+import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";

@@ -27,6 +27,7 @@ import type { SizeGatesOutcome, Verification } from "../board/contract.ts";
 import type { BoardConfig } from "./config.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
+import type { VerifyOutcome, VerifyRun } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 
 /** How long one run may take before it is killed with its tree. */
@@ -82,23 +83,6 @@ export function noSizeGatesSentence(missing: readonly string[]): string {
 
 /** Characters of output kept for a refusal: enough for a failing assertion, not the whole log. */
 export const MAX_VERIFY_OUTPUT = 400;
-
-/**
- * What one run answered.
- *
- * `exit` is the command's own code, or `-1` when there was none to have — a spawn that failed,
- * a command killed at the bound. `output` is the clipped tail of stdout and stderr merged, so a
- * refusal can name what broke; it is never recorded on a card.
- */
-export interface VerifyOutcome {
-	exit: number;
-	output: string;
-	/** True when the bound stopped it, which is a failure whatever the exit says. */
-	killed: boolean;
-}
-
-/** One run of `command` in `cwd`. The seam every suite drives instead of a real process. */
-export type VerifyRun = (command: string, cwd: string) => Promise<VerifyOutcome>;
 
 /**
  * The tree a run was started in, as git answers for it: the commit, the branch, and which of the

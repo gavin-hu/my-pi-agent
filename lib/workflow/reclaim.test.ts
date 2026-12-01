@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import type { HolderFact } from "./signs.ts";
+import type { HolderFact } from "./answer.ts";
 import type { SessionPresence } from "../session/roster.ts";
 import {
 	accepted,

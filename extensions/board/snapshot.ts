@@ -11,12 +11,11 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { RosterSession, TeamRead } from "../../lib/session/roster.ts";
-import { gonePlans } from "../../lib/workflow/artifact.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { Skip } from "../../lib/board/mark.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
-import { type BoardStore } from "../../lib/workflow/door.ts";
+import { type BoardStore, plansGone } from "../../lib/workflow/door.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "../../lib/workflow/view.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
@@ -79,7 +78,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			// only act on a card that still has a move left, and the reason line is where it says so. A
 			// card keeps the plan's name, so the store is resolved to ask: the session memoizes it, and
 			// a name joined to the wrong store would badge every named plan gone.
-			gonePlans: gonePlans(await context.planDir(), cards),
+			gonePlans: await plansGone(() => context.planDir(), cards),
 			repo: context.store.name(),
 			root: context.store.root(),
 			where: context.store.where(),
