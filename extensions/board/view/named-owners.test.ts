@@ -20,7 +20,7 @@ import { makeClock } from "../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { landMessage, writeBusRecord } from "../../../test/helpers/bus.ts";
 import { BOARD_CHROME, type BoardBrowser, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
-import type { BusMessage } from "../../../lib/session-mail.ts";
+import type { BusMessage } from "../../../lib/session/mail.ts";
 
 /** A fixed clock: the queue is ordered by arrival, and a wall clock would reorder it. */
 const clock = makeClock(1_760_000_000_000);

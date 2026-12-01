@@ -21,7 +21,7 @@ import {
 	sameLabel,
 	sameOwner,
 	shortId,
-} from "./session-address.ts";
+} from "./address.ts";
 
 describe("normalizeLabel", () => {
 	test("collapses whitespace and trims", () => {

@@ -314,8 +314,8 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * nothing asserts is a fact with nothing holding it, so the rows are the fact.
  *
  * `board` 62 -> 63, `team` 52 -> 53, `job` 45 -> 46 and `session-bus` 44 -> 45 for
- * `lib/session-files.ts`: the bus's layout, its one stored-name rule and its two publishes are the
- * file layer every bus reader shares, and they are reached through `lib/session-roster.ts`, which
+ * `lib/session/files.ts`: the bus's layout, its one stored-name rule and its two publishes are the
+ * file layer every bus reader shares, and they are reached through `lib/session/roster.ts`, which
  * each of those entries already loads — so the cost is one pure module in four graphs, not a new
  * graph. It cannot defer: a record, an inbox name and a claim are spelled by it before the first
  * read, and the board's tab counts a repository's mail through it with no bus running.
@@ -343,8 +343,8 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * both went up is the reason they are one surface: a send, a claim and a join all have to be
  * answerable before any tool or session start, so a listener cannot defer behind a first call — and
  * they are one `answerOn` registration each either way. The sixth answer, the roster, costs no
- * module at all: `lib/bus-request.ts` is already in this graph, and `lib/session-tool.ts` lost the
- * nested `session` call and the deferred `session-files.ts` read it needed to answer one.
+ * module at all: `lib/bus-request.ts` is already in this graph, and `lib/session/tool.ts` lost the
+ * nested `session` call and the deferred `session/files.ts` read it needed to answer one.
  *
  * `subagent` went 33 -> 34: an aborted or timed-out run signals the process tree, so
  * `run.ts` asks `lib/spawn.ts` for a child in its own group and for the group kill, the
@@ -557,19 +557,19 @@ describe("registration module budget", () => {
 	});
 
 	test("the bus's file layer reaches only the entry that owns it", () => {
-		// The rows above say `board`, `team` and `job` no longer pay `lib/session-files.ts`; this
+		// The rows above say `board`, `team` and `job` no longer pay `lib/session/files.ts`; this
 		// says why that is a property rather than a number. Every read of the bus happens inside
 		// an async body, so the layer loads where a read needs it — a graph that still reaches it
 		// is a static import somebody put back. `session-bus` is the exception and owns the writer:
 		// its store and mail stores are synchronous factories whose methods close over `busPaths`,
 		// so an async factory would be the price of its row falling.
 		const carriers = ENTRIES.filter((entry) => !["session-bus"].includes(extensionOf(entry)));
-		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib", "session-files.ts")));
+		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib", "session", "files.ts")));
 		expect(reached.map(extensionOf), "load the layer inside the read that spells a path").toEqual([]);
 		const owner = ENTRIES.find((entry) => extensionOf(entry) === "session-bus");
 		expect(owner, "the bus's own entry is the layer's owner").toBeDefined();
 		expect(
-			staticGraph(owner as string).has(join(REPO, "lib", "session-files.ts")),
+			staticGraph(owner as string).has(join(REPO, "lib", "session", "files.ts")),
 			"session-bus keeps the layer: its factories are synchronous",
 		).toBe(true);
 	});

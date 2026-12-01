@@ -8,8 +8,8 @@
  */
 
 import { Type } from "typebox";
-import { MAX_LABEL } from "../../lib/session-address.ts";
-import { MAX_MESSAGE_TEXT } from "../../lib/session-mail.ts";
+import { MAX_LABEL } from "../../lib/session/address.ts";
+import { MAX_MESSAGE_TEXT } from "../../lib/session/mail.ts";
 import { StringEnum } from "../../lib/tool-schema.ts";
 import { SEAT_VERBS, TEAM_ACTIONS } from "./types.ts";
 

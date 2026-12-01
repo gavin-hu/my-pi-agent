@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RosterState } from "../../lib/session-roster.ts";
+import type { RosterState } from "../../lib/session/roster.ts";
 import { busMessage } from "../../test/helpers/bus.ts";
 import { busStatus } from "../../test/helpers/fixtures/session-bus.ts";
 import {

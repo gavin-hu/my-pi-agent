@@ -30,11 +30,11 @@
  */
 
 import { join } from "node:path";
-import { sameLabel } from "./session-address.ts";
-import type { SessionDetails } from "./session-details.ts";
-import type { HostRecord } from "./session-files.ts";
-import type { WaitingPage } from "./session-mail.ts";
-import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "./spawn.ts";
+import { sameLabel } from "./address.ts";
+import type { SessionDetails } from "./details.ts";
+import type { HostRecord } from "./files.ts";
+import type { WaitingPage } from "./mail.ts";
+import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../spawn.ts";
 
 /** How long a record's heartbeat stays believable: the rule the bus prunes by. */
 export const SESSION_TTL_MS = 10 * 60_000;
@@ -511,8 +511,8 @@ export async function readRoster(dir: string, options: TeamReadOptions = {}): Pr
 export async function readTeam(dir: string, options: TeamReadOptions = {}): Promise<TeamRead> {
 	const records = await readRecords(dir);
 	if (records === undefined) return { roster: undefined, waiting: { messages: [], dropped: 0 } };
-	const mail = await import("./session-mail.ts");
-	const { readHosts } = await import("./session-files.ts");
+	const mail = await import("./mail.ts");
+	const { readHosts } = await import("./files.ts");
 	const [ledger, hosts] = await Promise.all([
 		mail.readMailLedger(
 			dir,
@@ -551,8 +551,8 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
  * which files are sessions is the point of them sharing this walk.
  */
 async function readRecords(dir: string): Promise<RecordedSession[] | undefined> {
-	const { SESSIONS_DIR_NAME, parseSessionRecord, seenOf, watchingOf } = await import("./session-files.ts");
-	const { readDocuments } = await import("./json-doc.ts");
+	const { SESSIONS_DIR_NAME, parseSessionRecord, seenOf, watchingOf } = await import("./files.ts");
+	const { readDocuments } = await import("../json.ts");
 	const { records, missing } = await readDocuments(join(dir, SESSIONS_DIR_NAME), parseSessionRecord);
 	if (missing) return undefined;
 	return records.map((record) => {

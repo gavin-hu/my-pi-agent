@@ -25,15 +25,15 @@ one owner:
 
 ```text
 imports    board, team ───► lib/workflow/*
-           board, team ───► lib/session-tool.ts   ◄─── session-bus
-           session-bus ───► lib/session-mail.ts · session-roster.ts · session-address.ts
+           board, team ───► lib/session/tool.ts   ◄─── session-bus
+           session-bus ───► lib/session/mail.ts · session/roster.ts · session/address.ts
            session-bus ──╳► lib/workflow/*           the bus knows nothing of cards
 
 files      board's Team tab ───► ~/.pi/agent/repos/<repo-id>/session-bus/   ◄── session-bus
-           read through lib/session-roster.ts and session-mail.ts, so the page draws
+           read through lib/session/roster.ts and mail.ts, so the page draws
            the queue with the bus extension switched off
 
-requests   board, team ───► lib/session-tool.ts
+requests   board, team ───► lib/session/tool.ts
                               └─ every verb is `pi.events`, bounded by lib/bus-request.ts
            ───► requests.ts ───► runtime
 ```

@@ -11,7 +11,7 @@
  * Nothing here registers `session-bus`: the records and inboxes are files its peers wrote, which
  * is the state a repository is in with the extension switched off, and the tab counts them
  * anyway because the roster reads them as files. `dependencies.test.ts` holds the graph half of
- * that fact — no entry but the bus's own reaches `lib/session-files.ts` — so a static import put
+ * that fact — no entry but the bus's own reaches `lib/session/files.ts` — so a static import put
  * back would fail there rather than only costing a start.
  */
 
@@ -24,8 +24,8 @@ import { makeClock } from "../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { landMessage, writeBusRecord } from "../../../test/helpers/bus.ts";
 import { BOARD_CHROME as CHROME, type BoardBrowser, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
-import type { BusMessage } from "../../../lib/session-mail.ts";
-import { storedName } from "../../../lib/session-files.ts";
+import type { BusMessage } from "../../../lib/session/mail.ts";
+import { storedName } from "../../../lib/session/files.ts";
 
 /** A fixed clock: the queue is ordered by arrival, and a wall clock would reorder it. */
 const clock = makeClock(1_760_000_000_000);

@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RosterSession } from "../../lib/session-roster.ts";
+import type { RosterSession } from "../../lib/session/roster.ts";
 import type { TeammateRow } from "../../lib/workflow/teammates.ts";
 import { minuteOldCards } from "../../test/helpers/fixtures/board.ts";
 import { MAX_ROUND_LINES, type PresenceRow, roundText, whoIsHere, whoText } from "./round.ts";

@@ -23,7 +23,7 @@ import {
 	createUnregister,
 	type Register,
 	type Unregister,
-} from "../../lib/session-tool.ts";
+} from "../../lib/session/tool.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";

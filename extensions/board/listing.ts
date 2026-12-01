@@ -11,7 +11,7 @@
  * keeps the static graph `test/dependencies.test.ts` measures.
  */
 
-import type { RosterSession } from "../../lib/session-roster.ts";
+import type { RosterSession } from "../../lib/session/roster.ts";
 import { textResult } from "../../lib/tool-result.ts";
 import { planIsGone } from "../../lib/workflow/artifact.ts";
 import { cardArg, cardRef, holds, matchesQuery } from "../../lib/workflow/card.ts";

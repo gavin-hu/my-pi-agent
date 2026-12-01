@@ -1,7 +1,7 @@
 /**
  * The debris a crashed writer leaves: temp files beside the document they never replaced.
  *
- * `lib/json-doc.ts` writes asynchronously — a temp file, then a rename — so a process that stops between
+ * `lib/json.ts` writes asynchronously — a temp file, then a rename — so a process that stops between
  * the two leaves a file no reader looks at (`*.json` is the only name a reader lists) and no owner
  * clears. This pass is that owner: one directory, the temps older than {@link TEMP_TTL_MS}, and
  * nothing else touched.
@@ -12,7 +12,7 @@
 
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { JSON_SUFFIX } from "./json-doc.ts";
+import { JSON_SUFFIX } from "../json.ts";
 
 /**
  * How long a temp file may live before this sweep takes it.

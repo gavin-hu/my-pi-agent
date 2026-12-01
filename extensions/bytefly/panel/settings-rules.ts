@@ -8,7 +8,7 @@
  * `test/settings-coverage.test.ts` holds the pair together.
  */
 
-import { MAX_LABEL, MAX_TEAMMATES } from "../../../lib/session-address.ts";
+import { MAX_LABEL, MAX_TEAMMATES } from "../../../lib/session/address.ts";
 import { overLimit } from "../../../lib/format.ts";
 
 /** What a text row accepts, checked before a write so the file cannot hold less. */

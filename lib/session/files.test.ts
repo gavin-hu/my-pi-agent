@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { tempDir } from "../test/helpers/env.ts";
-import { makeTempTracker } from "../test/helpers/git.ts";
-import { busPaths, claimsWithLiveLabels, storedName } from "./session-files.ts";
-import { dropStaleTemps } from "./session-temps.ts";
+import { tempDir } from "../../test/helpers/env.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
+import { busPaths, claimsWithLiveLabels, storedName } from "./files.ts";
+import { dropStaleTemps } from "./temps.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

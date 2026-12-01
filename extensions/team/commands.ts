@@ -13,7 +13,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { labelKey } from "../../lib/session-address.ts";
+import { labelKey } from "../../lib/session/address.ts";
 import {
 	createDeliver,
 	createRegister,
@@ -22,7 +22,7 @@ import {
 	type Register,
 	type Registered,
 	type Unregister,
-} from "../../lib/session-tool.ts";
+} from "../../lib/session/tool.ts";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
 import { type BoardSession, stateOfRecord, wordOf } from "../../lib/workflow/session.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";

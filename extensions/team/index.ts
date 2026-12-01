@@ -19,7 +19,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
 import type { TeammateEvent } from "../../lib/events.ts";
-import { createRegister, createUnregister, type Register, type Unregister } from "../../lib/session-tool.ts";
+import { createRegister, createUnregister, type Register, type Unregister } from "../../lib/session/tool.ts";
 import { TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";

@@ -15,9 +15,9 @@
  */
 
 import { homedir } from "node:os";
-import type { HostRecord } from "../session-files.ts";
-import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../session-roster.ts";
-import type { WaitingPage, WaitingRecipient } from "../session-mail.ts";
+import type { HostRecord } from "../session/files.ts";
+import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../session/roster.ts";
+import type { WaitingPage, WaitingRecipient } from "../session/mail.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, priorityOf, type Priority, signatureOf } from "./card.ts";
 import type { Skip } from "./read.ts";

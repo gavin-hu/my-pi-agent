@@ -8,7 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Deliver } from "../../lib/session-tool.ts";
+import type { Deliver } from "../../lib/session/tool.ts";
 import { readSeat, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";

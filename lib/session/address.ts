@@ -15,7 +15,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { pageSource, sanitizeLine } from "./format.ts";
+import { pageSource, sanitizeLine } from "../format.ts";
 
 /** Longest label, in characters, that a session may be addressed by. */
 export const MAX_LABEL = 40;

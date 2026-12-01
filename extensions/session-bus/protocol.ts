@@ -14,7 +14,7 @@ import {
 	MAX_MESSAGE_TEXT,
 	MESSAGE_KINDS,
 	type MessageKind,
-} from "../../lib/session-mail.ts";
+} from "../../lib/session/mail.ts";
 import { SESSION_TOOL } from "../../lib/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";
 
@@ -24,16 +24,16 @@ import type { ClaimRecord } from "./types.ts";
  * protocol's modules still read are re-exported here; the rest a module imports where it needs it
  * (card #1059).
  */
-export { MAX_LABEL, shortId } from "../../lib/session-address.ts";
+export { MAX_LABEL, shortId } from "../../lib/session/address.ts";
 
-import { labelKey } from "../../lib/session-address.ts";
-import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/session-roster.ts";
+import { labelKey } from "../../lib/session/address.ts";
+import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/session/roster.ts";
 
 export const TOOL_NAME = SESSION_TOOL;
 export const COMMAND_NAME = "sessions";
 /**
  * The caps and the default this protocol settles for itself — the text cap is not one: it is the
- * envelope's own `MAX_MESSAGE_TEXT`, in `lib/session-mail.ts`.
+ * envelope's own `MAX_MESSAGE_TEXT`, in `lib/session/mail.ts`.
  *
  * `MAX_PATHS` is exported because the tool's schema publishes it: the host refuses a longer list
  * before `execute`, while the request path a command takes still reads it here. `MIN_PATHS` is the
@@ -54,10 +54,10 @@ export const MAX_LIMIT = 50;
  */
 export const MESSAGE_TTL_MS = 24 * 60 * 60_000;
 
-import type { SessionMode } from "../../lib/session-files.ts";
+import type { SessionMode } from "../../lib/session/files.ts";
 
 /**
- * The mode a record says its session was started in. `lib/session-files.ts` owns the word, because
+ * The mode a record says its session was started in. `lib/session/files.ts` owns the word, because
  * the record's shape and the guard that accepts it live together there; re-exported so this
  * extension keeps importing its protocol's vocabulary from its protocol.
  */
@@ -68,11 +68,11 @@ export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts 
 type SessionAction = "status" | "send" | "inbox" | "read";
 
 /**
- * The mail's kinds, and the field they are written in, are `lib/session-mail.ts`'s — the one
+ * The mail's kinds, and the field they are written in, are `lib/session/mail.ts`'s — the one
  * reader and writer of a message file. Re-exported so this extension keeps importing its
  * protocol's vocabulary from its protocol.
  */
-export type { MessageKind } from "../../lib/session-mail.ts";
+export type { MessageKind } from "../../lib/session/mail.ts";
 
 const ACTIONS: readonly SessionAction[] = ["status", "send", "inbox", "read"];
 
@@ -331,7 +331,7 @@ export function normalizePaths(repoRoot: string, cwd: string, raw: unknown): { p
 /**
  * Resolve `to` to active sessions; `*` is broadcast and excludes the sender.
  *
- * Which record a name reaches is `lib/session-roster.ts`'s rule; this function only words its
+ * Which record a name reaches is `lib/session/roster.ts`'s rule; this function only words its
  * answers, and refuses a stopped record rather than confirming mail nobody will read.
  */
 export function resolveRecipients(

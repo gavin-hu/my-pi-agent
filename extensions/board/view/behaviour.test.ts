@@ -24,7 +24,7 @@ import { createStore } from "../../../lib/workflow/store.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { type Doc, type ElementLike, focusedClass, hidden } from "../../../test/helpers/board-dom.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
-import type { RosterSession } from "../../../lib/session-roster.ts";
+import type { RosterSession } from "../../../lib/session/roster.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,

@@ -252,13 +252,13 @@ describe("the request matrix", () => {
 			const stray = files
 				.filter((file) => textOf(file).includes(channel))
 				.map(relative)
-				.filter((file) => file !== "lib/session-tool.ts" && !file.startsWith("extensions/session-bus/"));
+				.filter((file) => file !== "lib/session/tool.ts" && !file.startsWith("extensions/session-bus/"));
 			expect(stray, `${channel} is named outside the caller side and the bus`).toEqual([]);
 		}
 	});
 
 	test("the caller side exports the channels the bus answers", () => {
-		const caller = textOf(join(libDir, "session-tool.ts"));
+		const caller = textOf(join(libDir, "session/tool.ts"));
 		for (const channel of CHANNELS) {
 			expect(caller).toContain(`export const ${channel} `);
 			expect(busText()).toContain(channel);
@@ -268,7 +268,7 @@ describe("the request matrix", () => {
 	test("the domain and the page ask by channel rather than owning one", () => {
 		// A channel named for a board or team listener would be the upward edge the matrix
 		// forbids; the caller side's exports are the closed list of questions asked.
-		const caller = textOf(join(libDir, "session-tool.ts"));
+		const caller = textOf(join(libDir, "session/tool.ts"));
 		const named = [...caller.matchAll(/export const ([A-Z_]+_REQUEST)\b/g)].map((match) => match[1]).sort();
 		expect(named).toEqual([...CHANNELS].sort());
 	});

@@ -28,14 +28,14 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type BusAnswer, requestOverBus } from "./bus-request.ts";
-import { messageOf } from "./errors.ts";
-import { sanitizeLine } from "./format.ts";
-import type { MessageKind } from "./session-mail.ts";
-import type { SessionDetails } from "./session-details.ts";
-import type { SessionRecord } from "./session-files.ts";
-import type { PeerRow } from "./session-roster.ts";
-import { SESSION_TOOL } from "./tool-names.ts";
+import { type BusAnswer, requestOverBus } from "../bus-request.ts";
+import { messageOf } from "../errors.ts";
+import { sanitizeLine } from "../format.ts";
+import type { MessageKind } from "./mail.ts";
+import type { SessionDetails } from "./details.ts";
+import type { SessionRecord } from "./files.ts";
+import type { PeerRow } from "./roster.ts";
+import { SESSION_TOOL } from "../tool-names.ts";
 
 /** Whether a session is listening for mail, and whether it raises a turn. */
 export interface Watching {

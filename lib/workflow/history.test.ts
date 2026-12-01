@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { PLURAL_JS, plural } from "../format.ts";
-import { sameLabel, SAME_LABEL_JS } from "../session-address.ts";
+import { sameLabel, SAME_LABEL_JS } from "../session/address.ts";
 import { HISTORY_LINE_JS, HISTORY_OWNER_JS, historyLine, isHistoryOwner, type RosterLabel } from "./round-text.ts";
 
 describe("the history owner", () => {

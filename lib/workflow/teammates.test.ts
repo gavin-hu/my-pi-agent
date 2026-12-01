@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RosterSession } from "../session-roster.ts";
+import type { RosterSession } from "../session/roster.ts";
 import { buildView } from "./view.ts";
 
 const NOW = 5_000;

@@ -237,7 +237,7 @@ const STORES: readonly StoreRow[] = [
 		location: "<agent-dir>/repos/<repo-id>/session-bus/",
 		page: "session-bus.md",
 		module: "extensions/session-bus/runtime.ts",
-		constantsIn: "lib/session-roster.ts",
+		constantsIn: "lib/session/roster.ts",
 		names: "session-bus",
 	},
 	{
