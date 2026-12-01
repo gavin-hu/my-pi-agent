@@ -1,7 +1,7 @@
 /**
  * watch — tail a file or command output and alert on pattern matches.
  *
- * Registers the `watch` tool and `/watch` command. Watchers read a file or a
+ * Registers the `watch` tool and `/watchers` command. Watchers read a file or a
  * command's merged output, match each new line against a regular expression,
  * and alert the user; matching lines are reported to the model — and shown as a
  * bytefly notice — at the next turn, or wake a turn as soon as the agent is idle
