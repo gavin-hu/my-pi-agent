@@ -65,8 +65,8 @@ the same order `assign` keeps, so the two verbs agree on which half survives a f
 `question?`) sends one peer a question and writes nothing else: its ask id is the envelope's `key`, and the
 answering session is named by id, so a reply sets `replyTo "<id>"` — one that names no ask is refused — and the bus prints it as `re: <id>`. `seat` (`verb`, `to?`, `steal?`) takes,
 hands or drops the board's seat — the lead's leased role, which `/lead` holds and the page never touches: `take`
-(the default) holds it, `hand` gives it to `to` in one write and stands this session down, `drop` leaves the
-seat; a live holder is displaced only with `steal`, and is told, as is a peer a seat is handed to. The mode
+(the default) holds it, `hand` gives it to `to` in one write and stands this session down — the name must reach a
+live record, whose id the lease keeps — `drop` leaves it; a live holder is displaced only with `steal`, and is told, as is a peer a seat is handed to. The word is read at print, so a rename moves it and the mode
 follows on this session's next turn, because the board's runtime reads the store then.
 
 `/team`'s stalled lines name the door: `board reclaim 1, 2 — api-core stopped`, folded at five like the
