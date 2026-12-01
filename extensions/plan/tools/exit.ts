@@ -157,7 +157,7 @@ export async function executeExit(
 	// What an approval would add, asked before anyone answers: the screen names the steps it
 	// seeds, not the plan's step count, so a re-approval whose items are already there drops
 	// the clause instead of promising a merge it will not make.
-	const seeded = await seededCount(pi, ctx, file.content, runtime.seeded(file.path));
+	const seeded = await seededCount(pi, ctx, file.content, file.path, runtime.seeded(file.path));
 	// One decision, however the session is attached; `review.ts` owns the loop,
 	// the baseline, and closing the browser review when the turn is aborted.
 	const { reviewPlan } = await import("../review-lazy.ts");
@@ -259,7 +259,7 @@ export async function executeExit(
 	// A plan refined and approved again seeds over the list its first approval made:
 	// the items those approvals appended are the ones this one may replace.
 	const previous = runtime.seeded(decision.plan.path);
-	const { steps, merged, error } = await seedTodos(pi, ctx, decision.plan.content, previous);
+	const { steps, merged, error } = await seedTodos(pi, ctx, decision.plan.content, decision.plan.path, previous);
 	// The record is the items this plan owns, not the plan's steps: a step the list
 	// already held is the reader's item and is never claimed, and the verification line is
 	// recorded because it is seeded like a step is.

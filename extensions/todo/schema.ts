@@ -8,7 +8,7 @@
 
 import { Type, type Static } from "typebox";
 import { StringEnum } from "../../lib/tool-schema.ts";
-import { MAX_CONTENT, MAX_TODOS, TODO_STATUSES } from "../../lib/todo/item.ts";
+import { MAX_CONTENT, MAX_PLAN_PATH, MAX_TODOS, TODO_STATUSES } from "../../lib/todo/item.ts";
 
 /**
  * One item in the tool's input and output schemas.
@@ -24,7 +24,16 @@ export const TodoItem = Type.Object({
 		Type.String({
 			maxLength: MAX_CONTENT,
 			description:
-				'Present-continuous label drawn in place of the content while in progress, e.g. "Running tests". Optional: without one the row shows its content.',
+				'Present-continuous label shown while the row is in progress, e.g. "Running tests"; the content otherwise.',
+		}),
+	),
+	// Lookup-only, and deliberately undescribed: a prompt surface is paid for by deleting a
+	// restatement, and the field is not the model's to write. It says which row a plan's tick
+	// reaches; ownership stays with the plan's own record, because any caller may set it.
+	planStep: Type.Optional(
+		Type.Object({
+			path: Type.String({ maxLength: MAX_PLAN_PATH }),
+			step: Type.Integer(),
 		}),
 	),
 });
