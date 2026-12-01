@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { buildPanel, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
-import { MAX_LABEL } from "../../../lib/session-address.ts";
+import { MAX_LABEL } from "../../../lib/session/who.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 import { applyEditKey, type EditingState } from "./tui/editing.ts";
 

@@ -19,7 +19,7 @@
  */
 
 import { pageSource, plural } from "../format.ts";
-import { sameLabel } from "../session-address.ts";
+import { sameWord } from "../session/who.ts";
 import { type Card, cardRef } from "./card.ts";
 import type { Verification } from "./contract.ts";
 import type { TeamState } from "./join.ts";
@@ -268,7 +268,7 @@ export function isHistoryOwner(
 			if (session.id === id) return false;
 			continue;
 		}
-		if (sameLabel(session.label, label)) return false;
+		if (sameWord(session.label, label)) return false;
 	}
 	return true;
 }

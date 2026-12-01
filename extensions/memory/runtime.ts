@@ -10,7 +10,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../lib/format.ts";
-import { MAX_LABEL } from "../../lib/session-address.ts";
+import { MAX_LABEL } from "../../lib/session/who.ts";
 import { DEFAULT_MEMORY_CONFIG, type MemoryConfig } from "./config.ts";
 import { noteProblemText, type MemoryEntries, scopeLabel } from "./format.ts";
 import { MAX_ENTRY_CHARS } from "./schema.ts";

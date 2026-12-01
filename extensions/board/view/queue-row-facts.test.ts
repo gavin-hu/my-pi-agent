@@ -14,7 +14,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import type { RosterSession } from "../../../lib/session-roster.ts";
+import type { RosterSession } from "../../../lib/session/roster.ts";
 import { type Doc } from "../../../test/helpers/board-dom.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {

@@ -20,7 +20,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle } from "../../test/helpers/process.ts";
 import { createSessionBus } from "./runtime.ts";
 import { type BusStore, createBusStore } from "./store.ts";
-import { storedName } from "../../lib/session-files.ts";
+import { storedName } from "../../lib/session/layout.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

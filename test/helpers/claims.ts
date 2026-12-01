@@ -8,7 +8,7 @@
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MutateResult } from "../../lib/workflow/store.ts";
-import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/session-tool.ts";
+import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/session/tool.ts";
 
 /** The context a seam call takes, and none of the cases reads. */
 export const CLAIMS_CTX = {} as never;

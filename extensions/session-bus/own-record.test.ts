@@ -14,7 +14,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { recordFacts, rosterStateOf, SESSION_TTL_MS } from "../../lib/session-roster.ts";
+import { recordFacts, rosterStateOf, SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { sessionRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";

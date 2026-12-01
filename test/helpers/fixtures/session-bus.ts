@@ -6,7 +6,7 @@
  * same in each. Value-only: every call returns a fresh record.
  */
 
-import type { RosterState } from "../../../lib/session-roster.ts";
+import type { RosterState } from "../../../lib/session/roster.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus } from "../../../extensions/session-bus/types.ts";
 
 /** A listed session, as the roster hands it over. */

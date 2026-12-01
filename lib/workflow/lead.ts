@@ -13,8 +13,8 @@
  * Pure throughout: a name compare and a string, no clock and no file.
  */
 
-import { sameLabel } from "../session-address.ts";
-import type { SessionPresence } from "../session-roster.ts";
+import { sameWord } from "../session/who.ts";
+import type { SessionPresence } from "../session/roster.ts";
 import { type Card, cardRef, holds, normalizeNote } from "./card.ts";
 import type { BoardConfig } from "./config.ts";
 import {
@@ -471,7 +471,7 @@ export function heldState(card: Card, holder: HolderFact | undefined): SessionPr
 	const same =
 		owner.id !== undefined && holder.owner.id !== undefined
 			? owner.id === holder.owner.id
-			: sameLabel(owner.label, holder.owner.label);
+			: sameWord(owner.label, holder.owner.label);
 	return same ? holder.state : undefined;
 }
 

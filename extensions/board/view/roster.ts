@@ -26,13 +26,13 @@
 
 export function rosterJs(rules: {
 	historyOwner: string;
-	sameLabel: string;
+	sameWord: string;
 	labelKey: string;
 	unreadable: string;
 }): string {
 	return rosterTemplate
 		.replace("__UNREADABLE__", rules.unreadable)
-		.replace("__SAME_LABEL__", rules.sameLabel)
+		.replace("__SAME_LABEL__", rules.sameWord)
 		.replace("__LABEL_KEY__", rules.labelKey)
 		.replace("__HISTORY_OWNER__", rules.historyOwner);
 }
@@ -191,7 +191,7 @@ __HISTORY_OWNER__
     }
     for (var j = 0; j < rows.length; j++) {
       // Either word a row answers to: the team's name, or the label the bus holds.
-      if (sameLabel(rows[j].label, owner.label) || sameLabel(rows[j].name, owner.label)) return rows[j];
+      if (sameWord(rows[j].label, owner.label) || sameWord(rows[j].name, owner.label)) return rows[j];
     }
     return undefined;
   }

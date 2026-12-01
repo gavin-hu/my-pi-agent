@@ -132,6 +132,27 @@ function domainReachers(edges: readonly Edge[]): string[] {
 		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — the teammate's key is the floor`);
 }
 
+/**
+ * Edges that break the ladder inside `lib/`: `session/` is the floor, `team/` is the vocabulary above
+ * it, and `workflow/` is the domain above both.
+ *
+ * The floor reaches no team module and no rule; the vocabulary reaches no rule. A host type, a
+ * `node:*` builtin and `format.ts` are all fine — what is forbidden is an edge upward. A suite is
+ * exempt, because proving a composition through the thing it composes is what a suite is for.
+ */
+function ladderOffenders(edges: readonly Edge[]): string[] {
+	return edges.flatMap((edge) => {
+		if (edge.file.endsWith(".test.ts")) return [];
+		const fromSession = edge.file.startsWith("lib/session/");
+		const fromTeam = edge.file.startsWith("lib/team/");
+		if (fromSession && (edge.to.startsWith("lib/team/") || edge.to.startsWith("lib/workflow/")))
+			return [`${edge.file}:${edge.line}: imports ${edge.to} — the session floor is below the team and the domain`];
+		if (fromTeam && edge.to.startsWith("lib/workflow/"))
+			return [`${edge.file}:${edge.line}: imports ${edge.to} — the team's vocabulary is below the domain`];
+		return [];
+	});
+}
+
 describe("the dependency layers", () => {
 	test("the bus is the floor: no workflow rule and no other extension", () => {
 		// A bus that knew a card, or another extension, could not be the transport the other two
@@ -143,15 +164,15 @@ describe("the dependency layers", () => {
 		expect(offenders("session-bus", [...others, "lib/workflow/"])).toEqual([]);
 	});
 
-	test("the teammate's key is the floor: it reaches no workflow module, value or type", () => {
+	test("the team's key is the floor: it reaches no workflow module, value or type", () => {
 		// The bus asks this module for a record's word (#1099). A value back into the domain would load a
 		// rule on the bus's start path, and a type would put the edge on the floor's own import line.
-		expect(domainReachers(edgesIn(join(libDir, "session-teammate.ts")))).toEqual([]);
+		expect(domainReachers(edgesIn(join(libDir, "team", "teammate.ts")))).toEqual([]);
 	});
 
 	test("that rule bites, so a case nobody has seen fail is not a gate", () => {
-		expect(domainReachers([{ file: "lib/session-teammate.ts", line: 9, to: "lib/workflow/team-name.ts" }])).toEqual([
-			"lib/session-teammate.ts:9: imports lib/workflow/team-name.ts — the teammate's key is the floor",
+		expect(domainReachers([{ file: "lib/team/teammate.ts", line: 9, to: "lib/workflow/team-name.ts" }])).toEqual([
+			"lib/team/teammate.ts:9: imports lib/workflow/team-name.ts — the teammate's key is the floor",
 		]);
 	});
 
@@ -164,6 +185,25 @@ describe("the dependency layers", () => {
 			.filter((edge) => edge.to.startsWith("extensions/"))
 			.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — lib/ is below every extension`);
 		expect(offenders).toEqual([]);
+	});
+
+	test("the session floor is below the team and the domain, and the team below the domain", () => {
+		// #1100's ladder: a record and its reads reach no rule, and the team's vocabulary reaches none
+		// either — the two things that need the board (the take's gates and the retirement's locked
+		// write) stay above, in `workflow/`.
+		expect(ladderOffenders([...edgesOf(join(libDir, "session")), ...edgesOf(join(libDir, "team"))])).toEqual([]);
+	});
+
+	test("the ladder rule bites, and leaves a suite and the domain alone", () => {
+		expect(ladderOffenders([{ file: "lib/session/who.ts", line: 3, to: "lib/team/name.ts" }])).toEqual([
+			"lib/session/who.ts:3: imports lib/team/name.ts — the session floor is below the team and the domain",
+		]);
+		expect(ladderOffenders([{ file: "lib/team/name.ts", line: 9, to: "lib/workflow/config.ts" }])).toEqual([
+			"lib/team/name.ts:9: imports lib/workflow/config.ts — the team's vocabulary is below the domain",
+		]);
+		// A suite may prove a composition, and the domain may use both halves.
+		expect(ladderOffenders([{ file: "lib/team/tab.test.ts", line: 12, to: "lib/workflow/view.ts" }])).toEqual([]);
+		expect(ladderOffenders([{ file: "lib/workflow/session.ts", line: 30, to: "lib/session/roster.ts" }])).toEqual([]);
 	});
 
 	test("the workflow domain and the surfaces never reach each other", () => {
@@ -252,13 +292,13 @@ describe("the request matrix", () => {
 			const stray = files
 				.filter((file) => textOf(file).includes(channel))
 				.map(relative)
-				.filter((file) => file !== "lib/session-tool.ts" && !file.startsWith("extensions/session-bus/"));
+				.filter((file) => file !== "lib/session/tool.ts" && !file.startsWith("extensions/session-bus/"));
 			expect(stray, `${channel} is named outside the caller side and the bus`).toEqual([]);
 		}
 	});
 
 	test("the caller side exports the channels the bus answers", () => {
-		const caller = textOf(join(libDir, "session-tool.ts"));
+		const caller = textOf(join(libDir, "session/tool.ts"));
 		for (const channel of CHANNELS) {
 			expect(caller).toContain(`export const ${channel} `);
 			expect(busText()).toContain(channel);
@@ -268,7 +308,7 @@ describe("the request matrix", () => {
 	test("the domain and the page ask by channel rather than owning one", () => {
 		// A channel named for a board or team listener would be the upward edge the matrix
 		// forbids; the caller side's exports are the closed list of questions asked.
-		const caller = textOf(join(libDir, "session-tool.ts"));
+		const caller = textOf(join(libDir, "session/tool.ts"));
 		const named = [...caller.matchAll(/export const ([A-Z_]+_REQUEST)\b/g)].map((match) => match[1]).sort();
 		expect(named).toEqual([...CHANNELS].sort());
 	});

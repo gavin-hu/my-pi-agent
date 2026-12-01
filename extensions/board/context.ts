@@ -21,7 +21,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { attempt } from "../../lib/errors.ts";
 import { plural } from "../../lib/format.ts";
 import { ROLES } from "../../lib/policy.ts";
-import { SESSION_TTL_MS } from "../../lib/session-roster.ts";
+import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { type Card, cardRef, holds } from "../../lib/workflow/card.ts";
 import { JOIN_DOORS } from "../../lib/workflow/join.ts";
 import { laneIndex } from "../../lib/workflow/lanes.ts";

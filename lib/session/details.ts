@@ -12,11 +12,13 @@
  * record decides what to do with either.
  */
 
-import { messageOf } from "./errors.ts";
-import { MAX_DETAIL_KEYS } from "./session-files.ts";
+import { messageOf } from "../errors.ts";
 
 /** What the extensions that own a surface put on one session: one key per owner. */
 export type SessionDetails = Readonly<Record<string, unknown>>;
+
+/** The most keys one block may carry, and the point a reader drops it instead. */
+export const MAX_DETAIL_KEYS = 16;
 
 /**
  * The most characters a merged block may take, and the point a write is refused.

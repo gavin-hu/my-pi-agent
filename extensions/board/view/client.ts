@@ -31,8 +31,8 @@ import {
 	THEME_TOGGLE_JS,
 } from "../../../lib/web/index.ts";
 import { HISTORY_LINE_JS, HISTORY_OWNER_JS, RAN_CLAUSE_JS } from "../../../lib/workflow/round-text.ts";
-import { LABEL_KEY_JS, SAME_LABEL_JS, SAME_OWNER_JS } from "../../../lib/session-address.ts";
-import { unreadableText } from "../../../lib/session-mail.ts";
+import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";
+import { unreadableText } from "../../../lib/session/mail.ts";
 import { skippedText } from "../../../lib/workflow/skipped.ts";
 import { AGE_WORDS_JS, FORMAT_AGE_JS, pageSource, PLURAL_JS, SHORTEN_PATH_JS } from "../../../lib/format.ts";
 import { BOARD_CARD_JS } from "./card.ts";
@@ -101,9 +101,9 @@ ${renderJs({
 	reasonTones: REASON_TONE_JS,
 	runtime: CLIENT_RUNTIME_JS,
 })}
-${rosterJs({ historyOwner: HISTORY_OWNER_JS, sameLabel: SAME_LABEL_JS, labelKey: LABEL_KEY_JS, unreadable: pageSource(unreadableText) })}
+${rosterJs({ historyOwner: HISTORY_OWNER_JS, sameWord: SAME_WHO_JS, labelKey: LABEL_KEY_JS, unreadable: pageSource(unreadableText) })}
 ${fleetJs({ historyLine: HISTORY_LINE_JS })}
-${activeJs({ decisionLabels: DECISION_LABEL_JS, sameLabel: SAME_LABEL_JS, labelKey: LABEL_KEY_JS, sameOwner: SAME_OWNER_JS })}
+${activeJs({ decisionLabels: DECISION_LABEL_JS, sameWord: SAME_WHO_JS, labelKey: LABEL_KEY_JS })}
 ${feedJs({ labels: ACTIVITY_LABEL_JS })}
 ${teamJs()}
 ${BOARD_CARD_JS}

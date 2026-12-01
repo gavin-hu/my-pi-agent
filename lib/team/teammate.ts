@@ -7,19 +7,19 @@
  * it and dies with the row — a session that stops cannot hold a word for ever, which is what a file of
  * one slot per label got wrong (#1099).
  *
- * The envelope is [`session-details.ts`](./session-details.ts)'s and the file is
- * [`session-files.ts`](./session-files.ts)'s. This module is the one place that knows the key's name and
- * its payload, so `session-bus` can store the block without learning what a team is
+ * The envelope is [`details.ts`](../session/details.ts)'s and the file is
+ * [`files.ts`](../session/layout.ts)'s. This module is the one place that knows the key's name and its
+ * payload, so `session-bus` can store the block without learning what a team is
  * (`test/layering.test.ts`), and a board page can read it without the bus loaded.
  *
  * Pure: no I/O and no state. When a session has no name its row needs a word anyway, and the one body
- * for "how an id reads" is [`session-address.ts`](./session-address.ts)'s — an id tail is display only
- * and never resolves, so no caller addresses mail with it.
+ * for "how an id reads" is [`who.ts`](../session/who.ts)'s — an id tail is display only and never
+ * resolves, so no caller addresses mail with it.
  */
 
-import { shortId } from "./session-address.ts";
-import type { SessionDetails } from "./session-details.ts";
-import type { RosterSession } from "./session-roster.ts";
+import type { SessionDetails } from "../session/details.ts";
+import type { RosterSession } from "../session/roster.ts";
+import { shortId } from "../session/who.ts";
 
 /** The details key the team owns: one key per owner, so the payload can grow without a rename. */
 export const TEAM_KEY = "team";
