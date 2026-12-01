@@ -29,7 +29,7 @@ import type { BoardArgs } from "./params.ts";
 import { ranClause } from "./round-text.ts";
 import { CLAIM_NEXT, formatCard } from "./row.ts";
 import type { CardOp } from "./answer.ts";
-import { actorOf, type BoardSession, wordOf } from "./session.ts";
+import { actorOf, type BoardSession } from "./session.ts";
 import type { VerifyRun } from "./answer.ts";
 
 /**
@@ -349,14 +349,19 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 				// The seat's one verb: its own module (the fixed argv and the undo are more than a dispatch
 				// carries), loaded so a session that never lands pays nothing.
 				const { landCardDoor } = await import("./land-door.ts");
-				// The lease, and this session's holder of it: the id `seat.json` records, deferred so the entry
-				// graph pays nothing for a rule only this verb asks (#1069).
+				// The lease, and how this door spells a holder's id: the record is the identity, and the word a
+				// refusal prints is resolved from the roster this call already pays for. A bus that cannot be read
+				// answers the id's tail rather than a refusal that cannot be worded.
 				const seat = async () => {
 					const { readSeat } = await import("./seat-lease.ts");
+					const { namedRows, wordFor } = await import("../team/teammate.ts");
 					const lease = await runtime.store(ctx.cwd);
-					const { id } = known.value; // the id a lease records, and the word a line prints
-					const holder = { ...(id === undefined ? {} : { id }), label: wordOf(known.value) };
-					return { read: await readSeat(lease.dir), holder, now: runtime.now() };
+					const rows = namedRows((await runtime.roster(ctx.cwd).catch(() => undefined)) ?? []);
+					return {
+						read: await readSeat(lease.dir),
+						namer: (id: string) => wordFor(id, rows),
+						now: runtime.now(),
+					};
 				};
 				const landed = await landCardDoor({ pi, runtime, ctx, me, seat, card: args.card });
 				return landed.kind === "landed"
