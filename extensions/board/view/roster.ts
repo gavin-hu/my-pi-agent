@@ -17,24 +17,17 @@
  *   `__proto__`, so an owner labelled one reads as a hit that was never written; every map
  *   here is null-prototype.
  *
- * A label the bus has no record of, holding nothing, is history: it folds into one row that
- * states what it finished, because the set only grows with every label that ever claimed a
- * card. The rules (`isHistoryOwner` and `labelKey`) are the terminal's, spliced in: the fragment
- * has no import graph, so every body it calls has to be handed over, and the maps it keys by
- * label use this module's key rather than a fourth spelling.
+ * A label the bus has no record of, holding nothing, is not a row at all: it is history, and this
+ * column is about who is here. The one rule the fragment still needs — `labelKey` — is the
+ * terminal's, spliced in: the fragment has no import graph, so every body it calls has to be handed
+ * over, and the maps it keys by label use this module's key rather than a fourth spelling.
  */
 
-export function rosterJs(rules: {
-	historyOwner: string;
-	sameWord: string;
-	labelKey: string;
-	unreadable: string;
-}): string {
+export function rosterJs(rules: { sameWord: string; labelKey: string; unreadable: string }): string {
 	return rosterTemplate
 		.replace("__UNREADABLE__", rules.unreadable)
 		.replace("__SAME_LABEL__", rules.sameWord)
-		.replace("__LABEL_KEY__", rules.labelKey)
-		.replace("__HISTORY_OWNER__", rules.historyOwner);
+		.replace("__LABEL_KEY__", rules.labelKey);
 }
 
 const rosterTemplate = String.raw`(function () {
@@ -52,8 +45,6 @@ const rosterTemplate = String.raw`(function () {
 __SAME_LABEL__
 
 __LABEL_KEY__
-
-__HISTORY_OWNER__
 
   /** The map the roster's label keys come from: one body, in the fragment that draws first. */
   var labelMap = board.labelMap;
@@ -86,7 +77,7 @@ __HISTORY_OWNER__
       var group = round.owners[i];
       // The id when the card recorded one (#925): a name is a word two sessions may hold, so the key
       // that pairs a card with its row is the identity, and the label is only the fallback.
-      owners[group.id || labelKey(group.label)] = { id: group.id, label: group.label, live: group.cards, done: group.done };
+      owners[group.id || labelKey(group.label)] = { id: group.id, label: group.label, absent: group.absent, live: group.cards, done: group.done };
     }
     var rows = [];
     var seen = labelMap();
@@ -114,10 +105,12 @@ __HISTORY_OWNER__
         });
       }
     }
-    // An owner the bus has no record of is still somebody: the queue may be reporting its
-    // work as free, and a label that ever claimed a card stays an owner for good.
+    // An owner the bus has no record of is still somebody when it holds open work: the queue may be
+    // reporting that work as free. One that holds nothing is history, and the snapshot's absent flag
+    // is the ruling — it rode the group rather than being walked again from a name here.
     for (var key in owners) {
       if (seen[key]) continue;
+      if (owners[key].absent === true && owners[key].live.length === 0) continue;
       rows.push({
         id: owners[key].id,
         label: owners[key].label,
@@ -134,24 +127,9 @@ __HISTORY_OWNER__
       });
     }
     rows.sort(function (a, b) { return rankOf(a) - rankOf(b) || a.label.localeCompare(b.label); });
-
-    var agents = [];
-    var history = [];
-    for (var r = 0; r < rows.length; r++) {
-      var row = rows[r];
-      // A machine with no bus folds nobody: nobody can be called absent there.
-      var historyOwner = isHistoryOwner(row.id, row.label, row.cards.live.length, roster === null ? undefined : roster);
-      if (historyOwner) history.push(row);
-      else agents.push(row);
-    }
-    // Unfolded, history reads by what it finished and then by name, so the list says who did
-    // the work rather than who sorts first.
-    history.sort(function (a, b) {
-      return b.cards.done.length - a.cards.done.length || a.label.localeCompare(b.label);
-    });
     // The machines are the bus's own rows, drawn as they came: this column asks nothing further of
     // one, because a machine has no lane, no mail and no name to settle.
-    return { agents: agents, history: history, roster: roster, machines: view.machines || [] };
+    return { agents: rows, roster: roster, machines: view.machines || [] };
   };
 
   /**
@@ -165,9 +143,8 @@ __HISTORY_OWNER__
   var rowsJoined;
   function rowsOf(view) {
     if (rowsFrame !== view) {
-      var joined = board.rosterOf(view);
       rowsFrame = view;
-      rowsJoined = joined.agents.concat(joined.history);
+      rowsJoined = board.rosterOf(view).agents;
     }
     return rowsJoined;
   }
