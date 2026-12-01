@@ -22,7 +22,7 @@ import type { Actor } from "../../lib/board/contract.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
 import { plural } from "../../lib/format.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
-import type { BoardStore, MutateResult } from "../../lib/workflow/door.ts";
+import { archiveSweep, type BoardStore, type MutateResult } from "../../lib/workflow/door.ts";
 import { messageOf } from "../../lib/errors.ts";
 import { createDeliver, type Deliver } from "../../lib/session/client.ts";
 import { boardTeamClause } from "./join.ts";
@@ -218,15 +218,15 @@ const runArchive: Runner = async (door, ctx, row, parsed) => {
 			tone: "warning",
 		});
 	}
-	const { boundOf, sweepFinished, sweepText } = await import("../../lib/workflow/archive.ts");
-	const read = boundOf(parsed.flags.get(AGE_FLAG.name));
-	if (!read.ok) return say(ctx, { text: `board: ${read.error}`, tone: "warning" });
-	// The sweep writes as the session that asked for it, by the same rule the two signs follow:
-	// the lead's own label, or the person's own where the board names no lead to write as.
-	const write = await leadWrite(door, ctx, row.word);
-	if ("refused" in write) return say(ctx, { text: `board: ${write.refused}`, tone: "warning" });
-	const swept = await sweepFinished(write.store, write.actor, door.session.now(), undefined, read.bound);
-	say(ctx, { text: `board: ${sweepText(swept)}`, tone: swept.failed.length > 0 ? "warning" : "info" });
+	const answer = await archiveSweep(parsed.flags.get(AGE_FLAG.name), async () => {
+		// The sweep writes as the session that asked for it, by the same rule the two signs follow:
+		// the lead's own label, or the person's own where the board names no lead to write as.
+		const write = await leadWrite(door, ctx, row.word);
+		if ("refused" in write) return { ok: false, error: write.refused };
+		return { ok: true, store: write.store, actor: write.actor, now: door.session.now() };
+	});
+	if (!answer.ok) return say(ctx, { text: `board: ${answer.error}`, tone: "warning" });
+	say(ctx, { text: `board: ${answer.text}`, tone: answer.warned ? "warning" : "info" });
 };
 
 /** The one door the two signs share: a factory, so `signLine` is handed a `SignKind` and not a row. */

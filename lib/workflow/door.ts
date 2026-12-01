@@ -496,3 +496,33 @@ export async function plansGone(
 ): Promise<Set<string>> {
 	return gonePlans(await planDir(), cards);
 }
+
+/**
+ * The store a sweep writes with, or the sentence refusing the role it takes: the surface's own gate.
+ *
+ * Asked after the bound and before the board is listed, because a spec a person mistyped must be
+ * refused without opening a store, and the sweep's actor is decided by a session the door cannot see.
+ */
+export type ArchiveWriter = () => Promise<
+	{ ok: true; store: BoardStore; actor: Actor; now: number } | { ok: false; error: string }
+>;
+
+/**
+ * The archive sweep `/board archive` runs: the bound the spec names, and the line the sweep prints.
+ *
+ * One body for the two doors that sweep — the tool's `archive` action and the command — so the cards a
+ * run moves and the count it reports are one rule. `warned` is a sweep that refused a card: best-effort
+ * over the board is the sweep's own answer, and the caller prints it as the flag it asks for.
+ */
+export async function archiveSweep(
+	spec: string | undefined,
+	writer: ArchiveWriter,
+): Promise<{ ok: true; text: string; warned: boolean } | { ok: false; error: string }> {
+	const { boundOf, sweepFinished, sweepText } = await import("./archive.ts");
+	const read = boundOf(spec);
+	if (!read.ok) return read;
+	const write = await writer();
+	if (!write.ok) return write;
+	const swept = await sweepFinished(write.store, write.actor, write.now, undefined, read.bound);
+	return { ok: true, text: sweepText(swept), warned: swept.failed.length > 0 };
+}
