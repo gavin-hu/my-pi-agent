@@ -9,7 +9,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { realPathOfNearest } from "../../lib/path.ts";
 import { BUS_DIR_NAME } from "../../lib/session/layout.ts";
 import type { HostIdentity } from "../../lib/session/hosts.ts";
-import { messageId } from "../../lib/session/mail.ts";
+import { messageId, rememberAsks, type ShownAsk } from "../../lib/session/mail.ts";
 import {
 	peerRowOf,
 	type RosterSeams,
@@ -74,6 +74,17 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	let joined = false;
 	let stopHeartbeat: (() => void) | undefined;
 	let starting: Promise<void> | undefined;
+	/**
+	 * The asks this session's own reads handed over, and the record id they were read as.
+	 *
+	 * `send` answers a reply from this when the inbox no longer holds the ask — a person's `x` or
+	 * the TTL — and the id is part of the record because a session that rejoined under another one
+	 * inherits nothing it did not read as itself.
+	 */
+	let shown: { id: string; asks: ShownAsk[] } = { id: "", asks: [] };
+
+	/** The asks this session may answer beyond its inbox, or none when the record names another. */
+	const shownFor = (id: string): ShownAsk[] => (shown.id === id ? shown.asks : []);
 
 	/**
 	 * The record's one writer, and the rows a reader draws: both load when something needs them.
@@ -507,7 +518,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// inbox, read without consuming it: a refused send leaves every cursor where it was.
 			if (replyTo !== undefined) {
 				const mine = await store.peek(me.id, { limit: MAX_LIMIT });
-				const refused = unaskedReply(mine.mail, replyTo);
+				const refused = unaskedReply(mine.mail, replyTo, shownFor(me.id));
 				if (refused !== undefined) throw new Error(refused);
 			}
 			// Which records mail reaches is `resolveRecipients`'s rule, over rows carrying their own
@@ -556,6 +567,9 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			const me = await memberRecord();
 			if (!store) throw new Error("session bus is not started.");
 			const page = await store.peek(me.id, { limit: normalizeLimit(limit) });
+			// The page is the record of what this session may answer from: the files stay until they are
+			// consumed, and a read that keeps nothing would close the door on the ask it just showed.
+			shown = { id: me.id, asks: rememberAsks(shownFor(me.id), page.mail) };
 			mailWatch.markReported(page.mail.map((message) => message.id));
 			return page;
 		},
