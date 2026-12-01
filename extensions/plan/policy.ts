@@ -19,6 +19,7 @@ import { createRolePolicy, ROLES, WORKSPACE_READERS, type RolePolicy } from "../
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
+	CARD_TOOL,
 	EDIT_TOOL,
 	GOAL_TOOL,
 	QUESTION_TOOL,
@@ -48,12 +49,12 @@ export const PLAN_SAFE_TOOLS = [
  * Tools that may stay active while planning. Two of them are here so they are not
  * filtered out, without being in {@link PLAN_SAFE_TOOLS}: the `tool_call` guard
  * narrows each before the path backstop would see it. `subagent` is forced
- * read-only per call, and `board` admits only its `list` action — a model planning
- * work should be able to read the board it is about to add cards to, and the hint
- * cannot say that because the same tool writes. `powershell` is deliberately
- * absent — it is default-denied like any other shell.
+ * read-only per call, and the board's `board` and `card` admit only their read verb —
+ * `read` and `show` — a model planning work should be able to read the board it is
+ * about to move cards on, and the hint cannot say that because the same tool writes.
+ * `powershell` is deliberately absent — it is default-denied like any other shell.
  */
-export const PLAN_ALLOWED_TOOLS = [...PLAN_SAFE_TOOLS, SUBAGENT_TOOL, BOARD_TOOL];
+export const PLAN_ALLOWED_TOOLS = [...PLAN_SAFE_TOOLS, SUBAGENT_TOOL, BOARD_TOOL, CARD_TOOL];
 /**
  * Tools always blocked while planning, even when annotated read-only. The `plan`
  * tool is not one of them: plan mode keeps it active in both modes, because its
