@@ -36,11 +36,11 @@ describe("the tone table", () => {
 
 	test("ranks a gone owner above a card merely sitting still, and colours it as the loss it is", () => {
 		// The defect this table exists for: `gone` was ranked second and drawn quieter than
-		// `unwritten`, because the rank and the colour were two lists in two files. The gap is now
+		// `untouched`, because the rank and the colour were two lists in two files. The gap is now
 		// two steps of tone — a loss, then advice — which is the ranking a flat list reads.
-		expect(DECISION_KINDS.indexOf("gone")).toBeLessThan(DECISION_KINDS.indexOf("unwritten"));
+		expect(DECISION_KINDS.indexOf("gone")).toBeLessThan(DECISION_KINDS.indexOf("untouched"));
 		expect(DECISION_TONE.gone).toBe("danger");
-		expect(DECISION_TONE.unwritten).toBe("dim");
+		expect(DECISION_TONE.untouched).toBe("dim");
 		// `dim` is quieter than the gates, which is the whole of what the ranking now says.
 		expect(BOARD_TONES.indexOf("dim")).toBeLessThan(BOARD_TONES.indexOf("warn"));
 	});
@@ -76,7 +76,7 @@ describe("the tone table", () => {
 	test("ranks the queue's four kinds by precedence, and names each one", () => {
 		// The page's queue files four kinds; their rank is what orders a flat list, since the bands
 		// that used to order it are gone. A loss outranks a gate, and a gate outranks advice.
-		const filed = ["gone", "untold", "approval", "unwritten"] as const;
+		const filed = ["gone", "untold", "approval", "untouched"] as const;
 		const rank = (kind: string) => DECISION_KINDS.indexOf(kind as (typeof DECISION_KINDS)[number]);
 		const byRank = [...filed].sort((a, b) => rank(a) - rank(b));
 		expect(byRank.join(",")).toBe(filed.join(","));
@@ -84,15 +84,17 @@ describe("the tone table", () => {
 		expect(DECISION_TONE.approval).toBe("warn");
 		expect(DECISION_TONE.untold).toBe("warn");
 		// Advice rather than a gate: a card nobody has written to may be chased or spot-checked.
-		expect(DECISION_TONE.unwritten).toBe("dim");
+		expect(DECISION_TONE.untouched).toBe("dim");
 		for (const kind of filed) expect(DECISION_LABEL[kind].length, kind).toBeGreaterThan(0);
 	});
 
-	test("gives the unwritten row its own word, because `quiet` is a session state here", () => {
-		// One word for two facts is what a pill must not do: the roster already prints `quiet`
-		// beside a holder's name, so the card's row counts writes instead.
-		expect(DECISION_LABEL.unwritten).toBe("no writes");
-		for (const word of Object.values(DECISION_LABEL)) expect(word).not.toBe("quiet");
+	test("keeps the roster's words out of the pills, so one word names one fact", () => {
+		// `quiet` and `gone` are a session's state, printed beside a holder's name: a pill that
+		// reused one would say two things with one word, which is what this table must not do.
+		for (const word of Object.values(DECISION_LABEL)) {
+			expect(word).not.toBe("quiet");
+			expect(word).not.toBe("gone");
+		}
 	});
 
 	test("keeps a merely-true reason quiet, so a card is not shouted at", () => {

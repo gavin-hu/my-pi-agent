@@ -108,7 +108,7 @@ export const REASON_TONE: Record<ReasonKind, BoardTone> = {
  * `KIND_RANK` object in the bundle and a hand-written set of `[data-kind]` rules in the
  * stylesheet — which is how `gone` came to be ranked second and drawn quietest.
  *
- * The page's queue files four of these — `gone`, `untold`, `requested`, `unwritten` — because a
+ * The page's queue files four of these — `gone`, `untold`, `requested`, `untouched` — because a
  * row is a move only the seat can finish; the others are what a card owes its own holder, and
  * the transcript's rollup is the surface that counts them. The table stays whole: the rank is one
  * order whichever subset a surface draws, and a kind that files again needs no new word.
@@ -121,7 +121,7 @@ export const DECISION_KINDS = [
 	"approval",
 	"review",
 	"waiting",
-	"unwritten",
+	"untouched",
 	"unplanned",
 	"unassigned",
 ] as const;
@@ -136,9 +136,10 @@ export type DecisionKind = (typeof DECISION_KINDS)[number];
  * A label that repeats its kind ("blocked" for `blocked`) is the right answer rather than a
  * wasted entry: the pill is the shape, and the word is what a colour alone cannot say.
  *
- * A kind's own name is not always the pill's word: `unwritten` reads `no writes`, because the
- * row's sentence counts writes and `quiet` is already a `RosterState` this page prints beside a
- * holder's name — one word for two facts is what a pill must not do.
+ * A kind's own name is not always the pill's word: `gone` reads `owner gone` and `requested` reads
+ * `presented`, because a pill is what a reader scans and the row's sentence says why. `untouched` keeps
+ * its own name, and no pill borrows the roster's words for a session — `quiet`, `gone` — because one
+ * word for two facts is what a pill must not do.
  */
 export const DECISION_LABEL: Record<DecisionKind, string> = {
 	blocked: "blocked",
@@ -148,7 +149,7 @@ export const DECISION_LABEL: Record<DecisionKind, string> = {
 	approval: "needs approval",
 	review: "needs review",
 	waiting: "waits",
-	unwritten: "no writes",
+	untouched: "untouched",
 	unplanned: "no contract",
 	unassigned: "unassigned",
 };
@@ -192,7 +193,7 @@ export const DECISION_TONE: Record<DecisionKind, BoardTone> = {
 	approval: "warn",
 	review: "warn",
 	waiting: "dim",
-	unwritten: "dim",
+	untouched: "dim",
 	unplanned: "dim",
 	unassigned: "dim",
 };
