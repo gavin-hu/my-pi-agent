@@ -46,11 +46,10 @@ import {
 	type SeatRefusal,
 	setWorkSeat,
 	takeRefusedLine,
+	workingRefusal,
 	takeSeat,
 	tellDisplaced,
 } from "./seat-lease.ts";
-
-import { seatWorking } from "./lead.ts";
 
 /** What one call did: the line the model reads, or why it did nothing. */
 export type SeatAnswer = { ok: true; text: string } | { ok: false; error: string };
@@ -238,12 +237,11 @@ async function park(call: SeatCall): Promise<string> {
 /**
  * Why this session may not take the seat it means to, or `undefined` when it may.
  *
- * The one question the two takes ask — the mode's `/lead` door and this module's `board seat take` —
- * because the seat narrows the tools a card in `execute` needs, and the stand-down that would give
- * them back is the leave that card refuses. The sentence is `lead.ts`'s; the card is this module's,
- * since it is the seat's record and the seat's store that answer whether there is one.
+ * The question a take asks before it writes: does this session hold a card in `execute` it would
+ * strand? The words and the rule are `seat-lease.ts`'s, and the card is this door's read — the mode
+ * asks the same function over its own store, which is why the sentence is not written twice.
  */
-export async function seatTakeRefusal(input: { store: BoardStore; me: Actor }): Promise<string | undefined> {
+async function seatTakeRefusal(input: { store: BoardStore; me: Actor }): Promise<string | undefined> {
 	const working = (await input.store.list()).find((card) => card.lane === "execute" && holds(card, input.me));
-	return working === undefined ? undefined : seatWorking(working.id);
+	return workingRefusal(working);
 }

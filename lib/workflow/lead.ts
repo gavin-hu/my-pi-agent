@@ -107,18 +107,6 @@ export function seatTakes(actor: Actor): string | undefined {
 }
 
 /**
- * What a session holding an `execute` card is told when it reaches for the seat without the grant.
- *
- * The seat it would take narrows the tools that card needs, and the stand-down that would give them
- * back is the leave the card itself refuses (`leave.ts`) — so the take strands the card, and the
- * grant is the door out. Two doors ask this — `/lead` and the `board seat take` verb — so the words
- * are the ladder's and `seatTakeRefusal` asks the card that makes them true.
- */
-export function seatWorking(id: string): string {
-	return `the seat cannot \`edit\`: ${cardRef(id)} execute is yours — \`board seat work\` holds the seat and that card, or \`card release ${id}\` frees it.`;
-}
-
-/**
  * Why the seat may not open `execute` on `card`, or `undefined` when it may.
  *
  * Only a card the seat itself holds is refused. One it does not hold is the door a lead has without

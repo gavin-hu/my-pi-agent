@@ -51,6 +51,7 @@ import { join } from "node:path";
 import { hasErrorCode, messageOf } from "../core/errors.ts";
 import { FILE_MODE, ensurePrivateDir } from "../core/json.ts";
 import { sameWho } from "../session/who.ts";
+import { cardRef } from "../board/card.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { removeIfProven, renameInto } from "../board/write.ts";
 import { notToldLine } from "./lead.ts";
@@ -281,6 +282,20 @@ export function refusalLine(refusal: SeatRefusal, namer: SeatNamer, now: number)
 		case "failed":
 			return `the seat could not be written (${refusal.why}) — ask again`;
 	}
+}
+
+/**
+ * The sentence a session holding an `execute` card is told when it reaches for the seat without the grant.
+ *
+ * The seat it would take narrows the tools that card needs, and the stand-down that would give them
+ * back is the leave the card itself refuses (`leave.ts`) — so a take in that state strands the card,
+ * and the grant is the door out. Two doors ask (the mode's `/lead` and the board's `take`), so the
+ * words and the rule are one body here; which card is the caller's own read, because a card is the
+ * store's, not the lease's.
+ */
+export function workingRefusal(working: { id: string } | undefined): string | undefined {
+	if (working === undefined) return undefined;
+	return `the seat cannot \`edit\`: ${cardRef(working.id)} execute is yours — \`board seat work\` holds the seat and that card, or \`card release ${working.id}\` frees it.`;
 }
 
 /**
