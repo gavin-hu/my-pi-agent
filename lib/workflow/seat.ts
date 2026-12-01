@@ -16,18 +16,6 @@
  * write as the session, which is why a card records the id and a page records the name.
  */
 
-import type { Lead } from "../board/contract.ts";
-import type { Actor } from "../board/contract.ts";
-
-/** The prefix of a page's actor id, so one is never mistaken for a session id. */
-export const SEAT_ID_PREFIX = "board:";
-
-/**
- * The actor a page reads as: the lead's name, and an id derived from it.
- *
- * The name arrives already normalized: `team.lead` passes `normalizeLabel` on its way out of
- * `config.ts`, so this only derives the id — one rule for a label, in one place.
- */
-export function pageActor(lead: Lead): Actor {
-	return { id: `${SEAT_ID_PREFIX}${lead.toLowerCase()}`, label: lead };
-}
+// The shape is the floor's — an actor is what a card records, so `board/contract.ts` states one
+// beside `Actor` — and a page reads it there rather than through a rule module's copy of it.
+export { pageActor, SEAT_ID_PREFIX } from "../board/contract.ts";
