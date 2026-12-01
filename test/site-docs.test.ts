@@ -41,6 +41,15 @@ interface NavData {
 const nav = JSON.parse(readFileSync(join(docs, "_data", "docs.json"), "utf-8")) as NavData;
 
 /**
+ * Pages in `docs/extensions/` that belong to a registered tool rather than an extension.
+ *
+ * The sidebar lists them, because a reader arrives at the site and not at the manifest, but
+ * the catalog they are ordered against is one row per extension: `card` is half of `board`'s
+ * surface, and neither a row of its own nor a second row for `board` would say that.
+ */
+const TOOL_PAGES = new Set(["card"]);
+
+/**
  * A page a reader opens: every Markdown file outside a `_`-prefixed build
  * directory. The contributor guides and the old docs map are superseded by the
  * site but kept until the content rewrite, so they are listed here rather than
@@ -183,7 +192,10 @@ function catalogSections(): CatalogSection[] {
 function navExtensionRows(): Array<{ name: string; group: string }> {
 	return nav.pages
 		.filter((row) => /^extensions\/[^/]+\.md$/.test(row.path) && row.path !== "extensions/README.md")
-		.map((row) => ({ name: row.path.slice("extensions/".length, -".md".length), group: row.group }));
+		.map((row) => ({ name: row.path.slice("extensions/".length, -".md".length), group: row.group }))
+		// A page a registered tool owns (`card`, board's second surface) is indexed by
+		// `tools-and-commands.md` rather than by the catalog, whose rows are one per extension.
+		.filter((row) => !TOOL_PAGES.has(row.name));
 }
 
 describe("the navigation's extension list", () => {

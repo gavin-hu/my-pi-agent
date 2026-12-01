@@ -7,14 +7,11 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 <img src="../../assets/screens/session.png" alt="The /sessions screen: a counts summary, session rows with unread and claim counts, and the focused session's working directory, claims, and identity" width="1840" height="476">
 
 - **Local and pull-based.** Files under the agent directory — no service, no network.
-- **The tool is not a member.** The bus is the transport under `/team` and `/board`: the `session`
-  tool reads, sends, and claims, and it is never handed the bus's `register` or `unregister`, so no tool call
-  joins a session. Joining is explicit — the board opens empty, and only `/team join` puts a session on
-  it: `send`, `claim`, and the rest refuse a session that has not been through it.
+- **The tool is not a member.** The bus is the transport under `/team` and the board: the `session` tool reads, sends, and reports, and it is never handed the bus's `register` or `unregister`, so no tool call joins a session. Joining is explicit — the board opens empty, and only `/team join` puts a session on it: `send` and the rest refuse a session that has not been through it.
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
   idle. `w` on the board cycles off, on, and wake; `/team join` wakes a session as it joins it.
-- **Waiting mail**: a listening session's turn starts with the count until `inbox` clears it.
-- **Claims are all-or-nothing per batch**, on a file or a directory prefix, and they expire with the session (`board move` asks again with what was free, so a card can enter `execute` holding some of its paths).
+- **Waiting mail**: a listening session's turn starts with the count until a `read` marks it told.
+- **Claims are all-or-nothing per batch**, on a file or a directory prefix, and they expire with the session (`card move <id> lane: "execute"` asks again with what was free, so a card can enter `execute` holding some of its paths).
 
 ## What you can do
 
@@ -24,10 +21,10 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Join under a name | `/team join billing-core` |
 | Message one session | `session send to billing-web text "the API route is free"` |
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
-| Read your mail | `session inbox`, or `session read` to show it and keep it (the waiting line counts files, so `read` leaves it) |
+| Read your mail | `session read` — one bounded page, marked told; every file stays, so a second read shows them again |
 | Clear one message | the board's Inbox or Unaccounted tab: `x` on the row, after a y/N |
 | End the mail a day has taken | `c` — in this inbox, or in every inbox no record holds, from the tab you are on |
-| Lock the files a card names | `board move <id> execute` — the card's `paths` are claimed as it enters, and released as it leaves |
+| Lock the files a card names | `card move <id> lane: "execute"` — the card's `paths` are claimed as it enters, and released as it leaves |
 | Release a claim | `x` on the board, under your own row |
 | Be woken by mail | `/team join` asks for it; `w` on the board sets how mail reaches you |
 | Choose the listen mode | `w`, on the board — off, on, then wake; it never joins you |
@@ -52,18 +49,16 @@ with its process, or through `/team leave`.
 ## Reference
 
 **Actions.** `session status` reads without joining; `session send` writes one message per
-recipient — `key` folds a resend into the waiting copy, `replyTo` names the message it answers, and
-`about` is what it concerns (a card's `#673`). Neither membership nor a claim is an action: `/team
-join` puts this session on the bus, and a path is claimed by the card that names it — `board move
-<id> execute` takes its `paths`, `board reclaim <id>` takes them from a stopped owner.
+recipient — `key` folds a resend into the waiting copy, `replyTo` names the message it answers,
+`about` is what it concerns (a card's `#673`), and `paths` names the files it is about;
+`session read` shows a bounded page of the inbox — `limit` is 1–50, twenty by default — and **marks it told without consuming it**: the files stay, so the count falls and a second read shows the same mail again. Mail is one direction per message and two-way across a pair: a reply is a `send` with `replyTo`, never a mutation of what arrived. Neither membership nor a claim is an action: `/team join` puts this session on the bus, and a path is claimed by the card that names it — `card move <id> lane: "execute"` takes its `paths`, `card release <id> from <owner>` takes them back from a stopped owner.
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
 block the sender, and its own id rides the envelope as the ask's `key`; a `handoff` owes the card it
 assigns as `about`, and a `replyTo` belongs only to a `message` and must name an ask this inbox holds.
 A broadcast is one file per recipient sharing one message id: `to "*"`, which is refused unless `kind` is `event`.
 
-**Mail is read, not taken, by the page.** The Team tab removes nothing and marks nothing told — only
-the session advances its count — and a row's state comes from its recipient's id, not its label.
+**Mail is told, not taken.** The Team tab removes nothing and marks nothing told — only `session read` advances the count — and a row's state comes from its recipient's id, not its label.
 
 **Records.** `session status` lists each session with its state — `live` while its heartbeat
 holds, `quiet` once it has aged, `gone` once its process is not running — and whether its watch
@@ -76,7 +71,7 @@ It names the machine that wrote it: another machine's record — a store can liv
 replicates it — is judged by its heartbeat alone, so it reads `quiet`, never `gone`, once that ages.
 The Team tab draws a row per machine saying when it was last seen, and names it on a session there.
 
-It also carries what its session was told, and that is what unread counts: a notice marks its
+It also carries what its session was told, and that is what unread counts: `session read` marks its
 burst told, so the number falls with nothing deleted, and both surfaces draw that one number.
 A notice previews five messages, so `session read` is what shows the rest; a file this build
 cannot parse is named rather than counted, and its TTL is the only thing that ends it. Mail whose
@@ -118,9 +113,8 @@ authentication between sessions; the [agent directory](../security.md#the-agent-
 - Pull-based for a session that joined without `wake`: a message waits for it. A board
 or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in an idle teammate.
 - Reading is not joining: `/sessions` shows a board you are not on until you join or act.
-- Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its
-name, its watch, its claims, its unread count — a `/new` names the transcript it begins, and a quit
-frees the name later.
+- Mail is kept, not consumed: a `read` marks it told so the count falls, and the files stay until a person clears one or the TTL ends it.
+- Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its name, its watch, its claims, its unread count — a `/new` names the transcript it begins, and a quit frees the name later.
 - The board acts on your own state only — it never consumes mail or touches a peer's claims.
 - Two listening peers can wake each other in a loop; stop listening on one.
 - A fan-out is one file per inbox, so it can be partial; the result names the delivered and the missed.
@@ -134,6 +128,7 @@ cards stay workable ([what that costs](../minimal-install.md#what-switching-one-
 ## Learn more
 
 - [Several sessions](../multi-session.md) — the bus, the cards, and the lead's round together.
-- [`team`](../extensions/team.md) — the lead's round, over this bus.
-- [`board`](../extensions/board.md) — the cards a handoff moves.
+- [`team`](../extensions/team.md) — the `/team` round over this bus, and the membership door.
+- [`board`](../extensions/board.md) — the collection a card is taken from.
+- [`card`](../extensions/card.md) — one card, and the paths its move claims.
 - [`subagent`](../extensions/subagent.md) — delegation inside one session.

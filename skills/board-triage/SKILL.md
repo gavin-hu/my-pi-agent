@@ -22,7 +22,7 @@ order, and what the first wave is.
 ## Start here
 
 ```text
-board({ action: "list", round: true })
+board({ action: "read", round: true })
 ```
 
 That one call answers the board's lanes, owners, unassigned cards, the lead's queue, and the
@@ -37,7 +37,7 @@ per candidate to the two cards and the one symbol, error string, or test they na
 
 A request after `/skill:board-triage` is the scope: a lane (`backlog`), a path or area
 (`@extensions/board`), a card id, or a question. With no request, triage the whole open
-board. `board({ action: "list", card: "24" })` is the per-card read; use it for the
+board. `card({ action: "show", id: "24" })` is the per-card read; use it for the
 first-wave and duplicate candidates, not for every row.
 
 ## 1. Classify
@@ -56,7 +56,7 @@ evidence before it earns a class:
   awaiting its review or its approval. Who holds it and what it still owes are on the row, and
   that is the evidence. Leave it: the slot it holds is what the first wave has to fit behind.
 - **Duplicate** — one root cause, not one file: the same reproduction, error, or function
-  cluster. Keep one card; fold the others into it, then drop them.
+  cluster. Keep one card; fold the others into it, then `card drop` them.
 - **Stale** — a landed commit, a merged branch, or activity that no longer matches the card.
   A stale card is not a duplicate: it may close without folding.
 - **Decision** — a product, naming, or scope choice only a person can make. Unowned cards
@@ -80,10 +80,10 @@ record and notes, put it in "read first" rather than guessing.
   one card: never split it by file, and take the word `refactor` from `type`, not the title.
 - **Wave size from the limits.** The first wave holds at most the `plan` limit, the board at
   most the `execute` limit in flight, and a session holds the `perOwner` limit. Keep one
-  execute slot as headroom so a card awaiting review does not block the next claim.
+  execute slot as headroom so a card awaiting review does not block the next take.
 - **Edges only across waves.** `dependsOn` means "cannot start until finished", which is
   between waves; do not chain cards that can run in parallel.
-- **Pre-approval is an option, not a step.** `release` keeps the contract and its approval,
+- **Pre-approval is an option, not a step.** `card release` keeps the contract and its approval,
   so a wave can be planned and approved in `plan`, released, then executed just-in-time.
   Keep the pre-approved queue to one wave: a plan drifts from the default branch while it
   waits.
@@ -95,8 +95,8 @@ The reply is a table and a first wave, not a plan file:
 | card | why | action | wave |
 |---|---|---|---|
 | #12 | in `execute`, awaiting its review; holds one of five | leave it; the lead owes the sign | — |
-| #24 | contract complete, unapproved, in the pool | claim; the lead approves, then execute | W1 |
-| #31 | the same root cause as #24, one file | note #24, drop #31 | now |
+| #24 | contract complete, unapproved, in the pool | `card take`; a person signs, then `card move` to execute | W1 |
+| #31 | the same root cause as #24, one file | `card note` #24, `card drop` #31 | now |
 | #40 | refactor moves the lines #44 fixes | execute first, then #44 | W0 |
 | #52 | needs a naming decision | leave for the user, or `blocked` if held | — |
 
@@ -106,17 +106,17 @@ Then:
   likely name — and the head row this session takes, since `perOwner` is 1 by default; the rest
   wait for their own slot, or for the team;
 - the cards left out and why: in flight, duplicates, stale, decisions, later waves;
-- the exact writes proposed — `note`, `drop`, `edit`, `dependsOn`, `claim` — one line each;
+- the exact writes proposed — `card note`, `card drop`, `card edit` (with `dependsOn`), `card take` — one line each;
 - one sentence saying nothing has been written.
 
 ## 4. Hand off
 
 The triage is read-only. When the user picks a row, leave this skill and apply the chosen
-actions with `board`, one at a time, reporting each result. Re-read the card before a write
+actions with `board` and `card`, one at a time, reporting each result. Re-read the card before a write
 that the report may have made stale. Contract and approval stay the board's gates: this
-skill never signs, never moves a card to `execute`, and never closes one. `approve` is the
-lead's, on a card they do not hold, so a row that needs a signature names who owes it instead
-of folding it into this session's sequence.
+skill never signs, never moves a card to `execute`, and never closes one. The signature is a
+person's — `card present` then `/board sign <id>` — on a card the signer does not hold, so a row that
+needs one names who owes it instead of folding it into this session's sequence.
 
 ## Quality gate
 
@@ -128,13 +128,13 @@ of folding it into this session's sequence.
   stated.
 - A refactor is one card and sits before the cards whose lines it moves.
 - Decision cards are named, with the reason they cannot be `blocked` while unowned.
-- No card was written, claimed, moved, or dropped by the skill.
+- No card was written, taken, moved, or dropped by the skill.
 - The report says which limits it read, `board.wip` by its numbers, and what it did not read.
 
 ## Stop conditions
 
 - No board, or no open cards: say so; there is no wave to plan.
-- The `board` tool is not loaded: say so; this skill reads `board list`.
+- `board` or `card` is not loaded: say so; this skill reads `board read` and `card show`.
 - The request is one card: answer for that card and skip the wave plan.
 - Every open card is either in flight or waiting on a person: say so, name the gate each
   holds, and stop; the next move is a review, a landing, or a decision, not a wave.
