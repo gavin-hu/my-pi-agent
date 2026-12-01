@@ -26,8 +26,7 @@
  */
 
 import { overLimit, sanitizeLine } from "../format.ts";
-import type { Card } from "./card.ts";
-import type { Landing } from "./card.ts";
+import type { Card, FieldError, Landing } from "./card.ts";
 
 /** The lead's team name: the label a signature has to carry, and the identity a card file records. */
 
@@ -200,9 +199,6 @@ export interface Contract {
 	 */
 	request?: SignRequest;
 }
-
-/** A rejected field, phrased for the model: what was wrong, not that something was. */
-export type FieldError = { error: string };
 
 /**
  * The reason a sign overrode its gate: one sanitized line, or the reason it cannot be one.

@@ -64,13 +64,14 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `stateAt` and `laneSince`. |
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
+| [`board/settings.ts`](./board/settings.ts) | The `board` section of `bytefly.json`: `MAX_WIP`, `normalizeWip`, `readWipSettings`, the bounds a lane is held to. |
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the block's record: `LANES`, `Lane`, `isLane`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`. |
 | [`workflow/transitions.ts`](./workflow/transitions.ts) | Lane changes and gates: `LANE_RULES`, `TRANSITIONS`, `REQUIREMENTS`, `Requirement`, `Transition`, `contractRoute`, `targetsFrom`, `movableLanes`, `laneIndex`, `transitionOf`, `workStartedAt`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
 | [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
-| [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal; the numbers themselves are `workflow/config.ts`'s. |
+| [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `WipLimits`, `DEFAULT_WIP`, `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
 | [`workflow/activity.ts`](./workflow/activity.ts) | The board's activity line: `activityOf`, `ActivityEvent`, `ACTIVITY_LIMIT`, `ACTIVITY_LABEL`, `ACTIVITY_KINDS`. |
 | [`workflow/artifact.ts`](./workflow/artifact.ts) | An artifact's refusal: `artifactRefusal`, `artifact`. |

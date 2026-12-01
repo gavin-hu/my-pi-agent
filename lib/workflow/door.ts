@@ -187,7 +187,7 @@ export async function openBoard(
 	// rooted at the repository's *checkout*, not at the working tree: a worktree's `.pi/` holds no
 	// `bytefly.json` — it is not tracked — so the settings a repository states are the ones both trees
 	// share.
-	const config = readBoardConfig(repo.settingsRoot, { agentDir });
+	const config = await readBoardConfig(repo.settingsRoot, { agentDir });
 	// The key is handed on, not left to be read off the directory it named: `session-bus`
 	// files this repository's records under the same key, so the two must not be able to
 	// disagree about it.

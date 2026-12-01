@@ -6,20 +6,20 @@
  * stat to answer a question nobody changed, and two readers of one section are how the settings
  * screen and the gate drift apart. The team has a default rather than a vocabulary: one lead and
  * five names, so a repository that states nothing has a signer and a name to draw, while a file's
- * own answer — `[]` included — replaces it whole. The arithmetic of a limit stays in `limits.ts`,
- * the signer rule in `lead.ts`, and the label rules in `session-address.ts`; this module is the file.
+ * own answer — `[]` included — replaces it whole. The `board` section's reader is the floor's
+ * (`board/settings.ts`), the arithmetic of a limit stays in `limits.ts`, the signer rule in
+ * `lead.ts`, and the label rules in `session-address.ts`; this module is the file.
  *
  * `extensions/bytefly` imports it too, so `/bytefly settings` shows what the loader keeps rather
  * than a declared copy of the default. That is allowed because it is `lib/`: a shared body, not
  * one extension reaching into another.
  */
 
-import { asRecord } from "../json.ts";
 import { loadConfigSection } from "../config.ts";
 import type { Lead } from "../board/contract.ts";
 import { labelKey, normalizeLabel } from "../session/who.ts";
 import { normalizeLead } from "../board/sign.ts";
-import { DEFAULT_WIP, normalizeWip, type WipLimits } from "./limits.ts";
+import { DEFAULT_WIP, type WipLimits } from "./limits.ts";
 
 /** What a project's `team` section says: who signs, and who is on the team. */
 export interface TeamConfig {
@@ -85,21 +85,19 @@ export function normalizeTeamConfig(
 	};
 }
 
-/** The limits a `board` section asks for, each clamped into range. */
-export function normalizeWipConfig(raw: Record<string, unknown> | undefined, base: WipLimits = DEFAULT_WIP): WipLimits {
-	return normalizeWip(asRecord(raw?.wip), base);
-}
-
 /** The team a project states: the project's `team` section over the global one. */
 export function readTeamConfig(cwd: string, options: { agentDir?: string } = {}): TeamConfig {
 	return loadConfigSection(cwd, "team", DEFAULT_TEAM_CONFIG, normalizeTeamConfig, options);
 }
 
 /** One board's settings: the team it belongs to, and the limits its lanes are held to. */
-export function readBoardConfig(cwd: string, options: { agentDir?: string } = {}): BoardConfig {
+export async function readBoardConfig(cwd: string, options: { agentDir?: string } = {}): Promise<BoardConfig> {
+	// The floor's reader, loaded here rather than with the entry: a static import would put it on
+	// the board and team graphs, which may only fall.
+	const { readWipSettings } = await import("../board/settings.ts");
 	return {
 		...readTeamConfig(cwd, options),
-		wip: loadConfigSection(cwd, "board", DEFAULT_WIP, normalizeWipConfig, options),
+		wip: readWipSettings(cwd, options),
 	};
 }
 

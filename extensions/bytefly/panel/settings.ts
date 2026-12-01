@@ -26,11 +26,11 @@
  */
 
 import { configSection, configValueAt } from "../../../lib/config.ts";
-import { normalizeWipConfig } from "../../../lib/workflow/config.ts";
+import { MAX_WIP, normalizeWipConfig } from "../../../lib/board/settings.ts";
 import { DEFAULT_BOARD_CONFIG, DEFAULT_TEAM_CONFIG, normalizeTeamConfig } from "../../../lib/workflow/config.ts";
 import { MAX_LABEL } from "../../../lib/session/who.ts";
 import { countRule, splitList, teammatesRule, type TextRule } from "./settings-rules.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../../lib/workflow/limits.ts";
+import { DEFAULT_WIP } from "../../../lib/workflow/limits.ts";
 import { DEFAULT_CONFIG as DEFAULT_DOCTOR_CONFIG, normalizeConfig as normalizeDoctorConfig } from "../doctor/config.ts";
 import {
 	CURRENCY_DEFAULTS,

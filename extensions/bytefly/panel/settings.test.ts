@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import pkg from "../../../package.json";
-import { MAX_WIP } from "../../../lib/workflow/limits.ts";
+import { MAX_WIP } from "../../../lib/board/settings.ts";
 import {
 	documentFor,
 	settingDescriptor,
