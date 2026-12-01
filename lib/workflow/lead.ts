@@ -76,13 +76,14 @@ function leadAuthority(actor: Actor, lead: Lead): boolean {
  * What a session holding the seat is told when it reaches for work the seat cannot do.
  *
  * This is `modeRefusal("lead", action)`'s sentence, written a second time **on purpose**: board's
- * static graph is at its 64-module ceiling and `lib/mode-entry.ts` is not in it, so the state machine
- * cannot import the owner without the entry paying for a module it never otherwise uses. The parity
- * case in `extensions/board/lead-gate.test.ts` holds the two equal, so this copy cannot drift from
- * that one — if you came here to delete a duplicate, that case is what has to go first.
+ * static graph is at its module ceiling (`test/dependencies.test.ts` holds it at 62), and
+ * `lib/mode-entry.ts` is not in it, so the state machine cannot import the owner without the entry
+ * paying for a module it never otherwise uses. `extensions/board/lead-gate.test.ts` holds the two
+ * equal, so this copy cannot drift from that one — if you came here to delete a duplicate, that case
+ * is what has to go first.
  */
 export function seatCannot(action: string): string {
-	return `Lead mode holds the seat: \`/lead\` gives it back before ${action}.`;
+	return `Lead mode holds the seat: \`/lead drop\` gives it back before ${action}.`;
 }
 
 /**

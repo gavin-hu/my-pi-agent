@@ -73,7 +73,7 @@ Then, from inside Pi:
   every loaded extension and skill with its checkbox, and the doctor report that
   names anything missing at runtime.
 - `/plan <task>` starts a task in read-only planning mode.
-- `/plans` lists the saved plans; `read`, `delete`, `prune`, and `path` manage them.
+- `/plans` lists the saved plans, and the screen it opens manages them.
 - `/skill:init` creates or updates the instruction file Pi reads through a short
   interview and a plan you review first.
 

@@ -35,7 +35,7 @@ it, and Pi's own built-in tools are not repeated here.
 |---|---|---|
 | `/agents` | [subagent](./extensions/subagent.md) | List running and finished background runs, and open one to collect it. |
 | `/board` | [board](./extensions/board.md) | Serve or open the board page, and give a card either signature. |
-| `/lead` | [board](./extensions/board.md) | Toggle the lead's seat, under the project's lead name. |
+| `/lead` | [board](./extensions/board.md) | Take the lead's seat, or renew it; `/lead drop` gives it back. |
 | `/browse` | [file-browse](./extensions/file-browse.md) | Serve the working directory as a loopback page and open it. |
 | `/bytefly` | [bytefly](./extensions/bytefly.md) | The control center: extensions, settings, skills, update, and doctor. |
 | `/context` | [context](./extensions/context.md) | Show what the context window holds, and compact from the report. |
@@ -44,7 +44,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `/memory` | [memory](./extensions/memory.md) | The note picker, plus edit, clear, path, and doctor. |
 | `/open` | [file-open](./extensions/file-open.md) | Open a path in the OS handler, or reveal it in the file manager. |
 | `/plan` | [plan](./extensions/plan.md) | Take write access away and review the plan before anything is written. |
-| `/plans` | [plan](./extensions/plan.md) | The saved plans: read, delete, prune, or print the store's path. |
+| `/plans` | [plan](./extensions/plan.md) | The saved plans, and the screen that manages them. |
 | `/review` | [code-review](./extensions/code-review.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
 | `/rewind` | [rewind](./extensions/rewind.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
 | `/sessions` | [session-bus](./extensions/session-bus.md) | Who is working in this repository, what each session holds, and the mail only a person clears. |

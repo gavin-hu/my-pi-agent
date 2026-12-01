@@ -36,10 +36,11 @@ export async function joinClause(input: {
 }): Promise<string> {
 	const { freeNames } = await import("../../lib/team/name.ts");
 	const { namePool } = await import("../../lib/workflow/join.ts");
-	const [pool, roster] = await Promise.all([
-		namePool(input.session, input.ctx.cwd, undefined),
-		input.session.roster(input.ctx.cwd).catch(() => undefined),
-	]);
+	// One read of this machine's roster for both halves of the line: the pool it draws from is
+	// `namePool`'s, answered over rows a pid can be judged on, and the mail beside it comes from the same
+	// rows — a line that counted mail from the other read would be reading two rosters for one sentence.
+	const own = () => input.session.ownRoster(input.ctx.cwd).catch(() => undefined);
+	const [pool, roster] = await Promise.all([namePool(input.session, input.ctx.cwd, undefined), own()]);
 	const free = freeNames(pool).filter((name) => input.taken === undefined || labelKey(name) !== labelKey(input.taken));
 	return standingLine(free, unreadMail(roster, input.me));
 }

@@ -183,9 +183,14 @@ export function termText(term: number): string {
 	return `${Math.max(1, Math.round(term / 60_000))}m`;
 }
 
-/** The line a take answers with: who holds it, the term, and the door to write. */
+/** The line a take answers with: who holds it, the term, and the word that gives it back. */
 export function seatLine(lease: SeatLease, now: number): string {
-	return `seat: ${lease.holder.label} · lease ${termText(lease.leaseUntil - now)} · \`/lead\` to write`;
+	return `seat: ${lease.holder.label} · lease ${termText(lease.leaseUntil - now)} · writes refused until \`/lead drop\``;
+}
+
+/** The line a renewal answers with: the seat is still this session's, and for how long. */
+export function renewedLine(lease: SeatLease, now: number): string {
+	return `seat renewed · ${lease.holder.label} · ${termText(lease.leaseUntil - now)} left`;
 }
 
 /** What a displaced holder is told, when another session takes the seat it had. */

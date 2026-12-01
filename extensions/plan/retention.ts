@@ -5,8 +5,8 @@
  * deletion triggers rather than one expiry: a plan is removed when it is **outside the newest
  * `keep` of its repository, or older than `maxAgeDays`** — either alone. `keep` is the protection
  * a normal store lives inside; `maxAgeDays` is the second trigger that catches a store which is
- * small and stale, where the count bound would never fire. The one real protection is the card
- * exemption: a plan any card on the board records is kept by neither trigger.
+ * small and stale, where the count bound would never fire. Nothing else protects a plan: a card
+ * records one by name, so the board is what refuses a card whose plan has gone.
  *
  * The decision is pure — the caller lists the directory and hands the entries with their
  * mtimes — so a suite pins every rule with three names and a clock instead of 38,000 files.
@@ -33,8 +33,6 @@ export interface PlanFile {
 export interface RetentionInput {
 	/** Every entry in one plan store. */
 	entries: readonly PlanFile[];
-	/** The plan names a card records, or `undefined` when the board could not be read. */
-	protectedNames: ReadonlySet<string> | undefined;
 	config: PlanConfig;
 	/** The clock the age bound is measured against. */
 	nowMs: number;
@@ -42,21 +40,14 @@ export interface RetentionInput {
 	batch?: number;
 }
 
-/** Why a pass removed nothing at all. */
-export type Decline = "disabled" | "unreadable-board";
-
 /** What one pass decided. */
 export interface RetentionAnswer {
 	/** The file names to remove, each plan followed by its revisions, oldest plan first. */
 	remove: string[];
 	/** Plans this pass removes. */
 	removedPlans: number;
-	/** Plans a card records, and which are therefore never removed. */
-	protected: number;
 	/** Plans left in the store when this pass is done. */
 	kept: number;
-	/** Set when the pass declined and removed nothing. */
-	declined?: Decline;
 }
 
 /** One kind of file in a store that a sweep can never remove. */
@@ -132,29 +123,11 @@ function isPlan(name: string): boolean {
  */
 export function planRemovals(input: RetentionInput): RetentionAnswer {
 	const plans = input.entries.filter((entry) => isPlan(entry.name));
-	const answer = (declined: Decline): RetentionAnswer => ({
-		remove: [],
-		removedPlans: 0,
-		protected: 0,
-		kept: plans.length,
-		declined,
-	});
-	if (!input.config.enabled) return answer("disabled");
-	// A protection set that cannot be read is not an empty one: answering here is what keeps a
-	// broken board read from becoming a deleted plan.
-	if (input.protectedNames === undefined) return answer("unreadable-board");
-
-	const protectedNames = input.protectedNames;
 	// Newest first, so `keep` is a rank over plans and a revision never takes a slot.
 	const newestFirst = [...plans].sort((a, b) => b.mtimeMs - a.mtimeMs || a.name.localeCompare(b.name));
 	const oldestAllowedMs = input.nowMs - input.config.maxAgeDays * DAY_MS;
 	const gone = new Set<string>();
-	let protectedCount = 0;
 	newestFirst.forEach((entry, rank) => {
-		if (protectedNames.has(entry.name)) {
-			protectedCount += 1;
-			return;
-		}
 		// Either trigger alone is enough: outside the count, or past the age.
 		if (rank >= input.config.keep || entry.mtimeMs < oldestAllowedMs) gone.add(entry.name);
 	});
@@ -176,7 +149,7 @@ export function planRemovals(input: RetentionInput): RetentionAnswer {
 		remove.push(...group);
 		removedPlans += 1;
 	}
-	return { remove, removedPlans, protected: protectedCount, kept: plans.length - removedPlans };
+	return { remove, removedPlans, kept: plans.length - removedPlans };
 }
 
 /** Every file in one plan store, with the mtime the age bound reads. A missing store is empty. */

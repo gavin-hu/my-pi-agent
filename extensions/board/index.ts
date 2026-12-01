@@ -25,10 +25,10 @@ import {
 	type Unregister,
 } from "../../lib/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/tool-names.ts";
-import type { Card } from "../../lib/board/card.ts";
+import { cardRef, type Card, holds } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
-import { type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
+import { type BoardSession, actorOf, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
 import { LEAD_COMMAND, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
@@ -154,7 +154,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// and nothing has to be kept back — a name lives on the session, so standing down asks for a fresh
 		// one instead of restoring a saved ticket. `undefined` is that stand-down: a bare take, which keeps
 		// whatever this session wears unless the seat's own name is all it has.
-		name: async (ctx, to, options) => {
+		name: async (ctx, to) => {
 			// A board with no bus has no record to name (#1099): the seat still holds, and its word is the tail
 			// of its id — which is the state `lead-command.ts` already refuses to sign in.
 			if (!busLoaded(pi)) return {};
@@ -167,7 +167,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 				...pool,
 				id: me.id,
 				...(to === undefined ? {} : { wanted: to }),
-				take: options?.take === true,
 			});
 			if (answer.kind === "refused") return { refused: answer.error };
 			// Nothing to write when the take answered with the name the record already carries: the seat
@@ -191,10 +190,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		},
 		// Off the team is `lib/workflow/leave.ts`'s, shared with `/team leave`: the blockers first with the
 		// seat waived — this door is the one giving it back — and the leave itself after the seat is down.
-		leaveBlockers: async (ctx) => {
-			const { leaveBlockers } = await import("../../lib/workflow/leave.ts");
-			return leaveBlockers({ session, cwd: ctx.cwd, name: await session.who(ctx, ctx.cwd), door: "lead" });
-		},
 		leave: async (ctx) => {
 			const { leaveTeam } = await import("../../lib/workflow/leave.ts");
 			return leaveTeam({ session, ctx, leave: leaving, door: "lead" });
@@ -205,13 +200,35 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		},
 		now: () => session.now(),
 	};
+	/**
+	 * What a card this session works says about taking the seat.
+	 *
+	 * The seat narrows the tool set to coordination and refuses `edit`, so a card in `execute` is work it
+	 * cannot do — and the roster a stand-down restores is the leave that card would refuse. One read of
+	 * the store, and the sentence is this door's: a rule module that owned it would be the domain
+	 * deciding for an extension (`test/layering.test.ts`).
+	 */
+	const seatBusy = async (ctx: ExtensionContext): Promise<string | undefined> => {
+		const store = await session.store(ctx.cwd);
+		const me = actorOf(await session.who(ctx, ctx.cwd));
+		const working = (await store.list()).find((card) => card.lane === "execute" && holds(card, me));
+		if (working === undefined) return undefined;
+		return `the seat cannot \`edit\`: ${cardRef(working.id)} execute is yours — \`card release ${working.id}\` frees it.`;
+	};
 	const leadDoor: LeadDoor = {
-		async held(ctx) {
-			// The reconcile inside `lead` decides it: the store, not this process's flag, is what holding the
-			// seat means.
-			return (await lead(ctx)).isEnabled();
-		},
-		async enter(ctx, options) {
+		async take(ctx) {
+			// A seat with no bus can coordinate but cannot sign, and the signature is the half of the job this
+			// mode exists for. The board is still a solo work list; it is just not a team.
+			if (!busLoaded(pi)) {
+				return {
+					kind: "refused",
+					text: "lead: the session bus is off — there is no team to lead. `/board` still serves a solo board.",
+				};
+			}
+			// Refused before anything is written, so a take that cannot work a card never leaves a seat whose
+			// stand-down would be a partial.
+			const busy = await seatBusy(ctx);
+			if (busy !== undefined) return { kind: "refused", text: `lead: not taken — ${busy}` };
 			// Planning strips the contract and the signature the seat exists for, so entering
 			// the seat leaves plan mode first: the one cross-mode sequence the table allows.
 			const { isPlanModeEnabled } = await (branchState ??= import("../../lib/mode-state.ts"));
@@ -219,9 +236,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 				const { requestPlanLeave } = await import("../../lib/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
-			return (await lead(ctx)).acquire(ctx, { steal: options.steal });
+			return (await lead(ctx)).acquire(ctx);
 		},
-		async leave(ctx) {
+		async drop(ctx) {
 			// The reconcile may have already stood the seat down — a lease another session took, a record
 			// that cannot be read — so the answer says what happened, and the bus's facts ride with it.
 			return (await lead(ctx)).drop(ctx);
@@ -234,10 +251,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// registration graph keeps its room.
 	pi.registerCommand(LEAD_COMMAND, {
 		description:
-			"Toggle lead mode: take the board's seat under the project's lead name and join the team, or give it back and leave the team. `--take` displaces a live holder.",
+			"Take the board's seat, which is lead mode: it joins the team and narrows the tools to the round, and a second call renews it. `/lead drop` gives the seat back and restores the team the mode found.",
 		handler: async (args, ctx) => {
 			const { runLead } = await import("./lead-command.ts");
-			const answer = await runLead({ door: leadDoor, ctx, bus: busLoaded(pi) }, args);
+			const answer = await runLead({ door: leadDoor, ctx }, args);
 			ctx.ui.notify(answer.text, answer.tone);
 		},
 	});

@@ -5,10 +5,10 @@
  * `PlanStore.index` walked: the file's stem (the handle every other word takes), the title,
  * how far its steps got, and its age, newest first. Enter hands the focused plan back to the
  * caller, which opens it in the browser as a read-only view; `d` asks before removing one, and
- * the row says which card records it, because that is the one delete the command refuses.
+ * `s`/`S` ask before sweeping this store or every store on the machine.
  *
  * Every line is drawn from a role, and the keys are coloured by consequence: `Enter` is the
- * primary action, `d` is the only key that discards state, and navigation stays faint.
+ * primary action, `d`, `s` and `S` are the keys that discard state, and navigation stays faint.
  *
  * Derived state only: the summaries are passed in, a reload replaces them, and a render reads
  * them — like the `/memory` picker.
@@ -24,16 +24,17 @@ import {
 	type TuiMouseEventResult,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine, shortenPath } from "../../lib/format.ts";
+import { formatSize, sanitizeLine, shortenPath } from "../../lib/format.ts";
 import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/tui/cursor.ts";
 import { detailBlockRows, dockListFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/chrome.ts";
-import { formatSize } from "../../lib/format.ts";
 import { clip } from "../../lib/tui/columns.ts";
 import { ConfirmState } from "../../lib/tui/confirm.ts";
 import { emptyState, listRow } from "../../lib/tui/rows.ts";
 import { titleRule } from "../../lib/tui/rules.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import type { PlanSummary } from "./plans.ts";
+import type { SweepScope } from "./prune.ts";
+import type { SweepAnswer } from "./store-actions.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
@@ -132,10 +133,10 @@ export interface PlanIndexOptions {
 	/** `d`: asked before it runs, and answered with what the store did. */
 	onDelete?: (summary: PlanSummary) => Promise<PlanDeleteOutcome>;
 	/**
-	 * The card that records each plan, by file name: the reason `d` will refuse it, said on the row
-	 * before the key is pressed. Absent when the board could not be read, which the delete still refuses.
+	 * `s` and `S`: the store's sweep, asked the way its own question asks it. Absent, the keys do
+	 * nothing — a screen with no sweep behind it must not claim a question nobody can answer.
 	 */
-	cards?: ReadonlyMap<string, string>;
+	onSweep?: (scope: SweepScope) => Promise<SweepAnswer>;
 	/** Clock for the relative ages; defaults to the wall clock. */
 	now?: () => number;
 }
@@ -214,6 +215,12 @@ export class PlanIndexComponent implements Component {
 			this.requestRender();
 			return;
 		}
+		// `s` is this store and `S` every store: capital-means-wider, the board page's own convention
+		// for two keys whose difference is the blast radius.
+		if (data === "s" || data === "S") {
+			this.sweep(data === "s" ? "store" : "machine");
+			return;
+		}
 		if (matchesKey(data, Key.enter) && focused) this.options.onSelect(focused);
 	}
 
@@ -232,6 +239,38 @@ export class PlanIndexComponent implements Component {
 			return;
 		}
 		this.reload();
+	}
+
+	/**
+	 * Ask the store's sweep, then put what it answered where the reader already looks: a question
+	 * in the hint row, its report in the notice row — and the rows re-read after a removal, so a
+	 * swept plan cannot be opened from a list that still draws it.
+	 */
+	private sweep(scope: SweepScope): void {
+		const ask = this.options.onSweep;
+		if (!ask) return;
+		void ask(scope)
+			.then((answer) => {
+				if ("report" in answer) {
+					this.notice = answer.report;
+					this.requestRender();
+					return;
+				}
+				this.confirm.ask(
+					answer.question,
+					() =>
+						void answer.run().then(async (report) => {
+							this.setSummaries(await this.options.reload());
+							this.notice = report;
+							this.requestRender();
+						}),
+				);
+				this.requestRender();
+			})
+			.catch((error: unknown) => {
+				this.notice = `Could not sweep the store: ${error instanceof Error ? error.message : String(error)}`;
+				this.requestRender();
+			});
 	}
 
 	/** Wheel scrolling moves the selection, matching the other list screens. */
@@ -277,17 +316,15 @@ export class PlanIndexComponent implements Component {
 	}
 
 	/**
-	 * The focused plan's handle and the facts a reader acts on: its size, and the card that
-	 * records it. Clauses are dropped whole at a narrow width — a `· modified…` with no value
-	 * reads worse than one fact fewer.
+	 * The focused plan's handle and the facts a reader acts on: its size, and nothing the board
+	 * holds — a card records the plan, so the plan does not record the card.
 	 */
 	private detailLines(width: number): string[] {
 		const focused = this.summaries[this.cursor.selected];
 		if (!focused) return [];
 		const { theme } = this.options;
 		const stem = basename(focused.path);
-		const card = this.options.cards?.get(stem);
-		const facts = [formatSize(focused.bytes), card === undefined ? "" : `${GLYPHS.snapshot} #${card}`].filter(Boolean);
+		const facts = [formatSize(focused.bytes)];
 		const name = paint(theme, "label", sanitizeLine(stem));
 		const line = `  ${name}${paint(theme, "meta", ` · ${facts.join(" · ")}`)}`;
 		return [visibleWidth(line) <= width ? line : clip(`  ${name}`, width)];
@@ -324,9 +361,11 @@ export class PlanIndexComponent implements Component {
 					: screenHint(theme, w, [
 							"Esc close",
 							{ text: "Enter read", color: "accent" },
-							// The one key that discards state: a warning, per the design system's rule that a
-							// key's colour means its consequence.
+							// The keys that discard state, and only those: a warning, per the design system's
+							// rule that a key's colour means its consequence.
 							{ text: "d delete", color: "warn" },
+							{ text: "s sweep", color: "warn" },
+							{ text: "S all stores", color: "warn" },
 							"r reload",
 							`${GLYPHS.update}/${GLYPHS.hintDown}`,
 							"g/G",

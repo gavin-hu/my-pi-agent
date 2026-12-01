@@ -66,7 +66,6 @@ async function seatCase(
 		// driven through the factory. Here the name is the subject, so the join has nothing to do and the
 		// leave answers the one fact the stand-down carries.
 		join: async () => undefined,
-		leaveBlockers: async () => [],
 		leave: async () => options.leave ?? { kind: "absent" },
 		notify: async () => undefined,
 		now: () => NOW,
@@ -80,7 +79,7 @@ describe("lead runtime — the name", () => {
 	test("takes the lead's name before the lease, and the branch records the mode alone", async () => {
 		const { runtime, ctx, entries, renamed } = await seatCase({ seat: false });
 
-		const line = await runtime.acquire(ctx);
+		const { text: line } = await runtime.acquire(ctx);
 
 		expect(line).toContain("seat: tom · lease 30m");
 		expect(runtime.isEnabled()).toBe(true);
@@ -92,7 +91,7 @@ describe("lead runtime — the name", () => {
 	test("a name the bus refuses is no seat, and takes no lease", async () => {
 		const { runtime, ctx, renamed, dir } = await seatCase({ seat: false, refuse: LEAD.label });
 
-		const line = await runtime.acquire(ctx);
+		const { text: line } = await runtime.acquire(ctx);
 
 		expect(line).toContain("not taken — gavin is held by a live session");
 		expect(runtime.isEnabled()).toBe(false);
@@ -103,13 +102,13 @@ describe("lead runtime — the name", () => {
 	test("a lease that could not be taken gives the lead's word back to the role", async () => {
 		// The name landed and the lease did not, so the record wears a name its session cannot sign under:
 		// the bare take asks for one of this session's own, and the mode stands down either way.
-		const taken = await seatCase({ seat: true });
+		const taken = await seatCase({ seat: false });
 		// A second holder takes the lease between the name and the write, which is the race the take loses.
 		await takeSeat({ dir: taken.dir, lockDir: join(ROOT, `presence-taken-${cases}`), now: NOW, holder: LEAD });
 
-		const line = await taken.runtime.acquire(taken.ctx);
+		const { text: line } = await taken.runtime.acquire(taken.ctx);
 
-		expect(line).toContain("seat:");
+		expect(line).toContain("gavin holds it");
 		// A seat already somebody else's, so the lease would have had to be stolen.
 		expect(taken.renamed).toEqual([LEAD.label, undefined]);
 	});
@@ -120,19 +119,11 @@ describe("lead runtime — the name", () => {
 		expect(going.runtime.isEnabled()).toBe(true);
 		expect(going.renamed).toEqual([LEAD.label]);
 
-		expect(await going.runtime.drop(going.ctx)).toEqual({ was: true, facts: { kind: "absent" } });
+		// This session was already on the team, so the roster is not the mode's to restore.
+		expect(await going.runtime.drop(going.ctx)).toEqual({ was: true });
 		// The leave removes the row, so there is nothing to give back afterwards.
 		expect(going.renamed).toEqual([LEAD.label]);
 		expect(going.runtime.isEnabled()).toBe(false);
-	});
-
-	test("a hand gives the lead's word up, because it belongs to whoever holds the lease now", async () => {
-		const { runtime, ctx, renamed } = await seatCase({ named: LEAD.label });
-		await runtime.reconcile(ctx);
-
-		expect(await runtime.hand(ctx, "mike")).toContain("seat: mike");
-		// The seat's name, and then a fresh one: this session stays on the team and is not the lead.
-		expect(renamed).toEqual([LEAD.label, undefined]);
 	});
 
 	test("a reconcile that stands down gives the lead's word up only while the record still wears it", async () => {

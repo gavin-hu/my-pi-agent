@@ -213,7 +213,7 @@ function stalledLines(cards: readonly Card[], roster: readonly TeammateRow[] | u
 	}
 	return [...byOwner.values()].map(({ label, state, refs }) => {
 		const why = state === "gone" ? "is not running" : "has gone quiet";
-		return `board reclaim ${refs.join(", ")} — ${label} ${why}`;
+		return `card release ${refs.join(", ")} from ${label} — ${label} ${why}`;
 	});
 }
 

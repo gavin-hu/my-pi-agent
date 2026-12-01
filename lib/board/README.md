@@ -150,7 +150,7 @@ read onto the current record — a v1 file's `status`, `plan` and `blockedBy`/`b
 and a board full of older cards reads as a board rather than as a pile of refusals. `scanPile` is the
 directory: one read per card file, on the bound `lib/pool.ts` sets, answering the cards, the files it
 refused (`Skip`) and the bytes they occupy, so a page's frame reads the board once. `readCardFile`,
-`readdirSafe`, `sortForLane`, `recordedPlanCards` and `recordedPlans` are its pieces.
+`readdirSafe` and `sortForLane` are its pieces.
 
 It must not drift from [`card.ts`](./card.ts): `isCard` and `SUPPORTED_VERSIONS` decide what is a card, and
 this module decides what an older file becomes. It must not drift from `workflow/door.ts` either, which

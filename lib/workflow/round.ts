@@ -1,7 +1,7 @@
 /**
  * The rollup: the lead's view of a board, computed from the cards alone.
  *
- * This is what `board list --round` returns and what the page's Team tab draws, so
+ * This is what `board read round: true` returns and what the page's Team tab draws, so
  * the two cannot disagree about who holds what. It deliberately reads nothing but
  * the cards: a session's liveness is `session status`'s answer, and the board has
  * to work when `session-bus` is not loaded. `unwritten` therefore means what a card can
@@ -17,7 +17,7 @@
  *
  * It also owns the gate each of its three queues is about — the contract, the approval, the
  * spot-check — because a group and the word for it are one fact: the transcript's rows and
- * `board list`'s line ask here for the word they print, rather than deciding it from `planPath`
+ * `board read`'s line ask here for the word they print, rather than deciding it from `planPath`
  * a second time.
  *
  * Pure: no I/O and no clock of its own.

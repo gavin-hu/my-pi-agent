@@ -8,9 +8,10 @@
  * branch is planning. `isPlanModeEnabled` stays a strict `"plan"` test, because
  * the surfaces that ask it mean plan, never "read-only".
  *
- * Lead mode's entry also carries its return ticket — the name to give back when it
- * leaves — so a resume, a tree hop, or a crash between taking the name and taking
- * the lease still knows what to undo.
+ * Lead mode's entry also carries the footprint this mode has to undo: the tools it hid, and whether
+ * its own join is what put this session on the team. A resume, a tree hop, or a crash between taking
+ * the seat and taking the lease still knows what to give back — and a record the mode did not create
+ * is one it leaves on the bus when it stands down.
  *
  * Value-only: two entry types, a pure replay over untrusted branch entries, and
  * the transition a door asks before switching.
@@ -28,12 +29,14 @@ export const PLAN_MODE_ENTRY_TYPE = "plan-mode";
 /** Custom-entry type lead mode persists; the board's lead runtime is its only writer. */
 export const LEAD_MODE_ENTRY_TYPE = "lead-mode";
 
-/** The mode the branch is in, the tools it hid, and the name lead mode has to give back. */
+/** The mode the branch is in, the tools it hid, and the team record lead mode made. */
 export interface ModeState {
 	/** The mode in force. */
 	mode: SessionMode;
 	/** Tools the mode hid, for its owner to put back when it leaves. */
 	removed?: string[];
+	/** Whether lead mode's own join created this session's team record, so standing down gives it back. */
+	joined?: true;
 }
 
 /** Whether `value` is one of {@link SESSION_MODES}. */
@@ -45,6 +48,7 @@ export function isSessionMode(value: unknown): value is SessionMode {
 interface LastEntry {
 	enabled: boolean;
 	removed?: string[];
+	joined?: true;
 	as?: string;
 }
 
@@ -56,12 +60,16 @@ function lastEntry(entries: readonly unknown[], entryType: string): LastEntry | 
 		const entry = raw as { type?: unknown; customType?: unknown; data?: unknown };
 		if (entry.type !== "custom" || entry.customType !== entryType) continue;
 		if (!entry.data || typeof entry.data !== "object") continue;
-		const data = entry.data as { enabled?: unknown; removed?: unknown };
+		const data = entry.data as { enabled?: unknown; removed?: unknown; joined?: unknown };
 		if (typeof data.enabled !== "boolean") continue;
 		const removed = Array.isArray(data.removed)
 			? data.removed.filter((name): name is string => typeof name === "string")
 			: undefined;
-		found = { enabled: data.enabled, ...(removed === undefined ? {} : { removed }) };
+		found = {
+			enabled: data.enabled,
+			...(removed === undefined ? {} : { removed }),
+			...(data.joined === true ? { joined: true as const } : {}),
+		};
 	}
 	return found;
 }
@@ -85,10 +93,11 @@ export function lastModeState(entries: readonly unknown[]): ModeState {
 				? { mode: "lead" as const, entry: lead }
 				: undefined;
 	if (found === undefined) return { mode: "auto" };
-	const { removed } = found.entry;
+	const { removed, joined } = found.entry;
 	return {
 		mode: found.mode,
 		...(removed === undefined ? {} : { removed }),
+		...(joined === undefined ? {} : { joined }),
 	};
 }
 
@@ -124,7 +133,7 @@ export function isPlanModeEnabled(entries: readonly unknown[]): boolean {
 export function mayEnter(to: string, from: SessionMode): string | undefined {
 	if (!isSessionMode(to)) return `"${to}" is not a mode; the modes are ${SESSION_MODES.join(", ")}.`;
 	if (to === from) return undefined;
-	if (from === "lead" && to === "plan") return "Lead mode holds the seat: `/lead` gives it back before planning.";
+	if (from === "lead" && to === "plan") return "Lead mode holds the seat: `/lead drop` gives it back before planning.";
 	return undefined;
 }
 

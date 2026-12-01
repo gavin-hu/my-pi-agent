@@ -161,7 +161,7 @@ export const DECISION_LABEL_JS = JSON.stringify(DECISION_LABEL);
  *
  * A card in flight owes at most one: the contract of a `plan` card, that contract's approval, or
  * the spot-check that lets an execution close. `gateOf` in `round.ts` is the rule that answers
- * which — this is the closed list and the words, so the transcript's row, `board list`'s line and
+ * which — this is the closed list and the words, so the transcript's row, `board read`'s line and
  * the Team queue cannot spell one state two ways.
  */
 export const GATES = ["contract", "approval", "review"] as const;

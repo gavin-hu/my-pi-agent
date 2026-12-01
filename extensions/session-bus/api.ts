@@ -233,7 +233,7 @@ export interface SessionChannel {
  */
 export interface SessionClaims {
 	claim(paths: unknown): Promise<{ claimed: string[]; conflicts: ClaimConflict[] }>;
-	/** Release this session's own claims. A peer's are freed by its stopping, or by `board reclaim`. */
+	/** Release this session's own claims. A peer's are freed by its stopping, or by `card release`. */
 	release(paths: unknown): Promise<{ released: string[]; notOwned: string[] }>;
 }
 

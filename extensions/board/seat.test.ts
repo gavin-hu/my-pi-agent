@@ -59,7 +59,6 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		// The team is a seam with no wire here too: `lead-name.test.ts` owns the name, and the team's own
 		// cases drive the factory below.
 		join: async () => undefined,
-		leaveBlockers: async () => [],
 		leave: async () => ({ kind: "absent" }),
 		// The notice itself is proved in `extensions/team/seat.test.ts`, where a bus is a seam; here
 		// the line says whether it landed, which is the fact a reader acts on.
@@ -95,7 +94,8 @@ async function pair(): Promise<{ first: Seat; second: Seat; clock: { now: number
 describe("a seat two sessions want", () => {
 	test("leaves exactly one holder when both take it at the same instant", async () => {
 		const { first, second } = await pair();
-		const lines = await Promise.all([first.runtime.acquire(first.ctx), second.runtime.acquire(second.ctx)]);
+		const answers = await Promise.all([first.runtime.acquire(first.ctx), second.runtime.acquire(second.ctx)]);
+		const lines = answers.map((answer) => answer.text);
 		// One took it, one was told who holds it: the refusal is a sentence about the other session.
 		expect(lines.filter((line) => line.startsWith("seat: ") && line.includes("holds it"))).toHaveLength(1);
 		expect([first.runtime.isEnabled(), second.runtime.isEnabled()].filter(Boolean)).toHaveLength(1);
@@ -106,7 +106,7 @@ describe("a seat two sessions want", () => {
 		const { first, second, clock } = await pair();
 		await first.runtime.acquire(first.ctx);
 		clock.now = NOW + LEASE_MS;
-		const line = await second.runtime.acquire(second.ctx);
+		const { text: line } = await second.runtime.acquire(second.ctx);
 		expect(line).toContain("seat: ");
 		// The bus is a seam with no wire in this fixture, so the clause is the one a reader gets: the
 		// record moved, and the displaced holder could not be told.
@@ -122,27 +122,6 @@ describe("the page as a view", () => {
 		// The idle grace closes the page and nobody tells the session: the seat is the store's.
 		await first.runtime.reconcile(first.ctx);
 		expect(first.runtime.isEnabled()).toBe(true);
-		expect((await first.lease())?.holder.label).toBe(await first.label());
-	});
-});
-
-describe("handing the seat on", () => {
-	test("is one write: the giver stands down and the record names only the taker", async () => {
-		const { first } = await pair();
-		await first.runtime.acquire(first.ctx);
-		expect(await first.runtime.hand(first.ctx, "mike")).toContain("seat: mike");
-		expect(first.runtime.isEnabled()).toBe(false);
-		expect((await first.lease())?.holder.label).toBe("mike");
-		// The giver cannot take it back by asking again, and a reconcile leaves it stood down.
-		expect(await first.runtime.acquire(first.ctx)).toContain("holds it");
-		await first.runtime.reconcile(first.ctx);
-		expect(first.runtime.isEnabled()).toBe(false);
-	});
-
-	test("is refused when this session does not hold it", async () => {
-		const { first, second } = await pair();
-		await first.runtime.acquire(first.ctx);
-		expect(await second.runtime.hand(second.ctx, "mike")).toContain("does not hold the seat");
 		expect((await first.lease())?.holder.label).toBe(await first.label());
 	});
 });
@@ -189,7 +168,7 @@ describe("the seat and the offer", () => {
 });
 
 /**
- * The seat and the team, as one toggle: `/lead` is one word over the bus's membership, the record's name
+ * The seat and the team, as one door: `/lead` is one word over the bus's membership, the record's name
  * and the board's lease. These cases drive the factory's own wiring over a fake transport, so what they
  * assert is the order of the writes and the line the person reads.
  */
@@ -256,7 +235,8 @@ describe("the seat and the team", () => {
 
 		// One membership join with the wake a lead's mail needs, then the seat's own name, then the seat.
 		expect(joins).toEqual([{ wake: true }, { wake: true, details: named("team-lead") }]);
-		expect(lines.at(-1)).toContain("lead mode on · seat: ");
+		expect(lines.at(-1)).toContain("lead mode on · on the team as ");
+		expect(lines.at(-1)).toContain("seat: ");
 	});
 
 	test("a session the roster already holds is not joined again, and only its name is written", async () => {
@@ -277,20 +257,25 @@ describe("the seat and the team", () => {
 		expect(harness.fake.entries.filter((entry) => entry.customType === LEAD_MODE_ENTRY_TYPE)).toEqual([]);
 	});
 
-	test("the way out leaves the team, and the lease is already down when it does", async () => {
-		const { harness, leaves, lead, dir } = await teamFixture();
+	test("a second `/lead` renews the lease rather than standing it down", async () => {
+		const { harness, lead, dir } = await teamFixture();
 		await takeSeatFor(harness);
+		const seated = await readSeat(await dir());
+		const taken = seated.kind === "lease" ? seated.lease.acquiredAt : -1;
 		const { lines } = await lead(SEAT);
 
-		expect(leaves).toEqual([false]);
-		expect((await readSeat(await dir())).kind).toBe("none");
-		expect(lines.at(-1)).toContain("lead mode off · off the team as team-lead · Released: lib/workflow/leave.ts.");
+		// The word a person may send twice is a renewal: the mode stays on, and the seat is the one that was
+		// already there — a stand-down would have given the acquisition time away.
+		expect(lines.at(-1)).toContain("seat renewed · ");
+		const lease = await readSeat(await dir());
+		expect(lease.kind).toBe("lease");
+		expect(lease.kind === "lease" ? lease.lease.acquiredAt : -1).toBe(taken);
 	});
 
-	test("a card this session holds refuses the way out, and the seat is untouched", async () => {
-		const { harness, leaves, lead, dir } = await teamFixture();
+	test("a card this session works refuses the take, and writes no lease", async () => {
+		const { harness, lead, dir } = await teamFixture();
 		const store = await harness.runtime.store(harness.cwd);
-		// The owner the leave will compare against: the name a card op is written as, not a guess at it.
+		// The owner the seat's check compares against: the name a card op is written as, not a guess at it.
 		const me = actorOf(await harness.runtime.who(harness.ctx, harness.cwd));
 		const owner = { ...(me.id === undefined ? {} : { id: me.id }), label: me.label };
 		mkdirSync(join(store.dir, "cards"), { recursive: true });
@@ -299,18 +284,12 @@ describe("the seat and the team", () => {
 			join(store.dir, "cards", "0001.json"),
 			JSON.stringify(boardCard("1", { lane: "execute", title: "Mine", owner })),
 		);
-		await takeSeatFor(harness);
-		// When the lease was taken, which is what a stand-down or a re-take would move: the refusal must
-		// leave it exactly as it was.
-		const seated = await readSeat(await dir());
-		const taken = seated.kind === "lease" ? seated.lease.acquiredAt : -1;
-		expect(taken).not.toBe(-1);
-		const { lines } = await lead(SEAT);
+		const { lines } = await lead();
 
+		// The seat refuses `edit`, so the card is the one partial a stand-down would leave: the door says so
+		// before it writes anything, and the refusal names the verb that frees it.
 		expect(lines.at(-1)).toContain("#1 execute is yours");
-		expect(leaves).toEqual([]);
-		const lease = await readSeat(await dir());
-		expect(lease.kind === "lease" ? lease.lease.acquiredAt : -1).toBe(taken);
+		expect((await readSeat(await dir())).kind).toBe("none");
 	});
 
 	test("a seat another session took stands this one down, and leaves the team alone", async () => {

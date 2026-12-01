@@ -11,10 +11,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOARD_COMMAND, registerCommands } from "../../extensions/board/commands.ts";
-import type { LeadDoor } from "../../extensions/board/lead-command.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import type { Deliver, Register, Registered, RegisterInput } from "../../lib/session/client.ts";
-import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/board/sign.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
@@ -312,38 +310,4 @@ export async function runBoard(
 	const { ctx, notifications } = fakeCtx({ sessionId: "s-lead" });
 	await command.handler(args, ctx);
 	return { calls, notifications, command, ctx, session };
-}
-
-/**
- * The seat's door as `/lead` needs it: a toggle whose state moves with the direction it was sent.
- *
- * The state has to move, because `runLead` asks twice around the move — once to choose the direction
- * and once to say what happened — and a stub that answered the same way twice would make every entry
- * read as a refusal.
- *
- * `blocked` is the refusal the checklist makes before anything moves; `facts` is what the leave did
- * once the seat is down. Both are the door's own answers, so a case reads the line the toggle prints
- * rather than a sentence the stub invented.
- */
-export function fakeLeadDoor(
-	options: { held?: boolean; was?: boolean; refused?: string; blocked?: LeaveBlocker[]; facts?: LeaveFacts } = {},
-): LeadDoor & { calls: string[] } {
-	const calls: string[] = [];
-	let held = options.held ?? false;
-	return {
-		calls,
-		held: async () => held,
-		enter: async (_ctx, given) => {
-			calls.push(given.steal ? "enter steal" : "enter");
-			if (options.refused !== undefined) return options.refused;
-			held = true;
-			return "seat: gavin · lease 30m · `/lead` to write.";
-		},
-		leave: async () => {
-			calls.push("leave");
-			if (options.blocked !== undefined) return { was: options.was ?? true, blocked: options.blocked };
-			held = false;
-			return { was: options.was ?? true, ...(options.facts === undefined ? {} : { facts: options.facts }) };
-		},
-	};
 }
