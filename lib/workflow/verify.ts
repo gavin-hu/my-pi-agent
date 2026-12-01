@@ -15,7 +15,7 @@
  * buffer in a card file would grow with whatever the command decided to print.
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type ChildSink, type ChildSlot, createChildSupervisor } from "../child.ts";
@@ -391,10 +391,39 @@ function noWorkSentence(cwd: string, facts: TreeFacts): string {
 		.join(" ");
 	const where = at === "" ? "at its HEAD" : `at ${at}`;
 	return (
-		// The path is the caller's — `root` can be one they typed — so it prints as a refusal does
-		// elsewhere: shortened against home, and never carrying a second line.
-		`the tree at ${sanitizeLine(shortenPath(cwd))} is ${where} and carries no commit past ${facts.base ?? "the base branch"}: ` +
+		`the tree at ${treeAt(cwd)} is ${where} and carries no commit past ${facts.base ?? "the base branch"}: ` +
 		"a spot-check there would sign the base — name the card's worktree with `root`, or close the card with `done` and an `override` when the chain declares its merge."
+	);
+}
+
+/**
+ * A tree's path as a refusal prints it: the caller's own spelling, so `root` reads back, shortened
+ * against home and never carrying a second line.
+ */
+function treeAt(cwd: string): string {
+	return sanitizeLine(shortenPath(cwd));
+}
+
+/**
+ * What a spot-check is refused with when the tree it would run in is not a directory.
+ *
+ * A wrong `root` reached the run as a spawn the shell never started, and the board read the spawn's
+ * `-1` as the command's own — `exited -1` about a gate that never ran, with the fix pointed at the
+ * suite. So the one fact is answered before a process exists: the path is not there, or a file stands
+ * where a directory was meant. A directory is `undefined`, and the run is the caller's to make.
+ */
+export function noTreeSentence(cwd: string, cmd: string): string | undefined {
+	let state: "directory" | "absent" | "file";
+	try {
+		state = statSync(cwd).isDirectory() ? "directory" : "file";
+	} catch {
+		state = "absent";
+	}
+	if (state === "directory") return undefined;
+	const what = state === "absent" ? "is not there" : "is not a directory";
+	return (
+		`the tree at ${treeAt(cwd)} ${what}, so \`${cmd}\` was not run — ` +
+		"`root` names the card's worktree, the directory rather than its branch."
 	);
 }
 
@@ -431,6 +460,11 @@ export async function spotCheck(
 	if (presentGate(options.card, "review", options.actor, options.note) !== undefined) {
 		return undefined;
 	}
+	// The tree before the run, and after the gate: a root that names no directory is a presentation
+	// that cannot start, not a check that failed, so it costs no git read and no process.
+	const cmd = options.card.contract?.verify;
+	const missing = cmd === undefined ? undefined : noTreeSentence(options.cwd, cmd);
+	if (missing !== undefined) return { error: missing };
 	return verifySpotCheck(options.card, options.cwd, options.run, options.now, options.tree);
 }
 

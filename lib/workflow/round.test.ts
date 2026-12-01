@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
 import { type Card, laneSince } from "../board/card.ts";
 import { LANES } from "../board/lane.ts";
-import { buildRound, gateOf, UNWRITTEN_MS } from "./round.ts";
+import { buildRound, gateOf, UNTOUCHED_MS } from "./round.ts";
 
 const NOW = 1_000_000;
 
@@ -139,7 +139,7 @@ describe("buildRound", () => {
 
 	test("unreviewed is every executing card nobody has spot-checked, whatever its clock says", () => {
 		// The lead owes a look at everything in `execute` until one is recorded, so the group
-		// needs no unwritten window to notice it: a card one millisecond old is already here, which
+		// needs no untouched window to notice it: a card one millisecond old is already here, which
 		// is what a peer that finishes in ten minutes depends on.
 		const round = buildRound(
 			[
@@ -165,11 +165,11 @@ describe("buildRound", () => {
 		expect(buildRound([again], NOW).unreviewed.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
-	test("unreviewed and unwritten are the same card when its owner has gone quiet", () => {
+	test("unreviewed and untouched are the same card when its owner has gone quiet", () => {
 		// Two facts, one card: the lead still owes the spot-check, and nobody has written it.
-		const round = buildRound([doing("1", { updatedAt: NOW - UNWRITTEN_MS })], NOW);
+		const round = buildRound([doing("1", { updatedAt: NOW - UNTOUCHED_MS })], NOW);
 		expect(round.unreviewed.map((entry) => entry.id)).toEqual(["1"]);
-		expect(round.unwritten.map((entry) => entry.id)).toEqual(["1"]);
+		expect(round.untouched.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
 	test("blocked and done are their own lists", () => {
@@ -184,28 +184,28 @@ describe("buildRound", () => {
 		expect(round.done.map((entry) => entry.id)).toEqual(["2"]);
 	});
 
-	test("unwritten is an executing card nobody has written for the window", () => {
+	test("untouched is an executing card nobody has written for the window", () => {
 		const round = buildRound(
-			[doing("1", { updatedAt: NOW - UNWRITTEN_MS }), doing("2", { updatedAt: NOW - UNWRITTEN_MS + 1 })],
+			[doing("1", { updatedAt: NOW - UNTOUCHED_MS }), doing("2", { updatedAt: NOW - UNTOUCHED_MS + 1 })],
 			NOW,
 		);
-		expect(round.unwritten.map((entry) => entry.id)).toEqual(["1"]);
+		expect(round.untouched.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
-	test("unwritten reads the card's own clock, not a session's liveness", () => {
-		// A freshly noted card is not unwritten however long its owner has been gone: the
+	test("untouched reads the card's own clock, not a session's liveness", () => {
+		// A freshly noted card is not untouched however long its owner has been gone: the
 		// board cannot see a process, and says so by measuring the card.
 		const round = buildRound([doing("1", { updatedAt: NOW, createdAt: 0 })], NOW);
-		expect(round.unwritten).toEqual([]);
+		expect(round.untouched).toEqual([]);
 	});
 
-	test("a card can be both unplanned and unwritten, because both are worth knowing", () => {
+	test("a card can be both unplanned and untouched, because both are worth knowing", () => {
 		// A card re-planned after it started: still in the board's plan lane, and its owner
 		// has not written it since. Both groups say something a lead acts on.
 		const round = buildRound([planning("1")], NOW);
 		expect(round.unplanned.map((entry) => entry.id)).toEqual(["1"]);
-		const executing = buildRound([doing("1", { updatedAt: NOW - UNWRITTEN_MS })], NOW);
-		expect(executing.unwritten.map((entry) => entry.id)).toEqual(["1"]);
+		const executing = buildRound([doing("1", { updatedAt: NOW - UNTOUCHED_MS })], NOW);
+		expect(executing.untouched.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
 	test("a sign nobody heard is untold, in the lane whose gate it signs", () => {
@@ -244,7 +244,7 @@ describe("buildRound", () => {
 			blocked: [],
 			untold: [],
 			requested: [],
-			unwritten: [],
+			untouched: [],
 			done: [],
 			archivable: [],
 		});

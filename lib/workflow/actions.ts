@@ -110,7 +110,7 @@ export const BOARD_VERBS: Verbs<BoardAction> = {
 	docs: {
 		read:
 			"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
-			"awaiting approval, awaiting review, untold, requested, blocked, unwritten, done, archivable",
+			"awaiting approval, awaiting review, untold, requested, blocked, untouched, done, archivable",
 		state: "prints the seat's line unfitted: standing, owed, decide, more",
 		add: "creates a `backlog` card",
 		seat: "takes the board's seat (`take`, the default), hands it to a peer, or drops it; a live holder needs `steal`",

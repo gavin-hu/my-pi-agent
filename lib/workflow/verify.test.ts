@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createChildSupervisor } from "../child.ts";
@@ -20,6 +20,7 @@ import {
 	defaultVerifyRun,
 	MAX_VERIFY_OUTPUT,
 	missingSizeGates,
+	noTreeSentence,
 	outputLine,
 	SIZE_GATE_FILES,
 	SIZE_GATES,
@@ -190,6 +191,22 @@ describe("outputLine", () => {
 		const line = outputLine({ exit: 1, output: "bell\u0007 and \u001b[31mcolour", killed: false }) ?? "";
 		expect(line).not.toMatch(/[\u0000-\u001f\u007f]/);
 		expect(line).toContain("bell");
+	});
+});
+
+describe("a run in a tree that is not there", () => {
+	test("names the path and says nothing ran, and leaves a directory alone", () => {
+		const dir = mkdtempSync(join(tmpdir(), "pi-verify-tree-"));
+		const absent = noTreeSentence(join(dir, "gone"), "bun run check") ?? "";
+		expect(absent).toContain(join(dir, "gone"));
+		expect(absent).toContain("is not there");
+		// The sentence a spawn's `-1` used to stand for: the command was never the one that answered.
+		expect(absent).toContain("was not run");
+		// A file where the tree should be is the other shape of the same answer: no run can start.
+		writeFileSync(join(dir, "file"), "");
+		expect(noTreeSentence(join(dir, "file"), "bun run check")).toContain("is not a directory");
+		expect(noTreeSentence(dir, "bun run check")).toBeUndefined();
+		rmSync(dir, { recursive: true, force: true });
 	});
 });
 

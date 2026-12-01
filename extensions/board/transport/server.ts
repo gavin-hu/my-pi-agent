@@ -38,7 +38,7 @@ const TICK_MS = 1_000;
 /**
  * How often a watched page builds a frame regardless of the stamp.
  *
- * A card's file is not the only news: a card gone unwritten is a clock, a peer's quiet or
+ * A card's file is not the only news: a card gone untouched is a clock, a peer's quiet or
  * gone is another extension's record, and a plan removed is a file outside this pile. None
  * of those announce themselves, so the page keeps a slow sweep over the facts no file
  * announces — and a write pushes immediately, through the watch.

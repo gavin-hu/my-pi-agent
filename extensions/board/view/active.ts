@@ -12,7 +12,7 @@
  * on the plan card's own reason line, `waits on #X` on the backlog card's, "nobody holds it" on
  * the lane's count — so the queue never restates another person's obligation, and a tally of 14
  * asks can no longer sit over a board where the seat owes nothing. The four kinds that remain, in
- * `DECISION_KINDS`' rank order, are `gone`, `untold`, `approval` and `unwritten`; the bands they
+ * `DECISION_KINDS`' rank order, are `gone`, `untold`, `approval` and `untouched`; the bands they
  * used to be filed under are gone with `DECISION_BAND`.
  *
  * Every ask is two lines: the id and the title it changes, then the facts it is read for — the
@@ -69,7 +69,7 @@ __LABEL_KEY__
    * test the element instead of the card.
    *
    * The round's groups overlap on purpose — an executing card untouched for half an hour is
-   * both unwritten and unreviewed — so one card can arrive twice, and the strongest reason is
+   * both untouched and unreviewed — so one card can arrive twice, and the strongest reason is
    * the one it keeps.
    */
   function decisionsOf(view) {
@@ -133,11 +133,11 @@ __LABEL_KEY__
     // inside a turn is being worked with, not stalled — silence alone is not enough while the bus
     // can say otherwise.
     add(
-      round.unwritten.filter(function (card) { return !holderBusy(view, card); }),
+      round.untouched.filter(function (card) { return !holderBusy(view, card); }),
       function (card) {
         return { text: "last write " + ago(card.updatedAt), at: card.updatedAt, wording: "last write {age}" };
       },
-      "unwritten"
+      "untouched"
     );
     return entries;
   }
@@ -277,7 +277,7 @@ __LABEL_KEY__
     facts.appendChild(card.owner ? ownerMeta(view, card.owner) : el("span", N.owner));
     // An ask whose sentence carries the age keeps no stamp: one age, printed once. The sentence
     // is the row's own fact, and a stamp beside it printed the same minutes twice.
-    if (entry.kind !== "unwritten") facts.appendChild(board.stamp(card.updatedAt, undefined, true));
+    if (entry.kind !== "untouched") facts.appendChild(board.stamp(card.updatedAt, undefined, true));
     row.appendChild(facts);
     return row;
   }

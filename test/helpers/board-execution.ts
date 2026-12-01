@@ -15,7 +15,7 @@ import { LEAD } from "./board-fixture.ts";
 import type { BoardBrowser } from "./board-browser.ts";
 
 /** The card as a case reads it back: the id it draws under, and when its last write landed. */
-export interface UnwrittenCard {
+export interface UntouchedCard {
 	id: string;
 	at: number;
 }
@@ -24,17 +24,17 @@ export interface UnwrittenCard {
 const RECORD = "~/.pi/agent/plans/8872d3adda0e/silent.md";
 
 /**
- * One unwritten execution, in the store a case owns, held by the session the case names.
+ * One untouched execution, in the store a case owns, held by the session the case names.
  *
  * `at` is when the claim landed, so the writes step forward from it and the card's own `updatedAt`
  * ends a few seconds past the window the queue measures.
  */
-export async function unwrittenExecution(
+export async function untouchedExecution(
 	store: BoardBrowser["store"],
 	owner: Actor,
 	at: number,
 	title = "Quiet execution",
-): Promise<UnwrittenCard> {
+): Promise<UntouchedCard> {
 	const card: Card = await store.create({ title, paths: ["src/quiet"] }, LEAD, at);
 	const steps: Array<Parameters<BoardBrowser["store"]["mutate"]>[1]> = [
 		{ kind: "claim" },

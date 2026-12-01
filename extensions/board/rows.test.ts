@@ -119,7 +119,7 @@ describe("a card row at a narrow width", () => {
 			blocked: [],
 			untold: [],
 			requested: [],
-			unwritten: [],
+			untouched: [],
 			done: [],
 			archivable: [],
 		};
