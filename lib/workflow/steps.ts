@@ -40,7 +40,8 @@ import {
 	normalizeContractField,
 } from "../board/contract.ts";
 import type { LandingVerdict } from "./landing.ts";
-import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "../board/lanes.ts";
+import { blockFields, type Lane } from "../board/lane.ts";
+import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
 import { penMark, signedAs } from "../board/sign.ts";
 import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";

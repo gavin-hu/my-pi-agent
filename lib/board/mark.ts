@@ -89,3 +89,18 @@ export function priorityOf(card: Card): Priority {
 export function priorityRank(card: Card): number {
 	return PRIORITIES.indexOf(priorityOf(card));
 }
+
+/**
+ * A card file the reader refused, and why.
+ *
+ * The lanes skip these, so without this the board reads as if they were never there:
+ * "nobody has planned anything" instead of "this build cannot read your work".
+ */
+export interface Skip {
+	/** The file name, e.g. `0042.json`. */
+	file: string;
+	/** The id the file name spells, when it spells one, so a caller can match a refusal. */
+	id?: string;
+	/** What is wrong, phrased for a reader: `bad JSON`, `version 2`. */
+	why: string;
+}

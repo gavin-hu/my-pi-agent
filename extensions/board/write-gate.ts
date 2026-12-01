@@ -30,7 +30,7 @@ import { type ModePhrasing, readOnlyBashRefusal } from "../../lib/git/read-comma
 import { isInsideReal } from "../../lib/path.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
-import { contractRoute } from "../../lib/board/lanes.ts";
+import { contractRoute } from "../../lib/workflow/transitions.ts";
 import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/tool-names.ts";
 
 /** The one shell with no read-only form: it is judged by lane, and never by the git grammar. */

@@ -24,7 +24,7 @@ The one-line index of the same modules is the `workflow/` block of [`../README.m
 The shape one card file holds, the caps a write is held to, and the parser that decides
 whether a file on disk is still a card. `CARD_VERSION` with `SUPPORTED_VERSIONS` and
 `ENDED_VERSION` say which builds wrote what; `Card`, `CardOwner`, `CardNote`,
-`CardBlock` (from [`lanes.ts`](../board/lanes.ts)), `CardShelved`, `CardTransition`,
+`CardBlock` (from [`lane.ts`](../board/lane.ts)), `CardShelved`, `CardTransition`,
 `CardLanded`, and the `EndedCard` a finished card becomes
 are the record, and `MAX_TITLE` / `MAX_PATHS` / `MAX_PATH` / `MAX_PLAN` / `MAX_NOTE` /
 `MAX_NOTES` / `MAX_LOG` / `MAX_DEPENDS` are its caps. Ownership, priority
@@ -45,7 +45,7 @@ same record or none.
 `isShelved` as its guard. It stays in this module beside `offeredAt`, the other fact a pool
 card can carry, because a shelf is a decision about the pool rather than a place a card can
 be — no lane owns it — and it arrived here because the block's record left for
-[`lanes.ts`](../board/lanes.ts) when this module reached its line bar. `at` keeps its moment when a
+[`lane.ts`](../board/lane.ts) when this module reached its line bar. `at` keeps its moment when a
 repeat `shelve` fixes the reason, and a passed `until` is a sentence the card's own line
 prints rather than a move, because nothing on this board wakes a card.
 
@@ -77,29 +77,29 @@ onto the current record — a v1 file's `status`, `plan`, and `blockedBy`/`block
 rewritten, so a board full of older cards reads as a board rather than as a pile of
 refusals, and each card takes the new shape on its next write.
 
-### lanes.ts
+### lane.ts and transitions.ts
 
-The lane vocabulary as data, and the one table that decides what each lane means.
-`LANES` / `Lane` (backlog, plan, execute, blocked, done) and `LANE_RULES` carry each
-lane's label, its empty word, its colour role, and the three facts the rest of the board
-reads off it: `ownerless` (the pool), `terminal` (finished), `pulled` (held to a WIP
-limit). The page receives the table in its snapshot and the tool's schema is generated
-from `LANES`, so a lane cannot be spelled one way in a schema and another in a renderer.
-
-`TRANSITIONS` is the other half: every lane change a move may make, with the
-`Requirement`s (`REQUIREMENTS`: contract, approval, review, artifact, blocker, waiting) in
-front of it. `steps.ts` enforces them, and `transitionOf` / `targetsFrom` are the same table
-asked about one move — `targetsFrom` is the list a refusal prints. The tool's `lane`
-description names `movableLanes()` instead: which targets exist depends on the card's own
-lane and a schema has no card, so it offers every lane but `backlog` and leaves the route to
-the refusal. `laneIndex` and `isLane` are the questions left.
-
-The `blocked` lane's own record lives here too: `CardBlock` (the kind, and the one line a
+The lane vocabulary as data, split where the record ends and the rule begins.
+[`lane.ts`](../board/lane.ts) holds `LANES` / `Lane` (backlog, plan, execute, blocked, done),
+`isLane`, and the `blocked` lane's own record: `CardBlock` (the kind, and the one line a
 person reads), `BLOCKERS` / `BlockerKind`, the `MAX_BLOCKED` cap, `normalizeBlock` for a
 `move`'s two parameters (`blocker`, `blockedBy`), `blockFields`, the fields that move writes,
 and `isBlock`, the guard `isCard` applies. A block is what entering this lane records, and
 this table is one every entry holding a card already pays — which is why the record moved
-here rather than into a module of its own when [`card.ts`](../board/card.ts) reached its line bar.
+there rather than into a module of its own when [`card.ts`](../board/card.ts) reached its line bar.
+
+`transitions.ts` is the rule: the three facts the rest of the board reads off `LANE_RULES`
+— `ownerless` (the pool), `terminal` (finished), `pulled` (held to a WIP limit) — the
+`TRANSITIONS` a move may make with the `Requirement`s (`REQUIREMENTS`: contract, approval,
+review, artifact, blocker, waiting) in front of them, and the questions `laneIndex`,
+`targetsFrom`, `transitionOf` and `movableLanes` ask of them. `steps.ts` enforces the gates,
+and `targetsFrom` is the list a refusal prints. The tool's `lane` description names
+`movableLanes()` instead: which targets exist depends on the card's own lane and a schema has
+no card, so it offers every lane but `backlog` and leaves the route to the refusal.
+
+The words are [`tone.ts`](./tone.ts)'s: `LANE_WORDS` carries each lane's label, its empty word and
+its colour role, and `LANE_RULES` takes them from there rather than a second copy. The page receives
+them in its snapshot, and the tool's schema from `LANES`, so no lane can be spelled two ways.
 
 ### contract.ts
 
@@ -659,8 +659,8 @@ snapshot's.
   need a write belongs in an operation, and the store applies it with a re-read.
 - **One action table.** `actions.ts` answers both "what may be called" and "what only reads",
   and `lib/policy.ts` reads it rather than keeping a list.
-- **One lane table.** `lanes.ts` decides a lane's words, colour, ownership, and the moves out
-  of it; the tool's enum, the page's snapshot, and `steps.ts` all read it.
+- **One lane vocabulary.** `board/lane.ts` holds the record, `transitions.ts` the moves out of
+  it, and `tone.ts` the words and colour; the tool's enum, the page, and `steps.ts` all read them.
 - **One body per page rule.** Anything the browser bundle needs is a `*_JS` export here,
   spliced in by the extension's bundle — never a second copy written in JavaScript.
 - **One set of sign words.** `contract.ts`'s `SIGN_WORDS` is what each refusal and each sign says, so the two

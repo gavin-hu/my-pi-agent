@@ -27,7 +27,8 @@ import {
 	type LandingVerdict,
 	resolveLanding,
 } from "./landing.ts";
-import { type Lane, workStartedAt } from "../board/lanes.ts";
+import type { Lane } from "../board/lane.ts";
+import { workStartedAt } from "./transitions.ts";
 
 import { normalizeCardId } from "../board/card.ts";
 import type { BoardSession } from "./session.ts";

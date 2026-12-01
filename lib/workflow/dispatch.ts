@@ -12,7 +12,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { type Card } from "../board/card.ts";
 import { cardArg, normalizeCardId } from "../board/card.ts";
 import type { Verification } from "../board/contract.ts";
-import { type Lane, movableLanes } from "../board/lanes.ts";
+import type { Lane } from "../board/lane.ts";
+import { movableLanes } from "./transitions.ts";
 import { resolveEffectiveCwd } from "../env.ts";
 import { attempt, messageOf } from "../errors.ts";
 import { listOf } from "../format.ts";

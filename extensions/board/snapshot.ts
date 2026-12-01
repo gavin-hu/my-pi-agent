@@ -13,7 +13,7 @@ import { join } from "node:path";
 import type { RosterSession, TeamRead } from "../../lib/session/roster.ts";
 import { gonePlans } from "../../lib/workflow/artifact.ts";
 import type { Card } from "../../lib/board/card.ts";
-import type { Skip } from "../../lib/board/pile.ts";
+import type { Skip } from "../../lib/board/mark.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
 import { type BoardStore } from "../../lib/workflow/door.ts";

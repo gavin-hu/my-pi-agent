@@ -27,7 +27,8 @@ import {
 	SIGN_WORDS,
 	type Verification,
 } from "../board/contract.ts";
-import { contractRoute, LANE_RULES, type Lane } from "../board/lanes.ts";
+import type { Lane } from "../board/lane.ts";
+import { contractRoute, LANE_RULES } from "./transitions.ts";
 import { Prepared } from "./rules.ts";
 import type { Actor } from "../board/contract.ts";
 import { currentReview, isLead, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";

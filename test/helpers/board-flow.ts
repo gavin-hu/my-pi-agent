@@ -15,7 +15,7 @@
 import { personActor } from "../../lib/board/sign.ts";
 import type { Verification } from "../../lib/board/contract.ts";
 import type { Actor } from "../../lib/board/contract.ts";
-import type { Lane } from "../../lib/board/lanes.ts";
+import type { Lane } from "../../lib/board/lane.ts";
 import { type BoardStore, createStore } from "../../lib/workflow/door.ts";
 import { boardConfig } from "../../lib/workflow/config.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../lib/workflow/limits.ts";

@@ -21,11 +21,12 @@ import { readFile, readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { hasErrorCode } from "../errors.ts";
 import { mapConcurrent } from "../pool.ts";
+import type { Skip } from "./mark.ts";
 import { type Card, CARD_VERSION, isCard, SUPPORTED_VERSIONS } from "./card.ts";
 import { canonicalCardId } from "./card.ts";
 import { priorityRank } from "./mark.ts";
 
-import { BLOCKERS, type BlockerKind, type CardBlock, LANES, type Lane } from "./lanes.ts";
+import { BLOCKERS, type BlockerKind, type CardBlock, LANES, type Lane } from "./lane.ts";
 
 /**
  * The lane words the four-lane board used, as this build's names.
@@ -134,21 +135,6 @@ function logEntries(raw: unknown): unknown {
 		// the card to are one question, so they cannot answer it differently.
 		return { ...rest, lane: laneOf(status) };
 	});
-}
-
-/**
- * A card file the reader refused, and why.
- *
- * The lanes skip these, so without this the board reads as if they were never there:
- * "nobody has planned anything" instead of "this build cannot read your work".
- */
-export interface Skip {
-	/** The file name, e.g. `0042.json`. */
-	file: string;
-	/** The id the file name spells, when it spells one, so a caller can match a refusal. */
-	id?: string;
-	/** What is wrong, phrased for a reader: `bad JSON`, `version 2`. */
-	why: string;
 }
 
 /** The card files the reader accepts. */

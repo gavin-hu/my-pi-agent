@@ -9,13 +9,13 @@
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
-import { BLOCKERS, MAX_BLOCKED } from "../board/lanes.ts";
+import { BLOCKERS, LANES, MAX_BLOCKED } from "../board/lane.ts";
 import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../board/card.ts";
 import { CARD_TYPES, PRIORITIES } from "../board/mark.ts";
 import { MAX_CONTRACT } from "../board/contract.ts";
 import { listOf } from "../format.ts";
 import { StringEnum } from "../tool-schema.ts";
-import { LANES, movableLanes } from "../board/lanes.ts";
+import { movableLanes } from "./transitions.ts";
 import { BOARD_ACTIONS } from "./actions.ts";
 
 export const BoardParams = Type.Object({
