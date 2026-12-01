@@ -14,15 +14,17 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { type Card, cardRef, DEFAULT_PRIORITY, holds, priorityOf } from "../../lib/workflow/card.ts";
+import { type Card, holds } from "../../lib/board/card.ts";
+import { isUntold } from "../../lib/workflow/answer.ts";
+import { cardRef } from "../../lib/board/card.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../../lib/board/mark.ts";
 import { gateOf } from "../../lib/workflow/round.ts";
-import { isUntold } from "../../lib/workflow/signs.ts";
 import { DECISION_TONE, GATE_WORD } from "../../lib/workflow/tone.ts";
-import { LANE_RULES } from "../../lib/workflow/lanes.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import { LANE_WORDS } from "../../lib/workflow/tone.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import { type BoardTone, REASON_TONE } from "../../lib/workflow/tone.ts";
 import { sanitizeLine } from "../../lib/format.ts";
-import { blockText } from "./format.ts";
+import { blockText } from "../../lib/workflow/row.ts";
 import { clip, splitRow, usableWidth } from "../../lib/tui/columns.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
@@ -57,7 +59,7 @@ function factsOf(card: Card): Fact[] {
 	];
 	const priority = priorityOf(card);
 	if (priority !== DEFAULT_PRIORITY) facts.push({ text: priority, tone: "muted" });
-	facts.push({ text: card.lane, tone: LANE_RULES[card.lane].role });
+	facts.push({ text: card.lane, tone: LANE_WORDS[card.lane].role });
 	// A pool card's holder word reads the same whether somebody set it aside or nobody has looked
 	// at it, so the row says which: `shelved` is the one fact that tells those two apart.
 	if (card.shelved !== undefined) facts.push({ text: "shelved", tone: REASON_TONE.shelved });

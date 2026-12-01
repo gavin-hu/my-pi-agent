@@ -16,7 +16,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ENV_ROOT } from "../env.ts";
 import { ensureHostIdentity } from "../session/hosts.ts";
 import { busDirFor, openBoardSession } from "./session.ts";
-import { createStore, openBoard } from "./store.ts";
+import { createStore, openBoard } from "./door.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

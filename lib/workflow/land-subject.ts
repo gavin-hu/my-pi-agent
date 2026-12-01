@@ -12,7 +12,7 @@
  */
 
 import { posixPath } from "../path.ts";
-import type { Card } from "./card.ts";
+import type { Card } from "../board/card.ts";
 import { lowerFirst } from "./changelog.ts";
 
 /**

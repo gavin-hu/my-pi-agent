@@ -132,7 +132,7 @@ export interface BoardServer {
 	port: number;
 	/** The URL for this page: one address, because there is one thing a page may do. */
 	url: string;
-	/** How many streams are open — one per attached tab — which is what `/board status` reports. */
+	/** How many streams are open — one per attached tab — which is what the page's own status reports. */
 	watchers: () => number;
 	/** The signature of the last frame pushed, so a caller can tell it is live. */
 	pushed: () => string;

@@ -17,7 +17,7 @@ import type { TeamDetails } from "../../../extensions/team/types.ts";
 import type { Deliver, SendInput } from "../../../lib/session/client.ts";
 import { notDeliveredLine, type Peer, type Register } from "../../../lib/session/client.ts";
 import type { Claims } from "../../../lib/workflow/claims.ts";
-import { MAX_WIP } from "../../../lib/workflow/limits.ts";
+import { MAX_WIP } from "../../../lib/board/settings.ts";
 import { type BoardSession, openBoardSession, wordOf } from "../../../lib/workflow/session.ts";
 import { registeredRecord, writeBusRecord, writeJoinedRecord } from "../bus.ts";
 import { fakeCtx } from "../context.ts";

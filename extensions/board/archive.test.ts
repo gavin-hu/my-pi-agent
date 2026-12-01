@@ -9,10 +9,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card, laneSince } from "../../lib/workflow/card.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
+import { type Card, laneSince } from "../../lib/board/card.ts";
+import type { BoardStore } from "../../lib/workflow/door.ts";
 import { billingCard as card } from "../../test/helpers/fixtures/board.ts";
-import { boundOf, closedAt, sweepFinished, sweepText } from "./archive.ts";
+import { boundOf, closedAt, sweepFinished, sweepText } from "../../lib/workflow/archive.ts";
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
@@ -55,7 +55,7 @@ describe("boundOf", () => {
 	});
 
 	test("refuses an unreadable spec in the sentence both doors say", () => {
-		// `/board archive 30d` is the case: the flag is missing, and the shape of what is left is a
+		// The tool's `olderThan: "30"` is the case: the flag is missing, and the shape of what is left is a
 		// card id. The refusal has to say nothing was swept, because that is the fear.
 		const read = boundOf("30");
 		expect(read.ok).toBe(false);

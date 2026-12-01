@@ -10,12 +10,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { registerTools } from "../../extensions/board/tools.ts";
-import type { BoardDetails } from "../../extensions/board/types.ts";
+import type { BoardDetails } from "../../lib/workflow/answer.ts";
 import { shortId } from "../../lib/session/who.ts";
 import type { Deliver, SendInput } from "../../lib/session/client.ts";
-import type { Card } from "../../lib/workflow/card.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
-import type { VerifyOutcome, VerifyRun } from "../../lib/workflow/verify.ts";
+import type { Card } from "../../lib/board/card.ts";
+import type { BoardStore } from "../../lib/workflow/door.ts";
+import type { VerifyOutcome, VerifyRun } from "../../lib/workflow/answer.ts";
 import { boardHarness } from "./board.ts";
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";
@@ -155,11 +155,11 @@ export async function signPlan(who: Session): Promise<string> {
  * The person's sign, through the store: the pen a bench with no command door still has to reach.
  *
  * The tool presents and the keyboard signs, so a fixture that needs a *signed* card writes this one
- * write as the person — the same op `/board approve` and `/board review` make.
+ * write as the person — the same op `/board sign` makes.
  */
 export async function seal(who: Session, id = "1", sign: "approve" | "review" = "approve", at = NOW): Promise<Card> {
 	const store = await who.board.runtime.store(who.board.ctx.cwd);
-	const { personActor } = await import("../../lib/workflow/signs.ts");
+	const { personActor } = await import("../../lib/board/sign.ts");
 	const card = await store.read(id);
 	const artifact = card?.planPath === undefined ? {} : { artifact: { record: card.planPath } };
 	const signed = await store.mutate(id, { kind: sign, ...(sign === "approve" ? artifact : {}) }, personActor(), at);

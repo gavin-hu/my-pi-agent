@@ -2,7 +2,7 @@
  * The acceptance command a contract names, and the one run a spot-check records.
  *
  * A contract's `verify` line is a promise the board can check: the sign's own call runs it and
- * keeps `{ cmd, exit, at, root, branch, checkout, sha }` on the sign (`lib/workflow/contract.ts`).
+ * keeps `{ cmd, exit, at, root, branch, checkout, sha }` on the sign (`lib/board/contract.ts`).
  * Nothing here decides anything — the board never executes a command on its own, and the store
  * never reads this module — so what it owns is the run itself: one shell, a bound, and the tail of
  * what it said, beside the tree it was started in.
@@ -22,12 +22,13 @@ import { type ChildSink, type ChildSlot, createChildSupervisor } from "../child.
 import { messageOf } from "../errors.ts";
 import { sanitizeLine, shortenPath } from "../format.ts";
 import { createExecRunner, currentBranch, defaultBranch, gitCommonDir, headSha, type RunGit } from "../git/index.ts";
-import type { Card } from "./card.ts";
-import type { SizeGatesOutcome, Verification } from "./contract.ts";
+import type { Card } from "../board/card.ts";
+import type { SizeGatesOutcome, Verification } from "../board/contract.ts";
 import type { BoardConfig } from "./config.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
-import type { Actor } from "./rules.ts";
+import type { VerifyOutcome, VerifyRun } from "./answer.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** How long one run may take before it is killed with its tree. */
 export const VERIFY_TIMEOUT_MS = 10 * 60_000;
@@ -82,23 +83,6 @@ export function noSizeGatesSentence(missing: readonly string[]): string {
 
 /** Characters of output kept for a refusal: enough for a failing assertion, not the whole log. */
 export const MAX_VERIFY_OUTPUT = 400;
-
-/**
- * What one run answered.
- *
- * `exit` is the command's own code, or `-1` when there was none to have — a spawn that failed,
- * a command killed at the bound. `output` is the clipped tail of stdout and stderr merged, so a
- * refusal can name what broke; it is never recorded on a card.
- */
-export interface VerifyOutcome {
-	exit: number;
-	output: string;
-	/** True when the bound stopped it, which is a failure whatever the exit says. */
-	killed: boolean;
-}
-
-/** One run of `command` in `cwd`. The seam every suite drives instead of a real process. */
-export type VerifyRun = (command: string, cwd: string) => Promise<VerifyOutcome>;
 
 /**
  * The tree a run was started in, as git answers for it: the commit, the branch, and which of the
@@ -351,7 +335,7 @@ async function mergeClean(runGit: RunGit, cwd: string, sha: string): Promise<boo
 /**
  * The evidence one card's spot-check records, read from the card the store holds.
  *
- * Both doors sign — the tool's `review` and the person's `/board review` — and both have to ask
+ * Both doors sign — the tool's `review` and the person's `/board sign` — and both have to ask
  * the same question of the same field and word a failure the same way, so the read of the
  * contract, the run, and the sentence are one body here rather than two that drift. A card whose
  * contract names no command is `undefined`: nothing ran, and nothing is owed.

@@ -30,12 +30,13 @@ import type { HostIdentity } from "../session/hosts.ts";
 import type { SessionRecord } from "../session/record.ts";
 import { presenceOf, type RosterSession, readRoster, readTeam, sessionRow, type TeamRead } from "../session/roster.ts";
 import { shortId } from "../session/who.ts";
-import { type Card, normalizeCardId } from "./card.ts";
+import { type Card } from "../board/card.ts";
+import { normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
-import type { Actor } from "./rules.ts";
-import type { HolderFact } from "./signs.ts";
-import { type BoardStore, type MutateResult, openBoard } from "./store.ts";
+import type { Actor } from "../board/contract.ts";
+import type { HolderFact } from "./answer.ts";
+import { type BoardStore, type MutateResult, openBoard } from "./door.ts";
 
 /**
  * What a line says about the team: the name this session wears, and whether mail reaches it.
@@ -71,7 +72,7 @@ export function stateOfRecord(record: SessionRecord, name: string | undefined): 
  *
  * Two surfaces ask: `board` when it joins on the page or on a claim, and `team` for
  * `/team join`. It is a standing rather than a flag because both need to *say* what
- * happened — `/board status` names the label and whether mail is listened for — and
+ * happened — the page's line names the label and whether mail is listened for — and
  * because the next ask reads more than the last answer: a failure is asked again, and so
  * is a success the bus no longer holds, which is the roster half in `lib/workflow/join.ts`.
  * The answer is a `TeamState`, not the request that produced it: the bus answers with the record,
@@ -247,7 +248,7 @@ export interface BoardSession {
 	 * absence would read its own records as another machine's until it restarted.
 	 */
 	host(): Promise<string | undefined>;
-	/** Where this session stands on the team, so a claim joins and `/board status` can say. */
+	/** Where this session stands on the team, so a claim joins and the page's line can say. */
 	team: TeamStanding;
 	/**
 	 * What one write's lane crossing claimed or released, as a clause for the result.

@@ -19,18 +19,55 @@ import type { HostRecord } from "../session/hosts.ts";
 import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../session/roster.ts";
 import type { WaitingPage, WaitingRecipient } from "../session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
-import { type Card, laneSince, priorityOf, type Priority, signatureOf } from "./card.ts";
-import type { Skip } from "./read.ts";
-import { LANE_RULES, LANES, type Lane, type LaneRole } from "./lanes.ts";
-import { DEFAULT_WIP, limitOf, type WipLimits } from "./limits.ts";
+import { type Card, laneSince, signatureOf } from "../board/card.ts";
+import { priorityOf, type Priority } from "../board/mark.ts";
+import type { Skip } from "../board/mark.ts";
+import { LANES, type Lane } from "../board/lane.ts";
+import { LANE_WORDS, type LaneRole } from "./tone.ts";
+import { limitOf } from "./limits.ts";
+import { DEFAULT_WIP, type WipLimits } from "../board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
 import { withLiveOwner } from "./round-text.ts";
-import type { Actor } from "./rules.ts";
+import { contractRoute, LANE_RULES, laneIndex } from "./transitions.ts";
+import type { Actor } from "../board/contract.ts";
 import { buildRound, type RoundSummary } from "./round.ts";
 import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../team/tab.ts";
 
 export type { TeammateRow, ViewTeammate };
+
+/**
+ * One lane as a surface reads it: where it sits, and the three facts a row and a refusal turn on.
+ *
+ * `terminal` and `ownerless` are what a row *looks like* — a finished card's face, and the pool that
+ * belongs to nobody — while `pulled` is the lane a limit is asked from, and `route` is the sentence a
+ * refusal prints back to it. One function because a surface holding only a lane has no snapshot to
+ * read them off, and a surface that re-decided one would be a second lane table.
+ */
+export interface LaneFacts {
+	/** Where the lane sits in `LANES`: the order a listing, a tray and a rollup share. */
+	order: number;
+	/** Whether a card in this lane has no owner. */
+	ownerless: boolean;
+	/** Whether the lane is the end of the line: nothing moves out of it. */
+	terminal: boolean;
+	/** Whether the lane admits cards by pull, and so is held to a WIP limit. */
+	pulled: boolean;
+	/** The route back to a recorded plan, which every refusal naming `contract` prints. */
+	route: string;
+}
+
+/** One lane's facts, derived from the rule table rather than stated a second time. */
+export function laneFacts(lane: Lane): LaneFacts {
+	const rule = LANE_RULES[lane];
+	return {
+		order: laneIndex(lane),
+		ownerless: rule.ownerless,
+		terminal: rule.terminal,
+		pulled: rule.pulled,
+		route: contractRoute({ lane }),
+	};
+}
 
 /** One machine on the bus, as the Team tab draws it: a `hosts/` row, not this machine's. */
 export interface ViewMachine {
@@ -315,14 +352,14 @@ export function buildView(input: ViewInput): BoardView {
 	const cards = named.map((card) => viewCardOf(card, index, dependents, gone.has(card.id)));
 	const limits = input.limits ?? DEFAULT_WIP;
 	const lanes = LANES.map((key) => {
-		const rule = LANE_RULES[key];
+		const words = LANE_WORDS[key];
 		const inLane = cards.filter((card) => card.lane === key);
 		const limit = limitOf(key, limits);
 		return {
 			key,
-			label: rule.label,
-			empty: rule.empty,
-			role: rule.role,
+			label: words.label,
+			empty: words.empty,
+			role: words.role,
 			...(limit === undefined ? {} : { limit }),
 			count: inLane.length,
 			cards: inLane,

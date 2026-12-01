@@ -16,12 +16,13 @@
 
 import { clipText } from "../format.ts";
 import { MAX_MESSAGE_TEXT, type MessageKind } from "../session/mail.ts";
-import { type Card, type CardOwner, cardRef } from "./card.ts";
-import { askLead, type Handoff, leadName, SIGN_WORDS } from "./contract.ts";
-import { type Lead, TELL_FIELDS } from "./contract.ts";
-import type { Sign } from "./signs.ts";
+import { type Card, type CardOwner } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { askLead, type Handoff, leadName, SIGN_WORDS } from "../board/contract.ts";
+import { type Lead, TELL_FIELDS } from "../board/contract.ts";
+import type { SignKind } from "../board/sign.ts";
 import { type PeerRow, peerNamed } from "../session/roster.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** One transition a notice is composed for. */
 export type NoticeKind = "assign" | "ready" | "offer" | "approve" | "review" | "land" | "reclaim";
@@ -173,12 +174,12 @@ export function handoffText(card: Card, to: string, lead: Lead, note?: string): 
 export function readyText(card: Card, lead: Lead): string {
 	return (
 		`Contract ready: #${card.id} "${card.title}" — its four lines are whole and nothing is signed.\n` +
-		`Next: the lead (${leadName(lead)}) approves with board action "approve" or \`/board approve ${card.id}\`.`
+		`Next: the lead (${leadName(lead)}) approves with board action "approve" or \`/board sign ${card.id}\`.`
 	);
 }
 
 /** What a sign sends the card's owner: who signed, and the move it unlocked. */
-export function signedText(card: Card, sign: Sign, by: string): string {
+export function signedText(card: Card, sign: SignKind, by: string): string {
 	return SIGN_WORDS[sign].signed(card, by);
 }
 

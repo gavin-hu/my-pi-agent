@@ -20,9 +20,9 @@ import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
 import type { BoardPeriods } from "../../extensions/board/view/client.ts";
 import { boardConfig } from "../../lib/workflow/config.ts";
-import { MAX_WIP } from "../../lib/workflow/limits.ts";
+import { MAX_WIP } from "../../lib/board/settings.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
-import { type BoardStore, createStore } from "../../lib/workflow/store.ts";
+import { type BoardStore, createStore } from "../../lib/workflow/door.ts";
 import { guarded, launchBrowser, SUITE_VIEWPORT } from "./browser.ts";
 import { type PageDisplay, serveBoardPage } from "./board-page.ts";
 

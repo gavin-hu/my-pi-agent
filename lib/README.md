@@ -16,12 +16,15 @@ belongs in that extension instead — see `extensions/web-access/http.ts` and
 `extensions/plan/path-guard.ts`.
 
 Here the modules also divide by direction, not only by topic: `session/` is the
-bus's floor — records, reads and the caller contract; `team/` is the vocabulary
-above it — the key a record carries, the take, the retirement, the team's section;
-and `workflow/` is the domain, with `git/` and `plans/` as the compute halves it
-may use. `http/`, `web/`, `tui/`, `diff/` and `browser.ts` are surfaces none of the
-three may reach — nor may they reach the domain. `test/layering.test.ts` holds
-every edge, so the tree stays a ladder rather than one flat namespace.
+bus's floor — records, reads and the caller contract; `board/` is the record above
+it — the card, its contract, its signature and the files it is written to; `team/`
+is the vocabulary above both — the key a record carries, the take, the retirement,
+the team's section; and `workflow/` is the domain, with `git/` and `plans/` as the
+compute halves it may use. `http/`, `web/`, `tui/`, `diff/` and `browser.ts` are
+surfaces none of them may reach — nor may they reach the domain, and an extension
+reaches the domain only through the modules its gate lists as public.
+`test/layering.test.ts` holds every edge, so the tree stays a ladder rather than
+one flat namespace.
 
 | Module | Responsibility |
 |---|---|
@@ -38,9 +41,9 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`errors.ts`](./errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`format.ts`](./format.ts) | Text and numbers for renderers: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `plural`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `MAX_OUTPUT_LINE`, `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`, `pathRef`, `shortenPath`, `pageSource`. |
 | [`timer.ts`](./timer.ts) | Cancellable timer seams: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`. |
-| [`lines.ts`](./lines.ts) | `LineSplitter`, the byte-safe splitter for a stream of program output: buffers bytes and decodes only at a newline, so a UTF-8 character split across two reads survives, and caps an over-long line instead of dropping it. Shared by `job`, `watch`, and `subagent`. |
-| [`pool.ts`](./pool.ts) | `mapConcurrent`: one async read per entry with at most `limit` calls in flight and results in input order, so a directory listing or a status sweep fans out without an unbounded burst or a per-entry round trip. Shared by `file-browse` and `worktree`. |
-| [`qr.ts`](./qr.ts) | The QR seam shared by `wechat`'s login and `plan`'s shared review link: `qrMatrix` (the module matrix), `qrLines` (Unicode half-block terminal lines of a fixed width), and `qrSvg` (inline markup a page can paste); the `qrcode` package is imported on first use, never at registration. |
+| [`lines.ts`](./lines.ts) | `LineSplitter`: a byte-safe splitter for program output, decoding only at a newline so a character split across reads survives, and capping an over-long line. Shared by `job`, `watch`, `subagent`. |
+| [`pool.ts`](./pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order — a fan-out without an unbounded burst. Shared by `file-browse`, `worktree`. |
+| [`qr.ts`](./qr.ts) | The QR seam shared by `wechat`'s login and `plan`'s review link: `qrMatrix`, `qrLines`, `qrSvg`; the `qrcode` package loads on first use, never at registration. |
 | [`interaction.ts`](./interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `remoteLanguage`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |
 | [`lazy.ts`](./lazy.ts) | Deferred module loading: `lazy`, `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`diff/`](./diff/) | The change vocabulary a diff page reads, in four modules: [`diff/modes.ts`](./diff/modes.ts), [`diff/parse.ts`](./diff/parse.ts), [`diff/status.ts`](./diff/status.ts), [`diff/render.ts`](./diff/render.ts), [`highlight.ts`](./highlight.ts) |
@@ -58,38 +61,54 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`repo-key.ts`](./repo-key.ts) | The per-repository key and its stores: `reposRoot`, `repoStoreDir`, `storeIdOf`, `worktreeRootFor`, `repoKeyOf`, `REPO_KEY_LENGTH`, `repoKeyFor`, `repoIdFor`. |
 | [`plans/paths.ts`](./plans/paths.ts) | Where a plan lives and which paths are one: `PLANS_DIR_NAME`, `plansDir`, `isPlanFileName`, `isContainedPlan`, `resolvePlanArg`. |
 | [`storage.ts`](./storage.ts) | Private files and their modes: `DIR_MODE`, `FILE_MODE`, `ensurePrivateDir`, `tightenMode`, `RESERVED_PATHS`. |
-| [`screen-session.ts`](./screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock screen — rails suppressed for its lifetime, an optional repaint tick through an injected `RepeatTimer`, and one teardown — handing the mount the host's `tui`, `theme`, `requestRender`, `close`, and `viewportRows`. Shared by `/jobs`, `/watch`, and `/memory`, whose rails window and timer window were the same one. |
+| [`screen-session.ts`](./screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watch`, `/memory`. |
 | [`serve-config.ts`](./serve-config.ts) | The `serve` section of the shared `bytefly.json`, owned here because three extensions answer it: `ServeConfig` (`port`, where `0` takes the project's own; `autoOpen`), `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`'s clamp and boolean, `loadServeConfig`. |
-| [`workflow/`](./workflow/) | The shared feature board — the record, its lifecycle, the store, and the shapes every surface renders — whose per-module reasoning is its own doc: [`workflow/README.md`](./workflow/README.md). |
-| [`workflow/card.ts`](./workflow/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's own spelling — `canonicalCardId`, `normalizeCardId`, `cardRef`, and `cardArg` / `cardRefOf`, a tool's `card` argument read once — `isOwner`, priority, `matchesQuery`, `stateAt` (the write a signature speaks for) and `laneSince`. |
-| [`workflow/ended.ts`](./workflow/ended.ts) | A finished card: `EndedCard`, `isEndedCard`. |
-| [`workflow/kind.ts`](./workflow/kind.ts) | What kind of work a card is and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, and `breakingOf`, which reads an absent marker as not breaking. |
-| [`workflow/read.ts`](./workflow/read.ts) | Reading the pile: `readCard`, `scanPile`. |
+| [`workflow/`](./workflow/) | The feature board — the record, its lifecycle, the store, and the shapes every surface renders — whose per-module reasoning is its own doc: [`workflow/README.md`](./workflow/README.md). |
+| [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `stateAt` and `laneSince`. |
+| [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
+| [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
+| [`board/settings.ts`](./board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `normalizeTeammates`, `readTeamConfig`. |
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
-| [`workflow/lanes.ts`](./workflow/lanes.ts) | The lanes and their moves: `LANES`, `LANE_RULES`, `TRANSITIONS`, `contractRoute`, `move`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`, `isCard`. |
-| [`workflow/contract.ts`](./workflow/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
+| [`board/lane.ts`](./board/lane.ts) | The lanes, and the block's record: `LANES`, `Lane`, `isLane`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`. |
+| [`workflow/transitions.ts`](./workflow/transitions.ts) | Lane changes and gates: `LANE_RULES`, `TRANSITIONS`, `REQUIREMENTS`, `Requirement`, `Transition`, `contractRoute`, `targetsFrom`, `movableLanes`, `laneIndex`, `transitionOf`, `workStartedAt`. |
+| [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
+| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `PERSON_LABEL`, `personActor`/`isPerson`, `isLead`, `normalizeLead`, `signWord`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
-| [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal; the numbers themselves are `workflow/config.ts`'s. |
+| [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
 | [`workflow/activity.ts`](./workflow/activity.ts) | The board's activity line: `activityOf`, `ActivityEvent`, `ACTIVITY_LIMIT`, `ACTIVITY_LABEL`, `ACTIVITY_KINDS`. |
 | [`workflow/artifact.ts`](./workflow/artifact.ts) | An artifact's refusal: `artifactRefusal`, `artifact`. |
-| [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive` — the sentence a card in the archive answers a write with, asked before any step runs — and the one write that bumps the revision. |
+| [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive` — the sentence an archived card answers a write with, asked before any step runs — and the write that bumps the revision. |
 | [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `unshelve`, `note`, `approve`, `review`, `drop`. |
-| [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it, and which of them can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
-| [`workflow/store.ts`](./workflow/store.ts) | The backend and the only writer: the card files, the id allocator, `mutate`'s locked re-check, and the archive pile, over the pile `workflow/read.ts` reads. |
+| [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it and which can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
+| [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, and its questions — `refusalFor`, `plansGone`. |
+| [`workflow/answer.ts`](./workflow/answer.ts) | The tool's result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`, `isUntold`. |
+| [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
+| [`workflow/bound.ts`](./workflow/bound.ts) | The shelf bound a person writes: `shelfWidth`. |
+| [`workflow/dispatch.ts`](./workflow/dispatch.ts) | One action, dispatched: `runAction`, `ActionInput`. |
+| [`workflow/input.ts`](./workflow/input.ts) | A new card's input, bent to the record: `createInput`. |
+| [`workflow/land-door.ts`](./workflow/land-door.ts) | The `land` action's door: `landCardDoor`. |
+| [`workflow/listing.ts`](./workflow/listing.ts) | The `list` answers: `read`. |
+| [`workflow/notices.ts`](./workflow/notices.ts) | A write's notice, delivered and recorded: `deliverNotice`, `settleNotice`. |
+| [`workflow/params.ts`](./workflow/params.ts) | The tool's typed arguments: `BoardParams`, `BoardArgs`. |
+| [`workflow/proof.ts`](./workflow/proof.ts) | The plan's proof: `moveProofs`. |
+| [`workflow/recipient.ts`](./workflow/recipient.ts) | Who a notice is addressed to: `recipientOf`, `leadRecipient`, `Recipient`. |
+| [`workflow/row.ts`](./workflow/row.ts) | A card as the transcript prints it: `formatCard`, `formatDropped`, `formatBoard`, `formatArchive`. |
+| [`workflow/writes.ts`](./workflow/writes.ts) | One write and the row it prints: `mutate`, `dropCard`, `reclaimOp`, `holderFact`. |
 | [`store-paths.ts`](./store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
-| [`workflow/ids.ts`](./workflow/ids.ts) | Card numbering: `nextCardId`, `NEXT_ID_FILE`. |
-| [`workflow/lock.ts`](./workflow/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
-| [`workflow/config.ts`](./workflow/config.ts) | The `board` section of `bytefly.json`, read once and handed to `applyOp` whole. |
+| [`board/id.ts`](./board/id.ts) | Card numbering and spelling: `nextCardId`, `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg`, `cardRefOf`. |
+| [`board/path.ts`](./board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
+| [`board/lock.ts`](./board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
+| [`board/write.ts`](./board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
+| [`workflow/config.ts`](./workflow/config.ts) | The two sections composed: `BoardConfig`, `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, and `readBoardConfig`, read once and handed to `applyOp` whole. |
 | [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, its row's name and seat, and `cross`, the lane crossing every write reports. |
-| [`workflow/proven-remove.ts`](./workflow/proven-remove.ts) | Removing a file only when proved: `removeIfProven`. |
 | [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
 | [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
 | [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
-| [`workflow/signs.ts`](./workflow/signs.ts) | What a sign is: who may write one (`personActor`/`isPerson`, `penMark`/`signedAs`), what it records, which one still speaks (`laneReview`, `signStale`, `currentReview`), and the presentation a person answers (`SignRequest`, `Sign.delegation`, `presentGate`, `requestRefusal`, `present`, `answered`, `grantFor`, `delegate`, `HolderFact`). |
+| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `lend`, `presentGate`, `present`. |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |
@@ -104,10 +123,10 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`team/retirement.ts`](./team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
 | [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The retirement record: `readNames`, `retireName`, and the one locked write it takes. |
 | [`team/tab.ts`](./team/tab.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
-| [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot: the shape a client knows. |
+| [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot, and `laneFacts`: one lane as a surface reads it. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
-| [`workflow/tone.ts`](./workflow/tone.ts) | The colour, words and order a lane, a reason and a decision row wear, as both surfaces read them. |
+| [`workflow/tone.ts`](./workflow/tone.ts) | The lane words and the colour and order a lane, a reason and a decision row wear, as both surfaces read them. |
 | [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does: one sentence for the card face, the lead's queue, and the transcript. |
 | [`session/layout.ts`](./session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
 | [`session/hosts.ts`](./session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |

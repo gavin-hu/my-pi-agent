@@ -29,37 +29,21 @@
  * state the other operations never produce.
  */
 
-import type { ArtifactProof } from "./artifact.ts";
-import type { CardBlock } from "./lanes.ts";
-import type { LandingVerdict } from "./landing.ts";
-import { type Card, CARD_VERSION, type CardOwner, cardRef, DEFAULT_PRIORITY, MAX_LOG, type Priority } from "./card.ts";
-import type { CardType } from "./kind.ts";
+import type { Actor } from "../board/contract.ts";
+import type { CardBlock } from "../board/lane.ts";
+import type { CardOp, Prepared } from "./answer.ts";
+import { type Card, CARD_VERSION, MAX_LOG } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { DEFAULT_PRIORITY, type CardType, type Priority } from "../board/mark.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
-import type { Lane } from "./lanes.ts";
+import type { Lane } from "../board/lane.ts";
 import type { BoardIndex } from "./links.ts";
 import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 
-import type { NoticeField } from "./contract.ts";
-import { announced, delegate, type HolderFact, present } from "./signs.ts";
+import { announced, lend, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 import { approve, contractOp } from "./steps.ts";
-
-/** Who is attempting an operation: a session when it has one, and the label it is addressed by. */
-export interface Actor {
-	id?: string;
-	label: string;
-	/**
-	 * Whether this session holds the board's seat.
-	 *
-	 * The seat is lead mode (`lib/mode-state.ts`), and `who()` is where it is composed, because
-	 * that is the one place a session's own answer is built and the one place holding the context a
-	 * mode read needs. It is a *fact*, not a permission: `leadAuthority` (`lead.ts`) is what reads
-	 * it, for the two doors a lead has without holding the card — `mayMove`'s `plan → execute` and
-	 * `mayTakeBack`'s reclaim — and the sign gates do not, because a sign is the person's act.
-	 */
-	seat?: boolean;
-}
 
 /**
  * The pile the card was read from: the board, or the archive beside it.
@@ -92,164 +76,6 @@ const BOOKKEEPING_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The name the bus shows for a holder's session id, when the caller could read it.
- *
- * A refusal that names a holder prints this rather than the label the card record captured: a
- * renamed session leaves the record holding a name nobody answers to, and a reader who sees it
- * concludes the holder is gone. It rides the op because `prepare` is the one funnel every surface
- * writes through, and the steps it calls are pure — none of them can ask the bus.
- *
- * Absent is "the caller could not read it", which prints the record's label as it always did. It is
- * a reading either way: nothing stored changes.
- */
-export type HolderLabel = { ownerLabel?: string };
-
-/** One named mutation of one card. */
-export type CardOp =
-	/** Pull a backlog card into `plan`: the only way a card starts moving. */
-	| ({ kind: "claim" } & HolderLabel)
-	/**
-	 * Hand a pool card to `to`: the owner is recorded as given and the card enters `plan`. A held card
-	 * is refused — `reclaim` is how it changes hands — and the handoff record rides the owner, because
-	 * the door that sent the message is the one that knows whether it landed.
-	 */
-	| ({ kind: "assign"; to: CardOwner } & HolderLabel)
-	| ({ kind: "release" } & HolderLabel)
-	/**
-	 * Change lane. `blockedBy` and `blocker` are what a block records, and `artifact` is the
-	 * plan proof a card entering `execute` or `done` carries: each is read only by the lanes
-	 * that ask for it. The proof is a question as often as an answer: a door hands over the way
-	 * to find out, and the rule takes it where it asks — inside the store's locked pass.
-	 */
-	| ({
-			kind: "move";
-			lane: Lane;
-			blockedBy?: unknown;
-			blocker?: unknown;
-			artifact?: ArtifactProof;
-			/** What the door read about the branch a card landed on, for a move to `done`: the answer. */
-			landed?: LandingVerdict;
-			/** Whether a person may close it where no merge could be named, and their one line why. */
-			instruction?: { text: string } | { error: string };
-			/**
-			 * What the bus says about the session holding the card, for a move to `done`.
-			 *
-			 * A review is the signature, so a close only records where a signed card went — and the one
-			 * closer a vanished holder leaves is the lead's. `undefined` is "cannot tell": a bus that did
-			 * not answer, or a fact bound to another owner.
-			 */
-			holder?: HolderFact;
-	  } & HolderLabel)
-	// `text` and the contract fields are whatever the model sent: the modules that own
-	// them validate them, and the refusal they produce is the one the caller shows.
-	| ({ kind: "note"; text: unknown } & HolderLabel)
-	/**
-	 * Write the contract and the plan it is executed against. `artifact` is what the caller
-	 * proved: a resolved, existing plan file, or the sentence refusing it. The state machine
-	 * decides — nothing here touches a filesystem — and a contract naming neither is refused,
-	 * so a caller cannot skip the check by omitting it.
-	 */
-	| ({
-			kind: "contract";
-			artifact?: ArtifactProof;
-			goal?: unknown;
-			acceptance?: unknown;
-			scopeOut?: unknown;
-			verify?: unknown;
-	  } & HolderLabel)
-	/**
-	 * Read the contract *and* the plan it names, and approve them: the lead, and never the card's
-	 * holder; `text` is noted with the sign. `artifact` is what the caller proved about the plan, as
-	 * `move` hands it in, so an approval cannot cover a plan file that is already gone.
-	 */
-	| ({ kind: "approve"; text?: unknown; artifact?: ArtifactProof } & HolderLabel)
-	/**
-	 * Sign the spot-check a session presented, in `execute`: the person's, never the card's holder.
-	 * `text` is noted with the sign, and the run it records is the presentation's — this op carries
-	 * none, because a sign vouches for a run somebody made rather than for one it might make.
-	 */
-	| ({ kind: "review"; text?: unknown; override?: unknown } & HolderLabel)
-	/**
-	 * Lend one session the pen for the ask it presented: the person's word, and theirs alone.
-	 *
-	 * `minutes` is the term, bounded by `DELEGATION_MINUTES`; absent is the default. The session and the
-	 * word are not arguments — they are the presentation's and the lane's, because that is what the
-	 * person is looking at when they type the word.
-	 */
-	| { kind: "delegate"; minutes?: number }
-	/**
-	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
-	 *
-	 * `text` is the account left with it, in the same write, and `verified` is the run the caller made
-	 * — refused by `verify.ts` when it came back red, and checked here when it is not a record this
-	 * board can read. `artifact` is the plan proof an approval's presentation covers, as `approve`
-	 * hands one in.
-	 */
-	| ({
-			kind: "present";
-			sign: "approve" | "review";
-			text?: unknown;
-			artifact?: ArtifactProof;
-			verified?: unknown;
-	  } & HolderLabel)
-	// Every field but `kind` is optional, and an absent one is left as it was: the page
-	// sends the three it can show, and omitting a link must not clear it.
-	| ({
-			kind: "edit";
-			title?: unknown;
-			paths?: unknown;
-			type?: unknown;
-			breaking?: unknown;
-			priority?: unknown;
-			dependsOn?: unknown;
-	  } & HolderLabel)
-	/**
-	 * Take a card back to `backlog`: the holder's own, the person's, the lead's, or — for anybody
-	 * else — only when the bus says the owner has stopped. `holder` is what the caller found out
-	 * about that session, bound to the owner it is about; absent is "cannot tell", and a caller
-	 * that cannot tell only lets the lead take the card.
-	 */
-	| {
-			kind: "reclaim";
-			holder?: HolderFact;
-			/**
-			 * Set by the turn-start sweep, which is nobody acting.
-			 *
-			 * It decides one thing: a sign is withdrawn by the person who made it, and a sweep that runs as
-			 * the seat is not that person (#836). A door that forgets to pass it keeps today's behaviour —
-			 * the signer's own reclaim still withdraws — rather than silently gaining the sweep's rule.
-			 */
-			swept?: boolean;
-	  }
-	/**
-	 * Record that the card was offered to the team: `team offer` broadcasts it on the bus
-	 * and then writes this, because an event nobody answers otherwise leaves no trace.
-	 */
-	| ({ kind: "offer" } & HolderLabel)
-	/**
-	 * Set a pool card aside: the one line saying why, and the moment it was bounded to when the
-	 * caller gave one. `until` is a width in milliseconds, added to the write's own clock by the
-	 * step, so the record carries a moment rather than a spelling. A pool verb — no claim, no owner,
-	 * no slot — which is what lets the seat, which cannot claim, say "not now".
-	 */
-	| ({ kind: "shelve"; note?: unknown; until?: unknown } & HolderLabel)
-	/** Put a shelved card back in the pool: the lane never changed, so nothing but the field moves. */
-	| { kind: "unshelve" }
-	/**
-	 * Set a finished card aside: the store moves its file out of the board, and the record
-	 * itself is unchanged, because the pile its file lies in is the whole of the state.
-	 */
-	| { kind: "archive" }
-	| ({ kind: "drop" } & HolderLabel)
-	/**
-	 * Record that a sign's message to the owner was settled: the bus took it, or there was nobody
-	 * to tell. Written by the door that sent it, after it sent — a sign nobody heard leaves this
-	 * absent, which is what lets a repeat sign owe the message again. Not a tool action: the gates
-	 * dispatch it themselves, so nothing about it reaches the board's published surface.
-	 */
-	| { kind: "announced"; notice: NoticeField };
-
-/**
  * What an operation did: the new card, or the reason it was refused.
  *
  * `notice` is the fact `changed` cannot carry: the write owes one message, and which transition it
@@ -270,9 +96,6 @@ export type OpResult = { ok: true; card: Card; changed: boolean; notice?: Notice
 export function closedArchive(card: Card): string {
 	return `${cardRef(card.id)} is archived: its record is read-only, and \`drop\` removes it for good.`;
 }
-
-/** What one operation would write, or why it may not. */
-export type Prepared = { error: string } | { fields: Partial<Card> | null; changed: boolean; notice?: NoticeKind };
 
 /** A card's first state: `backlog`, no owner, one note at most. */
 export function createCard(
@@ -394,8 +217,8 @@ function prepare(
 			return review(card, actor, now, config, op.text, op.override, op.ownerLabel);
 		case "present":
 			return present(card, op, actor, now, config);
-		case "delegate":
-			return delegate(card, op, actor, now);
+		case "lend":
+			return lend(card, op, actor, now);
 		case "edit":
 			return edit(card, op, actor, board);
 		case "reclaim":

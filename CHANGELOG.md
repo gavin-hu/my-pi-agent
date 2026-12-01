@@ -40,6 +40,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: the /board surface is one word per authority — sign, lend, next, stop (#1115)
+
+- `board`: the card's record is lib/board, and the lifecycle is what stays above it (#1102)
+
 - `team`: the round lists the team, and /team keeps two words (#1114)
 
 - `todo`: the work table is policy's, not the nudge's (#1113)
@@ -83,6 +87,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `rewind`: the ref store sweeps a snapshot it cannot read (#1119)
 
 - `board`: a state line with a row and no record prints instead of throwing (#1086)
 

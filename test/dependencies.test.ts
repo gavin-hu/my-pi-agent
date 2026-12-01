@@ -271,7 +271,6 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"lib/git/read-command.ts": "the read-only git check loads when a mode vets a bash call",
 	"extensions/plan/path-guard.ts": "the path backstop loads when plan mode vets a tool call",
 	"extensions/board/page.ts": "the board page loads on the first /board",
-	"lib/workflow/proven-remove.ts": "the proven removal loads with the first lock release or takeover",
 	"extensions/session-bus/record.ts": "the record's one writer loads when the bus starts, never at registration",
 	"extensions/session-bus/status.ts": "the rows load on the first status, board, or snapshot read",
 	"extensions/subagent/background.ts": "the background runtime loads on the first background run or /agents",
@@ -351,7 +350,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * rule `job` and `watch` already share, instead of a second copy of `kill(-pid)` and
  * `taskkill /T` in the runner.
  *
- * `board` went 59 -> 60 and `team` 49 -> 50 for `lib/workflow/lock.ts`: the window a
+ * `board` went 59 -> 60 and `team` 49 -> 50 for `lib/board/lock.ts`: the window a
  * card's write is checked and renamed in is one responsibility, and the module bar
  * keeps it out of `board/store.ts` — nor can it be deferred, because it is the path
  * every write takes rather than a surface a session may never open.
@@ -391,7 +390,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * `wechat`'s 30 already held one of slack over its 29, so the total went 704 -> 718. That
  * is what the seam costs. What it buys is `session-bus`: the one entry that needs the
  * boundary and no document, which swaps `config.ts` for `json.ts` at the same count.
- * `board`'s and `team`'s rows go up one for `lib/workflow/kind.ts`: the card's kind and its two normalizers are read by the record's
+ * `board`'s and `team`'s rows go up one for `lib/board/kind.ts`: the card's kind and its two normalizers are read by the record's
  * parser and by every write that records a card, so they cannot defer behind the call that needs one, and moving them out of
  * `card.ts` is what keeps that module under the line bar. They go up one more for `lib/workflow/signs.ts`, by the same trade: the
  * sign rules moved out of `lead.ts` to bring that module under the bar, and the new module cannot defer — `config.ts` reads
@@ -402,7 +401,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// 88 -> 89 (#864): `doctor/schema.ts` reads `RUN_DOCTOR_TOOL`, so the entry pays `lib/tool-names.ts` — the
 	// constants module sibling entries already evaluate — and board pays nothing: `runtime.ts` is deferred.
 	bytefly: 89,
-	board: 64, // 64 <= 64 (#748); #1022's cap move adds nothing — board/notices.ts is a dynamic import()
+	board: 62, // 62 <= 62 (#1102)
 	// The kit's block scan is the plan's one splitter as well as browse's, so the entry pays
 	// one pure module where it used to carry a second scanner (58 = 57 + markdown-blocks), and
 	// one more for lib/json: the temp name plan-files used to spell for itself is the owner's
