@@ -7,8 +7,10 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { ensureHostIdentity } from "../../lib/session/hosts.ts";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
-import { registeredRecord } from "../../test/helpers/bus.ts";
+import { registeredRecord, writeBusRecord } from "../../test/helpers/bus.ts";
+import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { teamCommandHarness } from "../../test/helpers/team.ts";
 import { fakeTeam } from "../../test/helpers/team-join.ts";
@@ -107,5 +109,26 @@ describe("its words", () => {
 		// this repository has not got rather than a usage block the surface no longer keeps.
 		await command.handler("who", ctx);
 		expect(notifications.at(-1)).toBe("team: no session bus on this repository — nobody has joined");
+	});
+});
+
+describe("a member whose process has died", () => {
+	test("is a gone row, not a live one, when this machine can name itself", async () => {
+		// The bug this card was opened for: a read that names no machine marks every record this build
+		// wrote as a stranger's, the pid half of the rule is skipped, and a corpse stays `live` for the
+		// whole `SESSION_TTL_MS` window. A host identity is what makes the two reads differ, which is why
+		// the fixture writes one; the heartbeat is fresh and only the process is gone.
+		const agentDir = temps.track(tempDir("pi-agent-host-"));
+		const host = (await ensureHostIdentity(agentDir)).id;
+		const { command, ctx, notifications, board } = mount({ agentDir });
+		writeBusRecord(await board.runtime.busDir(board.cwd), {
+			id: "s-dead",
+			label: "billing-core",
+			lastSeen: NOW,
+			pid: 999_999_999,
+			host,
+		});
+		await command.handler("", ctx);
+		expect(notifications.at(-1)).toContain("billing-core — idle · gone");
 	});
 });

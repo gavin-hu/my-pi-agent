@@ -74,11 +74,13 @@ export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now">;
  * Both doors that name a session read it here — `/team join` and the seat's own rename — because a take
  * fed two different lists is a take that offers a name the other door refuses.
  *
- * The extensions reach this by `import()`, so a session that never names itself loads neither this nor
- * the retired record's file layer.
+ * `ownRoster` names this machine, and this is the one place it matters for a name: a name dies with its
+ * row, so a read that cannot judge a local pid counts a crashed session among the wearers and refuses the
+ * name it held. The extensions reach this by `import()`, so a session that never names itself loads neither
+ * this nor the retired record's file layer.
  */
 export async function namePool(
-	session: Pick<BoardSession, "roster" | "store" | "now">,
+	session: Pick<BoardSession, "ownRoster" | "store" | "now">,
 	cwd: string,
 	mine: string | undefined,
 ): Promise<Omit<NamePool, "id" | "seat" | "wanted" | "take">> {
@@ -88,7 +90,7 @@ export async function namePool(
 	// nothing has to remember to call a migration first. A failure leaves it for the next door.
 	const { migrateStandings } = await import("./standings-legacy.ts");
 	await migrateStandings({ dir: store.dir, lockDir: store.lockDir(), now: session.now() }).catch(() => undefined);
-	const [rows, read] = await Promise.all([session.roster(cwd), readNames(store.dir)]);
+	const [rows, read] = await Promise.all([session.ownRoster(cwd), readNames(store.dir)]);
 	const config = store.config();
 	const retired: ReadonlyMap<string, Retirement> =
 		read.kind === "names" ? new Map(Object.entries(read.names.retired)) : new Map();
