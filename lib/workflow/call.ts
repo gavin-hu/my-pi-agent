@@ -1,0 +1,297 @@
+/**
+ * What one call to either of the board's two tools shares: the actor it answers as, the store it
+ * writes, the proofs a verb may need, and the single writer every card operation goes through.
+ *
+ * Two dispatches sit above this module — `dispatch.ts` for `board`'s five verbs and `card-dispatch.ts`
+ * for the card's fourteen — and each owns the verbs of its own tool and nothing else. So the preamble
+ * no verb can skip is stated once here: an unknown verb, a field its verb never reads, a session the
+ * board cannot name, and the store the write lands in are all answered before a switch is reached, and
+ * a verb added to either table is born with them rather than having to remember them.
+ *
+ * The card a call names is read from the tool's own field: `board` has none — every one of its verbs is
+ * about the collection — and `card` names it with `id`. That reader is handed in, so nothing here has to
+ * know which tool is asking, and `mutate` takes the raw spelling the caller typed rather than the whole
+ * argument object it used to reach for.
+ */
+
+import { resolve } from "node:path";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { normalizeCardId } from "../board/card.ts";
+import type { Verification } from "../board/contract.ts";
+import type { Lane } from "../board/lane.ts";
+import { resolveEffectiveCwd } from "../env.ts";
+import { attempt } from "../errors.ts";
+import { createDeliver, type Deliver } from "../session/client.ts";
+import type { ToolFailure, ToolResult } from "../tool-result.ts";
+import { textResult } from "../tool-result.ts";
+import { type AnyVerb, normalize, type Verbs } from "./actions.ts";
+import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
+import { refusal } from "./answer.ts";
+import type { BoardStore, MutateResult } from "./door.ts";
+import { actorOf, type BoardSession } from "./session.ts";
+import type { WriteReport } from "./writes.ts";
+
+/** What either tool needs from the outside, so a suite drives a verb without a bus or a process. */
+export interface CallSeams {
+	/** The notice a write owes a person. */
+	notify?: Deliver;
+	/** The run a spot-check records. */
+	verify?: VerifyRun;
+}
+
+/** One call, as the surface read it: the seams, the session, its context, and the arguments. */
+export interface CallInput<Args> {
+	pi: ExtensionAPI;
+	runtime: BoardSession;
+	ctx: ExtensionContext;
+	deps: CallSeams;
+	args: Args;
+}
+
+/** One call, opened: who is asking, where the write lands, and the helpers every verb repeats. */
+export interface OpenedCall<Verb extends string, Args> {
+	pi: ExtensionAPI;
+	runtime: BoardSession;
+	ctx: ExtensionContext;
+	deps: CallSeams;
+	/** The verb, already normalized against the tool's table. */
+	action: Verb;
+	args: Args;
+	/** Who is asking, as the card's own vocabulary states an actor. */
+	me: BoardDetails["me"];
+	/** The call's clock: read once, so every stamp one call writes is the same moment. */
+	now: number;
+	store: BoardStore;
+	/** The raw card id the call names, or `undefined` for a tool whose verbs name none. */
+	card: string | undefined;
+	/** What the bus says the holder is called, when this call could read it. */
+	ownerLabel: string | undefined;
+	/** The label as the write's op carries it: one object, so a case cannot pass one half. */
+	labelled: { ownerLabel?: string };
+	/** The paths a lane crossing claimed or lost, as one clause. */
+	cross(result: MutateResult): Promise<string | undefined>;
+	/** Apply one card operation and report it. */
+	write<Op extends CardOp>(op: Op, report?: WriteReport, at?: number): Promise<ToolResult<BoardDetails>>;
+	/** The plan proof a card entering `execute` or `done` carries, and the landing a close names. */
+	proofOf(
+		rawCard: string | undefined,
+		lane?: Lane,
+		declared?: string,
+	): Promise<{ artifact?: import("./answer.ts").ArtifactProof; landed?: import("./answer.ts").LandingVerdict }>;
+	/** The run a spot-check records, when the card's contract names a command. */
+	verifiedFor(
+		store: BoardStore,
+		rawCard: string | undefined,
+		root: string | undefined,
+	): Promise<{ verified: Verification } | { error: string } | undefined>;
+	/** The instruction a close may carry, or the reason it is refused. */
+	closingInstruction(
+		rawCard: string | undefined,
+		raw: string,
+		lane: Lane,
+		verdict: import("./answer.ts").LandingVerdict | undefined,
+	): Promise<{ text: string } | { error: string } | undefined>;
+	/** The landing a close may name, or the reason it is refused. */
+	closingDeclaration(
+		rawCard: string | undefined,
+		raw: string,
+		lane: Lane,
+	): Promise<{ sha: string } | { error: string } | undefined>;
+}
+
+/** One opened call, as a verb helper receives it. */
+export type Opened<Verb extends string, Args> = OpenedCall<Verb, Args>;
+
+/** A call opened, or the refusal that ends it before any verb runs. */
+export type CallOpening<Verb extends string, Args> =
+	| { ok: true; call: OpenedCall<Verb, Args> }
+	| { ok: false; result: ToolResult<BoardDetails> | ToolFailure<BoardDetails> };
+
+/**
+ * Open a call: normalize its verb, read the actor, refuse a field its verb never reads, and bind the
+ * store, the clock and the writer once.
+ *
+ * `cardOf` is the one thing the caller must say about its own tool — where a card id lives, if it has
+ * one — because that is the difference the two surfaces are built on and nothing in `lib/workflow`'s
+ * rules may assume either shape.
+ */
+export async function openCall<Verb extends string, Args extends { action?: unknown }>(
+	verbs: Verbs<Verb>,
+	input: CallInput<Args>,
+	cardOf: (args: Args) => string | undefined = () => undefined,
+): Promise<CallOpening<Verb, Args>> {
+	const { pi, runtime, ctx, deps, args } = input;
+	const unknown = verbs.actions[0] as Verb;
+	const action = normalize(verbs, args.action);
+	if (action === undefined) {
+		return {
+			ok: false,
+			result: refusal(
+				unknown as AnyVerb,
+				{ label: verbs.tool },
+				`unknown action "${String(args.action)}"; use ${verbs.actions.join(", ")}.`,
+			),
+		};
+	}
+	// The actor names every refusal below, and reading it fails like anything else can: a failure is a
+	// refusal carrying the tool's own name, not a call the transcript cannot draw.
+	const known = await attempt(runtime.who(ctx, ctx.cwd));
+	if ("error" in known) {
+		return { ok: false, result: refusal(action as AnyVerb, { label: verbs.tool }, known.error) };
+	}
+	const me = actorOf(known.value);
+	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
+	// card, joined anything, or sent a message on its way to the refusal.
+	const { strayField } = await import("../stray-fields.ts");
+	const stray = strayField(action, args as Record<string, unknown>, verbs.fields);
+	if (stray !== undefined) return { ok: false, result: refusal(action as AnyVerb, me, stray) };
+	const store = await runtime.store(ctx.cwd);
+	const now = runtime.now();
+	const card = cardOf(args);
+	// The bus's name for the card's holder, read once for the whole call: every refusal that names a
+	// holder prints it, and so does the row a write returns. A read names nobody, and a tool whose verbs
+	// name no card has no holder — so both pay nothing for it, and a bus that cannot answer leaves it
+	// absent for the rules to fall back on.
+	const ownerLabel =
+		card !== undefined && verbs.kind[action as Verb] === "write" ? await runtime.holderLabel(ctx.cwd, card) : undefined;
+	const labelled = ownerLabel === undefined ? {} : { ownerLabel };
+	// The crossing this call can make, bound to its context once.
+	const cross = (result: MutateResult) => runtime.cross(ctx, result).catch(() => undefined);
+	const op: OpenedCall<Verb, Args> = {
+		pi,
+		runtime,
+		ctx,
+		deps,
+		action,
+		args,
+		me,
+		now,
+		store,
+		card,
+		ownerLabel,
+		labelled,
+		cross,
+		// One writer for every operation that names a card: the label rides both the op, which the rules
+		// read, and the report, which prints the row — so a case cannot write one half and forget the
+		// other. `at` is the moment the write is stamped: the call's own, except a spot-check's, which
+		// stamps after the command it ran.
+		write: async (kind, report = {}, at = now) => {
+			const { mutate } = await import("./writes.ts");
+			return await mutate(store, action as AnyVerb, me, at, card, { ...kind, ...labelled }, { ...report, ...labelled });
+		},
+		proofOf: async (rawCard, lane, declared) => {
+			const { moveProofs } = await import("./proof.ts");
+			return await moveProofs(runtime, ctx.cwd, store, rawCard, lane, pi, declared);
+		},
+		verifiedFor: async (target, rawCard, root) =>
+			await verifiedFor({ pi, deps, me, note: (args as { note?: unknown }).note, runtime, ctx, store: target }, rawCard, root),
+		closingInstruction: async (rawCard, raw, lane, verdict) =>
+			await closingInstruction(store, rawCard, raw, me, lane, verdict),
+		closingDeclaration: async (rawCard, raw, lane) => await closingDeclaration(store, rawCard, raw, me, lane),
+	};
+	return { ok: true, call: op };
+}
+
+/**
+ * The run a spot-check records, when the card's contract names a command.
+ *
+ * The board executes nothing of its own: this call is the run, and the record it hands the store is
+ * evidence rather than an instruction. A card whose contract names nothing costs no process at all —
+ * the read is the same one `mutate` is about to make.
+ */
+async function verifiedFor(
+	call: {
+		pi: ExtensionAPI;
+		deps: CallSeams;
+		me: BoardDetails["me"];
+		note: unknown;
+		runtime: BoardSession;
+		ctx: ExtensionContext;
+		store: BoardStore;
+	},
+	rawCard: string | undefined,
+	root: string | undefined,
+): Promise<{ verified: Verification } | { error: string } | undefined> {
+	const id = rawCard === undefined ? undefined : normalizeCardId(rawCard);
+	if (id === undefined) return undefined;
+	const card = await call.store.read(id).catch(() => undefined);
+	if (card === undefined) return undefined;
+	// The gate and the run are `lib/workflow/verify.ts`'s, so this door and the person's ask one body
+	// where the command may start — the tree it runs in and the seams it uses are the only things each
+	// knows. A close by instruction is the person's word, so no `override` is asked for here: a
+	// presentation is a run, and the word that waives the gate is typed at the keyboard.
+	const module = await import("./verify.ts");
+	return module.spotCheck({
+		card,
+		actor: call.me,
+		config: call.store.config(),
+		// The note the sign will carry: the gate refuses one the card cannot keep before the command
+		// starts, so a too-long note costs no run.
+		note: call.note,
+		// The tree the review names, or the session's own: `root` is the card's worktree (or a checkout
+		// at its commit) when the signer is not in it. It is read now rather than taken from the store: a
+		// store opened before `worktree enter` keeps the checkout it was opened on, so its root is the
+		// wrong answer exactly when the reviewer has moved — `ctx.cwd` never moves at all.
+		cwd: root === undefined ? resolveEffectiveCwd(call.ctx.cwd) : resolve(resolveEffectiveCwd(call.ctx.cwd), root),
+		run: call.deps.verify ?? module.defaultVerifyRun(),
+		now: () => call.runtime.now(),
+		tree: module.treeOf(call.pi),
+	});
+}
+
+/**
+ * The instruction a close may carry, or the reason it is refused.
+ *
+ * Here rather than in `steps.ts` because the write must import no landing module: the decision is made
+ * where the chain was read (the lazily loaded `proof.ts`) and this is its other half — the one fact
+ * `proof.ts` cannot know, which is who is asking.
+ */
+async function closingInstruction(
+	store: BoardStore,
+	rawCard: string | undefined,
+	raw: string,
+	actor: BoardDetails["me"],
+	lane: Lane,
+	verdict: import("./answer.ts").LandingVerdict | undefined,
+): Promise<{ text: string } | { error: string } | undefined> {
+	const { instructionFor } = await import("./landing.ts");
+	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
+	const card = arg === undefined ? undefined : await store.read(arg);
+	if (card === undefined) return undefined;
+	return instructionFor({
+		card,
+		raw,
+		actor,
+		lead: store.config().lead,
+		target: lane,
+		...(verdict === undefined ? {} : { verdict }),
+	});
+}
+
+/**
+ * The landing a close may name, or the reason it is refused.
+ *
+ * Its other half is `proof.ts`'s: the shape and the permission are decided here because only this side
+ * knows who is asking, and the chain's three checks are the rule's, where the branch was read.
+ */
+async function closingDeclaration(
+	store: BoardStore,
+	rawCard: string | undefined,
+	raw: string,
+	actor: BoardDetails["me"],
+	lane: Lane,
+): Promise<{ sha: string } | { error: string } | undefined> {
+	const { declarationFor } = await import("./landing.ts");
+	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
+	const card = arg === undefined ? undefined : await store.read(arg);
+	if (card === undefined) return undefined;
+	return declarationFor({ card, raw, actor, lead: store.config().lead, target: lane });
+}
+
+/** The tool result a verb hands back, in the one shape both dispatches return. */
+export type CallResult = ReturnType<typeof textResult<BoardDetails>>;
+
+/** The bus a call delivers through, built once for the verbs that send. */
+export function deliverFor(pi: ExtensionAPI, deps: CallSeams): Deliver {
+	return deps.notify ?? createDeliver(pi);
+}

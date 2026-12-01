@@ -1,10 +1,14 @@
 /**
- * The board's tools: the board surface, and the seat's read-only `git` reader.
+ * The board's tools: one per noun, and the seat's read-only `git` reader.
  *
- * What a board call *does* lives in `actions.ts` — the dispatch from an action to the store's write, and the
- * result it reports — so this module is the surface: the name, the schema, the description and the
- * guidelines the prompt budget measures, and the two transcript hooks `result.ts` owns. The `git`
- * tool is small enough to keep here: it builds its argv in `lib/git/read.ts` and never reaches a shell.
+ * `board` is the collection and never names a card; `card` is one card, by the id every one of its verbs
+ * names. A model picks a tool by whether it has an id, which is the one rule the two surfaces share, and
+ * a verb belongs to exactly one of them. What a call *does* lives in `lib/workflow/dispatch.ts` and
+ * `lib/workflow/card-dispatch.ts` — so this module is the surface: the names, the schemas, the text the
+ * prompt budget measures, and the transcript hooks `render.ts` owns.
+ *
+ * The `git` tool is small enough to keep here: it builds its argv in `lib/git/read.ts` and never reaches
+ * a shell.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -12,50 +16,63 @@ import { Type, type Static } from "typebox";
 import { resolveEffectiveCwd } from "../../lib/env.ts";
 import type { GitResult } from "../../lib/git/runner.ts";
 import type { Deliver } from "../../lib/session/client.ts";
-import { BOARD_TOOL, GIT_TOOL, GIT_VERBS } from "../../lib/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, GIT_VERBS } from "../../lib/tool-names.ts";
 import { StringEnum } from "../../lib/tool-schema.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { VerifyRun } from "../../lib/workflow/answer.ts";
-import { BOARD_ACTION_DOCS, BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
-import { type BoardArgs, BoardParams } from "../../lib/workflow/params.ts";
-import { renderBoardCall, renderBoardResult } from "./render.ts";
+import { BOARD_VERBS, CARD_VERBS, type Verbs } from "../../lib/workflow/actions.ts";
+import { type BoardArgs, BoardParams, type CardArgs, CardParams } from "../../lib/workflow/params.ts";
+import { renderBoardCall, renderBoardResult, renderCardCall, renderCardResult } from "./render.ts";
 
-/** The verbs as one sentence, in `BOARD_ACTIONS` order; the table owns the words. */
-function verbHelp(): string {
-	return `${BOARD_ACTIONS.map((action) => `\`${action}\` ${BOARD_ACTION_DOCS[action]}`).join("; ")}.`;
+/** The verbs as one sentence, in the table's order; the table owns the words. */
+function verbHelp<Action extends string>(verbs: Verbs<Action>): string {
+	return `${verbs.actions.map((action) => `\`${action}\` ${verbs.docs[action]}`).join("; ")}.`;
 }
 
 /**
- * The tool's description: what the board is, and the actions it takes.
+ * The two tools' descriptions: what the noun is, and the verbs that act on it.
  *
- * Exported, with {@link BOARD_GUIDELINES}, so the surface budget in
- * `test/prompt-budget.test.ts` measures the text that is really registered instead of a
- * second copy of it. The actions are stated once, in `BOARD_ACTION_DOCS`.
+ * Exported, with the guidelines and snippets, so the surface budget in `test/prompt-budget.test.ts`
+ * measures the text that is really registered instead of a second copy of it. The verbs are stated once,
+ * in the tables `actions.ts` owns.
  */
 export const BOARD_DESCRIPTION =
 	"The shared feature list for this repository: one card per feature, which any session reads and writes. " +
-	`${verbHelp()} A card's steps do not belong on the board - they belong in the plan and in \`todo\`.`;
+	`${verbHelp(BOARD_VERBS)} A card's own life is the \`card\` tool's.`;
+
+export const CARD_DESCRIPTION =
+	"One card, by the id every verb names: its lane, owner, contract, notes, and the handoff to a peer. " +
+	`${verbHelp(CARD_VERBS)}`;
 
 /**
  * The workflow itself: the order a card moves in, the lane count, and the handoff.
  *
- * No action doc can say the order, because each one owns a single verb — the gates are what a
- * session gets wrong on its own, and a checklist that stops at `execute` leaves `review` to a
- * paragraph a model reads only when it reaches `done`. Everything a fourth bullet used to say is
- * stated once by the field or the action it is about — a `blocked` card's resume is the
- * `blocker` parameter's sentence, `dependsOn`'s refusal is its own parameter's, "steps belong in
- * `todo`" closes the description, and "in `execute` they are the write boundary" closes the
- * `paths` parameter. Repeating one here costs every request for nothing, which is what the ceiling in
- * `test/prompt-budget.test.ts` is for: one idea per bullet, and none of them already said.
+ * No verb doc can say the order, because each one owns a single verb — the gates are what a session gets
+ * wrong on its own, and a checklist that stops at `execute` leaves the review to a paragraph a model
+ * reads only when it reaches `done`. The order lives on `card` because that is the tool a session works a
+ * card with; the board's three are the round's, which a lead does alone. Everything else a bullet used to
+ * say is stated once by the field or the verb it is about — a `blocked` card's resume is the `blocker`
+ * parameter's sentence, `dependsOn`'s refusal is its own parameter's, and "in `execute` they are the
+ * write boundary" closes `paths`. Repeating one here costs every request for nothing, which is what the
+ * ceiling in `test/prompt-budget.test.ts` is for: one idea per bullet, and none of them already said.
  */
-export const BOARD_GUIDELINES = [
-	"Claim a card, design it in plan mode, record the contract, then `execute`.",
-	"Note each phase, and release or reclaim a card you stop holding, so the lane count means what it says.",
-	"A `handoff` in your inbox is work you now own: `session inbox`, then its plan.",
+export const CARD_GUIDELINES = [
+	"`take` a card, design it in plan mode, `contract` it, `present` it, then `move` it to `execute`; `present` again before `done`.",
+	"Never edit a card you do not hold: `hand` it on, or `release` it — `release from` takes back a stopped owner's.",
+	"A `handoff` in your mail is work you now own: `session read`, then its plan.",
 ];
 
-/** The one line in the system prompt's tool list: the actions, and nothing they do. */
-export const BOARD_SNIPPET = `The shared feature list for this repository: ${BOARD_ACTIONS.join(", ")}.`;
+/** The board's three: the round, the lane count, and the role that signs. */
+export const BOARD_GUIDELINES = [
+	"`read round` is the lead's: who is here, and what needs a decision.",
+	"Note each phase, and release a card you stop holding, so the lane count means what it says.",
+	"`seat` is the role that signs and lands: take it to dispatch, and `/lead` is the way in with the mode.",
+];
+
+/** The one line in the system prompt's tool list: the verbs, and nothing they do. */
+export const BOARD_SNIPPET = `The shared feature list for this repository: ${BOARD_VERBS.actions.join(", ")}.`;
+
+export const CARD_SNIPPET = "One card by id: its lane, contract, notes, and the handoff to a peer.";
 
 export function registerTools(
 	pi: ExtensionAPI,
@@ -91,6 +108,27 @@ export function registerTools(
 		},
 		renderCall: renderBoardCall,
 		renderResult: renderBoardResult,
+	});
+	pi.registerTool({
+		name: CARD_TOOL,
+		label: "Card",
+		// Offered with the board: one activation rule for the two halves of one surface, so a session that
+		// may not work a card is not offered half of it.
+		defaultActive: false,
+		description: CARD_DESCRIPTION,
+		promptSnippet: CARD_SNIPPET,
+		promptGuidelines: CARD_GUIDELINES,
+		parameters: CardParams,
+		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+		executionMode: "sequential",
+		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+			// The dispatch loads per call, as the board's does: the tool exists before any call does, so
+			// nothing about a verb's run is worth paying at registration.
+			const { runCard } = await import("../../lib/workflow/card-dispatch.ts");
+			return runCard({ pi, runtime, ctx, deps, args: params as CardArgs });
+		},
+		renderCall: renderCardCall,
+		renderResult: renderCardResult,
 	});
 	registerGitTool(pi);
 }

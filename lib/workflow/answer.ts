@@ -15,8 +15,9 @@ import { signRecord } from "../board/sign.ts";
 import type { Lane } from "../board/lane.ts";
 import type { NoticeField } from "../board/contract.ts";
 import type { SessionPresence } from "../session/roster.ts";
+import type { DeliveryFailure } from "../session/client.ts";
 import { toolError } from "../tool-result.ts";
-import type { BoardAction } from "./actions.ts";
+import type { AnyVerb } from "./actions.ts";
 import type { NoticeKind } from "./notice.ts";
 import type { RoundSummary } from "./round.ts";
 import type { Actor } from "../board/contract.ts";
@@ -184,7 +185,7 @@ export type Prepared = { error: string } | { fields: Partial<Card> | null; chang
 
 /** A result the transcript renders and the page's routes mirror. */
 export interface BoardDetails {
-	action: BoardAction;
+	action: AnyVerb;
 	/** The serving session: the id Pi knows, and the name a card records. */
 	me: Actor;
 	/**
@@ -206,6 +207,28 @@ export interface BoardDetails {
 	narrowed?: boolean;
 	/** The card an action produced, or the one a refusal left untouched. */
 	card?: Card;
+	/**
+	 * The owner a `hand` recorded, for the line the transcript collapses to.
+	 *
+	 * A separate field from `card.owner` because a handoff that lost its message still recorded one, and
+	 * the row a reader sees is the owner the write made rather than the label a rename left behind.
+	 */
+	assigned?: CardOwner;
+	/** The peers a message reached, in the order the bus wrote them. */
+	delivered?: string[];
+	/** The peers a message could not be written for. */
+	failed?: DeliveryFailure[];
+	/** Delivered peers whose record says they are not watching, so the mail waits for their next turn. */
+	notListening?: string[];
+	/** Delivered peers whose record has aged out, so nothing says they are still there. */
+	quiet?: string[];
+	/**
+	 * Which gate a `present` asked for, so the todo nudge can tell a run from a request.
+	 *
+	 * `present` is the one verb whose effect depends on the lane it was asked in: the review gate runs the
+	 * contract's command, the approval gate writes nothing but the board.
+	 */
+	sign?: "approve" | "review";
 	/** The lead's rollup, only for `list` with `round`. */
 	round?: RoundSummary;
 	/** The id a `drop` removed. */
@@ -258,7 +281,7 @@ export interface ArchiveOutcome {
  * A refusal carries the card it left alone, because the store hands one back for a refused write:
  * the next call starts from the truth rather than from the caller's guess.
  */
-export function refusal(action: BoardAction, me: BoardDetails["me"], message: string, card?: BoardDetails["card"]) {
+export function refusal(action: AnyVerb, me: BoardDetails["me"], message: string, card?: BoardDetails["card"]) {
 	return toolError(message, {
 		action,
 		me,

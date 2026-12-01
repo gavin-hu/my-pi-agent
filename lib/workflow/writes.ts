@@ -10,10 +10,9 @@
 import { type Card } from "../board/card.ts";
 import { cardArg, normalizeCardId } from "../board/card.ts";
 import { textResult } from "../tool-result.ts";
-import type { BoardAction } from "./actions.ts";
+import type { AnyVerb } from "./actions.ts";
 import { type BoardDetails, refusal } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
-import type { BoardArgs } from "./params.ts";
 import { formatCard, formatDropped } from "./row.ts";
 import type { CardOp } from "./answer.ts";
 import type { BoardSession } from "./session.ts";
@@ -57,52 +56,54 @@ export async function holderFact(
 }
 
 /**
+ * What a call says besides the card: the four clauses a write may owe, and whose name a row prints.
+ *
+ * `next` after any successful write, `told` when the result says a sign owes the owner its message,
+ * `ready` when it says a completed contract owes the lead one, and `cross` for the verbs whose write
+ * can change a lane or an `execute` card's paths. `told` is not gated on the write: a repeat sign that
+ * stamped nothing still owes one while the card says the sign was never told.
+ *
+ * A write owes at most one of the two messages, because the operations that ask are disjoint — a sign
+ * cannot complete a contract and a contract cannot carry one — so the result's `told` is whichever line
+ * exists, and the body prints it once.
+ */
+export interface WriteReport {
+	next?: string;
+	/**
+	 * The clause a write that owes a notice carries: who was told, or why nobody.
+	 *
+	 * Called only when the operation returned a `notice`, so a door never asks the bus about a write that
+	 * owes nothing. The result comes with it because a reclaim's sentence describes the card as it was,
+	 * which only `previous` holds.
+	 */
+	notice?: (card: Card, result: MutateResult) => Promise<{ card?: Card; line?: string } | undefined>;
+	cross?: (result: MutateResult) => Promise<string | undefined>;
+	/**
+	 * The name the bus shows for the holder's session id, when the caller could read it.
+	 *
+	 * A row is a reading, so it prints the live name and leaves the record's label alone: a record that
+	 * rewrote itself on every rename would race whoever else writes and still never reach a finished card.
+	 */
+	ownerLabel?: string;
+}
+
+/**
  * Apply one op and report it: the card, the next step, the lane crossing's clause, and the sign's.
  *
- * The id the caller typed is normalized here, and a refusal carries the card the store left alone
- * so the next call starts from the truth. The crossing runs after the write for the same reason
- * the sign's message does: a bus that cannot answer must never cost the write it came after.
+ * The id the caller typed is normalized here, and a refusal carries the card the store left alone so
+ * the next call starts from the truth. The crossing runs after the write for the same reason the sign's
+ * message does: a bus that cannot answer must never cost the write it came after.
  */
 export async function mutate(
 	store: BoardStore,
-	action: BoardAction,
+	action: AnyVerb,
 	me: BoardDetails["me"],
 	now: number,
-	args: BoardArgs,
+	rawCard: string | undefined,
 	op: CardOp,
-	/**
-	 * What the call says besides the card: `next` after any successful write, `told` when the result
-	 * says a sign owes the owner its message, `ready` when it says a completed contract owes the lead
-	 * one, and `cross` for the actions whose write can change a lane or an `execute` card's paths.
-	 * `told` is not gated on the write: a repeat sign that stamped nothing still owes one while the
-	 * card says the sign was never told.
-	 *
-	 * A write owes at most one of the two messages, because the operations that ask are disjoint — a
-	 * sign cannot complete a contract and a contract cannot carry one — so the result's `told` is
-	 * whichever line exists, and the body prints it once.
-	 */
-	report: {
-		next?: string;
-		/**
-		 * The clause a write that owes a notice carries: who was told, or why nobody.
-		 *
-		 * Called only when the operation returned a `notice`, so a door never asks the bus about a
-		 * write that owes nothing. The result comes with it because a reclaim's sentence describes
-		 * the card as it was, which only `previous` holds.
-		 */
-		notice?: (card: Card, result: MutateResult) => Promise<{ card?: Card; line?: string } | undefined>;
-		cross?: (result: MutateResult) => Promise<string | undefined>;
-		/**
-		 * The name the bus shows for the holder's session id, when the caller could read it.
-		 *
-		 * A row is a reading, so it prints the live name and leaves the record's label alone: a record
-		 * that rewrote itself on every rename would race whoever else writes and still never reach a
-		 * finished card.
-		 */
-		ownerLabel?: string;
-	} = {},
+	report: WriteReport = {},
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
-	const arg = cardArg(args.card);
+	const arg = cardArg(rawCard);
 	if ("error" in arg) return refusal(action, me, arg.error);
 	const id = arg.id;
 	const result = await store.mutate(id, op, me, now);
@@ -143,12 +144,12 @@ export async function mutate(
 export async function dropCard(
 	store: BoardStore,
 	me: BoardDetails["me"],
-	args: BoardArgs,
+	rawCard: string | undefined,
 	now: number,
 	cross: (result: MutateResult) => Promise<string | undefined>,
 	ownerLabel?: string,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
-	const arg = cardArg(args.card);
+	const arg = cardArg(rawCard);
 	if ("error" in arg) return refusal("drop", me, arg.error);
 	const id = arg.id;
 	const op: CardOp = { kind: "drop", ...(ownerLabel === undefined ? {} : { ownerLabel }) };

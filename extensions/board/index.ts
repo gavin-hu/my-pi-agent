@@ -24,7 +24,7 @@ import {
 	type Register,
 	type Unregister,
 } from "../../lib/session/client.ts";
-import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
@@ -58,7 +58,7 @@ export interface BoardDeps {
  * table refuses none of them — a name that was both would be silently skipped rather than gated, so
  * `enter-gate.test.ts` pins the disjointness rather than leaving it to a comment.
  */
-export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, TEAM_TOOL, SESSION_TOOL];
+export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_TOOL];
 
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	if (!isExtensionEnabled("board")) return;
@@ -264,7 +264,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	let memberTools: MemberTools | undefined;
 	const offerTools = async (ctx: ExtensionContext): Promise<boolean> => {
 		const module = await (memberModule ??= import("../../lib/workflow/join.ts"));
-		memberTools ??= module.createMemberTools(pi, session, [BOARD_TOOL], { solo: true });
+		memberTools ??= module.createMemberTools(pi, session, [BOARD_TOOL, CARD_TOOL], { solo: true });
 		// The answer is whether the tool is offered now, which the turn start below needs: it is the
 		// fact that decides whether this turn draws the card line or the door.
 		return await memberTools.sync(ctx);
