@@ -22,7 +22,7 @@ import type { Lead, NoticeField } from "../board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import { owesAnnouncement } from "./signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 import type { SeatHolder } from "./seat-lease.ts";
 import type { BoardStore } from "./door.ts";
 import { messageOf } from "../errors.ts";

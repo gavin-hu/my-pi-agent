@@ -16,13 +16,8 @@ import type { Contract } from "../../../lib/board/contract.ts";
 import type { LandingCommit, LandingProof, LandingVerdict } from "../../../lib/workflow/landing.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/workflow/limits.ts";
 import { indexOf } from "../../../lib/workflow/links.ts";
-import {
-	type Actor,
-	applyOp as apply,
-	createCard,
-	mayOp as dryRun,
-	type OpResult,
-} from "../../../lib/workflow/rules.ts";
+import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "../../../lib/workflow/rules.ts";
+import type { Actor } from "../../../lib/board/contract.ts";
 
 /** The name a person's sign records, and the team the board here names. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };

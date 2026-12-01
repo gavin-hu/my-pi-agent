@@ -14,7 +14,7 @@
 
 import { personActor } from "../../lib/workflow/signs.ts";
 import type { Verification } from "../../lib/board/contract.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import type { Lane } from "../../lib/board/lanes.ts";
 import { type BoardStore, createStore } from "../../lib/workflow/door.ts";
 import { boardConfig } from "../../lib/workflow/config.ts";

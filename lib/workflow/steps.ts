@@ -48,7 +48,8 @@ import { answered, appendNote, owesAnnouncement, penMark, requestRefusal, signed
 import { ownerRefusal, type WipLimits, wipRefusal } from "./limits.ts";
 import { owesHandoff } from "../board/card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
-import type { Actor, CardOp, Prepared } from "./rules.ts";
+import { CardOp, Prepared } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** Pull a backlog card into `plan`: the one door into the work. */
 export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLimits, ownerLabel?: string): Prepared {

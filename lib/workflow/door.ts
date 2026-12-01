@@ -44,7 +44,8 @@ import { CARD_FILE, readCardFile, readdirSafe, type Skip, scanPile } from "../bo
 import { lockBoard } from "../board/lock.ts";
 import { indexOf } from "./links.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
-import { type Actor, applyOp, type CardOp, createCard } from "./rules.ts";
+import { applyOp, type CardOp, createCard } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 import type { NoticeKind } from "./notice.ts";
 
 /** How many times an id collision or a changed card is retried before giving up. */

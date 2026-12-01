@@ -16,7 +16,7 @@ import { textResult } from "../../lib/tool-result.ts";
 import { type Card, cardArg, cardRef, laneSince } from "../../lib/board/card.ts";
 import { archivableOf } from "../../lib/workflow/round.ts";
 import { parseAge, plural } from "../../lib/format.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { SweepBound } from "./bound.ts";
 import { formatArchived } from "../../lib/workflow/row.ts";

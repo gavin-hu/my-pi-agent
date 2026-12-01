@@ -470,7 +470,7 @@ export const LIB_SUITES: readonly string[] = [
 	"team/tab",
 	"workflow/wire",
 	"workflow/skipped",
-	"workflow/store",
+	"workflow/door",
 	"workflow/tone",
 	"workflow/verify",
 	"workflow/verify-tree",

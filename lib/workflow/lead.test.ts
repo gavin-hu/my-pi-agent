@@ -46,7 +46,7 @@ import {
 	signRecord,
 } from "./signs.ts";
 import { signedText } from "./notice.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 const LEAD: Lead = "team-lead";
 const PEER: Actor = { id: "s-peer", label: "api-core" };

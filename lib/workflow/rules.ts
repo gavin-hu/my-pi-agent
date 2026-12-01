@@ -30,6 +30,7 @@
  */
 
 import type { ArtifactProof } from "./artifact.ts";
+import type { Actor } from "../board/contract.ts";
 import type { CardBlock } from "../board/lanes.ts";
 import type { LandingVerdict } from "./landing.ts";
 import {
@@ -52,22 +53,6 @@ import { announced, delegate, type HolderFact, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 import { approve, contractOp } from "./steps.ts";
-
-/** Who is attempting an operation: a session when it has one, and the label it is addressed by. */
-export interface Actor {
-	id?: string;
-	label: string;
-	/**
-	 * Whether this session holds the board's seat.
-	 *
-	 * The seat is lead mode (`lib/mode-state.ts`), and `who()` is where it is composed, because
-	 * that is the one place a session's own answer is built and the one place holding the context a
-	 * mode read needs. It is a *fact*, not a permission: `leadAuthority` (`lead.ts`) is what reads
-	 * it, for the two doors a lead has without holding the card — `mayMove`'s `plan → execute` and
-	 * `mayTakeBack`'s reclaim — and the sign gates do not, because a sign is the person's act.
-	 */
-	seat?: boolean;
-}
 
 /**
  * The pile the card was read from: the board, or the archive beside it.

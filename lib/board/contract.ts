@@ -28,14 +28,30 @@
 import { overLimit, sanitizeLine } from "../format.ts";
 import type { Card } from "./card.ts";
 import type { Landing } from "./card.ts";
-import type { Actor } from "../workflow/rules.ts";
 
 /** The lead's team name: the label a signature has to carry, and the identity a card file records. */
+
 export type Lead = string;
 
 // The ask and the grant are `signs.ts`'s, because a presentation is; this module validates the record
 export type { Delegation, SignRequest } from "../workflow/signs.ts";
 import { type Delegation, isSignRequest, type SignRequest } from "../workflow/signs.ts";
+
+/** Who is attempting an operation: a session when it has one, and the label it is addressed by. */
+export interface Actor {
+	id?: string;
+	label: string;
+	/**
+	 * Whether this session holds the board's seat.
+	 *
+	 * The seat is lead mode (`lib/mode-state.ts`), and `who()` is where it is composed, because
+	 * that is the one place a session's own answer is built and the one place holding the context a
+	 * mode read needs. It is a *fact*, not a permission: `leadAuthority` (`lead.ts`) is what reads
+	 * it, for the two doors a lead has without holding the card — `mayMove`'s `plan → execute` and
+	 * `mayTakeBack`'s reclaim — and the sign gates do not, because a sign is the person's act.
+	 */
+	seat?: boolean;
+}
 
 /**
  * The keys every contract file states, in the order a reader names them.

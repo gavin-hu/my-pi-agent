@@ -12,7 +12,7 @@
  */
 
 import type { BoardStore } from "../../lib/workflow/door.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import { personActor } from "../../lib/workflow/signs.ts";
 import { advance } from "./board-flow.ts";
 

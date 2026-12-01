@@ -16,7 +16,7 @@ import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { normalizeLabel } from "../../lib/session/who.ts";
 import type { Deliver } from "../../lib/session/client.ts";
 import { notToldLine } from "../../lib/workflow/lead.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import type { SeatHolder, SeatLease } from "../../lib/workflow/seat-lease.ts";
 import { SEAT_CHANGED_CHANNEL } from "../../lib/events.ts";
 import { isSeatVerb, SEAT_VERBS } from "./types.ts";

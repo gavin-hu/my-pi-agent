@@ -43,7 +43,8 @@ import {
 	type Sign as SignRecord,
 	type Verification,
 } from "../board/contract.ts";
-import type { Actor, CardOp, Prepared } from "./rules.ts";
+import { CardOp, Prepared } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 /**
  * The person at the keyboard, as a write is made.

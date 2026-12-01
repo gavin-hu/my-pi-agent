@@ -11,7 +11,7 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
 import { type Card } from "../../lib/board/card.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import type { RoundSummary } from "../../lib/workflow/round.ts";
 import { resultInput } from "./render.ts";
 import { boardRowLineFor } from "./rows.ts";

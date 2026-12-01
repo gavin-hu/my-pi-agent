@@ -27,7 +27,7 @@ import type { SizeGatesOutcome, Verification } from "../board/contract.ts";
 import type { BoardConfig } from "./config.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** How long one run may take before it is killed with its tree. */
 export const VERIFY_TIMEOUT_MS = 10 * 60_000;

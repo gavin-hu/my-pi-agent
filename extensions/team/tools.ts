@@ -55,7 +55,8 @@ import {
 import { type Card, type CardOwner, cardArg, cardRef, cardRefOf } from "../../lib/board/card.ts";
 import type { TeamState } from "../../lib/workflow/join.ts";
 import { indexOf } from "../../lib/workflow/links.ts";
-import { type Actor, mayOp } from "../../lib/workflow/rules.ts";
+import { mayOp } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import { actorOf, type BoardSession, type SessionName, wordOf } from "../../lib/workflow/session.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
 import { askId, askText, DEFAULT_QUESTION, type ReplyRoute } from "./dispatch.ts";

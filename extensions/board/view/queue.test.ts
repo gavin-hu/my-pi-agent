@@ -13,7 +13,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import { unwrittenExecution } from "../../../test/helpers/board-execution.ts";
-import type { Actor } from "../../../lib/workflow/rules.ts";
+import type { Actor } from "../../../lib/board/contract.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
 import { UNWRITTEN_MS } from "../../../lib/workflow/round.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";

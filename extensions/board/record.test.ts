@@ -11,7 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import type { Card } from "../../lib/board/card.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
+import type { Actor } from "../../lib/board/contract.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { formatRound } from "../../lib/workflow/round-text.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
