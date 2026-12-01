@@ -213,7 +213,7 @@ export interface BoardView {
 	skipped: readonly Skip[];
 	/**
 	 * Changes when a card's revision, a teammate's state, or its mail does — and when the
-	 * rollup's clock pushes a card into `unwritten`.
+	 * rollup's clock pushes a card into `untouched`.
 	 *
 	 * A membership that time alone decides has to be in here, or the ticker compares two
 	 * equal signatures and the tab never hears that a card went quiet.
@@ -255,7 +255,7 @@ export interface WireRound {
 	blocked: string[];
 	untold: string[];
 	requested: string[];
-	unwritten: string[];
+	untouched: string[];
 	done: string[];
 	archivable: string[];
 }
@@ -385,7 +385,7 @@ export function buildView(input: ViewInput): BoardView {
 			return state === undefined ? recipient : { ...recipient, state };
 		}),
 	}));
-	// Before the signature, because one of its facts is the rollup's: `unwritten` is the one
+	// Before the signature, because one of its facts is the rollup's: `untouched` is the one
 	// membership the clock decides, and a frame that is never pushed leaves the queue short.
 	const round = buildRound(cards, input.now);
 	return {
@@ -419,7 +419,7 @@ export function buildView(input: ViewInput): BoardView {
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +
-			`|unwritten:${round.unwritten.map((card) => card.id).join(",")}` +
+			`|untouched:${round.untouched.map((card) => card.id).join(",")}` +
 			// A plan going away moves no revision, and the tab would keep a frame that reads it as there.
 			`|gone:${[...gone].sort().join(",")}` +
 			machinesSuffix(machines),
@@ -459,7 +459,7 @@ export function boardWire(view: BoardView): BoardWire {
 			requested: ids(view.round.requested),
 			blocked: ids(view.round.blocked),
 			untold: ids(view.round.untold),
-			unwritten: ids(view.round.unwritten),
+			untouched: ids(view.round.untouched),
 			done: ids(view.round.done),
 			archivable: ids(view.round.archivable),
 		},

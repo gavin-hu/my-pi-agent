@@ -134,11 +134,11 @@ export function roundTally(cards: readonly Card[], round: RoundSummary): RoundTa
 			kind: "blocked",
 		},
 		{
-			word: `${round.unwritten.length} unwritten`,
-			label: "unwritten",
-			count: round.unwritten.length,
-			cards: round.unwritten,
-			kind: "unwritten",
+			word: `${round.untouched.length} untouched`,
+			label: "untouched",
+			count: round.untouched.length,
+			cards: round.untouched,
+			kind: "untouched",
 		},
 		{ word: doneWord(cards, round), label: "done", count: round.done.length, cards: round.done },
 	];
@@ -229,7 +229,7 @@ export function formatDecisions(cards: readonly Card[], round: RoundSummary): st
 	lines.push(...group("untold", round.untold));
 	lines.push(...group("requested", round.requested));
 	lines.push(...group("blocked", round.blocked, true));
-	lines.push(...group("unwritten", round.unwritten));
+	lines.push(...group("untouched", round.untouched));
 	lines.push(...group("done", round.done));
 	const dropped = droppedHistory(cards);
 	if (dropped !== "") lines.push(dropped);
