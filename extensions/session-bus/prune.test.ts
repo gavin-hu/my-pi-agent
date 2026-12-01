@@ -147,17 +147,30 @@ describe("the store's two halves", () => {
 		expect(await untoldOf(dir, "s2")).toBe(0);
 	});
 
-	test("clean takes one inbox and the cutoff a person chose, and answers both counts", async () => {
+	test("clean takes one scope and the message TTL, and answers both counts", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.writeMessage("s1", busMessage("1-old", "s1", 0));
 		await store.writeMessage("s1", busMessage("1-new", "s1", 900));
 		await store.writeMessage("s3", busMessage("3-old", "s3", 0));
-		// Two facts the TTL sweep does not have: the cutoff is the person's, and the walk is this
-		// session's inbox alone — a peer's mail is that peer's to end, held or not.
-		const cleared = await store.cleanInbox({ now: 1_000, olderThanMs: 500, own: "s1" });
+		// The tab a person has in front of them decides the scope: `inbox` is this session's own, and
+		// a peer's mail is that peer's to end, held or not.
+		const cleared = await store.clean({ now: 1_000, messageTtlMs: 500, own: "s1", scope: "inbox" });
 		expect(cleared).toEqual({ removed: 1, left: 1 });
 		expect(await untoldOf(dir, "s1")).toBe(1);
 		expect(await untoldOf(dir, "s3")).toBe(1);
+	});
+
+	test("clean's unaccounted scope walks the inboxes no record holds, and no other", async () => {
+		const { dir, store } = busStoreFixture(temps);
+		await store.writeSession(sessionRecord("s1", 900));
+		await store.writeMessage("s1", busMessage("1-old", "s1", 0));
+		await store.writeMessage("s2", busMessage("2-old", "s2", 0));
+		await store.writeMessage("s2", busMessage("2-new", "s2", 900));
+		// The tab's own rows are what it clears: this session's inbox is not in the unaccounted scope.
+		const cleared = await store.clean({ now: 1_000, messageTtlMs: 500, own: "s1", scope: "unaccounted" });
+		expect(cleared).toEqual({ removed: 1, left: 1 });
+		expect(await untoldOf(dir, "s1")).toBe(1);
+		expect(await untoldOf(dir, "s2")).toBe(1);
 	});
 
 	test("clean ends a file it cannot read on the only clock that file has", async () => {
@@ -168,7 +181,7 @@ describe("the store's two halves", () => {
 		// No readable `at`, so the mtime is the clock: a file this build cannot parse is still
 		// ended by a cutoff instead of sitting in the inbox forever.
 		await utimes(join(inbox, "100-junk.json"), 1, 1);
-		const cleared = await store.cleanInbox({ now: 1_000_000, olderThanMs: 500, own: "s1" });
+		const cleared = await store.clean({ now: 1_000_000, messageTtlMs: 500, own: "s1", scope: "inbox" });
 		expect(cleared).toEqual({ removed: 2, left: 0 });
 		expect(await readdir(join(dir, "inbox"))).toEqual([]);
 	});

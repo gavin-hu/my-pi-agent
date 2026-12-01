@@ -1,27 +1,25 @@
 /**
- * The `/sessions` command: the board, and the three words that are not the board.
+ * The `/sessions` command: the board, and nothing else.
  *
- * In the TUI it opens the live board: `Tab` cycles Sessions, Inbox, and Claims,
- * and `w`/`x` act on this session's own watch and claims. Every other mode prints
- * the compact listing, because there is no dock to mount the screen in. Reading is
- * not joining, so the board is empty until this session joins — and a command
- * context cannot name a session, so the join is `session({action:"join"})`,
- * `/team join [<label>]`, or the board's `w`.
+ * In the TUI it opens the live board: `Tab` cycles Sessions, Inbox, Unaccounted, and Claims, and
+ * `x`/`c`/`w` act on the row under the cursor and on this session's own watch. Every other mode
+ * prints the compact listing, because there is no dock to mount the screen in and the acts need a
+ * screen to ask in — so the listing says that rather than pretending the door is read-only.
  *
- * `clean` and `drop` are the exceptions, and they are commands because of what they
- * destroy: mail this session never read, mail no record holds, and a name that is a signature — so
- * a person clears them and no session's tool call can. They are one table over four surfaces (the
- * description, the typo line, the completer and the parser), and each asks before it destroys when
- * there is a UI to ask in. A bare `drop` prints the mail a drop could name — the board draws no row
- * for it — and a bare `clean` clears what the message TTL would have taken anyway.
+ * The acts are the board's and not this file's: `x` removes what is under the cursor (a claim this
+ * session holds, a message this inbox or no record holds) and `c` ends the mail the message TTL has
+ * already taken in the tab in front of the person. Both destroy evidence, so both belong to the
+ * screen's y/N line and to no session's tool call. Reading is not joining, so the board is empty
+ * until this session joins — and a command context cannot name a session, so the join is
+ * `session({action:"join"})`, `/team join [<label>]`, or the board's `w`.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/errors.ts";
-import { formatAge, parseAge, sanitizeLine } from "../../lib/format.ts";
+import { sanitizeLine } from "../../lib/format.ts";
 import type { SessionChannel } from "./api.ts";
-import { formatClean, formatDrop, formatStatus, formatUnaccounted, formatWatch } from "./format.ts";
-import { COMMAND_NAME, MESSAGE_TTL_MS } from "./protocol.ts";
+import { formatStatus, formatWatch } from "./format.ts";
+import { COMMAND_NAME } from "./protocol.ts";
 
 /** How often the open board re-reads the bus. */
 const BOARD_POLL_MS = 1_000;
@@ -101,15 +99,15 @@ async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext
 	);
 }
 
-/** What one door answers: the sentence a person reads, and the tone it reads in. */
+/** What the door answers: the sentence a person reads, and the tone it reads in. */
 type DoorAnswer = { text: string; kind: "info" | "warning" };
 
 /**
- * One door's shape: start the bus, run the word, say what it did.
+ * The door's shape: start the bus, open the board, say what failed if anything did.
  *
- * Every word of this command shares it, the board included — the failure sentence and its warning
- * tone are written once, and each word's own answer is its run. A run that says nothing itself has
- * already spoken through `ui.notify`, which is what the mounted board does.
+ * One body for both modes — the failure sentence and its warning tone are written once, and a run
+ * that says nothing itself has already spoken through `ui.notify`, which is what the mounted board
+ * does.
  */
 async function doorRun(
 	ctx: ExtensionCommandContext,
@@ -125,168 +123,35 @@ async function doorRun(
 	}
 }
 
-/** The tone a word's answer reads in: a list that kept part of what was asked is a warning. */
-function toneOf(kept: number): DoorAnswer["kind"] {
-	return kept > 0 ? "warning" : "info";
-}
-
-/** The board and the listing: what every word that is not a word of the table falls through to. */
+/** The board, and the listing a mode with no screen can have instead. */
 async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: SessionChannel): Promise<void> {
 	await doorRun(ctx, bus, async () => {
 		if (ctx.mode === "tui") {
 			await openSessionsScreen(pi, ctx, bus);
 			return;
 		}
-		return { text: formatStatus(await bus.status(), Date.now()), kind: "info" };
+		// Reading is all a mode with no screen can do: every act is a key on a row, and there is
+		// nothing here to confirm in. The line names them, so the limit is stated rather than silent.
+		const listing = formatStatus(await bus.status(), Date.now());
+		return {
+			text: `${listing}\n\nThe board's acts are keys — \`x\` and \`c\` — and need the TUI; this listing is read-only.`,
+			kind: "info",
+		};
 	});
-}
-
-/**
- * `/sessions clean [<age>]`: this session's own mail older than the age, or past the message TTL.
- *
- * The cutoff is the person's, so the sentence names it and the default is the age the bus itself
- * ends mail at: a bare `clean` can only remove what the TTL would have removed anyway, and a
- * stricter one says so. It sweeps this session's inbox and never a peer's, and it never joins.
- */
-async function cleanOwn(ctx: ExtensionCommandContext, bus: SessionChannel, args: readonly string[]): Promise<void> {
-	await doorRun(ctx, bus, async () => {
-		const spec = args[0];
-		const ms = spec === undefined ? MESSAGE_TTL_MS : parseAge(spec);
-		if (ms === undefined) {
-			return {
-				text: `"${sanitizeLine(spec ?? "")}" is not an age — write one like 30d, 12h, or 90m. Nothing was cleaned.`,
-				kind: "warning",
-			};
-		}
-		const olderThan = spec === undefined ? formatAge(Date.now(), Date.now() - ms) : sanitizeLine(spec);
-		// No UI is no question to ask: the brief's rule is that the word goes ahead where nothing can
-		// answer, which is what a scripted or headless session is.
-		const ok =
-			!ctx.hasUI ||
-			(await ctx.ui.confirm(
-				`Clean this session's inbox of mail older than ${olderThan}?`,
-				"Mail that reached you goes without being read, and nothing brings it back.",
-			));
-		if (!ok) return { text: "Nothing was cleaned.", kind: "info" };
-		return { text: formatClean(await bus.cleanInbox(ms), olderThan), kind: "info" };
-	});
-}
-
-/**
- * `/sessions drop [<id>…]`: the mail no record holds, or the ids a person means to clear.
- *
- * No ids is the safe reading of a bare verb — it drops nothing and prints what could be dropped —
- * and it is how this mail is seen at all, because the board has no row for it. The store decides
- * what a drop may touch, refusing any id a record's inbox still holds, so the answer names both
- * what went and what stayed.
- */
-async function dropUnaccounted(
-	ctx: ExtensionCommandContext,
-	bus: SessionChannel,
-	ids: readonly string[],
-): Promise<void> {
-	await doorRun(ctx, bus, async () => {
-		if (ids.length === 0) {
-			const status = await bus.status();
-			return { text: formatUnaccounted(status.unaccounted, Date.now()), kind: "info" };
-		}
-		const named = ids.map((id) => `- ${sanitizeLine(id)}`).join("\n");
-		const ok =
-			!ctx.hasUI ||
-			(await ctx.ui.confirm(
-				`Drop ${ids.length === 1 ? "this message" : `these ${ids.length} messages`} no session holds?`,
-				`Nothing can read it again.\n${named}`,
-			));
-		if (!ok) return { text: "Nothing was dropped.", kind: "info" };
-		const result = await bus.dropUnaccounted(ids);
-		return { text: formatDrop(result), kind: toneOf(result.kept.length) };
-	});
-}
-
-/** One word of the door: how it is spelled, what follows it, and the run behind it. */
-interface DoorWord {
-	word: string;
-	argument: string;
-	what: string;
-	run: (ctx: ExtensionCommandContext, bus: SessionChannel, args: readonly string[]) => Promise<void>;
-}
-
-/**
- * The door's words, one table over four surfaces — the description, the typo line, the completer
- * and the parser — the way `BOARD_WORDS` spans `board`'s, so a word is added once and cannot be
- * known by one surface and refused by another.
- */
-const SESSIONS_WORDS: readonly DoorWord[] = [
-	{ word: "clean", argument: "[<age>]", what: "clears this session's own outdated mail", run: cleanOwn },
-	{ word: "drop", argument: "<id>…", what: "clears mail no record holds", run: dropUnaccounted },
-];
-
-/** The words as one line, for the description and for the line a typo reads. */
-function usageLine(): string {
-	return SESSIONS_WORDS.map((entry) => `${entry.word} ${entry.argument}`).join(", ");
-}
-
-/** The ages a `clean` may name, offered rather than left to be remembered. */
-const CLEAN_AGES: readonly string[] = ["1h", "6h", "12h", "1d", "7d"];
-
-/** One completion: the whole argument text a `Tab` would land on, and what it reads as. */
-type Completion = { value: string; label: string };
-
-/**
- * The arguments a word takes, as far as the bus can say without joining it.
- *
- * A `drop` names facts only the bus holds — the ids no record accounts for — so it is read from the
- * snapshot rather than typed back from memory.
- */
-async function argumentsFor(bus: SessionChannel, word: string): Promise<string[]> {
-	if (word === "clean") return [...CLEAN_AGES];
-	const status = await bus.snapshot();
-	if (word === "drop") return (status.unaccounted?.messages ?? []).map((entry) => entry.message.id);
-	return [];
-}
-
-/**
- * `Tab`'s answer: the words, then each word's argument.
- *
- * A completer that rejects costs every later `Tab` in the process its completion, so the one thing
- * this may never do is throw: everything unanswered — and a bus that has not started — reads as
- * "nothing to offer", which leaves the typed text alone.
- */
-async function completions(bus: SessionChannel, prefix: string): Promise<Completion[] | null> {
-	try {
-		const text = prefix.trimStart();
-		const [head = "", ...rest] = text.split(/\s+/);
-		const word = head.toLowerCase();
-		if (!text.includes(" ")) {
-			const words = SESSIONS_WORDS.filter((entry) => entry.word.startsWith(word)).map((entry) => entry.word);
-			return words.length > 0 ? words.map((value) => ({ value, label: value })) : null;
-		}
-		// One argument, so a satisfied word offers nothing: a second id is typed, not completed.
-		if (rest.length !== 1) return null;
-		const typed = rest[0] ?? "";
-		const offered = (await argumentsFor(bus, word)).filter((argument) => argument.startsWith(typed));
-		return offered.length > 0 ? offered.map((argument) => ({ value: `${word} ${argument}`, label: argument })) : null;
-	} catch {
-		return null;
-	}
 }
 
 export function registerCommands(pi: ExtensionAPI, bus: SessionChannel): void {
 	pi.registerCommand(COMMAND_NAME, {
-		description: `Open the bus board: sessions, unread mail, and path claims; ${SESSIONS_WORDS.map((entry) => `${entry.word} ${entry.argument} ${entry.what}`).join("; ")}`,
-		getArgumentCompletions: (prefix: string) => completions(bus, prefix),
+		description: "Open the bus board: sessions, unread mail, mail no record holds, and path claims",
 		handler: async (args, ctx) => {
-			const [first = "", ...rest] = args.trim().split(/\s+/).filter(Boolean);
-			const word = first.toLowerCase();
-			const entry = SESSIONS_WORDS.find((candidate) => candidate.word === word);
-			if (entry !== undefined) {
-				await entry.run(ctx, bus, rest);
-				return;
-			}
-			// A stray word asked for the board before it asked for anything else, so it is told which
-			// words exist and then given what it opened: refusing would take away the door it stood at.
-			if (word !== "") {
-				ctx.ui.notify(`sessions: no word "${sanitizeLine(word)}" — try ${usageLine()}; opening the board`, "warning");
+			// One door and no words: an argument is answered with the keys and the board still opens,
+			// because a person who typed the old verb wanted this screen.
+			const typed = args.trim().split(/\s+/).filter(Boolean)[0];
+			if (typed !== undefined) {
+				ctx.ui.notify(
+					`sessions takes no words — the board acts with x, c, and w; "${sanitizeLine(typed)}" was not run`,
+					"warning",
+				);
 			}
 			await open(ctx, pi, bus);
 		},
