@@ -17,7 +17,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { LEAD, NOW, written } from "../../test/helpers/fixtures/board-rules.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { landingFor, landingGate } from "../../lib/workflow/landing.ts";
-import { landedChain } from "./proof.ts";
+import { landedChain } from "../../lib/workflow/proof.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

@@ -11,7 +11,7 @@
  */
 
 import { GIT_TOOL as git, TODO_TOOL as todo } from "../../lib/tool-names.ts";
-import { BOARD_TOOL as board } from "../../extensions/board/types.ts";
+import { BOARD_TOOL as board } from "../../lib/tool-names.ts";
 import { TEAM_TOOL as team } from "../../extensions/team/types.ts";
 import { TOOL_NAME as question } from "../../extensions/question/tools.ts";
 import { TOOL_NAME as runDoctor } from "../../extensions/bytefly/doctor/tools.ts";

@@ -21,9 +21,9 @@ import { advance, TEST_CONTRACT } from "../../test/helpers/board-flow.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { planForExecute } from "./artifact.ts";
 import { personActor } from "./signs.ts";
-import type { MutateResult } from "./store.ts";
+import type { MutateResult } from "./door.ts";
 import { type Actor } from "./rules.ts";
-import { createStore } from "./store.ts";
+import { createStore } from "./door.ts";
 import { boardConfig } from "./config.ts";
 import { DEFAULT_WIP, MAX_WIP } from "./limits.ts";
 

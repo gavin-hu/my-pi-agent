@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { rosterSession } from "../../test/helpers/fixtures/session-roster.ts";
-import { recipientOf } from "./recipient.ts";
+import { recipientOf } from "../../lib/workflow/recipient.ts";
 
 const NOW = 1_000;
 

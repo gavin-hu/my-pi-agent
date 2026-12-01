@@ -37,7 +37,7 @@ import type { Actor } from "../../lib/workflow/rules.ts";
 import { pageActor } from "../../lib/workflow/seat.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
-import { type BoardStore } from "../../lib/workflow/store.ts";
+import { type BoardStore } from "../../lib/workflow/door.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
 import { BOARD_CLIENT_JS } from "./view/client.ts";

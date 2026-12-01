@@ -35,7 +35,7 @@ import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
 import type { Actor } from "./rules.ts";
 import type { HolderFact } from "./signs.ts";
-import { type BoardStore, type MutateResult, openBoard } from "./store.ts";
+import { type BoardStore, type MutateResult, openBoard } from "./door.ts";
 
 /**
  * What a line says about the team: the name this session wears, and whether mail reaches it.

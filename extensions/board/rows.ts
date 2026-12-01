@@ -22,7 +22,7 @@ import { LANE_RULES } from "../../lib/board/lanes.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";
 import { type BoardTone, REASON_TONE } from "../../lib/workflow/tone.ts";
 import { sanitizeLine } from "../../lib/format.ts";
-import { blockText } from "./format.ts";
+import { blockText } from "../../lib/workflow/row.ts";
 import { clip, splitRow, usableWidth } from "../../lib/tui/columns.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";

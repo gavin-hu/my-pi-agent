@@ -20,7 +20,7 @@ import type { UnpricedModel } from "./types.ts";
 export const NAMED_MODELS = 3;
 
 /** The keys to print, most records first, and how many were left out. */
-function named(models: readonly UnpricedModel[]): string {
+function modelNames(models: readonly UnpricedModel[]): string {
 	const shown = models.slice(0, NAMED_MODELS).map((model) => model.key);
 	const rest = models.length - shown.length;
 	return rest > 0 ? `${shown.join(", ")} +${rest} more` : shown.join(", ");
@@ -42,7 +42,7 @@ export function unpricedNotice(models: readonly UnpricedModel[]): NoticeMessage 
 	const subject = count === 1 ? "1 record has" : `${count} records have`;
 	return noticeMessage({
 		content:
-			`${subject} no rate, so ${count === 1 ? "it is" : "they are"} not in this total: ${named(models)}. ` +
+			`${subject} no rate, so ${count === 1 ? "it is" : "they are"} not in this total: ${modelNames(models)}. ` +
 			"Switch `price.currency.code` to USD to use Pi's recorded cost, or add `price.rates` entries for those keys.",
 		details: {
 			source: "bytefly",

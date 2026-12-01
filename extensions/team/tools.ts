@@ -57,7 +57,7 @@ import type { TeamState } from "../../lib/workflow/join.ts";
 import { indexOf } from "../../lib/workflow/links.ts";
 import { type Actor, mayOp } from "../../lib/workflow/rules.ts";
 import { actorOf, type BoardSession, type SessionName, wordOf } from "../../lib/workflow/session.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
+import type { BoardStore } from "../../lib/workflow/door.ts";
 import { askId, askText, DEFAULT_QUESTION, type ReplyRoute } from "./dispatch.ts";
 import {
 	formatAsk,
@@ -90,8 +90,8 @@ type TeamArgs = Static<typeof TeamParams>;
 /** The steps both card verbs take, as `handover.ts` exports them, resolved on the first call. */
 type Steps = typeof import("./handover.ts");
 
-/** One refusal: the reason for the model, the state for the renderer. */
-function refusal(action: TeamAction, message: string, card?: Card): ToolFailure<TeamDetails> {
+/** One teamRefusal: the reason for the model, the state for the renderer. */
+function teamRefusal(action: TeamAction, message: string, card?: Card): ToolFailure<TeamDetails> {
 	return toolError(message, { action, error: message, ...(card === undefined ? {} : { card }) });
 }
 
@@ -182,12 +182,12 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 			const args = params as TeamArgs;
 			const action = normalizeTeamAction(args.action);
 			if (!action) {
-				return refusal("assign", `unknown action "${String(args.action)}"; use ${TEAM_ACTIONS.join(" or ")}.`);
+				return teamRefusal("assign", `unknown action "${String(args.action)}"; use ${TEAM_ACTIONS.join(" or ")}.`);
 			}
 			// Before the store and before the card: a refused call has done nothing, so it
-			// cannot have read a card or sent a message on its way to the refusal.
+			// cannot have read a card or sent a message on its way to the teamRefusal.
 			const stray = strayField(action, args, ACTION_FIELDS);
-			if (stray !== undefined) return refusal(action, stray);
+			if (stray !== undefined) return teamRefusal(action, stray);
 			// The wildcard is the bus's broadcast and `offer` is the one verb that means it: `ask` sends the
 			// `ask` kind and `assign` records one owner, so neither can carry `*` — and the bus refuses it
 			// only after a join (`ask`) or after the owner is written (`assign`). Settled beside the
@@ -195,22 +195,22 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 			// Before `cardArg` deliberately: the argument is wrong whatever the card is, so
 			// `assign card 999 to "*"` says this rather than `#999 does not exist`.
 			const to = typeof args.to === "string" ? args.to.trim() : "";
-			if (to === "*") return refusal(action, formatBroadcast(action));
+			if (to === "*") return teamRefusal(action, formatBroadcast(action));
 			// Past the argument refusals, every branch below waits — on the store, on the bus, or on
 			// the join — so the row says it is working from here rather than staying motionless.
 			startToolProgress(onUpdate);
-			// Reading the name fails like anything else can, and that failure is a refusal: a team
+			// Reading the name fails like anything else can, and that failure is a teamRefusal: a team
 			// verb that throws is one the transcript cannot draw and the lead cannot read.
 			const known = await attempt(session.who(ctx, ctx.cwd));
-			if ("error" in known) return refusal(action, known.error);
+			if ("error" in known) return teamRefusal(action, known.error);
 			const me = known.value;
 			// The gate, and the first thing a verb that reaches another session asks: a card's owner is
 			// a name peers resolve, and a handoff or an offer from a session on no team reaches one a
-			// peer cannot answer. Before the card argument and the store, so a refusal has read neither;
+			// peer cannot answer. Before the card argument and the store, so a teamRefusal has read neither;
 			// loaded here rather than at registration, so a session that never runs the round pays
 			// nothing for it.
 			const gate = await import("../../lib/workflow/join.ts");
-			if (!(await gate.onTeam(session, ctx))) return refusal(action, gate.NOT_ON_TEAM);
+			if (!(await gate.onTeam(session, ctx))) return teamRefusal(action, gate.NOT_ON_TEAM);
 			// The watch a peer's answer needs, built once per call from the name the reply line names —
 			// so the round never keeps a second copy of its label.
 			const join = (): Promise<TeamState> => upgradeWatch(ctx);
@@ -235,18 +235,18 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 						// The record moved: the board's runtime reads it again at this session's next turn.
 						announce: (channel) => pi.events.emit(channel, { session: me.id ?? wordOf(me) }),
 					});
-					return answer.ok ? textResult(answer.text, { action: "seat" }) : refusal("seat", answer.error);
+					return answer.ok ? textResult(answer.text, { action: "seat" }) : teamRefusal("seat", answer.error);
 				}
 				const arg = cardArg(args.card);
-				if ("error" in arg) return refusal(action, arg.error);
+				if ("error" in arg) return teamRefusal(action, arg.error);
 				const id = arg.id;
 				const store = await session.store(ctx.cwd);
 				const now = session.now();
 				if (action === "offer") return await offerCard(store, actorOf(me), id, args.note, now, deliver, ctx, steps);
-				if (to === "") return refusal("assign", 'assign needs a peer: pass `to`, e.g. "billing-core".');
+				if (to === "") return teamRefusal("assign", 'assign needs a peer: pass `to`, e.g. "billing-core".');
 				return await assignCard(store, me, id, to, args.note, now, deliver, ctx, join, steps);
 			} catch (error) {
-				return refusal(action, messageOf(error));
+				return teamRefusal(action, messageOf(error));
 			}
 		},
 
@@ -311,11 +311,11 @@ async function assignCard(
 	const { actorFor, ownerFor } = await import("../../lib/workflow/notice.ts");
 	const me = actorOf(who);
 	const card = await store.read(id);
-	if (!card) return refusal("assign", `${cardRef(id)} does not exist.`);
+	if (!card) return teamRefusal("assign", `${cardRef(id)} does not exist.`);
 	// A handoff to yourself is not a claim: it writes a message into your own inbox and
 	// records you as the owner without the claim's next step. `claim` is that act.
 	if (namesSelf(who, to))
-		return refusal("assign", `${cardRef(id)} cannot be handed to yourself: \`claim\` takes one.`, card);
+		return teamRefusal("assign", `${cardRef(id)} cannot be handed to yourself: \`claim\` takes one.`, card);
 	// Who `to` names, asked once: a card records the id the bus gave its holder, and `holds` compares
 	// ids first, so an id the caller typed is resolved to its peer rather than compared as a label.
 	// The same read answers the quiet and not-listening lines, so the owner and the clauses describe
@@ -325,19 +325,19 @@ async function assignCard(
 	// to the bus's own rule, which `actorFor` is the client half of.
 	const named = nameTarget(reached, to);
 	// A name two live records share is refused before the card is touched: no owner is recorded for a
-	// session the bus cannot name, and the refusal is the bus's own sentence (#925).
-	if (named.refusal !== undefined) return refusal("assign", named.refusal, card);
+	// session the bus cannot name, and the teamRefusal is the bus's own sentence (#925).
+	if (named.teamRefusal !== undefined) return teamRefusal("assign", named.teamRefusal, card);
 	const target = named.owner ?? actorFor(reached, to);
 	// The board, not just the card: a card that waits on unfinished work, or a `plan` lane
 	// with no room, is refused here, so a handoff for it is never sent. `mayOp` is the
 	// store's own check without the write, and the board's settings are the store's, not a default.
 	const refused = mayOp(card, { kind: "assign", to: target }, me, indexOf(await store.list()), store.config());
-	if (refused !== undefined) return refusal("assign", refused, card);
-	// After the rule and before the message: a refusal above still enlists nobody, and this one
+	if (refused !== undefined) return teamRefusal("assign", refused, card);
+	// After the rule and before the message: a teamRefusal above still enlists nobody, and this one
 	// has to be answered before anything reaches the peer.
 	const joined = await join();
 	if ("error" in joined) {
-		return refusal("assign", formatNotSent(`${cardRef(card.id)} was not handed off to ${to}`, joined), card);
+		return teamRefusal("assign", formatNotSent(`${cardRef(card.id)} was not handed off to ${to}`, joined), card);
 	}
 
 	// State first: the owner and the handoff are written before anything is sent, so the peer reads
@@ -353,7 +353,7 @@ async function assignCard(
 		me,
 		now,
 		card,
-		failure: (current, reason) => refusal("assign", formatHandoffFailure(current, to, reason), current),
+		failure: (current, reason) => teamRefusal("assign", formatHandoffFailure(current, to, reason), current),
 	});
 	if ("isError" in written) return written;
 
@@ -366,12 +366,12 @@ async function assignCard(
 		card: written.card,
 		address: target.id ?? target.label,
 		context: { lead: store.config().lead, to, ...(note === undefined ? {} : { note }) },
-		unsent: (current, reason) => refusal("assign", formatHandoffUnsent(current, to, reason), current),
+		unsent: (current, reason) => teamRefusal("assign", formatHandoffUnsent(current, to, reason), current),
 	});
 	if ("isError" in sent) return sent;
 	// Settled only once the bus took it, and only because the row owns a `told` half — the record a
 	// repeat reads, and the fact that no send can be a settled handoff.
-	await steps.settleNotice(store, id, "assign", me, now);
+	await steps.settleHandoverNotice(store, id, "assign", me, now);
 	// Both lines read the roster the message was addressed against — the same read that named the
 	// owner, so one result cannot describe two teams.
 	const { silent, still } = steps.alarmLines(reached, sent.delivered);
@@ -406,12 +406,12 @@ async function offerCard(
 	steps: Steps,
 ): Promise<ReturnType<typeof textResult<TeamDetails>> | ToolFailure<TeamDetails>> {
 	const card = await store.read(id);
-	if (!card) return refusal("offer", `${cardRef(id)} does not exist.`);
+	if (!card) return teamRefusal("offer", `${cardRef(id)} does not exist.`);
 	// The board, not just the card: a card that waits on unfinished work, one somebody
 	// holds, or a `plan` lane with no room is refused here, so a broadcast for it is never
 	// sent. This is the offer's own rule, asked without the write.
 	const refused = mayOp(card, { kind: "offer" }, me, indexOf(await store.list()), store.config());
-	if (refused !== undefined) return refusal("offer", refused, card);
+	if (refused !== undefined) return teamRefusal("offer", refused, card);
 
 	// State first, as `assign`: the moment is recorded before the broadcast, and a broadcast that
 	// fails is an offer nobody heard rather than an offer that was never made.
@@ -422,7 +422,7 @@ async function offerCard(
 		me,
 		now,
 		card,
-		failure: (current, reason) => refusal("offer", formatOfferFailure(current, reason), current),
+		failure: (current, reason) => teamRefusal("offer", formatOfferFailure(current, reason), current),
 	});
 	if ("isError" in written) return written;
 
@@ -433,7 +433,7 @@ async function offerCard(
 		card: written.card,
 		address: "*",
 		context: { lead: store.config().lead, ...(note === undefined ? {} : { note }) },
-		unsent: (current, reason) => refusal("offer", formatOfferUnsent(current, reason), current),
+		unsent: (current, reason) => teamRefusal("offer", formatOfferUnsent(current, reason), current),
 	});
 	if ("isError" in sent) return sent;
 	// No settle, and that is the row's answer rather than this call's: `offer`'s notice owns no `told`
@@ -456,10 +456,10 @@ async function offerCard(
  * live records sharing it refuse here rather than being guessed between (#925). `owner` absent leaves
  * the name to the bus's own resolution, which is what a typed address and an id already are.
  */
-function nameTarget(rows: readonly PeerRow[] | undefined, name: string): { owner?: CardOwner; refusal?: string } {
+function nameTarget(rows: readonly PeerRow[] | undefined, name: string): { owner?: CardOwner; teamRefusal?: string } {
 	const target = name.trim();
 	const found = lookupPeer(rows, { id: target, label: target });
-	if (found.ambiguous !== undefined) return { refusal: ambiguousLabel(target, found.ambiguous) };
+	if (found.ambiguous !== undefined) return { teamRefusal: ambiguousLabel(target, found.ambiguous) };
 	if (found.peer === undefined) return {};
 	return { owner: { id: found.peer.id, label: found.peer.label } };
 }
@@ -493,15 +493,15 @@ async function askPeer(
 	join: () => Promise<TeamState>,
 	steps: Steps,
 ): Promise<ReturnType<typeof textResult<TeamDetails>> | ToolFailure<TeamDetails>> {
-	if (to === "") return refusal("ask", 'ask needs a peer: pass `to`, e.g. "billing-core".');
+	if (to === "") return teamRefusal("ask", 'ask needs a peer: pass `to`, e.g. "billing-core".');
 	// The same rule `assign` applies to a card: a question to yourself is mail you already
 	// read, and the round is the better answer to it.
-	if (namesSelf(me, to)) return refusal("ask", `${to} is this session — the round already says what you hold.`);
+	if (namesSelf(me, to)) return teamRefusal("ask", `${to} is this session — the round already says what you hold.`);
 	const asked = typeof rawQuestion === "string" && rawQuestion.trim() !== "" ? rawQuestion.trim() : DEFAULT_QUESTION;
 	// Before the message, for `assign`'s reason: the answer comes back to the name `askText` just
 	// named, so that name has to be on the bus before the peer reads it.
 	const joined = await join();
-	if ("error" in joined) return refusal("ask", formatNotSent(`the ask did not reach ${to}`, joined));
+	if ("error" in joined) return teamRefusal("ask", formatNotSent(`the ask did not reach ${to}`, joined));
 	// The reply route is this session's own id, read from the roster the join just wrote: an id
 	// survives this session renaming itself and its record being pruned, and the label is the
 	// fallback the sentence then admits to. One read serves the delivery warnings below too.
@@ -515,17 +515,17 @@ async function askPeer(
 	// The slot is read once the question is about to leave, so a refused ask pays no store: a name the
 	// team holds is addressed by its live holder's id, and one it does not is the bus's to resolve.
 	const named = nameTarget(peers, to);
-	if (named.refusal !== undefined) return refusal("ask", `the ask did not reach ${to}: ${named.refusal}`);
+	if (named.teamRefusal !== undefined) return teamRefusal("ask", `the ask did not reach ${to}: ${named.teamRefusal}`);
 	const addressed = named.owner?.id ?? named.owner?.label ?? to;
 	let delivered: string[];
 	let failed: DeliveryFailure[];
 	try {
 		const sent = await deliver.send(ctx, { kind: "ask", to: addressed, text: askText(asked, ask, reply), key: ask });
-		if (!sent.ok) return refusal("ask", `the ask did not reach ${to}: ${sent.error}`);
+		if (!sent.ok) return teamRefusal("ask", `the ask did not reach ${to}: ${sent.error}`);
 		delivered = sent.delivered;
 		failed = sent.failed;
 	} catch (error) {
-		return refusal("ask", `the ask did not reach ${to}: ${messageOf(error)}`);
+		return teamRefusal("ask", `the ask did not reach ${to}: ${messageOf(error)}`);
 	}
 	const { silent, still } = steps.alarmLines(peers, delivered);
 	return textResult(formatAsk(ask, delivered, silent, still, failed), {
@@ -540,7 +540,7 @@ async function askPeer(
 function summaryOf(details: TeamDetails): string {
 	if (details.action === "ask") return `asked ${details.delivered?.join(", ") ?? "nobody"}`;
 	const card = details.card;
-	// A refusal is drawn from its error, so a result reaching here wrote a card: the guard is for
+	// A teamRefusal is drawn from its error, so a result reaching here wrote a card: the guard is for
 	// the shape rather than for a case a call can produce.
 	if (!card) return "handed off";
 	if (details.action === "offer") {

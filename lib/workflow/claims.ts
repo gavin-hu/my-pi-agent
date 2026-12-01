@@ -28,7 +28,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Card, cardRef } from "../board/card.ts";
-import type { MutateResult } from "./store.ts";
+import type { MutateResult } from "./door.ts";
 import { plural, sanitizeLine } from "../format.ts";
 import { sameWord } from "../session/who.ts";
 import {

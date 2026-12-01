@@ -4,205 +4,37 @@
  *
  * One responsibility, and this sentence is what keeps it one: `tools.ts` keeps what a call *is* —
  * its registration and the text a model reads — while everything between a call's arguments and its
- * result lives here. The four card-write exports (`mutate`, `dropCard`, `reclaimOp`, `holderFact`)
- * are here because they are the ends of this dispatch rather than a second job: `write.ts` held them
- * with one importer, and a dispatch that chose an action but not the write it lands in would be a
- * seam with nothing on one side.
+ * result lives here.
  */
 
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../lib/env.ts";
-import { attempt, messageOf } from "../../lib/errors.ts";
-import { listOf } from "../../lib/format.ts";
-import { busLoaded, createDeliver, type Deliver } from "../../lib/session/client.ts";
-import { strayField } from "../../lib/stray-fields.ts";
-import { textResult } from "../../lib/tool-result.ts";
-import { planForContract } from "../../lib/workflow/artifact.ts";
-import { type Card, cardArg, normalizeCardId } from "../../lib/board/card.ts";
-import type { Verification } from "../../lib/board/contract.ts";
-import type { LandingVerdict } from "../../lib/workflow/landing.ts";
-import { type Lane, movableLanes } from "../../lib/board/lanes.ts";
-import { ranClause } from "../../lib/workflow/round-text.ts";
-import type { CardOp } from "../../lib/workflow/rules.ts";
-import { actorOf, type BoardSession, wordOf } from "../../lib/workflow/session.ts";
-import { type HolderFact } from "../../lib/workflow/signs.ts";
-import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
-import type { VerifyRun } from "../../lib/workflow/verify.ts";
-import { CLAIM_NEXT, formatCard, formatDropped } from "./format.ts";
-import { refusal } from "./result.ts";
-import type { BoardArgs } from "./schema.ts";
-import {
-	ACTION_FIELDS,
-	BOARD_ACTIONS,
-	BOARD_TOOL,
-	type BoardAction,
-	type BoardDetails,
-	normalizeBoardAction,
-} from "./types.ts";
-
-/**
- * The `reclaim` op, with the one fact its gate reads: what the bus says about the card's holder.
- *
- * The card is read here to learn whose record to ask about. The board's own read under the lock is
- * still the authority — `reclaim` keeps the fact only while it names the owner that read finds —
- * and a card that is not there, or a bus that cannot say, leaves the op with no fact at all: the
- * lead goes through and a peer is refused, which is the rule's answer when nothing is known.
- */
-export async function reclaimOp(
-	session: BoardSession,
-	store: BoardStore,
-	raw: string | undefined,
-	cwd: string,
-): Promise<CardOp> {
-	return { kind: "reclaim", ...(await holderFact(session, store, raw, cwd)) };
-}
-
-/**
- * What the bus says about the session holding the card the caller named, when it can say.
- *
- * `undefined` is every ordinary answer — an id that cannot be read, a card with no owner, a bus that
- * could not answer — and the rule it feeds treats it as "cannot tell". One read, because both doors
- * that ask it (`reclaim`, and the lead's close of a card whose holder left) ask the same question
- * about the same card.
- */
-export async function holderFact(
-	session: BoardSession,
-	store: BoardStore,
-	raw: string | undefined,
-	cwd: string,
-): Promise<{ holder?: HolderFact }> {
-	const id = raw === undefined ? undefined : normalizeCardId(raw);
-	const card = id === undefined ? undefined : await store.read(id).catch(() => undefined);
-	const holder = card === undefined ? undefined : await session.holder(cwd, card);
-	return holder === undefined ? {} : { holder };
-}
-
-/**
- * Apply one op and report it: the card, the next step, the lane crossing's clause, and the sign's.
- *
- * The id the caller typed is normalized here, and a refusal carries the card the store left alone
- * so the next call starts from the truth. The crossing runs after the write for the same reason
- * the sign's message does: a bus that cannot answer must never cost the write it came after.
- */
-export async function mutate(
-	store: BoardStore,
-	action: BoardAction,
-	me: BoardDetails["me"],
-	now: number,
-	args: BoardArgs,
-	op: CardOp,
-	/**
-	 * What the call says besides the card: `next` after any successful write, `told` when the result
-	 * says a sign owes the owner its message, `ready` when it says a completed contract owes the lead
-	 * one, and `cross` for the actions whose write can change a lane or an `execute` card's paths.
-	 * `told` is not gated on the write: a repeat sign that stamped nothing still owes one while the
-	 * card says the sign was never told.
-	 *
-	 * A write owes at most one of the two messages, because the operations that ask are disjoint — a
-	 * sign cannot complete a contract and a contract cannot carry one — so the result's `told` is
-	 * whichever line exists, and the body prints it once.
-	 */
-	report: {
-		next?: string;
-		/**
-		 * The clause a write that owes a notice carries: who was told, or why nobody.
-		 *
-		 * Called only when the operation returned a `notice`, so a door never asks the bus about a
-		 * write that owes nothing. The result comes with it because a reclaim's sentence describes
-		 * the card as it was, which only `previous` holds.
-		 */
-		notice?: (card: Card, result: MutateResult) => Promise<{ card?: Card; line?: string } | undefined>;
-		cross?: (result: MutateResult) => Promise<string | undefined>;
-		/**
-		 * The name the bus shows for the holder's session id, when the caller could read it.
-		 *
-		 * A row is a reading, so it prints the live name and leaves the record's label alone: a record
-		 * that rewrote itself on every rename would race whoever else writes and still never reach a
-		 * finished card.
-		 */
-		ownerLabel?: string;
-	} = {},
-): Promise<ReturnType<typeof textResult<BoardDetails>>> {
-	const arg = cardArg(args.card);
-	if ("error" in arg) return refusal(action, me, arg.error);
-	const id = arg.id;
-	const result = await store.mutate(id, op, me, now);
-	if (!result.ok) return refusal(action, me, result.error, result.card);
-	// One write owes at most one notice: the operation names which, and the door decides how.
-	const notified =
-		result.notice === undefined ? undefined : await report.notice?.(result.card, result).catch(() => undefined);
-	// A notice the record settled is a card that moved: the announced write is the newer read.
-	const card = notified?.card ?? result.card;
-	// After the write, as the sign's message is: a bus that cannot answer costs a clause and
-	// never the move it came after.
-	const held = report.cross === undefined ? undefined : await report.cross(result).catch(() => undefined);
-	// After the write: the card is taken either way, so a clause a bus cannot answer costs the
-	// result a line rather than the move it came after.
-	const toldLine = notified?.line;
-	const row =
-		report.ownerLabel === undefined || card.owner === undefined
-			? card
-			: { ...card, owner: { ...card.owner, label: report.ownerLabel } };
-	const body = [
-		formatCard(row),
-		report.next,
-		// The clause carries the continuation indent its neighbours do, the one `announce` writes
-		// into its own sentence: a flush-left line under an indented card reads as a second card.
-		held === undefined ? undefined : `  ${held}`,
-		toldLine,
-	].filter((line): line is string => line !== undefined);
-	return textResult(body.join("\n"), {
-		action,
-		me,
-		card,
-		...(toldLine === undefined ? {} : { told: toldLine.trim() }),
-		...(held === undefined ? {} : { held: held.trim() }),
-	});
-}
-
-/** `drop`: the card and its notes leave together, so the report is the id. */
-export async function dropCard(
-	store: BoardStore,
-	me: BoardDetails["me"],
-	args: BoardArgs,
-	now: number,
-	cross: (result: MutateResult) => Promise<string | undefined>,
-	ownerLabel?: string,
-): Promise<ReturnType<typeof textResult<BoardDetails>>> {
-	const arg = cardArg(args.card);
-	if ("error" in arg) return refusal("drop", me, arg.error);
-	const id = arg.id;
-	const op: CardOp = { kind: "drop", ...(ownerLabel === undefined ? {} : { ownerLabel }) };
-	const result = await store.mutate(id, op, me, now);
-	if (!result.ok) return refusal("drop", me, result.error, result.card);
-	// A dropped card can carry the paths of work still in flight, and a claim nobody releases
-	// would keep a peer off files that are no longer anybody's.
-	const held = await cross(result).catch(() => undefined);
-	return textResult([formatDropped(id), ...(held === undefined ? [] : [`  ${held}`])].join("\n"), {
-		action: "drop",
-		me,
-		dropped: id,
-		...(held === undefined ? {} : { held: held.trim() }),
-	});
-}
+import { type Card, cardArg, normalizeCardId } from "../board/card.ts";
+import type { Verification } from "../board/contract.ts";
+import { type Lane, movableLanes } from "../board/lanes.ts";
+import { resolveEffectiveCwd } from "../env.ts";
+import { attempt, messageOf } from "../errors.ts";
+import { listOf } from "../format.ts";
+import { busLoaded, createDeliver, type Deliver } from "../session/client.ts";
+import { strayField } from "../stray-fields.ts";
+import { BOARD_TOOL } from "../tool-names.ts";
+import { textResult } from "../tool-result.ts";
+import { ACTION_FIELDS, BOARD_ACTIONS, normalizeBoardAction } from "./actions.ts";
+import { type BoardDetails, refusal } from "./answer.ts";
+import { planForContract } from "./artifact.ts";
+import type { BoardStore, MutateResult } from "./door.ts";
+import type { LandingVerdict } from "./landing.ts";
+import type { BoardArgs } from "./params.ts";
+import { ranClause } from "./round-text.ts";
+import { CLAIM_NEXT, formatCard } from "./row.ts";
+import type { CardOp } from "./rules.ts";
+import { actorOf, type BoardSession, wordOf } from "./session.ts";
+import type { VerifyRun } from "./verify.ts";
 
 /**
  * The run a spot-check records, loaded at the first one: a board that never signs a card pays nothing
  * for the process seam it would need, and the registration graph stays where it is.
  */
-let verifyModule: Promise<typeof import("../../lib/workflow/verify.ts")> | undefined;
-// Loaded at the first sign, not at registration: a board that never signs pays nothing for the
-// message, and the registration graph stays the size it was.
-let notices: Promise<typeof import("./notices.ts")> | undefined;
-// The same rule for the plan proof: `contract`, `move` and `approve` each ask for one, and a session
-// that only lists cards pays nothing for the module that reads the plan store.
-let proofModule: Promise<typeof import("./proof.ts")> | undefined;
-// And for the landing door: one verb, its own module, loaded the first time the seat lands a card.
-let landModule: Promise<typeof import("./land-action.ts")> | undefined;
-// And for the read that prints the seat's line unfitted: one verb, its own module, so this dispatch
-// stays under the line bar and a session that never asks for the state pays nothing for it.
-let stateModule: Promise<typeof import("./state-read.ts")> | undefined;
 
 /** What one call hands its dispatch: the tool's seams, the session it answers, and the arguments. */
 export interface ActionInput {
@@ -211,6 +43,12 @@ export interface ActionInput {
 	ctx: ExtensionContext;
 	/** The dispatch's own seams: the notice it owes a person, and the check it runs for a sign. */
 	deps: { notify?: Deliver; verify?: VerifyRun };
+	/** The read that prints the seat's line unfitted: the surface's module, handed in rather than reached. */
+	readState: (input: {
+		runtime: BoardSession;
+		ctx: ExtensionContext;
+		me: BoardDetails["me"];
+	}) => Promise<ReturnType<typeof textResult<BoardDetails>>>;
 	args: BoardArgs;
 }
 
@@ -232,9 +70,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 	const me = actorOf(known.value);
 	/** What `store.mutate` should be told about the card's plan, proved the way the tool proves it. */
 	const proofOf = (store: BoardStore, rawCard: string | undefined, lane?: Lane, declared?: string) =>
-		(proofModule ??= import("./proof.ts")).then((m) =>
-			m.moveProofs(runtime, ctx.cwd, store, rawCard, lane, pi, declared),
-		);
+		import("./proof.ts").then((m) => m.moveProofs(runtime, ctx.cwd, store, rawCard, lane, pi, declared));
 	/** The crossing this call can make, bound to its context once. */
 	const cross = (result: MutateResult) => runtime.cross(ctx, result).catch(() => undefined);
 	/**
@@ -257,7 +93,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 		// body where the command may start — the tree it runs in and the seams it uses are the only
 		// things each knows. A close by instruction is the person's word, so no `override` is asked for
 		// here: a presentation is a run, and the word that waives the gate is typed at the keyboard.
-		const module = await (verifyModule ??= import("../../lib/workflow/verify.ts"));
+		const module = await import("./verify.ts");
 		return module.spotCheck({
 			card,
 			actor: me,
@@ -295,8 +131,14 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 		// read, and the report, which prints the row — so a case cannot write one half and forget the
 		// other, and the six arguments every one of them repeats are written once. `at` is the moment the
 		// write is stamped: the call's own, except a spot-check's, which stamps after the command it ran.
-		const write = <Op extends CardOp>(op: Op, report: Parameters<typeof mutate>[6] = {}, at = now) =>
-			mutate(store, action, me, at, args, { ...op, ...labelled }, { ...report, ...labelled });
+		const write = async <Op extends CardOp>(
+			op: Op,
+			report: Parameters<typeof import("./writes.ts").mutate>[6] = {},
+			at = now,
+		) => {
+			const { mutate } = await import("./writes.ts");
+			return await mutate(store, action, me, at, args, { ...op, ...labelled }, { ...report, ...labelled });
+		};
 		switch (action) {
 			case "list": {
 				// The four answers live with the reads behind them, loaded on the call that asks for one.
@@ -317,10 +159,8 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 			}
 			case "add":
 				return await add(store, me, args, now);
-			case "state": {
-				const state = await (stateModule ??= import("./state-read.ts"));
-				return await state.readState({ runtime, ctx, me });
-			}
+			case "state":
+				return await input.readState({ runtime, ctx, me });
 			case "claim": {
 				// A card's owner is a name peers resolve, so a claim belongs to a session the bus holds. The
 				// question is the same one the tool list asks, asked again here because membership can go
@@ -328,7 +168,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 				// loaded there is no team to be on, so the solo board claims as it always has.
 				// Loaded here, not at registration: a session that never claims pays nothing for it.
 				if (busLoaded(pi)) {
-					const { NOT_ON_TEAM, onTeam } = await import("../../lib/workflow/join.ts");
+					const { NOT_ON_TEAM, onTeam } = await import("./join.ts");
 					if (!(await onTeam(runtime, ctx))) return refusal("claim", me, NOT_ON_TEAM);
 				}
 				return await write({ kind: "claim" }, { next: CLAIM_NEXT });
@@ -339,10 +179,11 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 				// The op carries what the bus says about the holder: the rule lets a peer take a card back
 				// only from a session that has stopped, and the lead from anybody. A reclaim that takes the
 				// card from somebody owes them a sentence, and it describes the card as it was.
+				const { reclaimOp } = await import("./writes.ts");
 				return await write(await reclaimOp(runtime, store, args.card, ctx.cwd), {
 					cross,
 					notice: async (card: Card, result) => {
-						const { deliverNotice } = await (notices ??= import("./notices.ts"));
+						const { deliverNotice } = await import("./notices.ts");
 						const previous = result.ok && result.previous !== undefined ? result.previous : card;
 						return await deliverNotice({
 							kind: "reclaim",
@@ -389,7 +230,9 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 					...(instruction === undefined ? {} : { instruction }),
 					// A close is where a signed card went, and the lead may make it for a holder the bus
 					// has lost: the one fact that door needs, read only for a `done`.
-					...(lane === "done" ? await holderFact(runtime, store, args.card, ctx.cwd) : {}),
+					...(lane === "done"
+						? await (await import("./writes.ts")).holderFact(runtime, store, args.card, ctx.cwd)
+						: {}),
 				};
 				return await write(op, { cross });
 			}
@@ -406,8 +249,8 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 				// its record, else by the seat's holder, whose label is the address a team name is not. A lease this
 				// read cannot answer is no seat rather than no notice: the record is the board's, not the card's.
 				const notice = async (card: Card): Promise<{ line?: string }> => {
-					const { deliverNotice } = await (notices ??= import("./notices.ts"));
-					const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
+					const { deliverNotice } = await import("./notices.ts");
+					const { readSeat } = await import("./seat-lease.ts");
 					const read = await readSeat(store.dir).catch(() => undefined);
 					return await deliverNotice({
 						kind: "ready",
@@ -497,15 +340,16 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 			case "unshelve":
 				return await write({ kind: "unshelve" });
 			case "drop":
+				const { dropCard } = await import("./writes.ts");
 				return await dropCard(store, me, args, now, cross, ownerLabel);
 			case "land": {
 				// The seat's one verb: its own module (the fixed argv and the undo are more than a dispatch
 				// carries), loaded so a session that never lands pays nothing.
-				const { landCardDoor } = await (landModule ??= import("./land-action.ts"));
+				const { landCardDoor } = await import("./land-door.ts");
 				// The lease, and this session's holder of it: the id `seat.json` records, deferred so the entry
 				// graph pays nothing for a rule only this verb asks (#1069).
 				const seat = async () => {
-					const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
+					const { readSeat } = await import("./seat-lease.ts");
 					const lease = await runtime.store(ctx.cwd);
 					const { id } = known.value; // the id a lease records, and the word a line prints
 					const holder = { ...(id === undefined ? {} : { id }), label: wordOf(known.value) };
@@ -541,7 +385,7 @@ async function closingInstruction(
 	lane: Lane,
 	verdict: LandingVerdict | undefined,
 ): Promise<{ text: string } | { error: string } | undefined> {
-	const { instructionFor } = await import("../../lib/workflow/landing.ts");
+	const { instructionFor } = await import("./landing.ts");
 	const arg = cardArg(rawCard);
 	const card = "error" in arg ? undefined : await store.read(arg.id);
 	if (card === undefined) return undefined;
@@ -568,7 +412,7 @@ async function closingDeclaration(
 	actor: BoardDetails["me"],
 	lane: Lane,
 ): Promise<{ sha: string } | { error: string } | undefined> {
-	const { declarationFor } = await import("../../lib/workflow/landing.ts");
+	const { declarationFor } = await import("./landing.ts");
 	const arg = cardArg(rawCard);
 	const card = "error" in arg ? undefined : await store.read(arg.id);
 	if (card === undefined) return undefined;

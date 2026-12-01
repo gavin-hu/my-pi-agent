@@ -16,7 +16,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { type Card, signatureOf } from "../board/card.ts";
 import { type Actor, createCard } from "./rules.ts";
 import { advance, permissiveStore } from "../../test/helpers/board-flow.ts";
-import { createStore, openBoard } from "./store.ts";
+import { createStore, openBoard } from "./door.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

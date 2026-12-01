@@ -168,3 +168,76 @@ export function isBoardWorkAction(raw: unknown): boolean {
 	if (!BOARD_ACTIONS.includes(raw as BoardAction)) return false;
 	return BOARD_ACTION_EFFECT[raw as BoardAction] === "work";
 }
+
+/**
+ * What each action does, in one sentence.
+ *
+ * The tool description is built from this table and the parameter's `action`
+ * description points at that sentence, so the actions are stated once. A new action is
+ * a row here and an entry in {@link BOARD_ACTIONS}; `test` holds the two together.
+ */
+export const BOARD_ACTION_DOCS: Record<BoardAction, string> = {
+	list:
+		"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
+		"awaiting approval, awaiting review, untold, requested, blocked, unwritten, done, archivable",
+	state: "prints the seat's line unfitted: standing, owed, decide, more",
+	add: "creates a `backlog` card",
+	claim: "pulls one into `plan` for this session, if it has room",
+	release: "gives it back to `backlog`; an `execute` card re-claims its paths",
+	reclaim:
+		"returns it to `backlog`, leaving the holder's claims; the lead from anyone, a peer only from a stopped owner",
+	move: "changes lane, through the only transition allowed from where it is; `execute` and `done` need the recorded plan still stored",
+	note: "appends to its history",
+	contract: "records the plan file and a card's four promises, and drops any approval",
+	approve: "presents the contract and the plan it names for a signature; a person signs with `/board approve <id>`",
+	review:
+		"presents the finished work for a spot-check, running the contract's command; a person signs with `/board review <id>`, and a landed tree is the signed one plus its `CHANGELOG.md` bullet",
+	edit: "fixes what the card says",
+	shelve: "sets a pool card aside, with its reason, out of offers and the unassigned count",
+	unshelve: "puts a shelved card back in the pool",
+	archive: "sets a finished card aside — never one an open card waits on",
+	drop: "deletes a `backlog` or a `done` card, or one you hold",
+	land: "lands a reviewed card from the seat",
+};
+
+/**
+ * The fields each action acts on: the behaviour, where {@link BOARD_ACTION_DOCS} is prose.
+ *
+ * The parameters are one flat object, so a field is published to every action at once;
+ * that is only harmless while each action reads its own. A call carrying a field its
+ * action never reads is refused against this table, because the alternative is what
+ * `add` did with `dependsOn`: accepted, ignored, and reported as recorded.
+ *
+ * `test` holds the other direction — every parameter but `action` is claimed here — so
+ * a new field cannot be published without an action that acts on it.
+ */
+export const ACTION_FIELDS: Record<BoardAction, readonly string[]> = {
+	list: ["card", "lane", "mine", "query", "round", "archived"],
+	state: [],
+	add: ["title", "paths", "type", "breaking", "priority", "note"],
+	claim: ["card"],
+	release: ["card"],
+	reclaim: ["card"],
+	move: ["card", "lane", "blockedBy", "blocker", "override", "landed"],
+	note: ["card", "note"],
+	contract: ["card", "path", "goal", "acceptance", "scopeOut", "verify"],
+	approve: ["card", "note"],
+	review: ["card", "note", "root"],
+	edit: ["card", "title", "paths", "type", "breaking", "priority", "dependsOn"],
+	shelve: ["card", "note", "until"],
+	unshelve: ["card"],
+	archive: ["card", "olderThan"],
+	drop: ["card"],
+	land: ["card"],
+};
+
+/**
+ * Whether a value is one of the actions, so an unknown one is a refusal and not a crash.
+ *
+ * Inlined rather than `json.ts`'s `memberOf`: this module is loaded by the plan extension for
+ * `boardWriteRefusal`, and reaching json from here would put a parser on that entry's graph for a
+ * tuple lookup.
+ */
+export function normalizeBoardAction(raw: unknown): BoardAction | undefined {
+	return typeof raw === "string" ? BOARD_ACTIONS.find((action) => action === raw) : undefined;
+}

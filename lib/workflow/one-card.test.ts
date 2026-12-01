@@ -16,7 +16,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { boardConfig } from "./config.ts";
 import { DEFAULT_WIP } from "./limits.ts";
 import type { Actor } from "./rules.ts";
-import { createStore } from "./store.ts";
+import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

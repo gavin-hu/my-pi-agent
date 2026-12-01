@@ -15,8 +15,8 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { cleanLanding, fakeGit, REVIEWED } from "../../test/helpers/land-git.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { landCardDoor } from "./land-action.ts";
-import type { LandSeat, LandStore } from "./land-action.ts";
+import { landCardDoor } from "../../lib/workflow/land-door.ts";
+import type { LandSeat, LandStore } from "../../lib/workflow/land-door.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

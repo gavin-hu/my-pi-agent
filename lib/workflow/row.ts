@@ -11,18 +11,18 @@
  * The rollup's text is `lib/workflow/round-text.ts`, because `team` prints it too.
  */
 
-import { type Card, cardRef, DEFAULT_PRIORITY, dependsOf, priorityOf } from "../../lib/board/card.ts";
-import { type CardBlock } from "../../lib/board/lanes.ts";
-import type { Sign } from "../../lib/board/contract.ts";
-import { CONTRACT_LINE_OWED } from "../../lib/board/contract.ts";
-import { gateOf } from "../../lib/workflow/round.ts";
-import { LANE_RULES } from "../../lib/board/lanes.ts";
-import { GATE_WORD } from "../../lib/workflow/tone.ts";
-import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "../../lib/workflow/links.ts";
-import { skippedText } from "../../lib/workflow/skipped.ts";
-import type { Skip } from "../../lib/board/read.ts";
-import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../../lib/format.ts";
-import { ranClause } from "../../lib/workflow/round-text.ts";
+import { type Card, cardRef, DEFAULT_PRIORITY, dependsOf, priorityOf } from "../board/card.ts";
+import { type CardBlock } from "../board/lanes.ts";
+import type { Sign } from "../board/contract.ts";
+import { CONTRACT_LINE_OWED } from "../board/contract.ts";
+import { gateOf } from "./round.ts";
+import { LANE_RULES } from "../board/lanes.ts";
+import { GATE_WORD } from "./tone.ts";
+import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "./links.ts";
+import { skippedText } from "./skipped.ts";
+import type { Skip } from "../board/read.ts";
+import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../format.ts";
+import { ranClause } from "./round-text.ts";
 
 /**
  * What a claim adds to the card: the next step, in the order the board enforces.

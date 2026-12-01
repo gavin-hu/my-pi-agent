@@ -25,7 +25,7 @@ import type { Card } from "../../lib/board/card.ts";
 import type { NoticeField } from "../../lib/board/contract.ts";
 import { composeNotice, type NoticeContext, type NoticeKind, NOTICES } from "../../lib/workflow/notice.ts";
 import type { Actor, CardOp } from "../../lib/workflow/rules.ts";
-import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
+import type { BoardStore, MutateResult } from "../../lib/workflow/door.ts";
 import type { TeamDetails } from "./types.ts";
 
 /** One store write, keeping a throw rather than throwing it: the caller owns the half-applied case. */
@@ -127,7 +127,7 @@ function isNoticeField(notice: NoticeKind): notice is NoticeField {
  * A write that fails is swallowed on purpose: the card keeps owing the announcement, which the
  * round lists and a repeat reads, so the failure costs a stale row rather than a lost handoff.
  */
-export async function settleNotice(
+export async function settleHandoverNotice(
 	store: BoardStore,
 	id: string,
 	notice: NoticeKind,

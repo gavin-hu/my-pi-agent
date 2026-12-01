@@ -25,17 +25,10 @@
  * Pure: a filter over records a caller read, and the caller's clock for the liveness rule.
  */
 
-import {
-	type PeerRow,
-	type RosterSession,
-	type RosterState,
-	peerNamed,
-	peerOf,
-	peerRowOf,
-} from "../../lib/session/roster.ts";
-import type { CardOwner } from "../../lib/board/card.ts";
-import type { Lead } from "../../lib/board/contract.ts";
-import type { SeatHolder } from "../../lib/workflow/seat-lease.ts";
+import { type PeerRow, type RosterSession, type RosterState, peerNamed, peerOf, peerRowOf } from "../session/roster.ts";
+import type { CardOwner } from "../board/card.ts";
+import type { Lead } from "../board/contract.ts";
+import type { SeatHolder } from "./seat-lease.ts";
 
 /** One addressee: what to send to, what to call it, and whether it is listening. */
 export interface Recipient {

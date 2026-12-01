@@ -20,7 +20,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { LEAD, NOW, written } from "../../test/helpers/fixtures/board-rules.ts";
 import { execP, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
 import { tempDir } from "../../test/helpers/env.ts";
-import { landedChain } from "./proof.ts";
+import { landedChain } from "../../lib/workflow/proof.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
