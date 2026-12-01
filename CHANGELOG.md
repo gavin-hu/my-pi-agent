@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `board`: one tool per noun — `board`, `card`, `session` — and the `team` tool is gone (#1120)
 
 - `plan`: /plans takes no words, and the store keeps no board fact (#1110)
@@ -171,6 +173,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.32.0] - 2026-11-28
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `session-bus`: `/sessions` speaks three words — clean, drop, forget — completes them, and confirms each (#1029)
 
@@ -791,6 +795,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `file-browse`: `/browse` takes the path the editor's `@` completion writes — the `@` and any surrounding
   quotes are unwrapped — and takes a file as well as a folder: a file opens on its own `/files/view/<rel>` page
   with the working directory still the tree beside it, so the path a person has in hand works at the command
@@ -1214,6 +1220,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.30.0] - 2026-11-23
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `board`: lead mode. Serving the page is the seat — bare `/board` takes it, `/board exit` gives it back — and while
   it is held `write`, `edit`, `worktree`, `job`, `watch` and any shell that is not read-only git are refused by a
@@ -1683,6 +1691,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `memory`: the tool can consolidate notes. `applyMerge` existed and the picker drove it, but the
   tool's actions stopped at `add`/`update`/`forget`/`list` — so a session that could see only part
   of a store could not fold the notes it could see, while the person could. `merge` takes `first`,
@@ -1936,6 +1946,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.28.0] - 2026-11-16
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `board`: a card is found by its number — the page's filter box and `list`'s `query` answer `12`
   and `#12`, read the way a reference is (`#` and leading zeros aside) and matched exactly, so `1`
@@ -2336,6 +2348,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.27.0] - 2026-11-14
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `session-bus`: mail whose recipient's record the bus no longer holds is named rather than counted.
   `session status` lists each message — id, sender, kind, age, first line — under `Unaccounted (N)`,
@@ -2920,6 +2934,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `team`: an ask names itself and the session to answer it. `ask` mints a short id before it
   composes, so the question reads `Ask a1b2c3d4: …` and the reply line carries the asker's session id
   — not the label it happened to hold — with the label as a fallback the sentence admits to. A lead
@@ -3452,6 +3468,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.25.0] - 2026-11-06
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `wechat`: the inbound `media/` directory is no longer a permanent store. A file an inbound message left
   under `<agent-dir>/wechat/media/` is deleted once it is older than `mediaRetentionDays` — 7 by default,
@@ -4115,6 +4133,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `dev`: the `bun run` surface is one set. A name is a verb when the verb is the whole errand
   (`check`, `format`), or `<verb>:<target>` when it is one member of it, and no value calls
   another script: `screenshot:tools` and `screenshot:tool-pngs` used to run `tools:render`, so
@@ -4638,6 +4658,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `package`: the pi.dev gallery listing has a preview video. `pi.video` names
   `assets/video/demo.mp4` — six frames the package already ships, cross-faded with
   one caption each — and `bun run screenshot:video` regenerates it from a clean
@@ -4720,6 +4742,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.22.0] - 2026-10-31
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `board`: `approve` and `review` take a `text` note, recorded with the sign — the session that
   signs is exactly the one `note` refuses on a held card, so a caveat had nowhere to go, and a
@@ -5354,6 +5378,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `serve`: one loopback server per session, with a mount per page. `/board`, `/browse`,
   and a browser plan review each bound a listener of its own — four sockets for three
   features — so a session held three ports, three chips, and three close paths. They now
@@ -5477,6 +5503,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.20.0] - 2026-10-26
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `board`: a finished card can leave the board without being destroyed. It had two exits:
   stay in `done` for good, so every read pays for a history that only grows, or be dropped,
@@ -5887,6 +5915,8 @@ so the queue reads as the one thing somebody owes an answer to.
   takeover.
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `board`: `board.port` in `bytefly.json` pins the page's port, so a bookmarked URL
   survives a restart; the default `0` keeps one free port for the session. A pinned port
@@ -6531,6 +6561,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `skills`: the `parallel-dev` skill's turn rule and recipe now release claims when
   the work merges instead of at the end of every turn, which is what its own
   integrate step already said and what `status`'s `units n/m` holder count assumes;
@@ -6843,6 +6875,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `file-browse`: the file tree is keyboard-navigable. The tree is one tab stop
   (`Home`/`End` included) instead of a stop per twisty and per link: `↑`/`↓` move
   between the rows on screen, `→` opens a folder — reading its children first
@@ -7052,6 +7086,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `skills`: a model-invoked `changelog` skill drafts the candidate bullet before
   implementation, then records one user-visible bullet in the same commit,
   audits commits since the last tag for missing or weak entries, and curates a
@@ -7100,6 +7136,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.15.1] - 2026-10-21
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `file-browse`: a page left open now shows live status. A `◉ live · 2s` chip
   beside `read-only` reports whether status is flowing (connecting, live, stale,
@@ -7168,6 +7206,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.15.0] - 2026-10-21
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `bytefly`: the Settings screen gains a **Theme** row listing `system` first,
   then the two palettes this package ships, `bytefly-dark` and
@@ -7497,6 +7537,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `bytefly`: `/bytefly settings` now covers the package's other extensions —
   `worktree`, `rewind`, `job`, `watch`, `memory`, and `goal` — so twelve more
   preferences (base ref, branch prefix, prune age, snapshot retention, wake on
@@ -7598,6 +7640,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `bytefly`: the built-in DeepSeek rate tables now carry the day they were last
   checked against the published tariff, and `run_doctor` reports how old that is —
   `ok` inside a 90-day window, `degraded` beyond it with the source URL to re-check.
@@ -7662,6 +7706,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.13.0] - 2026-10-18
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `worktree`: `exit_worktree` ends with a `Handoff:` block naming the branch, its
   commits beyond the merge target, whether that target contains them, and the
@@ -7839,6 +7885,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - docs: `ROADMAP.md` records the next work, grouped by the
   README's promises, with the evidence behind each item; the README and docs
   index link to it.
@@ -8003,6 +8051,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `wechat`: `/wechat pause` stops polling while keeping the account and peer
   sessions: a running turn may finish and reply, a waiting prompt is withdrawn,
   and the poller lock is released. `/wechat resume` reacquires the lock and
@@ -8014,6 +8064,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.11.3] - 2026-10-18
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `wechat`: `/wechat doctor` prints a read-only health report: connection and
   token age, last poll and how long it held, the lock holder, per-peer session
@@ -8052,6 +8104,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.11.1] - 2026-10-18
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `wechat`: the `/wechat` control screen now focuses peer rows with `j`/`k`
   (or the arrows) and stops (`s`), resets (`d`), or opens the focused peer's
@@ -8395,6 +8449,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `bytefly`: the `chrome` section of `bytefly.json` adds `rail`, the
   single-column glyph the transcript rail draws (default `╎`). A wide, emoji,
   multi-character, empty, or control value falls back to `╎`, so the rail can
@@ -8660,6 +8716,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `file-browse`: a read-only git diff view. A `● N changes` chip links to
   `/diff`, a change overview with `git diff --stat`, and `/diff/<rel>` renders
   one file's unified diff with `head` / `staged` / `worktree` scopes; untracked
@@ -8792,6 +8850,8 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - Docs: a Simplified Chinese `README.zh-CN.md`, linked from the root `README.md`.
 - `file-browse`: rendered Markdown resolves reference-style links — full
   `[text][id]`, collapsed `[text][]`, and shortcut `[text]`, using `[id]: url`
@@ -8851,6 +8911,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.7.0] - 2026-10-15
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - Docs: an open-source documentation structure. A grouped, end-user-first
   `README.md`, a `CONTRIBUTING.md` and `SECURITY.md`, guides under `docs/`
@@ -8991,6 +9053,8 @@ so the queue reads as the one thing somebody owes an answer to.
 ## [0.6.0] - 2026-10-14
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `plan`: the plan document is now shaped and trackable. `write_plan` documents
   a canonical outline (a `# <Title>`, then `## Goal`, `## Context`,
@@ -9280,6 +9344,8 @@ rendering, so model-authored control characters cannot reach the terminal.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `file-browse`: `.md`/`.markdown` files render as formatted Markdown
   (headings, lists, tables, code, links, images) with a server-rendered
   Rendered/Raw switch (`/view/<rel>?raw=1`). The renderer is first-party and
@@ -9317,6 +9383,8 @@ rendering, so model-authored control characters cannot reach the terminal.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `goal`: `/goal <prompt>` classifies the prompt with one clarifier call on the
   session model. A clear goal is confirmed or edited, then recorded and run. An
   unclear goal is delegated to the agent, which asks up to three clarifying
@@ -9339,6 +9407,8 @@ rendering, so model-authored control characters cannot reach the terminal.
 ## [0.4.0] - 2026-10-12
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `prompt`: refine a submitted prompt before the agent acts on it. One clarifier
   call on the session model decides whether the request is clear; when it is
@@ -9446,6 +9516,8 @@ rendering, so model-authored control characters cannot reach the terminal.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `memory`: durable cross-session notes stored as human-editable markdown — a
   global file under the agent directory and a project file under the repository
   root's `.pi/`. The `memory` tool adds, forgets, or lists notes; stored notes
@@ -9524,6 +9596,8 @@ rendering, so model-authored control characters cannot reach the terminal.
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `doc`: a `read_doc` tool that extracts plain text from a local `.pdf` or
   `.docx` under the effective working directory, paged with `startIndex` /
   `maxChars` and guarded like the built-in path tools. PDF extraction uses the
@@ -9567,6 +9641,8 @@ Initial public release: a personal collection of Pi customizations packaged as
 one installable Pi package.
 
 ### Added
+
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
 
 - `worktree`: isolated `git worktree` lifecycle through `enter_worktree` /
   `exit_worktree` / `prune_worktrees` / `list_worktrees`, the `/worktree*`
