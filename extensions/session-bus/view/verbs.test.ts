@@ -114,10 +114,10 @@ describe("the board's verb table", () => {
 
 	test("a session row points at the door that ends one, and says the row is not x's", () => {
 		const own = verb("x").press(sessionRow(true), context());
-		expect(own).toEqual({ kind: "say", text: "That is you: `/team exit` takes this session off the bus." });
+		expect(own).toEqual({ kind: "say", text: "That is you: `/team leave` takes this session off the bus." });
 		const peer = verb("x").press(sessionRow(false), context());
 		expect(peer).toEqual({ kind: "say", text: "A peer's row is its own: it leaves when its process does." });
-		expect(sessionDoor(sessionRows(busBoard())[0] as never)).toContain("/team exit");
+		expect(sessionDoor(sessionRows(busBoard())[0] as never)).toContain("/team leave");
 	});
 
 	test("clean asks with the TTL it will apply, and runs the sweep the tab stands for", async () => {
@@ -206,7 +206,7 @@ describe("a press on the board", () => {
 		const view = screen(board(), recorded);
 		view.handleInput("x");
 		const said = view.render(80).join("\n");
-		expect(said).toContain("`/team exit` takes this session off the bus.");
+		expect(said).toContain("`/team leave` takes this session off the bus.");
 		expect(recorded.renders).toBeGreaterThan(0);
 		expect(recorded.discards).toEqual([]);
 	});

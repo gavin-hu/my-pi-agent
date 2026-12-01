@@ -10,7 +10,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { boardDir, boardRoot, dropRoot, FIXTURE_NOW } from "../../test/helpers/standings-fixture.ts";
-import { liftName, readNames, retireName, type TeamFile } from "./team-retired.ts";
+import { readNames, retireName, type TeamFile } from "./team-retired.ts";
 import { TEAM_FILE } from "../team/retirement.ts";
 
 const ROOT = boardRoot("pi-team-retired-");
@@ -107,24 +107,5 @@ describe("retiring a name", () => {
 		const written = await retireName(decision(file, "tom"));
 		expect(written.ok).toBe(false);
 		expect(readFileSync(join(file.dir, TEAM_FILE), "utf-8")).toBe("not json");
-	});
-});
-
-describe("lifting a retirement", () => {
-	test("frees the name and leaves the others", async () => {
-		const file = boardDir(ROOT, "lift");
-		await retireName(decision(file, "tom"));
-		await retireName({ ...decision(file, "sam"), why: "moved teams", ask: "ada" });
-		expect(await liftName({ ...file, label: "Tom" })).toEqual({
-			ok: true,
-			names: { v: 1, retired: { sam: { why: "moved teams", ask: "ada", at: NOW } } },
-		});
-	});
-
-	test("is refused for a name nobody retired", async () => {
-		expect(await liftName({ ...boardDir(ROOT, "lift-none"), label: "tom" })).toEqual({
-			ok: false,
-			error: 'there is no retirement for "tom".',
-		});
 	});
 });
