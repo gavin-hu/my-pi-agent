@@ -226,6 +226,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"stray-field",
 		"config",
 		"plans",
+		"plans-command",
 		"plan-store-write",
 		"plan-index",
 		"plan-files",

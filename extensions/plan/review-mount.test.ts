@@ -52,7 +52,7 @@ describe("the review's mount", () => {
 				return undefined;
 			};
 
-			await fakePi.commands.get("plan").handler("list", ctx);
+			await fakePi.commands.get("plans")?.handler("", ctx);
 
 			expect(specs.map((spec) => spec.session)).toEqual(["sess-review"]);
 		});
