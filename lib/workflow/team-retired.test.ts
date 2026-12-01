@@ -10,7 +10,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { boardDir, boardRoot, dropRoot, FIXTURE_NOW } from "../../test/helpers/standings-fixture.ts";
-import { asTeamNames, liftName, readNames, retireName, TEAM_FILE, type TeamFile } from "./team-retired.ts";
+import { liftName, readNames, retireName, type TeamFile } from "./team-retired.ts";
+import { TEAM_FILE } from "../team/retirement.ts";
 
 const ROOT = boardRoot("pi-team-retired-");
 afterAll(() => dropRoot(ROOT));
@@ -40,16 +41,6 @@ describe("the record", () => {
 		expect((await readNames(file.dir)).kind).toBe("unreadable");
 		writeFileSync(join(file.dir, TEAM_FILE), JSON.stringify({ v: 1, retired: { tom: { why: "x" } } }));
 		expect((await readNames(file.dir)).kind).toBe("unreadable");
-	});
-
-	test("narrows a whole record, and refuses one entry without its three facts", () => {
-		expect(asTeamNames({ v: 1, retired: { tom: { why: "w", ask: "a", at: 1 } } })).toEqual({
-			v: 1,
-			retired: { tom: { why: "w", ask: "a", at: 1 } },
-		});
-		expect(asTeamNames({ v: 1, retired: {} })).toEqual({ v: 1, retired: {} });
-		expect(asTeamNames({ v: 1, retired: [] })).toBeUndefined();
-		expect(asTeamNames({ v: 1, retired: { tom: { why: "w", ask: "a" } } })).toBeUndefined();
 	});
 });
 

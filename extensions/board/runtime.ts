@@ -287,7 +287,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				// A name taken from a session that is still working is the one take that owes a notice, and it
 				// is owed by the same seam a seat displacement uses. The sentence is `team-name.ts`'s, loaded
 				// here because a session that never takes a name pays nothing for it.
-				const { takenNotice } = await import("../../lib/workflow/team-name.ts");
+				const { takenNotice } = await import("../../lib/team/name.ts");
 				await deps.notify(ctx, answered.displaced, takenNotice(lead, holder.label)).catch(() => "the bus refused");
 			}
 			const answer = await takeSeat({ ...board, now: deps.now(), holder, steal: options.steal === true });

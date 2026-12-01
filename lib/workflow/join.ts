@@ -39,7 +39,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { messageOf } from "../errors.ts";
 import { sessionIdOf } from "../session/address.ts";
 import { type RosterSession, rosterStateOf, sessionRow } from "../session/roster.ts";
-import { teammateOf } from "../session-teammate.ts";
+import { teammateOf } from "../team/teammate.ts";
 import {
 	busLoaded,
 	NO_BUS_ERROR,
@@ -51,8 +51,9 @@ import {
 import { startTokenOf } from "../spawn.ts";
 import type { BoardSession, TeamState } from "./session.ts";
 import { stateOfRecord } from "./session.ts";
-import type { NamePool, Wearer } from "./team-name.ts";
-import { type Retirement, readNames } from "./team-retired.ts";
+import type { NamePool, Wearer } from "../team/name.ts";
+import { type Retirement } from "../team/retirement.ts";
+import { readNames } from "./team-retired.ts";
 
 export type { TeamState } from "./session.ts";
 

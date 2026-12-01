@@ -358,7 +358,7 @@ opened on first use and remembered, because the repository lookup shells out to 
 open is not remembered, so one bad read does not outlive the call that hit it.
 
 The identity is one word (#1099). `SessionName.name` is the team's, read off the session's own
-record — `details.team`, through [`session-teammate.ts`](../session-teammate.ts) — and absent
+record — `details.team`, through [`teammate.ts`](../team/teammate.ts) — and absent
 when nobody took one; `actorOf` is what a card op is made as, so a card records it, and `wordOf`
 is the name or the id's tail. `who` reads no store and no config: it is one roster read, the
 id's own row first and then the one this *process* serves — a `/new` keeps that record, so the
@@ -443,17 +443,6 @@ round word for the same watch; `teamStatus` prefers the live
 record too, and prints no team once the bus no longer holds the session, because a name no
 peer resolves is worse than no name at all.
 
-### team-name.ts
-
-The take: which name a session answers to, decided before any record is written. The seat's word
-(`team.lead`, taken over any other wearer), the name this session already wears while no older live
-claim answers to it too, the name a person typed, or the first name the project's list leaves free —
-and a refusal in the words the door prints. `Wearer` is one live record's claim and `wearerOf` settles
-two claims on one name by the record's start time and then its id, so a `--take`, a sync client or two
-panes drawing one name still leave exactly one session holding it, and the loser re-takes at its next
-register. `freeNames` reads the same three sets the draw does, so a join's printed pool cannot offer a
-name a take would refuse.
-
 ### standings-legacy.ts
 
 The one-shot migration off `standings/`, and the only reason it exists is that a retirement cannot be
@@ -461,14 +450,6 @@ re-derived: a holder's file is dropped (the session takes a name again at its ne
 person's decision is moved into `team.json` before the directory is renamed. `readLegacy` parses the
 old shape itself rather than importing the store it replaces, because that store is gone and a
 migration that revived it would put a second one back in the tree.
-
-### team-retired.ts
-
-The names a person retired, as board state: `<board>/team.json`, beside `seat.json`, holding a reason,
-a person to ask and the moment. It is the one name that outlives the sessions that wore it, because it
-is a decision rather than a session fact. `retireName` and `liftName` are one locked write each, and
-both refuse a record this build cannot read — debris is never repaired into "nothing is retired". What
-is *worn* is handed in: whether a retired name is still in use is the roster's answer, not this file's.
 
 ### seat.ts
 
@@ -608,16 +589,6 @@ one beside a label nothing answers to. `sig` is what makes a push cheap: the pag
 revision moved, a teammate's state did, or the rollup's clock pushed a card into `unwritten` —
 a membership time alone decides has to be in there, or the tab keeps a frame that is no longer
 true. A client cannot invent a state the model surface would not report.
-
-### teammates.ts
-
-The Team tab's rows, split out of `view.ts` when the frame's owner rows had to carry an `id` beside
-their label (#925): that file is named at the module bar and may only fall, and who is here, what to
-call them and when a repaint is owed is a behaviour of its own. `teammatesOf` turns a `TeammateRow`
-into a `ViewTeammate` — the team's `name` from the slot the caller read, the bus's `label` beside it,
-the state `rosterStateOf` answers, and the `you`/`lead` marks compared as the team's word — and
-`rosterSignature` is the part of a frame's signature that moves when a teammate joins, goes quiet or
-is owed a letter. `refusedSuffix` is the fragment it shares with the queue's half of the signature.
 
 ### page-pointer.ts
 

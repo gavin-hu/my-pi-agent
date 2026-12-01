@@ -390,7 +390,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			const holder = mine?.id ?? id;
 			// The block's own key is not this file's to spell: the module that owns it answers the word, and
 			// it is loaded here rather than at the top so an entry that never asks pays nothing for it.
-			const { teammateOf } = await import("../session-teammate.ts");
+			const { teammateOf } = await import("../team/teammate.ts");
 			const name = teammateOf(mine?.details)?.name;
 			return {
 				...(holder === undefined ? {} : { id: holder }),

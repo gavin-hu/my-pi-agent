@@ -143,15 +143,15 @@ describe("the dependency layers", () => {
 		expect(offenders("session-bus", [...others, "lib/workflow/"])).toEqual([]);
 	});
 
-	test("the teammate's key is the floor: it reaches no workflow module, value or type", () => {
+	test("the team's key is the floor: it reaches no workflow module, value or type", () => {
 		// The bus asks this module for a record's word (#1099). A value back into the domain would load a
 		// rule on the bus's start path, and a type would put the edge on the floor's own import line.
-		expect(domainReachers(edgesIn(join(libDir, "session-teammate.ts")))).toEqual([]);
+		expect(domainReachers(edgesIn(join(libDir, "team", "teammate.ts")))).toEqual([]);
 	});
 
 	test("that rule bites, so a case nobody has seen fail is not a gate", () => {
-		expect(domainReachers([{ file: "lib/session-teammate.ts", line: 9, to: "lib/workflow/team-name.ts" }])).toEqual([
-			"lib/session-teammate.ts:9: imports lib/workflow/team-name.ts — the teammate's key is the floor",
+		expect(domainReachers([{ file: "lib/team/teammate.ts", line: 9, to: "lib/workflow/team-name.ts" }])).toEqual([
+			"lib/team/teammate.ts:9: imports lib/workflow/team-name.ts — the teammate's key is the floor",
 		]);
 	});
 

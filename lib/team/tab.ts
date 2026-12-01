@@ -10,7 +10,7 @@
 
 import { sameLabel } from "../session/address.ts";
 import { type RosterState, rosterStateOf } from "../session/roster.ts";
-import { displayName, type TeammateRow, teammateOf } from "../session-teammate.ts";
+import { displayName, type TeammateRow, teammateOf } from "./teammate.ts";
 
 /** One session on the repository's bus, as the Team tab lists it. */
 export interface ViewTeammate {

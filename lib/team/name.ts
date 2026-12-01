@@ -18,7 +18,7 @@
  */
 
 import { labelKey, sameLabel, shortId } from "../session/address.ts";
-import type { Retirement } from "./team-retired.ts";
+import type { Retirement } from "./retirement.ts";
 
 /** One session that wears a name: the id a notice reaches, and the name it answers to. */
 export interface Wearer {

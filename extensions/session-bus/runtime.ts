@@ -377,7 +377,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// #1099 — and the module that owns a key answers it, so the bus interprets nothing.
 			if (merged !== undefined) {
 				me.details = merged.details;
-				const { labelOf } = await import("../../lib/session-teammate.ts");
+				const { labelOf } = await import("../../lib/team/teammate.ts");
 				me.label = labelOf(me);
 			}
 			await applyWatch(me, input.listen === false ? { stop: true } : { wake: input.wake });

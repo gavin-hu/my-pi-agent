@@ -14,7 +14,7 @@
 import { plural } from "../../lib/format.ts";
 import { labelKey } from "../../lib/session/address.ts";
 import { presenceOf, type RosterSession, rosterStateOf } from "../../lib/session/roster.ts";
-import { type TeammateRow, teammateOf } from "../../lib/session-teammate.ts";
+import { type TeammateRow, teammateOf } from "../../lib/team/teammate.ts";
 import { type Card, cardRef } from "../../lib/workflow/card.ts";
 import { buildRound, type RoundSummary } from "../../lib/workflow/round.ts";
 import { formatRound, holdingLine, withLiveOwner } from "../../lib/workflow/round-text.ts";
