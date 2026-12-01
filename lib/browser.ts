@@ -28,7 +28,7 @@ export interface BrowserCommand {
  *
  * `$BROWSER` wins everywhere: a person who sets it means it. Windows hands the URL to
  * `explorer` rather than `cmd /c start`, because nothing here runs through a shell and
- * `cmd` would split a URL at its `&` — `/board team` adds one. WSL gets its own opener:
+ * `cmd` would split a URL at its `&` — `/board --team` adds one. WSL gets its own opener:
  * `xdg-open` there usually exists and opens nothing.
  */
 export function browserCommand(

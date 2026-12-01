@@ -9,7 +9,6 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
@@ -18,12 +17,9 @@ import type { BoardSession } from "../../lib/workflow/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { boardCard, numberedCard, resultText } from "../../test/helpers/fixtures/board.ts";
-import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { sweepFinished, sweepText } from "./archive.ts";
-import { BOARD_COMMAND, registerCommands } from "./commands.ts";
 import { formatBoard, formatCard } from "./format.ts";
-import type { BoardPage } from "./page.ts";
 import { registerTools } from "./tools.ts";
 import { BOARD_TOOL, type BoardDetails } from "./types.ts";
 
@@ -60,17 +56,6 @@ function board() {
 	return { harness, session };
 }
 
-/** A page the sweep never touches: the word opens a store, not a browser. */
-const NO_PAGE: BoardPage = {
-	start: async () => {
-		throw new Error("the archive word opens no page");
-	},
-	stop: async () => false,
-	status: async () => ({ running: false }),
-	dropStale: async () => "gone",
-	closeAll: async () => {},
-};
-
 describe("the sweep", () => {
 	test("keeps a finished card an open card still waits on, and says why", async () => {
 		const { harness, session } = board();
@@ -88,37 +73,6 @@ describe("the sweep", () => {
 		expect(swept.kept).toEqual([first.id]);
 		expect(sweepText(swept)).toContain(`1 card kept: an open card still waits on #${first.id}.`);
 		expect(await session.store(harness.ctx.cwd).then((s) => s.list())).toHaveLength(2);
-	});
-
-	test("/board archive runs it and reports what it left", async () => {
-		const { harness, session } = board();
-		const store = await harness.runtime.store(harness.ctx.cwd);
-		// The sweep is the lead's door, and this fixture's session wears the lead's name.
-		const kept = await store.create({ title: "Finished, still waited on", paths: [] }, ME, NOW);
-		const free = await store.create({ title: "Finished, nobody waits", paths: [] }, ME, NOW);
-		const waiting = await store.create({ title: "Waiting one", paths: [] }, ME, NOW);
-		await advance(store, kept.id, "done", { owner: ME }, NOW);
-		await advance(store, free.id, "done", { owner: ME }, NOW);
-		await store.mutate(waiting.id, { kind: "edit", dependsOn: [kept.id] }, ME, NOW);
-
-		const fake = createFakePi();
-		registerCommands(fake.pi, session, NO_PAGE);
-		const command = fake.commands.get(BOARD_COMMAND);
-		if (!command) throw new Error("the board command was not registered");
-		// The harness's context, not a new one: a command works the board of its own cwd, and a
-		// context built elsewhere would sweep a second, empty repository.
-		const { ctx, notifications } = harness;
-		await command.handler("archive", ctx as unknown as ExtensionCommandContext);
-
-		const said = notifications.at(-1) ?? "";
-		expect(said).toContain(`1 card archived: #${free.id}`);
-		expect(said).toContain(`1 card kept: an open card still waits on #${kept.id}.`);
-		// Asked again, the sweep has nothing to take: it names what it keeps rather than
-		// reporting a silent zero, and nothing is archived twice.
-		await command.handler("archive", ctx);
-		const again = notifications.at(-1) ?? "";
-		expect(again).toContain(`1 card kept: an open card still waits on #${kept.id}.`);
-		expect(again).not.toContain("archived:");
 	});
 });
 

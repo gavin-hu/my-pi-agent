@@ -543,22 +543,22 @@ export const TELL_FIELDS: Record<NoticeField, ToldField> = {
 export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	approve: {
 		notSigner: (id, actor, lead) =>
-			`#${id}'s contract is a person's to sign: \`/board approve ${id}\` at the keyboard, or \`/board delegate ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
+			`#${id}'s contract is a person's to sign: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
 		holder: "Its contract is signed by somebody who does not hold it.",
 		release: "Release the card before signing it: the pen is not also the holder's.",
 		missing: (id, lead) =>
-			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and ${lead === "" ? "the person" : lead} signs with \`/board approve ${id}\`.`,
+			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and ${lead === "" ? "the person" : lead} signs with \`/board sign ${id}\`.`,
 		signed: (card, by) =>
 			`Signature: #${card.id} "${card.title}" — its contract is approved by ${by}.\n` +
 			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs a person's \`review\`.`,
 	},
 	review: {
 		notSigner: (id, actor, lead) =>
-			`#${id} is a person's to spot-check: \`/board review ${id}\` at the keyboard, or \`/board delegate ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
+			`#${id} is a person's to spot-check: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
 		holder: "A card is spot-checked by somebody who does not hold it.",
 		release: "Release the card before spot-checking it: the pen is not also the holder's.",
 		missing: (id, lead) =>
-			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and ${lead === "" ? "the person" : lead} signs with \`/board review ${id}\`.`,
+			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and ${lead === "" ? "the person" : lead} signs with \`/board sign ${id}\`.`,
 		// Two signs, two announcements: a spot-check opens the last move, while one made by
 		// instruction is already the close, so telling its owner that `done` is open would send it
 		// after a move its card made before the sign existed.

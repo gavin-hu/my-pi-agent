@@ -40,7 +40,7 @@ import type { BoardIndex } from "./links.ts";
 import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 
 import type { NoticeField } from "./contract.ts";
-import { announced, delegate, type HolderFact, present } from "./signs.ts";
+import { announced, lend, type HolderFact, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 import { approve, contractOp } from "./steps.ts";
@@ -176,7 +176,7 @@ export type CardOp =
 	 * word are not arguments — they are the presentation's and the lane's, because that is what the
 	 * person is looking at when they type the word.
 	 */
-	| { kind: "delegate"; minutes?: number }
+	| { kind: "lend"; minutes?: number }
 	/**
 	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
 	 *
@@ -394,8 +394,8 @@ function prepare(
 			return review(card, actor, now, config, op.text, op.override, op.ownerLabel);
 		case "present":
 			return present(card, op, actor, now, config);
-		case "delegate":
-			return delegate(card, op, actor, now);
+		case "lend":
+			return lend(card, op, actor, now);
 		case "edit":
 			return edit(card, op, actor, board);
 		case "reclaim":
