@@ -94,7 +94,7 @@ change, and use no emojis.
 4. Add the extension to the catalog table in both entry READMEs — `README.zh-CN.md`
    mirrors `README.md` row by row, and `test/docs-parity.test.ts` compares them — then
    update [`test/naming.test.ts`](./test/naming.test.ts) and the
-   [`lib/tool-names.ts`](./lib/tool-names.ts) contract if it shares a tool name.
+   [`lib/host/tool-names.ts`](./lib/host/tool-names.ts) contract if it shares a tool name.
 
 ## Writing an extension page
 

@@ -96,7 +96,7 @@ becomes `(0, _sessionLabel.sameLabel)(a, b)` — so a body written in one module
 reached the page calling a module nothing holds: `_sessionLabel is not defined`, on the first paint,
 with every static check green, because `bun`'s transpiler leaves the call site alone.
 
-`pageSource` ([`../format.ts`](../format.ts)) writes the member back to the name it exports, in both
+`pageSource` ([`../core/format.ts`](../core/format.ts)) writes the member back to the name it exports, in both
 forms a body can use, so a spliced body may call a helper the page also holds whatever module declares
 it — which is what the class table and the Markdown renderer already assumed. A default import it
 refuses rather than splicing a page that throws: the local name it stood for is gone, and a body that
@@ -303,7 +303,7 @@ cannot read the page's tokens.
 the page does not have left out rather than drawn empty. The board's count is live, so
 its page repaints the title on every frame and the body crosses into the bundle as
 `TAB_TITLE_JS`, the way `plural` does — one shape for the string, not two. Every dynamic **value** goes through `escapeHtml` from
-[`../escape.ts`](../escape.ts); the fields documented as trusted (`css`, an
+[`../core/escape.ts`](../core/escape.ts); the fields documented as trusted (`css`, an
 `icon` glyph, an attribute key, a client id) are code-authored constants, never
 model or file text. A page that renders its own document follows the same rule.
 

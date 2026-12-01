@@ -46,13 +46,15 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 	 */
 	let seams: Promise<JobSeams> | undefined;
 	const jobSeams = (): Promise<JobSeams> => {
-		seams ??= Promise.all([import("../../lib/host/spawn.ts"), import("../../lib/core/lines.ts")]).then(([spawn, lines]) => ({
-			spawn: options.spawn ?? spawn.defaultSpawn,
-			liveness: options.liveness ?? spawn.isPidAlive,
-			killTree: options.killTree ?? spawn.defaultKillTree,
-			startToken: options.startToken ?? spawn.startTokenOf,
-			newSplitter: () => new lines.LineSplitter(),
-		}));
+		seams ??= Promise.all([import("../../lib/host/spawn.ts"), import("../../lib/core/lines.ts")]).then(
+			([spawn, lines]) => ({
+				spawn: options.spawn ?? spawn.defaultSpawn,
+				liveness: options.liveness ?? spawn.isPidAlive,
+				killTree: options.killTree ?? spawn.defaultKillTree,
+				startToken: options.startToken ?? spawn.startTokenOf,
+				newSplitter: () => new lines.LineSplitter(),
+			}),
+		);
 		return seams;
 	};
 	/** The seam once it has loaded; every path that asks about a pid has awaited it. */
