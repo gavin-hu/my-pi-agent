@@ -9,22 +9,24 @@
 
 import { rm, stat } from "node:fs/promises";
 import {
-	busPaths,
-	claimsWithLiveLabels,
 	dropIfEmpty,
 	ensureDir,
-	type HostIdentity,
-	type HostRecord,
-	parseClaimRecord,
-	parseSessionRecord,
 	publishNew,
 	type ReadDocuments,
 	readDocuments,
 	readDocument,
-	readHosts,
 	replaceJson,
-	storedName,
 	writeJsonAtomic,
+} from "../../lib/json-doc.ts";
+import {
+	busPaths,
+	claimsWithLiveLabels,
+	type HostIdentity,
+	type HostRecord,
+	parseClaimRecord,
+	parseSessionRecord,
+	readHosts,
+	storedName,
 } from "../../lib/session-files.ts";
 import { type BusMessage, holdsMessage } from "../../lib/session-mail.ts";
 import type { MailStore } from "./mail-store.ts";

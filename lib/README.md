@@ -27,6 +27,7 @@ ladder rather than one flat namespace.
 | [`bus-request.ts`](./bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
 | [`config.ts`](./config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
 | [`json.ts`](./json.ts) | The untrusted-JSON boundary: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`, `readJson`, `readJsonResult`, `writeJsonFile`, `tempPathFor`, `writeTextAtomic`. |
+| [`json-doc.ts`](./json-doc.ts) | One document in one directory, published whole: `JSON_SUFFIX`, `listJson`, `readDocument`, `readDocuments`, `readJsonAs`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `ensureDir`, `dropIfEmpty`. |
 | [`env.ts`](./env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
 | [`escape.ts`](./escape.ts) | `escapeHtml`: the single HTML text/attribute escape used by the browse page renderers and the Markdown and syntax highlighters, plus `decodeCodePoint`, one numeric character reference as text, out-of-range to U+FFFD. |
 | [`events.ts`](./events.ts) | The inter-extension `pi.events` channels and payloads: `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, `WEB_SEARCH_PROVIDER_CHANNEL`, and their event types. |
@@ -106,7 +107,7 @@ ladder rather than one flat namespace.
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
 | [`workflow/tone.ts`](./workflow/tone.ts) | The colour, words and order a lane, a reason and a decision row wear, as both surfaces read them. |
 | [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does: one sentence for the card face, the lead's queue, and the transcript. |
-| [`session-files.ts`](./session-files.ts) | The bus on disk: the layout names, `busPaths`, `writeJsonAtomic`, `publishNew`, `readDocument`, `readDocuments`, `MAX_DETAIL_KEYS`, `SessionRecord`, `ClaimRecord`, `SessionMode`, `WatchMode`, `parseSessionRecord`, `parseClaimRecord`, `storedName`, `HostRecord`, `HostIdentity`, `readHostIdentity`, `ensureHostIdentity`. |
+| [`session-files.ts`](./session-files.ts) | The bus on disk: the layout names, `busPaths`, `MAX_DETAIL_KEYS`, `SessionRecord`, `ClaimRecord`, `SessionMode`, `WatchMode`, `parseSessionRecord`, `parseClaimRecord`, `storedName`, `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
 | [`session-details.ts`](./session-details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `withDetails`, `DetailsWrite`. |
 | [`session-temps.ts`](./session-temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
 | [`session-teammate.ts`](./session-teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`. |

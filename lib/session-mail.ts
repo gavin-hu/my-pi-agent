@@ -171,15 +171,20 @@ export interface Arrival {
 }
 
 /**
- * The bus's layout and its mechanical reads, reached where a read needs them.
+ * The bus's layout and the document reads, reached where a read needs them.
  *
  * This module is the mail ledger: `board`'s client bundle splices `unreadableText` out of it, and
- * `session-bus` loads the rest, so a static import of `lib/session-files.ts` put the whole file
- * layer in that entry's registration graph. Every use is inside an async body — the one exception,
- * `idOfFile`, moved to its only caller — so the layer is loaded here instead, once per process.
+ * `session-bus` loads the rest, so a static import of either file layer put the whole of it in that
+ * entry's registration graph. Every use is inside an async body — the one exception, `idOfFile`,
+ * moved to its only caller — so both are loaded here instead, once per process.
  */
-async function busFiles(): Promise<typeof import("./session-files.ts")> {
+async function sessionFiles(): Promise<typeof import("./session-files.ts")> {
 	return import("./session-files.ts");
+}
+
+/** The document layer: one file listed, one parsed. Deferred for the reason above. */
+async function docFiles(): Promise<typeof import("./json-doc.ts")> {
+	return import("./json-doc.ts");
 }
 
 /**
@@ -194,7 +199,7 @@ async function busFiles(): Promise<typeof import("./session-files.ts")> {
  * already read.
  */
 export async function listArrivals(dir: string): Promise<Arrival[]> {
-	const { listJson } = await busFiles();
+	const { listJson } = await docFiles();
 	const names = await listJson(dir);
 	const stamped = await Promise.all(
 		names.map((name) =>
@@ -234,7 +239,7 @@ function sameSend(a: unknown, b: BusMessage): boolean {
  * inbox this asks, and `fromLabel` may have been renamed since — none of them changes the message.
  */
 export async function holdsMessage(dir: string, message: BusMessage): Promise<boolean> {
-	const { readJsonAs } = await busFiles();
+	const { readJsonAs } = await docFiles();
 	if (message.key === undefined) return false;
 	for (const { name } of await listArrivals(dir)) {
 		if (sameSend(readJsonAs(join(dir, name), isBusMessage), message)) return true;
@@ -265,7 +270,7 @@ export async function listMessages(dir: string): Promise<string[]> {
 
 /** The inbox directories under one repository's bus, hashed as the bus names them. */
 async function inboxDirs(busDir: string): Promise<string[]> {
-	const { busPaths } = await busFiles();
+	const { busPaths } = await sessionFiles();
 	try {
 		const entries = await readdir(busPaths(busDir).inbox, { withFileTypes: true });
 		return entries
@@ -333,7 +338,8 @@ export interface MailLedger {
  * would eat the mail it was describing.
  */
 export async function readMailLedger(busDir: string, records: readonly MailRecord[]): Promise<MailLedger> {
-	const { readJsonAs, storedName } = await busFiles();
+	const { readJsonAs } = await docFiles();
+	const { storedName } = await sessionFiles();
 	const held = new Map(records.map((record) => [storedName(record.id), record]));
 	const byId = new Map<string, WaitingMail>();
 	const inboxes: InboxMail[] = [];

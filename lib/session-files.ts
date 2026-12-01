@@ -9,18 +9,14 @@
  * rules are therefore here once, and no caller spells a path of its own.
  *
  * A name is an identity, never a path: a session id, a claimed path, and a message's id become a
- * digest before they reach a file name. Writes are `lib/json.ts`'s rule, asynchronously: written
- * to a temp file beside the target and renamed over it, so a reader sees the document before or
- * after and never half of either; a claim is published by a link instead, which is the exclusive
- * create the claim *is*. The temp's name is `lib/json.ts`'s {@link tempPathFor}, which no reader
- * lists and `session-temps.ts`'s sweep clears once the process that owned it is gone.
+ * digest before they reach a file name. The write is `lib/json-doc.ts`'s — one document,
+ * atomically — so this module holds only what a bus's documents *are*, and how one is found.
  */
 
 import { createHash, randomBytes } from "node:crypto";
-import { link, mkdir, readdir, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
-import { dirname, join } from "node:path";
-import { DIR_MODE, ensurePrivateDir, FILE_MODE, readJson, tempPathFor } from "./json.ts";
+import { join } from "node:path";
+import { JSON_SUFFIX, listJson, publishNew, readJsonAs } from "./json-doc.ts";
 import type { SessionDetails } from "./session-details.ts";
 
 /** The bus directory under the agent dir, `session-bus`. */
@@ -37,8 +33,6 @@ export const HOSTS_DIR_NAME = "hosts";
 const PRESENCE_DIR_NAME = "presence";
 /** This machine's identity, inside {@link PRESENCE_DIR_NAME}. */
 const HOST_IDENTITY_FILE = "host.json";
-/** What every document the bus writes ends with: a reader lists these and nothing else. */
-export const JSON_SUFFIX = ".json";
 
 /** Hex characters the bus keeps from the digest: short on every filesystem, unique in practice. */
 const STORED_NAME_LENGTH = 32;
@@ -367,12 +361,6 @@ export function claimsWithLiveLabels<T extends { owner: string; ownerLabel: stri
 	});
 }
 
-/** One document at `path`, parsed by the caller's parser; `undefined` when it is not one. */
-export function readDocument<T>(path: string, parse: (value: unknown) => T | undefined): T | undefined {
-	const raw = readJson(path);
-	return raw === undefined ? undefined : parse(raw);
-}
-
 /** The watch field's own guard, for the word a record states beside the pair a peer reads. */
 export function isWatchMode(value: unknown): value is WatchMode {
 	return value === "off" || value === "on" || value === "wake";
@@ -400,62 +388,6 @@ export function watchingOf(value: unknown): { armed: boolean; wake: boolean } | 
 export function seenOf(value: unknown): string[] | undefined {
 	if (!Array.isArray(value)) return undefined;
 	return value.every((id): id is string => typeof id === "string") ? value : undefined;
-}
-
-/** One directory, read once: the documents that parsed, and the names that did not. */
-export interface ReadDocuments<T> {
-	records: T[];
-	/**
-	 * Files the parser refused, by name.
-	 *
-	 * Returned rather than discarded: a reader with somewhere to say them (a prune's report) says
-	 * them, and one without (a row) stays silent on purpose. A refused document is never deleted
-	 * here — an older build must not destroy a newer build's record, the rule `session-mail.ts`
-	 * already keeps for a message it cannot read.
-	 */
-	refused: string[];
-	/**
-	 * Whether the directory itself was not there.
-	 *
-	 * `[]` and "no directory" are different answers to the roster, which tells a machine where the
-	 * bus was never used from a bus whose sessions have all gone. Asked only when there is nothing
-	 * to list, so a normal read pays nothing for it.
-	 */
-	missing: boolean;
-}
-
-/**
- * Every document in one directory, parsed once by the caller's parser.
- *
- * This is the walk the bus, the roster and the label lookup each used to carry: readdir, keep the
- * `.json`, parse, keep what parses. One body, so the three cannot disagree about which files they
- * looked at — and because the parser normalises too, they cannot disagree about what a record says
- * either.
- */
-export async function readDocuments<T>(
-	dir: string,
-	parse: (value: unknown) => T | undefined,
-): Promise<ReadDocuments<T>> {
-	const records: T[] = [];
-	const refused: string[] = [];
-	const names = await listJson(dir);
-	const missing = names.length === 0 && !(await present(dir));
-	for (const name of names) {
-		const document = readDocument(join(dir, name), parse);
-		if (document === undefined) refused.push(name);
-		else records.push(document);
-	}
-	return { records, refused, missing };
-}
-
-/** Whether a directory is there, for the one reader that tells an absent one from an empty one. */
-async function present(dir: string): Promise<boolean> {
-	try {
-		await stat(dir);
-		return true;
-	} catch {
-		return false;
-	}
 }
 
 /** This machine's identity as it stands, or nothing when it has not been made yet. */
@@ -492,104 +424,3 @@ export async function ensureHostIdentity(agentDir: string): Promise<HostIdentity
 	if (won === undefined) throw new Error(`${path} was created by another session and could not be read back`);
 	return won;
 }
-
-/** The `*.json` files in one directory, as names; a directory that is not there holds none. */
-export async function listJson(dir: string): Promise<string[]> {
-	try {
-		return (await readdir(dir)).filter((name) => name.endsWith(JSON_SUFFIX)).sort();
-	} catch {
-		return [];
-	}
-}
-
-/** A document at `path`, if it parses and its guard accepts what it says. */
-export function readJsonAs<T>(path: string, guard: (value: unknown) => value is T): T | undefined {
-	const parsed = readJson(path);
-	return parsed !== undefined && guard(parsed) ? parsed : undefined;
-}
-
-/**
- * Publish one document at `path`, whole: written to a temp file and renamed over the target, so a
- * reader sees the old document or the new one and never half of either.
- *
- * The failure path is `lib/json.ts`'s `writeJsonFile`, the synchronous half of this same rule: the
- * temp is removed and the original reason travels, because the document already at the path is not
- * this write's to delete. One retry sits before that, because what reaches here is a sharing
- * violation — a peer holding the target open — and not a replace the platform cannot do: node asks
- * for `MOVEFILE_REPLACE_EXISTING`, so replacing works and only the holder's refusal is left. The
- * temp name is that module's too, so two writes in one process cannot share a temp; the two stay
- * separate functions because one is synchronous and one is not.
- */
-export async function writeJsonAtomic(path: string, value: unknown): Promise<void> {
-	await mkdir(dirname(path), { recursive: true, mode: DIR_MODE });
-	const temp = tempPathFor(path);
-	await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
-	try {
-		await rename(temp, path);
-	} catch (refused) {
-		try {
-			// The holder refusing it is usually a peer between two reads of its own record, and the
-			// temp file is ours and in nobody's way.
-			await rename(temp, path);
-		} catch {
-			await rm(temp, { force: true });
-			throw refused;
-		}
-	}
-}
-
-/**
- * Create a document at `path` only where nothing is there yet, and say whether this call made it.
- *
- * The link is the exclusive create: a written temp published by `link` either lands whole or fails
- * with `EEXIST`, so no reader can observe a half-written claim and mistake it for a crashed
- * owner's. The temp is removed whatever happens.
- */
-export async function publishNew(path: string, value: unknown): Promise<boolean> {
-	await mkdir(dirname(path), { recursive: true, mode: DIR_MODE });
-	const temp = tempPathFor(path);
-	await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
-	try {
-		await link(temp, path);
-		return true;
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-		return false;
-	} finally {
-		await rm(temp, { force: true });
-	}
-}
-
-/**
- * Replace a document in one step: written beside it, then renamed over it.
- *
- * `publishNew` is the create, and answers "already there"; a record that must change without a
- * moment where it is absent — a claim changing owner (#835) — needs this, because `rename` within
- * one directory is atomic and no reader sees the gap `rm` then create would open.
- */
-export async function replaceJson(path: string, value: unknown): Promise<void> {
-	await mkdir(dirname(path), { recursive: true, mode: DIR_MODE });
-	const temp = tempPathFor(path);
-	await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
-	await rename(temp, path);
-}
-
-/** Create a directory the bus writes into, owner-only, narrowing one that is already there. */
-export async function ensureDir(dir: string): Promise<void> {
-	ensurePrivateDir(dir);
-}
-
-/**
- * Drop a recipient's directory once it holds no files, so a bus does not keep one empty directory
- * for every session that ever joined it. An inbox with mail stays, because a session's id survives
- * a resume and its mail is still its own; non-recursive removal also loses the race to a message
- * that lands meanwhile.
- */
-export async function dropIfEmpty(dir: string): Promise<void> {
-	const entries = await readdir(dir).catch(() => null);
-	if (!entries || entries.length > 0) return;
-	await rmdir(dir).catch(() => {});
-}
-
-/** The peer's temp file is `lib/json.ts`'s {@link tempPathFor}: one spelling of a name the
- * cleanup below can recognise, and one process that cannot share it with another. */

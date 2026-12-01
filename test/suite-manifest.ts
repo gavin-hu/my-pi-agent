@@ -481,6 +481,7 @@ export const LIB_SUITES: readonly string[] = [
 	"highlight",
 	"interaction",
 	"json",
+	"json-doc",
 	"lazy",
 	"lines",
 	"notice",
