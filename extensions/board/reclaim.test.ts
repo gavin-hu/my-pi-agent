@@ -77,14 +77,16 @@ describe("a reclaim's message", () => {
 		const board = boardHarness({ now: NOW, lead: LEAD, track: temps.track, sessionId, ...dirs });
 		registerTools(board.fake.pi, board.runtime, { notify });
 		const tool = board.fake.pi.tools.get("board");
+		const cardTool = board.fake.pi.tools.get("card");
 		if (!tool) throw new Error("the board tool was not registered");
-		const call = async (args: Record<string, unknown>) =>
-			(await tool.execute("call-1", args, undefined, undefined, board.ctx)) as {
+		if (!cardTool) throw new Error("the card tool was not registered");
+		const caller = (definition: NonNullable<typeof tool>) => async (args: Record<string, unknown>) =>
+			(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
 				content: Array<{ text: string }>;
 				details: BoardDetails;
 				isError?: boolean;
 			};
-		return { board, call, sent };
+		return { board, call: caller(tool), callCard: caller(cardTool), sent };
 	}
 
 	test("tells the owner whose card it took, keyed to the card and about it", async () => {
@@ -102,7 +104,7 @@ describe("a reclaim's message", () => {
 		);
 		writeBusRecord(await lead.board.runtime.busDir(lead.board.ctx.cwd), { id: PEER_ID, label: PEER, lastSeen: NOW });
 
-		const taken = await lead.call({ action: "reclaim", card: "1" });
+		const taken = await lead.callCard({ action: "release", id: "1" });
 		expect(taken.isError).toBeFalsy();
 		expect(lead.sent).toHaveLength(1);
 		expect(lead.sent[0]).toMatchObject({ kind: "event", to: PEER_ID, about: "1" });
@@ -115,8 +117,8 @@ describe("a reclaim's message", () => {
 		// and a message to itself would be a fact it just wrote.
 		const peer = recorder(PEER_ID);
 		await peer.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
-		const taken = await peer.call({ action: "reclaim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
+		const taken = await peer.callCard({ action: "release", id: "1" });
 		expect(taken.isError).toBeFalsy();
 		expect(peer.sent).toEqual([]);
 	});
@@ -126,17 +128,17 @@ describe("a peer's reclaim", () => {
 	test("is refused while the holder is running, and the lead's is not", async () => {
 		const { cwd, lead, peer, other } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		// A heartbeat this fresh says the holder is running, so its card is its own.
 		writeBusRecord(await peer.board.runtime.busDir(cwd), { id: PEER_ID, label: PEER, lastSeen: NOW });
 
-		const refused = await other.call({ action: "reclaim", card: "1" });
+		const refused = await other.callCard({ action: "release", id: "1" });
 		expect(refused.details.error).toContain(`#1 is held by ${PEER}`);
 		expect(refused.details.error).toContain(`only the lead (${LEAD})`);
 		// The refusal carries the card it left alone, so the next call starts from the truth.
 		expect(refused.details.card?.owner?.label).toBe(PEER);
 
-		const taken = await lead.call({ action: "reclaim", card: "1" });
+		const taken = await lead.callCard({ action: "release", id: "1" });
 		expect(taken.details.error).toBeUndefined();
 		expect(taken.details.card).toMatchObject({ lane: "backlog", by: LEAD });
 		expect(taken.details.card?.owner).toBeUndefined();
@@ -148,10 +150,10 @@ describe("a peer's reclaim", () => {
 		// same board, the same card, a session with no seat, refused with the lead's name in it.
 		const { cwd, lead, peer, seated } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		writeBusRecord(await peer.board.runtime.busDir(cwd), { id: PEER_ID, label: PEER, lastSeen: NOW });
 
-		const taken = await seated.call({ action: "reclaim", card: "1" });
+		const taken = await seated.callCard({ action: "release", id: "1" });
 		expect(taken.details.error).toBeUndefined();
 		expect(taken.details.card).toMatchObject({ lane: "backlog" });
 		expect(taken.details.card?.owner).toBeUndefined();
@@ -162,11 +164,11 @@ describe("a peer's reclaim", () => {
 		// anything stopped: a peer is refused here as well, with the sentence that says why.
 		const { cwd, lead, peer, other } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 		// A bus that exists and names somebody else, so the holder is `absent` rather than unknown.
 		writeBusRecord(await other.board.runtime.busDir(cwd), { id: LEAD_ID, label: LEAD, lastSeen: NOW });
 
-		const refused = await other.call({ action: "reclaim", card: "1" });
+		const refused = await other.callCard({ action: "release", id: "1" });
 		expect(refused.details.error).toContain(`#1 is held by ${PEER}`);
 		expect(refused.details.error).toContain("The bus has no record of that session");
 		expect(refused.details.card?.owner?.label).toBe(PEER);
@@ -176,11 +178,11 @@ describe("a peer's reclaim", () => {
 		// No bus is a question rather than an answer, and the refusal says which one it is.
 		const { lead, peer, other } = board();
 		await lead.call({ action: "add", title: "One" });
-		await peer.call({ action: "claim", card: "1" });
+		await peer.callCard({ action: "take", id: "1" });
 
-		const refused = await other.call({ action: "reclaim", card: "1" });
+		const refused = await other.callCard({ action: "release", id: "1" });
 		expect(refused.details.error).toContain("Nothing here says whether that session is running");
-		expect((await lead.call({ action: "reclaim", card: "1" })).details.card?.lane).toBe("backlog");
+		expect((await lead.callCard({ action: "release", id: "1" })).details.card?.lane).toBe("backlog");
 	});
 });
 
@@ -332,7 +334,7 @@ describe("the crossing the tool reports", () => {
 		// is the `gone` reading; the rule suite also proves the `absent` one, which is #653's own shape.
 		writeBusRecord(await runtime.busDir(cwd), { id: "s-holder", label: HOLDER, pid: 999_999_999, lastSeen: NOW });
 		const lead = boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId: "s-lead", claims });
-		const closed = await lead.call({ action: "move", card: "1", lane: "done" });
+		const closed = await lead.callCard({ action: "move", id: "1", lane: "done" });
 		expect(resultText(closed)).toContain("done");
 		expect(closed.details.card?.lane).toBe("done");
 		expect(closed.details.card?.review?.by).toBe(LEAD);
@@ -363,7 +365,7 @@ describe("the crossing the tool reports", () => {
 			lastSeen: NOW,
 			details: { team: { name: LEAD } },
 		});
-		const reclaimed = await lead.call({ action: "reclaim", card: "1" });
+		const reclaimed = await lead.callCard({ action: "release", id: "1" });
 		expect(reclaimed.details.card?.lane).toBe("backlog");
 		expect(reclaimed.details.held).toBe(
 			`1 path stays held by ${HOLDER} — freed by its own card leaving \`execute\`, an \`edit\` narrowing its \`paths\`, or the sweep ten minutes past its heartbeat`,
