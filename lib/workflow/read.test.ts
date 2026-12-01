@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { CARD_VERSION } from "./card.ts";
-import { readCard, recordedPlans } from "./read.ts";
+import { readCard, recordedPlanCards, recordedPlans } from "./read.ts";
 import { billingCard as card } from "../../test/helpers/fixtures/board.ts";
 
 describe("readCard", () => {
@@ -183,6 +183,20 @@ describe("recordedPlans", () => {
 		});
 		writeCard(boardDir, "0005.json", { ...card({ id: "5", planPath: "2026-11-22-2212-second.md" }), v: CARD_VERSION });
 		expect(await recordedPlans(boardDir)).toEqual(new Set(["webhook.md", "2026-11-22-2212-second.md"]));
+	});
+
+	test("answers the card that records each plan, so a delete refusal can name it", async () => {
+		const boardDir = tempDir("board-recorded-cards-");
+		const first = card({ planPath: "/home/me/.pi/agent/plans/abc123/webhook.md" });
+		const second = card({ id: "5", planPath: "2026-11-22-2212-second.md" });
+		writeCard(boardDir, "0004.json", { ...first, v: CARD_VERSION });
+		writeCard(boardDir, "0005.json", { ...second, v: CARD_VERSION });
+		expect(await recordedPlanCards(boardDir)).toEqual(
+			new Map([
+				["webhook.md", first.id],
+				["2026-11-22-2212-second.md", second.id],
+			]),
+		);
 	});
 
 	test("protects nothing when the board has no cards, which is the ordinary case outside a repository", async () => {

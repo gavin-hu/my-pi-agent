@@ -203,7 +203,7 @@ export async function readdirSafe(dir: string): Promise<string[]> {
 }
 
 /**
- * The plan files a board's open cards record, by file name.
+ * The plan files a board's open cards record, by file name, with the card that records each.
  *
  * A plan is swept by age and count, and a card's plan is the artifact it is executed against,
  * so a sweep must never take one. `cards/` is the whole answer: `archive/` holds finished
@@ -215,26 +215,35 @@ export async function readdirSafe(dir: string): Promise<string[]> {
  * one written after #769 records a store-relative name, while both end in the file the sweep
  * is looking at. A caller compares it against its own directory rather than trusting a path.
  *
+ * The value is the card's id because a per-plan delete must say which card is why it refused,
+ * and the sweep that only needs the names takes `recordedPlans` rather than a second read.
+ *
  * `undefined` is "cannot tell", and it must remove nothing: one unreadable card, and a
  * protection set that quietly shrank would delete a plan a live card needs. A board with no
  * `cards/` at all protects nothing, which is the ordinary case outside a repository.
  */
-export async function recordedPlans(boardDir: string): Promise<Set<string> | undefined> {
+export async function recordedPlanCards(boardDir: string): Promise<Map<string, string> | undefined> {
 	const pile = join(boardDir, "cards");
 	try {
 		const entries = await readdirSafe(pile);
-		const names = new Set<string>();
+		const recorded = new Map<string, string>();
 		for (const entry of entries) {
 			if (!CARD_FILE.test(entry)) continue;
 			const read = await readCardFile(pile, entry);
 			if ("skip" in read) return undefined;
-			const recorded = read.card.planPath;
-			if (recorded !== undefined) names.add(basename(recorded));
+			const plan = read.card.planPath;
+			if (plan !== undefined) recorded.set(basename(plan), read.card.id);
 		}
-		return names;
+		return recorded;
 	} catch {
 		return undefined;
 	}
+}
+
+/** The names alone, for a sweep: {@link recordedPlanCards}' keys, or `undefined` when it cannot tell. */
+export async function recordedPlans(boardDir: string): Promise<Set<string> | undefined> {
+	const recorded = await recordedPlanCards(boardDir);
+	return recorded === undefined ? undefined : new Set(recorded.keys());
 }
 
 /**
