@@ -12,6 +12,7 @@ import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { stubSession } from "../../test/helpers/board.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
+import { TEAMMATE_CHANNEL } from "../../lib/events.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
@@ -86,7 +87,9 @@ describe("the team extension", () => {
 		/** A team entry whose bus is loaded: the `session` tool is how `busLoaded` knows. */
 		function busEntry(session: BoardSession) {
 			const fake = createFakePi();
-			fake.pi.registerTool({ name: "session" });
+			// `busLoaded` reads the host's tool list, so a loaded bus is declared there rather than
+			// registered: this extension registers no tool at all, which is what the case asserts after.
+			fake.pi.allTools = [{ name: "session" }];
 			team(fake.pi, { session });
 			return fake;
 		}
@@ -98,7 +101,7 @@ describe("the team extension", () => {
 				const fake = busEntry(bus.session);
 				const { ctx } = fakeCtx({ sessionId: "s-lead" });
 				const heard: unknown[] = [];
-				fake.pi.events.on("teammate", (event: unknown) => heard.push(event));
+				fake.pi.events.on(TEAMMATE_CHANNEL, (event: unknown) => heard.push(event));
 				await turn(fake, ctx);
 				expect(heard).toHaveLength(1);
 				// Nothing this extension registers: the announcements are a bar's fact, not a tool's.
@@ -111,10 +114,12 @@ describe("the team extension", () => {
 				const fake = createFakePi();
 				team(fake.pi, { session: stubSession() });
 				const heard: unknown[] = [];
-				fake.pi.events.on("teammate", (event: unknown) => heard.push(event));
+				fake.pi.events.on(TEAMMATE_CHANNEL, (event: unknown) => heard.push(event));
 				await turn(fake, fakeCtx().ctx);
 				await turn(fake, fakeCtx().ctx);
-				expect(heard).toEqual([]);
+				// A turn on no team announces nothing *named*: the off event a bar clears its chip with is
+				// the whole of what it may hear, and a name is what this case is about.
+				expect((heard as Array<{ name?: string }>).filter((event) => event.name !== undefined)).toEqual([]);
 			});
 		});
 	});
