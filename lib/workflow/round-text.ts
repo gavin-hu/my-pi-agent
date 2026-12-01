@@ -316,7 +316,7 @@ export const HISTORY_LINE_JS = pageSource(historyLine);
 /**
  * What a sign's run was, as one clause: ``· ran `bun run check` in the checkout (exit 0, main @ 3ccd9cda)``.
  *
- * Three surfaces print it — the transcript's card, the person's `/board review` line, and the page's
+ * Three surfaces print it — the transcript's card, the person's `/board sign` line, and the page's
  * dialog — and all three read the one record, so the sentence is here rather than a third time
  * beside the third printer. `checkout` replaces the path it was derived from: the checkout is the
  * tree everybody knows, while a worktree keeps its path, because that is the tree a reviewer has to
@@ -367,7 +367,7 @@ export const RAN_CLAUSE_JS = pageSource(ranClause);
 /**
  * The merge a review became, in the phrase the signature line carries.
  *
- * One body for the person's `/board review` line: two surfaces that each spell a landing will spell
+ * One body for the person's `/board sign` line: two surfaces that each spell a landing will spell
  * it differently the first day one of them gains a case, and the page's dialog names the merge as a
  * rung of its own rather than as a clause under a sign. Empty for a card closed by instruction,
  * which has no landing to name.

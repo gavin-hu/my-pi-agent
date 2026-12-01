@@ -99,11 +99,11 @@ until the work is spot-checked. Both signatures are the lead's — `team.lead`,
 `gavin` by default — and the person at the keyboard is the other way in:
 
 ```text
-/board approve 1
+/board sign 1
 ```
 
 ```text
-board: #1 approved by you · told gavin
+board: #1 contract signed by you · told gavin
 ```
 
 The clause after the sign names the owner the bus reached, or says it could not.
@@ -132,11 +132,11 @@ Note on card 1 that the signature check covers the retry path, and that the fixt
 When the work is done, the lead — or you — looks at it once:
 
 ```text
-/board review 1
+/board sign 1
 ```
 
 ```text
-board: #1 reviewed by you
+board: #1 work signed by you
 ```
 
 Then the card moves to `done`. A session never signs a card it holds: it releases
@@ -158,12 +158,12 @@ the notes that explain it.*
 ## Set finished work aside
 
 ```text
-/board archive
+board({ action: "archive" })
 ```
 
 `done` cards leave the board for an archive that keeps their notes and plan. It is
 one way: nothing un-archives a card, so sweep when the history is ready to leave.
-A finished card an open card still waits on stays where it is, and the command
+A finished card an open card still waits on stays where it is, and the call
 says which.
 
 ## Where to go next

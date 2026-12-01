@@ -43,9 +43,9 @@ export const BOARD_ACTION_DOCS: Record<BoardAction, string> = {
 	move: "changes lane, through the only transition allowed from where it is; `execute` and `done` need the recorded plan still stored",
 	note: "appends to its history",
 	contract: "records the plan file and a card's four promises, and drops any approval",
-	approve: "presents the contract and the plan it names for a signature; a person signs with `/board approve <id>`",
+	approve: "presents the contract and the plan it names for a signature; the person signs with `/board sign <id>`",
 	review:
-		"presents the finished work for a spot-check, running the contract's command; a person signs with `/board review <id>`, and a landed tree is the signed one plus its `CHANGELOG.md` bullet",
+		"presents the finished work for a spot-check, running the contract's command; the person signs with `/board sign <id>`, and a landed tree is the signed one plus its `CHANGELOG.md` bullet",
 	edit: "fixes what the card says",
 	shelve: "sets a pool card aside, with its reason, out of offers and the unassigned count",
 	unshelve: "puts a shelved card back in the pool",

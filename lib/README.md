@@ -89,7 +89,7 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
-| [`workflow/signs.ts`](./workflow/signs.ts) | What a sign is: who may write one (`personActor`/`isPerson`, `penMark`/`signedAs`), what it records, which one still speaks (`laneReview`, `signStale`, `currentReview`), and the presentation a person answers (`SignRequest`, `Sign.delegation`, `presentGate`, `requestRefusal`, `present`, `answered`, `grantFor`, `delegate`, `HolderFact`). |
+| [`workflow/signs.ts`](./workflow/signs.ts) | What a sign is: who may write one (`personActor`/`isPerson`, `penMark`/`signedAs`), what it records, which one still speaks (`laneReview`, `signStale`, `currentReview`), and the presentation a person answers (`SignRequest`, `Sign.delegation`, `presentGate`, `requestRefusal`, `present`, `answered`, `grantFor`, `signWord`, `lend`, `HolderFact`). |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |

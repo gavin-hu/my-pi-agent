@@ -54,7 +54,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `/wechat` | [wechat](./extensions/wechat.md) | The bridge's control screen; `login` pairs an account, `start` answers it. |
 | `/worktree` | [worktree](./extensions/worktree.md) | The worktrees screen, plus `enter`, `exit`, and `prune`. |
 
-Flags (`--plan`, `--worktree`), subcommands (`/board approve`, `/worktree enter`),
+Flags (`--plan`, `--worktree`), subcommands (`/board sign`, `/worktree enter`),
 and the keys each screen answers stay on the page that owns them, and a setting is in
 [Configuration keys](./configuration-reference.md). A packaged skill is not a command
 with its own row: it runs as `/skill:<name>`, and the
