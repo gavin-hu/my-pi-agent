@@ -29,9 +29,20 @@ import { type SweepResult, sweepPlanStore } from "./retention.ts";
 /** Removals one automatic pass may make, so a start pays a bound and a person pays the rest. */
 const QUIET_BATCH = 200;
 
-/** The board beside one plan store: the protection set every sweep reads. */
-async function protectionFor(planDir: string): Promise<ReadonlySet<string> | undefined> {
-	const [{ recordedPlans }, { BOARD_DIR_NAME }] = await Promise.all([
+/**
+ * The plans a card records in the board beside this store, by file name, with the card's id.
+ *
+ * One store is `<agent-dir>/repos/<id>/plans`, and its protection set is the board beside it,
+ * `repos/<id>/board/` — one repository's state is one directory (#771), so the store and the
+ * cards that record plans are siblings and nothing here re-derives an identity to join them.
+ * The flat `plans/<key>` tree is the mover's to empty (`lib/store-paths.ts`): a pass here would
+ * have to guess which id's board protects it, and skipping it deletes nothing.
+ *
+ * Exported because `/plans delete` must name the card that is why it refused; `protectionFor`
+ * reads the same answer as a set of names, so the verb and the sweep cannot disagree.
+ */
+export async function cardRecordedPlans(planDir: string): Promise<Map<string, string> | undefined> {
+	const [{ recordedPlanCards }, { BOARD_DIR_NAME }] = await Promise.all([
 		import("../../lib/workflow/read.ts"),
 		import("../../lib/workflow/store.ts"),
 	]);
@@ -43,7 +54,13 @@ async function protectionFor(planDir: string): Promise<ReadonlySet<string> | und
 		(info) => info.isDirectory(),
 		() => false,
 	);
-	return opened ? recordedPlans(boardDir) : new Set<string>();
+	return opened ? recordedPlanCards(boardDir) : new Map();
+}
+
+/** The names only, for a sweep: {@link cardRecordedPlans}' keys, or `undefined` when it cannot read the board. */
+async function protectionFor(planDir: string): Promise<ReadonlySet<string> | undefined> {
+	const recorded = await cardRecordedPlans(planDir);
+	return recorded === undefined ? undefined : new Set(recorded.keys());
 }
 
 /**

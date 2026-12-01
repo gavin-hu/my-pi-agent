@@ -50,6 +50,11 @@ export interface PlanReviewSession {
 	url: string;
 	/** Bound loopback port. */
 	port: number;
+	/**
+	 * The plan this session serves, as the store resolved it — what a delete refuses while it is
+	 * open. Optional because a double may model no plan; the real session always names one.
+	 */
+	path?: string;
 	/** Resolves once, when the review ends. */
 	done: Promise<PlanReviewResult>;
 	/** Stop the server(s). Safe to call more than once. */
@@ -469,7 +474,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			await mount.release();
 		};
 
-		const session: PlanReviewSession = { url, port, done, close };
+		const session: PlanReviewSession = { url, port, path: plan.path, done, close };
 		sessions.add(session);
 		// A view has no share surface, so it never joins the map the share controls read: the
 		// page that would offer them is a review's, and a view's role is refused on every route

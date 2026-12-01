@@ -1,22 +1,22 @@
 /**
- * The plan command surface and the review gate: `/plan list`'s view,
- * and the one decision flow shared by the `exit` action and the browser.
+ * The `/plan` command and the review gate: the one act `/plan` is, and the decision
+ * flow shared by the `exit` action and the browser.
  *
  * The runtime and the browser server are doubles, so nothing here writes a plan
  * or opens a socket. `review.ts` is driven through its context and web seams,
- * which is where the abort, baseline, and re-offer rules live.
+ * which is where the abort, baseline, and re-offer rules live. The store's own
+ * door is `plans-command.test.ts`'s.
  */
 
 import { describe, expect, test } from "bun:test";
 import { registerCommands } from "./commands.ts";
 import type { PlanAnnotation } from "./feedback.ts";
 import { sectionDigests } from "./plan-text.ts";
-import type { PlanSummary, StoredPlan } from "./plans.ts";
+import type { StoredPlan } from "./plans.ts";
 import { type ReviewBaselines, reviewPlan, runBrowserReview } from "./review.ts";
 import type { PlanReviewOptions, PlanReviewResult, PlanWebReview } from "./web.ts";
 import { planCtx, makePlanPi } from "../../test/helpers/fixtures/plan.ts";
 import { fakePlanRuntime, type PlanCommandOptions } from "../../test/helpers/plan-command.ts";
-import { remoteCtx } from "../../test/helpers/remote-ui.ts";
 
 const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
 
@@ -29,199 +29,47 @@ function plan(content = "- one"): StoredPlan {
 	};
 }
 
-function fakeWeb() {
-	const started: StoredPlan[] = [];
-	const starts: PlanReviewOptions[] = [];
-	const closeCalls: number[] = [];
-	const web: PlanWebReview = {
-		start: async (_cwd, candidate, options) => {
-			started.push(candidate);
-			starts.push(options ?? {});
-			return {
-				url: "http://127.0.0.1:1234/?token=tok",
-				port: 1234,
-				done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
-				close: async () => {
-					closeCalls.push(1);
-				},
-			};
-		},
-		current: () => undefined,
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
-		closeAll: async () => {},
-	};
-	return { web, started, starts, closeCalls };
-}
-
 function setup(options: PlanCommandOptions & { idle?: boolean } = {}) {
-	const { runtime, readCalls, indexCalls, enableCalls, marks } = fakePlanRuntime(options);
-	const { web, started, starts, closeCalls } = fakeWeb();
+	const { runtime, enableCalls, marks } = fakePlanRuntime(options);
 	const pi = makePlanPi();
-	registerCommands(pi.pi, runtime, web);
+	registerCommands(pi.pi, runtime);
 	const { ctx, notifications } = planCtx({ cwd: "/repo", isIdle: () => options.idle ?? true });
-	return {
-		pi,
-		ctx,
-		notifications,
-		runtime,
-		readCalls,
-		indexCalls,
-		enableCalls,
-		marks,
-		started,
-		starts,
-		closeCalls,
-	};
+	return { pi, ctx, notifications, runtime, enableCalls, marks };
 }
 
-describe("/plan retired subcommands", () => {
-	test("sends a line beginning with share to the model", async () => {
-		const { pi, runtime } = (() => {
-			const built = setup();
-			return { pi: built.pi, runtime: built.runtime };
-		})();
-		const { ctx } = planCtx({ cwd: "/repo" });
+describe("/plan takes only tasks", () => {
+	test("sends every line after it as the task, the words the store used to reserve included", async () => {
+		// `share`, `cancel`, and `review` were retired subcommands; `list` and `prune` moved to
+		// `/plans`. One rule now: the line is the task, and entering the mode comes first.
+		const lines = ["list", "prune", "list the untracked files", "review", "cancel that idea", "share the load"];
+		const { pi, runtime, ctx } = setup();
 
-		await pi.commands.get("plan").handler("share the load between two sessions", ctx);
+		for (const line of lines) await pi.commands.get("plan").handler(line, ctx);
 
-		expect(pi.sentMessages).toHaveLength(1);
-		expect(pi.sentMessages[0]?.content).toContain("share the load");
+		expect(pi.sentMessages.map((message) => message.content)).toEqual(lines);
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
-	test("sends a line beginning with cancel to the model", async () => {
-		const { pi, runtime } = setup();
-		const { ctx } = planCtx({ cwd: "/repo" });
+	test("toggles the mode and says which way it went", async () => {
+		const { pi, ctx, notifications, runtime } = setup();
 
-		await pi.commands.get("plan").handler("cancel that idea", ctx);
+		await pi.commands.get("plan").handler("", ctx);
+		expect(notifications).toEqual(["Plan mode enabled — read-only until you approve or leave."]);
 
-		expect(pi.sentMessages).toEqual([{ content: "cancel that idea", options: undefined }]);
-		expect(runtime.isEnabled()).toBe(true);
+		await pi.commands.get("plan").handler("", ctx);
+		expect(notifications.at(-1)).toBe("Plan mode disabled — full access restored.");
+		expect(runtime.isEnabled()).toBe(false);
 	});
 
-	test("sends a line beginning with review to the model", async () => {
-		// The browser review is the exit screen's browser step now, so neither a bare
-		// `review` nor a path after it opens anything: both are planning tasks.
-		const { pi } = setup();
-		const { ctx } = planCtx({ cwd: "/repo" });
+	test("says nothing extra when the branch refuses the toggle", async () => {
+		// The branch holds the seat, so the runtime refuses and says why. A door that then
+		// announced "disabled" would be claiming a change nobody made.
+		const refusal = "Lead mode holds the seat: `/lead` gives it back before planning.";
+		const { pi, ctx, notifications } = setup({ refuseToggle: refusal });
 
-		await pi.commands.get("plan").handler("review", ctx);
+		await pi.commands.get("plan").handler("", ctx);
 
-		expect(pi.sentMessages).toEqual([{ content: "review", options: undefined }]);
-	});
-});
-
-describe("/plan list", () => {
-	const summaries: PlanSummary[] = [
-		{
-			path: "~/.pi/agent/plans/a1f9c02/2026-10-16-1030-add-rate-limiting.md",
-			relativePath: "~/.pi/agent/plans/a1f9c02/2026-10-16-1030-add-rate-limiting.md",
-			title: "Add rate limiting",
-			modified: Date.UTC(2026, 9, 16, 10, 30),
-			bytes: 512,
-			steps: { done: 3, total: 7 },
-		},
-	];
-
-	test("lists the plans directory as a notice outside the TUI", async () => {
-		const { pi, ctx, notifications, indexCalls } = setup({ summaries });
-
-		await pi.commands.get("plan").handler("list", ctx);
-
-		expect(indexCalls).toEqual(["/repo"]);
-		expect(notifications.at(-1)).toContain("Add rate limiting — 3/7 steps");
-		expect(pi.sentMessages).toEqual([]);
-		expect(ctx.customCalls).toHaveLength(0);
-	});
-
-	test("opens a picker in the TUI and reads the chosen plan", async () => {
-		const { pi, readCalls, started, starts, marks } = setup({ file: plan(), summaries });
-		const { ctx: tuiCtx, notifications } = planCtx({ mode: "tui", cwd: "/repo" });
-		// The screen selects the first plan immediately, as Enter on a focused row does.
-		tuiCtx.ui.custom = async (
-			factory: (
-				tui: unknown,
-				theme: unknown,
-				keys: unknown,
-				done: () => void,
-			) => {
-				handleInput(data: string): void;
-			},
-		) => {
-			const component = factory(
-				{ requestRender: () => {}, terminal: { rows: 24, columns: 80 } },
-				tuiCtx.ui.theme,
-				{},
-				() => {},
-			);
-			component.handleInput("\r");
-			return undefined;
-		};
-
-		await pi.commands.get("plan").handler("list", tuiCtx);
-
-		expect(readCalls).toEqual([summaries[0]?.path]);
-		expect({ started: started.length, mode: starts[0]?.mode, marks }).toEqual({ started: 1, mode: "view", marks: [] });
-		expect(notifications.some((line) => line.includes("Plan view:"))).toBe(true);
-	});
-
-	test("hides the goal and todo rails while the picker is open", async () => {
-		const { pi } = setup({ summaries });
-		const seen: unknown[] = [];
-		pi.pi.events.on("my-pi-agent/rails-screen", (value: unknown) => seen.push(value));
-		const { ctx: tuiCtx } = planCtx({ mode: "tui", cwd: "/repo" });
-		tuiCtx.ui.custom = async () => undefined;
-
-		await pi.commands.get("plan").handler("list", tuiCtx);
-
-		expect(seen).toEqual([true, false]);
-	});
-
-	test("refuses to open the browser on a remote turn", async () => {
-		const { pi, started } = setup({ file: plan(), summaries });
-		const { ctx: remote } = remoteCtx({ cwd: "/repo" });
-		// The screen selects the first plan, as Enter on a focused row does.
-		remote.ui.custom = async (
-			factory: (tui: unknown, theme: unknown, keys: unknown, done: () => void) => { handleInput(data: string): void },
-		) => {
-			const component = factory(
-				{ requestRender: () => {}, terminal: { rows: 24, columns: 80 } },
-				remote.ui.theme,
-				{},
-				() => {},
-			);
-			component.handleInput("\r");
-			return undefined;
-		};
-
-		await pi.commands.get("plan").handler("list", remote);
-
-		// The page would open on this machine's screen, in the middle of a conversation
-		// being answered from somewhere else: refused, and nothing is sent.
-		expect(started).toEqual([]);
-		expect(pi.sentMessages).toHaveLength(0);
-	});
-
-	test("treats a sentence starting with list as a task", async () => {
-		const { pi, ctx } = setup({ summaries });
-
-		await pi.commands.get("plan").handler("list the untracked files", ctx);
-
-		expect(pi.sentMessages).toEqual([{ content: "list the untracked files", options: undefined }]);
-	});
-
-	test("completes the one reserved word", () => {
-		const { pi } = setup();
-		const complete = (prefix: string): string[] =>
-			(pi.commands.get("plan").getArgumentCompletions(prefix) ?? []).map((item: { label: string }) => item.label);
-
-		expect(complete("")).toEqual(["list", "prune"]);
-		expect(complete("li")).toEqual(["list"]);
-		expect(complete("r")).toEqual([]);
-		expect(complete("s")).toEqual([]);
-		expect(complete("c")).toEqual([]);
+		expect(notifications).toEqual([refusal]);
 	});
 });
 
