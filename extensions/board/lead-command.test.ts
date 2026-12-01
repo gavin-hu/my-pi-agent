@@ -1,116 +1,129 @@
 /**
- * `/lead` — the mode's one door, both ways.
+ * `/lead` — the mode's door, in two words.
  *
- * One word and one flag: these cases are the answers it gives — a free seat taken, a held seat given
- * back with the team, a card that refuses the way out, `--take` for a live holder — and the words it
- * no longer takes. The seat's own behaviour is `lead-name.test.ts`'s and `lead-slot.test.ts`'s, the
- * membership `seat.test.ts`'s; this suite is the words and the line.
+ * These cases are the grammar and the line: a bare word takes, `drop` gives back, and a word this
+ * door does not take is answered with both. The seat's own behaviour — the renewal, the roster it
+ * restores, the card that refuses — is `seat.test.ts`'s, `runtime.test.ts`'s and `lead-drop.test.ts`'s;
+ * this suite is the words and the stub's two answers.
  */
 
 import { describe, expect, test } from "bun:test";
-import { fakeLeadDoor } from "../../test/helpers/board-command.ts";
+import type { LeaveFacts } from "../../lib/workflow/leave.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
-import { runLead } from "./lead-command.ts";
+import { type LeadDoor, runLead } from "./lead-command.ts";
+import type { TakeAnswer } from "./runtime.ts";
 
 /** A leave that went through: the team said who left, and what came back. */
 const GONE = { kind: "gone" as const, name: "gavin", released: ["lib/workflow/leave.ts"] };
 
-/** One call, with the door and the bus a case names. */
-async function call(args: string, options: { door?: ReturnType<typeof fakeLeadDoor>; bus?: boolean } = {}) {
-	const door = options.door ?? fakeLeadDoor();
-	const answer = await runLead({ door, ctx: fakeCtx().ctx, bus: options.bus ?? true }, args);
-	return { door, answer };
+/** What a take answers when the seat was free and this session was already a teammate. */
+const TAKEN: TakeAnswer = { kind: "taken", text: "seat: tom · lease 30m · writes refused until `/lead drop`" };
+
+/**
+ * The seat's door as `/lead` needs it: two verbs, each answering with what it did.
+ *
+ * `facts` is what the leave did once the seat is down, and its absence is the other answer — the mode
+ * found a teammate, so there was no roster of its own to restore. Both are the door's own facts, so a
+ * case reads the line this door prints.
+ */
+function fakeLeadDoor(
+	options: { take?: TakeAnswer; was?: boolean; facts?: LeaveFacts } = {},
+): LeadDoor & { calls: string[] } {
+	const calls: string[] = [];
+	return {
+		calls,
+		take: async () => {
+			calls.push("take");
+			return options.take ?? TAKEN;
+		},
+		drop: async () => {
+			calls.push("drop");
+			return { was: options.was ?? true, ...(options.facts === undefined ? {} : { facts: options.facts }) };
+		},
+	};
 }
 
-describe("the /lead toggle", () => {
-	test("a bare word takes a free seat, and says which mode came on", async () => {
+/** One call, with the door a case names. */
+async function call(args: string, options: Parameters<typeof fakeLeadDoor>[0] = {}) {
+	const door = fakeLeadDoor(options);
+	return { door, answer: await runLead({ door, ctx: fakeCtx().ctx }, args) };
+}
+
+describe("the /lead door", () => {
+	test("a bare word takes the seat, and says which mode came on", async () => {
 		const { door, answer } = await call("");
 
-		expect(door.calls).toEqual(["enter"]);
+		expect(door.calls).toEqual(["take"]);
 		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe("lead mode on · seat: gavin · lease 30m · `/lead` to write.");
+		expect(answer.text).toBe("lead mode on · seat: tom · lease 30m · writes refused until `/lead drop`");
 	});
 
-	test("the same word again gives the seat back and leaves the team", async () => {
-		const { door, answer } = await call("", { door: fakeLeadDoor({ held: true, facts: GONE }) });
-
-		expect(door.calls).toEqual(["leave"]);
-		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe("lead mode off · off the team as gavin · Released: lib/workflow/leave.ts.");
-	});
-
-	test("a session the bus never had says so, and the mode still ends", async () => {
-		const { answer } = await call("", { door: fakeLeadDoor({ held: true, facts: { kind: "absent" } }) });
-
-		expect(answer.text).toBe("lead mode off · the bus had no record of this session");
-	});
-
-	test("a bus that refused the leave is a clause in the warning tone, not a stuck mode", async () => {
+	test("a renewal is the seat's own line, without a mode coming on", async () => {
 		const { answer } = await call("", {
-			door: fakeLeadDoor({ held: true, facts: { kind: "failed", error: "the session bus is not loaded" } }),
+			take: { kind: "renewed", text: "seat renewed · tom · 30m left" },
 		});
 
-		expect(answer.tone).toBe("warning");
-		expect(answer.text).toBe("lead mode off · the team was not left (the session bus is not loaded)");
+		expect(answer.tone).toBe("info");
+		expect(answer.text).toBe("seat renewed · tom · 30m left");
 	});
 
-	test("a card this session holds refuses the way out, with the verb that frees it", async () => {
-		const { answer } = await call("", {
-			door: fakeLeadDoor({ held: true, blocked: [{ reason: "#1067 execute is yours", door: "board release 1067" }] }),
-		});
-
-		expect(answer.tone).toBe("warning");
-		expect(answer.text).toBe("team: still on the team — #1067 execute is yours.\n  board release 1067");
-	});
-
-	test("a seat that moved under the toggle says the session was not seated", async () => {
-		const { answer } = await call("", { door: fakeLeadDoor({ held: true, was: false, facts: GONE }) });
-
-		expect(answer.text).toBe(
-			"lead mode off · this session was not seated · off the team as gavin · Released: lib/workflow/leave.ts.",
-		);
-	});
-
-	test("`--take` on a held seat is refused, because the toggle's other direction is the way out", async () => {
-		const { door, answer } = await call("--take", { door: fakeLeadDoor({ held: true }) });
-
-		expect(door.calls).toEqual([]);
-		expect(answer.tone).toBe("warning");
-		expect(answer.text).toContain("`--take` takes the seat, and this session has it");
-	});
-
-	test("`--take` on a free seat is the on direction, and displaces rather than refuses", async () => {
-		const { door } = await call("--take");
-
-		expect(door.calls).toEqual(["enter steal"]);
-	});
-
-	test("a refused entry is the door's own sentence, in the warning tone", async () => {
-		const { answer } = await call("", { door: fakeLeadDoor({ refused: "seat: mike holds it, 14m left." }) });
+	test("a refused take is the door's sentence, in the warning tone", async () => {
+		const { answer } = await call("", { take: { kind: "refused", text: "seat: mike holds it, 14m left." } });
 
 		expect(answer.tone).toBe("warning");
 		expect(answer.text).toBe("seat: mike holds it, 14m left.");
 	});
 
-	test("the directions are gone: `on` is refused with the words this door does take", async () => {
-		const { door, answer } = await call("on");
+	test("`drop` gives the seat back and says what it did with the roster", async () => {
+		const { door, answer } = await call("drop", { facts: GONE });
 
-		expect(door.calls).toEqual([]);
-		expect(answer.text).toContain('"on" is not a word this door takes');
-		expect(answer.text).toContain("`/lead` or `/lead --take`");
+		expect(door.calls).toEqual(["drop"]);
+		expect(answer.tone).toBe("info");
+		expect(answer.text).toBe("lead mode off · seat given back · off the team as gavin · Released: lib/workflow/leave.ts.");
 	});
 
-	test("`off` is refused the same way, so one grammar answers both", async () => {
-		const { answer } = await call("off", { door: fakeLeadDoor({ held: true }) });
+	test("a drop the mode never made leaves the roster it found, and says so", async () => {
+		const { answer } = await call("drop");
 
-		expect(answer.text).toContain('"off" is not a word this door takes');
+		expect(answer.tone).toBe("info");
+		expect(answer.text).toBe("lead mode off · seat given back · still on the team");
 	});
 
-	test("a seat with no bus is refused before anything moves, because it could not join or sign", async () => {
-		const { door, answer } = await call("", { bus: false });
+	test("a card that refuses the leave is a clause under a seat that is already down", async () => {
+		const { answer } = await call("drop", {
+			facts: { kind: "blocked", blockers: [{ reason: "#1067 execute is yours", door: "board release 1067" }] },
+		});
 
-		expect(door.calls).toEqual([]);
 		expect(answer.tone).toBe("warning");
-		expect(answer.text).toContain("the session bus is off");
+		expect(answer.text).toBe("lead mode off · seat given back\nteam: still on the team — #1067 execute is yours.\n  board release 1067");
+	});
+
+	test("a bus that refused the leave is a clause in the warning tone, not a stuck mode", async () => {
+		const { answer } = await call("drop", { facts: { kind: "failed", error: "the session bus is not loaded" } });
+
+		expect(answer.tone).toBe("warning");
+		expect(answer.text).toBe("lead mode off · seat given back · the team was not left (the session bus is not loaded)");
+	});
+
+	test("a session the bus never had still stands down, and says so", async () => {
+		const { answer } = await call("drop", { facts: { kind: "absent" } });
+
+		expect(answer.text).toBe("lead mode off · seat given back · the bus had no record of this session");
+	});
+
+	test("a drop with no seat of its own writes nothing, and names the way in", async () => {
+		const { answer } = await call("drop", { was: false });
+
+		expect(answer.tone).toBe("warning");
+		expect(answer.text).toBe("lead: no seat of yours — `/lead` takes it.");
+	});
+
+	test("the words the toggle took are refused, and both verbs are named", async () => {
+		for (const word of ["off", "on", "--take", "steal"]) {
+			const { door, answer } = await call(word);
+			expect(door.calls).toEqual([]);
+			expect(answer.tone).toBe("warning");
+			expect(answer.text).toBe(`lead: "${word}" is not a word this door takes — try \`/lead\` or \`/lead drop\``);
+		}
 	});
 });

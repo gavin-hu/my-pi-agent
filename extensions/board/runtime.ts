@@ -6,10 +6,10 @@
  * the question unanswerable. It is now a record — `<board>/seat.json`, `lib/workflow/seat-lease.ts`
  * — and this runtime is the only thing that reads it on a turn's behalf:
  *
- * - `acquire` puts the session on the team, takes the lead's name and then the lease, and narrows the
- *   tool set; `drop` gives all three back — the lease, the name and the membership; `hand` gives the
- *   lease to a peer in one write and stays a teammate. The page is a view again: opening or closing
- *   one changes no grant.
+ * - `acquire` puts the session on the team when it has no record, takes the lead's name and then the
+ *   lease, and narrows the tool set; a take on a lease this session already holds is a renewal, never
+ *   a stand-down. `drop` gives the seat and the name back, and the membership only where this mode
+ *   was what created it — the page is a view again: opening or closing one changes no grant.
  * - `reconcile` is the door every turn, `/tree` and `/resume` come through. It reads the store and
  *   writes the branch entry (`lead-mode`) to match, so the entry is this session's *view* of the
  *   seat and `holdsSeat` still answers every synchronous door. A session that holds the lease
@@ -42,20 +42,18 @@ import { messageOf } from "../../lib/errors.ts";
 import { modeRefusal } from "../../lib/mode-entry.ts";
 import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/mode-state.ts";
 import { createRolePolicy, EFFECTS, ROLES, type RolePolicy, supportsReadOnlyDelegation } from "../../lib/policy.ts";
-import { normalizeLabel, sameWord } from "../../lib/session/who.ts";
+import { sameWord } from "../../lib/session/who.ts";
 import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import type { TeamState } from "../../lib/workflow/join.ts";
-import { handedSeatLine } from "../../lib/workflow/door.ts";
-import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
+import type { LeaveFacts } from "../../lib/workflow/leave.ts";
 import {
 	dropSeat,
-	handedNotice,
-	handSeat,
 	holderText,
 	RENEW_AFTER_MS,
 	readSeat,
+	renewedLine,
 	renewSeat,
 	type SeatHolder,
 	type SeatLease,
@@ -82,7 +80,7 @@ export const LEAD_ALLOWED_TOOLS: readonly string[] = Object.keys(EFFECTS).filter
 const MODE_TOOLS = [PLAN_TOOL, GIT_TOOL];
 
 /** What a refusal adds when the tool name alone does not say where to go next. */
-export const LEAD_GUIDANCE = "`/lead` gives every tool back.";
+export const LEAD_GUIDANCE = "`/lead drop` gives every tool back.";
 
 /** What naming this session did: why it did not land, and who it displaced when it did. */
 export interface NameAttempt {
@@ -113,18 +111,17 @@ export interface LeadDeps {
 	 * it has, and draws a free one instead. Nothing is remembered to put back — the record carries the
 	 * name, so a stand-down asks again rather than restoring a ticket.
 	 */
-	name(ctx: ExtensionContext, to?: string, options?: { take?: boolean }): Promise<NameAttempt>;
+	name(ctx: ExtensionContext, to?: string): Promise<NameAttempt>;
 	/**
 	 * Put this session on the team, or answer why it could not be. `undefined` is nothing to do: a
 	 * board with no bus behind it keeps a solo seat, and a session the bus already holds is not asked
 	 * again — the seam decides that, from the roster, rather than this runtime guessing.
 	 *
 	 * The join is the seat's precondition: a lead nobody can address cannot be mailed, listed or
-	 * assigned to, and every gate that writes a card reads this one record.
+	 * assigned to, and every gate that writes a card reads this one record. An answer rather than
+	 * `undefined` is this call's own join landing, which is the fact `drop` restores.
 	 */
 	join(ctx: ExtensionContext): Promise<TeamState | undefined>;
-	/** What holds this session on the team when the seat is not one of them: the cards it still owns. */
-	leaveBlockers(ctx: ExtensionContext): Promise<LeaveBlocker[]>;
 	/** Get this session off the team: the bus's record, the claims it held and the slot it stood in. */
 	leave(ctx: ExtensionContext): Promise<LeaveFacts>;
 	/** The one notice a displacement owes: a reason when it did not land, `undefined` when it did. */
@@ -137,10 +134,20 @@ export interface LeadDeps {
 export interface LeaveAnswer {
 	/** Whether this session held the seat, so the door knows the mode was on. */
 	was: boolean;
-	/** The cards that hold it on the team: nothing moved, and the seat is exactly as it was. */
-	blocked?: readonly LeaveBlocker[];
-	/** What the leave did, when it ran — the seat is down by then whatever this says. */
+	/**
+	 * What the leave did, when the mode's own join is what put this session on the team. Absent when
+	 * the roster is the one the mode found, which it leaves alone; a `blocked` answer here is a leave
+	 * a card refused **after** the seat was already given back.
+	 */
 	facts?: LeaveFacts;
+}
+
+/** What a take answered: which of the three things happened, and the seat's own line for a reader. */
+export interface TakeAnswer {
+	/** Taken, renewed, or refused with the sentence that says why. */
+	kind: "taken" | "renewed" | "refused";
+	/** The seat's line: who holds it, its term, and the word that gives it back. */
+	text: string;
 }
 
 /** What the runtime exposes: the mode's state, its lease verbs, and its one sentence. */
@@ -148,18 +155,17 @@ export interface LeadRuntime {
 	/** Whether the seat is held right now. */
 	isEnabled(): boolean;
 	/**
-	 * Join the team, take the lead's name and then the lease: narrow the tool set, publish the chip,
-	 * record it on the branch. `steal` displaces a live holder; the ticket is the name this session is
-	 * wearing now.
+	 * Join the team when there is no record, take the lead's name and then the lease: narrow the tool
+	 * set, publish the chip, record it on the branch. A lease this session already holds is renewed
+	 * rather than taken, and another session's is refused — the seat is never taken from a live peer
+	 * by a mode switch.
 	 */
-	acquire(ctx: ExtensionContext, options?: { steal?: boolean }): Promise<string>;
+	acquire(ctx: ExtensionContext): Promise<TakeAnswer>;
 	/**
-	 * Leave it: refuse while a card of this session's holds it, then drop the lease and the tool set,
-	 * then leave the team — the record, its claims and the slot.
+	 * Give it back: the lease and the tool set first, then the team — the record, its claims and the
+	 * slot — and only where this mode's own join is what put this session on it.
 	 */
 	drop(ctx: ExtensionContext): Promise<LeaveAnswer>;
-	/** Give it to a peer in one write, and stand down. */
-	hand(ctx: ExtensionContext, to: string): Promise<string>;
 	/**
 	 * Adopt what the store says: the door every turn, `/tree` and `/resume` ask, so the mode cannot
 	 * outlive the lease and the branch cannot outlive the store.
@@ -198,7 +204,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	 * and a reconcile that left that entry alone would let `holdsSeat` speak for a seat the store
 	 * has taken away.
 	 */
-	const apply = (next: boolean, ctx: ExtensionContext, options: { reAdd?: boolean } = {}): void => {
+	const apply = (next: boolean, ctx: ExtensionContext, options: { reAdd?: boolean; joined?: boolean } = {}): void => {
 		const branch = lastModeState(ctx.sessionManager.getBranch());
 		if (next && !enabled) {
 			// A branch that already holds the seat carries the set it hid; a fresh acquisition hides
@@ -219,10 +225,15 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 		// one case the entry exists for. A write the host accepted changes the branch, so the next
 		// pass finds nothing to say; one that did not land is retried on the next turn, which is the
 		// behaviour a lost write wants.
+		// `joined` is this mode's own footprint: the record it created, which `drop` gives back. It rides
+		// the entry rather than the bus because it is the mode's fact — a `/resume` and a `/tree` carry it
+		// with the branch, and a record the mode did not create is one a drop must leave alone.
 		if ((branch.mode === "lead") !== next) {
 			pi.appendEntry(
 				LEAD_MODE_ENTRY_TYPE,
-				(next ? { enabled, removed } : { enabled: false }) satisfies { enabled: boolean; removed?: string[] },
+				(next
+					? { enabled, removed, ...(options.joined === true ? { joined: true } : {}) }
+					: { enabled: false }) satisfies { enabled: boolean; removed?: string[]; joined?: boolean },
 			);
 		}
 		setStatus(ctx);
@@ -266,22 +277,39 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	return {
 		isEnabled: () => enabled,
 		situation: () => aside,
-		acquire: async (ctx, options = {}) => {
+		acquire: async (ctx) => {
 			const found = await seatOr(ctx);
-			if ("error" in found) return `seat: the board could not be read (${found.error}).`;
-			const { board, lead, holder } = found.seat;
+			if ("error" in found) {
+				return { kind: "refused", text: `seat: the board could not be read (${found.error}).` };
+			}
+			const { board, lead, holder, read } = found.seat;
+			const now = deps.now();
+			// A lease this session still holds is renewed rather than taken: a door a person may send twice
+			// must not mean the opposite of itself the second time, and a lead that keeps working past half
+			// the term says so by asking again.
+			if (read.kind === "lease" && sameSeat(read.lease.holder, holder)) {
+				const again = await renewSeat({ ...board, now, holder });
+				return again.ok
+					? { kind: "renewed", text: renewedLine(again.lease as SeatLease, now) }
+					: { kind: "refused", text: `seat: ${again.error}` };
+			}
 			// The team first: a lead nobody can reach is not a lead, and a refused join has written nothing —
 			// no entry, no name, no lease — so there is no half of this call to undo.
 			const joined = await deps.join(ctx);
-			if (joined !== undefined && "error" in joined) return `seat: not taken — ${joined.error}`;
+			if (joined !== undefined && "error" in joined) {
+				return { kind: "refused", text: `seat: not taken — ${joined.error}` };
+			}
+			// The join is this mode's own footprint, and the only fact `drop` restores: a session the bus
+			// already held is the teammate this mode found, and one it recruited is its to give back.
+			const made = joined !== undefined;
 			// The name first, because a seat under another one cannot sign, and a refused take writes nothing:
 			// the record is the thing that holds a name, so there is nothing half-applied to undo here.
-			apply(true, ctx);
-			const answered = await deps.name(ctx, lead, { take: options.steal === true });
+			apply(true, ctx, { joined: made });
+			const answered = await deps.name(ctx, lead);
 			if (answered.refused !== undefined) {
 				// Nothing was named, so only the mode and the tool set undo.
 				apply(false, ctx, { reAdd: true });
-				return `seat: not taken — ${answered.refused}`;
+				return { kind: "refused", text: `seat: not taken — ${answered.refused}` };
 			}
 			if (answered.displaced !== undefined) {
 				// A name taken from a session that is still working is the one take that owes a notice, and it
@@ -290,25 +318,26 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				const { takenNotice } = await import("../../lib/team/name.ts");
 				await deps.notify(ctx, answered.displaced, takenNotice(lead, holder.label)).catch(() => "the bus refused");
 			}
-			const answer = await takeSeat({ ...board, now: deps.now(), holder, steal: options.steal === true });
+			const answer = await takeSeat({ ...board, now, holder });
 			if (!answer.ok) {
 				// No lease, so the lead's word goes back to the role: the bare take draws this session's own
 				// name again, and a record left wearing the seat's name would be a lead nobody can sign for.
 				await deps.name(ctx).catch(() => undefined);
 				apply(false, ctx, { reAdd: true });
-				return `seat: ${answer.error}`;
+				return { kind: "refused", text: `seat: ${answer.error}` };
 			}
 			aside = undefined;
 			const told = await tell(ctx, answer.displaced, holder.label);
-			// `takeSeat` answers with the record it wrote; a take that wrote none was refused above.
-			return `${seatLine(answer.lease as SeatLease, deps.now())}.${told}`;
+			// What the call did, in the order a reader needs it: the membership it made, the seat it wrote,
+			// and who it told.
+			const team = made ? `on the team as ${holder.label} · ` : "";
+			return { kind: "taken", text: `${team}${seatLine(answer.lease as SeatLease, now)}${told}` };
 		},
 		drop: async (ctx) => {
 			const was = enabled;
-			// The cards first, and the seat waived: a refusal here leaves the lease, the mode and the name
-			// exactly as they were, which is the one order a leave cannot be half applied in.
-			const blocked = await deps.leaveBlockers(ctx);
-			if (blocked.length > 0) return { was, blocked };
+			// Read before standing down: the entry is the only record of whether this mode is what put the
+			// session on the team, and the write below is the one that forgets it.
+			const joined = lastModeState(ctx.sessionManager.getBranch()).joined === true;
 			const found = await seatOr(ctx);
 			if ("error" in found) {
 				apply(false, ctx);
@@ -321,28 +350,13 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			aside =
 				read.kind === "lease" && !sameSeat(read.lease.holder, holder) ? holderText(read.lease, deps.now()) : undefined;
 			apply(false, ctx, { reAdd: true });
-			// The name goes with the record: the leave removes the row, so the lead's word returns to the role
-			// with nothing to hand back — and a leave that did not land leaves the name where the seat put it,
-			// which the next reconcile re-asserts or gives up.
+			// The seat always goes back — it is what the mode is — and the roster follows only as far as this
+			// mode put it there: a session the bus already held is the teammate the mode found, so a drop leaves
+			// it one. A card that refuses the leave is a clause with the seat already down, which is the one
+			// partial a mode may leave rather than a mode that cannot end.
+			if (!joined) return { was: answer.ok && was };
 			const facts = await deps.leave(ctx);
 			return { was: answer.ok && was, facts };
-		},
-		hand: async (ctx, to) => {
-			const label = normalizeLabel(to, "");
-			if (label === "") return "seat: hand needs the name to hand it to.";
-			const found = await seatOr(ctx);
-			if ("error" in found) return `seat: the board could not be read (${found.error}).`;
-			const { board, holder } = found.seat;
-			const answer = await handSeat({ ...board, now: deps.now(), holder, to: { label } });
-			if (!answer.ok) return `seat: ${answer.error}`;
-			aside = undefined;
-			apply(false, ctx, { reAdd: true });
-			// Handing the seat on is not leaving the team, so this session names itself again: the bare take
-			// gives the lead's word up — it belongs to whoever holds the lease now — and draws its own.
-			const answered = await deps.name(ctx);
-			const reason = await deps.notify(ctx, label, handedNotice(holder.label)).catch(() => "the bus refused");
-			const line = handedSeatLine(label, holder.label, reason);
-			return answered.refused === undefined ? line : `${line} · the bus kept the lead's name (${answered.refused})`;
 		},
 		reconcile: async (ctx) => {
 			const branch = lastModeState(ctx.sessionManager.getBranch());
@@ -425,7 +439,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// The seat has no shell: repository reads are the `git` tool's, and the tool-set filter
 			// has already hidden this one. The sentence names both the reader and the hatch.
 			if (toolName === BASH_TOOL) {
-				return "Lead mode holds the seat: `git` reads the repository; `/lead` gives the tools back before running a shell.";
+				return "Lead mode holds the seat: `git` reads the repository; `/lead drop` gives the tools back before running a shell.";
 			}
 			// The class decides, and a tool with no row is a gap rather than a default: the seat is a
 			// role admission, so a name nobody classified cannot be admitted by its own testimony.

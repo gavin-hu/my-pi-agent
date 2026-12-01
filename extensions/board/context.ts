@@ -404,7 +404,7 @@ export function leadState(facts: LeadFacts): string {
 			// The line counts the ready half inside the pool; the door names it, because an id the count
 			// left implicit is the one thing this section exists to hand over whole.
 			`ready ${facts.ready.length === 0 ? "none" : facts.ready.join(", ")}`,
-			"`/lead` gives it back.",
+			"`/lead drop` gives it back.",
 		].join(" · "),
 	];
 	return sections.join("\n");
@@ -478,7 +478,7 @@ function moreLine(facts: LeadFacts): string {
 		facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} mail)` : ""}`,
 	);
 	parts.push(`pool ${facts.pool.length}${readyClause(facts)}`);
-	return `MORE: ${parts.join(" · ")} · \`board state\` for ids · \`/lead\` gives it back.`;
+	return `MORE: ${parts.join(" · ")} · \`board state\` · \`/lead drop\` gives it back.`;
 }
 
 /**
