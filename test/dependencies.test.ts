@@ -334,15 +334,9 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * to carry: "reached through X" names one carrier, and a static import is a graph edge that can be
  * moved into a function without changing what any caller waits on.
  *
- * `plan` went 56 -> 57: the transcript's approved-plan preview draws the review
- * screen's task box through the kit's `checkbox` rather than keeping a second copy
- * of the two roles, and the row grammar brings its own margin with it.
- *
- * It went 53 -> 54 for `plans-command.ts` (#1105): the store's new command registers before the
- * first turn, and `getArgumentCompletions` is synchronous, so the four words a `/plans` line can
- * start with have to exist in the registration graph. The verbs behind them, the store's screen,
- * the sweep and the sentence formatter all load behind the handler; what a session pays at start
- * is the vocabulary it can complete.
+ * `plan` went 56 -> 57 for the transcript's preview drawing the review's task box through the
+ * kit's `checkbox`, and 53 -> 54 for `plans-command.ts`: a command's completer is synchronous, so
+ * a `/plans` line's four words exist before the first turn while its verbs load behind the handler.
  *
  * `session-bus` went 44 -> 45 for `send-request.ts` and 45 -> 46 for `claim-request.ts`, and came
  * back to 42 when the two folded into `requests.ts` with the membership pair (#1097). The reason
