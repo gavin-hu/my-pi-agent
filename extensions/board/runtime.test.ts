@@ -116,7 +116,6 @@ function caseDeps(
 		// The team's two halves are seams here: `seat.test.ts` drives the factory's own join and leave,
 		// and this suite is the lease. `absent` is what a leave answers for a session the bus never had.
 		join: async () => undefined,
-		leaveBlockers: async () => [],
 		leave: async () => ({ kind: "absent" }),
 		notify: async (_ctx, to, text) => {
 			told.push(`${to}: ${text}`);
@@ -160,7 +159,7 @@ function seatBranch(removed: string[] = ["write"]): unknown[] {
 describe("lead runtime — the lease", () => {
 	test("acquire takes the lease, hides the code tools, and records the seat on the branch", async () => {
 		const { runtime, ctx, activeTools, entries, deps } = caseDeps({ active: ["read", "write"] });
-		const line = await runtime.acquire(ctx);
+		const { text: line } = await runtime.acquire(ctx);
 		expect(runtime.isEnabled()).toBe(true);
 		expect(line).toContain("seat: gavin · lease 30m");
 		expect(activeTools()).toContain("read");
@@ -170,28 +169,31 @@ describe("lead runtime — the lease", () => {
 		expect((entry?.data as { enabled?: unknown }).enabled).toBe(true);
 		expect((entry?.data as { removed?: unknown }).removed).toEqual(["write"]);
 		// No ticket rides the entry any more: a name lives on the session's record, so there is nothing for the
-		// branch to hand back (#1099).
+		// branch to hand back (#1099). Nor is there a join to restore: this fixture's bus seam answered that the
+		// session was already on the team.
 		expect((entry?.data as { as?: unknown }).as).toBeUndefined();
+		expect((entry?.data as { joined?: unknown }).joined).toBeUndefined();
 		expect(deps.renamed).toEqual(["gavin"]);
 		expect((await readSeat(deps.dir)).kind).toBe("lease");
 		expect(deps.told).toEqual([]);
 	});
 
-	test("drop removes the lease, puts the user's set back, and answers that it was on", async () => {
+	test("drop removes the lease, puts the user's set back, and leaves the roster it found", async () => {
 		const { runtime, ctx, activeTools } = caseDeps({ active: ["read", "write"] });
 		await runtime.acquire(ctx);
-		expect(await runtime.drop(ctx)).toEqual({ was: true, facts: { kind: "absent" } });
+		// This session was already on the team, so the mode restores nothing: the roster is the one it found,
+		// and a stand-down that leaves a teammate a teammate is the whole point of the restore.
+		expect(await runtime.drop(ctx)).toEqual({ was: true });
 		expect(runtime.isEnabled()).toBe(false);
 		expect(activeTools()).toContain("write");
-		// Nothing left to drop is not a seat this session had — and the leave still answers, because the
-		// session asked to be off the team whether or not the seat was its.
-		expect(await runtime.drop(ctx)).toEqual({ was: false, facts: { kind: "absent" } });
+		// Nothing left to drop is not a seat this session had.
+		expect(await runtime.drop(ctx)).toEqual({ was: false });
 	});
 
 	test("refuses to take a seat another session holds, and changes nothing", async () => {
 		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"] });
 		await deps.seatAt(MIKE, NOW);
-		const line = await runtime.acquire(ctx);
+		const { text: line } = await runtime.acquire(ctx);
 		expect(line).toContain("mike holds it");
 		expect(runtime.isEnabled()).toBe(false);
 	});
@@ -234,15 +236,18 @@ describe("lead runtime — the lease", () => {
 		expect(runtime.situation()).toContain("board could not be read");
 	});
 
-	test("hands the seat to a peer in one write, stands down, and tells it", async () => {
+	test("a lease this session holds is renewed rather than taken again", async () => {
 		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"] });
 		await runtime.acquire(ctx);
-		const line = await runtime.hand(ctx, "mike");
-		expect(line).toContain("seat: mike · handed from gavin");
-		expect(runtime.isEnabled()).toBe(false);
-		expect(deps.told).toHaveLength(1);
-		expect(deps.told[0]).toContain("mike:");
-		expect(deps.told[0]).toContain("gavin handed you");
+		const taken = await leaseOf(deps.dir);
+		deps.at(NOW + 5 * 60_000);
+		const again = await runtime.acquire(ctx);
+		// The door a person may send twice: the answer says the seat is still here, the acquisition time is
+		// the one it had, and the term is fresh.
+		expect(again.kind).toBe("renewed");
+		expect(again.text).toContain("seat renewed · gavin");
+		expect((await leaseOf(deps.dir))?.acquiredAt).toBe(taken?.acquiredAt);
+		expect((await leaseOf(deps.dir))?.renewedAt).toBe(NOW + 5 * 60_000);
 	});
 
 	test("renews once half the term is spent, and not on every turn", async () => {

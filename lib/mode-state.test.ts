@@ -120,7 +120,7 @@ describe("mayEnter", () => {
 	});
 
 	test("refuses plan from a lead, and names the hatch", () => {
-		expect(mayEnter("plan", "lead")).toContain("`/lead` gives it back");
+		expect(mayEnter("plan", "lead")).toContain("`/lead drop` gives it back");
 	});
 
 	test("refuses a mode it does not know", () => {
@@ -140,7 +140,7 @@ describe("mayEnterFrom", () => {
 	});
 
 	test("refuses plan on a lead branch, naming the hatch a reader can type", () => {
-		expect(mayEnterFrom("plan", [leadEntry()])).toContain("`/lead` gives it back");
+		expect(mayEnterFrom("plan", [leadEntry()])).toContain("`/lead drop` gives it back");
 	});
 
 	test("refuses plan on a lead branch whose lead entry was later withdrawn", () => {
