@@ -109,7 +109,8 @@ describe("the work question", () => {
 		// `board` writes the agent directory and touches no checkout; the card's `land` fetches, merges
 		// and pushes, and `present` is the one verb whose effect the lane decides — so a review's
 		// presentation is a run and an approval's is a write to the board.
-		for (const action of BOARD_ACTIONS) expect(isWork(BOARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(false);
+		for (const action of BOARD_ACTIONS)
+			expect(isWork(BOARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(false);
 		for (const action of CARD_ACTIONS) {
 			expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(action === "land");
 		}

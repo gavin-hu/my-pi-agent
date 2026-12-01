@@ -50,9 +50,7 @@ export const BoardParams = Type.Object({
 				"`read`: read the archive — the finished cards `archive` set aside; `query` and `mine` narrow it, `lane` and `round` do not.",
 		}),
 	),
-	title: Type.Optional(
-		Type.String({ maxLength: MAX_TITLE, description: "`add`: the feature's outcome, one line." }),
-	),
+	title: Type.Optional(Type.String({ maxLength: MAX_TITLE, description: "`add`: the feature's outcome, one line." })),
 	paths: Type.Optional(
 		Type.Array(Type.String({ maxLength: MAX_PATH }), {
 			maxItems: MAX_PATHS,
@@ -66,9 +64,7 @@ export const BoardParams = Type.Object({
 	type: Type.Optional(
 		StringEnum(CARD_TYPES, { description: "`add`: what the card changes about the package; absent draws nothing." }),
 	),
-	breaking: Type.Optional(
-		Type.Boolean({ description: "`add`: an existing user must change something." }),
-	),
+	breaking: Type.Optional(Type.Boolean({ description: "`add`: an existing user must change something." })),
 	verb: Type.Optional(StringEnum(SEAT_VERBS, { description: "`seat`: `take` (the default), `hand` or `drop`." })),
 	to: Type.Optional(
 		Type.String({
@@ -170,9 +166,7 @@ export const CardParams = Type.Object({
 			description: "`contract`: what this deliberately does not do, one line.",
 		}),
 	),
-	title: Type.Optional(
-		Type.String({ maxLength: MAX_TITLE, description: "`edit`: the feature's outcome, one line." }),
-	),
+	title: Type.Optional(Type.String({ maxLength: MAX_TITLE, description: "`edit`: the feature's outcome, one line." })),
 	paths: Type.Optional(
 		Type.Array(Type.String({ maxLength: MAX_PATH }), {
 			maxItems: MAX_PATHS,
