@@ -53,7 +53,10 @@ call. Files matched by `.gitignore` are never captured.
 rather than from session state — so they survive the session and worktrees share
 the store while another root's snapshots are filtered out and refused. The store
 is capped at `max` refs and pruned oldest-first, except that the state a restore
-just replaced is kept for a follow-up restore.
+just replaced is kept for a follow-up restore. The same prune deletes a ref this
+build cannot read — a malformed one, or one an older rewind wrote. One a *newer*
+rewind wrote is left alone, so a downgrade cannot destroy it. Neither is ever on
+the timeline: that screen only listed this build's refs, before or after.
 
 **Refusals.** A merge, rebase, cherry-pick, revert, or bisect in progress refuses
 the restore rather than fighting it. A project that is not a git repository still
@@ -66,7 +69,9 @@ gets conversation rewinds; only code snapshots need git.
 - Ignored files are not captured, so a `.env` a turn deleted does not come back.
 - It never commits, stashes, pushes, or moves `HEAD` — a restore is a working-tree
   write.
-- Snapshots are not cleaned up at session end; they stay until pruned by the cap.
+- Snapshots are not cleaned up at session end; the next automatic snapshot prunes
+  them, and deletes a ref this build cannot list whatever root it came from, since
+  a malformed one names none. `rewind.autoPrune: false` turns both off.
 
 ## Settings
 
