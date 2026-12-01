@@ -54,8 +54,8 @@ function tools() {
 		harness.ctx.sessionManager.getBranch().push(...lead.slice(pushed));
 		pushed = lead.length;
 	};
-	const seat = async (verb: string) => {
-		const answer = await harness.call({ action: "seat", verb });
+	const seat = async (verb: string, extra: Record<string, unknown> = {}) => {
+		const answer = await harness.call({ action: "seat", verb, ...extra });
 		await runtime.reconcile(harness.ctx);
 		sync();
 		return answer;
@@ -128,6 +128,20 @@ describe("board seat work", () => {
 		await seat("work");
 		const again = await harness.call({ action: "seat", verb: "work" });
 		expect(again.content[0].text).toContain("already granted");
+	});
+
+	test("takes a live holder's seat only when asked, and the refusal names the call that does", async () => {
+		const { harness, seat } = tools();
+		const store = await harness.runtime.store(harness.ctx.cwd);
+		const taken = await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: "s-other" } });
+		expect(taken.ok).toBe(true);
+		const refused = await harness.call({ action: "seat", verb: "work" });
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0].text).toContain("`board seat work steal: true` takes it over");
+		const granted = await seat("work", { steal: true });
+		expect(granted.isError).toBeUndefined();
+		expect((await leaseOf(harness))?.holder.id).toBe(harness.ctx.sessionManager.getSessionId());
+		expect((await leaseOf(harness))?.work).toBe(true);
 	});
 
 	test("names the grant's door when a session working an execute card reaches for the seat", async () => {
