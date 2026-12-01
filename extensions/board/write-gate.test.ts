@@ -14,9 +14,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
-import { LEAD_MODE_ENTRY_TYPE, PLAN_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
-import { JOB_TOOL, WATCH_TOOL } from "../../lib/tool-names.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { LEAD_MODE_ENTRY_TYPE, PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
+import { JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
 import { actorOf } from "../../lib/workflow/session.ts";

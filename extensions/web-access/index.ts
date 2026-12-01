@@ -17,7 +17,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { registerFetchTool } from "./fetch/tool.ts";
 import { registerSearchTool } from "./search/tool.ts";
 

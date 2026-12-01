@@ -20,7 +20,7 @@ import {
 	type InteractionAnswer,
 	type InteractionChannel,
 	type InteractionRequest,
-} from "../../../lib/interaction.ts";
+} from "../../../lib/host/interaction.ts";
 import { type PeerLanguage, oneLine } from "../text/format.ts";
 import { notice } from "../text/notices.ts";
 import { formatPrompt, parsePromptAnswer } from "./prompt.ts";

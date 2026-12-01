@@ -32,7 +32,7 @@
 
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import type { EffectClass } from "./effects.ts";
-import { BOARD_VERBS, CARD_VERBS, isReadAction, isWorkAction, type Verbs } from "./workflow/actions.ts";
+import { BOARD_VERBS, CARD_VERBS, isReadAction, isWorkAction, type Verbs } from "../workflow/actions.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,

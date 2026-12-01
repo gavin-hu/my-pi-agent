@@ -15,8 +15,8 @@ import type { ExtensionContext, SessionShutdownEvent, SessionStartEvent } from "
 import type { SessionDetails } from "../../lib/session/details.ts";
 import type { HostIdentity } from "../../lib/session/hosts.ts";
 import type { SessionRecord } from "../../lib/session/record.ts";
-import type { LivenessFn, StartTokenFn } from "../../lib/spawn.ts";
-import type { RepeatTimer } from "../../lib/timer.ts";
+import type { LivenessFn, StartTokenFn } from "../../lib/host/spawn.ts";
+import type { RepeatTimer } from "../../lib/core/timer.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
 import type {

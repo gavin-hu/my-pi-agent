@@ -20,7 +20,7 @@
  * a reader sees it.
  */
 
-import type { RepeatTimer } from "../../lib/timer.ts";
+import type { RepeatTimer } from "../../lib/core/timer.ts";
 import { isWatchMode } from "../../lib/session/mail.ts";
 import type { BusMessage, InboxPeek, SessionRecord, WatchMode } from "./types.ts";
 

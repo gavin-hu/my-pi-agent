@@ -10,7 +10,7 @@
  * Pure: the source is handed in, no host is touched, and nothing is cached.
  */
 
-import type { ExtensionReport } from "../../../../lib/requirements.ts";
+import type { ExtensionReport } from "../../../../lib/host/requirements.ts";
 import { filterChips, isFiltering, rowMatches, type PanelFilter } from "../filter.ts";
 import { attentionSegments, panelCounts, type SummarySegment } from "../format.ts";
 import { buildPanelModel, buildSkillModel, groupedEntryCount } from "../join.ts";

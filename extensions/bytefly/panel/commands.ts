@@ -19,8 +19,8 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import pkg from "../../../package.json";
-import { sanitizeLine } from "../../../lib/format.ts";
-import { REQUIREMENTS, type ExtensionReport } from "../../../lib/requirements.ts";
+import { sanitizeLine } from "../../../lib/core/format.ts";
+import { REQUIREMENTS, type ExtensionReport } from "../../../lib/host/requirements.ts";
 import { formatExtension, formatReport, hasProblems } from "../doctor/format.ts";
 import type { DoctorRuntime } from "../doctor/runtime.ts";
 import { updateOutcomeText } from "../update/format.ts";
@@ -323,7 +323,7 @@ async function mountPanel(
 	let reports: ExtensionReport[] = cached ?? [];
 
 	const { PanelComponent } = await import("./tui.ts");
-	const { withRailsSuppressed } = await import("../../../lib/rails.ts");
+	const { withRailsSuppressed } = await import("../../../lib/host/rails.ts");
 	// The dock screen owns the editor slot; hide the rails for its lifetime.
 	await withRailsSuppressed(run.pi, () =>
 		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {

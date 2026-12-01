@@ -34,7 +34,7 @@ import { pageColors, readPageColors, repo, setThemeInstance, theme } from "./the
 import { FIXTURES } from "./tools/fixtures/index.ts";
 import { galleryHtml, registeredToolNames, renderingFor, renderings } from "./tools/index.ts";
 import { planForContract } from "../lib/workflow/artifact.ts";
-import { isInside } from "../lib/path.ts";
+import { isInside } from "../lib/core/path.ts";
 import { resolvePlanArg } from "../lib/plans/paths.ts";
 import { GLYPHS, SEPARATORS } from "../lib/tui/glyphs.ts";
 

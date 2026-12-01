@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { planCtx, planRuntimeSetup, stateEntry, writeEntry } from "../../test/helpers/fixtures/plan.ts";
 import { toolResultEntry } from "../../test/helpers/entries.ts";
 import { PLAN_TOOL } from "./runtime.ts";

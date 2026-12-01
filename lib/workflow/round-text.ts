@@ -19,7 +19,7 @@
  * id, so a session that renamed after the write is still one name wherever a card is read.
  */
 
-import { pageSource, plural } from "../format.ts";
+import { pageSource, plural } from "../core/format.ts";
 import { recordOf } from "../session/who.ts";
 import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";

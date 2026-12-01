@@ -25,7 +25,7 @@
  * pair together.
  */
 
-import { configSection, configValueAt } from "../../../lib/config.ts";
+import { configSection, configValueAt } from "../../../lib/host/config.ts";
 import {
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WIP,
@@ -44,7 +44,7 @@ import {
 import type { CurrencyCode } from "../footer/price/types.ts";
 import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../notify/config.ts";
 import type { Settings, WriteScope } from "../picker/types.ts";
-import { overLimit } from "../../../lib/format.ts";
+import { overLimit } from "../../../lib/core/format.ts";
 
 /** Where a preference is stored. */
 type SettingSource = "app" | "bytefly";

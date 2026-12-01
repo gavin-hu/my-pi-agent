@@ -18,7 +18,7 @@
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { messageOf } from "../errors.ts";
+import { messageOf } from "../core/errors.ts";
 import { type SignedVerb, signedVerb, staleVerb } from "./land-verb.ts";
 import { headingFor, insertBullet } from "./changelog.ts";
 import { landBullet, landScopeProblem, landSubject } from "./land-subject.ts";

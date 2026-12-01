@@ -7,7 +7,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, revParse } from "../../lib/git/index.ts";
-import { isInside, realPathOfNearest } from "../../lib/path.ts";
+import { isInside, realPathOfNearest } from "../../lib/core/path.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { WorktreeCancelledError } from "./errors.ts";

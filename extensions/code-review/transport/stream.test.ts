@@ -17,7 +17,7 @@ import type {
 	MountOutcome,
 	MountSpec,
 } from "../../../lib/http/index.ts";
-import type { ArmTimer } from "../../../lib/timer.ts";
+import type { ArmTimer } from "../../../lib/core/timer.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import { createReviewStore, type ReviewComment, type ReviewStore } from "../review/store.ts";
 

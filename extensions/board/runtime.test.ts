@@ -14,7 +14,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";

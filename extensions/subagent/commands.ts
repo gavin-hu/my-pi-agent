@@ -10,7 +10,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { isPlanModeEnabled } from "../../lib/mode-state.ts";
+import { isPlanModeEnabled } from "../../lib/host/mode-state.ts";
 import type { BackgroundRuntime } from "./background.ts";
 import { formatAgentsList } from "./format.ts";
 
@@ -33,7 +33,7 @@ export async function openAgents(
 
 	// The board is the TUI's: the list above and registration load neither it nor
 	// its rails wrapper.
-	const { withRailsSuppressed } = await import("../../lib/rails.ts");
+	const { withRailsSuppressed } = await import("../../lib/host/rails.ts");
 	const { AgentsBoardComponent } = await import("./view/agents-board.ts");
 	let collectId: string | undefined;
 	await withRailsSuppressed(pi, async () => {

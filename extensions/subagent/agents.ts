@@ -16,7 +16,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir, parseFrontmatter } from "@earendil-works/pi-coding-agent";
-import { READ_DOC_TOOL } from "../../lib/tool-names.ts";
+import { READ_DOC_TOOL } from "../../lib/host/tool-names.ts";
 
 /** Where an agent definition came from. */
 export type AgentSource = "builtin" | "user" | "project";

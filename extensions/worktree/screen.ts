@@ -16,9 +16,9 @@
 
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/errors.ts";
-import { modeRefusal } from "../../lib/mode-entry.ts";
-import type { SessionMode } from "../../lib/mode-state.ts";
+import { messageOf } from "../../lib/core/errors.ts";
+import { modeRefusal } from "../../lib/host/mode-entry.ts";
+import type { SessionMode } from "../../lib/host/mode-state.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../lib/tui/chrome.ts";
 import { DockListScreen, type DetailContents } from "../../lib/tui/dock-screen.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";

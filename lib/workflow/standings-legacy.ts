@@ -20,7 +20,7 @@
 
 import { readdir, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../errors.ts";
+import { hasErrorCode } from "../core/errors.ts";
 import { retireName, type TeamFile } from "./team-retired.ts";
 
 /** The directory the old store lived in. */

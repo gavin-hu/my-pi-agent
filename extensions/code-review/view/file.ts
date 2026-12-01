@@ -12,8 +12,8 @@
 
 import { renderDiffLines } from "../../../lib/diff/render.ts";
 import type { DiffLine } from "../../../lib/diff/parse.ts";
-import { escapeHtml } from "../../../lib/escape.ts";
-import { detectLanguage } from "../../../lib/highlight.ts";
+import { escapeHtml } from "../../../lib/core/escape.ts";
+import { detectLanguage } from "../../../lib/core/highlight.ts";
 import { newHref } from "../links.ts";
 import type { ReviewPreset, ReviewScope } from "../scope.ts";
 import { renderReviewDocument } from "./page.ts";

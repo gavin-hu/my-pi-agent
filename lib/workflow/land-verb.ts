@@ -21,9 +21,9 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { messageOf } from "../errors.ts";
+import { messageOf } from "../core/errors.ts";
 import type { RunGit } from "../git/runner.ts";
-import { posixPath } from "../path.ts";
+import { posixPath } from "../core/path.ts";
 
 /**
  * The files whose text *is* the landing's judgement.

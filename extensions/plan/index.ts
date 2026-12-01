@@ -19,11 +19,11 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
-import { answerOn } from "../../lib/bus-request.ts";
-import { isExtensionEnabled } from "../../lib/env.ts";
+import { answerOn } from "../../lib/host/bus-request.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { requestMount, type MountSource } from "../../lib/http/mount.ts";
-import { assertDeferredPresent } from "../../lib/lazy.ts";
-import { sanitizeLine } from "../../lib/format.ts";
+import { assertDeferredPresent } from "../../lib/core/lazy.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import { isPursued, type Goal } from "../../lib/goal/record.ts";
 import {
 	READ_ONLY_SUMMARY,
@@ -31,10 +31,10 @@ import {
 	PLAN_LEAVE_REQUEST,
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
-} from "../../lib/mode-entry.ts";
-import { boardVerbsOf, isReadCall, pinReadOnlySubagent } from "../../lib/policy.ts";
+} from "../../lib/host/mode-entry.ts";
+import { boardVerbsOf, isReadCall, pinReadOnlySubagent } from "../../lib/host/policy.ts";
 import { writeRefusal } from "../../lib/workflow/actions.ts";
-import { BASH_TOOL, QUESTION_TOOL, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
+import { BASH_TOOL, QUESTION_TOOL, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
 import { clip } from "../../lib/tui/columns.ts";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
@@ -115,7 +115,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	const runtime = createPlanRuntime(pi, policy, { entryPath: extensionEntryPath() });
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
-	let retention: Promise<typeof import("../../lib/notice.ts")> | undefined;
+	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
 	/** The session this review serves as; its prefix lands on that session's one server. */
 	let sessionId = "";
 	const web = createLazyPlanWebReview(runtime.plans, {
@@ -295,7 +295,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// hand back the list unchanged: the host sees the same messages, and the helper's one no-op
 		// rule is what lets the five handlers share one body.
 		const active = runtime.isEnabled();
-		const { retainNewest } = await (retention ??= import("../../lib/notice.ts"));
+		const { retainNewest } = await (retention ??= import("../../lib/host/notice.ts"));
 		const kept = retainNewest(event.messages, isPlanModeContext, { active });
 		return kept ? { messages: kept } : undefined;
 	});

@@ -20,8 +20,8 @@ import {
 	type WorktreeEntry,
 	worktrees,
 } from "../../lib/git/index.ts";
-import { isInside, realPathOfNearest } from "../../lib/path.ts";
-import { isPidAlive } from "../../lib/spawn.ts";
+import { isInside, realPathOfNearest } from "../../lib/core/path.ts";
+import { isPidAlive } from "../../lib/host/spawn.ts";
 import type { WorktreeConfig } from "./config.ts";
 
 type GitCallOptions = Omit<RunGitOptions, "cwd">;

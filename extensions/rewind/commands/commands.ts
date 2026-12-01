@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { withRailsSuppressed } from "../../../lib/rails.ts";
+import { withRailsSuppressed } from "../../../lib/host/rails.ts";
 import { formatRewindListText, formatRewindRow } from "../text/format.ts";
 import type { RewindRuntime } from "../state/runtime.ts";
 import { buildRewindPoints, type RewindPoint } from "../state/timeline.ts";

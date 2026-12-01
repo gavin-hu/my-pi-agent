@@ -6,8 +6,8 @@
  */
 
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { EMPTY_PATH, outsideRepository, overLimit, sanitizeLine, tooManyPaths } from "../../lib/format.ts";
-import { memberOf } from "../../lib/json.ts";
+import { EMPTY_PATH, outsideRepository, overLimit, sanitizeLine, tooManyPaths } from "../../lib/core/format.ts";
+import { memberOf } from "../../lib/core/json.ts";
 import {
 	inboxAsk,
 	shownAsk,
@@ -17,7 +17,7 @@ import {
 	type MessageKind,
 	type ShownAsk,
 } from "../../lib/session/mail.ts";
-import { SESSION_TOOL } from "../../lib/tool-names.ts";
+import { SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";
 
 /**

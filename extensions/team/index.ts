@@ -14,8 +14,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
-import type { TeammateEvent } from "../../lib/events.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
+import type { TeammateEvent } from "../../lib/host/events.ts";
 import { createRegister, createUnregister, type Register, type Unregister } from "../../lib/session/client.ts";
 import { type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
 import { registerCommands } from "./commands.ts";
@@ -55,9 +55,9 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	 */
 	let announced: { id: string; name?: string } | undefined;
 	/** The channel module, loaded on the first announcement and never at registration. */
-	let eventsModule: Promise<typeof import("../../lib/events.ts")> | undefined;
+	let eventsModule: Promise<typeof import("../../lib/host/events.ts")> | undefined;
 	const announceTeammate = async (event: TeammateEvent): Promise<void> => {
-		const { TEAMMATE_CHANNEL } = await (eventsModule ??= import("../../lib/events.ts"));
+		const { TEAMMATE_CHANNEL } = await (eventsModule ??= import("../../lib/host/events.ts"));
 		pi.events.emit(TEAMMATE_CHANNEL, event);
 	};
 	/**

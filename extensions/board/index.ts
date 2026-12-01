@@ -14,7 +14,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { requestMount } from "../../lib/http/mount.ts";
 import {
 	busLoaded,
@@ -24,7 +24,7 @@ import {
 	type Register,
 	type Unregister,
 } from "../../lib/session/client.ts";
-import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import { cardRef, type Card, holds } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
@@ -80,7 +80,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	let contextModule: Promise<typeof import("./context.ts")> | undefined;
 	let endedModule: Promise<typeof import("./ended.ts")> | undefined;
 	// The shared retention rule, on the same terms: the `context` handler is where it is used.
-	let retention: Promise<typeof import("../../lib/notice.ts")> | undefined;
+	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
 	const page =
 		deps.page ??
 		createLazyBoardPage(session, {
@@ -95,7 +95,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 */
 	let leadModule: Promise<typeof import("./runtime.ts")> | undefined;
 	let leadRuntime: LeadRuntime | undefined;
-	let branchState: Promise<typeof import("../../lib/mode-state.ts")> | undefined;
+	let branchState: Promise<typeof import("../../lib/host/mode-state.ts")> | undefined;
 	/**
 	 * The runtime, reconciled with what the branch and the page say together.
 	 *
@@ -127,7 +127,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// itself, or another extension has just written the record (`changed`) — which is what makes
 		// `team seat take` a seat by the next turn rather than the next restart.
 		if (leadRuntime === undefined) {
-			const { holdsSeat } = await (branchState ??= import("../../lib/mode-state.ts"));
+			const { holdsSeat } = await (branchState ??= import("../../lib/host/mode-state.ts"));
 			if (!changed && !holdsSeat(ctx.sessionManager.getBranch())) return undefined;
 		}
 		const runtime = await lead(ctx);
@@ -208,9 +208,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			if (busy !== undefined) return { kind: "refused", text: `lead: not taken — ${busy}` };
 			// Planning strips the contract and the signature the seat exists for, so entering
 			// the seat leaves plan mode first: the one cross-mode sequence the table allows.
-			const { isPlanModeEnabled } = await (branchState ??= import("../../lib/mode-state.ts"));
+			const { isPlanModeEnabled } = await (branchState ??= import("../../lib/host/mode-state.ts"));
 			if (isPlanModeEnabled(ctx.sessionManager.getBranch())) {
-				const { requestPlanLeave } = await import("../../lib/mode-entry.ts");
+				const { requestPlanLeave } = await import("../../lib/host/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
 			return (await lead(ctx)).acquire(ctx);
@@ -284,7 +284,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	let heldNow: Card[] | undefined;
 	let gateModule: Promise<typeof import("./write-gate.ts")> | undefined;
 	let enterModule: Promise<typeof import("./enter-gate.ts")> | undefined;
-	let policyModule: Promise<typeof import("../../lib/policy.ts")> | undefined;
+	let policyModule: Promise<typeof import("../../lib/host/policy.ts")> | undefined;
 
 	/** The held cards, read at most once per part of a turn; a board that cannot be read gates nothing. */
 	const heldForGate = async (ctx: ExtensionContext): Promise<Card[] | undefined> => {
@@ -331,7 +331,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			heldNow = undefined;
 			return undefined;
 		}
-		const { isPlanModeEnabled } = await (branchState ??= import("../../lib/mode-state.ts"));
+		const { isPlanModeEnabled } = await (branchState ??= import("../../lib/host/mode-state.ts"));
 		if (isPlanModeEnabled(ctx.sessionManager.getBranch())) return undefined;
 		// One read and one unreadable guard for both questions below: a board that cannot be read
 		// gates nothing, which is the answer the table has always given.
@@ -345,7 +345,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		const store = await session.store(ctx.cwd);
 		const { gateRefusal } = await (gateModule ??= import("./write-gate.ts"));
 		// The pin is `lib/policy.ts`'s body, the one plan mode also runs; the gate only decides when.
-		const { pinReadOnlySubagent } = await (policyModule ??= import("../../lib/policy.ts"));
+		const { pinReadOnlySubagent } = await (policyModule ??= import("../../lib/host/policy.ts"));
 		return gateRefusal(
 			held,
 			{ tool: toolName, input },
@@ -358,7 +358,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 
 	pi.on("session_start", async (_event, ctx) => {
 		if (!seatWatching) {
-			const { SEAT_CHANGED_CHANNEL } = await import("../../lib/events.ts");
+			const { SEAT_CHANGED_CHANNEL } = await import("../../lib/host/events.ts");
 			pi.events.on(SEAT_CHANGED_CHANNEL, () => {
 				seatChanged = true;
 			});
@@ -491,7 +491,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// the newest and the transcript cannot stack them.
 	pi.on("context", async (event) => {
 		const { isBoardContext } = await (contextModule ??= import("./context.ts"));
-		const { retainNewest } = await (retention ??= import("../../lib/notice.ts"));
+		const { retainNewest } = await (retention ??= import("../../lib/host/notice.ts"));
 		const kept = retainNewest(event.messages, isBoardContext);
 		return kept ? { messages: kept } : undefined;
 	});

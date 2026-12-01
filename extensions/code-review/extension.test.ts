@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import codeReview from "./index.ts";
 import { TOOL_NAME } from "./schema.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 

@@ -8,8 +8,8 @@
 
 import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
-import { StringEnum } from "../../../lib/tool-schema.ts";
-import { textResult } from "../../../lib/tool-result.ts";
+import { StringEnum } from "../../../lib/host/tool-schema.ts";
+import { textResult } from "../../../lib/host/tool-result.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/tui/tool.ts";

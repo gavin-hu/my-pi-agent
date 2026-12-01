@@ -9,11 +9,11 @@
  */
 
 import { Type, type Static } from "typebox";
-import { overLimit, sanitizeLine } from "../../lib/format.ts";
+import { overLimit, sanitizeLine } from "../../lib/core/format.ts";
 import { type Goal, MAX_OBJECTIVE, resolveGoal } from "../../lib/goal/record.ts";
 
 export { MAX_OBJECTIVE } from "../../lib/goal/record.ts";
-import { StringEnum } from "../../lib/tool-schema.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { GOAL_ACTIONS, GOAL_STATUSES, type GoalStatus, MODEL_STATUSES } from "./types.ts";
 
 const GoalStatusEnum = StringEnum(MODEL_STATUSES, {

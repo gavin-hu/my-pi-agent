@@ -20,8 +20,8 @@
 
 import { randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
-import { hasErrorCode, messageOf } from "../errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "../json.ts";
+import { hasErrorCode, messageOf } from "../core/errors.ts";
+import { ensurePrivateDir, FILE_MODE } from "../core/json.ts";
 import { labelKey } from "../session/who.ts";
 import { asTeamNames, TEAM_VERSION, teamFile, type TeamNames } from "../team/retirement.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";

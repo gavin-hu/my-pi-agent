@@ -16,7 +16,7 @@
  * of an event is re-validated, because the bus is not a trusted channel.
  */
 
-import type { SubagentFinishedEvent } from "../../../lib/events.ts";
+import type { SubagentFinishedEvent } from "../../../lib/host/events.ts";
 import type { UsageRecord } from "./types.ts";
 
 /** Runs whose pricing inputs are retained. */

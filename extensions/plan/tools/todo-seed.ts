@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { TODO_TOOL } from "../../../lib/tool-names.ts";
+import { TODO_TOOL } from "../../../lib/host/tool-names.ts";
 import { MAX_TODOS } from "../../../lib/todo/item.ts";
 import { elideStep, extractPlanSteps, verificationItem, type PlanStep, type StepUpdate } from "../steps.ts";
 import { mergeTodos, mirrorStepStatuses, type TodoMerge } from "../todos.ts";

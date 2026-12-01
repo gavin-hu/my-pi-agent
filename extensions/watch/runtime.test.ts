@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { makeHarnessSuite, runtimeHarness, settle } from "../../test/helpers/fixtures/watch.ts";
 import { DEFAULT_CONFIG, normalizeConfig } from "./config.ts";
 import { MAX_ID, MAX_LABEL, MAX_SOURCE, normalizeCall } from "./schema.ts";
-import { overLimit } from "../../lib/format.ts";
+import { overLimit } from "../../lib/core/format.ts";
 
 const suite = makeHarnessSuite();
 afterEach(() => suite.cleanup());

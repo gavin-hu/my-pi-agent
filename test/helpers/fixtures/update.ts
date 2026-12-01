@@ -7,7 +7,7 @@
  */
 
 import { expect } from "bun:test";
-import type { NoticeDetails } from "../../../lib/notice.ts";
+import type { NoticeDetails } from "../../../lib/host/notice.ts";
 
 /** The message a surface posted, with the notice details the update check builds. */
 export interface UpdateNotice {

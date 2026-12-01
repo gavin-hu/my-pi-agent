@@ -18,7 +18,7 @@
  * Value-only, as `lib/` must be: the tables are the callers'.
  */
 
-import { listOf } from "./format.ts";
+import { listOf } from "../core/format.ts";
 
 /** The fields each action reads, keyed in the order the actions are documented. */
 export type ActionFields = Readonly<Record<string, readonly string[]>>;

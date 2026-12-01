@@ -17,9 +17,9 @@
 
 import type { NetworkInterfaceInfo } from "node:os";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type BusAnswer, requestOverBus } from "../bus-request.ts";
-import { messageOf } from "../errors.ts";
-import type { ArmTimer } from "../timer.ts";
+import { type BusAnswer, requestOverBus } from "../host/bus-request.ts";
+import { messageOf } from "../core/errors.ts";
+import type { ArmTimer } from "../core/timer.ts";
 import type { IdleGrace } from "./sink.ts";
 import type { LoopbackHandler } from "./serve.ts";
 

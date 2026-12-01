@@ -11,7 +11,7 @@
  * module is loaded, which is the truth: no review can be open before a load.
  */
 
-import { lazy } from "../../lib/lazy.ts";
+import { lazy } from "../../lib/core/lazy.ts";
 import type { PlanStore } from "./plans.ts";
 import type { PlanWebReview, PlanWebReviewDeps } from "./web.ts";
 

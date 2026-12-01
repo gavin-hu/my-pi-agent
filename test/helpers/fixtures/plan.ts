@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { PLAN_TOOL } from "../../../lib/tool-names.ts";
+import { PLAN_TOOL } from "../../../lib/host/tool-names.ts";
 import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
 import type { StoredPlan } from "../../../extensions/plan/plans.ts";
 import planMode from "../../../extensions/plan/index.ts";

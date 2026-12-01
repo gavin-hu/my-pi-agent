@@ -13,7 +13,7 @@ import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getCapabilities, hyperlink } from "@earendil-works/pi-tui";
-import { formatTokens, sanitizeLine, shortenPath, stripControlChars } from "../../lib/format.ts";
+import { formatTokens, sanitizeLine, shortenPath, stripControlChars } from "../../lib/core/format.ts";
 import { expandKey, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { rejectionLine, toolCallTitle } from "../../lib/tui/tool.ts";

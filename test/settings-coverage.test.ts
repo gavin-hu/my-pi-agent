@@ -16,7 +16,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { configValueAt } from "../lib/config.ts";
+import { configValueAt } from "../lib/host/config.ts";
 import { DEFAULT_TEAM_CONFIG, DEFAULT_WIP, normalizeTeamConfig, normalizeWipConfig } from "../lib/board/settings.ts";
 import { withLeaf } from "./helpers/config.ts";
 import { DEFAULT_CHROME_CONFIG, normalizeChromeConfig } from "../extensions/bytefly/chrome.ts";
@@ -43,7 +43,7 @@ import {
 } from "../extensions/job/config.ts";
 import { DEFAULT_MEMORY_CONFIG, normalizeMemoryConfig } from "../extensions/memory/config.ts";
 import { DEFAULT_PLAN_CONFIG, normalizePlanConfig } from "../extensions/plan/config.ts";
-import { DEFAULT_SERVE_CONFIG, normalizeServeConfig } from "../lib/serve-config.ts";
+import { DEFAULT_SERVE_CONFIG, normalizeServeConfig } from "../lib/host/serve-config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG,
 	normalizeConfig as normalizeRewindConfig,

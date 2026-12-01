@@ -14,7 +14,7 @@
  */
 
 import { join, relative, sep } from "node:path";
-import { isInside, realPathOfNearest } from "../../lib/path.ts";
+import { isInside, realPathOfNearest } from "../../lib/core/path.ts";
 
 /** A path this module declined, with the reason a caller can print. */
 export interface ClaimPathError {

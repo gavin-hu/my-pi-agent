@@ -12,7 +12,7 @@
  * extension.
  */
 
-import { lineOf, sanitizeLine } from "../../lib/format.ts";
+import { lineOf, sanitizeLine } from "../../lib/core/format.ts";
 import { MAX_OBJECTIVE } from "./schema.ts";
 
 /** Most clarifying questions kept from one clarifier reply. */

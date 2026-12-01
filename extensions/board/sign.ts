@@ -12,7 +12,7 @@
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
 import { createDeliver } from "../../lib/session/client.ts";
-import { messageOf } from "../../lib/errors.ts";
+import { messageOf } from "../../lib/core/errors.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
 import { personActor, type SignKind, signMark, signWord } from "../../lib/board/sign.ts";
 import type { ArtifactProof, CardOp } from "../../lib/workflow/answer.ts";

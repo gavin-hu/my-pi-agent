@@ -17,8 +17,8 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import pkg from "../../../package.json";
-import { messageOf } from "../../../lib/errors.ts";
-import { isOffline } from "../../../lib/env.ts";
+import { messageOf } from "../../../lib/core/errors.ts";
+import { isOffline } from "../../../lib/host/env.ts";
 import {
 	isFresh,
 	readUpdateCache,

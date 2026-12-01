@@ -18,9 +18,9 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { KILL_GRACE_MS } from "../../lib/child.ts";
-import { abortableSleep } from "../../lib/timer.ts";
-import { resolveEffectiveCwd } from "../../lib/env.ts";
+import { KILL_GRACE_MS } from "../../lib/host/child.ts";
+import { abortableSleep } from "../../lib/core/timer.ts";
+import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { createJobChildren, type JobSeams } from "./child.ts";
 import { createExternalSweep, createRepaintClock } from "./clock.ts";
 import { DEFAULT_CONFIG, loadConfig, type JobsConfig } from "./config.ts";
@@ -46,13 +46,15 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 	 */
 	let seams: Promise<JobSeams> | undefined;
 	const jobSeams = (): Promise<JobSeams> => {
-		seams ??= Promise.all([import("../../lib/spawn.ts"), import("../../lib/lines.ts")]).then(([spawn, lines]) => ({
-			spawn: options.spawn ?? spawn.defaultSpawn,
-			liveness: options.liveness ?? spawn.isPidAlive,
-			killTree: options.killTree ?? spawn.defaultKillTree,
-			startToken: options.startToken ?? spawn.startTokenOf,
-			newSplitter: () => new lines.LineSplitter(),
-		}));
+		seams ??= Promise.all([import("../../lib/host/spawn.ts"), import("../../lib/core/lines.ts")]).then(
+			([spawn, lines]) => ({
+				spawn: options.spawn ?? spawn.defaultSpawn,
+				liveness: options.liveness ?? spawn.isPidAlive,
+				killTree: options.killTree ?? spawn.defaultKillTree,
+				startToken: options.startToken ?? spawn.startTokenOf,
+				newSplitter: () => new lines.LineSplitter(),
+			}),
+		);
 		return seams;
 	};
 	/** The seam once it has loaded; every path that asks about a pid has awaited it. */

@@ -8,11 +8,11 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { stubSession } from "../../test/helpers/board.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
-import { TEAMMATE_CHANNEL } from "../../lib/events.ts";
+import { TEAMMATE_CHANNEL } from "../../lib/host/events.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";

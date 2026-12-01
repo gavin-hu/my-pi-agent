@@ -13,7 +13,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../env.ts";
+import { resolveEffectiveCwd } from "../host/env.ts";
 import { createExecRunner } from "../git/runner.ts";
 import { type Deliver, createDeliver } from "../session/client.ts";
 import { cardRef, normalizeCardId } from "../board/card.ts";

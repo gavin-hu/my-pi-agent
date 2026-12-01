@@ -10,7 +10,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { shortId } from "../../lib/session/who.ts";
 import { ensureHostIdentity } from "../../lib/session/hosts.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";

@@ -12,7 +12,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { textResult } from "../../lib/tool-result.ts";
+import { textResult } from "../../lib/host/tool-result.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { LeadFacts, LeadRead } from "./context.ts";
 import { refusal } from "../../lib/workflow/answer.ts";

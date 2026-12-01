@@ -12,7 +12,7 @@
 import type { WebFetchConfig } from "./config.ts";
 import { extractReadable } from "./extract.ts";
 import { renderStructured } from "./structured.ts";
-import { extractPdfText, type PdfExtractor } from "../../../lib/pdf.ts";
+import { extractPdfText, type PdfExtractor } from "../../../lib/host/pdf.ts";
 import { createFetchRunner, type HttpRunner, type HttpResponse } from "../http.ts";
 import { decodeHtml } from "../charset.ts";
 import { assertAllowedUrl } from "./ssrf.ts";

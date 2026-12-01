@@ -13,9 +13,9 @@ import { join } from "node:path";
 import type { ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
-import { NOTICE_TYPE } from "../../../lib/notice.ts";
+import { NOTICE_TYPE } from "../../../lib/host/notice.ts";
 import { GLYPHS, STATUS_KEYS } from "../../../lib/tui/glyphs.ts";
-import { zeroUsage } from "../../../lib/usage.ts";
+import { zeroUsage } from "../../../lib/host/usage.ts";
 import { scratchDir, withAgentDir } from "../../../test/helpers/env.ts";
 import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import {

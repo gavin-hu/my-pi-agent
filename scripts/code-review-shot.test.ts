@@ -13,7 +13,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { presetScope } from "../extensions/code-review/scope.ts";
-import { ENV_ROOT } from "../lib/env.ts";
+import { ENV_ROOT } from "../lib/host/env.ts";
 import { withEnv } from "../test/helpers/env.ts";
 import { buildFixture, fixtureReview } from "./shots/code-review.ts";
 
