@@ -24,7 +24,7 @@ import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { messageOf } from "../../lib/errors.ts";
-import { createDeliver, type Deliver } from "../../lib/session/tool.ts";
+import { createDeliver, type Deliver } from "../../lib/session/client.ts";
 import { boardTeamClause } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
 import type { LeaveAnswer } from "./runtime.ts";

@@ -8,13 +8,13 @@
  */
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { scratchDir, useEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { createAtomic, keepRevision } from "./plan-files.ts";
+import { createAtomic, keepRevision, removePlanFile } from "./plan-files.ts";
 import { createPlanStore } from "./plans.ts";
 
 const temps = makeTempTracker();
@@ -167,5 +167,56 @@ describe("a plan's revision chain", () => {
 		);
 		expect(mine).toHaveLength(5);
 		expect(mine).toContain(".2026-10-08-1530-draft-r007.md");
+	});
+});
+
+describe("removing a plan", () => {
+	test("takes the plan and the chain it wrote, and leaves the neighbour's chain", () => {
+		const dir = realpathSync.native(scratchDir(temps, "pi-plan-remove-"));
+		const plan = join(dir, "2026-10-08-1530-gone.md");
+		const neighbour = join(dir, ".2026-10-08-1530-gone-r1-r001.md");
+		writeFileSync(plan, "the plan");
+		writeFileSync(neighbour, "the neighbour's own history");
+		for (let round = 0; round < 3; round++) keepRevision(plan, `copy ${round}`);
+
+		expect(removePlanFile(plan)).toEqual({ removed: "2026-10-08-1530-gone.md", revisions: 3 });
+		// Only the neighbour's own history is left: the base named a chain of its own.
+		expect(readdirSync(dir)).toEqual([".2026-10-08-1530-gone-r1-r001.md"]);
+	});
+
+	test("answers nothing for a plan that is already gone", () => {
+		const dir = realpathSync.native(scratchDir(temps, "pi-plan-remove-gone-"));
+		expect(removePlanFile(join(dir, "2026-10-08-1530-missing.md"))).toBeUndefined();
+	});
+});
+
+describe("a store's removal", () => {
+	test("takes the plan and the revisions it wrote, and leaves the neighbour's chain", async () => {
+		const root = realpathSync.native(scratchDir(temps, "pi-plan-store-remove-"));
+		const store = repoStore(root);
+		const file = await store.write(root, { title: "Gone", content: "the plan" });
+		const dir = await store.dirFor(root);
+		const stem = basename(file.path).replace(/\.md$/, "");
+		writeFileSync(join(dir, `.${stem}-r001.md`), "the text this plan replaced");
+		writeFileSync(join(dir, `.${stem}-r1-r001.md`), "a neighbour's history");
+
+		const removed = await store.remove(root, file.path);
+
+		expect(removed).toEqual({ removed: basename(file.path), revisions: 1 });
+		expect(existsSync(file.path)).toBe(false);
+		expect(existsSync(join(dir, `.${stem}-r001.md`))).toBe(false);
+		// The chain rule is the plan's own name: a slug that merely begins the same is not it.
+		expect(existsSync(join(dir, `.${stem}-r1-r001.md`))).toBe(true);
+	});
+
+	test("removes nothing outside the store, and answers nothing there", async () => {
+		const root = realpathSync.native(scratchDir(temps, "pi-plan-store-remove-"));
+		const store = repoStore(root);
+		const outside = join(root, "outside.md");
+		writeFileSync(outside, "secret");
+
+		expect(await store.remove(root, outside)).toBeUndefined();
+		expect(await store.remove(root, join(root, "..", "escape.md"))).toBeUndefined();
+		expect(readFileSync(outside, "utf-8")).toBe("secret");
 	});
 });

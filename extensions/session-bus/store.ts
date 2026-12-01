@@ -28,10 +28,11 @@ import type {
 	ClaimRecord,
 	CleanResult,
 	DeliveryFailure,
-	DropResult,
+	DiscardResult,
 	InboxPeek,
 	InboxRead,
 	LapsedClaims,
+	MailScope,
 	SessionRecord,
 } from "./types.ts";
 
@@ -82,12 +83,10 @@ export interface BusStore {
 	 */
 	inbox(id: string, limit: number): Promise<InboxRead>;
 	/**
-	 * Remove the mail `ids` name, from the inboxes no record holds, and name what stayed.
-	 *
-	 * Only the unaccounted copies go: an id a live record's inbox also carries stays there, which
-	 * is why one id can be both dropped and kept.
+	 * Remove the mail `ids` name from this session's inbox and the inboxes no record holds, and name
+	 * what stayed: another record's copy stays where its reader can return it.
 	 */
-	dropUnaccounted(ids: readonly string[]): Promise<DropResult>;
+	discard(input: { ids: readonly string[]; own: string }): Promise<DiscardResult>;
 	claims(): Promise<ClaimRecord[]>;
 	/** Every machine that has written here, this one included. */
 	hosts(): Promise<HostRecord[]>;
@@ -152,12 +151,11 @@ export interface BusStore {
 	 */
 	pruneMail(input: { now: number; messageTtlMs: number; own: string }): Promise<void>;
 	/**
-	 * Clear this session's own inbox of the mail older than `olderThanMs`.
-	 *
-	 * One inbox, and never a peer's: `clean` is a person's door onto the mail that reached this
-	 * session, and the answer counts what went and what stayed.
+	 * End the mail past the message TTL in the inboxes one scope names: `inbox` is this session's own
+	 * and `unaccounted` is every inbox no record holds, the two halves `pruneMail` sweeps on the
+	 * clock, on a person's word instead.
 	 */
-	cleanInbox(input: { now: number; olderThanMs: number; own: string }): Promise<CleanResult>;
+	clean(input: { now: number; messageTtlMs: number; own: string; scope: MailScope }): Promise<CleanResult>;
 }
 
 /** The seam a claim batch offers a suite: where inside the batch a rival can be put. */
@@ -509,11 +507,10 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			return (await mailStore()).inbox(id, limit);
 		},
 
-		async dropUnaccounted(ids) {
-			// The holder of every inbox, read now rather than when the caller listed the mail: a
-			// session that resumed in between holds its inbox again.
+		async discard({ ids, own }) {
+			// The holders, read at the delete: a session that resumed in between holds its inbox again.
 			const held = new Map((await readSessions()).map((session) => [session.id, session.label]));
-			return (await mailStore()).dropUnaccounted(ids, held);
+			return (await mailStore()).discard({ ids, own }, held);
 		},
 
 		claims: readClaims,
@@ -592,8 +589,10 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			const held = new Set((await readSessions()).map((session) => storedName(session.id)));
 			return (await mailStore()).pruneMail(input, held);
 		},
-		async cleanInbox(input) {
-			return (await mailStore()).cleanInbox(input);
+		async clean(input) {
+			// Who holds an inbox, read at the sweep: an inbox nobody holds is what `unaccounted` sweeps.
+			const held = new Set((await readSessions()).map((session) => storedName(session.id)));
+			return (await mailStore()).clean(input, held);
 		},
 	};
 }

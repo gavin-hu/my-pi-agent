@@ -15,7 +15,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { resolveEffectiveCwd } from "../../lib/env.ts";
 import { attempt, messageOf } from "../../lib/errors.ts";
 import { listOf } from "../../lib/format.ts";
-import { busLoaded, createDeliver, type Deliver } from "../../lib/session/tool.ts";
+import { busLoaded, createDeliver, type Deliver } from "../../lib/session/client.ts";
 import { strayField } from "../../lib/stray-fields.ts";
 import { textResult } from "../../lib/tool-result.ts";
 import { planForContract } from "../../lib/workflow/artifact.ts";

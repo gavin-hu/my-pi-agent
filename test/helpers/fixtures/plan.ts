@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { PLAN_TOOL } from "../../../lib/tool-names.ts";
 import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
+import type { StoredPlan } from "../../../extensions/plan/plans.ts";
 import { createPlanRuntime, type PlanAction, type PlanRuntime } from "../../../extensions/plan/runtime.ts";
 import { toolResultEntry } from "../entries.ts";
 import { createFakePi, type AnyHandler } from "../fakes.ts";
@@ -94,6 +95,16 @@ export function planModeMessage(): unknown {
 /** A fixed local date for deterministic plan-stamp and store-clock tests. */
 export function fixedPlanDate(): Date {
 	return new Date(2026, 9, 8, 15, 30); // 2026-10-08 15:30 local
+}
+
+/** The plan a store's read answers with in a command suite, so two suites need not declare it. */
+export function storedSamplePlan(content = "- one"): StoredPlan {
+	return {
+		path: "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md",
+		relativePath: "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md",
+		content,
+		bytes: content.length,
+	};
 }
 
 /** A persisted plan-baseline custom entry. */

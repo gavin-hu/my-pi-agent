@@ -116,8 +116,9 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`session/temps.ts`](./session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
 | [`team/teammate.ts`](./team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
 | [`session/roster.ts`](./session/roster.ts) | The bus as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
-| [`session/mail.ts`](./session/mail.ts) | The mail and its watch: `WatchMode`, `isWatchMode`, `watchingOf`, `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
-| [`session/tool.ts`](./session/tool.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
+| [`session/mail.ts`](./session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `WatchMode`, `isWatchMode`, `watchingOf`. |
+| [`session/ledger.ts`](./session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `pageOf`, `refusedIn`, `unaccountedOf`. |
+| [`session/client.ts`](./session/client.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
 | [`session/who.ts`](./session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`session/self.ts`](./session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
 | [`requirements.ts`](./requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |

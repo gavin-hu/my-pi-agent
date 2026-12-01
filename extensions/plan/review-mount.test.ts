@@ -6,7 +6,7 @@
  * the remembered port, and the pin by that id, and draws the port chip in the context it
  * filed with it, so an id the session did not give it is a port nobody names.
  *
- * The shipped door — `/plan list`'s Enter, which opens the read-only view — is driven with
+ * The shipped door — `/plans`'s Enter, which opens the read-only view — is driven with
  * the mount substituted: the refusal stops the start before it would bind a socket or open
  * a browser.
  */
@@ -52,7 +52,7 @@ describe("the review's mount", () => {
 				return undefined;
 			};
 
-			await fakePi.commands.get("plan").handler("list", ctx);
+			await fakePi.commands.get("plans")?.handler("", ctx);
 
 			expect(specs.map((spec) => spec.session)).toEqual(["sess-review"]);
 		});

@@ -33,7 +33,7 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
 			const sections: TailSection<BusRow>[] = [];
 			if (board.length > 0) sections.push(section(board.map((row) => ({ kind: "session", row }))));
 			// Mail no record holds has no session row to sit under, so it is its own section: the id and
-			// the body are what a person decides on, and `/sessions drop` is the door the status text names.
+			// the body are what a person decides on, and the board's Unaccounted tab is where they act.
 			if (unaccounted && unaccounted.count > 0) {
 				sections.push(
 					section(

@@ -1,17 +1,16 @@
 /**
- * The `/sessions` board: a docked list over the bus, with three scopes.
+ * The `/sessions` board: a docked list over the bus, with four scopes.
  *
- * `Tab` cycles Sessions → Inbox → Claims. Sessions and claims come from the bus
- * snapshot, mail from a read-only peek, so the board announces nothing and
- * consumes nothing. The rows, summaries, and focus blocks are in `rows.ts`; this
- * module owns the screen, the scope it shows, and the two verbs that change this
- * session's own state.
+ * `Tab` cycles Sessions → Inbox → Unaccounted → Claims. Sessions and claims come from the bus
+ * snapshot, mail from a read-only peek, and the mail no record holds from the same snapshot, so the
+ * board announces nothing and consumes nothing. The rows, summaries, and focus blocks are in
+ * `rows.ts`, the two removals in `verbs.ts`; this module owns the screen and the scope it shows.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, Key } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/errors.ts";
-import { sanitizeLine } from "../../../lib/format.ts";
+import { formatAge, sanitizeLine } from "../../../lib/format.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/chrome.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/tui/dock-screen.ts";
@@ -19,6 +18,7 @@ import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { keyValueRow } from "../../../lib/tui/rows.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { plural } from "../../../lib/format.ts";
+import { MESSAGE_TTL_MS } from "../protocol.ts";
 import {
 	type SessionRow,
 	claimRowLine,
@@ -32,18 +32,21 @@ import {
 	type WatchSetting,
 	watchChip,
 } from "../rows.ts";
-import type { BoardSnapshot, BusMessage, ClaimRecord } from "../types.ts";
+import type { BoardSnapshot, BusMessage, CleanResult, DiscardResult, MailScope } from "../types.ts";
+import { BOARD_VERBS, type BoardRow, type VerbContext, type VerbPress } from "./verbs.ts";
+
+/** The scope a verb acts on, or undefined on a tab that is not mail. */
+const MAIL_SCOPE: Readonly<Record<BoardScope, MailScope | undefined>> = {
+	sessions: undefined,
+	inbox: "inbox",
+	unaccounted: "unaccounted",
+	claims: undefined,
+};
 
 /** The scopes `Tab` cycles through. */
-export type BoardScope = "sessions" | "inbox" | "claims";
+export type BoardScope = "sessions" | "inbox" | "unaccounted" | "claims";
 
-/** One row of the board, whichever scope is showing. */
-type BoardRow =
-	| { kind: "session"; row: SessionRow }
-	| { kind: "message"; message: BusMessage }
-	| { kind: "claim"; claim: ClaimRecord };
-
-const SCOPE_ORDER: readonly BoardScope[] = ["sessions", "inbox", "claims"];
+const SCOPE_ORDER: readonly BoardScope[] = ["sessions", "inbox", "unaccounted", "claims"];
 
 /** The word the frame is titled with, whatever scope is showing. */
 const FRAME_TITLE = "Sessions";
@@ -51,12 +54,14 @@ const FRAME_TITLE = "Sessions";
 const SCOPE_TITLE: Readonly<Record<BoardScope, string>> = {
 	sessions: FRAME_TITLE,
 	inbox: "Inbox",
+	unaccounted: "Unaccounted",
 	claims: "Claims",
 };
 
 const SCOPE_EMPTY: Readonly<Record<BoardScope, string>> = {
 	sessions: "No sessions on this bus yet. `/team join` puts you on it.",
 	inbox: "No unread mail.",
+	unaccounted: "No mail without a record: every message on this bus has a session.",
 	claims: "No claims.",
 };
 
@@ -101,8 +106,12 @@ function boardKey(board: BoardSnapshot | undefined): string {
 export interface SessionListCallbacks {
 	/** Set this session's listen mode, returning the line to show. */
 	toggleWatch(mode: WatchSetting): Promise<string>;
-	/** Release one of this session's claims, returning the line to show. */
-	releaseClaim(path: string): Promise<string>;
+	/** Release one of this session's claims: false when it is no longer this session's. */
+	releaseClaim(path: string): Promise<boolean>;
+	/** Discard mail by id — this inbox, or an inbox no record holds. */
+	discard(ids: readonly string[]): Promise<DiscardResult>;
+	/** End the mail the message TTL has already taken in one tab. */
+	clean(scope: MailScope): Promise<CleanResult>;
 }
 
 interface SessionListOptions {
@@ -114,6 +123,8 @@ interface SessionListOptions {
 	requestRender(): void;
 	now?: () => number;
 	viewportRowsSource?: ViewportRowsSource;
+	/** The tab the screen opens on: the capture's and a caller's seam, `sessions` by default. */
+	scope?: BoardScope;
 }
 
 /**
@@ -127,7 +138,7 @@ interface SessionListOptions {
  */
 export class SessionListComponent extends DockListScreen<BoardRow> {
 	private board: BoardSnapshot | undefined;
-	private scope: BoardScope = "sessions";
+	private scope: BoardScope;
 	private readonly callbacks: SessionListCallbacks;
 	private readonly now: () => number;
 
@@ -145,6 +156,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		this.callbacks = options.callbacks;
 		this.now = options.now ?? Date.now;
 		this.board = options.board;
+		this.scope = options.scope ?? "sessions";
 	}
 
 	/** Replace the board; a poll that changed nothing does not repaint. */
@@ -175,6 +187,13 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 				return sessionRows(this.board?.status).map((row) => ({ kind: "session", row }));
 			case "inbox":
 				return (this.board?.messages ?? []).map((message) => ({ kind: "message", message }));
+			case "unaccounted":
+				// The page the status read already parsed: mail no record holds has no inbox to peek, so
+				// it arrives on the snapshot rather than as a second read.
+				return (this.board?.status.unaccounted?.messages ?? []).map((entry) => ({
+					kind: "message",
+					message: entry.message,
+				}));
 			case "claims":
 				return (this.board?.status.claims ?? []).map((claim) => ({ kind: "claim", claim }));
 		}
@@ -225,8 +244,8 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		switch (this.scope) {
 			case "sessions": {
 				const sessions = rows.flatMap((row) => (row.kind === "session" ? [row.row] : []));
-				// The count the poll already paid for: the board draws no row for this mail, and
-				// `/sessions drop` is the door its number points at.
+				// The count the poll already paid for — the same read that fills the Unaccounted tab — and the
+				// tab is where its number can be acted on row by row.
 				return summaryCells(
 					this.theme,
 					sessions,
@@ -237,6 +256,16 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			}
 			case "inbox": {
 				const cells = [paint(this.theme, "meta", plural(rows.length, "unread message"))];
+				if (watching) cells.push(this.watchCell(watching));
+				return cells;
+			}
+			case "unaccounted": {
+				const page = this.board?.status.unaccounted;
+				const cells = [paint(this.theme, "meta", plural(rows.length, "message"))];
+				// The page's count counts files, so the difference is the ones this build cannot read — the
+				// number a sweep still ends, kept beside the rows it cannot draw.
+				const unreadable = (page?.count ?? 0) - rows.length;
+				if (unreadable > 0) cells.push(paint(this.theme, "warn", plural(unreadable, "unreadable file")));
 				if (watching) cells.push(this.watchCell(watching));
 				return cells;
 			}
@@ -253,35 +282,17 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 
 	protected listHints(rows: readonly BoardRow[], focused?: BoardRow): ScreenHint[] {
 		const tab = (scope: BoardScope): ScreenHint => ({ text: `Tab ${SCOPE_TITLE[scope].toLowerCase()}` });
-		const enter = (verb: string): ScreenHint => ({ text: `Enter ${verb}`, color: "accent" });
 		// The scopes differ in their own words, not in their tail: the arrows and the page keys are the
-		// same gesture on every list, so they are written once.
+		// same gesture on every list, so they are written once. The removals come before `Enter` and the
+		// tail because they are the one thing a reader cannot discover without them — a narrow terminal
+		// keeps the first hints and drops the rest, so the undiscoverable ones lead.
 		const tail: ScreenHint[] = [`${GLYPHS.update}/${GLYPHS.hintDown}`, "PgUp/PgDn"];
-		const hints: ScreenHint[] = ["Esc", tab(this.nextScope())];
-		// Enter and `x` act on the row under the cursor, so a list with nothing under it offers neither,
-		// and `x` is only offered under a claim this session can actually release.
-		const open: ScreenHint[] = rows.length > 0 ? [enter("open")] : [];
-		const own = focused?.kind === "claim" && focused.claim.owner === this.me();
-		const release: ScreenHint[] = own ? [{ text: "x release", color: "warn" }] : [];
-		switch (this.scope) {
-			case "sessions":
-			case "inbox":
-				return [...hints, ...open, this.watchHint(), ...tail];
-			case "claims":
-				return [...hints, ...open, ...release, this.watchHint(), ...tail];
-		}
+		const open: ScreenHint[] = rows.length > 0 ? [{ text: "Enter open", color: "accent" }] : [];
+		return ["Esc", tab(this.nextScope()), ...this.verbHints(focused), ...open, this.watchHint(), ...tail];
 	}
 
 	protected detailHints(row: BoardRow | undefined): ScreenHint[] {
-		if (row?.kind === "claim" && row.claim.owner === this.me()) {
-			return [
-				"Esc back",
-				{ text: "x release", color: "warn" },
-				`${GLYPHS.update}/${GLYPHS.hintDown} scroll`,
-				"g/G ends",
-			];
-		}
-		return ["Esc back", `${GLYPHS.update}/${GLYPHS.hintDown} scroll`, "g/G ends", "PgUp/PgDn"];
+		return ["Esc back", ...this.verbHints(row), `${GLYPHS.update}/${GLYPHS.hintDown} scroll`, "g/G ends"];
 	}
 
 	protected detailFor(row: BoardRow): DetailContents {
@@ -346,13 +357,60 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			this.toggleWatch();
 			return;
 		}
-		if (key === "x" && focused?.kind === "claim") this.release(focused.claim);
+		this.press(key, focused);
 	}
 
 	protected handleDetailVerb(key: string, row: BoardRow): boolean {
-		if (key !== "x" || row.kind !== "claim") return false;
-		this.release(row.claim);
-		return true;
+		return this.press(key, row);
+	}
+
+	/** One press of a board verb: say why not, ask first, or run it — and show the line it answers. */
+	private press(key: string, row: BoardRow | undefined): boolean {
+		const verb = BOARD_VERBS.find((candidate) => candidate.key === key);
+		if (verb === undefined) return false;
+		const pressed: VerbPress = verb.press(row, this.verbContext());
+		switch (pressed.kind) {
+			case "none":
+				return false;
+			case "say":
+				this.notify(pressed.text);
+				return true;
+			case "run":
+				this.runVerb(pressed.run);
+				return true;
+			case "ask":
+				this.confirm(pressed.prompt, () => this.runVerb(pressed.run));
+				return true;
+		}
+	}
+
+	/** Every verb's run ends the same way: its own line in the footer, or the failure it threw. */
+	private runVerb(run: () => Promise<string>): void {
+		void run()
+			.then((line) => this.notify(line))
+			.catch((error) => this.notify(messageOf(error)));
+	}
+
+	/** The verbs' view of the bus: this session, the tab in front of the person, and the TTL. */
+	private verbContext(): VerbContext {
+		const now = this.now();
+		return {
+			me: this.me(),
+			scope: MAIL_SCOPE[this.scope],
+			ttl: formatAge(now, now - MESSAGE_TTL_MS),
+			release: (path) => this.callbacks.releaseClaim(path),
+			discard: (ids) => this.callbacks.discard(ids),
+			clean: (scope) => this.callbacks.clean(scope),
+		};
+	}
+
+	/** The removals the footer offers for this row, in the table's order. */
+	private verbHints(row: BoardRow | undefined): ScreenHint[] {
+		const context = this.verbContext();
+		return BOARD_VERBS.flatMap((verb) => {
+			const label = verb.hint(row, context);
+			return label === undefined ? [] : [{ text: `${verb.key} ${label}`, color: "warn" as const }];
+		});
 	}
 
 	private me(): string {
@@ -389,19 +447,5 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			.toggleWatch(nextWatchMode(this.board?.status.watching))
 			.then((line) => this.notify(line))
 			.catch((error) => this.notify(messageOf(error)));
-	}
-
-	private release(claim: ClaimRecord): void {
-		const path = sanitizeLine(claim.path);
-		if (claim.owner !== this.me()) {
-			this.notify(`${path} is ${sanitizeLine(claim.ownerLabel)}'s claim; not released.`);
-			return;
-		}
-		this.confirm(`Release ${path}? y/N`, () => {
-			void this.callbacks
-				.releaseClaim(claim.path)
-				.then((line) => this.notify(line))
-				.catch((error) => this.notify(messageOf(error)));
-		});
 	}
 }
