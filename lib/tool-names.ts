@@ -113,11 +113,20 @@ export const JOB_TOOL = "job";
 export const WATCH_TOOL = "watch";
 
 /**
- * The `board` tool: the shared feature list. Plan mode keeps it active because its
- * `list` action is a read of the repository's cards, so the name is shared while the
- * write actions stay the board's to refuse.
+ * The `board` tool: the shared feature list, read as a collection. Plan mode keeps it active because
+ * its `read` verb reads the repository's cards, so the name is shared while the write verbs stay the
+ * board's to refuse.
  */
 export const BOARD_TOOL = "board";
+
+/**
+ * The `card` tool: one card, by the id every one of its verbs names.
+ *
+ * A second name rather than a second half of {@link BOARD_TOOL}, because the two answer two questions —
+ * "what is on the board" and "what is this card" — and an id is the difference a model can see. Plan
+ * mode keeps it active for `show` alone, as it does the board for `read`.
+ */
+export const CARD_TOOL = "card";
 
 /**
  * The `read_doc` tool. `file-read` registers it, and the plan, rewind, and
