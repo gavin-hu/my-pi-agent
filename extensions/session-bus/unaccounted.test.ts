@@ -1,11 +1,11 @@
 /**
- * The mail no record holds: what a status names, and the one door that clears it.
+ * The mail no record holds: what a status names, and the door that clears it.
  *
  * The bus already counted this mail and could do nothing else with it — a person had to delete the
- * JSON by hand. Two things are new, and they are held here: the status names each message (sender,
- * kind, age, body) and `/sessions drop <id>` clears one, refusing any id a record's inbox still
- * carries. The drop is the store's, so the cases drive it where it is decided: the file, and the
- * records read at the moment of the delete.
+ * JSON by hand. Two things are held here: the status names each message (sender, kind, age, body),
+ * and `discard` clears one, refusing any id another record's inbox still carries. The discard is the
+ * store's, so the cases drive it where it is decided: the file, and the records read at the moment
+ * of the delete.
  *
  * A suite of its own because the three obvious homes are barred: `store.test.ts` sits exactly at
  * the 400-line bar, and `runtime.test.ts` and `extension.test.ts` are named in `LONG_SUITES` at
