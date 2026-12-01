@@ -152,8 +152,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// needs here is the number and the fact that it may only fall.
 	{ tool: "board", max: 3_136, guidelines: 262, longest: 102 },
 	// A new row, and the whole of what a card costs: fourteen verbs, one required id, and the workflow
-	// order no single verb doc can state. It may only fall from here, like every other row.
-	{ tool: "card", max: 4_902, guidelines: 316, longest: 127 },
+	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
+	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
+	// field's own sentence about a stopped owner and the lead.
+	{ tool: "card", max: 4_896, guidelines: 316, longest: 127 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },

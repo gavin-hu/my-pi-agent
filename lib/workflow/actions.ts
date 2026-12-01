@@ -171,14 +171,13 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		show: "reads it: its lane, owner, contract and notes",
 		edit: "fixes what the card says",
 		take: "pulls it into `plan` for this session, if it has room",
-		release:
-			"gives it back to `backlog`, leaving the holder's claims; `from` names a stopped owner's card — the lead from anyone, a peer only from a stopped owner",
+		release: "gives it back to `backlog`, leaving the holder's claims",
 		move: "changes lane, through the only transition allowed from where it is; `execute` and `done` need the recorded plan still stored",
 		note: "appends to its history",
 		contract: "records the plan file and the card's four promises, and drops any approval",
 		present:
 			"asks for the signature its lane owes — the contract in `plan`, the finished run past `execute` — and a person signs it with `/board sign <id>`",
-		hand: "hands it to a peer, recording that session as its owner; `to` names a peer, or `*` for every live session",
+		hand: "hands it to a peer, recording that session as its owner; `to` names a peer, or `*` for every live session — and unlike `take` it needs a team, because the message it owes is the bus's to settle",
 		shelve: "sets it aside with its reason, out of offers and the unassigned count",
 		unshelve: "puts a shelved card back in the pool",
 		archive: "sets one finished card aside",

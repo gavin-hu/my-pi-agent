@@ -34,6 +34,7 @@ import {
 	formatOffer,
 	formatOfferFailure,
 	formatOfferUnsent,
+	noTeamLine,
 } from "./hand-text.ts";
 import { actorFor, composeNotice, NOTICES, type NoticeKind, ownerFor } from "./notice.ts";
 import type { CardOp } from "./answer.ts";
@@ -67,7 +68,12 @@ export async function handCard(call: HandCall): Promise<CallResult> {
 	const card = await store.read(id);
 	if (card === undefined) return refusal("hand", me, `${cardRef(id)} does not exist.`);
 	if (to === "") {
-		return refusal("hand", me, 'hand needs a peer: pass `to` — a teammate\'s name or id, or `*` for every live session.', card);
+		return refusal(
+			"hand",
+			me,
+			"hand needs a peer: pass `to` — a teammate's name or id, or `*` for every live session.",
+			card,
+		);
 	}
 	// A handoff to yourself is not a claim: it writes a message into your own inbox and records you as
 	// the owner without the claim's next step. `take` is that act.
@@ -77,7 +83,7 @@ export async function handCard(call: HandCall): Promise<CallResult> {
 	// The gate, and the first thing a verb that reaches another session asks: a card's owner is a name
 	// peers resolve, and a handoff from a session on no team reaches one a peer cannot answer.
 	const gate = await import("./join.ts");
-	if (!(await gate.onTeam(call.runtime, call.ctx))) return refusal("hand", me, gate.NOT_ON_TEAM, card);
+	if (!(await gate.onTeam(call.runtime, call.ctx))) return refusal("hand", me, noTeamLine(), card);
 	try {
 		if (to === "*") return await offer(call, card, deliver, note, labelled);
 		return await assign(call, card, deliver, now, note, labelled);
@@ -150,7 +156,8 @@ async function assign(
 	const gate = await import("./join.ts");
 	const { createRegister } = await import("../session/client.ts");
 	const joined = await gate.joinTeam(call.runtime, createRegister(call.pi), call.ctx);
-	if ("error" in joined) return refusal("hand", me, formatNotSent(`${cardRef(id)} was not handed off to ${to}`, joined));
+	if ("error" in joined)
+		return refusal("hand", me, formatNotSent(`${cardRef(id)} was not handed off to ${to}`, joined));
 	const handoff = { at: now };
 	const owner: CardOwner = target.id === undefined ? ownerFor(to, [], handoff) : { ...target, handoff };
 	// State first: the owner and the handoff are written before anything is sent, so the peer reads a card
@@ -192,7 +199,8 @@ async function writeOnce(
 ): Promise<{ card: Card } | { result: CallResult }> {
 	try {
 		const written = await call.store.mutate(call.id, op, call.me, call.now);
-		if (!written.ok) return { result: refusal("hand", call.me, failure(written.card ?? card, written.error), written.card) };
+		if (!written.ok)
+			return { result: refusal("hand", call.me, failure(written.card ?? card, written.error), written.card) };
 		return { card: written.card };
 	} catch (error) {
 		return { result: refusal("hand", call.me, failure(card, messageOf(error)), card) };

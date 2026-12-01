@@ -14,6 +14,23 @@ import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 
 /**
+ * Why a handoff needs a team, in the words a model acts on.
+ *
+ * The gate is right and the generic sentence is not: a handoff writes an owner the bus can name and a
+ * message the bus settles, so a card handed with neither could never be taken back — `holds` cannot
+ * match a label owner against a session with an id, and `heldState` finds no holder fact, which is the
+ * branch that leaves the card to the lead. `take` owes nobody a message and names this session, so it
+ * needs no team; the two verbs differ on purpose, and saying so is what stops a model reading "hand
+ * refused" beside "take allowed" as a bug to route around.
+ */
+export function noTeamLine(): string {
+	return (
+		"hand needs a team: a handoff records an owner the bus can name and the message that settles it, " +
+		"so a card handed with neither could never be taken back. `/team join <label>` puts this session on one."
+	);
+}
+
+/**
  * A list of peers as a line prints it.
  *
  * A label is another session's text, like a message body or a path: it is sanitized where a sentence is
