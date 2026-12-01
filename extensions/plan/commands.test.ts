@@ -54,7 +54,7 @@ describe("/plan takes only tasks", () => {
 	test("says nothing extra when the branch refuses the toggle", async () => {
 		// The branch holds the seat, so the runtime refuses and says why. A door that then
 		// announced "disabled" would be claiming a change nobody made.
-		const refusal = "Lead mode holds the seat: `/lead` gives it back before planning.";
+		const refusal = "Lead mode holds the seat: `/lead drop` gives it back before planning.";
 		const { pi, ctx, notifications } = setup({ refuseToggle: refusal });
 
 		await pi.commands.get("plan").handler("", ctx);
