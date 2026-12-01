@@ -64,7 +64,10 @@ The `plan` tool has five actions; `/plan` is the command that drives it.
 of it: `Enter` opens a plan, `d` removes one with the revisions it wrote, `s` reaps this
 repository's store, `S` every store on the machine, and the header prints where they live.
 A plan is named by the file name the list prints. Nothing else protects a plan — a card
-records one by name, so the board is what refuses a card whose plan has gone.
+records one by name, so the board is what refuses a card whose plan has gone — and `s` will take a
+live card's plan as readily as any, which leaves the card `unwritten` and lane moves refusing it.
+Re-save it under the same file name from your own copy: a contract write would point the card at a
+new file and drop the approval with it.
 
 **The plan file.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per
 repository, shared by its worktrees, with each refinement's replaced text kept beside it as a hidden
