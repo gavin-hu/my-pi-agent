@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: /lead takes and drops the seat (#1122)
+
 - `plan`: an item remembers the step it came from (#1112)
 
 - `plan`: the store gets its own /plans door, and /plan takes only tasks (#1105)
