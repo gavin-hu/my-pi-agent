@@ -9,7 +9,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/board/card.ts";
-import { SEAT_VERSION, type SeatHolder, type SeatRead } from "../../lib/workflow/seat-lease.ts";
+import { SEAT_VERSION, type SeatHolder, type SeatNamer, type SeatRead } from "../../lib/workflow/seat-lease.ts";
 import { signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
@@ -36,9 +36,17 @@ const SIGNED: Card = boardCard("856", {
 	},
 });
 
-/** A record that names `label`, live until `leaseUntil`. */
-function leased(label: string, leaseUntil = NOW + 30 * 60_000): SeatRead {
-	return { kind: "lease", lease: { v: SEAT_VERSION, holder: { label }, acquiredAt: 0, renewedAt: 0, leaseUntil } };
+/**
+ * The word a surface prints for a holder: this fixture's roster, and the id's tail for anything else.
+ *
+ * The lease records an id, so the sentence a refusal prints is resolved here — the same read the door
+ * pays with the roster a real call hands it.
+ */
+const namer: SeatNamer = (id) => (id === "s-tom" ? "tom" : id === "s-jack" ? "jack" : id.slice(-6));
+
+/** A record that names `id`, live until `leaseUntil`. */
+function leased(id: string, leaseUntil = NOW + 30 * 60_000): SeatRead {
+	return { kind: "lease", lease: { v: SEAT_VERSION, holder: { id }, acquiredAt: 0, renewedAt: 0, leaseUntil } };
 }
 
 /** The two fakes the door is handed: the board it reads, and the lease as the store holds it. */
@@ -61,7 +69,7 @@ function host() {
 	return { pi, notify: signBus({ sent: [], delivered: "jack" }) };
 }
 
-const HOLDER: SeatHolder = { label: "tom" };
+const HOLDER: SeatHolder = { id: "s-tom" };
 
 describe("the seat a landing asks for", () => {
 	test("lands for a session the lease names, though the mode was never entered", async () => {
@@ -71,7 +79,7 @@ describe("the seat a landing asks for", () => {
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			...door({ read: leased(HOLDER.label), holder: HOLDER, now: NOW }),
+			...door({ read: leased(HOLDER.id), now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
 			write: () => undefined,
 			me: { id: "s-tom", label: "tom" },
@@ -85,7 +93,7 @@ describe("the seat a landing asks for", () => {
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			...door({ read: { kind: "none" }, holder: HOLDER, now: NOW }),
+			...door({ read: { kind: "none" }, now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
 			write: () => undefined,
 			me: { id: "s-tom", label: "tom", seat: true },
@@ -99,7 +107,7 @@ describe("the seat a landing asks for", () => {
 		const lapsed = await landCardDoor({
 			pi,
 			notify,
-			...door({ read: leased(HOLDER.label, NOW - 60_000), holder: HOLDER, now: NOW }),
+			...door({ read: leased(HOLDER.id, NOW - 60_000), now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
 			write: () => undefined,
 			me: { id: "s-tom", label: "tom" },
@@ -117,7 +125,7 @@ describe("the seat a landing asks for", () => {
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			...door({ read: leased("jack"), holder: HOLDER, now: NOW }),
+			...door({ read: leased("s-jack"), now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
 			write: () => undefined,
 			me: { id: "s-tom", label: "tom" },
@@ -135,8 +143,8 @@ describe("the seat a landing asks for", () => {
 			notify,
 			...door({
 				read: { kind: "unreadable", why: "it is not a seat record this build understands" },
-				holder: HOLDER,
 				now: NOW,
+				namer,
 			}),
 			ctx: { cwd: "/checkout" },
 			write: () => undefined,
