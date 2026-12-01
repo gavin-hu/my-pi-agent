@@ -63,7 +63,7 @@ one flat namespace.
 | [`storage.ts`](./storage.ts) | Private files and their modes: `DIR_MODE`, `FILE_MODE`, `ensurePrivateDir`, `tightenMode`, `RESERVED_PATHS`. |
 | [`screen-session.ts`](./screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watch`, `/memory`. |
 | [`serve-config.ts`](./serve-config.ts) | The `serve` section of the shared `bytefly.json`, owned here because three extensions answer it: `ServeConfig` (`port`, where `0` takes the project's own; `autoOpen`), `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`'s clamp and boolean, `loadServeConfig`. |
-| [`workflow/`](./workflow/) | The shared feature board — the record, its lifecycle, the store, and the shapes every surface renders — whose per-module reasoning is its own doc: [`workflow/README.md`](./workflow/README.md). |
+| [`workflow/`](./workflow/) | The feature board — the record, its lifecycle, the store, and the shapes every surface renders — whose per-module reasoning is its own doc: [`workflow/README.md`](./workflow/README.md). |
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `stateAt` and `laneSince`. |
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
@@ -72,7 +72,7 @@ one flat namespace.
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the block's record: `LANES`, `Lane`, `isLane`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`. |
 | [`workflow/transitions.ts`](./workflow/transitions.ts) | Lane changes and gates: `LANE_RULES`, `TRANSITIONS`, `REQUIREMENTS`, `Requirement`, `Transition`, `contractRoute`, `targetsFrom`, `movableLanes`, `laneIndex`, `transitionOf`, `workStartedAt`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
-| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, who may write one (`PERSON_LABEL`, `personActor`/`isPerson`, `isLead`, `normalizeLead`), `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
+| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `PERSON_LABEL`, `personActor`/`isPerson`, `isLead`, `normalizeLead`, `signWord`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
 | [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
@@ -108,7 +108,7 @@ one flat namespace.
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
-| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation a person answers: `signOfLane`, `signWord`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `lend`, `presentGate`, `present`. |
+| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `lend`, `presentGate`, `present`. |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |

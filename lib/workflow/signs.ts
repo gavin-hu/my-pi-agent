@@ -33,6 +33,7 @@ import {
 	signRecord,
 	type SignRequest,
 	signStale,
+	signWord,
 } from "../board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
@@ -112,21 +113,9 @@ export function announced(
 // --- The presentation -------------------------------------------------------
 
 /**
- * The word a card is signed by now: its contract in `plan`, its spot-check everywhere else.
- *
- * One rule for every reader, because the person types one word: {@link requestRefusal} names the call
- * that asks for this sign, and `/board sign` hands the same word to the state machine. A `done` card
- * owes one too — that is how a hand-closed card gets its sign — so a lane that owes nothing gets the
- * gate whose own refusal says so.
- */
-export function signWord(card: Card): "approve" | "review" {
-	return card.lane === "plan" ? "approve" : "review";
-}
-
-/**
  * The word a lane's *presentation* is named by, or `undefined` in a lane that cannot make one: narrower
- * than {@link signWord} on purpose, since a `done` card takes a spot-check by instruction and nobody
- * presents work in a lane the work has left.
+ * than `signWord` on purpose, since a `done` card takes a spot-check by instruction and nobody presents
+ * work in a lane the work has left.
  */
 export function signOfLane(card: Card): "approve" | "review" | undefined {
 	if (card.lane === "plan") return "approve";
