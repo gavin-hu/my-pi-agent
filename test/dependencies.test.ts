@@ -343,7 +343,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * both went up is the reason they are one surface: a send, a claim and a join all have to be
  * answerable before any tool or session start, so a listener cannot defer behind a first call — and
  * they are one `answerOn` registration each either way. The sixth answer, the roster, costs no
- * module at all: `lib/bus-request.ts` is already in this graph, and `lib/session/tool.ts` lost the
+ * module at all: `lib/bus-request.ts` is already in this graph, and `lib/session/client.ts` lost the
  * nested `session` call and the deferred `session/layout.ts` read it needed to answer one.
  *
  * `subagent` went 33 -> 34: an aborted or timed-out run signals the process tree, so

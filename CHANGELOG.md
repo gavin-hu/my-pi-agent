@@ -38,6 +38,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `session-bus`: the three unsplit floor modules, priced against the entry graph (#1106)
+
 - `todo`: the list is a domain, its rules live in lib/todo (#1104)
 
 - `session-bus`: a session's identity has one shape, and the bus and the team are two directories (#1100)

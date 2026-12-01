@@ -28,7 +28,7 @@ import type { BoardStore } from "../../lib/workflow/store.ts";
 import { messageOf } from "../../lib/errors.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { ALARM_REASON, peerAlarm } from "../../lib/session/roster.ts";
-import { type Deliver, type SendInput } from "../../lib/session/tool.ts";
+import { type Deliver, type SendInput } from "../../lib/session/client.ts";
 import { type Recipient, leadRecipient, recipientOf } from "./recipient.ts";
 
 /**

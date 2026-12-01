@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { requestHost as host } from "../../test/helpers/session-request.ts";
 import { registeredRecord } from "../../test/helpers/bus.ts";
-import { SESSION_UNREGISTER_REQUEST, unregister, type UnregisterRequest } from "./tool.ts";
+import { SESSION_UNREGISTER_REQUEST, unregister, type UnregisterRequest } from "./client.ts";
 
 describe("unregister", () => {
 	test("asks the bus once, on its own channel, and reports the row it removed", async () => {

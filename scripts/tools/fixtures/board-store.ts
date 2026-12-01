@@ -20,7 +20,7 @@ import { DEFAULT_WIP, MAX_WIP } from "../../../lib/workflow/limits.ts";
 import { personActor } from "../../../lib/workflow/signs.ts";
 import type { Actor, CardOp } from "../../../lib/workflow/rules.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
-import type { WaitingMail } from "../../../lib/session/mail.ts";
+import type { WaitingMail } from "../../../lib/session/ledger.ts";
 import { type BoardStore, createStore } from "../../../lib/workflow/store.ts";
 import { resolvePlanArg } from "../../../lib/plans/paths.ts";
 import { fixturePlanDir, fixturePlanPath } from "./board.ts";

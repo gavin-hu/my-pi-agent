@@ -16,7 +16,7 @@ import {
 	type ReleasePathsResult,
 	SESSION_CLAIM_REQUEST,
 	type SessionClaimRequest,
-} from "../../lib/session/tool.ts";
+} from "../../lib/session/client.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import { boardHarness, cardFile, takeSeatFor } from "../../test/helpers/board.ts";

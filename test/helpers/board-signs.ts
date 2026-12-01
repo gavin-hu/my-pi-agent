@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { registerTools } from "../../extensions/board/tools.ts";
 import type { BoardDetails } from "../../extensions/board/types.ts";
 import { shortId } from "../../lib/session/who.ts";
-import type { Deliver, SendInput } from "../../lib/session/tool.ts";
+import type { Deliver, SendInput } from "../../lib/session/client.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { VerifyOutcome, VerifyRun } from "../../lib/workflow/verify.ts";
