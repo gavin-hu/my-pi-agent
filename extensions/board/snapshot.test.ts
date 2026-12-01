@@ -59,7 +59,7 @@ async function page(roster?: RosterSession[]) {
 		now: () => clock.at,
 		bus: async () => ({
 			roster,
-			waiting: { messages: [], dropped: 0 },
+			waiting: { messages: [], replies: new Set<string>() },
 		}),
 		host: async () => undefined,
 		planDir: () => board.runtime.planDir(board.cwd),

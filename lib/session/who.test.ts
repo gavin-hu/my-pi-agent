@@ -66,9 +66,9 @@ describe("sameWord", () => {
 	});
 
 	test("crosses to the page as the same bodies, safe to splice into a script", () => {
-		// The Team tab's history row calls the word comparison (`HISTORY_OWNER_JS` is spliced beside
-		// it), and `sameWho` calls it too — a fragment has no import graph, so both ship, and the
-		// splice is the whole module the page needs.
+		// The roster fragment compares a card's owner with a row through the word comparison, and
+		// `sameWho` calls it too — a fragment has no import graph, so both ship, and the splice is the
+		// whole module the page needs.
 		expect(SAME_WHO_JS).toContain(String(sameWord));
 		expect(SAME_WHO_JS).toContain("function sameWho(");
 		const browser = new Function(`${SAME_WHO_JS}; return sameWord;`)() as typeof sameWord;
