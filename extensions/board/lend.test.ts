@@ -1,5 +1,5 @@
 /**
- * `/board delegate`: the person's word that lends a session the pen for one card and one sign.
+ * `/board lend`: the person's word that lends a session the pen for one card and one sign.
  *
  * The state machine's answer is `lib/workflow/present.test.ts`; what this proves is the line — the term
  * a person types, the sentence a refused grant reads, and the words that say who may sign and until
@@ -12,7 +12,7 @@ import { flushFixture } from "../../test/helpers/board-signs.ts";
 
 afterAll(flushFixture);
 
-describe("/board delegate", () => {
+describe("/board lend", () => {
 	test("lends the session that presented the pen, and says the word and the term", async () => {
 		const board = await signingBoard();
 		await board.store.mutate(
@@ -34,8 +34,8 @@ describe("/board delegate", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("delegate 1")).toMatch(
-			/^board: #1 — agent-slead may `\/board approve 1` until 15 minutes \(\d\d:\d\d\), once\.$/,
+		expect(await board.say("lend 1")).toMatch(
+			/^board: #1 — agent-slead may `\/board sign 1` until 15 minutes \(\d\d:\d\d\), once\.$/,
 		);
 		expect((await board.store.read(board.id))?.contract?.delegation).toMatchObject({
 			label: "agent-slead",
@@ -60,7 +60,7 @@ describe("/board delegate", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("delegate 1")).toContain("has nothing presented");
+		expect(await board.say("lend 1")).toContain("has nothing presented");
 		await board.store.mutate(
 			board.id,
 			{
@@ -80,14 +80,14 @@ describe("/board delegate", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("delegate 1 soon")).toBe('board: a term is minutes, like 15m — "soon" is not one.');
-		expect(await board.say("delegate 1 0m")).toContain("lasts between 1 and 60 minutes");
+		expect(await board.say("lend 1 soon")).toBe('board: a term is minutes, like 15m — "soon" is not one.');
+		expect(await board.say("lend 1 0m")).toContain("lasts between 1 and 60 minutes");
 		board.temps.flush();
 	});
 
 	test("names the card it needs when the line names none", async () => {
 		const board = await signingBoard();
-		expect(await board.say("delegate")).toBe("board: delegate needs a card id — try /board delegate 4 15m");
+		expect(await board.say("lend")).toBe("board: lend needs a card id — e.g. /board lend 4 15m");
 		board.temps.flush();
 	});
 });

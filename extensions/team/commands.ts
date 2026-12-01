@@ -157,7 +157,7 @@ export function registerCommands(
 					wake: true,
 					...(wanted === undefined ? {} : { details: teamPatch(wanted) }),
 				});
-				// The standing is the session's, not this command's: `/board status` reports the team
+				// The standing is the session's, not this command's: the board's own line reports the team
 				// whichever door put it there, and a typed label is the one door that always asks.
 				session.team.record(
 					joined.ok ? stateOfRecord(joined.record, teammateOf(joined.record.details)?.name) : { error: joined.error },

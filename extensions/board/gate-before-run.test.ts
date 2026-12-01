@@ -5,7 +5,7 @@
  * the lane, the holder, the signer and the note the sign carries are asked *before* the shell a
  * contract names is started, so a sign that will be refused spends no process getting there, and that
  * an override on a card whose contract names a command signs with nothing executed. Both doors are driven, because the tool's
- * `review` and the person's `/board review` are two callers of one rule, and the person's is the one
+ * `review` and the person's `/board sign` are two callers of one rule, and the person's is the one
  * that runs as `personActor()`.
  *
  * It is its own suite because the capability is its own: `extensions/board/verify.test.ts` covers
@@ -185,7 +185,7 @@ describe("the person's door", () => {
 			next.me,
 			1_000,
 		);
-		expect(await next.say("review 1")).toContain("finished work is spot-checked in execute");
+		expect(await next.say("sign 1")).toContain("has nothing presented");
 		expect(run.ran).toEqual([]);
 		next.temps.flush();
 	});
@@ -196,7 +196,7 @@ describe("the person's door", () => {
 		await closedByHand(next);
 		// The contradiction this closes: the door used to run the command and then refuse the sign it
 		// carried, so the one card a close by instruction exists for could never be closed.
-		expect(await next.say("review 1 --override the check is broken")).toContain("closed by instruction");
+		expect(await next.say("sign 1 --why the check is broken")).toContain("closed by instruction");
 		expect(run.ran).toEqual([]);
 		expect((await next.store.read(next.id))?.review?.byInstruction).toBe("the check is broken");
 		next.temps.flush();

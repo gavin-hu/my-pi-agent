@@ -59,7 +59,7 @@ describe("/team join", () => {
 		expect(await heldNamesOnBus(board)).toEqual(["billing-core"]);
 		expect((await board.runtime.who(ctx, board.cwd)).name).toBe("billing-core");
 		expect(notifications.at(-1)).toContain("team: on the team as billing-core, listening.");
-		// The standing is the session's, not this command's: `/board status` reports the team
+		// The standing is the session's, not this command's: the board's own line reports the team
 		// whichever door put it there, so this door has to record what it did.
 		expect(board.runtime.team.last()).toEqual({ name: "billing-core", listening: true });
 	});

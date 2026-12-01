@@ -71,7 +71,7 @@ export function stateOfRecord(record: SessionRecord, name: string | undefined): 
  *
  * Two surfaces ask: `board` when it joins on the page or on a claim, and `team` for
  * `/team join`. It is a standing rather than a flag because both need to *say* what
- * happened — `/board status` names the label and whether mail is listened for — and
+ * happened — the page's line names the label and whether mail is listened for — and
  * because the next ask reads more than the last answer: a failure is asked again, and so
  * is a success the bus no longer holds, which is the roster half in `lib/workflow/join.ts`.
  * The answer is a `TeamState`, not the request that produced it: the bus answers with the record,
@@ -247,7 +247,7 @@ export interface BoardSession {
 	 * absence would read its own records as another machine's until it restarted.
 	 */
 	host(): Promise<string | undefined>;
-	/** Where this session stands on the team, so a claim joins and `/board status` can say. */
+	/** Where this session stands on the team, so a claim joins and the page's line can say. */
 	team: TeamStanding;
 	/**
 	 * What one write's lane crossing claimed or released, as a clause for the result.
