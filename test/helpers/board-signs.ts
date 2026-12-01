@@ -176,10 +176,10 @@ export async function seal(who: Session, id = "1", sign: "approve" | "review" = 
 /** A card claimed by the peer, its contract written — the state a sign acts on. */
 export async function claimedWithContract(who: { lead: Session; peer: Session }): Promise<void> {
 	await who.peer.call({ action: "add", title: "One" });
-	await who.peer.call({ action: "claim", card: "1" });
-	await who.peer.call({
+	await who.peer.callCard({ action: "take", id: "1" });
+	await who.peer.callCard({
 		action: "contract",
-		card: "1",
+		id: "1",
 		path: await signPlan(who.peer),
 		goal: "g",
 		acceptance: "a",
