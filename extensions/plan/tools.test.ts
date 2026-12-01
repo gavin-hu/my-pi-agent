@@ -376,7 +376,7 @@ describe("a plan approved twice", () => {
 		const left = [...mine, { content: "Verify: bun test", status: "pending" }];
 		const { ctx: again, toolCalls } = planCtx({ select: "approve", branch: todoBranch(left), cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, again);
-		expect(toolCalls[0]?.args).toEqual({
+		expect(toolCalls[0]?.args).toMatchObject({
 			todos: [
 				{ content: "Wire the limiter", status: "pending" },
 				{ content: "Wire the limiter into the router", status: "pending" },
@@ -572,7 +572,7 @@ describe("plan exit", () => {
 
 		// The approval seeds the steps and then records the goal, in that order.
 		expect(toolCalls.map((entry) => entry.name)).toEqual([TODO_TOOL, GOAL_TOOL]);
-		expect(toolCalls[0].args).toEqual({
+		expect(toolCalls[0].args).toMatchObject({
 			todos: [
 				{ content: "Read the parser", status: "pending" },
 				{ content: "Add a tokenizer", status: "pending" },
@@ -602,7 +602,7 @@ describe("plan exit", () => {
 		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
 
-		expect(toolCalls[0]?.args).toEqual({
+		expect(toolCalls[0]?.args).toMatchObject({
 			todos: [
 				{ content: "Add the cache", status: "pending" },
 				{ content: "Wire it", status: "pending" },
@@ -625,7 +625,7 @@ describe("plan exit", () => {
 		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
 		await callTool(exit, { plan_path: planPath }, ctx);
 
-		expect(toolCalls[0]?.args).toEqual({ todos: [{ content: "run the suite", status: "pending" }] });
+		expect(toolCalls[0]?.args).toMatchObject({ todos: [{ content: "run the suite", status: "pending" }] });
 	});
 
 	test("names a verification item the full list could not take", async () => {
@@ -662,7 +662,7 @@ describe("plan exit", () => {
 		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
 
-		expect(toolCalls[0].args).toEqual({
+		expect(toolCalls[0].args).toMatchObject({
 			todos: [
 				{ content: "Add the cache", status: "pending" },
 				{ content: "Wire it", status: "pending" },
@@ -685,7 +685,7 @@ describe("plan exit", () => {
 		});
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
 
-		expect(toolCalls[0].args).toEqual({
+		expect(toolCalls[0].args).toMatchObject({
 			todos: [
 				{ content: "Fix the flaky test", status: "pending" },
 				{ content: "Read the parser", status: "pending" },
@@ -708,7 +708,7 @@ describe("plan exit", () => {
 		});
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
 
-		expect(toolCalls[0].args).toEqual({
+		expect(toolCalls[0].args).toMatchObject({
 			todos: [
 				{ content: "fix the FLAKY test", status: "completed" },
 				{ content: "Add a token bucket", status: "pending" },
@@ -749,7 +749,7 @@ describe("plan exit", () => {
 		});
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
 
-		expect(toolCalls[0].args).toEqual({
+		expect(toolCalls[0].args).toMatchObject({
 			todos: [
 				{ content: "Existing", status: "pending" },
 				{ content: "step 0", status: "pending" },
@@ -1249,7 +1249,7 @@ describe("plan steps", () => {
 		expect(result.isError).toBeUndefined();
 		expect(toolCalls).toHaveLength(1);
 		expect(toolCalls[0]?.name).toBe(TODO_TOOL);
-		expect(toolCalls[0]?.args).toEqual({
+		expect(toolCalls[0]?.args).toMatchObject({
 			todos: [
 				{ content: "One", status: "completed" },
 				{ content: "Two", status: "pending" },

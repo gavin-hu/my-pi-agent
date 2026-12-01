@@ -90,6 +90,23 @@ describe("readList", () => {
 		).toHaveLength(3);
 	});
 
+	test("keeps the plan step a row came from", () => {
+		expect(itemsOf([{ content: "A", status: "pending", planStep: { path: "p", step: 3 } }])).toEqual([
+			{ content: "A", status: "pending", planStep: { path: "p", step: 3 } },
+		]);
+	});
+
+	test("drops a marker it cannot read and keeps the row", () => {
+		// The one field whose absence is already legal: a marker only says which row a plan's
+		// tick reaches, so a bad one must not cost the list its readability.
+		const bad = [{ path: "p", step: 0 }, { path: "", step: 1 }, { path: "p", step: "1" }, { step: 1 }, "nope"];
+		for (const planStep of bad) {
+			expect(itemsOf([{ content: "A", status: "pending", planStep }]), JSON.stringify(planStep)).toEqual([
+				{ content: "A", status: "pending" },
+			]);
+		}
+	});
+
 	test("takes the cap its caller passes, for the tool that declares a smaller one", () => {
 		const raw = [
 			{ content: "A", status: "pending" },
