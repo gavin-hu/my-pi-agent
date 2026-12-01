@@ -33,8 +33,7 @@ import {
 	settlePointer,
 	urlOf,
 } from "../../lib/workflow/page-pointer.ts";
-import type { Actor } from "../../lib/board/contract.ts";
-import { pageActor } from "../../lib/workflow/seat.ts";
+import { type Actor, pageActor } from "../../lib/board/contract.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
 import { type BoardStore } from "../../lib/workflow/door.ts";
