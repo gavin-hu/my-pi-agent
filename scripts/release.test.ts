@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import { readJson } from "../lib/core/json.ts";
+import { readJson } from "../lib/core/files.ts";
 import { SHARED_CONFIG_FILE } from "../lib/host/config.ts";
 import { tempDir } from "../test/helpers/env.ts";
 import { makeTempTracker } from "../test/helpers/git.ts";

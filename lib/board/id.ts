@@ -69,7 +69,7 @@ async function readIdCounter(dir: string): Promise<number> {
 /** Record the highest id issued. Best-effort: a counter that cannot be written only costs the guard. */
 async function writeIdCounter(dir: string, value: number): Promise<void> {
 	try {
-		const { FILE_MODE, ensurePrivateDir } = await import("../core/json.ts");
+		const { FILE_MODE, ensurePrivateDir } = await import("../core/files.ts");
 		ensurePrivateDir(dir);
 		await writeFile(join(dir, NEXT_ID_FILE), `${JSON.stringify({ value }, null, "\t")}\n`, { mode: FILE_MODE });
 	} catch {

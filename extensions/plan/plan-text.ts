@@ -19,7 +19,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { stripControlChars } from "../../lib/core/format.ts";
+import { stripControlChars } from "../../lib/core/text.ts";
 import { displayFeedback, stripFeedback } from "./feedback.ts";
 import { extractSections, sectionKeys, type PlanSection } from "./sections.ts";
 import { planBlocks } from "./blocks.ts";

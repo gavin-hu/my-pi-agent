@@ -22,8 +22,8 @@
 import { randomBytes } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { clipText } from "../core/format.ts";
-import { asRecord } from "../core/json.ts";
+import { clipText } from "../core/text.ts";
+import { asRecord } from "../core/value.ts";
 
 /** What a message is for: a note, a broadcast, a question, or work handed over. */
 export type MessageKind = "message" | "event" | "ask" | "handoff";
@@ -116,8 +116,8 @@ export interface Arrival {
 }
 
 /** The document layer: one file listed, one parsed. Deferred for the reason above. */
-async function docFiles(): Promise<typeof import("../core/json.ts")> {
-	return import("../core/json.ts");
+async function docFiles(): Promise<typeof import("../core/files.ts")> {
+	return import("../core/files.ts");
 }
 
 /**

@@ -7,7 +7,7 @@
  */
 
 import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { Type, type Static } from "typebox";
+import { Type, type Static, type TInteger, type TObject, type TString, type TUnsafe } from "typebox";
 import { StringEnum } from "../../../lib/host/tool-schema.ts";
 import { textResult } from "../../../lib/host/tool-result.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
@@ -20,13 +20,27 @@ import type { PlanDetails, SetPlanStepsDetails } from "../types.ts";
 import { planRefusal } from "./refusal.ts";
 import { mirrorTodos } from "./todo-seed.ts";
 
-/** One step of an `updates` batch, as the tool schema validates it. */
-export const StepUpdateParams = Type.Object({
+/** The two states a step's checkbox has, in the order the tool schema lists them. */
+export const STEP_STATUSES = ["pending", "completed"] as const;
+
+/**
+ * One step of an `updates` batch, as the tool schema validates it.
+ *
+ * The annotation is deliberate. `PlanParams` in `tools.ts` builds on this schema and this module
+ * sits inside the plan extension's import cycle (`tools.ts` → `tools/steps.ts` → `runtime.ts` →
+ * `plans.ts`), so an *inferred* `status` resolves as `unknown` on one side of that cycle — a union
+ * lost with no error at the definition of either end. Stated here, the union is the same on both.
+ */
+export const StepUpdateParams: TObject<{
+	step: TInteger;
+	status: TUnsafe<(typeof STEP_STATUSES)[number]>;
+	expected: TString;
+}> = Type.Object({
 	step: Type.Integer({
 		minimum: 1,
 		description: "1-based step number, in the order the plan was approved.",
 	}),
-	status: StringEnum(["pending", "completed"] as const, {
+	status: StringEnum(STEP_STATUSES, {
 		description:
 			"The step's new state: `completed` ticks it, `pending` reopens it. A plan step has no in-progress state.",
 	}),

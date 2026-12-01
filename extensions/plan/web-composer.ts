@@ -9,7 +9,7 @@
  * `openComposer` does with the block stays in `web-comments.ts`, which owns the form.
  */
 
-import { pageSource } from "../../lib/core/format.ts";
+import { pageSource } from "../../lib/core/render.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 import { blockAtLine, blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 

@@ -7,7 +7,8 @@
  */
 
 import { Type, type Static } from "typebox";
-import { overLimit, sanitizeLine } from "../../lib/core/format.ts";
+import { overLimit } from "../../lib/core/copy.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { MEMORY_ACTIONS, MEMORY_SCOPES, type MemoryAction, type MemoryScope } from "./types.ts";
 

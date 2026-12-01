@@ -20,7 +20,7 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import type { Static } from "typebox";
-import { asRecord } from "../../lib/core/json.ts";
+import { asRecord } from "../../lib/core/value.ts";
 import type { PlanParams } from "../../extensions/plan/tools.ts";
 import type { PlanAction, PlanDetails } from "../../extensions/plan/types.ts";
 import { toolRenderContext } from "./fakes.ts";

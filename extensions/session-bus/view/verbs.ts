@@ -12,7 +12,7 @@
  * person as a `MailScope`, so this module never learns what a "scope" is beyond the bus's two.
  */
 
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { formatClean } from "../format.ts";
 import type { SessionRow } from "../rows.ts";
 import type { BusMessage, ClaimRecord, CleanResult, DiscardResult, MailScope } from "../types.ts";

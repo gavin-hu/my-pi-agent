@@ -16,7 +16,7 @@
  * path named in one and not the other cannot ship.
  */
 
-import { DIR_MODE, FILE_MODE } from "./json.ts";
+import { DIR_MODE, FILE_MODE } from "./files.ts";
 
 /** Where a reserved path is filed: the project's `.pi`, or Pi's agent directory. */
 export type StorageHome = "project" | "agent";

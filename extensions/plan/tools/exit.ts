@@ -10,7 +10,7 @@
 
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { mayPromote } from "../../../lib/goal/record.ts";
 import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
 import { failedResult } from "../../../lib/host/tool-result.ts";
