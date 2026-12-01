@@ -30,6 +30,7 @@ import { reasonFor } from "../../lib/workflow/reason.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
+import { namedRows, wordFor } from "../../lib/team/teammate.ts";
 
 /** The marker the model reads, and the custom type the session stores. */
 export const BOARD_CONTEXT_MARKER = "[BOARD]";
@@ -291,11 +292,11 @@ export async function leadFacts(
 						? { kind: "unreadable" }
 						: {
 								kind: "held",
-								holder: seat.lease.holder.label,
+								// The lease records the id; the word is the name the same roster read carries for it, so a rename
+								// moves the standing with no write and a holder that stopped reads as its id's tail.
+								holder: wordFor(seat.lease.holder.id, namedRows(roster)),
 								left: seat.lease.leaseUntil - now,
-								...(self === undefined || seat.lease.holder.id === undefined
-									? {}
-									: { mine: seat.lease.holder.id === self }),
+								...(self === undefined ? {} : { mine: seat.lease.holder.id === self }),
 							},
 			approve: round.unapproved.map((card) => cardRef(card.id)),
 			review: round.unreviewed.map((card) => cardRef(card.id)),

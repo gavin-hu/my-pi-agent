@@ -23,7 +23,8 @@ import {
 } from "../../test/helpers/land-git.ts";
 import { landCardDoor } from "../../lib/workflow/land-door.ts";
 import type { LandSeat, LandStore } from "../../lib/workflow/land-door.ts";
-import { SEAT_VERSION, type SeatHolder, type SeatRead } from "../../lib/workflow/seat-lease.ts";
+import { shortId } from "../../lib/session/who.ts";
+import { SEAT_VERSION, type SeatNamer, type SeatRead } from "../../lib/workflow/seat-lease.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { type LandRow, parseNumstat } from "../../lib/workflow/land.ts";
 import { landScope, landSubject } from "../../lib/workflow/land-subject.ts";
@@ -256,28 +257,27 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		},
 	} as Partial<Card>);
 
-	/** A lease that names `label`, live at the suite's clock. */
-	function leased(label: string): SeatRead {
+	const namer: SeatNamer = shortId;
+
+	/** A lease that names `id`, live at the suite's clock. */
+	function leased(id: string): SeatRead {
 		return {
 			kind: "lease",
-			lease: { v: SEAT_VERSION, holder: { label }, acquiredAt: 0, renewedAt: 0, leaseUntil: 10_000 },
+			lease: { v: SEAT_VERSION, holder: { id }, acquiredAt: 0, renewedAt: 0, leaseUntil: 10_000 },
 		};
 	}
 
 	/**
-	 * The two fakes the door is handed: the board it reads, and the lease that names the caller.
-	 *
-	 * The holder is the caller's, not `me`'s, because the door never reads `me` for the gate — that is the
-	 * whole of #1069: the store's record decides, and `me` only words the refusal.
+	 * The two fakes the door is handed: the board it reads, and the lease the store holds — whose holder is
+	 * `me`'s id, which the door mints from the actor (#1069). Ids this short read as their tails.
 	 */
 	function seated(
 		card: Card | undefined,
-		holder: SeatHolder = { label: "gavin" },
 		read: SeatRead = leased("gavin"),
 	): { runtime: { store: () => Promise<LandStore> }; seat: () => Promise<LandSeat> } {
 		return {
 			runtime: { store: async () => ({ read: async () => card, config: () => ({ lead: "gavin" }) }) },
-			seat: async () => ({ read, holder, now: 0 }),
+			seat: async () => ({ read, now: 0, namer }),
 		};
 	}
 
@@ -304,7 +304,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		const answer = await landCardDoor({
 			pi,
 			notify,
-			...seated(EXECUTED, { label: "tom" }),
+			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
 			me: { id: "s-tom", label: "tom" },
@@ -322,7 +322,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			...seated(card),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
-			me: { label: "gavin", seat: true },
+			me: { id: "gavin", label: "gavin" },
 			card: "1",
 		});
 		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("runs in `execute`"), card });
@@ -336,7 +336,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			...seated(boardCard("1", { lane: "execute" })),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
-			me: { label: "gavin", seat: true },
+			me: { id: "gavin", label: "gavin" },
 			card: "1",
 		});
 		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("has no spot-check") });
@@ -350,7 +350,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
-			me: { label: "gavin", seat: true },
+			me: { id: "gavin", label: "gavin" },
 			card: "856",
 		});
 		expect(answer).toMatchObject({
@@ -370,7 +370,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
-			me: { label: "gavin", seat: true },
+			me: { id: "gavin", label: "gavin" },
 			card: "856",
 		});
 		expect(sent).toHaveLength(1);
@@ -389,7 +389,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
 			write: NO_WRITE,
-			me: { label: "gavin", seat: true },
+			me: { id: "gavin", label: "gavin" },
 			card: "856",
 		});
 		expect(answer.kind).toBe("landed");

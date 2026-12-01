@@ -15,7 +15,15 @@ import { SEAT_CHANGED_CHANNEL } from "../../lib/events.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import type { Register, RegisterInput, Unregister } from "../../lib/session/client.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import { LEASE_MS, readSeat, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
+import {
+	LEASE_MS,
+	NO_ID_REFUSAL,
+	readSeat,
+	type SeatLease,
+	seatHolderOf,
+	takeSeat,
+} from "../../lib/workflow/seat-lease.ts";
+import { namedRows } from "../../lib/team/teammate.ts";
 import { actorOf, wordOf } from "../../lib/workflow/session.ts";
 import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
@@ -38,6 +46,7 @@ interface Seat {
 	ctx: ReturnType<typeof boardHarness>["ctx"];
 	cwd: string;
 	label(): Promise<string>;
+	id(): Promise<string>;
 	lease(): Promise<SeatLease | undefined>;
 }
 
@@ -48,11 +57,10 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 			const store = await harness.runtime.store(cwd);
 			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
 		},
-		holder: async (ctx) => {
-			const me = await harness.runtime.who(ctx as never, ctx.cwd);
-			const label = wordOf(me);
-			return me.id === undefined ? { label } : { id: me.id, label };
-		},
+		holder: async (ctx) => seatHolderOf(await harness.runtime.who(ctx as never, ctx.cwd)),
+		// The roster as a surface reads it: the word a line prints is resolved from these rows, so a case
+		// about a lease is a case about one id and the word its record happens to carry.
+		rows: async (ctx) => namedRows((await harness.runtime.roster(ctx.cwd)) ?? []),
 		// This fixture never asks for the name to move: the lease is the subject here, and the record write a
 		// rename goes through is proved in `lead-name.test.ts`.
 		name: async () => ({}),
@@ -70,6 +78,11 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		ctx: harness.ctx,
 		cwd: harness.cwd,
 		label: async () => wordOf(await harness.runtime.who(harness.ctx, harness.cwd)),
+		id: async () => {
+			const me = await harness.runtime.who(harness.ctx, harness.cwd);
+			if (me.id === undefined) throw new Error(NO_ID_REFUSAL);
+			return me.id;
+		},
 		lease: async () => {
 			const read = await readSeat((await harness.runtime.store(harness.cwd)).dir);
 			return read.kind === "lease" ? read.lease : undefined;
@@ -99,7 +112,7 @@ describe("a seat two sessions want", () => {
 		// One took it, one was told who holds it: the refusal is a sentence about the other session.
 		expect(lines.filter((line) => line.startsWith("seat: ") && line.includes("holds it"))).toHaveLength(1);
 		expect([first.runtime.isEnabled(), second.runtime.isEnabled()].filter(Boolean)).toHaveLength(1);
-		expect([await first.label(), await second.label()]).toContain((await first.lease())?.holder.label ?? "");
+		expect([await first.id(), await second.id()]).toContain((await first.lease())?.holder.id ?? "");
 	});
 
 	test("moves a lapsed lease in one call, and says whether the holder heard", async () => {
@@ -111,7 +124,7 @@ describe("a seat two sessions want", () => {
 		// The bus is a seam with no wire in this fixture, so the clause is the one a reader gets: the
 		// record moved, and the displaced holder could not be told.
 		expect(line).toContain("was not told");
-		expect((await second.lease())?.holder.label).toBe(await second.label());
+		expect((await second.lease())?.holder.id).toBe(await second.id());
 	});
 });
 
@@ -122,7 +135,7 @@ describe("the page as a view", () => {
 		// The idle grace closes the page and nobody tells the session: the seat is the store's.
 		await first.runtime.reconcile(first.ctx);
 		expect(first.runtime.isEnabled()).toBe(true);
-		expect((await first.lease())?.holder.label).toBe(await first.label());
+		expect((await first.lease())?.holder.id).toBe(await first.id());
 	});
 });
 
@@ -295,7 +308,7 @@ describe("the seat and the team", () => {
 	test("a seat another session took stands this one down, and leaves the team alone", async () => {
 		const { harness, leaves, dir } = await teamFixture();
 		const store = await harness.runtime.store(harness.cwd);
-		await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: "s-peer", label: "mike" } });
+		await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: "s-peer" } });
 		harness.fake.pi.events.emit(SEAT_CHANGED_CHANNEL, {});
 		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
 
@@ -327,7 +340,7 @@ describe("a session that starts on its branch's seat", () => {
 	const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
 
 	/** The factory a reload builds: nothing driven yet, and the set the host carried plus what it re-activated. */
-	async function reloaded(peer?: { id: string; label: string }) {
+	async function reloaded(peer?: { id: string }) {
 		const clock = { now: NOW };
 		const harness = boardHarness({
 			track: temps.track,
@@ -369,7 +382,7 @@ describe("a session that starts on its branch's seat", () => {
 	});
 
 	test("a reload whose lease a peer took starts unseated, and the branch says so", async () => {
-		const harness = await reloaded({ id: "s-peer", label: "mike" });
+		const harness = await reloaded({ id: "s-peer" });
 		await emit(harness, "session_start");
 
 		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: undefined });

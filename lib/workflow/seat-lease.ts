@@ -12,6 +12,12 @@
  *   half the term is spent (`renewSeat`), and one that stopped stops renewing, so a dead process's
  *   seat falls free at {@link LEASE_MS} without anybody having to prove it dead. No pid is read:
  *   under a TTL a pid is a fact about one machine that nobody acts on.
+ * - **An id, not a word.** The record holds the holder's id and nothing else, so a rename cannot
+ *   leave it wearing a word nobody answers to. Every sentence that prints the holder takes a
+ *   {@link SeatNamer} and resolves the word where it is printed — from the roster, at that moment —
+ *   which is what moves a renamed holder's word with no write and lets a session that stopped read
+ *   as its id's tail. A version-1 record still reads: its holder's `label` is dropped, and one with
+ *   no id is debris rather than a seat.
  * - **One writer.** Every verb runs under the board's own lock (`lock.ts`), writes a temp file and
  *   renames it, then reads the bytes back. A rival that renamed over the name — another pane, or a
  *   sync client delivering the other machine's copy — is refused rather than forced, which is the
@@ -22,12 +28,17 @@
  *   caller stands the mode down — and a take refuses to overwrite it without `steal`, so debris is
  *   a person's decision rather than a silent repair.
  *
+ * The verbs answer why they wrote nothing as data — a {@link SeatRefusal} — and {@link refusalLine}
+ * is the one body that words it. What a door adds after it is the door's own: that `team seat take
+ * steal: true` displaces a live holder is a fact about the way out, not about the seat.
+ *
  * What this deliberately is not: a permission system. The lease says who acts as the lead; what a
  * lead may call is the runtime's closed tool set, and what a lead may decide is the card's gates.
  * Nothing here reads a card or writes one.
  *
  * Value-only, and no state: one call answers one caller, the clock is handed in, and the paths are
- * the caller's own.
+ * the caller's own. It imports no roster and no session — the word for an id is handed in as a
+ * {@link SeatNamer}, so this module states the record and the door states where names come from.
  */
 
 import { randomBytes } from "node:crypto";
@@ -44,7 +55,7 @@ import { notToldLine } from "./lead.ts";
 export const SEAT_FILE = "seat.json";
 
 /** The shape this build writes, so a reader can tell its own record from a later build's. */
-export const SEAT_VERSION = 1;
+export const SEAT_VERSION = 2;
 
 /** How long one acquisition lasts without a renewal: the seat's whole liveness rule. */
 export const LEASE_MS = 30 * 60_000;
@@ -52,13 +63,28 @@ export const LEASE_MS = 30 * 60_000;
 /** When a holder renews: half the term, so a session that is working never lapses. */
 export const RENEW_AFTER_MS = LEASE_MS / 2;
 
-/** Who holds the seat: the session's id when it has one, and the name its cards are read against. */
+/**
+ * The one sentence a host that reports no id is refused with.
+ *
+ * Exported rather than worded at three doors, because a seat nobody can address is not a seat and
+ * the fact is the same whichever verb asked: `/lead`, `team seat` and `land` all print this.
+ */
+export const NO_ID_REFUSAL =
+	"the host reports no session id, so this session cannot hold the seat — restart Pi, which reports one.";
+
+/** Who holds the seat: the session's id, and nothing a rename could leave stale. */
 export interface SeatHolder {
-	/** The session's id, when the host reports one. */
-	id?: string;
-	/** The name another session addresses it by, and the name a sign records. */
-	label: string;
+	/** The session's id, which is the whole identity a lease records. */
+	id: string;
 }
+
+/**
+ * How a surface spells an id: the team's name the roster holds for it, else the id's tail.
+ *
+ * A function rather than an optional word, so a sentence cannot be printed without an answer: a
+ * caller hands the one resolver its door already read, and a holder with no record reads as its id.
+ */
+export type SeatNamer = (id: string) => string;
 
 /** The seat as the file carries it. */
 export interface SeatLease {
@@ -80,6 +106,21 @@ export type SeatRead = { kind: "none" } | { kind: "lease"; lease: SeatLease } | 
 /** The four answers a caller acts on: none, mine, somebody else's, or one that has run out. */
 export type SeatState = "none" | "mine" | "live" | "expired";
 
+/**
+ * Why a verb wrote nothing, as one closed set of reasons.
+ *
+ * Data rather than a sentence: the fact is the module's, and the advice a reader needs after it —
+ * which door displaces a holder, which replaces debris — belongs to the door that answered. The
+ * two words that name a holder carry the lease they name, because the word is resolved at print.
+ */
+export type SeatRefusal =
+	| { kind: "none" }
+	| { kind: "live"; lease: SeatLease }
+	| { kind: "expired"; lease: SeatLease }
+	| { kind: "unreadable"; why: string }
+	| { kind: "busy" }
+	| { kind: "failed"; why: string };
+
 /** What a write did, or why it wrote nothing. */
 export type SeatWrite =
 	| {
@@ -89,7 +130,7 @@ export type SeatWrite =
 			/** The lease this write displaced, when it displaced one — the holder a notice is owed. */
 			displaced?: SeatLease;
 	  }
-	| { ok: false; error: string };
+	| { ok: false; refusal: SeatRefusal };
 
 /** What every verb needs: the board's directory, its lock's directory, and the clock. */
 export interface SeatFile {
@@ -109,30 +150,46 @@ export interface SeatFile {
 	afterWrite?: (path: string) => Promise<void>;
 }
 
-/** One record narrowed from untrusted JSON, or nothing when it is not one this build understands. */
+/**
+ * One record narrowed from untrusted JSON, or nothing when it is not one this build understands.
+ *
+ * Version 1 held a `label` beside the id; the label is dropped and the id kept, because the id is
+ * the identity and the word is resolved where it is printed. A version-1 holder with no id answers
+ * nothing at all: a seat nobody can be addressed at is debris, and the take's `steal` replaces it.
+ */
 export function asSeatLease(value: unknown): SeatLease | undefined {
 	if (typeof value !== "object" || value === null) return undefined;
-	// The cast is the guarantee the three checks below make: an object whose `v`, holder and three
-	// numbers are read and validated one by one, so nothing past this line is a guess.
+	// The cast is the guarantee the checks below make: an object whose `v`, holder and three numbers
+	// are read and validated one by one, so nothing past this line is a guess.
 	const record = value as Record<string, unknown>;
-	if (record.v !== SEAT_VERSION) return undefined;
+	if (record.v !== 1 && record.v !== SEAT_VERSION) return undefined;
 	const holder = record.holder;
 	if (typeof holder !== "object" || holder === null) return undefined;
 	const named = holder as Record<string, unknown>;
-	if (typeof named.label !== "string" || named.label === "") return undefined;
-	if (named.id !== undefined && typeof named.id !== "string") return undefined;
+	if (typeof named.id !== "string" || named.id === "") return undefined;
 	const numbers = [record.acquiredAt, record.renewedAt, record.leaseUntil];
 	if (!numbers.every((each) => typeof each === "number" && Number.isFinite(each))) return undefined;
 	return {
 		v: SEAT_VERSION,
-		holder: { ...(named.id === undefined ? {} : { id: named.id as string }), label: named.label },
+		holder: { id: named.id },
 		acquiredAt: record.acquiredAt as number,
 		renewedAt: record.renewedAt as number,
 		leaseUntil: record.leaseUntil as number,
 	};
 }
 
-/** Whether two holders are one: the ids when both sides have one, else the label without case. */
+/**
+ * The holder this session is, or nothing when the host reports no id.
+ *
+ * One body for the three doors that mint a holder — `/lead`, `team seat` and `land` — so the shape
+ * is written once and an id-less host is the same answer at each. The refusal is
+ * {@link NO_ID_REFUSAL}: a session nobody can address cannot hold a seat.
+ */
+export function seatHolderOf(who: { id?: string }): SeatHolder | undefined {
+	return who.id === undefined || who.id === "" ? undefined : { id: who.id };
+}
+
+/** Whether two holders are one: both are ids, so the id decides. */
 export function sameSeat(a: SeatHolder, b: SeatHolder): boolean {
 	return sameWho(a, b);
 }
@@ -150,16 +207,15 @@ export function seatState(lease: SeatLease | undefined, holder: SeatHolder, now:
 }
 
 /**
- * How the record reads in a sentence: `gavin holds it, 14m left` or `gavin holds it, lapsed 2m ago`.
+ * How the record reads in a sentence: `gavin holds it, 14m left` or `gavin held it, lapsed 2m ago`.
  *
  * The remaining term is what a reader decides on — a seat with four minutes left is one to renew
- * before a sign, and a lapsed one is a take — so it rides the same clause as the name.
+ * before a sign, and a lapsed one is a take — so it rides the same clause as the word.
  */
-export function holderText(lease: SeatLease, now: number): string {
+export function holderText(lease: SeatLease, namer: SeatNamer, now: number): string {
 	const term = lease.leaseUntil - now;
-	return term > 0
-		? `${lease.holder.label} holds it, ${termText(term)} left`
-		: `${lease.holder.label} held it, lapsed ${termText(-term)} ago`;
+	const word = namer(lease.holder.id);
+	return term > 0 ? `${word} holds it, ${termText(term)} left` : `${word} held it, lapsed ${termText(-term)} ago`;
 }
 
 /** A term as a reader says it: `30m`, and nothing finer than a minute. */
@@ -168,13 +224,54 @@ export function termText(term: number): string {
 }
 
 /** The line a take answers with: who holds it, the term, and the word that gives it back. */
-export function seatLine(lease: SeatLease, now: number): string {
-	return `seat: ${lease.holder.label} · lease ${termText(lease.leaseUntil - now)} · writes refused until \`/lead drop\``;
+export function seatLine(lease: SeatLease, namer: SeatNamer, now: number): string {
+	const word = namer(lease.holder.id);
+	return `seat: ${word} · lease ${termText(lease.leaseUntil - now)} · writes refused until \`/lead drop\``;
 }
 
 /** The line a renewal answers with: the seat is still this session's, and for how long. */
-export function renewedLine(lease: SeatLease, now: number): string {
-	return `seat renewed · ${lease.holder.label} · ${termText(lease.leaseUntil - now)} left`;
+export function renewedLine(lease: SeatLease, namer: SeatNamer, now: number): string {
+	return `seat renewed · ${namer(lease.holder.id)} · ${termText(lease.leaseUntil - now)} left`;
+}
+
+/**
+ * The one sentence a refusal is worded as: the fact, with no advice after it.
+ *
+ * The advice is the answering door's — `take steal: true` displaces a live holder at the two takes,
+ * `team seat take` replaces debris at every door, and a landing adds what it was trying to do — so
+ * a caller appends its own and the fact cannot drift between them.
+ */
+export function refusalLine(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
+	switch (refusal.kind) {
+		case "none":
+			return "there is no seat on this board";
+		case "live":
+		case "expired":
+			return holderText(refusal.lease, namer, now);
+		case "unreadable":
+			return `the seat record cannot be read (${refusal.why})`;
+		case "busy":
+			return "the seat is being written by another session; ask again";
+		case "failed":
+			return `the seat could not be written (${refusal.why}) — ask again`;
+	}
+}
+
+/**
+ * The sentence a take answers a refusal with: the fact, then the one door that gets past it.
+ *
+ * A take is the only verb that can displace a live holder or replace debris, and two of the three
+ * doors that take the seat — `/lead` and `team seat take` — say the same thing after the fact, since
+ * `/lead` takes no flags by design (#1122). So the advice is one body beside the fact it follows,
+ * and only the landing's verdict, which answers with its own frame, words its own.
+ */
+export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
+	const fact = refusalLine(refusal, namer, now);
+	if (refusal.kind === "live") {
+		return `${fact} — \`team seat take steal: true\` takes it over, and ${namer(refusal.lease.holder.id)} is told.`;
+	}
+	if (refusal.kind === "unreadable") return `${fact} — \`team seat take steal: true\` replaces it.`;
+	return `${fact}.`;
 }
 
 /** What a displaced holder is told, when another session takes the seat it had. */
@@ -190,7 +287,7 @@ export function handedNotice(from: string): string {
 /**
  * The clause a displacement owes, or nothing when nobody was displaced.
  *
- * The send is the caller's: two surfaces answer a take — `/board` and the round's `team seat` —
+ * The send is the caller's: two surfaces answer a take — `/lead` and the round's `team seat` —
  * and each has its own bus seam, so they hand one in rather than this module reaching for a
  * transport it would have to keep. `was told` and `notToldLine` are the two facts `land`
  * reports, so a bus that refused reads the same way at every door.
@@ -199,31 +296,31 @@ export async function tellDisplaced(
 	send: (to: string, text: string) => Promise<string | undefined>,
 	displaced: SeatLease | undefined,
 	taker: string,
+	namer: SeatNamer,
 ): Promise<string> {
 	if (displaced === undefined) return "";
-	const reason = await send(displaced.holder.label, displacedNotice(taker)).catch(() => "the bus refused");
-	return reason === undefined
-		? ` · ${displaced.holder.label} was told`
-		: ` · ${notToldLine(displaced.holder.label, reason)}`;
+	const word = namer(displaced.holder.id);
+	const reason = await send(displaced.holder.id, displacedNotice(taker)).catch(() => "the bus refused");
+	return reason === undefined ? ` · ${word} was told` : ` · ${notToldLine(word, reason)}`;
 }
 
 /** Why this holder may not take the seat, or undefined when it may. */
-export function mayTake(lease: SeatLease | undefined, holder: SeatHolder, now: number): string | undefined {
-	if (lease === undefined || seatState(lease, holder, now) !== "live") return undefined;
-	return `${holderText(lease, now)} — \`take steal: true\` takes it over, and ${lease.holder.label} is told.`;
+export function takeRefusal(lease: SeatLease | undefined, holder: SeatHolder, now: number): SeatRefusal | undefined {
+	if (lease === undefined || sameSeat(lease.holder, holder)) return undefined;
+	return now >= lease.leaseUntil ? undefined : { kind: "live", lease };
 }
 
 /**
  * Why this holder may not act on the seat it means to hand, renew or drop, or undefined when it may.
  *
  * One question, because the three verbs differ in what they write and not in who may write it: the
- * sentence names the seat rather than the verb, so a caller cannot be told "hand on" while it was
+ * reason names the seat rather than the verb, so a caller cannot be told "hand on" while it was
  * dropping.
  */
-export function mayHold(lease: SeatLease | undefined, holder: SeatHolder, now: number): string | undefined {
-	if (lease === undefined) return "there is no seat on this board — `take` first.";
+export function holdRefusal(lease: SeatLease | undefined, holder: SeatHolder, now: number): SeatRefusal | undefined {
+	if (lease === undefined) return { kind: "none" };
 	if (sameSeat(lease.holder, holder)) return undefined;
-	return `this session does not hold the seat: ${holderText(lease, now)}.`;
+	return now >= lease.leaseUntil ? { kind: "expired", lease } : { kind: "live", lease };
 }
 
 /** The lease one holder takes at `now`, keeping the acquisition time of the holder it replaces. */
@@ -262,15 +359,15 @@ export async function readSeat(dir: string): Promise<SeatRead> {
 /** Take the seat for one holder, or say who holds it. */
 export async function takeSeat(file: SeatFile & { holder: SeatHolder; steal?: boolean }): Promise<SeatWrite> {
 	return underLock(file, async (current) => {
-		const refusal = mayTake(current.kind === "lease" ? current.lease : undefined, file.holder, file.now);
-		if (refusal !== undefined && file.steal !== true) return { ok: false, error: refusal };
+		const refusal = takeRefusal(current.kind === "lease" ? current.lease : undefined, file.holder, file.now);
+		if (refusal !== undefined && file.steal !== true) return { ok: false, refusal };
 		if (current.kind === "unreadable" && file.steal !== true) {
-			return { ok: false, error: `${unreadable(current.why)} \`take steal: true\` replaces it.` };
+			return { ok: false, refusal: { kind: "unreadable", why: current.why } };
 		}
 		const previous = current.kind === "lease" ? current.lease : undefined;
 		const lease = nextLease(file.holder, file.now, previous);
 		const failed = await writeSeat(file, lease);
-		if (failed !== undefined) return { ok: false, error: failed };
+		if (failed !== undefined) return { ok: false, refusal: failed };
 		const displaced = previous !== undefined && !sameSeat(previous.holder, file.holder) ? previous : undefined;
 		return { ok: true, lease, ...(displaced === undefined ? {} : { displaced }) };
 	});
@@ -279,25 +376,26 @@ export async function takeSeat(file: SeatFile & { holder: SeatHolder; steal?: bo
 /** Extend this holder's term, which a working session does once half of it is spent. */
 export async function renewSeat(file: SeatFile & { holder: SeatHolder }): Promise<SeatWrite> {
 	return underLock(file, async (current) => {
-		if (current.kind === "unreadable") return { ok: false, error: unreadable(current.why) };
-		const refusal = mayHold(current.kind === "lease" ? current.lease : undefined, file.holder, file.now);
-		if (refusal !== undefined) return { ok: false, error: refusal };
-		// `mayHold` has answered for both the empty record and somebody else's, so this is the mine case.
-		const lease = nextLease(file.holder, file.now, current.kind === "lease" ? current.lease : undefined);
-		const failed = await writeSeat(file, lease);
-		return failed === undefined ? { ok: true, lease } : { ok: false, error: failed };
+		if (current.kind === "unreadable") return { ok: false, refusal: { kind: "unreadable", why: current.why } };
+		const lease = current.kind === "lease" ? current.lease : undefined;
+		const refusal = holdRefusal(lease, file.holder, file.now);
+		if (refusal !== undefined) return { ok: false, refusal };
+		// `holdRefusal` has answered for both the empty record and somebody else's, so this is the mine case.
+		const renewed = nextLease(file.holder, file.now, lease);
+		const failed = await writeSeat(file, renewed);
+		return failed === undefined ? { ok: true, lease: renewed } : { ok: false, refusal: failed };
 	});
 }
 
 /** Give the seat to another holder, in one write. */
 export async function handSeat(file: SeatFile & { holder: SeatHolder; to: SeatHolder }): Promise<SeatWrite> {
 	return underLock(file, async (current) => {
-		if (current.kind === "unreadable") return { ok: false, error: unreadable(current.why) };
-		const refusal = mayHold(current.kind === "lease" ? current.lease : undefined, file.holder, file.now);
-		if (refusal !== undefined) return { ok: false, error: refusal };
+		if (current.kind === "unreadable") return { ok: false, refusal: { kind: "unreadable", why: current.why } };
+		const refusal = holdRefusal(current.kind === "lease" ? current.lease : undefined, file.holder, file.now);
+		if (refusal !== undefined) return { ok: false, refusal };
 		const lease = nextLease(file.to, file.now, undefined);
 		const failed = await writeSeat(file, lease);
-		if (failed !== undefined) return { ok: false, error: failed };
+		if (failed !== undefined) return { ok: false, refusal: failed };
 		return { ok: true, lease, ...(current.kind === "lease" ? { displaced: current.lease } : {}) };
 	});
 }
@@ -306,9 +404,9 @@ export async function handSeat(file: SeatFile & { holder: SeatHolder; to: SeatHo
 export async function dropSeat(file: SeatFile & { holder: SeatHolder }): Promise<SeatWrite> {
 	return underLock(file, async (current) => {
 		if (current.kind === "none") return { ok: true };
-		if (current.kind === "unreadable") return { ok: false, error: unreadable(current.why) };
-		const refusal = mayHold(current.lease, file.holder, file.now);
-		if (refusal !== undefined) return { ok: false, error: refusal };
+		if (current.kind === "unreadable") return { ok: false, refusal: { kind: "unreadable", why: current.why } };
+		const refusal = holdRefusal(current.lease, file.holder, file.now);
+		if (refusal !== undefined) return { ok: false, refusal };
 		// The copy this pass read is the one that goes: a rival's newer record is put back by the
 		// proof, so a drop a sync client raced does not delete the other machine's lease.
 		const text = `${JSON.stringify(current.lease, null, "\t")}\n`;
@@ -325,7 +423,8 @@ export async function dropSeat(file: SeatFile & { holder: SeatHolder }): Promise
  *
  * The read is inside the lock because every verb decides against it: a take refuses a live holder
  * it read before the window, so an acquisition outside it would be two winners. A lock nobody
- * released in time is no answer rather than a failure — the caller's next call reads again.
+ * released in time is no answer rather than a failure — the caller's next call reads again — so it
+ * answers `busy`, the same reason a rival's rename does.
  */
 async function underLock(file: SeatFile, run: (current: SeatRead) => Promise<SeatWrite>): Promise<SeatWrite> {
 	ensurePrivateDir(file.dir);
@@ -333,9 +432,9 @@ async function underLock(file: SeatFile, run: (current: SeatRead) => Promise<Sea
 	try {
 		lock = await lockBoard(file.lockDir);
 	} catch (error) {
-		return { ok: false, error: `the seat could not be locked (${messageOf(error)}).` };
+		return { ok: false, refusal: { kind: "failed", why: messageOf(error) } };
 	}
-	if (lock === undefined) return { ok: false, error: "the seat is being written by another session; ask again." };
+	if (lock === undefined) return { ok: false, refusal: { kind: "busy" } };
 	try {
 		return await run(await readSeat(file.dir));
 	} finally {
@@ -348,9 +447,9 @@ async function underLock(file: SeatFile, run: (current: SeatRead) => Promise<Sea
  *
  * A rename is the write, and the read back is the proof: a rival that renamed after this one — the
  * other machine's sync client, or a second pane — leaves bytes this pass did not write, and the
- * answer is a refusal rather than a lease nobody holds.
+ * answer is `busy` rather than a lease nobody holds.
  */
-async function writeSeat(file: SeatFile, lease: SeatLease): Promise<string | undefined> {
+async function writeSeat(file: SeatFile, lease: SeatLease): Promise<SeatRefusal | undefined> {
 	const target = join(file.dir, SEAT_FILE);
 	const temp = `${target}.tmp-${process.pid}-${randomBytes(4).toString("hex")}`;
 	const text = `${JSON.stringify(lease, null, "\t")}\n`;
@@ -359,15 +458,9 @@ async function writeSeat(file: SeatFile, lease: SeatLease): Promise<string | und
 		await renameInto(temp, target);
 	} catch (error) {
 		await rm(temp, { force: true });
-		return `the seat could not be written (${messageOf(error)}).`;
+		return { kind: "failed", why: messageOf(error) };
 	}
 	await file.afterWrite?.(target);
 	const landed = await readFile(target, "utf-8").catch(() => undefined);
-	if (landed === text) return undefined;
-	return "another session wrote the seat in the same instant, so this write was refused rather than forced over it — read it again.";
-}
-
-/** The sentence an unusable record answers: no seat, and the door that replaces it. */
-function unreadable(why: string): string {
-	return `the seat record cannot be read (${why}), so no session holds the seat.`;
+	return landed === text ? undefined : { kind: "busy" };
 }

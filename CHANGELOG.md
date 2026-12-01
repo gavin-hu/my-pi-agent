@@ -44,6 +44,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `watch`: /watchers lists and manages the watchers (#1117)
+
 - `board`: the /board surface is one word per authority — sign, lend, next, stop (#1115)
 
 - `board`: the card's record is lib/board, and the lifecycle is what stays above it (#1102)
@@ -91,6 +93,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: the seat's word is the holder's name, resolved from the roster (#1118)
 
 - `team`: a dead local holder is not live in the round or in a join decision (#1093)
 

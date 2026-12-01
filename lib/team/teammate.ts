@@ -1,5 +1,6 @@
 /**
- * The team's word on one session: its key in the record's details block, and the rows that carry it.
+ * The team's word on one session: its key in the record's details block, the rows that carry it,
+ * and the word one id reads as.
  *
  * Since #1098 a record holds an opaque `details` block, one key per extension that owns a surface. The
  * team's key holds the only thing the team ever needed a session to remember: the name it answers to.
@@ -84,6 +85,21 @@ export function namedRows(rows: readonly RosterSession[]): TeammateRow[] {
  */
 export function displayName(row: { id: string; name?: string }): string {
 	return row.name ?? shortId(row.id);
+}
+
+/**
+ * The word for one session's id, from the rows a caller already read.
+ *
+ * {@link displayName}'s rule for a caller that holds an id rather than the row: the name the row
+ * carries, else the id's tail — and an id the roster does not hold is the tail too, because a
+ * session that stopped is still one a record can name. It reads nothing: the caller that prints a
+ * holder has already read the roster, and a name resolved twice is a name that drifts.
+ *
+ * The rows are {@link namedRows}' — the roster as the read handed it back, each row carrying the
+ * team's word when its record has one.
+ */
+export function wordFor(id: string, rows: readonly TeammateRow[]): string {
+	return displayName(rows.find((each) => each.id === id) ?? { id });
 }
 
 /**
