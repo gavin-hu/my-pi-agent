@@ -15,7 +15,7 @@ import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/session/mail.ts";
 import { peerMark } from "../../lib/session/roster.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
-import type { BusMessage, ClaimRecord, CleanResult, DropResult, SessionStatus, UnaccountedPage } from "./types.ts";
+import type { BusMessage, ClaimRecord, CleanResult, SessionStatus, UnaccountedPage } from "./types.ts";
 
 /** The separator as a glyph, for the scan that neutralizes it inside a value. */
 const SEPARATOR_GLYPH = SEPARATORS.item.trim();
@@ -115,22 +115,23 @@ export const UNACCOUNTED_LINES = 6;
 export const UNACCOUNTED_PREVIEW = 60;
 
 /**
- * The mail no record holds, as the lines both surfaces print: a headline naming the count and the
- * door, then one line per message — `- <id> · <sender> · <kind> · <age> · <first line>`.
+ * The mail no record holds, as the lines the status listing prints: a headline naming the count and
+ * the tab that acts on it, then one line per message — `- <id> · <sender> · <kind> · <age> · <first
+ * line>`.
  *
- * The id is the actionable field, so it is printed whole: `/sessions drop <id>` is the only door,
- * and an id clipped to its tail is one a person cannot type. The body is clipped, because this is a
- * status listing and not a read — `session inbox` never does the same, and cannot here either:
- * there is no record whose inbox this mail is.
+ * The id is printed whole because it is the message's identity on every surface — `replyTo` answers
+ * one, a row is keyed by one — and an id clipped to its tail names no message a reader can follow.
+ * The body is clipped, because this is a status listing and not a read — `session inbox` never does
+ * the same, and cannot here either: there is no record whose inbox this mail is.
  *
  * The headline's number is the page's, which counts files: a file this build cannot parse is kept
  * by the TTL and counts there, so a bus holding one reads as one more than the lines it names. It is
- * still the number a person acts on, because the file's own name holds the id a drop takes.
+ * still the number a person acts on, because the board draws the page it counts.
  */
 export function unaccountedLines(page: UnaccountedPage, now: number): string[] {
 	if (page.count === 0) return [];
 	const lines = [
-		`Unaccounted (${page.count}): mail for a record the bus no longer holds \u2014 \`/sessions drop <id>\` clears one`,
+		`Unaccounted (${page.count}): mail for a record the bus no longer holds \u2014 the board's Unaccounted tab clears one`,
 	];
 	for (const { message, at } of page.messages.slice(0, UNACCOUNTED_LINES)) {
 		const preview = clipText(sanitizeLine(message.text), UNACCOUNTED_PREVIEW);
@@ -144,48 +145,19 @@ export function unaccountedLines(page: UnaccountedPage, now: number): string[] {
 }
 
 /**
- * The same listing as `/sessions drop`'s own answer, for a person who asked to see it.
+ * What one sweep did: the mail that went, and how much the swept inboxes still hold.
  *
- * The command with no ids drops nothing, so it prints what a drop could name: one wording for what
- * the status shows and what the door shows, which is how the two cannot describe one bus apart.
- */
-export function formatUnaccounted(page: UnaccountedPage | undefined, now: number): string {
-	if (!page || page.count === 0) return "No unaccounted mail: every message on this bus has a record.";
-	return unaccountedLines(page, now).join("\n");
-}
-
-/**
- * What a drop did: the mail that went, and the ids that stayed with the reason.
- *
- * One sentence per id, so an id that appears in both lists — a broadcast, whose live recipient
- * still has its copy — reads as both facts rather than one of them.
- */
-export function formatDrop(result: DropResult): string {
-	const lines = result.dropped.map((id) => `Dropped ${sanitizeLine(id)} \u2014 a message no record held.`);
-	for (const kept of result.kept) {
-		lines.push(
-			kept.reason === "held"
-				? `Not dropped: ${sanitizeLine(kept.id)} is held by ${sanitizeLine(kept.holder)} \u2014 read it with \`session inbox\` there.`
-				: `Not dropped: ${sanitizeLine(kept.id)} is not waiting on this bus.`,
-		);
-	}
-	return lines.length > 0 ? lines.join("\n") : "Nothing dropped.";
-}
-
-/**
- * What a clean did: the mail that went, and how much the inbox still holds.
- *
- * The age is the cutoff the sweep was given — what the person typed, or the message TTL's own
- * spelling when they typed none — so the sentence names the rule that ran rather than a rounding of
- * it. The count left is the inbox's depth now, which is the half a person checks next.
+ * The age is the message TTL's own spelling, because that is the only cutoff a surface can ask for:
+ * the sentence names the rule that ran rather than a rounding of it. "Left" is the swept inboxes'
+ * own count, which is the half a person checks next.
  */
 export function formatClean(result: CleanResult, olderThan: string): string {
 	const aged = sanitizeLine(olderThan);
 	const went =
 		result.removed === 0
-			? `No mail older than ${aged} was in this session's inbox.`
+			? `Nothing on this tab was older than ${aged}.`
 			: `Cleaned ${plural(result.removed, "message")} older than ${aged}.`;
-	return result.left === 0 ? `${went} The inbox is empty.` : `${went} ${plural(result.left, "message")} left.`;
+	return result.left === 0 ? went : `${went} ${result.left} left.`;
 }
 
 /**

@@ -188,11 +188,18 @@ export const SCREENS: Record<string, Screen> = {
 			new SessionListComponent({
 				board: BUS_BOARD,
 				theme,
-				callbacks: { toggleWatch: async () => "Inbox watch off.", releaseClaim: async () => "Released." },
+				callbacks: {
+					toggleWatch: async () => "Inbox watch off.",
+					releaseClaim: async () => true,
+					discard: async (ids) => ({ discarded: [...ids], kept: [] }),
+					clean: async () => ({ removed: 0, left: 3 }),
+				},
 				onClose: noop,
 				requestRender: noop,
 				now: () => now,
 				viewportRowsSource: () => rows,
+				// The frame is about the acts, and the Inbox tab is where both of them are offered.
+				scope: "inbox",
 			}).render(width),
 	},
 	worktree: {

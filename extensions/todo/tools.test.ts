@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_TODOS } from "../../lib/todo-state.ts";
+import { MAX_TODOS } from "../../lib/todo/item.ts";
 import { BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
 import {
 	formatNudge,

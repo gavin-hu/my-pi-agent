@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `session-bus`: the board clears mail and claims, and `/sessions` takes no words (#1101)
+
 - `session-bus`: register a session under a generic details block (#1098)
 
 - `team`: a message's kind owns the reference it names (#1047)
@@ -33,6 +35,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `board`: a seat is a leased role in the store, not a mode on the branch (#1040)
 
 ### Changed
+
+- `todo`: the list is a domain, its rules live in lib/todo (#1104)
 
 - `session-bus`: a session's identity has one shape, and the bus and the team are two directories (#1100)
 

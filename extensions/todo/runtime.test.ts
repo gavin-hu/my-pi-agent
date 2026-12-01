@@ -7,7 +7,6 @@ import { DEFAULT_TODO_CONFIG, loadTodoConfig, normalizeTodoConfig } from "./conf
 import todo from "./index.ts";
 import { IDLE_LIST_MUTATIONS } from "./nudge.ts";
 import { createTodoRuntime } from "./runtime.ts";
-import { currentTodo, hasOpenTodos } from "./state.ts";
 import type { Todo } from "./types.ts";
 import { emit, makeFakePi } from "../../test/helpers/fakes.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -15,6 +14,7 @@ import { lastWidget } from "../../test/helpers/entries.ts";
 import { resultEntry } from "../../test/helpers/fixtures/todo.ts";
 import { tempDir, useEnv, withAgentDir, withEnv } from "../../test/helpers/env.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { currentItem, hasOpen } from "../../lib/todo/list.ts";
 
 const pending = (content: string): Todo => ({ content, status: "pending" });
 const completed = (content: string): Todo => ({ content, status: "completed" });
@@ -36,16 +36,16 @@ function closedCtx(): ExtensionContext {
 describe("query helpers", () => {
 	const todos = [completed("a"), active("b"), pending("c")];
 
-	test("hasOpenTodos is true while anything is unfinished", () => {
-		expect(hasOpenTodos(todos)).toBe(true);
-		expect(hasOpenTodos([completed("a")])).toBe(false);
-		expect(hasOpenTodos([])).toBe(false);
+	test("hasOpen is true while anything is unfinished", () => {
+		expect(hasOpen(todos)).toBe(true);
+		expect(hasOpen([completed("a")])).toBe(false);
+		expect(hasOpen([])).toBe(false);
 	});
 
-	test("currentTodo prefers in_progress, then the first pending", () => {
-		expect(currentTodo(todos)).toEqual(active("b"));
-		expect(currentTodo([completed("a"), pending("c"), pending("d")])).toEqual(pending("c"));
-		expect(currentTodo([completed("a")])).toBeUndefined();
+	test("currentItem prefers in_progress, then the first pending", () => {
+		expect(currentItem(todos)).toEqual(active("b"));
+		expect(currentItem([completed("a"), pending("c"), pending("d")])).toEqual(pending("c"));
+		expect(currentItem([completed("a")])).toBeUndefined();
 	});
 });
 
@@ -59,11 +59,11 @@ describe("TodoRuntime change notifications", () => {
 		expect(seen).toEqual([[pending("one")]]);
 	});
 
-	test("notifies on reconstruct", () => {
+	test("notifies on reconstruct", async () => {
 		const runtime = createTodoRuntime();
 		let calls = 0;
 		runtime.onChange(() => calls++);
-		runtime.reconstruct(printCtx());
+		await runtime.reconstruct(printCtx());
 		expect(calls).toBe(1);
 	});
 
@@ -118,16 +118,16 @@ describe("TodoRuntime lag tracking", () => {
 		expect(runtime.nudgeDue()).toBe(true);
 	});
 
-	test("a single edit on a completed list asks nothing, and repeated writes do", () => {
+	test("a single edit on a completed list asks nothing, and repeated writes do", async () => {
 		// A closed list arrives from the branch, not from a write this turn: `setTodos`
 		// marks the list as the model's own answer and would exempt it.
 		const tidied = createTodoRuntime();
-		tidied.reconstruct(closedCtx());
+		await tidied.reconstruct(closedCtx());
 		tidied.noteWork(true);
 		expect(tidied.nudgeDue()).toBe(false);
 
 		const carried = createTodoRuntime();
-		carried.reconstruct(closedCtx());
+		await carried.reconstruct(closedCtx());
 		for (let i = 0; i < IDLE_LIST_MUTATIONS; i++) carried.noteWork(true);
 		expect(carried.nudgeDue()).toBe(true);
 	});
@@ -172,13 +172,13 @@ describe("TodoRuntime lag tracking", () => {
 		expect(runtime.isNudgeActive()).toBe(false);
 	});
 
-	test("reconstruct clears the lag and the reminder", () => {
+	test("reconstruct clears the lag and the reminder", async () => {
 		const runtime = createTodoRuntime();
 		runtime.setTodos([pending("one")]);
 		runtime.noteWork();
 		runtime.markNudged();
 
-		runtime.reconstruct(printCtx());
+		await runtime.reconstruct(printCtx());
 		expect(runtime.nudgeDue()).toBe(false);
 		expect(runtime.isNudgeActive()).toBe(false);
 	});

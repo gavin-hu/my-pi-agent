@@ -1,17 +1,15 @@
 /**
- * The `/sessions` board screen, and the row grammar the board and the `session`
- * tool's transcript block share.
+ * The `/sessions` board screen: the frame, the four tabs, and the keys that move between them.
  *
- * Peer-authored text reaches both surfaces, so the suite pins the shape a reader
- * sees and that a newline or an escape sequence in a label, a path, or a message
- * cannot forge a row or reach the terminal.
+ * The row grammar it draws is `rows.test.ts`'s, the removals `verbs.test.ts`'s, so this suite holds
+ * what only a mounted screen can show: which tab a key lands on, what each scope draws and says when
+ * it is empty, and that the whole thing fits the width it is given.
  */
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { busBoard, busClaim, busMessage, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
-import { sessionDetailBlock, sessionRowLine, sessionRows, summaryCells } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import { SessionListComponent } from "./session-list.ts";
 
@@ -24,102 +22,18 @@ function expectBounded(lines: string[], width: number): void {
 	for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 }
 
-describe("session rows", () => {
-	test("this session leads, peers follow by label, each with its claims", () => {
-		const rows = sessionRows(busBoard());
-		expect(rows.map((row) => row.session.label)).toEqual(["frontend", "backend", "verify-billing"]);
-		expect(rows[0]?.self).toBe(true);
-		expect(rows[1]?.claims.map((item) => item.path)).toEqual(["src/api", "src/api/routes.ts"]);
-		expect(sessionRows(undefined)).toEqual([]);
-	});
-
-	test("draws the label, the you tag, and the counts in width", () => {
-		const rows = sessionRows(busBoard());
-		const self = rows[0];
-		if (!self) throw new Error("no self row");
-		const peer = rows[1];
-		if (!peer) throw new Error("no peer row");
-		const selfLine = sessionRowLine(self, fakeTheme, 80);
-		expect(selfLine).toContain("frontend · you");
-		expect(selfLine).toContain("0 unread");
-		const peerLine = sessionRowLine(peer, fakeTheme, 80);
-		expect(peerLine).toContain("3 unread");
-		expect(peerLine).toContain("2 claims");
-		expectBounded([sessionRowLine(self, fakeTheme, 40), sessionRowLine(peer, fakeTheme, 40)], 40);
-	});
-
-	test("neutralizes a peer label with an escape sequence or a newline", () => {
-		const rows = sessionRows(busStatus([busSession({ id: "s1", label: "front\u001b[31m\nend" })]));
-		const [row] = rows;
-		if (!row) throw new Error("no row");
-		const line = sessionRowLine(row, fakeTheme, 80);
-		expect(line).not.toContain("\u001b");
-		expect(line).not.toContain("\n");
-	});
-
-	test("summarizes sessions, this session's unread, claims, and the watch", () => {
-		const rows = sessionRows(busBoard());
-		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).toContain("3 sessions");
-		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).toContain("2 claims");
-		// The word means this session's inbox — the Inbox tab counts the same mail — so a peer's three
-		// unread are its own row's, not this number's.
-		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).not.toContain("unread");
-		const mine = sessionRows(busStatus([busSession({ id: "abcdef123456", label: "frontend", unread: 2 })]));
-		expect(summaryCells(fakeTheme, mine, undefined).join(" · ")).toContain("2 unread");
-		// One chip, one spelling: the Inbox and Claims summaries print the same words.
-		expect(summaryCells(fakeTheme, rows, { armed: true, wake: false }).join(" · ")).toContain("you: watch on");
-		expect(summaryCells(fakeTheme, rows, { armed: true, wake: true }).join(" · ")).toContain("you: watch wake");
-		const single = sessionRows(busStatus([busSession({ id: "s1", label: "solo" })]));
-		expect(summaryCells(fakeTheme, single, undefined).join(" · ")).toBe("1 session · 0 claims");
-	});
-
-	test("a dead session is counted and rowed as gone, not as a quiet teammate", () => {
-		const rows = sessionRows(
-			busStatus([
-				busSession({ id: "s1", label: "mine" }),
-				busSession({ id: "s2", label: "crashed", unread: 0, state: "gone" }),
-			]),
-		);
-		// The summary leads with it: a crash is the one cell a lead must not scan past.
-		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).toContain("1 gone");
-		const crashed = rows.find((row) => row.session.id === "s2");
-		if (!crashed) throw new Error("no row");
-		// The mark sits beside the count rather than in its place: a dead peer's unread mail is still
-		// mail this reader has to deal with, and it was invisible while `gone` stood where it goes.
-		const line = sessionRowLine(crashed, fakeTheme, 80);
-		expect(line).toContain("gone");
-		expect(line).toContain("0 unread");
-		expect(sessionDetailBlock(crashed, 12_000).join("\n")).toContain("process gone");
-		// No door is named: a name dies with its row since #1099, and the prune takes a dead record's row
-		// by itself — so the block states the problem rather than a verb that no longer exists.
-		expect(sessionDetailBlock(crashed, 12_000).join("\n")).not.toContain("forget");
-	});
-
-	test("the focus block is the cwd and the record's facts, and no claim paths", () => {
-		const rows = sessionRows(busBoard());
-		const block = sessionDetailBlock(rows[1] as never, 12_000);
-		expect(block[0]).toBe("cwd: /repo/frontend");
-		expect(block[1]).toContain("mode: tui");
-		// An age comes from the one helper, so a two-second-old heartbeat reads in words rather than
-		// in a duration: `formatAge` calls anything inside 45 seconds `now`.
-		expect(block[1]).toContain("last: just now");
-		// The claims are the pane's to list; the facts line says how many there are.
-		expect(block[1]).toContain("mail: 3 unread · 2 claims");
-		expect(block.join("\n")).not.toContain("src/api");
-		expect(block).toHaveLength(2);
-	});
-});
-
 describe("the /sessions screen", () => {
 	interface Events {
 		renders: number;
 		closed: boolean;
 		toggles: string[];
 		releases: string[];
+		discards: string[][];
+		cleans: string[];
 	}
 
 	function events(): Events {
-		return { renders: 0, closed: false, toggles: [], releases: [] };
+		return { renders: 0, closed: false, toggles: [], releases: [], discards: [], cleans: [] };
 	}
 
 	function screen(initial: BoardSnapshot, recorded: Events): SessionListComponent {
@@ -135,7 +49,15 @@ describe("the /sessions screen", () => {
 				},
 				releaseClaim: async (path) => {
 					recorded.releases.push(path);
-					return `Released ${path}.`;
+					return true;
+				},
+				discard: async (ids) => {
+					recorded.discards.push([...ids]);
+					return { discarded: [...ids], kept: [] };
+				},
+				clean: async (scope) => {
+					recorded.cleans.push(scope);
+					return { removed: 1, left: 0 };
 				},
 			},
 			onClose: () => {
@@ -170,9 +92,9 @@ describe("the /sessions screen", () => {
 		expectBounded(view.render(40), 40);
 	});
 
-	test("counts the mail no record holds in the sessions summary, where it has no row", () => {
-		// The count is the whole of it: `/sessions drop` is the door the number points at, and the
-		// board deliberately draws no row for mail it cannot read or clear.
+	test("counts the mail no record holds in the sessions summary, and rows it in its own tab", () => {
+		// One number, one tab: the summary's cell is the pointer, and the Unaccounted tab is where the rows
+		// and the keys that clear them live.
 		const status = { ...busBoard(), unaccounted: { messages: [], count: 2 } };
 		const lines = screen(snapshot(status), events()).render(80);
 		expect(lines.join("\n")).toContain("2 unaccounted");
@@ -187,7 +109,7 @@ describe("the /sessions screen", () => {
 		expect(list).toContain("Inbox");
 		expect(list).toContain("is checkout.ts free?");
 		expect(list).toContain("1 unread message");
-		expect(list).toContain("Tab claims");
+		expect(list).toContain("Tab unaccounted");
 
 		view.handleInput("\r");
 		expect(view.currentDetailId()).toBe("m:1-a");
@@ -213,8 +135,7 @@ describe("the /sessions screen", () => {
 	test("Tab cycles to Claims, where a peer's claim is refused", () => {
 		const recorded = events();
 		const view = screen(snapshot(busBoard()), recorded);
-		view.handleInput("\t");
-		view.handleInput("\t");
+		for (const _ of [0, 1, 2]) view.handleInput("\t");
 		expect(view.currentScope).toBe("claims");
 		const list = view.render(80).join("\n");
 		expect(list).toContain("Claims");
@@ -229,11 +150,10 @@ describe("the /sessions screen", () => {
 		expect(recorded.releases).toEqual([]);
 	});
 
-	test("releases your own claim after a confirmation", async () => {
+	test("releases your own claim after a confirmation, in the list and in its pane", async () => {
 		const recorded = events();
 		const view = screen(snapshot(ownClaimStatus()), recorded);
-		view.handleInput("\t");
-		view.handleInput("\t");
+		for (const _ of [0, 1, 2]) view.handleInput("\t");
 		view.handleInput("x");
 		expect(view.render(80).join("\n")).toContain("Release src/api? y/N");
 		view.handleInput("y");
@@ -241,21 +161,18 @@ describe("the /sessions screen", () => {
 		await Promise.resolve();
 		expect(recorded.releases).toEqual(["src/api"]);
 		expect(view.render(80).join("\n")).toContain("Released src/api.");
-	});
 
-	test("releases from the open claim pane too", async () => {
-		const recorded = events();
-		const view = screen(snapshot(ownClaimStatus()), recorded);
-		view.handleInput("\t");
-		view.handleInput("\t");
-		view.handleInput("\r");
-		expect(view.currentDetailId()).toBe("c:src/api");
-		view.handleInput("x");
-		expect(view.render(80).join("\n")).toContain("Release src/api? y/N");
-		view.handleInput("y");
+		// The same verb from the open pane, because a row is a row whichever half drew it.
+		const paned = screen(snapshot(ownClaimStatus()), recorded);
+		for (const _ of [0, 1, 2]) paned.handleInput("\t");
+		paned.handleInput("\r");
+		expect(paned.currentDetailId()).toBe("c:src/api");
+		paned.handleInput("x");
+		expect(paned.render(80).join("\n")).toContain("Release src/api? y/N");
+		paned.handleInput("y");
 		await Promise.resolve();
 		await Promise.resolve();
-		expect(recorded.releases).toEqual(["src/api"]);
+		expect(recorded.releases).toEqual(["src/api", "src/api"]);
 	});
 
 	test("opens a session pane with identity and claims, and returns on Esc", () => {
@@ -310,10 +227,14 @@ describe("the /sessions screen", () => {
 	test("names each scope's empty state, and says how to join", () => {
 		const view = screen(snapshot(busStatus([])), events());
 		expect(view.render(80).join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
-		view.handleInput("\t");
-		expect(view.render(80).join("\n")).toContain("No unread mail.");
-		view.handleInput("\t");
-		expect(view.render(80).join("\n")).toContain("No claims.");
+		for (const empty of [
+			"No unread mail.",
+			"No mail without a record: every message on this bus has a session.",
+			"No claims.",
+		]) {
+			view.handleInput("\t");
+			expect(view.render(80).join("\n")).toContain(empty);
+		}
 	});
 
 	test("a reader that has not named itself says it is not on the bus", () => {
@@ -334,6 +255,11 @@ describe("the /sessions screen", () => {
 		// This pane consumes nothing, and `read` is a tool's word that does.
 		expect(inbox).toContain("Enter open");
 		expect(inbox).not.toContain("Enter read");
+		// The tab's own keys, and no verb for a session or a claim to be confused by.
+		expect(inbox).toContain("x discard");
+		expect(inbox).toContain("c clean");
+		view.handleInput("\t");
+		expect(view.render(80).join("\n")).toContain("Sessions · Unaccounted");
 		view.handleInput("\t");
 		expect(view.render(80).join("\n")).toContain("Sessions · Claims");
 	});
@@ -344,7 +270,12 @@ describe("the /sessions screen", () => {
 		expect(sessions).toContain("Tab inbox");
 		expect(sessions).toContain("w watch");
 		view.handleInput("\t");
-		expect(view.render(46).join("\n")).toContain("w watch");
+		const inbox = view.render(46).join("\n");
+		// 46 columns is where the removals have to survive: they are the keys a reader cannot
+		// discover otherwise, so they come before `Enter` and the scroll tail.
+		expect(inbox).toContain("x discard");
+		expect(inbox).toContain("c clean");
+		view.handleInput("\t");
 		view.handleInput("\t");
 		const claims = view.render(46).join("\n");
 		expect(claims).toContain("Tab sessions");
@@ -383,14 +314,17 @@ describe("the /sessions screen", () => {
 		const inbox = view.render(80).join("\n");
 		expect(inbox).toContain("you: watch wake");
 		expect(inbox).toContain("1 unread message");
-		view.handleInput("\t");
-		expect(view.render(80).join("\n")).toContain("you: watch wake");
+		// The two mail tabs and the two others: the chip is this session's on every one of them.
+		for (const _ of [0, 1, 2]) {
+			view.handleInput("\t");
+			expect(view.render(80).join("\n")).toContain("you: watch wake");
+		}
 	});
 
 	test("every scope fits the width", () => {
 		const view = screen(snapshot(busBoard(), [busMessage()]), events());
 		for (const width of [40, 80]) {
-			for (const scope of [0, 1, 2]) {
+			for (const scope of [0, 1, 2, 3]) {
 				if (scope > 0) view.handleInput("\t");
 				expectBounded(view.render(width), width);
 			}
