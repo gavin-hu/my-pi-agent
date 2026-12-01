@@ -73,6 +73,7 @@ Then, from inside Pi:
   every loaded extension and skill with its checkbox, and the doctor report that
   names anything missing at runtime.
 - `/plan <task>` starts a task in read-only planning mode.
+- `/plans` lists the saved plans; `read`, `delete`, `prune`, and `path` manage them.
 - `/skill:init` creates or updates the instruction file Pi reads through a short
   interview and a plan you review first.
 
@@ -86,7 +87,7 @@ and command surface, opening with its capabilities.
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `--plan` | Read-only planning: investigate, then approve before anything is written. |
+| [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `/plans`, `--plan` | Read-only planning: investigate, then approve before anything is written. |
 | [`subagent`](./docs/extensions/subagent.md) | `subagent`, `/agents` | Delegate to a specialist agent in its own process — single, parallel, chained, or background. |
 | [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list with one item in progress, in a one-line widget. |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | A durable session objective, kept in a widget and restated each turn. |

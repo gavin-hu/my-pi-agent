@@ -294,7 +294,7 @@ The settings screen has no row for it; each key is a `bytefly.json` edit.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
-| `enabled` | boolean | `true` | | Sweep the stored plans after a write and at session start. `false` makes both no-ops and leaves `/plan prune` the only door. |
+| `enabled` | boolean | `true` | | Sweep the stored plans after a write and at session start. `false` makes both no-ops and leaves `/plans prune` the only door. |
 | `keep` | integer | `100` | `1`–`5000` | Newest plans kept per repository, whatever their age. |
 | `maxAgeDays` | integer | `180` | `0`–`3650` | Age past which a plan is removed even inside the count bound — a second deletion trigger, not a protection; `0` makes every plan older than today old enough, a large value makes the trigger inert. |
 
