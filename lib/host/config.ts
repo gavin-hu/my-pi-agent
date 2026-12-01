@@ -14,7 +14,8 @@
 
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { asRecord, readJson, readJsonResult, writeJsonFile } from "../core/json.ts";
+import { asRecord } from "../core/value.ts";
+import { readJson, readJsonResult, writeJsonFile } from "../core/files.ts";
 
 /**
  * Load an effective config: `base`, then the global file, then the project file.

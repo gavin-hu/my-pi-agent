@@ -34,7 +34,7 @@ import { HISTORY_LINE_JS, HISTORY_OWNER_JS, RAN_CLAUSE_JS } from "../../../lib/w
 import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";
 import { unreadableText } from "../../../lib/session/mail.ts";
 import { skippedText } from "../../../lib/workflow/skipped.ts";
-import { AGE_WORDS_JS, FORMAT_AGE_JS, pageSource, PLURAL_JS, SHORTEN_PATH_JS } from "../../../lib/core/format.ts";
+import { AGE_WORDS_JS, FORMAT_AGE_JS, pageSource, PLURAL_JS, SHORTEN_PATH_JS } from "../../../lib/core/text.ts";
 import { BOARD_CARD_JS } from "./card.ts";
 import { BOARD_CLASS } from "./names.ts";
 import { BOARD_EMPTY_JS } from "./empty.ts";

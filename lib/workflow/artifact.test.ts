@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
-import { shortenPath } from "../core/format.ts";
+import { shortenPath } from "../core/text.ts";
 import type { Card } from "../board/card.ts";
 import { gonePlans, planForContract, planForExecute, planIsGone, proved } from "./artifact.ts";
 import { contractRoute } from "./transitions.ts";

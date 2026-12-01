@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PLURAL_JS, plural } from "../core/format.ts";
+import { plural, PLURAL_JS } from "../core/text.ts";
+
 import { sameWord, SAME_WHO_JS } from "../session/who.ts";
 import { HISTORY_LINE_JS, HISTORY_OWNER_JS, historyLine, isHistoryOwner, type RosterLabel } from "./round-text.ts";
 

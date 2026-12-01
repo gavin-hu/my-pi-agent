@@ -18,7 +18,7 @@ import {
 	type ExtensionCommandContext,
 	type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { supportsCustomUI } from "../../../lib/host/interaction.ts";
 import type { Bridge } from "../bridge.ts";
 import type { WechatClient } from "../transport/client.ts";

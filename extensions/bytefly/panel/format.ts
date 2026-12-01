@@ -14,7 +14,7 @@
  * counts cannot contradict each other.
  */
 
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import type { TuiRole } from "../../../lib/tui/tokens.ts";
 import { reportSeverity, reportSummary, severityGlyphChar, severityRole } from "../doctor/format.ts";

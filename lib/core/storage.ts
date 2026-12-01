@@ -7,7 +7,7 @@
  * claim `subagent` wrote it while the subagent only reads a trusted directory.
  *
  * The mode is here rather than at each store so a reader can see the policy in one place; the
- * helpers that *apply* it live in `lib/json.ts`, beside the writer that creates the directories,
+ * helpers that *apply* it live in `lib/core/files.ts`, beside the writer that creates the directories,
  * because every entry already pays for that module and a second one would be one more module
  * evaluated at every start (`test/dependencies.test.ts`).
  *
@@ -16,7 +16,7 @@
  * path named in one and not the other cannot ship.
  */
 
-import { DIR_MODE, FILE_MODE } from "./json.ts";
+import { DIR_MODE, FILE_MODE } from "./files.ts";
 
 /** Where a reserved path is filed: the project's `.pi`, or Pi's agent directory. */
 export type StorageHome = "project" | "agent";
