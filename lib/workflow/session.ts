@@ -26,9 +26,10 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../env.ts";
 import { PLANS_DIR_NAME } from "../plans/paths.ts";
-import { sessionIdOf, shortId } from "../session-address.ts";
-import type { HostIdentity, SessionRecord } from "../session-files.ts";
-import { presenceOf, type RosterSession, readRoster, readTeam, sessionRow, type TeamRead } from "../session-roster.ts";
+import type { HostIdentity } from "../session/hosts.ts";
+import type { SessionRecord } from "../session/record.ts";
+import { presenceOf, type RosterSession, readRoster, readTeam, sessionRow, type TeamRead } from "../session/roster.ts";
+import { shortId } from "../session/who.ts";
 import { type Card, normalizeCardId } from "./card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
@@ -109,8 +110,10 @@ export interface SessionName {
  * drawn while nobody has taken one.
  */
 export function wordOf(who: SessionName): string {
-	if (who.name !== undefined) return who.name;
-	return who.id === undefined ? "session" : shortId(who.id);
+	// The name when a person gave one; else the id's tail, the rule `team/teammate.ts`'s `displayName`
+	// states for a row. The third arm is this function's own: a host that reports no id has no tail,
+	// and a word rather than an empty label is what a line needs.
+	return who.name ?? (who.id === undefined ? "session" : shortId(who.id));
 }
 
 /**
@@ -285,12 +288,12 @@ export interface BoardSessionOptions {
  * so there is no directory here to read one off.
  *
  * The bus's directory name is loaded here rather than imported at the top of the module: this
- * file is registered by `board` and `team`, and a static import of `lib/session-files.ts` put the
+ * file is registered by `board` and `team`, and a static import of `lib/session/layout.ts` put the
  * whole file layer in both their graphs. Every caller already awaits this — `session.busDir` is a
  * promise — so the `import()` costs the first call and nothing else, and Node caches the module.
  */
 export async function busDirFor(_agentDir: string, store: Pick<BoardStore, "dir">): Promise<string> {
-	const { BUS_DIR_NAME } = await import("../session-files.ts");
+	const { BUS_DIR_NAME } = await import("../session/layout.ts");
 	// Beside the board rather than beside the agent directory: one repository's state is one
 	// directory now, so the bus is a sibling of `board/` under `repos/<id>/` and cannot drift from
 	// the store it belongs to. The argument stays for its callers, which pass the agent directory.
@@ -371,6 +374,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			return rememberLoad(stores, resolveEffectiveCwd(cwd), () => open(cwd));
 		},
 		async who(ctx, cwd) {
+			// Deferred: the host's own answer about this session, loaded where a name is asked for rather
+			// than on every entry that opens a board.
+			const { sessionIdOf } = await import("../session/self.ts");
 			const id = sessionIdOf(ctx);
 			// The seat is lead mode, composed here because this is the one place a session's own answer
 			// is built: the two doors a lead has without holding a card — opening `execute` and taking a
@@ -390,7 +396,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			const holder = mine?.id ?? id;
 			// The block's own key is not this file's to spell: the module that owns it answers the word, and
 			// it is loaded here rather than at the top so an entry that never asks pays nothing for it.
-			const { teammateOf } = await import("../session-teammate.ts");
+			const { teammateOf } = await import("../team/teammate.ts");
 			const name = teammateOf(mine?.details)?.name;
 			return {
 				...(holder === undefined ? {} : { id: holder }),
@@ -434,7 +440,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			return label === "" ? undefined : label;
 		},
 		async host() {
-			const found = await (identity ??= import("../session-files.ts").then((module) =>
+			const found = await (identity ??= import("../session/hosts.ts").then((module) =>
 				module.readHostIdentity(agentDir ?? getAgentDir()),
 			));
 			if (found === undefined) identity = undefined;

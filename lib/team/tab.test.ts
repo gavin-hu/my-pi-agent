@@ -8,8 +8,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RosterSession } from "../session-roster.ts";
-import { buildView } from "./view.ts";
+import type { RosterSession } from "../session/roster.ts";
+import { buildView } from "../workflow/view.ts";
 
 const NOW = 5_000;
 const WHERE = "~/.pi/agent/board/8872d3adda0e";

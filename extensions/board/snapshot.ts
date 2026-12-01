@@ -10,7 +10,7 @@
 
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { RosterSession, TeamRead } from "../../lib/session-roster.ts";
+import type { RosterSession, TeamRead } from "../../lib/session/roster.ts";
 import { gonePlans } from "../../lib/workflow/artifact.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Skip } from "../../lib/workflow/read.ts";
@@ -101,7 +101,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
  * caller read, and a static import would put it in the page's module graph for a name.
  */
 async function namedOf(roster: readonly RosterSession[]): Promise<TeammateRow[]> {
-	const { namedRows } = await import("../../lib/session-teammate.ts");
+	const { namedRows } = await import("../../lib/team/teammate.ts");
 	// One body with the terminal's listings (`board list`, `/team`): the page and the transcript must name
 	// a session the same way, and two copies of this mapping is how `kate` and `my-pi-agent-51d173` came
 	// to print on two surfaces of one board.
@@ -193,7 +193,7 @@ export function createSnapshot(context: SnapshotContext): Snapshot {
  * cadence still builds its frame.
  */
 export async function stampBus(dir: string): Promise<string> {
-	const { busPaths } = await import("../../lib/session-files.ts");
+	const { busPaths } = await import("../../lib/session/layout.ts");
 	const paths = busPaths(dir);
 	const parts: string[] = [
 		await stampOfDir(paths.dir),

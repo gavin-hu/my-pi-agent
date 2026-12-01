@@ -13,9 +13,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readRoster } from "../../lib/session-roster.ts";
-import { MAX_DETAIL_CHARS, withDetails } from "../../lib/session-details.ts";
-import { MAX_DETAIL_KEYS, SESSIONS_DIR_NAME } from "../../lib/session-files.ts";
+import { readRoster } from "../../lib/session/roster.ts";
+import { MAX_DETAIL_CHARS, withDetails } from "../../lib/session/details.ts";
+import { MAX_DETAIL_KEYS } from "../../lib/session/details.ts";
+import { SESSIONS_DIR_NAME } from "../../lib/session/layout.ts";
 import { busStoreFixture, sessionRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { SessionRecord } from "./types.ts";

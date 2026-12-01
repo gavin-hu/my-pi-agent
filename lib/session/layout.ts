@@ -1,0 +1,101 @@
+/**
+ * Where a bus keeps its documents, and the one name each is filed under.
+ *
+ * The bus is files rather than a server — a record per session, a message per file in its
+ * recipient's inbox, a claim created exclusively — so three readers walk the same layout: the bus's
+ * own store, the data-only readers in `mail.ts` and `roster.ts`, and the board, whose tab counts a
+ * repository's mail with no bus running. The layout is therefore here once, and no caller spells a
+ * path of its own.
+ *
+ * A name is an identity, never a path: a session id, a claimed path and a message's id become a
+ * digest before they reach a file name. Value-only: the layout is strings, and the write is
+ * `lib/json.ts`'s.
+ */
+
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { JSON_SUFFIX } from "../json.ts";
+
+/** The bus directory under the agent dir, `session-bus`. */
+export const BUS_DIR_NAME = "session-bus";
+/** One file per session inside it. */
+export const SESSIONS_DIR_NAME = "sessions";
+/** One directory per session, holding its mail. */
+export const INBOX_DIR_NAME = "inbox";
+/** One file per claimed path. */
+export const CLAIMS_DIR_NAME = "claims";
+/** One file per machine that has written to the bus: the heartbeat a foreign claim lapses on. */
+export const HOSTS_DIR_NAME = "hosts";
+
+/** Hex characters the bus keeps from the digest: short on every filesystem, unique in practice. */
+const STORED_NAME_LENGTH = 32;
+
+/**
+ * How long a writer's temp file may sit before it is debris.
+ *
+ * A record, a claim, and a message are published by renaming or linking a temp file, so the file
+ * exists for milliseconds; one left behind is a process that stopped between the write and the
+ * publish. The window is measured on the filesystem's own clock, not the bus's, because that is
+ * the clock the timestamps came from.
+ */
+
+/**
+ * The name the bus files a session id, or a claim's path, under.
+ *
+ * A session's record (`sessions/<name>.json`), its inbox (`inbox/<name>/`), and a claim on a path
+ * (`claims/<name>.json`) are all named by it, so "this mail belongs to that record" is one rule
+ * rather than a hash the store knows and a reader re-derives. It is also what keeps a session id
+ * from ever becoming a path segment.
+ */
+export function storedName(value: string): string {
+	return createHash("sha256").update(value).digest("hex").slice(0, STORED_NAME_LENGTH);
+}
+
+/** Every path one repository's bus directory holds, so no caller spells the layout itself. */
+export interface BusPaths {
+	/** The repository's bus directory. */
+	dir: string;
+	/** `sessions/`, where one record per session lives. */
+	sessions: string;
+	/** `inbox/`, one directory per session inside it. */
+	inbox: string;
+	/** `claims/`, one file per claimed path. */
+	claims: string;
+	/** `hosts/`, one file per machine that has written here. */
+	hosts: string;
+	/** A session's record file. */
+	recordOf(id: string): string;
+	/** A session's inbox directory, where its mail lands. */
+	inboxOf(id: string): string;
+	/** The file holding the claim on one path. */
+	claimOf(path: string): string;
+	/** One message's file in its recipient's inbox. */
+	messageOf(to: string, id: string): string;
+	/**
+	 * One machine's file: `hosts/<host>.json`.
+	 *
+	 * The host id is a digest of nothing but this machine's installation, so it names the file
+	 * directly — unlike a session id, there is no user-typed value here to keep out of a path.
+	 */
+	hostOf(host: string): string;
+}
+
+/** The layout of one bus directory. */
+export function busPaths(dir: string): BusPaths {
+	const sessions = join(dir, SESSIONS_DIR_NAME);
+	const inbox = join(dir, INBOX_DIR_NAME);
+	const claims = join(dir, CLAIMS_DIR_NAME);
+	const hosts = join(dir, HOSTS_DIR_NAME);
+	return {
+		dir,
+		sessions,
+		inbox,
+		claims,
+		hosts,
+		recordOf: (id) => join(sessions, `${storedName(id)}${JSON_SUFFIX}`),
+		inboxOf: (id) => join(inbox, storedName(id)),
+		claimOf: (path) => join(claims, `${storedName(path)}.json`),
+		messageOf: (to, id) => join(inbox, storedName(to), `${id}${JSON_SUFFIX}`),
+		hostOf: (host) => join(hosts, `${host}${JSON_SUFFIX}`),
+	};
+}

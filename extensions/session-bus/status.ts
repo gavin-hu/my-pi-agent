@@ -12,9 +12,8 @@
  * and the prune stays with the next tool or command call.
  */
 
-import { claimsWithLiveLabels } from "../../lib/session-files.ts";
-import { readMailLedger, unaccountedOf, untoldIn } from "../../lib/session-mail.ts";
-import type { RosterState } from "../../lib/session-roster.ts";
+import { readMailLedger, unaccountedOf, untoldIn } from "../../lib/session/mail.ts";
+import type { RosterState } from "../../lib/session/roster.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord, SessionStatus } from "./types.ts";
@@ -70,6 +69,7 @@ export function createStatusReader(options: StatusReaderOptions): StatusReader {
 			// The label is a rendering of the id, as the status rule is: a claim is drawn under the name
 			// its owner's record holds now, and the captured one is the fallback for a record that is gone.
 			// Every record is the map, not the `liveOnly` rows: a quiet owner still has a current name.
+			const { claimsWithLiveLabels } = await import("../../lib/session/record.ts");
 			const claims = claimsWithLiveLabels(
 				(await bus.claims()).filter((claim) => !liveOnly || ours.has(claim.owner)),
 				records,

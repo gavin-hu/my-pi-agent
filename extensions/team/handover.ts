@@ -18,8 +18,8 @@
 
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/errors.ts";
-import { type PeerRow, peersWithAlarm } from "../../lib/session-roster.ts";
-import type { Deliver, DeliveryFailure } from "../../lib/session-tool.ts";
+import { type PeerRow, peersWithAlarm } from "../../lib/session/roster.ts";
+import type { Deliver, DeliveryFailure } from "../../lib/session/tool.ts";
 import type { ToolFailure } from "../../lib/tool-result.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { NoticeField } from "../../lib/workflow/contract.ts";

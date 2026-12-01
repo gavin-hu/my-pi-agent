@@ -49,7 +49,7 @@ import {
 	type SessionStatusRequest,
 	type Unregistered,
 	type UnregisterRequest,
-} from "../../lib/session-tool.ts";
+} from "../../lib/session/tool.ts";
 import type { SessionBus } from "./runtime.ts";
 import type { SessionStatus } from "./types.ts";
 
@@ -130,7 +130,7 @@ export function registerRequests(pi: ExtensionAPI, bus: SessionBus): void {
  *
  * `state` arrives judged — `status()` has already asked the pid and the heartbeat, and re-judging it
  * here would ask a process's start time twice — while `listening` is the one field the bus owns under
- * another name. `lib/session-roster.ts`'s `peerRowOf` is this row's twin for a record read from disk:
+ * another name. `lib/session/roster.ts`'s `peerRowOf` is this row's twin for a record read from disk:
  * same three fields, and the same clause for a record that does not say whether it listens.
  */
 function peerRowOfStatus(session: StatusRow): Peer {

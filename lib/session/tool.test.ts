@@ -9,9 +9,9 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { fakeCtx } from "../test/helpers/context.ts";
-import { requestHost as host } from "../test/helpers/session-request.ts";
-import { registeredRecord } from "../test/helpers/bus.ts";
+import { fakeCtx } from "../../test/helpers/context.ts";
+import { requestHost as host } from "../../test/helpers/session-request.ts";
+import { registeredRecord } from "../../test/helpers/bus.ts";
 import {
 	busLoaded,
 	claimPaths,
@@ -31,7 +31,7 @@ import {
 	type SessionReleaseRequest,
 	type SessionSendRequest,
 	type SessionStatusRequest,
-} from "./session-tool.ts";
+} from "./tool.ts";
 
 /** A context with no `executeTool`, which is every event handler and every command. */
 function commandCtx(): ExtensionContext {

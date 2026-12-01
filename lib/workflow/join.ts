@@ -37,9 +37,8 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../errors.ts";
-import { sessionIdOf } from "../session-address.ts";
-import { type RosterSession, rosterStateOf, sessionRow } from "../session-roster.ts";
-import { teammateOf } from "../session-teammate.ts";
+import { type RosterSession, rosterStateOf, sessionRow } from "../session/roster.ts";
+import { teammateOf } from "../team/teammate.ts";
 import {
 	busLoaded,
 	NO_BUS_ERROR,
@@ -47,12 +46,13 @@ import {
 	type Registered,
 	type RegisterInput,
 	type Watching,
-} from "../session-tool.ts";
+} from "../session/tool.ts";
 import { startTokenOf } from "../spawn.ts";
 import type { BoardSession, TeamState } from "./session.ts";
 import { stateOfRecord } from "./session.ts";
-import type { NamePool, Wearer } from "./team-name.ts";
-import { type Retirement, readNames } from "./team-retired.ts";
+import type { NamePool, Wearer } from "../team/name.ts";
+import { type Retirement } from "../team/retirement.ts";
+import { readNames } from "./team-retired.ts";
 
 export type { TeamState } from "./session.ts";
 
@@ -126,7 +126,7 @@ interface Held {
  *
  * `absent` and `unknown` are different facts — a bus that has not recorded this session is
  * a join to spend, while a roster that cannot be read is no evidence either way — and they
- * are kept apart for the same reason `lib/session-roster.ts` says a missing directory is not
+ * are kept apart for the same reason `lib/session/roster.ts` says a missing directory is not
  * an error: a guess either way would be a write under a name nothing backs. `unknown` says
  * which fact it is, because the two are owed different answers: a host with no session id
  * has no record to look for at all, while a roster that would not read is a record this
@@ -349,6 +349,8 @@ export function createMemberTools(
  * `sessionRow` mean anything: through a read that names no machine every hosted row is foreign.
  */
 async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promise<RosterAnswer> {
+	// Deferred for the reason `who()` is: a join is the call that needs the host's answer, not a start.
+	const { sessionIdOf } = await import("../session/self.ts");
 	const id = sessionIdOf(ctx);
 	if (id === undefined) return { kind: "unknown", why: "no-session-id" };
 	let roster: RosterSession[] | undefined;

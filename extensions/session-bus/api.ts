@@ -12,8 +12,9 @@
  */
 
 import type { ExtensionContext, SessionShutdownEvent, SessionStartEvent } from "@earendil-works/pi-coding-agent";
-import type { SessionDetails } from "../../lib/session-details.ts";
-import type { HostIdentity, SessionRecord } from "../../lib/session-files.ts";
+import type { SessionDetails } from "../../lib/session/details.ts";
+import type { HostIdentity } from "../../lib/session/hosts.ts";
+import type { SessionRecord } from "../../lib/session/record.ts";
 import type { LivenessFn, StartTokenFn } from "../../lib/spawn.ts";
 import type { RepeatTimer } from "../../lib/timer.ts";
 import type { WatchingState } from "./mail-watch.ts";

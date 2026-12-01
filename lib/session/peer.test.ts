@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { rosterSession } from "../test/helpers/fixtures/session-roster.ts";
+import { rosterSession } from "../../test/helpers/fixtures/session-roster.ts";
 import {
 	ALARM_REASON,
 	type PeerRow,
@@ -24,7 +24,7 @@ import {
 	peerOf,
 	peerMark,
 	peerRowOf,
-} from "./session-roster.ts";
+} from "./roster.ts";
 
 const NOW = 1_000_000_000;
 

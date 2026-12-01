@@ -8,9 +8,9 @@
  * owns the shape a client knows; it reaches these rows through here.
  */
 
-import { sameLabel } from "../session-address.ts";
-import { type RosterState, rosterStateOf } from "../session-roster.ts";
-import { displayName, type TeammateRow, teammateOf } from "../session-teammate.ts";
+import { sameWord } from "../session/who.ts";
+import { type RosterState, rosterStateOf } from "../session/roster.ts";
+import { displayName, type TeammateRow, teammateOf } from "./teammate.ts";
 
 /** One session on the repository's bus, as the Team tab lists it. */
 export interface ViewTeammate {
@@ -103,7 +103,7 @@ export function teammatesOf(
 				// A turn is believed only while the session that wrote it is still there: a crash
 				// mid-run leaves the stamp, and a session whose heartbeat has aged is not at work.
 				...(state === "live" && session.turnAt !== undefined ? { working: true as const } : {}),
-				...(lead !== undefined && sameLabel(name, lead) ? { lead: true as const } : {}),
+				...(lead !== undefined && sameWord(name, lead) ? { lead: true as const } : {}),
 				seen: session.lastSeen,
 				mail: session.mail,
 				...(session.refused === undefined ? {} : { refused: session.refused }),
@@ -113,7 +113,7 @@ export function teammatesOf(
 				...(machine === undefined ? {} : { machine }),
 				// A label is a name two machines can hold at once, so an id-less match across hosts
 				// would mark the other machine's peer as this seat.
-				you: session.foreign !== true && sameLabel(name, meLabel),
+				you: session.foreign !== true && sameWord(name, meLabel),
 			};
 		})
 		.sort((a, b) => a.label.localeCompare(b.label));
