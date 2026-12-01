@@ -111,17 +111,18 @@ describe("ask", () => {
 		expect(sent).toHaveLength(1);
 		// The name resolves to the record that answers it, so the transport is the peer's id — the same
 		// one `assign` records as the owner. The result still prints the name a person typed.
-		expect(sent[0]).toMatchObject({ kind: "ask", to: "s-billing-core" });
-		// The one kind with no protocol of its own: the ask names itself, the reply target is written
-		// out, and the peer is told nothing is waiting on it. This roster holds no record of the asker,
-		// so the route has to say it is a label — the fallback, admitted rather than disguised.
 		const ask = result.details.askId ?? "?";
+		expect(sent[0]).toMatchObject({ kind: "ask", to: "s-billing-core", key: ask });
+		// The ask names itself on the wire since #1047: the envelope carries the id as its `key`, and the
+		// prose repeats it because a person retypes what they read. This roster holds no record of the
+		// asker, so the route names the address it has.
 		expect(ask).toMatch(/^a[0-9a-f]{6}$/);
 		expect(sent[0]?.text).toContain(`Ask ${ask}: is #162 ready for review?`);
-		expect(sent[0]?.text).toContain(`session send to "${self.address}" (the label`);
+		expect(sent[0]?.text).toContain(`session send to "${self.address}"`);
 		expect(sent[0]?.text).toContain(`re: ${ask}`);
 		expect(resultText(result)).toContain(`Asked billing-core — ask ${ask}.`);
-		expect(resultText(result)).toContain("nothing is waiting on it");
+		// The ask expects the answer the bus will now demand: a reply that names no ask is refused.
+		expect(sent[0]?.text).toContain("the ask waits on that answer");
 		// No card behind it: an ask writes nothing, so there is nothing to report.
 		expect(result.details.card).toBeUndefined();
 	});
@@ -140,7 +141,7 @@ describe("ask", () => {
 		);
 		const result = await call({ action: "ask", to: "billing-core", question: "any blockers?" });
 		const ask = result.details.askId ?? "?";
-		expect(sent[0]?.text).toContain(`session send to "${mine}" (a session id, not a label)`);
+		expect(sent[0]?.text).toContain(`session send to "${mine}"`);
 		expect(sent[0]?.text).toContain(`re: ${ask}`);
 	});
 
@@ -195,29 +196,28 @@ describe("ask", () => {
 });
 
 describe("askText", () => {
-	const byId = { to: "7f3a91c2", byId: true };
+	const route = { to: "7f3a91c2" };
 
 	test("puts the question first and names the ask and the one way back", () => {
-		const text = askText("is #162 ready for review?", "a1b2c3d4", byId);
+		const text = askText("is #162 ready for review?", "a1b2c3d4", route);
 		expect(text.startsWith("Ask a1b2c3d4: is #162 ready for review?")).toBe(true);
-		expect(text).toContain('session send to "7f3a91c2" (a session id, not a label)');
+		expect(text).toContain('session send to "7f3a91c2"');
 		// The reply sets the envelope field rather than only a prose prefix: the bus prints it as
 		// `re: <id>` on the row, and the ask says so.
 		expect(text).toContain('replyTo "a1b2c3d4"');
 		expect(text).toContain("re: a1b2c3d4");
-		expect(text).toContain("nothing is waiting on it");
 	});
 
-	test("says when the way back is a label, because the bus held no id", () => {
-		// The fallback has to read as one: a peer that took a label for an id would send the answer to
-		// whatever holds that label next, which is what the id exists to avoid.
-		const text = askText("any blockers?", "a1b2c3d4", { to: "billing-lead", byId: false });
-		expect(text).toContain('session send to "billing-lead" (the label');
-		expect(text).toContain("the bus holds no id for this session");
+	test("says the ask expects the answer, because a reply that names no ask is refused", () => {
+		// The sentence this replaced promised the opposite: against a bus that refuses an unanswered
+		// `replyTo`, telling a peer nothing waits would be a lie it learns at the send.
+		const text = askText("any blockers?", "a1b2c3d4", { to: "billing-lead" });
+		expect(text).toContain("the ask waits on that answer");
+		expect(text).not.toContain("nothing is waiting on it");
 	});
 
 	test("clips at the bus's limit, like every other body here", () => {
-		const text = askText("x".repeat(MAX_MESSAGE_TEXT * 2), "a1b2c3d4", byId);
+		const text = askText("x".repeat(MAX_MESSAGE_TEXT * 2), "a1b2c3d4", route);
 		expect(text.length).toBe(MAX_MESSAGE_TEXT);
 		expect(text.endsWith("…")).toBe(true);
 	});

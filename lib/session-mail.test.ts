@@ -7,6 +7,7 @@ import { INBOX_DIR_NAME, storedName } from "./session-files.ts";
 import {
 	type BusMessage,
 	isBusMessage,
+	askNamed,
 	listArrivals,
 	listMessages,
 	pageOf,
@@ -150,6 +151,41 @@ describe("the waiting queue", () => {
 		expect((await queuePage(dir)).messages[0]?.text).toBe(
 			"the gateway owner is on holiday; take the webhook drift card",
 		);
+	});
+});
+
+describe("the ask a reply names", () => {
+	test("finds an ask by the key its asker gave it, and by the bus's own id", () => {
+		const asked: BusMessage[] = [
+			{
+				id: "m-1",
+				from: "s-1",
+				fromLabel: "lead",
+				to: "s-2",
+				toLabel: "core",
+				kind: "ask",
+				text: "?",
+				at: NOW,
+				key: "a1b2c3",
+			},
+			{ id: "a1b2c4", from: "s-1", fromLabel: "lead", to: "s-2", toLabel: "core", kind: "ask", text: "?", at: NOW },
+			{
+				id: "m-2",
+				from: "s-1",
+				fromLabel: "lead",
+				to: "s-2",
+				toLabel: "core",
+				kind: "message",
+				text: "?",
+				at: NOW,
+				key: "a1b2c5",
+			},
+		];
+		expect(askNamed(asked, "a1b2c3")?.id).toBe("m-1");
+		expect(askNamed(asked, "a1b2c4")?.id).toBe("a1b2c4");
+		// Only an ask answers a reply, and only its own words name it: a message's key is a resend's.
+		expect(askNamed(asked, "a1b2c5")).toBeUndefined();
+		expect(askNamed(asked, "a1b2c6")).toBeUndefined();
 	});
 });
 

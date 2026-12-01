@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `team`: a message's kind owns the reference it names (#1047)
+
 - `board`: the pool says which cards are ready to execute (#1049)
 
 - `board`: the seat's turn line is a four-line contract with counted clipping (#1045)

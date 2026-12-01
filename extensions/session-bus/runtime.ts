@@ -32,6 +32,7 @@ import {
 	NOT_ON_BUS,
 	resolveRecipients,
 	settleSend,
+	unaskedReply,
 } from "./protocol.ts";
 import { claimPathMessage, resolveClaimPaths } from "./resolve.ts";
 import { type BusStore, createBusStore, releaseClaimed } from "./store.ts";
@@ -478,6 +479,13 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			const settled = settleSend(input);
 			if ("error" in settled) throw new Error(settled.error);
 			const { text, kind, key, replyTo, about } = settled.fields;
+			// A reply is answered by the mail it answers, so that question is asked of the replier's own
+			// inbox, read without consuming it: a refused send leaves every cursor where it was.
+			if (replyTo !== undefined) {
+				const mine = await store.peek(me.id, { limit: MAX_LIMIT });
+				const refused = unaskedReply(mine.mail, replyTo);
+				if (refused !== undefined) throw new Error(refused);
+			}
 			// Which records mail reaches is `resolveRecipients`'s rule, over rows carrying their own
 			// state: the gone exclusion and the sender's own record are read there, once, rather than
 			// pre-filtered here and read again beside the wording.

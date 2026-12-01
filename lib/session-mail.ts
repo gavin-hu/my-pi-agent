@@ -243,6 +243,17 @@ export async function holdsMessage(dir: string, message: BusMessage): Promise<bo
 }
 
 /**
+ * The ask a reply names, when this inbox holds one: its own id, or the key its asker gave it.
+ *
+ * A projection over messages a caller already holds, never a read of its own: `runtime.send` has
+ * the replier's inbox open when it asks, and the two words are compared here so the rule that
+ * accepts a reply and the rule that prints an ask cannot name it differently (card #1047).
+ */
+export function askNamed(messages: readonly BusMessage[], replyTo: string): BusMessage | undefined {
+	return messages.find((message) => message.kind === "ask" && (message.id === replyTo || message.key === replyTo));
+}
+
+/**
  * One inbox's message files, in the order they arrived.
  *
  * The names alone, for the reader that opens each file anyway: `session-bus` reads the mail it is
