@@ -95,7 +95,7 @@ describe("the whole flow, two sessions", () => {
 			"is not approved yet",
 		);
 		await peer.sign("1");
-		expect((await peer.call({ action: "list", card: "1" })).details.card?.contract?.approved?.by).toBe(LEAD);
+		expect((await peer.callCard({ action: "show", id: "1" })).details.card?.contract?.approved?.by).toBe(LEAD);
 		expect((await peer.callCard({ action: "move", id: "1", lane: "execute" })).details.card?.lane).toBe("execute");
 
 		// Finished work needs somebody else's look, and the plan must have survived.
