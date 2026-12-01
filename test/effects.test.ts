@@ -22,10 +22,11 @@ import {
 } from "../lib/policy.ts";
 import { LEAD_ALLOWED_TOOLS } from "../extensions/board/runtime.ts";
 import { PLAN_ALLOWED_TOOLS } from "../extensions/plan/policy.ts";
-import { BOARD_ACTIONS } from "../lib/workflow/actions.ts";
+import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/workflow/actions.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
+	CARD_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
@@ -34,7 +35,6 @@ import {
 	READ_DOC_TOOL,
 	SESSION_TOOL,
 	SUBAGENT_TOOL,
-	TEAM_TOOL,
 	TODO_TOOL,
 	WATCH_TOOL,
 	WRITE_TOOL,
@@ -69,8 +69,10 @@ describe("the effect table", () => {
 			expect(kind, name).toBeDefined();
 		}
 		// The board is one tool over sixteen actions: its reads are `none`, everything else is the board.
-		expect(effectOf(BOARD_TOOL, { action: "list" })).toBe("none");
+		expect(effectOf(BOARD_TOOL, { action: "read" })).toBe("none");
 		expect(effectOf(BOARD_TOOL, { action: "add" })).toBe("board");
+		expect(effectOf(CARD_TOOL, { action: "show" })).toBe("none");
+		expect(effectOf(CARD_TOOL, { action: "take" })).toBe("board");
 		expect(effectOf(BOARD_TOOL)).toBe("board");
 	});
 
@@ -82,7 +84,7 @@ describe("the effect table", () => {
 
 describe("the work question", () => {
 	/** The two tools whose answer a result carries, so no class can give it. */
-	const PER_CALL = [BOARD_TOOL, SUBAGENT_TOOL];
+	const PER_CALL = [BOARD_TOOL, CARD_TOOL, SUBAGENT_TOOL];
 
 	test("every class answers for its own tools, and the two a result decides are asked of it instead", () => {
 		for (const name of KNOWN) {
@@ -103,16 +105,22 @@ describe("the work question", () => {
 		}
 	});
 
-	test("the board is work only for the two actions that run something in a tree", () => {
-		for (const action of BOARD_ACTIONS) {
-			expect(isWork(BOARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(
-				action === "review" || action === "land",
-			);
+	test("the board's two tools are work only for the verbs that run something in a tree", () => {
+		// `board` writes the agent directory and touches no checkout; the card's `land` fetches, merges
+		// and pushes, and `present` is the one verb whose effect the lane decides — so a review's
+		// presentation is a run and an approval's is a write to the board.
+		for (const action of BOARD_ACTIONS) expect(isWork(BOARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(false);
+		for (const action of CARD_ACTIONS) {
+			expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(action === "land");
 		}
+		expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action: "present", sign: "review" })).toBe(true);
+		expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action: "present", sign: "approve" })).toBe(false);
 		// No action to read, or one the table does not name, is not work: a missed reminder costs
 		// nothing, a spent request costs a turn.
-		expect(isWork(BOARD_TOOL, { readOnlyHint: false })).toBe(false);
-		expect(isWork(BOARD_TOOL, undefined, { action: "nonesuch" })).toBe(false);
+		for (const name of [BOARD_TOOL, CARD_TOOL]) {
+			expect(isWork(name, { readOnlyHint: false })).toBe(false);
+			expect(isWork(name, undefined, { action: "nonesuch" })).toBe(false);
+		}
 	});
 
 	test("a child is work only in the mode its result publishes", () => {
@@ -132,8 +140,8 @@ describe("the work question", () => {
 		expect(isFileWrite(EDIT_TOOL)).toBe(true);
 		expect(isFileWrite("worktree")).toBe(true);
 		for (const name of [BASH_TOOL, "powershell", JOB_TOOL, WATCH_TOOL]) expect(isFileWrite(name), name).toBe(false);
-		expect(isFileWrite(BOARD_TOOL, undefined, { action: "review" })).toBe(true);
-		expect(isFileWrite(BOARD_TOOL, undefined, { action: "contract" })).toBe(false);
+		expect(isFileWrite(CARD_TOOL, undefined, { action: "present", sign: "review" })).toBe(true);
+		expect(isFileWrite(CARD_TOOL, undefined, { action: "contract" })).toBe(false);
 		expect(isFileWrite(SUBAGENT_TOOL, undefined, { readOnly: true })).toBe(false);
 		expect(isFileWrite(PLAN_TOOL, { readOnlyHint: false })).toBe(false);
 		expect(isFileWrite("some_mcp_tool", { readOnlyHint: false })).toBe(true);
@@ -141,9 +149,9 @@ describe("the work question", () => {
 });
 
 describe("the roles", () => {
-	test("the seat admits the seventeen names its list carried, and nothing else", () => {
+	test("the seat admits the names its list carries, and nothing else", () => {
 		// The list `LEAD_ALLOWED_TOOLS` was written by hand before this card: readers, the trackers,
-		// the round's own surfaces, the pinned child, and the git reader.
+		// the round's own surfaces, the pinned child, and the git reader. `team` left it with the tool.
 		const replaced = [
 			"read",
 			"grep",
@@ -158,7 +166,7 @@ describe("the roles", () => {
 			"question",
 			PLAN_TOOL,
 			BOARD_TOOL,
-			TEAM_TOOL,
+			CARD_TOOL,
 			SESSION_TOOL,
 			GIT_TOOL,
 			SUBAGENT_TOOL,
