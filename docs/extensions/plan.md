@@ -74,7 +74,8 @@ plan you last read.
 
 **Ticking a step.** `steps` matches each entry's `expected` with inline markdown,
 case, and spacing ignored, so the plan's own line works as written; a refusal names
-the plan file and the text it now reads.
+the plan file and the text it now reads. The item a step seeded remembers which step
+it came from, so rewording a step still ticks its row.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline,
 `Esc` keep planning, `x` exit without approving, `w` open the browser review,

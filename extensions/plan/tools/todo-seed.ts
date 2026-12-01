@@ -38,10 +38,21 @@ function todoMaxItems(pi: ExtensionAPI): number {
  * thing that reads the list, so the plan entry does not pay a module for a verb most
  * sessions never run.
  */
-async function planMerge(pi: ExtensionAPI, ctx: ExtensionToolContext, plan: string, previous?: readonly string[]) {
+async function planMerge(
+	pi: ExtensionAPI,
+	ctx: ExtensionToolContext,
+	plan: string,
+	path: string,
+	previous?: readonly string[],
+) {
 	// A todo item is one line, so the plan's own text is shortened here rather than in
-	// extraction: the file and the `steps` guard keep the whole step.
-	const steps = extractPlanSteps(plan).map((step) => ({ ...step, content: elideStep(step.content) }));
+	// extraction: the file and the `steps` guard keep the whole step. The marker travels with
+	// the step, so the row records where it came from without another parameter.
+	const steps = extractPlanSteps(plan).map((step, index) => ({
+		...step,
+		content: elideStep(step.content),
+		planStep: { path, step: index + 1 },
+	}));
 	const verification = verificationItem(plan);
 	if (steps.length === 0 && !verification) return { steps };
 	const { lastList } = await import("../../../lib/todo/replay.ts");
@@ -60,9 +71,10 @@ export async function seededCount(
 	pi: ExtensionAPI,
 	ctx: ExtensionToolContext,
 	plan: string,
+	path: string,
 	previous?: readonly string[],
 ): Promise<number> {
-	const { merged } = await planMerge(pi, ctx, plan, previous);
+	const { merged } = await planMerge(pi, ctx, plan, path, previous);
 	if (merged === undefined) return 0;
 	return merged.added + (merged.trailing === "added" ? 1 : 0);
 }
@@ -77,10 +89,11 @@ export async function seedTodos(
 	pi: ExtensionAPI,
 	ctx: ExtensionToolContext,
 	plan: string,
+	path: string,
 	/** What an earlier approval of the same plan appended, when it was approved before. */
 	previous?: readonly string[],
 ): Promise<{ steps: PlanStep[]; merged?: TodoMerge; error?: string }> {
-	const { steps, merged } = await planMerge(pi, ctx, plan, previous);
+	const { steps, merged } = await planMerge(pi, ctx, plan, path, previous);
 	if (merged === undefined) return { steps };
 	// Nothing new to write: every step (and the verification item) is already in
 	// the list, or the list is full, so a rewrite would only churn the widget.
@@ -102,9 +115,13 @@ export async function seedTodos(
  * Nothing is written when no item changed, so a repeated call does not churn the
  * widget.
  */
-export async function mirrorTodos(ctx: ExtensionToolContext, updates: readonly StepUpdate[]): Promise<string> {
+export async function mirrorTodos(
+	ctx: ExtensionToolContext,
+	updates: readonly StepUpdate[],
+	path: string,
+): Promise<string> {
 	const { lastList } = await import("../../../lib/todo/replay.ts");
-	const mirror = mirrorStepStatuses(lastList(ctx.sessionManager.getBranch()), updates);
+	const mirror = mirrorStepStatuses(lastList(ctx.sessionManager.getBranch()), updates, path);
 	if (mirror.updated === 0) {
 		if (mirror.unmatched === 0) return "";
 		const steps = mirror.unmatched === 1 ? "1 step has" : `${mirror.unmatched} steps have`;

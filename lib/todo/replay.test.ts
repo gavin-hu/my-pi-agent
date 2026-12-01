@@ -101,6 +101,12 @@ describe("lastList", () => {
 		expect(stored[0].content).toBe("one");
 	});
 
+	test("carries a row's plan step through the fold", () => {
+		expect(lastList([todoResult([{ content: "A", status: "pending", planStep: { path: "p", step: 1 } }])])).toEqual([
+			{ content: "A", status: "pending", planStep: { path: "p", step: 1 } },
+		]);
+	});
+
 	test("reports an empty list for a branch with none", () => {
 		expect(lastList([])).toEqual([]);
 	});
