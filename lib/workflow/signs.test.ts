@@ -8,8 +8,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card, MAX_NOTE } from "./card.ts";
-import { PERSON_LABEL } from "./signs.ts";
+import { type Card, MAX_NOTE } from "../board/card.ts";
+import { PERSON_LABEL } from "../board/sign.ts";
 import {
 	accepted,
 	applyOp,

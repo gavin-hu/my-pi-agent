@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_TITLE } from "../../lib/workflow/card.ts";
-import { createInput } from "./input.ts";
+import { MAX_TITLE } from "../../lib/board/card.ts";
+import { createInput } from "../../lib/workflow/input.ts";
 
 describe("createInput", () => {
 	test("normalizes every field the store takes", () => {

@@ -17,7 +17,7 @@
  * Value-only: the held set is a caller's, and the sentence is the whole output.
  */
 
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 
 /**
  * How the sentence offers the way out, which depends on what the build has.

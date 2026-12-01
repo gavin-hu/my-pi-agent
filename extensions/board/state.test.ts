@@ -17,7 +17,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { buildLeadContext, leadState, LEAD_CONTEXT_MARKER, MAX_OWED_IDS } from "./context.ts";
 import { readState, seatAnswer, stateStale } from "./state-read.ts";
 import { registerTools } from "./tools.ts";
-import type { BoardDetails } from "./types.ts";
+import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

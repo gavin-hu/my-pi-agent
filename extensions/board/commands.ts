@@ -17,10 +17,10 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, type Card } from "../../lib/workflow/card.ts";
+import { cardRef, type Card } from "../../lib/board/card.ts";
 import { type Deliver } from "../../lib/session/client.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
-import type { VerifyRun } from "../../lib/workflow/verify.ts";
+import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { boardTeamClause } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
 

@@ -9,11 +9,13 @@
  * Value-only: no I/O, no clock, no git. The chain is handed in, and `resolveLanding` answers from it.
  */
 
-import { type Card, cardRef, holds } from "./card.ts";
-import type { Landing } from "./card.ts";
-import { normalizeInstruction } from "./contract.ts";
-import { isLead, isPerson } from "./signs.ts";
-import type { Lane } from "./lanes.ts";
+import { type Card, holds } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import type { Landing } from "../board/card.ts";
+import { normalizeInstruction } from "../board/contract.ts";
+import { isLead, isPerson } from "../board/sign.ts";
+import type { Lane } from "../board/lane.ts";
+import type { LandingShape, LandingVerdict } from "./answer.ts";
 
 /** One commit on the chain, with the parents a merge is recognised by. */
 export interface LandingCommit {
@@ -56,9 +58,6 @@ export interface LandingProof {
  * refusal may offer depends on it, and the sentence and the rule must not disagree.
  */
 export type LandingCheck = { sha: string } | { error: string; shape: LandingShape };
-
-/** Why no merge could be named: what a refusal may offer, in the one place both read it. */
-export type LandingShape = "moved" | "ancestor" | "unlanded" | "before-execute" | "declared" | "landed";
 
 /** The card as a refusal names it, spelled here so this module reads no card. */
 function ref(id: string): string {
@@ -450,25 +449,6 @@ export function instructionFor(options: {
 	if (!openToInstruction(options.verdict.shape)) return { error: options.verdict.refusal };
 	return { text: asked.text };
 }
-
-/**
- * What a `done` move is handed: the landing it names, the sentence refusing one, or the fact that
- * there was nothing to prove.
- *
- * The proof is a question and this is its answer, decided where the chain was read. `applyOp` applies
- * it rather than asking again, which is why `steps.ts` needs no landing module at all. `none` is a
- * fact, not an omission: a spot-check whose run named no commit, or a branch with nothing on it, has
- * nothing for the gate to prove — while a caller that hands no verdict at all is refused as
- * unchecked, the way a missing plan proof is.
- */
-export type LandingVerdict =
-	| { landing: { sha: string } }
-	/**
-	 * A refusal, with the shape that says which doors it opens and — when the chain declared a merge
-	 * for a card with no sign — the landing an accepted instruction records instead of one.
-	 */
-	| { refusal: string; shape?: LandingShape; landed?: { sha: string } }
-	| { none: true };
 
 /** The verdict for a proof the caller already read. */
 export function landingVerdict(proof: LandingProof, reviewed: string, id: string, declared?: string): LandingVerdict {

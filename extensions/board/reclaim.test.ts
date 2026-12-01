@@ -18,15 +18,15 @@ import { shortId } from "../../lib/session/who.ts";
 import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from "../../lib/session/client.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import { boardHarness, boardTool } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { provedPlan } from "./proof.ts";
+import { provedPlan } from "../../lib/workflow/proof.ts";
 import { registerTools } from "./tools.ts";
-import type { BoardDetails } from "./types.ts";
+import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

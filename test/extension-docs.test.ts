@@ -259,7 +259,7 @@ const STORES: readonly StoreRow[] = [
 		module: "extensions/bytefly/update/cache.ts",
 		names: "update.json",
 	},
-	{ location: "<agent-dir>/repos/<repo-id>/board/", page: "", module: "lib/workflow/store.ts", names: "board" },
+	{ location: "<agent-dir>/repos/<repo-id>/board/", page: "", module: "lib/workflow/door.ts", names: "board" },
 	{ location: "<agent-dir>/bytefly.json", page: "", module: "lib/config.ts", names: "bytefly.json" },
 ];
 

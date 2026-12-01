@@ -21,8 +21,8 @@
  * Value-only: no I/O, no clock, no state.
  */
 
-import type { Card } from "./card.ts";
-import type { Lane } from "./lanes.ts";
+import type { Card } from "../board/card.ts";
+import type { Lane } from "../board/lane.ts";
 
 /** What kind of thing happened, in the order the rail labels them. */
 export const ACTIVITY_KINDS = ["blocked", "moved", "approved", "reviewed", "noted", "offered"] as const;

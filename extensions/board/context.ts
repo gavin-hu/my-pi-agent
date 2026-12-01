@@ -22,9 +22,10 @@ import { attempt } from "../../lib/errors.ts";
 import { plural } from "../../lib/format.ts";
 import { ROLES } from "../../lib/policy.ts";
 import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
-import { type Card, cardRef, holds } from "../../lib/workflow/card.ts";
+import { type Card, holds } from "../../lib/board/card.ts";
+import { cardRef } from "../../lib/board/card.ts";
 import { JOIN_DOORS } from "../../lib/workflow/join.ts";
-import { laneIndex } from "../../lib/workflow/lanes.ts";
+import { laneFacts } from "../../lib/workflow/view.ts";
 import { reasonFor } from "../../lib/workflow/reason.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";
@@ -71,7 +72,9 @@ export async function heldCards(
 		const { cards } = await store.scan();
 		return cards
 			.filter((card) => card.lane !== "done" && holds(card, me))
-			.sort((left, right) => laneIndex(left.lane) - laneIndex(right.lane) || Number(left.id) - Number(right.id));
+			.sort(
+				(left, right) => laneFacts(left.lane).order - laneFacts(right.lane).order || Number(left.id) - Number(right.id),
+			);
 	} catch {
 		// A board that cannot be read is not a reason to fail the turn it was read for.
 		return undefined;

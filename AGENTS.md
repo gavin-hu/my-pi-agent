@@ -1,14 +1,13 @@
 # AGENTS.md
 
 `@gavin-hu/my-pi-agent` is a Pi package of extensions, themes, skills, and shared
-helpers. Pi loads each extension as plain TypeScript from the `pi` manifest in
+helpers, loaded as plain TypeScript from the `pi` manifest in
 `package.json`: no build step.
 
-This file holds the rules and their traps. A rule naming a test is gated by it; one
-naming none is review-only. `CONTRIBUTING.md` owns the workflow — branch flow, checks,
+This file holds the rules and their traps: a rule naming a test is gated by it, one
+naming none review-only. `CONTRIBUTING.md` owns the workflow — branch flow, checks,
 commit format, conventions, page template, tool fields, one doc per audience, release —
-and `scripts/README.md` and `test/README.md` their areas; do not restate them. It owns
-the procedure; this file owns the rules.
+and `scripts/README.md` and `test/README.md` their areas; do not restate them.
 
 `test/drift.test.ts` holds this file's word count: a paragraph replaces one, and a trim
 lowers `CEILING` in the same commit.
@@ -19,8 +18,8 @@ lowers `CEILING` in the same commit.
   editing; with no card, open one.
   [`docs/extensions/board.md`](./docs/extensions/board.md) owns the states and signs.
 - Be short and direct: answer before editing; state agreement or disagreement.
-- Ask before adding a runtime dependency or removing a function that looks intentional. Add no
-  backward compatibility unless asked.
+- Ask before adding a runtime dependency or a compatibility shim, or removing a
+  function that looks intentional.
 - If an instruction conflicts with this file, ask first.
 
 ## Commands
@@ -32,9 +31,8 @@ bun run check            # before landing: format, types, tests
 ```
 
 - A gated git suite (`rewind`, `worktree`, `session-bus`'s real-repository tests) skips
-  unless `CI` or `PI_SLOW_TESTS=1`: run `PI_SLOW_TESTS=1 bun test` for one.
-- A new package-level test goes into `ROOT_SUITES` in `test/suite-manifest.ts`,
-  compared exactly.
+  unless `CI` or `PI_SLOW_TESTS=1`.
+- A new package-level test goes into `ROOT_SUITES` in `test/suite-manifest.ts`.
 - A peer bump is proved against the newest published Pi by CI's `compat` job; never
   commit one.
 
@@ -43,15 +41,18 @@ bun run check            # before landing: format, types, tests
 - An extension factory only registers. Long-lived resources start in `session_start` and
   release in an idempotent `session_shutdown`.
 - `lib/` loads with isolated module caches, so it stays value-only: no module-level
-  state (`test/boundaries.test.ts`). No extension imports another's, and inside `lib/` the
-  workflow domain reaches no surface (`test/layering.test.ts`).
+  state (`test/boundaries.test.ts`). No extension imports another's.
+- `lib/board/` is the record's floor — what a card is and how one is kept — reaching
+  nothing above it but `lib/session/who.ts`; its tiers are `test/layering.test.ts`'s: floors
+  import freely, the domain's public modules allowlisted, `door`/`answer`/`view` a surface's
+  contract.
 - Shared names live in `lib/tool-names.ts`; shared glyphs and status keys in
   `lib/tui/glyphs.ts`.
 - An entry pays for its static graph: a module nothing needs before the first draw loads
   with `import()` where used (`lib/lazy.ts`); `test/dependencies.test.ts` holds the
   budget, which may only fall.
 - State that must survive `/resume` and `/tree` lives in tool-result `details` or a
-  custom entry, rebuilt from the branch. Widgets are derived, never authoritative.
+  custom entry, rebuilt from the branch; widgets are derived, never authoritative.
 - A rejected tool call returns an error carrying the previous state; never half-apply.
 - A path is data: resolve before comparing, join with the platform joiner, canonicalize
   before using one as a key (`a/b` fails on Windows).
@@ -79,7 +80,7 @@ Three are gated; the fourth is review-only.
   value you did not build.
 - A behaviour change lands with a test that fails without it. "No behaviour change" names
   its inputs: a difference only on values this build never makes is untested.
-- No dead branch, commented-out code, or comment that restates its line.
+- No dead branch, commented-out code, or comment restating its line.
   `test/conventions.test.ts` fails `TODO` markers, suppression comments, `any`, and
   commented-out statements.
 
@@ -91,7 +92,7 @@ Three are gated; the fourth is review-only.
   `bun run bench:render` measures it.
 - Verify a surface by rendering it — `bun run capture:screens`,
   `bun run render:tools html <out>`, `bun run capture:plan`, `bun run capture:file-browse`
-  — and `bun test` renders all screens at three widths, so an overflowing frame fails.
+  — and `bun test` renders all screens at three widths.
 
 ## Surfaces and documentation
 

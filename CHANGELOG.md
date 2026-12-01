@@ -42,6 +42,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `board`: the /board surface is one word per authority — sign, lend, next, stop (#1115)
 
+- `board`: the card's record is lib/board, and the lifecycle is what stays above it (#1102)
+
 - `team`: the round lists the team, and /team keeps two words (#1114)
 
 - `todo`: the work table is policy's, not the nudge's (#1113)

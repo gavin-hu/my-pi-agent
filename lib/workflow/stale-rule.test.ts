@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { permissiveStore } from "../../test/helpers/board-flow.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 import { digestOf, RULE_SOURCES, staleRule } from "./stale-rule.ts";
 import { IMPORTED_LAND_FINGERPRINT } from "./land-verb.ts";
 

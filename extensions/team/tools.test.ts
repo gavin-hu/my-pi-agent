@@ -10,7 +10,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import { NOT_ON_TEAM } from "../../lib/workflow/join.ts";
 import { wordOf } from "../../lib/workflow/session.ts";
 import { fakeTheme, toolRenderContext } from "../../test/helpers/fakes.ts";

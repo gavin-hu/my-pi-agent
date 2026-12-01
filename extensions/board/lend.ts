@@ -8,10 +8,10 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, normalizeCardId } from "../../lib/workflow/card.ts";
+import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
 import { messageOf } from "../../lib/errors.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
-import type { MutateResult } from "../../lib/workflow/store.ts";
+import { personActor } from "../../lib/board/sign.ts";
+import type { MutateResult } from "../../lib/workflow/door.ts";
 import type { Door, Line, WordParse } from "./commands.ts";
 
 /**

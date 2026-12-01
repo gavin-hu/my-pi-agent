@@ -75,7 +75,7 @@ const renderTemplate = String.raw`(function () {
   /**
    * The page holds no lane table: a lane's words, colour, limit, and count arrive with it
    * from the snapshot, so a head, a picker button, and the transcript cannot name one lane
-   * two ways — the words are decided once, in lib/workflow/lanes.ts.
+   * two ways — the words are decided once, in lib/workflow/tone.ts.
    */
   /** How many placeholder trays the skeleton paints: the lane table's own length, spliced in. */
   var LANE_COUNT = __LANE_COUNT__;

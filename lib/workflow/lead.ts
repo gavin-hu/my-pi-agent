@@ -4,7 +4,7 @@
  * `approve` and `review` are the board's one human judgement, so the signer is refused in two shapes — a
  * session that is not the lead (`signRefusal`), and a lead that holds the card it means to sign
  * (`holderRefusal`, release it first) — and the words live in `SIGN_WORDS` so a gate and a lane requirement
- * cannot drift into four slightly different sentences. What a sign *is* belongs to `signs.ts`; this module is
+ * cannot drift into four slightly different sentences. What a sign *is* belongs to `board/sign.ts`; this module is
  * what a signature unlocks, and it is also where `reclaim`'s three answers live: the holder may take its own
  * card back, the lead anybody's, and a peer only from a session the bus says has stopped.
  *
@@ -15,7 +15,8 @@
 
 import { sameWord } from "../session/who.ts";
 import type { SessionPresence } from "../session/roster.ts";
-import { type Card, cardRef, holds, normalizeNote } from "./card.ts";
+import { type Card, holds, normalizeNote } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import type { BoardConfig } from "./config.ts";
 import {
 	askLead,
@@ -25,24 +26,14 @@ import {
 	normalizeInstruction,
 	SIGN_WORDS,
 	type Verification,
-} from "./contract.ts";
-import { contractRoute, LANE_RULES, type Lane } from "./lanes.ts";
-import type { Actor, Prepared } from "./rules.ts";
-import {
-	currentReview,
-	type HolderFact,
-	isLead,
-	isPerson,
-	laneReview,
-	answered,
-	grantFor,
-	owesAnnouncement,
-	requestRefusal,
-	penMark,
-	type Sign,
-	signNote,
-	signedAs,
-} from "./signs.ts";
+} from "../board/contract.ts";
+import type { Lane } from "../board/lane.ts";
+import { contractRoute, LANE_RULES } from "./transitions.ts";
+import type { Prepared } from "./answer.ts";
+import type { Actor } from "../board/contract.ts";
+import { currentReview, isLead, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
+import type { HolderFact } from "./answer.ts";
+import { answered, grantFor, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**
  * Why `actor` may not sign `card`, or `undefined` when it may.
@@ -51,13 +42,13 @@ import {
  * keyboard is the one hand the gate accepts. A session's label is not a pen — it was, until #1042,
  * which is why the lead's name is what a sign *records* and never what one is admitted by.
  */
-export function signRefusal(card: Card, actor: Actor, lead: Lead, sign: Sign, now: number): string | undefined {
+export function signRefusal(card: Card, actor: Actor, lead: Lead, sign: SignKind, now: number): string | undefined {
 	if (isPerson(actor) || grantFor(card, actor, sign, now) !== undefined) return undefined;
 	return SIGN_WORDS[sign].notSigner(card.id, actor, lead);
 }
 
 /** What a holder is told when it means to sign its own card: what the lead does, or what it is. */
-export function holderRefusal(actor: Actor, lead: Lead, sign: Sign): string {
+export function holderRefusal(actor: Actor, lead: Lead, sign: SignKind): string {
 	return isLead(actor, lead) ? SIGN_WORDS[sign].release : SIGN_WORDS[sign].holder;
 }
 
@@ -180,7 +171,7 @@ export function heldBy(card: Card, ownerLabel?: string): string {
 }
 
 /** What a lane that needs a sign nobody gave says: the lead approves it, or the person signs. */
-export function missingSign(card: Card, lead: Lead, sign: Sign): string {
+export function missingSign(card: Card, lead: Lead, sign: SignKind): string {
 	return SIGN_WORDS[sign].missing(card.id, lead);
 }
 

@@ -30,44 +30,10 @@ import { isAbsolute, relative } from "node:path";
 import { sanitizeLine, shortenPath } from "../format.ts";
 import { isInside } from "../path.ts";
 import { isContainedPlan, isPlanFileName, legacyPlanStore, resolvePlanArg } from "../plans/paths.ts";
-import type { Card } from "./card.ts";
-import { cardRef } from "./card.ts";
-import { contractRoute } from "./lanes.ts";
-
-/** The plan a card is executed against, proved to exist in this host's store. */
-export interface PlanArtifact {
-	/**
-	 * What the card records for this plan: the fact's own subject, and the one thing the gate compares.
-	 *
-	 * A contract carries the plan's name inside the store — `2026-10-26-1008-the-query.md`, not
-	 * `~/.pi/agent/plans/<key>/…` — which is what makes the record portable, because every host
-	 * joins a name to its own store. A re-check carries the record the card already holds, verbatim,
-	 * so a fact proved for one record cannot open a card whose record is another, and a card whose
-	 * plan changed between the read and the write is refused rather than forced. A record written
-	 * before names were kept is an absolute path, and comes back as it was read.
-	 */
-	record: string;
-}
-
-/**
- * The resolved path, or the sentence refusing it.
- *
- * A union rather than two fields, so the tool hands the state machine one fact and the
- * state machine decides which refusal a caller hears first — an owner-check that fails
- * should be heard before a path that does not resolve.
- */
-export type ArtifactCheck = PlanArtifact | { error: string };
-
-/**
- * What a caller knows about a card's plan, or the way to find out.
- *
- * A door proves a plan before `store.mutate` is called, and the board's lock is taken after that:
- * the fact a door holds is a fact about a moment the write has already left. So a door hands over
- * the question instead, and the rule asks it where the answer is needed — `applyOp` runs inside the
- * locked pass, so the stat happens there by construction and the store never has to know where the
- * plan store is. A caller that already holds an answer may still hand the fact itself.
- */
-export type ArtifactProof = ArtifactCheck | (() => ArtifactCheck);
+import type { Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { contractRoute } from "./transitions.ts";
+import type { ArtifactCheck, ArtifactProof } from "./answer.ts";
 
 /** The fact itself, taking the question now. */
 export function proved(proof: ArtifactProof): ArtifactCheck {

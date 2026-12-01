@@ -21,9 +21,9 @@ import {
 	VERIFY,
 	verifying,
 } from "../../test/helpers/fixtures/board-rules.ts";
-import { type Card } from "./card.ts";
+import { type Card } from "../board/card.ts";
 import { type BoardConfig, boardConfig } from "./config.ts";
-import { askLead, type Lead, leadName } from "./contract.ts";
+import { askLead, type Lead, leadName } from "../board/contract.ts";
 import { landedBeforeExecute } from "./landing.ts";
 import {
 	failedSpotCheck,
@@ -34,19 +34,18 @@ import {
 	unverifiedSpotCheck,
 } from "./lead.ts";
 import {
-	announced,
 	isLead,
 	isPerson,
 	normalizeLead,
-	owesAnnouncement,
 	PERSON_LABEL,
 	personActor,
 	signedAs,
 	signMark,
 	signRecord,
-} from "./signs.ts";
+} from "../board/sign.ts";
+import { announced, owesAnnouncement } from "./signs.ts";
 import { signedText } from "./notice.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../board/contract.ts";
 
 const LEAD: Lead = "team-lead";
 const PEER: Actor = { id: "s-peer", label: "api-core" };
