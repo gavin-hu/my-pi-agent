@@ -1,5 +1,5 @@
 /**
- * The note a session holds on somebody else's page: what `/board status` and `/board stop`
+ * The note a session holds on somebody else's page: what the page's status and `/board stop`
  * read once the page behind it is gone.
  *
  * A page of its own, apart from `page.test.ts`'s seating and takeover, because this is the
@@ -68,7 +68,7 @@ describe("a note the serving session took with it", () => {
 	});
 
 	test("names the seat a note spells as an address by the name its record carries", async () => {
-		// A note from before #1065 wrote the bus's address into its seat, and `/board status` then printed
+		// A note from before #1065 wrote the bus's address into its seat, and the status line then printed
 		// `board: my-pi-agent serving … · team: gavin` — two vocabularies in one sentence. Since #1099 the
 		// name is on the session's record, so one roster read speaks it.
 		const agentDir = temps.track(tempDir("pi-agent-"));

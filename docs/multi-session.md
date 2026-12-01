@@ -62,7 +62,7 @@ requests   board, team ───► lib/session/client.ts
    a session taking the board over picks up tonight's work without the day's conversation.
 4. **Design, present, then sign.** The owner records the plan and its contract, then
    presents them with `board` action `approve`; a card reaches `execute` only when a
-   person signs that ask with `/board approve 4`, and `/board delegate 4 15m` can lend
+   person signs that ask with `/board sign 4`, and `/board lend 4 15m` can lend
    the presenter the pen for one signature. The write that makes the contract whole
    tells the lead in its inbox, and the presentation is what the person signs, so the
    queue is a wake-up rather than a poll — a board/team join asks for `wake`.
@@ -80,7 +80,7 @@ requests   board, team ───► lib/session/client.ts
    a one-line `[SESSION BUS]` waiting notice, so the read is prompted by the transcript
    rather than by the person; a board/team join asks for `wake`, so the turn starts on
    its own.
-7. **Land, then close.** The lead's `/board review 4` is the second signature,
+7. **Land, then close.** The lead's `/board sign 4` is the second signature,
    taken in the card's tree; the lead merges `--no-ff` and pushes, then the holder
    moves the card to `done`, which records the merge.
 

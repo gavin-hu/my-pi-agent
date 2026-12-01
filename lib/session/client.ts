@@ -14,7 +14,7 @@
  * shapes in this module: no caller reads a tool result, so no caller validates half of a
  * `details` record it cannot see the other half of.
  *
- * The request also carries the two doors with no nested call at all: `/board approve` tells a
+ * The request also carries the two doors with no nested call at all: `/board sign` tells a
  * card's owner its gate was signed through the send channel — `lib/mode-entry.ts` exists for
  * the same gap — and `before_agent_start` re-claims a resumed session's paths through the
  * claim channel.

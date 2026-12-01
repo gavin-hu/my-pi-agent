@@ -262,7 +262,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 			content: [
 				{
 					type: "text",
-					text: "Error: #6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board approve 6` (ask team-lead with `session send`).",
+					text: "Error: #6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board sign 6` (ask team-lead with `session send`).",
 				},
 			],
 			details: {
@@ -270,7 +270,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 				me: ME,
 				card: AWAITING,
 				error:
-					"#6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board approve 6` (ask team-lead with `session send`).",
+					"#6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board sign 6` (ask team-lead with `session send`).",
 			} as BoardDetails,
 			isError: true,
 		},

@@ -69,7 +69,7 @@ describe("a record that could not be written", () => {
 			1_000,
 		);
 		sent.length = 0;
-		expect(await next.say("approve 1")).toContain("has nothing presented");
+		expect(await next.say("sign 1")).toContain("has nothing presented");
 		expect(sent).toEqual([]);
 	});
 });
