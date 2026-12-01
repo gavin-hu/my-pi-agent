@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	lapseNotice,
 	lapsedOwners,
+	MAX_LIMIT,
 	normalizeAbout,
 	normalizeAction,
 	normalizeKind,
@@ -19,7 +20,7 @@ import {
 import { busMessage } from "../../test/helpers/fixtures/session-bus.ts";
 import type { ClaimRecord } from "./types.ts";
 import { INBOX_BUDGET } from "./format.ts";
-import { MAX_MESSAGE_TEXT } from "../../lib/session/mail.ts";
+import { MAX_MESSAGE_TEXT, MAX_SHOWN_ASKS } from "../../lib/session/mail.ts";
 
 describe("labels and actions", () => {
 	test("shortens an id for display", () => {
@@ -129,17 +130,32 @@ describe("what a kind owes", () => {
 		});
 	});
 
-	test("names the ask a reply answers, by its key or its id, or says no ask is here", () => {
+	test("names the ask a reply answers, by its key or its id, or says no ask was seen", () => {
 		// The two words the envelope can carry: the asker's `key` and the bus's own id.
-		expect(unaskedReply([busMessage({ kind: "ask", key: "a1b2c3" })], "a1b2c3")).toBeUndefined();
-		expect(unaskedReply([busMessage({ kind: "ask", id: "a1b2c3" })], "a1b2c3")).toBeUndefined();
-		expect(unaskedReply([busMessage({ kind: "ask", key: "a1b2c3" })], "ffff00")).toBe(
-			'replyTo "ffff00" names no ask in this inbox.',
+		expect(unaskedReply([busMessage({ kind: "ask", key: "a1b2c3" })], "a1b2c3", [])).toBeUndefined();
+		expect(unaskedReply([busMessage({ kind: "ask", id: "a1b2c3" })], "a1b2c3", [])).toBeUndefined();
+		expect(unaskedReply([busMessage({ kind: "ask", key: "a1b2c3" })], "ffff00", [])).toBe(
+			'replyTo "ffff00" names no ask this session saw.',
 		);
 		// A message that is not an ask answers nothing, whatever its id names.
-		expect(unaskedReply([busMessage({ kind: "message", id: "a1b2c3" })], "a1b2c3")).toBe(
-			'replyTo "a1b2c3" names no ask in this inbox.',
+		expect(unaskedReply([busMessage({ kind: "message", id: "a1b2c3" })], "a1b2c3", [])).toBe(
+			'replyTo "a1b2c3" names no ask this session saw.',
 		);
+	});
+
+	test("answers an ask a read handed over, which the inbox no longer holds", () => {
+		// The file went away after the read — a person's `x`, or the TTL — and the reply still names it.
+		const shown = [{ id: "m-1", key: "a1b2c3" }, { id: "m-2" }];
+		expect(unaskedReply([], "a1b2c3", shown)).toBeUndefined();
+		expect(unaskedReply([], "m-2", shown)).toBeUndefined();
+		// An ask nobody showed this session is still refused, by either spelling.
+		expect(unaskedReply([], "ffff00", shown)).toBe('replyTo "ffff00" names no ask this session saw.');
+	});
+
+	test("keeps one read's asks within a page, so a read never drops what it just showed", () => {
+		// The bound is the bus's own page: a read can hand over that many and no more, so the two
+		// constants are one fact and this case keeps them one.
+		expect(MAX_SHOWN_ASKS).toBe(MAX_LIMIT);
 	});
 });
 
