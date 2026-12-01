@@ -12,7 +12,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import type { Unregistered } from "../../lib/session/client.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { registeredRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";

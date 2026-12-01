@@ -22,7 +22,7 @@ import { missingSign } from "./lead.ts";
 import { type LandRow, landCard } from "./land.ts";
 import type { Actor } from "../board/contract.ts";
 import { holderText, type SeatHolder, type SeatRead, seatState } from "./seat-lease.ts";
-import { currentReview } from "./signs.ts";
+import { currentReview } from "../board/sign.ts";
 
 /** The store the door reads: what it asks of a board, and nothing more, so a suite can answer it. */
 export interface LandStore {

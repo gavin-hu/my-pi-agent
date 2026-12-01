@@ -159,7 +159,7 @@ export async function signPlan(who: Session): Promise<string> {
  */
 export async function seal(who: Session, id = "1", sign: "approve" | "review" = "approve", at = NOW): Promise<Card> {
 	const store = await who.board.runtime.store(who.board.ctx.cwd);
-	const { personActor } = await import("../../lib/workflow/signs.ts");
+	const { personActor } = await import("../../lib/board/sign.ts");
 	const card = await store.read(id);
 	const artifact = card?.planPath === undefined ? {} : { artifact: { record: card.planPath } };
 	const signed = await store.mutate(id, { kind: sign, ...(sign === "approve" ? artifact : {}) }, personActor(), at);

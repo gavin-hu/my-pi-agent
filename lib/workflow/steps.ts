@@ -42,7 +42,8 @@ import {
 import type { LandingVerdict } from "./landing.ts";
 import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "../board/lanes.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
-import { answered, appendNote, owesAnnouncement, penMark, requestRefusal, signedAs, signNote } from "./signs.ts";
+import { penMark, signedAs } from "../board/sign.ts";
+import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 import { ownerRefusal, type WipLimits, wipRefusal } from "./limits.ts";
 import { owesHandoff } from "../board/card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";

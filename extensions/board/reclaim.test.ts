@@ -18,7 +18,7 @@ import { shortId } from "../../lib/session/who.ts";
 import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from "../../lib/session/client.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import { boardHarness, boardTool } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";

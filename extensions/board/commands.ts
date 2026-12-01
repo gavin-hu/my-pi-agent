@@ -17,7 +17,7 @@ import type { ArtifactProof } from "../../lib/workflow/artifact.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
 import type { Lead } from "../../lib/board/contract.ts";
-import { isLead, personActor, type Sign, signMark } from "../../lib/workflow/signs.ts";
+import { isLead, personActor, type SignKind, signMark } from "../../lib/board/sign.ts";
 import { CardOp } from "../../lib/workflow/rules.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
@@ -53,7 +53,7 @@ export interface BoardWord {
 	/** The word itself, lowercased: what the handler parses and the completer offers. */
 	word: string;
 	/** The sign, on the two words that write one. */
-	sign?: Sign;
+	sign?: SignKind;
 	/** Whether the word names a card; a sign's row need not say so, because its sign implies it. */
 	card?: true;
 	/** The flags it accepts; absent when it takes none, which refuses every flag by name. */
@@ -231,8 +231,8 @@ const runArchive: Runner = async (door, ctx, row, parsed) => {
 	say(ctx, { text: `board: ${sweepText(swept)}`, tone: swept.failed.length > 0 ? "warning" : "info" });
 };
 
-/** The one door the two signs share: a factory, so `signLine` is handed a `Sign` and not a row. */
-function runSign(sign: Sign): Runner {
+/** The one door the two signs share: a factory, so `signLine` is handed a `SignKind` and not a row. */
+function runSign(sign: SignKind): Runner {
 	return async (door, ctx, _row, parsed) => {
 		say(ctx, await signLine(door, ctx, sign, parsed));
 	};
@@ -371,7 +371,7 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
  * lead to write as. The message that follows is the tool's too: a command cannot call a tool, so
  * `announce` sends by the request the bus answers.
  */
-async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, parsed: WordParse): Promise<Line> {
+async function signLine(door: Door, ctx: ExtensionCommandContext, sign: SignKind, parsed: WordParse): Promise<Line> {
 	const override = parsed.flags.get(OVERRIDE_FLAG.name);
 	const id = parsed.card === undefined ? undefined : normalizeCardId(parsed.card);
 	if (id === undefined) return { text: `board: ${sign} needs a card id — try /board ${sign} 4`, tone: "info" };
@@ -443,7 +443,7 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
  * No run rides a sign any more: the run is the one a session presented, and the person's word answers
  * that ask rather than starting a command of its own — `signRefusal` refuses a card nobody presented.
  */
-function signOp(sign: Sign, override: string | undefined, artifact: ArtifactProof | undefined): CardOp {
+function signOp(sign: SignKind, override: string | undefined, artifact: ArtifactProof | undefined): CardOp {
 	if (sign === "review") return override === undefined ? { kind: "review" } : { kind: "review", override };
 	return { kind: "approve", ...(artifact === undefined ? {} : { artifact }) };
 }

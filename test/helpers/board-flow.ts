@@ -12,7 +12,7 @@
  * tool re-checks that the file is there.
  */
 
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import type { Verification } from "../../lib/board/contract.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import type { Lane } from "../../lib/board/lanes.ts";

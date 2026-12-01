@@ -38,7 +38,6 @@ import {
 	type DeliveryFailure,
 	type Register,
 } from "../../lib/session/client.ts";
-import { strayField } from "../../lib/stray-fields.ts";
 import { type ToolFailure, textResult, toolError } from "../../lib/tool-result.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
@@ -187,7 +186,9 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 				return teamRefusal("assign", `unknown action "${String(args.action)}"; use ${TEAM_ACTIONS.join(" or ")}.`);
 			}
 			// Before the store and before the card: a refused call has done nothing, so it
-			// cannot have read a card or sent a message on its way to the teamRefusal.
+			// cannot have read a card or sent a message on its way to the teamRefusal. The guard is
+			// the call's own — no registration path reads it — so it loads on the first call that asks.
+			const { strayField } = await import("../../lib/stray-fields.ts");
 			const stray = strayField(action, args, ACTION_FIELDS);
 			if (stray !== undefined) return teamRefusal(action, stray);
 			// The wildcard is the bus's broadcast and `offer` is the one verb that means it: `ask` sends the

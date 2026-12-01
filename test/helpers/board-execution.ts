@@ -10,7 +10,7 @@
 
 import type { Card } from "../../lib/board/card.ts";
 import type { Actor } from "../../lib/board/contract.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import { LEAD } from "./board-fixture.ts";
 import type { BoardBrowser } from "./board-browser.ts";
 
