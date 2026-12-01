@@ -118,7 +118,7 @@ function roundCards(round: RoundSummary): readonly Card[] {
 		...round.unreviewed,
 		...round.untold,
 		...round.blocked,
-		...round.unwritten,
+		...round.untouched,
 		...round.done,
 		...round.archivable,
 	];
