@@ -152,7 +152,12 @@ describe("a card landed with no spot-check", () => {
 		// The window refuses it first, in words that name the order rather than an absence.
 		const refused = await session.callCard({ action: "move", id: "1", lane: "done" });
 		expect(resultText(refused)).toContain("was committed before this card entered `execute`");
-		const closed = await session.callCard({ action: "move", id: "1", lane: "done", override: "merged by hand at once" });
+		const closed = await session.callCard({
+			action: "move",
+			id: "1",
+			lane: "done",
+			override: "merged by hand at once",
+		});
 		expect(closed.details.card?.lane).toBe("done");
 		expect(closed.details.card?.landed?.sha).toBe(merge);
 	});

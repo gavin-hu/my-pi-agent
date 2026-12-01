@@ -74,7 +74,7 @@ describe("an approval covers the plan", () => {
 	test("refuses the card whose plan is gone, before the move that would say so", async () => {
 		const board = bench();
 		await claimedWithContract(board);
-		const listed = await board.lead.call({ action: "list", card: "1" });
+		const listed = await board.lead.callCard({ action: "show", id: "1" });
 		const recorded = listed.details.card?.planPath;
 		if (recorded === undefined) throw new Error("the contract recorded no plan");
 		// The card keeps the plan's name, so the file it is executed against is that name joined to
@@ -87,7 +87,7 @@ describe("an approval covers the plan", () => {
 		expect(refused.isError).toBe(true);
 		expect(refused.details.error).toContain("is gone");
 		// And nothing was presented: the refusal half-applies nothing.
-		expect((await board.lead.call({ action: "list", card: "1" })).details.card?.contract?.request).toBeUndefined();
+		expect((await board.lead.callCard({ action: "show", id: "1" })).details.card?.contract?.request).toBeUndefined();
 	});
 });
 
@@ -103,7 +103,7 @@ describe("a presentation tells nobody", () => {
 		await board.lead.callCard({ action: "present", id: "1" });
 		expect(sent).toEqual([]);
 		// The ask is on the card all the same, which is the fact the queue reads.
-		expect((await board.lead.call({ action: "list", card: "1" })).details.card?.contract?.request?.by).toBe(LEAD);
+		expect((await board.lead.callCard({ action: "show", id: "1" })).details.card?.contract?.request?.by).toBe(LEAD);
 	});
 });
 

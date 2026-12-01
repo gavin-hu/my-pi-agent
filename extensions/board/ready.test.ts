@@ -114,7 +114,7 @@ describe("a contract that became approvable", () => {
 		const plan = await halfContract(who);
 		await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		await who.lead.callCard({ action: "present", id: "1" });
-		expect((await who.peer.call({ action: "list", card: "1" })).details.card?.contract?.request).toBeDefined();
+		expect((await who.peer.callCard({ action: "show", id: "1" })).details.card?.contract?.request).toBeDefined();
 		sent.length = 0;
 
 		// The wording moved, so the sign names a contract that no longer exists: the lead is asked
