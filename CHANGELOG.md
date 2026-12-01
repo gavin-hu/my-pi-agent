@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `session-bus`: the board clears mail and claims, and `/sessions` takes no words (#1101)
+
 - `session-bus`: register a session under a generic details block (#1098)
 
 - `team`: a message's kind owns the reference it names (#1047)

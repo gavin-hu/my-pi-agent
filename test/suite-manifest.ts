@@ -348,6 +348,8 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"result",
 		"view/session-list",
 		"view/session-record",
+		"view/rows",
+		"view/verbs",
 		"tools",
 		"stray-field",
 		"inbox-read",

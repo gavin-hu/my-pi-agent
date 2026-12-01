@@ -47,7 +47,7 @@ describe("the expanded result block", () => {
 		const lines = new TailResult(input, fakeTheme).render(80);
 		const text = lines.join("\n");
 		expect(text).toContain("Unaccounted (1)");
-		// The body is what a reader recognises, and the id whole is what `/sessions drop` takes.
+		// The body is what a reader recognises, and the id whole is how the message is named anywhere.
 		expect(text).toContain("can you take the roster card?");
 		expect(text).toContain("1794547913406-450281a3");
 		for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(80);
