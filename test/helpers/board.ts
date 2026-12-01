@@ -26,7 +26,7 @@ import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
 import { MAX_WIP } from "../../lib/workflow/limits.ts";
 import { takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { fakeCtx } from "./context.ts";

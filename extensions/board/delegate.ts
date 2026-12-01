@@ -9,7 +9,7 @@
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/errors.ts";
 import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import type { MutateResult } from "../../lib/workflow/door.ts";
 import type { Door, Line, WordParse } from "./commands.ts";
 

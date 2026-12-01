@@ -15,7 +15,8 @@
  */
 
 import { EMPTY_PATH, outsideRepository, overLimit, pageSource, sanitizeLine, tooManyPaths } from "../format.ts";
-import { type Contract, isContract, isHandoff, type Handoff, isSign, type Sign } from "./contract.ts";
+import { type Contract, isContract, isHandoff, type Handoff } from "./contract.ts";
+import { isSign, type SignRecord } from "./sign.ts";
 import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";
 import { type CardBlock, isBlock, LANE_RULES, LANES, type Lane, MAX_BLOCKED } from "./lanes.ts";
 /** The schema version this build writes. A file with another value is refused, never migrated in place. */
@@ -148,7 +149,7 @@ export interface Card {
 	/** What the card promises before it may be executed, and who approved that wording. */
 	contract?: Contract;
 	/** Who spot-checked the finished work, and when: what a move to `done` requires. */
-	review?: Sign;
+	review?: SignRecord;
 	/** The merge the reviewed commit became; absent when the card closed by instruction. */
 	landed?: { sha: string; at: number };
 	/**

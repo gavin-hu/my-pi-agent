@@ -15,7 +15,7 @@
  * that names the fourth is what tells its holder to record one.
  *
  * The approval is part of the contract because it is a statement about *this* wording: a
- * changed line is an unapproved one, and every write here drops the sign. A {@link Sign}
+ * changed line is an unapproved one, and every write here drops the sign. A {@link SignRecord}
  * records who read it and when, which is all a file can say about a person — and a {@link Landing}
  * records the merge that sign became, because a review is evidence about a tree and a card that
  * cannot say which merge carried it leaves the next reader guessing.
@@ -33,9 +33,8 @@ import type { Landing } from "./card.ts";
 
 export type Lead = string;
 
-// The ask and the grant are `signs.ts`'s, because a presentation is; this module validates the record
-export type { Delegation, SignRequest } from "../workflow/signs.ts";
-import { type Delegation, isSignRequest, type SignRequest } from "../workflow/signs.ts";
+// The ask and the grant are the card's records, so they are the floor's beside the sign they are about
+import { type Delegation, isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
 
 /** Who is attempting an operation: a session when it has one, and the label it is addressed by. */
 export interface Actor {
@@ -82,51 +81,6 @@ export const MAX_CONTRACT = 600;
  * reason line is reading the same fact, not two spellings of it.
  */
 export const CONTRACT_LINE_OWED = "missing";
-
-/** Who read something and when: an approval of a contract, or a spot-check of finished work. */
-export interface Sign {
-	/** Who signed, as the file records it: the session's label, or the lead's name for the person. */
-	by: string;
-	/** When it signed. */
-	at: number;
-	/**
-	 * `true` when the person at the keyboard signed, rather than a session.
-	 *
-	 * The name and the mark together are the identity a repeated sign is compared against:
-	 * the person signs as the lead's name, so without this a session wearing that label would
-	 * read back as the same signer.
-	 */
-	person?: true;
-	/**
-	 * Who lent this session the pen, and when, on a sign written under a delegation.
-	 *
-	 * A granted pen and the person's own keystroke are never the same record: a delegation names one
-	 * session, one card and one sign, and the sign it authorised carries this so a reader can tell
-	 * the two apart afterwards. Absent on every sign a person wrote, and on every sign written
-	 * before delegations existed.
-	 */
-	delegated?: { by: string; at: number };
-	/**
-	 * The one line saying why the gate was overridden, in the signer's words, and absent when it
-	 * was not: a sign that carries this is a close made by instruction, and a reader says so.
-	 */
-	byInstruction?: string;
-	/**
-	 * When the sign's message to the card's owner was settled, and absent while it is still owed.
-	 *
-	 * Settled means the bus took the message, or there was no owner to tell: a send that failed
-	 * leaves this absent, which is what makes a repeat sign the way it is ever re-sent. A sign
-	 * written before this field existed carries none either, so a reader says "not told" only
-	 * where that could still change — a gate that is open.
-	 */
-	told?: { at: number };
-	/**
-	 * What the signer's own call ran, when the contract named a command: the acceptance is a
-	 * fact about a run, so the file keeps the command, its exit, when it finished, and the commit
-	 * the board was on. A source that is not a run (`byInstruction`) carries none.
-	 */
-	verified?: Verification;
-}
 
 /**
  * One run of a contract's acceptance command, as the sign records it.
@@ -227,7 +181,7 @@ export interface Contract {
 	 */
 	verify?: string;
 	/** Who approved this wording, and when. Absent until somebody who does not hold the card reads it. */
-	approved?: Sign;
+	approved?: SignRecord;
 	/**
 	 * The one pen a person has lent this card, while it lasts: one session, one card, one sign.
 	 *
@@ -314,44 +268,6 @@ export function mergedContract(
 		// one: the two are one fact to the gate, and only one of them is what the file held.
 		...(verify === undefined || verify === "" ? {} : { verify }),
 	};
-}
-
-/**
- * Whether `value` is a sign this build can trust: a name, a whole moment, and a reason that is
- * already the line {@link normalizeInstruction} would write.
- *
- * The reason is checked against the normalizer rather than by a second rule, so a hand-edited
- * `byInstruction` cannot read back as a sign while the write path would have refused it.
- */
-/**
- * Whether `value` is a delegation a sign may carry: who lent the pen, and a whole moment.
- *
- * The name is required because a sign that cannot say whose authority it used reads as a session's
- * own, and a moment is a moment for the reason every one on this record is.
- */
-function isDelegated(value: unknown): boolean {
-	if (typeof value !== "object" || value === null) return false;
-	const lent = value as Record<string, unknown>;
-	return typeof lent.by === "string" && lent.by !== "" && typeof lent.at === "number" && Number.isInteger(lent.at);
-}
-
-export function isSign(value: unknown): value is Sign {
-	if (typeof value !== "object" || value === null) return false;
-	const sign = value as Record<string, unknown>;
-	if (typeof sign.by !== "string" || sign.by === "" || typeof sign.at !== "number" || !Number.isInteger(sign.at)) {
-		return false;
-	}
-	if (sign.person !== undefined && sign.person !== true) return false;
-	if (sign.delegated !== undefined && !isDelegated(sign.delegated)) return false;
-	// A malformed announcement would read as "still owed" for the rest of the card's life, so it is
-	// refused with the rest of the record rather than tolerated.
-	if (sign.told !== undefined && !isTold(sign.told)) return false;
-	// A record this build cannot read is the card's, not a fact to trust: the done gate reads this
-	// field, so a hand-edited run would be evidence it never was.
-	if (sign.verified !== undefined && !isVerification(sign.verified)) return false;
-	if (sign.byInstruction === undefined) return true;
-	const reason = normalizeInstruction(sign.byInstruction);
-	return !("error" in reason) && reason.text === sign.byInstruction;
 }
 
 /**
@@ -520,9 +436,6 @@ export interface SignWords {
 	/** What the card's owner reads when the sign lands: who signed, and the move it unlocked. */
 	readonly signed: (card: Pick<Card, "id" | "title" | "review">, by: string) => string;
 }
-
-/** The two words a gate is signed with, as `lead.ts`'s `Sign` names them. */
-type SignKind = "approve" | "review";
 
 /** The rows a card can record as settled: the handoff, and the two signs. */
 export type NoticeField = "assign" | SignKind;

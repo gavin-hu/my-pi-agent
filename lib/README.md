@@ -67,6 +67,7 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`board/lanes.ts`](./board/lanes.ts) | The lanes and their moves: `LANES`, `LANE_RULES`, `TRANSITIONS`, `contractRoute`, `move`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`, `isCard`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
+| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
 | [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal; the numbers themselves are `workflow/config.ts`'s. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
@@ -103,7 +104,7 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
-| [`workflow/signs.ts`](./workflow/signs.ts) | What a sign is: who may write one (`personActor`/`isPerson`, `penMark`/`signedAs`), what it records, which one still speaks (`laneReview`, `signStale`, `currentReview`), and the presentation a person answers (`SignRequest`, `Sign.delegation`, `presentGate`, `requestRefusal`, `present`, `answered`, `grantFor`, `delegate`, `HolderFact`). |
+| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation a person answers: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `delegate`, `presentGate`, `present`, `HolderFact`. |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |

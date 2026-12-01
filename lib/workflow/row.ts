@@ -15,7 +15,7 @@ import { type Card, dependsOf } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { DEFAULT_PRIORITY, priorityOf } from "../board/mark.ts";
 import { type CardBlock } from "../board/lanes.ts";
-import type { Sign } from "../board/contract.ts";
+import type { SignRecord } from "../board/sign.ts";
 import { CONTRACT_LINE_OWED } from "../board/contract.ts";
 import { gateOf } from "./round.ts";
 import { LANE_RULES } from "../board/lanes.ts";
@@ -149,7 +149,7 @@ export function formatArchived(ids: readonly string[]): string {
  * of its message, and calling a closed card's sign "not told" would be a fact about the migration
  * rather than about the card.
  */
-function notTold(sign: Sign | undefined, card: Card): string {
+function notTold(sign: SignRecord | undefined, card: Card): string {
 	return sign !== undefined && sign.told === undefined && card.lane !== "done" ? " · not told" : "";
 }
 

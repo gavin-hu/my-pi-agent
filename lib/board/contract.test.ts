@@ -13,7 +13,6 @@ import {
 	contractComplete,
 	isContract,
 	isHandoff,
-	isSign,
 	isVerification,
 	MAX_CONTRACT,
 	mergedContract,
@@ -21,7 +20,7 @@ import {
 	normalizeContractField,
 	normalizeInstruction,
 } from "./contract.ts";
-import { isSignRequest } from "../workflow/signs.ts";
+import { isSign, isSignRequest } from "./sign.ts";
 import {
 	accepted,
 	applyOp,

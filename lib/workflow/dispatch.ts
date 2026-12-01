@@ -17,7 +17,6 @@ import { resolveEffectiveCwd } from "../env.ts";
 import { attempt, messageOf } from "../errors.ts";
 import { listOf } from "../format.ts";
 import { busLoaded, createDeliver, type Deliver } from "../session/client.ts";
-import { strayField } from "../stray-fields.ts";
 import { BOARD_TOOL } from "../tool-names.ts";
 import { textResult } from "../tool-result.ts";
 import { ACTION_FIELDS, BOARD_ACTIONS, normalizeBoardAction } from "./actions.ts";
@@ -114,7 +113,9 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 	};
 	try {
 		// Before the join and before a card is read: a refused call has written nothing, so it
-		// cannot have enlisted this session as a teammate on its way to the refusal.
+		// cannot have enlisted this session as a teammate on its way to the refusal. The guard is the
+		// call's own — no registration path reads it — so it loads on the first call that asks.
+		const { strayField } = await import("../stray-fields.ts");
 		const stray = strayField(action, args, ACTION_FIELDS);
 		if (stray !== undefined) return refusal(action, me, stray);
 		const store = await runtime.store(ctx.cwd);

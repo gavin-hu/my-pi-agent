@@ -15,7 +15,7 @@ import type { RosterSession } from "../../lib/session/roster.ts";
 import type { Deliver, Register, Registered, RegisterInput } from "../../lib/session/client.ts";
 import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
 import { boardHarness } from "./board.ts";
 import { runner } from "./board-signs.ts";

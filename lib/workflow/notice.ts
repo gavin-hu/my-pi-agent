@@ -20,7 +20,7 @@ import { type Card, type CardOwner } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { askLead, type Handoff, leadName, SIGN_WORDS } from "../board/contract.ts";
 import { type Lead, TELL_FIELDS } from "../board/contract.ts";
-import type { Sign } from "./signs.ts";
+import type { SignKind } from "../board/sign.ts";
 import { type PeerRow, peerNamed } from "../session/roster.ts";
 import type { Actor } from "../board/contract.ts";
 
@@ -179,7 +179,7 @@ export function readyText(card: Card, lead: Lead): string {
 }
 
 /** What a sign sends the card's owner: who signed, and the move it unlocked. */
-export function signedText(card: Card, sign: Sign, by: string): string {
+export function signedText(card: Card, sign: SignKind, by: string): string {
 	return SIGN_WORDS[sign].signed(card, by);
 }
 

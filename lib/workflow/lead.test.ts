@@ -34,17 +34,16 @@ import {
 	unverifiedSpotCheck,
 } from "./lead.ts";
 import {
-	announced,
 	isLead,
 	isPerson,
 	normalizeLead,
-	owesAnnouncement,
 	PERSON_LABEL,
 	personActor,
 	signedAs,
 	signMark,
 	signRecord,
-} from "./signs.ts";
+} from "../board/sign.ts";
+import { announced, owesAnnouncement } from "./signs.ts";
 import { signedText } from "./notice.ts";
 import type { Actor } from "../board/contract.ts";
 

@@ -13,7 +13,7 @@
 
 import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { Actor } from "../../lib/board/contract.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import { advance } from "./board-flow.ts";
 
 /** The two sessions the fixture's cards belong to. */

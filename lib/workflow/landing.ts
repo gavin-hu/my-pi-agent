@@ -13,7 +13,7 @@ import { type Card, holds } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Landing } from "../board/card.ts";
 import { normalizeInstruction } from "../board/contract.ts";
-import { isLead, isPerson } from "./signs.ts";
+import { isLead, isPerson } from "../board/sign.ts";
 import type { Lane } from "../board/lanes.ts";
 
 /** One commit on the chain, with the parents a merge is recognised by. */

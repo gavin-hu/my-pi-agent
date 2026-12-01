@@ -221,11 +221,12 @@ changing the record — `archive` moves the file, and that is the store's write.
 ### the announcement, in signs.ts
 
 A sign nobody heard is a gate nobody knows is open, so the card records when its message was settled:
-`Sign.told`, absent while the sign still owes one. `signRecord` reads the sign a gate holds,
-`owesAnnouncement` says whether a call owes the message — a fresh stamp always, a repeat only while
-the record says the first never landed — and `announced` writes the moment, refused to anybody but
-that sign's own signer (`signedAs`, so the person's mark counts and a session wearing the lead's name
-does not). A failed send leaves the fact absent, which is what makes a repeat sign the retry.
+`SignRecord.told` ([`../board/sign.ts`](../board/sign.ts)), absent while the sign still owes one.
+`signRecord` reads the sign a gate holds, `owesAnnouncement` says whether a call owes the message — a
+fresh stamp always, a repeat only while the record says the first never landed — and `announced`
+writes the moment, refused to anybody but that sign's own signer (`signedAs`, so the person's mark
+counts and a session wearing the lead's name does not). A failed send leaves the fact absent, which
+is what makes a repeat sign the retry.
 
 ### the spot-check, in lead.ts
 
@@ -234,7 +235,7 @@ the other steps: the contract's `verify` line names a command, the signer's own 
 `evidenceFor` holds the result to three rules rather than trusting it — the card's contract has to
 name that command (a green for the *old* wording is the failure this exists to prevent), the exit
 has to be zero, and an override carries none, because an instruction is not a check. The accepted
-run rides the sign as `Sign.verified`, and the `done` gate reads it: a card whose contract names a
+run rides the sign as `SignRecord.verified`, and the `done` gate reads it: a card whose contract names a
 command needs a result newer than the sign's own writes. The sentences are `SIGN_WORDS`'s here,
 with the rest a refusal says.
 
@@ -345,7 +346,7 @@ The sections are read together when the store opens, because a board that asked 
 write would spend a stat to answer a question nobody changed. `addTeammate` writes the whole list
 the project then states.
 
-The arithmetic of a limit stays in `limits.ts` and the signer rule stays in `signs.ts`; this
+The arithmetic of a limit stays in `limits.ts` and the signer rule stays in `board/sign.ts`; this
 module is the file. `extensions/bytefly` imports it too, so the settings screen shows what the
 loader keeps rather than a copy of the default.
 
@@ -462,26 +463,29 @@ default name. The page writes nothing, so the id decides no ownership.
 
 ### signs.ts
 
-What a sign is: who may write one, what it records, and which one still speaks. `Lead` (the
-team name a signature carries, declared in `contract.ts` beside the words a sign says),
-`normalizeLead` over [`../session/who.ts`](../session/who.ts), and the person at the keyboard —
+The ask and the presentation a person answers. What a sign is, who may write one and which one still
+speaks is [`../board/sign.ts`](../board/sign.ts)'s, because it is the record's floor and reaches no
+rule: `Lead` (the team name a signature carries, declared in `contract.ts` beside the words a sign
+says), `normalizeLead` over [`../session/who.ts`](../session/who.ts), and the person at the keyboard —
 `PERSON_LABEL` (`you`), `personActor` / `isPerson`, whose actor carries the id `person:you` — which
 is the *only* actor `/board approve` and `/board review` write, and the one actor a file can name
 that is not a holder. #1042 took the label off the pen: `isLead` still compares a label, and it now
 authorises moves and take-backs alone.
 
-The **presentation** is the half a session may write: `SignRequest` (whose `id` is what a delegation
-names), `presentGate` (the lane, the asker, the gate and the account, in the order a reader meets
-them), `requestRefusal` (nothing presented, or presented before the card moved — `signStale`'s
-compare and not a second rule), `present` (the op), and `answered` (the contract a sign consumes).
-A **delegation** is `Sign.delegation` on the same contract — one session, one card, one sign, one
+The **presentation** is the half a session may write, and its two shapes are the floor's in
+[`../board/sign.ts`](../board/sign.ts): `SignRequest` (whose `id` is what a delegation names) and
+`Delegation`. The rules above them live here: `presentGate` (the lane, the asker, the gate and the
+account, in the order a reader meets them), `requestRefusal` (nothing presented, or presented before
+the card moved — `signStale`'s compare and not a second rule), `present` (the op), and `answered` (the
+contract a sign consumes).
+A **delegation** is `SignRecord.delegation` on the same contract — one session, one card, one sign, one
 deadline — read by `grantFor` as one compare against the clock, written by `delegate`, and spent by
 `penMark`, which records `delegated: {by, at}` instead of the person's mark.
 
-`signMark` / `signedAs` are what a sign records and whose it is: the name *and* the person's mark, because a comparison on
+`signMark` / `signedAs` (`board/sign.ts`) are what a sign records and whose it is: the name *and* the person's mark, because a comparison on
 the label alone would read a session signing under the lead's name back as the person's.
 
-Which sign speaks is the question three readers must answer alike, so it is one rule here:
+Which sign speaks is the question three readers must answer alike, so it is one rule in `board/sign.ts`:
 `laneReview` asks whether this execution had one at all, `signStale` whether the card has been
 written since, and `currentReview` is both — the lead's queue, the card's reason line, and the
 `done` gate each read it rather than deciding for themselves. `CURRENT_REVIEW_JS` is the same

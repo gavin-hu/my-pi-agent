@@ -20,7 +20,7 @@ import { tempDir } from "../../test/helpers/env.ts";
 import { advance, TEST_CONTRACT } from "../../test/helpers/board-flow.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { planForExecute } from "./artifact.ts";
-import { personActor } from "./signs.ts";
+import { personActor } from "../board/sign.ts";
 import type { MutateResult } from "./door.ts";
 import type { Actor } from "../board/contract.ts";
 import { createStore } from "./door.ts";

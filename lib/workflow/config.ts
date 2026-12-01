@@ -18,7 +18,7 @@ import { asRecord } from "../json.ts";
 import { loadConfigSection } from "../config.ts";
 import type { Lead } from "../board/contract.ts";
 import { labelKey, normalizeLabel } from "../session/who.ts";
-import { normalizeLead } from "./signs.ts";
+import { normalizeLead } from "../board/sign.ts";
 import { DEFAULT_WIP, normalizeWip, type WipLimits } from "./limits.ts";
 
 /** What a project's `team` section says: who signs, and who is on the team. */
