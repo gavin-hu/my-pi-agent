@@ -27,7 +27,7 @@ import type { BoardDetails } from "../../lib/workflow/answer.ts";
  * reads is the one thing the read usually proves is fine — the next door says which it was (#1079).
  */
 export function stateUnreadable(error: string): string {
-	return `the seat's read raised, so there is no state to print — ${error}. That is one read, not a verdict on the board: \`board list\` reads the same store`;
+	return `the seat's read raised, so there is no state to print — ${error}. That is one read, not a verdict on the board: \`board read\` reads the same store`;
 }
 
 /**

@@ -8,7 +8,7 @@
  * would refuse. Both signatures are the person at the keyboard's, which is the one actor no board
  * has to be configured to accept; a suite that means a session's signature drives the tool
  * instead. The plan proof is the one fact a helper cannot mint for the tool: a suite that seeds
- * here and then drives `board move` passes `planPath` inside its own plan directory, because the
+ * here and then drives `card move` passes `planPath` inside its own plan directory, because the
  * tool re-checks that the file is there.
  */
 

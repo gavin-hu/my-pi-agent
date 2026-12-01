@@ -8,6 +8,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `plan`: /plans takes no words, and the store keeps no board fact (#1110)
+
+- `board`: /lead takes and drops the seat (#1122)
+
 - `plan`: an item remembers the step it came from (#1112)
 
 - `plan`: the store gets its own /plans door, and /plan takes only tasks (#1105)
@@ -87,6 +91,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `team`: a dead local holder is not live in the round or in a join decision (#1093)
 
 - `rewind`: the ref store sweeps a snapshot it cannot read (#1119)
 

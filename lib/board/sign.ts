@@ -26,7 +26,7 @@ import { isTold, isVerification, normalizeInstruction } from "./contract.ts";
 /**
  * The person at the keyboard, as a write is made.
  *
- * `/board approve` and `/board review` write as this actor, so a repository worked by one
+ * `/board sign` writes as this actor, so a repository worked by one
  * session is not stuck behind its own holder rule, and the card records the lead's name with
  * the person's mark on the sign ({@link signMark}). This label is therefore what the person's
  * own line prints, and never what a card file says.

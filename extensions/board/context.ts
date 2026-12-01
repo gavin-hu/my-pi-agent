@@ -179,7 +179,7 @@ export const MAX_OWED_IDS = 2;
  * What the `DECIDE:` line spends: how many cards it names, and how much of each decision it keeps.
  *
  * A block's sentence is up to `MAX_BLOCKED` characters and says what a person owes the card; the
- * ids and the gist are what the seat acts on, and the card itself is one `board list <id>` away.
+ * ids and the gist are what the seat acts on, and the card itself is one `card show <id>` away.
  */
 export const MAX_BLOCKED_SHOWN = 2;
 export const MAX_BLOCKED_WHY_CHARS = 60;
@@ -404,7 +404,7 @@ export function leadState(facts: LeadFacts): string {
 			// The line counts the ready half inside the pool; the door names it, because an id the count
 			// left implicit is the one thing this section exists to hand over whole.
 			`ready ${facts.ready.length === 0 ? "none" : facts.ready.join(", ")}`,
-			"`/lead` gives it back.",
+			"`/lead drop` gives it back.",
 		].join(" · "),
 	];
 	return sections.join("\n");
@@ -478,7 +478,7 @@ function moreLine(facts: LeadFacts): string {
 		facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} mail)` : ""}`,
 	);
 	parts.push(`pool ${facts.pool.length}${readyClause(facts)}`);
-	return `MORE: ${parts.join(" · ")} · \`board state\` for ids · \`/lead\` gives it back.`;
+	return `MORE: ${parts.join(" · ")} · \`board state\` · \`/lead drop\` gives it back.`;
 }
 
 /**

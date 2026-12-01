@@ -83,7 +83,7 @@ export async function leaveBlockers(input: {
 	if (me.seat === true && input.door === "team") {
 		blockers.push({
 			reason: "this session holds the board's seat",
-			door: "/lead — gives the seat back, and the page is not touched.",
+			door: "/lead drop — gives the seat back, and the page is not touched.",
 		});
 	}
 	const store = await input.session.store(input.cwd);
@@ -91,7 +91,7 @@ export async function leaveBlockers(input: {
 		if (card.lane === "done" || !holds(card, me)) continue;
 		blockers.push({
 			reason: `${cardRef(card.id)} ${card.lane} is yours`,
-			door: `board release ${card.id} — with no record, only the lead can take it back.`,
+			door: `card release ${card.id} — with no record, only the lead can take it back.`,
 		});
 	}
 	return blockers;

@@ -308,7 +308,7 @@ export function laneSince(card: Card): number | undefined {
  * Whether `query` names `card`: its id, its title, its holder, its kind, a path hint, its plan,
  * or a note.
  *
- * The page's filter and `board list`'s `query` are the same question, so they are the
+ * The page's filter and `board read`'s `query` are the same question, so they are the
  * same rule here — and the same *body*: this function's source is spliced into the
  * browser bundle as `MATCHES_QUERY_JS`. A second copy in the page is exactly what drifted before.
  *

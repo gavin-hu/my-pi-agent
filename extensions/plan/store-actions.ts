@@ -1,0 +1,115 @@
+/**
+ * What a store verb does to the store, and the sentences its refusals are made of (one job).
+ *
+ * The screen owns the keyboard and the command owns the door; neither opens a file. So the three
+ * things that change a store — opening a plan's view, removing one, and sweeping — live here, and
+ * both callers hand in the same `StoreDoor`: the screen's `d` and `s` are these, and a typed
+ * verb cannot refuse a different plan from the one a key would.
+ *
+ * The store keeps no board fact. A card records the plan it executes by **name**, so the board is
+ * what refuses a card whose plan has gone, and a delete here answers to two things only: a review
+ * still open on the plan in a browser tab, and a file that has moved since the list was read.
+ */
+
+import { basename } from "node:path";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { isRemoteTurn } from "../../lib/interaction.ts";
+import type { PlanDeleteOutcome } from "./plan-index.ts";
+import type { StoredPlan } from "./plans.ts";
+import type { SweepScope } from "./prune.ts";
+import type { PlanRuntime } from "./runtime.ts";
+import type { PlanWebReview } from "./web.ts";
+
+/** What a verb is handed: the extension's runtime, the browser seam, and this turn's context. */
+export interface StoreDoor {
+	pi: ExtensionAPI;
+	runtime: PlanRuntime;
+	web: PlanWebReview;
+	ctx: ExtensionContext;
+}
+
+/**
+ * What one sweep answers.
+ *
+ * A scope with something to take asks first — the question carries the counts the dry pass
+ * decided, and `run` is that same pass acting — and a scope with nothing to take reports instead,
+ * because a question whose only honest answer is `n` is noise.
+ */
+export type SweepAnswer = { question: string; run: () => Promise<string> } | { report: string };
+
+/** Open one plan's read-only page; a remote turn has no browser, so it names the file instead. */
+export async function viewPlan(door: StoreDoor, plan: StoredPlan): Promise<void> {
+	const { ctx, web } = door;
+	if (isRemoteTurn(ctx)) {
+		ctx.ui.notify(`The plan view needs a browser on this machine; the file is ${plan.relativePath}.`, "warning");
+		return;
+	}
+	const session = await web
+		.start(ctx.cwd, plan, {
+			mode: "view",
+			// A view is still a page in a browser: the reason a tab did not come is the one fact
+			// the opened notice cannot carry, so it is said where the person is waiting.
+			onOpenFailure: (reason, url) =>
+				ctx.ui.notify(`Plan view: could not open the browser (${reason}) — open ${url}`, "warning"),
+		})
+		.catch(() => undefined);
+	if (!session) {
+		ctx.ui.notify("Plan view: could not start the browser server.", "error");
+		return;
+	}
+	ctx.ui.notify(`Plan view: opened ${session.url}`, "info");
+}
+
+/**
+ * Why this plan may not be deleted, or undefined when it may.
+ *
+ * A review open on the plan is the one live thing a delete could leave stranded: the tab would
+ * keep reading a file that is gone. Anything else the store can answer for itself.
+ */
+export function deleteRefusal(door: StoreDoor, plan: StoredPlan, name: string): string | undefined {
+	if (door.web.current()?.path === plan.path) return `${name} stays: its review is open in a browser tab.`;
+	return undefined;
+}
+
+/**
+ * The store's own removal, with the questions both a typed `delete` and the screen's `d` owe it.
+ *
+ * One body, so the two doors cannot refuse different plans: the open review decides here, and the
+ * answers below are the sentences a person reads.
+ */
+export async function removePlan(door: StoreDoor, plan: StoredPlan): Promise<PlanDeleteOutcome> {
+	const name = basename(plan.path);
+	const refused = deleteRefusal(door, plan, name);
+	if (refused !== undefined) return { refused };
+	const removed = await door.runtime.plans.remove(door.ctx.cwd, plan.path);
+	return removed === undefined ? { refused: `${name} was already gone.` } : { removed: removed.revisions };
+}
+
+/**
+ * Sweep, asked the way the screen asks: a dry pass answers the question, and `run` is the same
+ * pass acting, so the counts a person read and the removal are one decision.
+ *
+ * One clock for both passes, or an age that fell between them would report a plan the second pass
+ * no longer names.
+ */
+export async function sweepAnswer(door: StoreDoor, scope: SweepScope): Promise<SweepAnswer> {
+	const nowMs = Date.now();
+	const { pruneAll, pruneText, sweepOne, sweepQuestion } = await import("./prune.ts");
+	if (scope === "machine") {
+		const planned = await pruneAll(door.pi, door.ctx.cwd, { dryRun: true, nowMs });
+		if (planned.removed === 0) return { report: pruneText(planned, true) };
+		return {
+			question: sweepQuestion(planned, scope),
+			run: async () => pruneText(await pruneAll(door.pi, door.ctx.cwd, { nowMs }), false),
+		};
+	}
+	const { loadPlanConfig } = await import("./config.ts");
+	const config = loadPlanConfig(door.ctx.cwd);
+	const dir = await door.runtime.plans.dirFor(door.ctx.cwd);
+	const planned = await sweepOne(dir, { config, dryRun: true, nowMs });
+	if (planned.removed === 0) return { report: pruneText(planned, true) };
+	return {
+		question: sweepQuestion(planned, scope),
+		run: async () => pruneText(await sweepOne(dir, { config, nowMs }), false),
+	};
+}

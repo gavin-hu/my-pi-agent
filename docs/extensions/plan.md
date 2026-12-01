@@ -26,8 +26,8 @@ refinement a midline dot in the margin marks each section that changed.
 | Review with a teammate | `w` for the browser page, then **Share** for a QR or link on this Wi-Fi |
 | Leave without approving | `Esc` sends it back for another round; `x` leaves plan mode — the plan file stays either way |
 | Read a saved plan | `/plans`, then `Enter` |
-| Keep the store small | `/plans prune`, or `/plans prune --dry-run` for the counts first |
-| Remove one plan | `/plans delete <plan>`, or `d` on the list |
+| Keep the store small | `/plans`, then `s` — this store — or `S` for every store; each asks with the counts it would take |
+| Remove one plan | `/plans`, then `d` on the row |
 
 ## Try it
 
@@ -60,10 +60,11 @@ The `plan` tool has five actions; `/plan` is the command that drives it.
 | `steps` | tick a step in the file and in its todo item, in one call |
 | `cancel` | leave plan mode, keeping any saved plan |
 
-**The store.** `/plans` lists the saved plans, newest first — the bare command is the
-list, so there is no word for it: `read` opens one, `delete` removes one with the revisions
-it wrote, `prune` reaps the store, and `path` prints it. A plan is named by the file name
-the list prints; a delete refuses one a card records, naming the card.
+**The store.** `/plans` lists the saved plans, newest first, and the command is the whole
+of it: `Enter` opens a plan, `d` removes one with the revisions it wrote, `s` reaps this
+repository's store, `S` every store on the machine, and the header prints where they live.
+A plan is named by the file name the list prints. Nothing else protects a plan — a card
+records one by name, so the board is what refuses a card whose plan has gone.
 
 **The plan file.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per
 repository, shared by its worktrees, with each refinement's replaced text kept beside it as a hidden
@@ -110,7 +111,7 @@ for approval, because a collect writes that result into the session.
   section: with no such heading the whole document's shallowest list is read as the steps — a bullet under Context or
   Risks included — and approval seeds it, so a save and a review say when that is the list they took. A session holding
   the board's seat cannot enter plan mode — planning strips the contract and the signature the seat is for, so
-  `/lead` gives the seat back first.
+  `/lead drop` gives the seat back first.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
@@ -122,11 +123,11 @@ for approval, because a collect writes that result into the session.
 ## Settings
 
 **The store's bound** is `bytefly.json`'s `plan` section: `keep` (the newest 100 per repository) and
-`maxAgeDays` (180). It counts plans, not bytes: `/plans prune` names the files it can never remove —
-screenshots and the like, by kind with their bytes — beside the store's real size, and counts a store it
-could not read. The count bound and the card exemption are the protections; the keys are in the
-[reference](../configuration-reference.md#plan--the-plan-stores-bound), `enabled: false` leaves `/plan
-prune` as the only door, and plan mode has no key — toggle `plan` in `/bytefly`.
+`maxAgeDays` (180). It counts plans, not bytes: the sweep's report names the files it can never remove —
+screenshots and the like, by kind with their bytes — beside the store's real size. The count bound and
+the age are the protections; the keys are in the
+[reference](../configuration-reference.md#plan--the-plan-stores-bound), `enabled: false` leaves the
+screen's `s`/`S` as the only door, and plan mode has no key — toggle `plan` in `/bytefly`.
 
 ## Learn more
 
