@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `session-bus`: register a session under a generic details block (#1098)
+
 - `team`: a message's kind owns the reference it names (#1047)
 
 - `board`: the pool says which cards are ready to execute (#1049)

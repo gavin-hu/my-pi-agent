@@ -16,7 +16,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../format.ts";
-import type { TeamLeave } from "../session-tool.ts";
+import type { Unregister } from "../session-tool.ts";
 import { cardRef, holds } from "./card.ts";
 import { type BoardSession, type SessionName, actorOf, busActorOf } from "./session.ts";
 import type { StandingHolder } from "../session-slots.ts";
@@ -148,15 +148,15 @@ export type LeaveFacts =
 export async function leaveTeam(input: {
 	session: BoardSession;
 	ctx: ExtensionContext;
-	leave: TeamLeave;
+	leave: Unregister;
 	door: LeaveDoor;
 }): Promise<LeaveFacts> {
 	const name = await input.session.who(input.ctx, input.ctx.cwd);
 	const blockers = await leaveBlockers({ session: input.session, cwd: input.ctx.cwd, name, door: input.door });
 	if (blockers.length > 0) return { kind: "blocked", blockers };
-	const left = await input.leave.leave(input.ctx);
+	const left = await input.leave.unregister(input.ctx);
 	if (!left.ok) return { kind: "failed", error: left.error };
-	if (left.label === undefined) return { kind: "absent" };
+	if (!left.removed) return { kind: "absent" };
 	const kept = await forgetSlot({ session: input.session, cwd: input.ctx.cwd, holder: busActorOf(name) });
-	return { kind: "gone", label: left.label, released: left.released, ...(kept === undefined ? {} : { kept }) };
+	return { kind: "gone", label: left.record.label, released: left.released, ...(kept === undefined ? {} : { kept }) };
 }

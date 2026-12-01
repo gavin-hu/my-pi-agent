@@ -19,10 +19,10 @@ import { requestMount } from "../../lib/http/mount.ts";
 import {
 	busLoaded,
 	createDeliver,
-	createTeamJoin,
-	createTeamLeave,
-	type TeamJoin,
-	type TeamLeave,
+	createRegister,
+	createUnregister,
+	type Register,
+	type Unregister,
 } from "../../lib/session-tool.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { Card } from "../../lib/workflow/card.ts";
@@ -45,9 +45,9 @@ export interface BoardDeps {
 	 * a suite that hands in `session` of its own carries the seam there instead.
 	 */
 	claims?: Claims;
-	/** Test seam: the team's join and leave doors, so a suite drives `/lead` without a bus. */
-	team?: TeamJoin;
-	leave?: TeamLeave;
+	/** Test seam: the team's register and unregister doors, so a suite drives `/lead` without a bus. */
+	team?: Register;
+	leave?: Unregister;
 }
 
 /**
@@ -65,8 +65,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// The bus seams a seat owes the team: the notice a displacement sends, and the membership the toggle
 	// joins and leaves. One construction each, so every door reaches the bus the same way.
 	const deliver = createDeliver(pi);
-	const team = deps.team ?? createTeamJoin(pi);
-	const leaving = deps.leave ?? createTeamLeave(pi);
+	const team = deps.team ?? createRegister(pi);
+	const leaving = deps.leave ?? createUnregister(pi);
 	/** The session the page serves as; the mount lands on this session's one server. */
 	let sessionId = "";
 	/**

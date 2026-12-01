@@ -8,7 +8,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 
 - **Local and pull-based.** Files under the agent directory — no service, no network.
 - **The tool is not a member.** The bus is the transport under `/team` and `/board`: the `session`
-  tool reads, sends, and claims, and it is never handed the bus's `join` or `leave`, so no tool call
+  tool reads, sends, and claims, and it is never handed the bus's `register` or `unregister`, so no tool call
   joins a session. Joining is explicit — the board opens empty, and only `/team join` puts a session on
   it: `send`, `claim`, and the rest refuse a session that has not been through it.
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
@@ -65,8 +65,8 @@ the session advances its count — and a row's state comes from its recipient's 
 
 **Records.** `session status` lists each session with its state — `live` while its heartbeat
 holds, `quiet` once it has aged, `gone` once its process is not running — and whether its watch
-is armed, so a peer that will not be woken reads as one. The record carries the turn too:
-stamped on `agent_start`, dropped on `agent_settled`, counted only beside a fresh heartbeat.
+is armed, so a peer that will not be woken reads as one. The record carries the turn too: stamped on `agent_start`,
+dropped on `agent_settled`, counted only beside a fresh heartbeat, and a `details` block the bus stores and never reads.
 A record that cannot be written says so: one `session-bus: heartbeat failed: …` line on stderr when
 a streak starts, and one `… recovered` when a whole tick beats again — never one per tick, so a
 failing write is visible without owning the terminal.
@@ -86,7 +86,7 @@ this inbox alone, older than the age or the message TTL. Both are commands, not 
 
 **Addresses.** A label is the bus's address for a session, derived and never chosen: the title Pi holds for it
 (`--name`), else its **id** — the one word that cannot be forgotten, guessed or shared, so `/sessions` shows which
-session a row is, not where it happens to run. Nothing can set one — no join, no command, and no tool — and a
+session a row is, not where it happens to run. Nothing can set one — no register, no command, and no tool — and a
 teammate's name is the standing's (`/team join`). Nothing yields it either: two sessions that derive one word both
 keep it, and the id tells them apart — the claims, the mail, a card's owner and the board's joins all pair by it. A
 name two records answer to is a question, not an address: `session send`, `/sessions forget <label>` and `/team who

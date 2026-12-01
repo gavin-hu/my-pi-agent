@@ -7,6 +7,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { registeredRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { teamCommandHarness } from "../../test/helpers/team.ts";
 import { fakeTeam } from "../../test/helpers/team-join.ts";
@@ -60,7 +61,9 @@ describe("the bar hears a door", () => {
 
 		const exit = announced();
 		const leaving = mount({
-			leave: { leave: async () => ({ ok: true, label: "billing-lead", released: [] }) },
+			leave: {
+				unregister: async () => ({ ok: true, removed: true, record: registeredRecord("billing-lead"), released: [] }),
+			},
 			announce: exit.announce,
 		});
 		await leaving.command.handler("exit", leaving.ctx);
@@ -80,7 +83,7 @@ describe("the bar hears a door", () => {
 	test("a refused exit announces nothing, because the session still holds its name", async () => {
 		const exit = announced();
 		const { command, ctx } = mount({
-			leave: { leave: async () => ({ ok: false, error: "the bus refused" }) },
+			leave: { unregister: async () => ({ ok: false, error: "the bus refused" }) },
 			announce: exit.announce,
 		});
 		await command.handler("exit", ctx);

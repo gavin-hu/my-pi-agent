@@ -12,7 +12,6 @@ import {
 	busPaths,
 	claimsWithLiveLabels,
 	dropIfEmpty,
-	dropStaleTemps,
 	ensureDir,
 	type HostIdentity,
 	type HostRecord,
@@ -561,6 +560,8 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 				await rm(claimFile(claim.path), { force: true });
 				lapsed.push(claim);
 			}
+			// Deferred: a sweep is maintenance, not something this entry needs before its first call.
+			const { dropStaleTemps } = await import("../../lib/session-temps.ts");
 			await dropStaleTemps(sessionsDir);
 			await dropStaleTemps(claimsDir);
 			return { claims: lapsed, refused };

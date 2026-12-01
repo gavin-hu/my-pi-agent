@@ -357,13 +357,25 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			record = undefined;
 		},
 
-		// Join, and listen as one act: the address is the record's own, derived at the start, because
-		// no door names this session and a rename would be a second vocabulary for the same session.
-		async join(input) {
+		// Register, and listen as one act: the answers are the row this process serves and the watch it
+		// wrote, because a door reports what happened rather than choosing a word (#1098).
+		async register(input) {
 			const me = await currentRecord();
+			// The block is merged and measured before anything is written, so a refusal is a record that
+			// never changed — and before the join, so a caller that sent a block past the limit is not put
+			// on the bus on its way to being told.
+			// Deferred: a block is merged on the first register, and the entry pays nothing for it at load.
+			const { withDetails } =
+				input.details === undefined ? { withDetails: undefined } : await import("../../lib/session-details.ts");
+			const merged =
+				input.details === undefined || withDetails === undefined ? undefined : withDetails(me.details, input.details);
+			if (merged !== undefined && !merged.ok) throw new Error(merged.error);
 			await joinBus();
-			const watching = await applyWatch(me, input.listen === false ? { stop: true } : { wake: input.wake });
-			return { label: me.label, watching };
+			// Applied before the watch's save, so one write carries both: a row that wrote the details and
+			// failed to write the watch would be a session on the bus no peer can wake.
+			if (merged !== undefined) me.details = merged.details;
+			await applyWatch(me, input.listen === false ? { stop: true } : { wake: input.wake });
+			return me;
 		},
 		// The page's door onto the mode, not a join: a session with no record is refused, not minted.
 		async watchMode(mode) {
@@ -381,13 +393,13 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			mailWatch.onWake = callback;
 		},
 
-		// Leaving is the session's own door to what `stop` does at the end of a process: the row, its
-		// claims and the watch that would speak for it all go — while the start, its store, and the
-		// row's id stay, so the next join re-adds the same id (a card is owned by it) rather than
+		// Unregistering is the session's own door to what `stop` does at the end of a process: the row,
+		// its claims and the watch that would speak for it all go — while the start, its store, and the
+		// row's id stay, so the next `register` re-adds the same id (a card is owned by it) rather than
 		// minting a stranger's.
-		async leave() {
+		async unregister() {
 			await ensureReady();
-			if (!store || !record) return { released: [] };
+			if (!store || !record) return { removed: false as const, released: [] };
 			const me = record;
 			// Whose row it is, read before anything is touched: a `/resume` in a second pane registers
 			// one session id twice, and this pane must not strip the row and the claims of the one
@@ -420,7 +432,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// `joined` is false, so a poll writes nothing — while a disarm taken before it would hand
 			// back a session on the bus whose mail nothing polls, and a disarm drops the mode.
 			mailWatch.stop();
-			return { ...(wasOnBus ? { label: me.label } : {}), released };
+			return wasOnBus ? { removed: true as const, record: me, released } : { removed: false as const, released };
 		},
 
 		async status() {

@@ -7,13 +7,13 @@ import {
 	busPaths,
 	claimsWithLiveLabels,
 	dropIfEmpty,
-	dropStaleTemps,
 	listJson,
 	publishNew,
 	readJsonAs,
 	storedName,
 	writeJsonAtomic,
 } from "./session-files.ts";
+import { dropStaleTemps } from "./session-temps.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -190,7 +190,7 @@ describe("dropIfEmpty", () => {
 	});
 });
 
-describe("dropStaleTemps", () => {
+describe("dropStaleTemps (session-temps.ts)", () => {
 	test("removes debris and nothing a reader lists", async () => {
 		const dir = bus();
 		const old = debris(dir, "doc.json.1234.abcd.tmp", 1_000);

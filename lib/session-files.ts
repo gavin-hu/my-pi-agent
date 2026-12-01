@@ -13,7 +13,7 @@
  * to a temp file beside the target and renamed over it, so a reader sees the document before or
  * after and never half of either; a claim is published by a link instead, which is the exclusive
  * create the claim *is*. The temp's name is `lib/json.ts`'s {@link tempPathFor}, which no reader
- * lists and {@link dropStaleTemps} clears once the process that owned it is gone.
+ * lists and `session-temps.ts`'s sweep clears once the process that owned it is gone.
  */
 
 import { createHash, randomBytes } from "node:crypto";
@@ -21,6 +21,7 @@ import { link, mkdir, readdir, rename, rm, rmdir, stat, writeFile } from "node:f
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { DIR_MODE, ensurePrivateDir, FILE_MODE, readJson, tempPathFor } from "./json.ts";
+import type { SessionDetails } from "./session-details.ts";
 
 /** The bus directory under the agent dir, `session-bus`. */
 export const BUS_DIR_NAME = "session-bus";
@@ -50,7 +51,6 @@ const STORED_NAME_LENGTH = 32;
  * publish. The window is measured on the filesystem's own clock, not the bus's, because that is
  * the clock the timestamps came from.
  */
-const TEMP_TTL_MS = 60_000;
 
 /**
  * The name the bus files a session id, or a claim's path, under.
@@ -256,7 +256,12 @@ export interface SessionRecord {
 	 * is armed, so an id can outlive its file by one tick and no longer.
 	 */
 	seenMail?: string[];
+	/** The extensions' half: one key per owner, stored here and never read here (#1098). */
+	details?: SessionDetails;
 }
+
+/** The most keys a record's `details` may carry, and the point a reader drops the block instead. */
+export const MAX_DETAIL_KEYS = 16;
 
 /** One path claimed by one session. */
 export interface ClaimRecord {
@@ -303,6 +308,13 @@ export function parseSessionRecord(value: unknown): SessionRecord | undefined {
 	const turnAt = typeof entry.turnAt === "number" && Number.isFinite(entry.turnAt) ? entry.turnAt : undefined;
 	const watching = watchingOf(entry.watching);
 	const seenMail = seenOf(entry.seenMail);
+	// The extensions' block: a plain object of one key to MAX_DETAIL_KEYS, or no block at all. Its
+	// contents are its owner's to read, so nothing here asks what a value means (#1098).
+	const raw = entry.details;
+	const block =
+		typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : undefined;
+	const keys = block === undefined ? [] : Object.keys(block);
+	const details = keys.length > 0 && keys.length <= MAX_DETAIL_KEYS ? block : undefined;
 	const watch = isWatchMode(entry.watch) ? entry.watch : undefined;
 	return {
 		id,
@@ -319,6 +331,7 @@ export function parseSessionRecord(value: unknown): SessionRecord | undefined {
 		...(watch === undefined ? {} : { watch }),
 		...(watching === undefined ? {} : { watching }),
 		...(seenMail === undefined ? {} : { seenMail }),
+		...(details === undefined ? {} : { details }),
 	};
 }
 
@@ -576,22 +589,6 @@ export async function dropIfEmpty(dir: string): Promise<void> {
 	const entries = await readdir(dir).catch(() => null);
 	if (!entries || entries.length > 0) return;
 	await rmdir(dir).catch(() => {});
-}
-
-/**
- * Remove the temp files a crashed writer left in one directory.
- *
- * Readers only ever look at `*.json`, so this debris is invisible and would live forever without a
- * pass of its own.
- */
-export async function dropStaleTemps(dir: string): Promise<void> {
-	const cut = Date.now() - TEMP_TTL_MS;
-	for (const name of await readdir(dir).catch(() => [] as string[])) {
-		if (name.endsWith(JSON_SUFFIX)) continue;
-		const path = join(dir, name);
-		const info = await stat(path).catch(() => undefined);
-		if (info !== undefined && info.mtimeMs < cut) await rm(path, { force: true });
-	}
 }
 
 /** The peer's temp file is `lib/json.ts`'s {@link tempPathFor}: one spelling of a name the

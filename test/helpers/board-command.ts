@@ -11,12 +11,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { boardHarness } from "./board.ts";
+import { registeredRecord } from "./bus.ts";
 import { runner } from "./board-signs.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
 import { makeTempTracker } from "./git.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
-import type { JoinResult, TeamJoinInput } from "../../lib/session-tool.ts";
+import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
+import type { Register, RegisterInput, Registered } from "../../lib/session-tool.ts";
 import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
 import { BOARD_COMMAND, type LeadDoor, registerCommands } from "../../extensions/board/commands.ts";
@@ -27,7 +28,6 @@ import type { BoardStore } from "../../lib/workflow/store.ts";
 /** The person at the keyboard: the one actor a sign is taken from. */
 const PERSON = personActor();
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
-import type { TeamJoin } from "../../extensions/board/join.ts";
 import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/board/page.ts";
 
 /** A page that records every call and answers with a fixed status. */
@@ -78,21 +78,20 @@ export function fakeBoardPage(): { page: BoardPage; calls: string[] } {
 }
 
 /**
- * A team join that records what it was asked, and answers with `answer`.
+ * A team register that records what it was asked, and answers with `answer`.
  *
- * It records the request rather than a label: a join asks for a watch and nothing about the
- * address, which the bus derives (card #1059). The answer's label is the address it landed on.
+ * It records the request rather than a word: a register asks for a watch and a details block, and
+ * the answer is the record the bus wrote (#1098).
  */
 export function fakeBoardTeam(
-	answer: (wake: boolean | undefined) => JoinResult = () => ({
+	answer: (wake: boolean | undefined) => Registered = () => ({
 		ok: true,
-		label: "agent-slead",
-		watching: { armed: true, wake: true },
+		record: registeredRecord("agent-slead", { armed: true, wake: true }),
 	}),
 ) {
-	const inputs: Array<TeamJoinInput | undefined> = [];
-	const team: TeamJoin = {
-		join: async (_ctx, input) => {
+	const inputs: Array<RegisterInput | undefined> = [];
+	const team: Register = {
+		register: async (_ctx, input) => {
 			inputs.push(input);
 			return answer(input?.wake);
 		},
@@ -113,7 +112,7 @@ export function fakeBoardSession(name = "agent-slead"): BoardSession & {
 	/** Put a live record on the bus for this session, as a join would have written it. */
 	recorded(label?: string, watching?: { armed: boolean; wake: boolean }): void;
 } {
-	let standing: JoinResult | undefined;
+	let standing: TeamState | undefined;
 	const roster: RosterSession[] = [];
 	// One read for both words: this fixture names no machine (`host` below), so the roster it seeds is
 	// all this session can vouch for either way.

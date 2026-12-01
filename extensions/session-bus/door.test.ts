@@ -73,7 +73,7 @@ async function harness(
 	const command = fake.commands.get("sessions") as SessionsCommand | undefined;
 	if (!command) throw new Error("sessions command not registered");
 	await bus.start(ctx as ExtensionContext);
-	if (options.join !== false) await bus.join({});
+	if (options.join !== false) await bus.register({});
 	return { bus, ctx: ctx as ExtensionContext, notices, confirms, command };
 }
 

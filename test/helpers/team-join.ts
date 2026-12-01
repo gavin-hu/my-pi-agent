@@ -7,32 +7,31 @@
  * would be exactly that drift.
  */
 
-import { type Deliver, type JoinResult, type TeamJoin, type TeamJoinInput } from "../../lib/session-tool.ts";
+import { type Deliver, type Register, type RegisterInput, type Registered } from "../../lib/session-tool.ts";
 import { retireStanding, takeStanding } from "../../lib/workflow/standing.ts";
 import { readSlots } from "../../lib/session-slots.ts";
 import { TEAM_COMMAND, registerCommands } from "../../extensions/team/commands.ts";
 import { boardHarness } from "./board.ts";
-import { writeBusRecord } from "./bus.ts";
+import { writeBusRecord, registeredRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
 
 /**
- * A team join that records what it was asked and answers with `answer`.
+ * A team register that records what it was asked and answers with `answer`.
  *
- * A join names nothing (card #1059): the address is the bus's derived word, so the answer carries
- * the one the fake landed on and the record the cases read is `address`.
+ * A register names nothing (#1098): it asks for a watch and hands over a details block, and its
+ * answer is the record the bus wrote — `address` here is the word that record holds.
  */
 export function fakeTeam(
-	answer: (wake: boolean | undefined) => JoinResult = () => ({
+	answer: (wake: boolean | undefined) => Registered = () => ({
 		ok: true,
-		label: "billing-lead",
-		watching: { armed: true, wake: false },
+		record: registeredRecord("billing-lead"),
 	}),
 	address = "billing-lead",
 ) {
-	const inputs: TeamJoinInput[] = [];
+	const inputs: RegisterInput[] = [];
 	const wakes: Array<boolean | undefined> = [];
-	const team: TeamJoin = {
-		join: async (_ctx, input = {}) => {
+	const team: Register = {
+		register: async (_ctx, input = {}) => {
 			inputs.push(input);
 			wakes.push(input.wake);
 			return answer(input.wake);
@@ -44,7 +43,7 @@ export function fakeTeam(
 /** The `/team` command over one harness, with the join and the notice send injected. */
 export function joinCommand(
 	board: ReturnType<typeof boardHarness>,
-	team?: TeamJoin,
+	team?: Register,
 	host: FakePiOptions = {},
 	deps: { deliver?: Deliver } = {},
 ) {
