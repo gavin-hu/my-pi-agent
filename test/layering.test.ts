@@ -197,7 +197,6 @@ const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "door.ts", why: "the store every surface opens" },
 	{ module: "join.ts", why: "the join a command runs" },
 	{ module: "leave.ts", why: "the leave a command runs" },
-	{ module: "links.ts", why: "the links a card ref prints" },
 	{ module: "notice.ts", why: "the transcript notice a handover writes" },
 	{ module: "notices.ts", why: "the notices a sweep writes" },
 	{ module: "page-pointer.ts", why: "the paths a page serves" },
