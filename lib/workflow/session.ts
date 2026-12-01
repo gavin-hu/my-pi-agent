@@ -26,30 +26,30 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../env.ts";
 import { PLANS_DIR_NAME } from "../plans/paths.ts";
+import { sessionIdOf, shortId } from "../session-address.ts";
 import type { HostIdentity, SessionRecord } from "../session-files.ts";
-import { defaultLabel, labelKey, normalizeLabel, sessionIdOf, sessionNameOf } from "../session-address.ts";
-import { presenceOf, type RosterSession, readRoster, readTeam, type TeamRead, sessionRow } from "../session-roster.ts";
+import { presenceOf, type RosterSession, readRoster, readTeam, sessionRow, type TeamRead } from "../session-roster.ts";
 import { type Card, normalizeCardId } from "./card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
-import type { HolderFact } from "./signs.ts";
 import type { Actor } from "./rules.ts";
+import type { HolderFact } from "./signs.ts";
 import { type BoardStore, type MutateResult, openBoard } from "./store.ts";
 
 /**
- * What a line says about the team: the word this session is under, and whether mail reaches it.
+ * What a line says about the team: the name this session wears, and whether mail reaches it.
  *
- * The listening fact is optional because two answers are honest without it: a record written before
- * the field existed, and a session a bus never recorded. A line that guessed would accuse a peer of
- * ignoring mail, so the word is left out instead. A refusal carries `fix` when the door could tell
- * what the caller should do next: the bus's reason is a fact about what happened, and the door a
- * reader reaches for is `/team join`, which cannot help with no bus at all.
+ * Both facts are optional because several answers are honest without them: a record written before
+ * the watch field existed, and a session a bus never recorded or a team never named — and a line that
+ * guessed would accuse a peer of ignoring mail. A refusal carries `fix` when the door could tell what
+ * the caller should do next: the bus's reason is a fact about what happened, and the door a reader
+ * reaches for is `/team join`, which cannot help with no bus at all.
  *
  * Here rather than in the module that words it (`lib/workflow/join.ts`) because this is where the
  * standing is kept: the answer a door records and the line a surface prints are one shape, and a
  * second one is the mirror drifting from what it mirrors (#1098).
  */
-export type TeamState = { label: string; listening?: boolean } | { error: string; fix?: string };
+export type TeamState = { name?: string; listening?: boolean } | { error: string; fix?: string };
 
 /**
  * What a register answered, as a line reads it: the word its peers resolve, and the watch it states.
@@ -58,10 +58,11 @@ export type TeamState = { label: string; listening?: boolean } | { error: string
  * `/team join` after it asks the same seam — and a second copy is how the mirror and the line it
  * mirrors drift apart (#1098).
  */
-export function stateOfRecord(record: SessionRecord): TeamState {
-	return record.watching === undefined
-		? { label: record.label }
-		: { label: record.label, listening: record.watching.armed };
+export function stateOfRecord(record: SessionRecord, name: string | undefined): TeamState {
+	return {
+		...(name === undefined ? {} : { name }),
+		...(record.watching === undefined ? {} : { listening: record.watching.armed }),
+	};
 }
 
 /**
@@ -83,26 +84,33 @@ export interface TeamStanding {
 }
 
 /**
- * Who a board call is made as, in the two words the layers no longer share.
+ * What this session is called, as its own record answers.
  *
- * `name` is the team's word for this session — the slot that holds it, the first name
- * the project's list leaves free, and the id's tail only when it leaves none — so a card's owner,
- * a round's row and a footer's chip all say it. `address` is the bus's own, derived from what the
- * session *is* (Pi's title, the repository, the id) and never chosen: `session`'s `to` and the
- * roster's rows address a transport with it, and a claim records a snapshot of it.
- *
- * Two fields rather than one, because the point of the split is that they stop being
- * interchangeable: a call site that took the wrong one is visible in the diff (card #1059).
+ * One word and one id since #1099: the team's name lives on the session's record
+ * (`session-teammate.ts`), so a caller reads it here rather than choosing between two vocabularies —
+ * the split #1059 made, and this card closed. `name` is absent when the session has none: it never
+ * joined, or it gave the name up. Nothing then resolves it by that word, so a surface prints
+ * {@link wordOf} and addresses it by the id.
  */
 export interface SessionName {
 	/** The session's id, when the host reports one. */
 	id?: string;
-	/** The team's name for this session. */
-	name: string;
-	/** The bus's address for this session. */
-	address: string;
+	/** The team's name for this session, when its record carries one. */
+	name?: string;
 	/** Whether this session holds the board's seat, the one fact a card gate reads. */
 	seat?: boolean;
+}
+
+/**
+ * The word a surface prints for this session: the team's name, else the id's tail.
+ *
+ * One body, so a chip, a card's owner and a result cannot spell an unnamed session three ways — and
+ * so a title Pi holds is never mistaken for a name: a name is taken at a door, and this is what is
+ * drawn while nobody has taken one.
+ */
+export function wordOf(who: SessionName): string {
+	if (who.name !== undefined) return who.name;
+	return who.id === undefined ? "session" : shortId(who.id);
 }
 
 /**
@@ -114,20 +122,9 @@ export interface SessionName {
 export function actorOf(who: SessionName): Actor {
 	return {
 		...(who.id === undefined ? {} : { id: who.id }),
-		label: who.name,
+		label: wordOf(who),
 		...(who.seat === true ? { seat: true } : {}),
 	};
-}
-
-/**
- * The session as a bus holder: the id a record keeps, and the address a peer sends to.
- *
- * The sibling of {@link actorOf} for the other vocabulary, and one body for the same reason: a
- * standing's holder, a seat's lease and a notice's audience all name a session by the word the bus
- * resolves, and a second spelling of the pair is how one of them came to hold a name instead.
- */
-export function busActorOf(who: SessionName): { id?: string; label: string } {
-	return { ...(who.id === undefined ? {} : { id: who.id }), label: who.address };
 }
 
 /** What a tool, a page, and a round need from the session, without any of them owning it. */
@@ -140,23 +137,20 @@ export interface BoardSession {
 	 */
 	store(cwd: string): Promise<BoardStore>;
 	/**
-	 * The two words this session is known by, and the id a card keeps.
+	 * The name this session wears, and the id a card keeps, from its own bus record.
 	 *
-	 * `name` — the team's — is two answers in order: the slot that holds this session, so
-	 * `/team join core-claims` is what its cards and its notes carry; else the first name
-	 * `team.teammates` lists that nobody else holds; else the address itself, because a session the
-	 * list cannot name is drawn by the word a peer sends to rather than by a second spelling of its
-	 * id. `address` is the bus's derived word: the record's label, else Pi's title over the
-	 * repository over the id.
+	 * `name` comes off `details.team` on the row and is absent when nobody took one — a session's
+	 * name is a fact of its record since #1099, so this reads no store and no config: the take that
+	 * decided it happened at a door, and every surface learns the same word from here.
 	 *
 	 * The record looked at is two rows, the id's first: the one this session id names, and the one
 	 * this *process* serves — a `/new` keeps it, so the id its cards are owned by is the row's and not
 	 * the one the new transcript was handed (#915). A row from another machine is neither: its pid
 	 * is a number that may coincide, so the read asks which machine wrote it.
 	 *
-	 * Read rather than remembered, because a join is not this session's event alone: a slot can
-	 * arrive through `/team join`, a record through the bus's own `join` or a `/resume`, and a name
-	 * cached at `session_start` would miss all of them.
+	 * Read rather than remembered, because a join is not this session's event alone: a name can
+	 * arrive through `/team join`, through the bus's own `register` or a `/resume`, and a name cached
+	 * at `session_start` would miss all of them.
 	 */
 	who(ctx: ExtensionContext, cwd: string): Promise<SessionName>;
 	/** The clock, so a test drives a deadline instead of waiting on one. */
@@ -340,16 +334,6 @@ function rememberLoad<T>(cache: Map<string, Promise<T>>, key: string, load: () =
 }
 
 /**
- * The first name a team lists that nobody holds, or `fallback` when it lists none.
- *
- * `taken` holds label keys, not labels: a name is addressed without case wherever it is compared,
- * so a caller that keyed them itself would be the second place that rule is written.
- */
-function firstFreeName(teammates: readonly string[], taken: readonly string[], fallback: string): string {
-	return teammates.find((name) => !taken.includes(labelKey(name))) ?? fallback;
-}
-
-/**
  * The session around one host, built on the first call and shared after it.
  *
  * `board` and `team` both work on the same store and must name a write as the same
@@ -395,52 +379,24 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// with no seat pays one load of a small pure module and nothing after that.
 			const { holdsSeat } = await (modeState ??= import("../mode-state.ts"));
 			const seatHeld = holdsSeat(ctx.sessionManager.getBranch());
-			const named = (name: string, address: string, holder: string | undefined): SessionName => ({
-				...(holder === undefined ? {} : { id: holder }),
-				name,
-				address,
-				...(seatHeld ? { seat: true } : {}),
-			});
-			// The address is derived from the session itself, never chosen: the title Pi holds, else the id.
-			const derived = defaultLabel(sessionNameOf(ctx), id);
-			// The record is the bus's word for this session, so it is read rather than derived. Two rows
-			// can be this session's: the one its id names — a session that joined before, a `/reload` —
-			// and the one this process served before a `/new` replaced the transcript, because a reset
-			// keeps the record (#915): a peer addresses it and a card is owned by it. The id row wins,
-			// so a session that did not just reset is named exactly as it was.
-			//
-			// The host-named read, so a row is only this process's when the pid in it is a *local* pid: a
-			// record another machine's bus holds can carry a number that coincides with this one.
+			// The record is this session's name and its id: two rows can be its own — the one its id
+			// names, and the one this process served before a `/new` replaced the transcript, because a
+			// reset keeps the record (#915). The id's row wins, so a session that did not just reset is
+			// named exactly as it was. The host-named read, so a row is only this process's when the pid
+			// in it is a *local* pid.
 			const roster = id === undefined ? undefined : await session.ownRoster(cwd);
 			const pid = options.pid ?? process.pid;
 			const mine = id === undefined ? undefined : sessionRow(roster, { id, pid });
-			const held = normalizeLabel(mine?.label, "");
-			const address = held === "" ? derived : held;
-			// A host that reports no id has no record to look for, so it keeps the bus's own readable
-			// chain as its name too. Nothing here reads a page: the seat is a lease the mode holds, not a
-			// page a session serves (#1065).
-			if (id === undefined) return named(derived, derived, undefined);
-			// From here this session has an id, so the record it serves has one too.
-			const mineId = mine?.id ?? id;
-			// A seat or a recordless session has no slot to look for; everything else reads the slots
-			// once, from the store this call needs for the draw anyway.
-			const store = await session.store(cwd);
-			const team = store.config();
-			// Not caught: `readSlots` answers a missing directory with `[]` and collects an unreadable
-			// file as a skip, so a throw here is a board this call cannot read — and a name drawn over it is a
-			// card owned by a name nobody answers to. Fail closed instead.
-			const { readSlots, slotNameOf } = await import("../session-slots.ts");
-			const { slots } = await readSlots(store.dir);
-			// The slot that holds this session is the team's word for it; a slot nobody holds is not.
-			const slot = slotNameOf(slots, { id: mineId, label: address });
-			if (slot !== undefined) return named(slot, address, mineId);
-			// No slot, so the team names this session: the first name the list leaves free, and the address
-			// itself only when it leaves none — a stated `[]`, or every name held. A name is held by a slot
-			// or by another session's address, and the lead's own name is never offerable.
-			const taken = (roster ?? []).filter((entry) => entry.id !== mineId).map((entry) => labelKey(entry.label));
-			for (const standing of slots) taken.push(labelKey(standing.label));
-			taken.push(labelKey(team.lead));
-			return named(firstFreeName(team.teammates, taken, address), address, mineId);
+			const holder = mine?.id ?? id;
+			// The block's own key is not this file's to spell: the module that owns it answers the word, and
+			// it is loaded here rather than at the top so an entry that never asks pays nothing for it.
+			const { teammateOf } = await import("../session-teammate.ts");
+			const name = teammateOf(mine?.details)?.name;
+			return {
+				...(holder === undefined ? {} : { id: holder }),
+				...(name === undefined ? {} : { name }),
+				...(seatHeld ? { seat: true } : {}),
+			};
 		},
 		now: options.now ?? Date.now,
 		busDir(cwd) {

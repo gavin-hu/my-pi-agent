@@ -39,17 +39,20 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { messageOf } from "../errors.ts";
 import { sessionIdOf } from "../session-address.ts";
 import { type RosterSession, rosterStateOf, sessionRow } from "../session-roster.ts";
+import { teammateOf } from "../session-teammate.ts";
 import {
 	busLoaded,
 	NO_BUS_ERROR,
 	type Register,
-	type RegisterInput,
 	type Registered,
+	type RegisterInput,
 	type Watching,
 } from "../session-tool.ts";
 import { startTokenOf } from "../spawn.ts";
 import type { BoardSession, TeamState } from "./session.ts";
 import { stateOfRecord } from "./session.ts";
+import type { NamePool, Wearer } from "./team-name.ts";
+import { type Retirement, readNames } from "./team-retired.ts";
 
 export type { TeamState } from "./session.ts";
 
@@ -63,9 +66,58 @@ export type { TeamState } from "./session.ts";
  */
 export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now">;
 
-/** What one live record says: the name it holds and the watch the bus last wrote for it. */
+/**
+ * The names a take may choose from, read from this repository in one pass.
+ *
+ * The three sets the rule compares, gathered where both extensions can ask for them: the live records
+ * that wear a name, the project's stated list with the seat's own name, and the names a person retired.
+ * Both doors that name a session read it here — `/team join` and the seat's own rename — because a take
+ * fed two different lists is a take that offers a name the other door refuses.
+ *
+ * The extensions reach this by `import()`, so a session that never names itself loads neither this nor
+ * the retired record's file layer.
+ */
+export async function namePool(
+	session: Pick<BoardSession, "roster" | "store" | "now">,
+	cwd: string,
+	mine: string | undefined,
+): Promise<Omit<NamePool, "id" | "seat" | "wanted" | "take">> {
+	const store = await session.store(cwd);
+	// The one upgrade the old store needed, run before the names are read: every door that names a
+	// session comes through here, so a retired label cannot be offered in the turn before it lands and
+	// nothing has to remember to call a migration first. A failure leaves it for the next door.
+	const { migrateStandings } = await import("./standings-legacy.ts");
+	await migrateStandings({ dir: store.dir, lockDir: store.lockDir(), now: session.now() }).catch(() => undefined);
+	const [rows, read] = await Promise.all([session.roster(cwd), readNames(store.dir)]);
+	const config = store.config();
+	const retired: ReadonlyMap<string, Retirement> =
+		read.kind === "names" ? new Map(Object.entries(read.names.retired)) : new Map();
+	return {
+		...(mine === undefined ? {} : { mine }),
+		worn: wornOf(rows, session.now()),
+		teammates: config.teammates,
+		lead: config.lead,
+		retired,
+	};
+}
+
+/**
+ * The live records that wear a name: one claim each, for the rule that settles two of them.
+ *
+ * Gone is not a wearer — a name dies with its row — while quiet still is: a session nobody has heard
+ * from for an hour may be working, and a name it keeps is the name it took.
+ */
+export function wornOf(rows: readonly RosterSession[] | undefined, now: number): Wearer[] {
+	return (rows ?? []).flatMap((row) => {
+		const name = teammateOf(row.details)?.name;
+		if (name === undefined || rosterStateOf(row, now) === "gone") return [];
+		return [{ id: row.id, name, ...(row.startedAt === undefined ? {} : { startedAt: row.startedAt }) }];
+	});
+}
+
+/** What one live record says: the name it wears, when it carries one, and the watch it last had. */
 interface Held {
-	label: string;
+	name?: string;
 	watching?: Watching;
 }
 
@@ -88,8 +140,11 @@ type RosterAnswer =
 
 /** A state from a live record, with the standing filling in a listening fact it cannot say. */
 function stateOfHeld(held: Held, known: TeamState | undefined): TeamState {
-	const listening = held.watching?.armed ?? (known !== undefined && "label" in known ? known.listening : undefined);
-	return listening === undefined ? { label: held.label } : { label: held.label, listening };
+	const listening = held.watching?.armed ?? (known !== undefined && !("error" in known) ? known.listening : undefined);
+	return {
+		...(held.name === undefined ? {} : { name: held.name }),
+		...(listening === undefined ? {} : { listening }),
+	};
 }
 
 /**
@@ -159,7 +214,7 @@ export async function joinTeam(session: JoinSession, team: Register, ctx: Extens
 		session.team.record(refusal);
 		return refusal;
 	}
-	const state = stateOfRecord(joined.record);
+	const state = stateOfRecord(joined.record, teammateOf(joined.record.details)?.name);
 	session.team.record(state);
 	return state;
 }
@@ -308,7 +363,7 @@ async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promis
 		kind: "held",
 		here: ownRecord(record),
 		held: {
-			label: record.label,
+			...(teammateOf(record.details)?.name === undefined ? {} : { name: teammateOf(record.details)?.name }),
 			...(record.watching === undefined ? {} : { watching: record.watching }),
 		},
 	};
@@ -325,7 +380,7 @@ async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promis
  * still needs a human turn.
  */
 function askAgain(standing: TeamState | undefined, armed?: boolean): RegisterInput {
-	const choice = armed ?? (standing !== undefined && "label" in standing ? standing.listening : undefined);
+	const choice = armed ?? (standing !== undefined && !("error" in standing) ? standing.listening : undefined);
 	if (choice === false) return { listen: false };
 	return { wake: true };
 }

@@ -12,17 +12,17 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { busClaim, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { busClaim, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import { formatStatus } from "../format.ts";
 import { shortId } from "../protocol.ts";
 import {
 	markOf,
 	nextWatchMode,
-	sessionFacts,
 	sessionDetailBlock,
-	sessionRows,
+	sessionFacts,
 	sessionRowLine,
+	sessionRows,
 	watchWords,
 } from "../rows.ts";
 
@@ -152,10 +152,11 @@ describe("the focus block", () => {
 		expect(block).toHaveLength(2);
 	});
 
-	test("adds the door when the process is gone", () => {
+	test("names the stopped process and no door, because a name dies with its row", () => {
 		const peer = busSession({ label: "backend", id: "fedcba654321", state: "gone" });
 		const block = sessionDetailBlock(peerRow(peer), NOW);
 		expect(block[1]).toContain("state: gone · process gone");
-		expect(block.at(-1)).toBe("forget: /sessions forget backend");
+		// The prune takes the row and the name with it (#1099), so no verb is offered for a name.
+		expect(block).toHaveLength(2);
 	});
 });

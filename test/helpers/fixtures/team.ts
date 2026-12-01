@@ -18,7 +18,7 @@ import type { Deliver, SendInput } from "../../../lib/session-tool.ts";
 import { notDeliveredLine, type Peer, type Register } from "../../../lib/session-tool.ts";
 import type { Claims } from "../../../lib/workflow/claims.ts";
 import { MAX_WIP } from "../../../lib/workflow/limits.ts";
-import { type BoardSession, openBoardSession } from "../../../lib/workflow/session.ts";
+import { type BoardSession, openBoardSession, wordOf } from "../../../lib/workflow/session.ts";
 import { registeredRecord, writeBusRecord, writeJoinedRecord } from "../bus.ts";
 import { fakeCtx } from "../context.ts";
 import { tempDir } from "../env.ts";
@@ -195,7 +195,9 @@ export function teamSuite(track: (dir: string) => string, options: TeamSuiteOpti
 	const joined: string[] = [];
 	const team: Register = {
 		async register(_ctx) {
-			const label = options.joinLabel ?? "billing-lead";
+			// The word this session's record already carries, else its id's tail: a join names nothing
+			// since #1099, so the label a case asserts is the word a reader would print.
+			const label = options.joinLabel ?? wordOf(await session.who(ctx, cwd));
 			joined.push(label);
 			if (options.joinFails !== undefined) return { ok: false, error: options.joinFails };
 			// The record a real join leaves, so a later read finds a session the bus holds rather
@@ -221,7 +223,7 @@ export function teamSuite(track: (dir: string) => string, options: TeamSuiteOpti
 		if (seeded || options.member === false) return;
 		seeded = true;
 		const me = await session.who(ctx, cwd);
-		writeBusRecord(await session.busDir(cwd), { id: "s-lead", label: me.address, lastSeen: NOW });
+		writeBusRecord(await session.busDir(cwd), { id: "s-lead", label: wordOf(me), lastSeen: NOW });
 	};
 	return {
 		tool,

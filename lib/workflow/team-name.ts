@@ -94,23 +94,34 @@ function startOf(wearer: Wearer): number {
  * 1. **The seat takes `team.lead`**, displacing whoever else wears it: the lead's name is the seat's,
  *    and a lease that lapsed left the name on a record rather than on the role. Only the door that takes
  *    the seat asks this way; a seated session's join keeps the word the seat gave it.
- * 2. **Keep what I wear**, unless a live record with an older claim answers to it too — then the claim
- *    is the other session's and this one re-takes.
- * 3. **The name a person typed**, refused when retired or worn by somebody else, unless `--take` (which
- *    displaces and is told).
+ * 2. **The name a person typed**, refused when retired or worn by somebody else, unless `--take` (which
+ *    displaces and is told). An explicit name is a rename, so it beats whatever the record already says.
+ * 3. **Keep what I wear**, unless a live record with an older claim answers to it too — then the claim
+ *    is the other session's and this one re-takes — and never the seat's own name while this session
+ *    does not hold the seat.
  * 4. **The first name the list leaves free**, or no name at all: a session with no name is drawn by its
  *    id's tail, which is a word every surface can spell and nobody can claim.
  */
 export function takeName(pool: NamePool): NameAnswer {
 	const seat = pool.seat === true ? takeSeat(pool) : undefined;
 	if (seat !== undefined) return seat;
-	if (pool.mine !== undefined) {
-		const claim = wearerOf(pool.mine, pool.worn);
-		if (pool.id === undefined || claim === undefined || claim.id === pool.id) return { kind: "kept", name: pool.mine };
-	}
 	if (pool.wanted !== undefined && pool.wanted !== "") return takeTyped(pool, pool.wanted);
+	if (pool.mine !== undefined && keepsMine(pool, pool.mine)) return { kind: "kept", name: pool.mine };
 	const free = freeNames(pool);
 	return free.length === 0 ? { kind: "unnamed" } : { kind: "take", name: free[0] as string };
+}
+
+/**
+ * Whether the name this session wears is still its own to keep.
+ *
+ * Two ways it is not: another live record claims it with an older start, or it is the seat's name and
+ * this session does not hold the seat — a name that outlived a lease belongs to the role, and the
+ * session that wore it takes its own again.
+ */
+function keepsMine(pool: NamePool, mine: string): boolean {
+	if (pool.seat !== true && sameLabel(mine, pool.lead)) return false;
+	const claim = wearerOf(mine, pool.worn);
+	return pool.id === undefined || claim === undefined || claim.id === pool.id;
 }
 
 /** The seat's word, which it takes over any other wearer — and is refused only by a person's retirement. */

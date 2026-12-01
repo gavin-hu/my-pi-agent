@@ -10,14 +10,13 @@
 
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { type Actor } from "../../lib/workflow/rules.ts";
+import type { RosterSession, TeamRead } from "../../lib/session-roster.ts";
 import { gonePlans } from "../../lib/workflow/artifact.ts";
 import type { Card } from "../../lib/workflow/card.ts";
-import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
 import type { Skip } from "../../lib/workflow/read.ts";
-import type { Standing } from "../../lib/session-slots.ts";
-import { boardWire, buildView, type BoardWire, type TeammateRow } from "../../lib/workflow/view.ts";
-import type { RosterSession, TeamRead } from "../../lib/session-roster.ts";
+import { type Actor } from "../../lib/workflow/rules.ts";
+import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
+import { type BoardWire, boardWire, buildView, type TeammateRow } from "../../lib/workflow/view.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
@@ -47,15 +46,6 @@ export interface SnapshotContext {
 	 * working directory — and a name a card records means nothing until it is joined to it.
 	 */
 	planDir: () => Promise<string>;
-	/**
-	 * The board's standings, and the directory they live in.
-	 *
-	 * A thunk because a slot is a file: the frame is built from facts the caller read, and this
-	 * module never opens the board's directory. The directory rides along so {@link createSnapshot}
-	 * can ask its mtime — the cheap question *did a slot move* — without importing the module that
-	 * owns the path.
-	 */
-	standings: { dir: string; read: () => Promise<readonly Standing[]> };
 }
 
 /** A pile already read: the cards, the files the reader refused, and the bytes they take. */
@@ -68,10 +58,9 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// has never recorded anything — the page cannot act on the difference.
 	const { roster, waiting, hosts } = await context.bus();
 	const host = await context.host();
-	// The team's word for each session, when the slots could be read: a standings read that failed
-	// leaves the rows spelled as the bus spells them, because a name is a courtesy and a frame
-	// nobody builds is the page frozen.
-	const named = roster === undefined ? undefined : await namedOf(roster, context.standings.read).catch(() => roster);
+	// The team's name for each session, from the record the read already opened: since #1099 it rides
+	// the row, so a frame pays no second read and no directory's mtime.
+	const named = roster === undefined ? undefined : await namedOf(roster);
 	// One read of the pile answers every question a frame asks: the cards, the files it refused,
 	// and the bytes they occupy. Asking `list` and `skipped` separately parsed every card twice,
 	// once a second, for as long as a tab is open.
@@ -106,20 +95,17 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 }
 
 /**
- * The bus's records with the team's word for each, from the slots the caller read.
+ * The bus's records with the team's name for each.
  *
- * `session-slots.ts` is reached with `import()`: what this needs is one pure rule over two lists, and a
- * static import would put the board's lock and its store in the page's module graph for a name.
+ * `session-teammate.ts` is reached with `import()`: what this needs is one pure rule over the rows the
+ * caller read, and a static import would put it in the page's module graph for a name.
  */
-async function namedOf(
-	roster: readonly RosterSession[],
-	read: () => Promise<readonly Standing[]>,
-): Promise<TeammateRow[]> {
-	const [standings, { namedRows }] = await Promise.all([read(), import("../../lib/session-slots.ts")]);
+async function namedOf(roster: readonly RosterSession[]): Promise<TeammateRow[]> {
+	const { namedRows } = await import("../../lib/session-teammate.ts");
 	// One body with the terminal's listings (`board list`, `/team`): the page and the transcript must name
 	// a session the same way, and two copies of this mapping is how `kate` and `my-pi-agent-51d173` came
 	// to print on two surfaces of one board.
-	return namedRows(roster, standings);
+	return namedRows(roster);
 }
 
 /** One page's frames, and the pile they share while nothing is written. */
@@ -159,32 +145,16 @@ export const PILE_RESYNC_FRAMES = 30;
  * whose stamp cannot move behind a write cannot leave the page showing yesterday's board. Nothing is
  * evicted: the cache is one page's, and it dies with the page.
  *
- * The standings are held the same way and for the same reason: a slot is a file renamed into
- * `standings/`, so that directory's mtime answers *did a name move* without reading a file per
- * slot every second — and the frame's signature carries the names, so a missed read is a frame the
- * page never saw.
+ * A name is not held here: since #1099 it rides the record the roster read already opened, so a frame
+ * that draws names pays no second read and no directory to stamp.
  */
 export function createSnapshot(context: SnapshotContext): Snapshot {
 	/** The last pile read, the stamp it was read under, and the frames it has served since. */
 	let kept: (Pile & { stamp: number | undefined; frames: number }) | undefined;
-	/** The last standings read, and the same pair about it. */
-	let slots: { stamp: number | undefined; frames: number; standings: readonly Standing[] } | undefined;
 	const stampOf = async (dir: string): Promise<number | undefined> =>
 		stat(dir)
 			.then((info) => info.mtimeMs)
 			.catch(() => undefined);
-	/** The standings, read again only when a slot moved or the pile's own patience runs out. */
-	const standingsOf = async (): Promise<readonly Standing[]> => {
-		const stamp = await stampOf(context.standings.dir);
-		const reused =
-			slots !== undefined && stamp !== undefined && slots.stamp === stamp && slots.frames < PILE_RESYNC_FRAMES;
-		if (reused && slots !== undefined) {
-			slots.frames += 1;
-			return slots.standings;
-		}
-		slots = { stamp, frames: 0, standings: await context.standings.read() };
-		return slots.standings;
-	};
 	return {
 		async view() {
 			const stamp = await stampOf(join(context.store.dir, CARDS_DIR_NAME));
@@ -194,7 +164,7 @@ export function createSnapshot(context: SnapshotContext): Snapshot {
 			else kept = { stamp, frames: 0, ...(await context.store.scan()) };
 			// The read pile is handed over rather than reached for through `kept`, so the frame cannot
 			// see a stamp without its cards.
-			return viewOf({ ...context, standings: { ...context.standings, read: standingsOf } }, kept);
+			return viewOf(context, kept);
 		},
 	};
 }

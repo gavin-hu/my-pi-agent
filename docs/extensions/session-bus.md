@@ -27,7 +27,6 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Read your mail | `session inbox`, or `session read` to show it and keep it (the waiting line counts files, so `read` leaves it) |
 | Clear this session's own old mail | `/sessions clean [<age>]` — this inbox alone, older than the age or past the message TTL; it asks first |
 | See mail no session holds, and clear one | the board's summary counts it; `/sessions drop` names each, and `<id>` clears one |
-| Free a stopped session's name | `/sessions forget <label\|id>…` — its record and claims go now, and its unread mail becomes unaccounted for `drop` |
 | Lock the files a card names | `board move <id> execute` — the card's `paths` are claimed as it enters, and released as it leaves |
 | Release a claim | `x` on the board, under your own row |
 | Be woken by mail | `/team join` asks for it; `w` on the board sets how mail reaches you |
@@ -42,10 +41,10 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 The board lists every session with its mark — `gone`, `not listening` — beside its unread count and claims, plus your own identity; the summary's unread is this session's own mail, the number the Inbox tab draws, and a pane prints the record's facts, claims included.
 `Tab` cycles Sessions, Inbox, and Claims, `Enter` opens the focused row and is offered only while there is one, `w` toggles listening (the chip reads `you: watch …` on every scope), and `x` releases a claim you hold — offered only under your own — after a confirmation. It joins nothing by itself.
 
-The three words past the board are the door's own, and each asks before it destroys: `/sessions
-clean 2h` clears this session's mail older than two hours — no age means the message TTL, and it
-never joins — `/sessions drop <id>` clears mail no record holds, and `/sessions forget <label>`
-frees a stopped session's name. `Tab` completes the words and their arguments; a typo is named, and the board opens.
+The two words past the board are the door's own, and each asks before it destroys: `/sessions clean
+2h` clears this session's mail older than two hours — no age means the message TTL, and it never
+joins — and `/sessions drop <id>` clears mail no record holds. `Tab` completes the words and their
+arguments; a typo is named, and the board opens.
 
 ## Reference
 
@@ -84,13 +83,11 @@ own inbox and in the ones no record holds; a stopped inbox is swept once its rec
 each file still ends at its own TTL. `/sessions clean [<age>]` is that sweep on a person's word:
 this inbox alone, older than the age or the message TTL. Both are commands, not `session` actions: a message is evidence, and the store refuses an id a record's inbox holds.
 
-**Addresses.** A label is the bus's address for a session, derived and never chosen: the title Pi holds for it
-(`--name`), else its **id** — the one word that cannot be forgotten, guessed or shared, so `/sessions` shows which
-session a row is, not where it happens to run. Nothing can set one — no register, no command, and no tool — and a
-teammate's name is the standing's (`/team join`). Nothing yields it either: two sessions that derive one word both
-keep it, and the id tells them apart — the claims, the mail, a card's owner and the board's joins all pair by it. A
-name two records answer to is a question, not an address: `session send`, `/sessions forget <label>` and `/team who
-<label>` refuse it, naming both ids. Freeing a stopped record's word is still `/sessions forget <label>`.
+**Addresses.** A record's label is the bus's own word for a session: the name a team door put on it (`/team
+join`), else the **tail of its id**, which cannot be forgotten, guessed or shared. No register, command or tool
+chooses it, and the id is what pairs everything — claims, mail, a card's owner and the board's joins. A label that
+two records answer to is a question, not an address: `session send` and `/team who <label>` refuse it, naming both
+ids. A name dies with its row, so a stopped session's word is free when the prune takes the record — no door frees one.
 
 **Claims.** A claim names the machine that made it and ends on that machine's heartbeat: another machine's is judged
 by its row in `hosts/`, this machine's by the owner's record, never by a pid. A claim that lapses that way is not
@@ -120,7 +117,7 @@ or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in a
 - Reading is not joining: `/sessions` shows a board you are not on until you join or act.
 - Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its
 name, its watch, its claims, its unread count — a `/new` names the transcript it begins, and a quit
-frees the label later.
+frees the name later.
 - The board acts on your own state only — it never consumes mail or touches a peer's claims.
 - Two listening peers can wake each other in a loop; stop listening on one.
 - A fan-out is one file per inbox, so it can be partial; the result names the delivered and the missed.

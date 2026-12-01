@@ -16,6 +16,9 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import {
 	type ClaimPathsResult,
 	type Peer,
+	type Registered,
+	type RegisterInput,
+	type RegisterRequest,
 	type ReleasePathsResult,
 	SESSION_CLAIM_REQUEST,
 	SESSION_REGISTER_REQUEST,
@@ -29,11 +32,8 @@ import {
 	type SessionReleaseRequest,
 	type SessionSendRequest,
 	type SessionStatusRequest,
-	type Registered,
-	type RegisterRequest,
 	type Unregistered,
 	type UnregisterRequest,
-	type RegisterInput,
 } from "../../lib/session-tool.ts";
 import { blockInbox } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -71,11 +71,16 @@ function plainSession(dir: string, id: string, label: string): Session {
 	return { bus, pi: fake.pi, ctx: ctx as ExtensionContext };
 }
 
-/** A session on the bus: a request writes as a member, so both sides of one must have joined. */
-async function memberSession(dir: string, id: string, label: string): Promise<Session> {
-	const session = plainSession(dir, id, label);
+/**
+ * A session on the bus: a request writes as a member, so both sides of one must have joined.
+ *
+ * The word the record is filed under is a name since #1099, so the fixture takes one the way a team
+ * door does — an explicit details write — and a send by that word is a send by a teammate's name.
+ */
+async function memberSession(dir: string, id: string, name: string): Promise<Session> {
+	const session = plainSession(dir, id, name);
 	await session.bus.start(session.ctx);
-	await session.bus.register({ listen: false });
+	await session.bus.register({ listen: false, details: { team: { name } } });
 	return session;
 }
 
@@ -323,7 +328,9 @@ describe("a register request", () => {
 
 		const answer = await askRegister(session, { details: { team: { name: "tom" } } });
 		if (!answer.ok) throw new Error(answer.error);
-		expect(answer.record.label).toBe("team-lead");
+		// The record's own word follows the block: a name and the bus's label are one word since #1099,
+		// which is what a `/sessions` row prints and an older build still addresses.
+		expect(answer.record.label).toBe("tom");
 		expect(answer.record.details).toEqual({ team: { name: "tom" } });
 		// The answer is the row, not a claim about one: the store is what a peer reads.
 		expect((await createBusStore({ dir }).session(answer.record.id))?.details).toEqual({ team: { name: "tom" } });

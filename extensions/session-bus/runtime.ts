@@ -21,19 +21,19 @@ import { isPidAlive, startTokenOf } from "../../lib/spawn.ts";
 import { defaultInterval } from "../../lib/timer.ts";
 import type { SessionBus, SessionBusOptions } from "./api.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
-import type { RecordWriter } from "./record.ts";
 import {
-	lapseNotice,
 	lapsedOwners,
+	lapseNotice,
 	MAX_LIMIT,
 	MESSAGE_TTL_MS,
+	NOT_ON_BUS,
 	normalizeLimit,
 	normalizePaths,
-	NOT_ON_BUS,
 	resolveRecipients,
 	settleSend,
 	unaskedReply,
 } from "./protocol.ts";
+import type { RecordWriter } from "./record.ts";
 import { claimPathMessage, resolveClaimPaths } from "./resolve.ts";
 import { type BusStore, createBusStore, releaseClaimed } from "./store.ts";
 import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./types.ts";
@@ -372,8 +372,14 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			if (merged !== undefined && !merged.ok) throw new Error(merged.error);
 			await joinBus();
 			// Applied before the watch's save, so one write carries both: a row that wrote the details and
-			// failed to write the watch would be a session on the bus no peer can wake.
-			if (merged !== undefined) me.details = merged.details;
+			// failed to write the watch would be a session on the bus no peer can wake. The record's own
+			// word follows the block, because a name and the bus's label for a session are one word since
+			// #1099 — and the module that owns a key answers it, so the bus interprets nothing.
+			if (merged !== undefined) {
+				me.details = merged.details;
+				const { labelOf } = await import("../../lib/session-teammate.ts");
+				me.label = labelOf(me);
+			}
 			await applyWatch(me, input.listen === false ? { stop: true } : { wake: input.wake });
 			return me;
 		},
@@ -464,10 +470,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		/** Clear unaccounted mail — the one door `/sessions drop` opens. */
 		async dropUnaccounted(ids) {
 			return requireStore().dropUnaccounted(ids);
-		},
-		async forget(names) {
-			const { forgetSessions } = await import("./forget.ts");
-			return forgetSessions({ store: requireStore(), stateOf }, names);
 		},
 		/**
 		 * Release a claim by its stored path.

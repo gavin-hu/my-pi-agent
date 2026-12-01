@@ -14,14 +14,14 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { clipText, formatAge, plural, sanitizeLine } from "../../lib/format.ts";
-import { clip, usableWidth } from "../../lib/tui/columns.ts";
-import { GLYPHS, GLYPH_GAP, SEPARATORS } from "../../lib/tui/glyphs.ts";
-import { listRow, statusRow } from "../../lib/tui/rows.ts";
-import type { TailRowLine } from "../../lib/tui/tool.ts";
-import { paint } from "../../lib/tui/tokens.ts";
-import { ageText, messageMeta, UNACCOUNTED_PREVIEW } from "./format.ts";
-import { forgetCommand, shortId } from "./protocol.ts";
 import { type PeerMark, peerMark, type RosterState } from "../../lib/session-roster.ts";
+import { clip, usableWidth } from "../../lib/tui/columns.ts";
+import { GLYPH_GAP, GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
+import { listRow, statusRow } from "../../lib/tui/rows.ts";
+import { paint } from "../../lib/tui/tokens.ts";
+import type { TailRowLine } from "../../lib/tui/tool.ts";
+import { ageText, messageMeta, UNACCOUNTED_PREVIEW } from "./format.ts";
+import { shortId } from "./protocol.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus, UnaccountedMessage } from "./types.ts";
 
 /** Columns between a row's body and the trailing cell beside it. */
@@ -321,6 +321,6 @@ export function sessionDetailBlock(row: SessionRow, now: number): string[] {
 		.map((fact) => `${fact.label}: ${fact.value}`)
 		.join(SEPARATORS.item);
 	const lines = [`cwd: ${sanitizeLine(row.session.cwd)}`, facts];
-	if (row.session.state === "gone") lines.push(`forget: ${forgetCommand(row.session.label)}`);
+
 	return lines;
 }

@@ -8,15 +8,15 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
+import { NOW, offlinePi, openSession, recordOnBus } from "../../test/helpers/board-session.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
-import { ENV_ROOT } from "../env.ts";
-import { ensureHostIdentity } from "../session-files.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { NOW, offlinePi, openSession, recordOnBus } from "../../test/helpers/board-session.ts";
-import { createStore, openBoard } from "./store.ts";
+import { ENV_ROOT } from "../env.ts";
+import { ensureHostIdentity } from "../session-files.ts";
 import { busDirFor, openBoardSession } from "./session.ts";
+import { createStore, openBoard } from "./store.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -39,10 +39,10 @@ describe("team", () => {
 		expect(runtime.team.last()).toBeUndefined();
 	});
 
-	test("keeps the label and whether mail will reach the session", () => {
+	test("keeps the name and whether mail will reach the session", () => {
 		const runtime = openSession(temps.track(tempDir("pi-agent-")));
-		runtime.team.record({ label: "agent-s1", listening: true });
-		expect(runtime.team.last()).toMatchObject({ label: "agent-s1", listening: true });
+		runtime.team.record({ name: "agent-s1", listening: true });
+		expect(runtime.team.last()).toMatchObject({ name: "agent-s1", listening: true });
 	});
 
 	test("keeps a failure, so a line can say why, and a later attempt replaces it", () => {
@@ -50,8 +50,8 @@ describe("team", () => {
 		runtime.team.record({ error: "the session bus is not loaded" });
 		// A failure is not "on the team": a caller reads the error to decide whether to ask again.
 		expect(runtime.team.last()).toEqual({ error: "the session bus is not loaded" });
-		runtime.team.record({ label: "agent-s1", listening: true });
-		expect(runtime.team.last()).toEqual({ label: "agent-s1", listening: true });
+		runtime.team.record({ name: "agent-s1", listening: true });
+		expect(runtime.team.last()).toEqual({ name: "agent-s1", listening: true });
 	});
 });
 
@@ -74,8 +74,8 @@ describe("one session per host", () => {
 
 	test("shares the standing, so a join through either door is the one status reads", () => {
 		const { board, team } = sharedHost();
-		team.team.record({ label: "team-lead", listening: true });
-		expect(board.team.last()).toMatchObject({ label: "team-lead" });
+		team.team.record({ name: "team-lead", listening: true });
+		expect(board.team.last()).toMatchObject({ name: "team-lead" });
 	});
 
 	test("keeps a second host's session separate", () => {

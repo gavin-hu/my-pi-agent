@@ -10,10 +10,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { advance } from "../../test/helpers/board-flow.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
-import { makeTempTracker } from "../../test/helpers/git.ts";
+import { advance } from "../../test/helpers/board-flow.ts";
 import { drawnOf } from "../../test/helpers/fixtures/board.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
 import { viewOf } from "./snapshot.ts";
 
 const temps = makeTempTracker();
@@ -41,7 +41,6 @@ describe("a plan that is gone", () => {
 				host: async () => undefined,
 				planDir: () => Promise.resolve(planDir),
 				// No slots here: the rows are named by the address, which is the fallback these cases read.
-				standings: { dir: join(store.dir, "standings"), read: async () => [] },
 			});
 
 		const before = await snapshot();
@@ -76,7 +75,6 @@ describe("a plan that is gone", () => {
 			host: async () => undefined,
 			planDir: () => Promise.resolve(planDir),
 			// No slots here: the rows are named by the address, which is the fallback these cases read.
-			standings: { dir: join(store.dir, "standings"), read: async () => [] },
 		});
 		expect(drawnOf(view, card.id)?.lane).toBe("done");
 		expect(drawnOf(view, card.id)?.planGone).toBeUndefined();

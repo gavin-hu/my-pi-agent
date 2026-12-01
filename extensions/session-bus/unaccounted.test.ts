@@ -18,8 +18,8 @@ import type { TSchema } from "typebox";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { resultText } from "../../test/helpers/tools.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { resultText } from "../../test/helpers/tools.ts";
 import sessionBus from "./index.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
@@ -95,7 +95,7 @@ async function harness(dir: string): Promise<{
 	const tool = fake.tools.get("session");
 	if (!tool) throw new Error("session tool not registered");
 	await bus.start(ctx as ExtensionContext);
-	await bus.register({});
+	await bus.register({ details: { team: { name: "frontend" } } });
 	return { bus, ctx: ctx as ExtensionContext, notices, command, tool };
 }
 

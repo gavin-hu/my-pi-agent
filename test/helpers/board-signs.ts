@@ -9,33 +9,32 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { boardHarness } from "./board.ts";
-import { resultText } from "./fixtures/board.ts";
-import type { FakePiOptions } from "./fakes.ts";
-import { writeBusRecord } from "./bus.ts";
-import { tempDir } from "./env.ts";
-import { makeTempTracker } from "./git.ts";
-import { defaultLabel } from "../../lib/session-address.ts";
+import { registerTools } from "../../extensions/board/tools.ts";
+import type { BoardDetails } from "../../extensions/board/types.ts";
+import { shortId } from "../../lib/session-address.ts";
+import type { Deliver, SendInput } from "../../lib/session-tool.ts";
 import type { Card } from "../../lib/workflow/card.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { VerifyOutcome, VerifyRun } from "../../lib/workflow/verify.ts";
-import { registerTools } from "../../extensions/board/tools.ts";
-import type { BoardDetails } from "../../extensions/board/types.ts";
-import type { Deliver } from "../../lib/session-tool.ts";
-import type { SendInput } from "../../lib/session-tool.ts";
+import { boardHarness } from "./board.ts";
+import { writeBusRecord } from "./bus.ts";
+import { tempDir } from "./env.ts";
+import type { FakePiOptions } from "./fakes.ts";
+import { resultText } from "./fixtures/board.ts";
+import { makeTempTracker } from "./git.ts";
 
 const temps = makeTempTracker();
 export const NOW = 50_000;
 export const LEAD_ID = "s-lead";
 /** The name a signSession with that id joins under, which is the label the board signs with. */
-export const LEAD = defaultLabel(undefined, LEAD_ID);
+export const LEAD = shortId(LEAD_ID);
 
 /** The board tool's dependency seam, as `registerTools` takes it. */
 type BoardDeps = NonNullable<Parameters<typeof registerTools>[2]>;
 
 /** The peer that claims the bench's card, and the name its card records. */
 export const PEER_ID = "s-peer";
-export const PEER = defaultLabel(undefined, PEER_ID);
+export const PEER = shortId(PEER_ID);
 
 /** One message the tool sent, which is what a case asks about. */
 export type Sent = SendInput;
@@ -48,7 +47,7 @@ export function signBus(options: { sent?: Sent[]; fail?: string; delivered?: str
 			options.sent?.push(input);
 			// A signBus answers with the labels it wrote for, not with what it was addressed by — the ids —
 			// which is the fact a sign reports back to its caller.
-			return { ok: true, delivered: [options.delivered ?? defaultLabel(undefined, input.to)], failed: [] };
+			return { ok: true, delivered: [options.delivered ?? shortId(input.to)], failed: [] };
 		},
 		peers: async () => undefined,
 	};

@@ -161,22 +161,3 @@ export function sessionIdOf(ctx: Pick<ExtensionContext, "sessionManager">): stri
 		return undefined;
 	}
 }
-
-/**
- * The address a session is reached by: the title Pi holds for it, else its id.
- *
- * Two facts, and neither belongs to the bus: a title is a person's name for the session
- * (`--name`), and an id is the one word that cannot be forgotten, guessed or shared. The
- * repository's directory is deliberately not one of them: every session in one checkout
- * derives the same word from it, so that name said where a session *is* rather than which
- * one it is, and only a yield loop could tell the two apart (card #1077).
- *
- * The id is answered whole rather than through {@link normalizeLabel}'s cap: a truncated id
- * is an address `send` cannot resolve, and an id has no space in it to wrap a row.
- */
-export function defaultLabel(sessionName: string | undefined, id: string | undefined): string {
-	const named = normalizeLabel(sessionName, "");
-	if (named !== "") return named;
-	const own = sanitizeLine(id ?? "").trim();
-	return own === "" ? "session" : own;
-}

@@ -1,16 +1,14 @@
 /**
  * The teammate a session holds, as the bar is told — `TEAMMATE_CHANNEL`.
  *
- * The name belongs to the slot (card #1057), so the team is the only layer that can answer what a
- * transcript is called: the bus has an address and Pi has a title, and a footer that drew either as
- * a teammate would be reading one layer's word as another's. A turn is where the answer is
- * published, because it is where the tool list already asks the bus.
+ * The name belongs to the team (card #1057), and since #1099 it rides the session's own record — so the
+ * team reads one row to answer what a transcript is called, rather than a directory of slots. A turn is
+ * where the answer is published, because it is where the tool list already asks the bus.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { TEAMMATE_CHANNEL, type TeammateEvent } from "../../lib/events.ts";
-import { standingFile, STANDING_VERSION, type Standing } from "../../lib/session-slots.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -25,19 +23,19 @@ afterAll(() => temps.flush());
 const NOW = 50_000;
 const ENABLED = { [ENV_DISABLED_EXTENSIONS]: "" };
 
-/** A slot written the way the standing door writes one. */
-async function holdSlot(board: ReturnType<typeof boardHarness>, name: string, id: string, label: string) {
-	const store = await board.runtime.store(board.cwd);
-	const standing: Standing = {
-		v: STANDING_VERSION,
-		label: name,
-		kind: "teammate",
-		grants: [],
-		holder: { id, label },
-		since: NOW,
+/** The name on a session's record, written the way a join writes it. */
+async function nameSession(
+	board: ReturnType<typeof boardHarness>,
+	name: string,
+	id: string,
+	label: string,
+): Promise<void> {
+	writeBusRecord(await board.runtime.busDir(board.cwd), {
+		id,
+		label,
 		lastSeen: NOW,
-	};
-	await Bun.write(standingFile(store.dir, name), JSON.stringify(standing));
+		details: { team: { name } },
+	});
 }
 
 /** The team's entry over one board, with the `session` tool present so the bus counts as loaded. */
@@ -57,11 +55,10 @@ async function turn(fake: ReturnType<typeof createFakePi>, ctx: unknown): Promis
 }
 
 describe("the teammate a session holds", () => {
-	test("is published at a turn, from the slot that holds it", async () => {
+	test("is published at a turn, from the record that carries it", async () => {
 		await withEnv(ENABLED, async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			writeBusRecord(await board.runtime.busDir(board.cwd), { id: "s-lead", label: "profile-7", lastSeen: NOW });
-			await holdSlot(board, "billing-core", "s-lead", "profile-7");
+			await nameSession(board, "billing-core", "s-lead", "billing-core");
 			const fake = entry(board);
 			const { ctx } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 
@@ -69,12 +66,12 @@ describe("the teammate a session holds", () => {
 		});
 	});
 
-	test("says nothing for a session no slot holds, so the bar draws no chip", async () => {
+	test("says nothing for a session no record names, so the bar draws no chip", async () => {
 		await withEnv(ENABLED, async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
 			writeBusRecord(await board.runtime.busDir(board.cwd), { id: "s-lead", label: "profile-7", lastSeen: NOW });
-			// A slot another session holds is no name for this one: the id is what a slot is read by.
-			await holdSlot(board, "billing-core", "s-other", "ops-helper");
+			// A name another record carries is no name for this one: the id is what a row is read by.
+			await nameSession(board, "billing-core", "s-other", "billing-core");
 			const fake = entry(board);
 			const { ctx } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 
@@ -93,7 +90,7 @@ describe("the teammate a session holds", () => {
 
 			await turn(fake, ctx);
 			expect(published).toEqual([{ id: "s-lead" }]);
-			await holdSlot(board, "billing-core", "s-lead", "profile-7");
+			await nameSession(board, "billing-core", "s-lead", "billing-core");
 			await turn(fake, ctx);
 			await turn(fake, ctx);
 			// The bar asks its one string every frame, so a publisher that emitted the same name again

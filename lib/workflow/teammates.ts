@@ -9,7 +9,8 @@
  */
 
 import { sameLabel } from "../session-address.ts";
-import { type RosterSession, type RosterState, rosterStateOf } from "../session-roster.ts";
+import { type RosterState, rosterStateOf } from "../session-roster.ts";
+import { displayName, type TeammateRow, teammateOf } from "../session-teammate.ts";
 
 /** One session on the repository's bus, as the Team tab lists it. */
 export interface ViewTeammate {
@@ -21,18 +22,15 @@ export interface ViewTeammate {
 	 */
 	id: string;
 	/**
-	 * The team's name for the session: the slot that holds it, or the bus's address when none does.
+	 * The name the session's record carries, or the tail of its id when it carries none.
 	 *
 	 * The page draws this, because it is the word every other surface settled on (#1059): `/team`,
-	 * the footer chip and a card's own notes name a session the same way, and an address beside them
-	 * read as a second session nobody could find.
+	 * the footer chip and a card's own notes name a session the same way.
 	 */
 	name: string;
 	/**
-	 * The bus's address for the session — `my-pi-agent-51d173` — which is what a peer sends to.
-	 *
-	 * Kept beside the name rather than replaced by it: it is the one spelling `session send` reaches
-	 * whatever the team calls the session, and a record that is not on the bus has no other.
+	 * The bus's own label for the record — the same word this build writes (`label = name`, else the
+	 * id's tail), kept because a page keys rows and tooltips by it.
 	 */
 	label: string;
 	/** `live` while its heartbeat holds, `quiet` once the record has aged out, `gone` once its process is not running. */
@@ -78,15 +76,7 @@ export interface ViewTeammate {
 	lead?: true;
 }
 
-/**
- * One bus record as the frame is handed it: the record, and the team's word for it when the caller
- * could read a slot.
- *
- * The name is the caller's because settling one reads `standings/` (`slotNameOf`), and this module
- * opens nothing: absent is the ordinary answer for a caller that never read the board's directory,
- * and the row then draws the address, which is what every row drew before the slot existed.
- */
-export type TeammateRow = RosterSession & { name?: string };
+export type { TeammateRow };
 
 /** The roster as the page shows it, ordered so a repaint never reorders it. */
 export function teammatesOf(
@@ -102,9 +92,9 @@ export function teammatesOf(
 			// settled by asking the host about that pid — never for a record another machine wrote.
 			const state = rosterStateOf(session, now);
 			const machine = session.foreign === true && session.host !== undefined ? names.get(session.host) : undefined;
-			// The team's word when the caller read a slot, the bus's own when it could not: one name
-			// every row carries, so a fragment never has to know which half it was handed.
-			const name = session.name ?? session.label;
+			// The name the record carries — projected by `namedRows`, or read off the block here — else the
+			// id's tail: one word every row carries, so a fragment never has to know which half it was handed.
+			const name = displayName({ id: session.id, name: session.name ?? teammateOf(session.details)?.name });
 			return {
 				id: session.id,
 				name,

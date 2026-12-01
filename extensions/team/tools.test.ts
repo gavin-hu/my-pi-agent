@@ -12,6 +12,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/workflow/card.ts";
 import { NOT_ON_TEAM } from "../../lib/workflow/join.ts";
+import { wordOf } from "../../lib/workflow/session.ts";
 import { fakeTheme, toolRenderContext } from "../../test/helpers/fakes.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { type TeamSuite, type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";
@@ -31,7 +32,7 @@ const harness = (options: TeamSuiteOptions = {}) => teamSuite(temps.track, optio
  * bare, so an anchored match is the one rule that reads them the same way — and `reclaim`
  * stops answering for `claim`.
  */
-function named(text: string, action: string): boolean {
+function cues(text: string, action: string): boolean {
 	return new RegExp(`\\b${action}\\b`).test(text);
 }
 
@@ -50,12 +51,12 @@ describe("the registration", () => {
 		// The snippet is the one line the always-on tool list carries, so a verb missing there is
 		// a verb a model only discovers from the schema — `ask` was absent from it for a release.
 		for (const action of TEAM_ACTIONS) {
-			expect(named(tool.promptSnippet, action), `${action} in the snippet`).toBe(true);
-			expect(named(tool.description, action), `${action} in the description`).toBe(true);
+			expect(cues(tool.promptSnippet, action), `${action} in the snippet`).toBe(true);
+			expect(cues(tool.description, action), `${action} in the description`).toBe(true);
 		}
 		// A substring check would let `reclaim` answer for `claim`, which is the verb this guard
 		// exists for; the boundary is what makes the case mean what it says.
-		expect(named("Run a round: reclaim one.", "claim")).toBe(false);
+		expect(cues("Run a round: reclaim one.", "claim")).toBe(false);
 	});
 
 	test("says the card's own state is `board`'s, and offers it nowhere", () => {
@@ -143,18 +144,18 @@ describe("the join a round makes", () => {
 		expect((await call({ action: "assign", card: id, to: "billing-core" })).isError).toBeFalsy();
 		// The label the reply line names and the card records — and one join, not one per call:
 		// the reply to a handoff is mail a lead that only runs the round would otherwise miss.
-		expect(joined).toEqual([self.address]);
+		expect(joined).toEqual([wordOf(self)]);
 		await call({ action: "ask", to: "billing-web", question: "any blockers?" });
 		const second = await seed("Second");
 		expect((await call({ action: "assign", card: second, to: "billing-web" })).isError).toBeFalsy();
-		expect(joined).toEqual([self.address]);
+		expect(joined).toEqual([wordOf(self)]);
 	});
 
 	test("an ask joins, because the answer arrives as mail", async () => {
 		const { call, joined, me } = harness();
 		const self = await me();
 		expect((await call({ action: "ask", to: "billing-core" })).isError).toBeFalsy();
-		expect(joined).toEqual([self.address]);
+		expect(joined).toEqual([wordOf(self)]);
 	});
 
 	test("a refused call joins nobody", async () => {

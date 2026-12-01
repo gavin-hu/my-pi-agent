@@ -44,14 +44,7 @@ export interface RosterSession {
 	id: string;
 	label: string;
 	mode: string;
-	/**
-	 * When the session first registered, which is the one clock a claim on a name is settled by.
-	 *
-	 * Two live records can wear one name — a sync client, or two panes taking it in one instant — and
-	 * then the older claim keeps it and the younger re-takes (`team-name.ts`). The record's own start
-	 * time is that fact. Absent only on a row a caller composed by hand, and the rule then reads it as
-	 * the oldest claim rather than guessing from a heartbeat.
-	 */
+	/** When it first registered: the clock two claims on one name are settled by (`team-name.ts`). */
 	startedAt?: number;
 	/** When the session last proved it was alive. */
 	lastSeen: number;
@@ -101,13 +94,7 @@ export interface RosterSession {
 	 * written before the field existed, so a reader never claims a peer will be reached.
 	 */
 	watching?: { armed: boolean; wake: boolean };
-	/**
-	 * The extensions' half of the record, as the bus stored it — opaque here.
-	 *
-	 * A row carries it because the owner of each key is the only reader: the team reads its own name off
-	 * it (`session-teammate.ts`) and every other surface learns the word from that module, so this
-	 * reader stores the block and never asks what a key means (#1098, #1099).
-	 */
+	/** The extensions' half, opaque here: each key's owner is its only reader (#1098, #1099). */
 	details?: SessionDetails;
 }
 

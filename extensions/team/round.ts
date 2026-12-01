@@ -14,11 +14,10 @@
 import { plural } from "../../lib/format.ts";
 import { labelKey } from "../../lib/session-address.ts";
 import { presenceOf, type RosterSession, rosterStateOf } from "../../lib/session-roster.ts";
+import { type TeammateRow, teammateOf } from "../../lib/session-teammate.ts";
 import { type Card, cardRef } from "../../lib/workflow/card.ts";
 import { buildRound, type RoundSummary } from "../../lib/workflow/round.ts";
 import { formatRound, holdingLine, withLiveOwner } from "../../lib/workflow/round-text.ts";
-import { type Standing, slotNameOf } from "../../lib/session-slots.ts";
-import type { TeammateRow } from "../../lib/workflow/teammates.ts";
 
 /**
  * How many of the round's own lines print before it says how many it left out.
@@ -98,17 +97,11 @@ const SECTIONS: ReadonlyArray<{ state: keyof WhoIsHere; head: string }> = [
  * `- none` included: a group a reader has to infer from its absence is the one that gets forgotten.
  * A label asks the same grouping about one session, an owner the bus has no record of included.
  */
-export function whoText(
-	cards: readonly Card[],
-	now: number,
-	roster?: readonly RosterSession[],
-	label = "",
-	standings: readonly Standing[] = [],
-): string {
+export function whoText(cards: readonly Card[], now: number, roster?: readonly RosterSession[], label = ""): string {
 	// A bus directory that does not exist is a fact, not an empty board: nobody has joined, so there
 	// is nobody to list, and a word that printed nothing would look broken.
 	if (roster === undefined) return "team: no session bus on this repository — nobody has joined";
-	const here = whoIsHere(cards, now, roster, standings);
+	const here = whoIsHere(cards, now, roster);
 	if (label !== "") {
 		const asked = labelKey(label);
 		// Either word answers: a lead who types the teammate's name and one who types the bus's
@@ -183,7 +176,7 @@ export interface PresenceRow {
 	 * question a name cannot settle is answered by naming the ids rather than by picking the first row.
 	 */
 	id?: string;
-	/** The teammate's name, when a slot holds this session; absent draws the address instead. */
+	/** The name this session's record carries; absent draws its label instead. */
 	name?: string;
 	/** `billing-core — #4 execute`, from `holdingLine`: the phrase both words print. */
 	line: string;
@@ -206,35 +199,30 @@ export interface WhoIsHere {
  * The owner groups are where the board already decided which label a card belongs to, so a
  * session's holding is the one its rollup line counted. `rosterStateOf` is asked here and nowhere
  * else in this module, so the tail and the listing cannot read one record two ways. The name a row
- * draws is its slot's when the team holds one (card #1057): the address stays the row's key, so a
- * rename of either word cannot reorder the listing or lose a lookup.
+ * draws is the one on its record (card #1099): the label stays the row's key, so a name cannot
+ * reorder the listing or lose a lookup.
  */
-function presenceGroups(
-	round: RoundSummary,
-	roster: readonly RosterSession[],
-	now: number,
-	standings: readonly Standing[] = [],
-): WhoIsHere {
+function presenceGroups(round: RoundSummary, roster: readonly RosterSession[], now: number): WhoIsHere {
 	const held = new Map(round.owners.map((group) => [labelKey(group.label), group.cards] as const));
-	const row = (label: string, silent = false, id?: string): PresenceRow => {
-		// The id when the caller has one: a slot names its holder by id, and a row matched on the label
-		// alone would lose the name the moment either word changed.
-		const name = slotNameOf(standings, id === undefined ? { label } : { id, label });
-		return {
-			label,
-			...(id === undefined ? {} : { id }),
-			...(name === undefined ? {} : { name }),
-			line: holdingLine(name ?? label, held.get(labelKey(label)) ?? []),
-			silent,
-		};
-	};
+	const row = (label: string, silent = false, id?: string, word?: string): PresenceRow => ({
+		label,
+		...(id === undefined ? {} : { id }),
+		...(word === undefined ? {} : { name: word }),
+		line: holdingLine(word ?? label, held.get(labelKey(label)) ?? []),
+		silent,
+	});
 	const here: WhoIsHere = { live: [], quiet: [], gone: [], absent: [] };
 	const recorded = new Set(roster.map((record) => labelKey(record.label)));
 	for (const record of roster) {
 		const state = rosterStateOf(record, now);
 		// Only a live peer can be told it is not listening: a quiet or gone record says nothing about a
 		// watch, and the flag would be a claim its row cannot support.
-		const named = row(record.label, state === "live" && record.watching?.armed === false, record.id);
+		const named = row(
+			record.label,
+			state === "live" && record.watching?.armed === false,
+			record.id,
+			teammateOf(record.details)?.name,
+		);
 		if (state === "gone") here.gone.push(named);
 		else if (state === "live") here.live.push(named);
 		else here.quiet.push(named);
@@ -253,14 +241,9 @@ function presenceGroups(
  * One body with {@link presenceGroups}, so a case that compares the two surfaces against it is
  * comparing both to the grouping they actually print rather than to a restatement of its names.
  */
-export function whoIsHere(
-	cards: readonly Card[],
-	now: number,
-	roster: readonly RosterSession[],
-	standings: readonly Standing[] = [],
-): WhoIsHere {
+export function whoIsHere(cards: readonly Card[], now: number, roster: readonly RosterSession[]): WhoIsHere {
 	const named = cards.map((card) => withLiveOwner(card, roster));
-	return presenceGroups(buildRound(named, now), roster, now, standings);
+	return presenceGroups(buildRound(named, now), roster, now);
 }
 
 /**

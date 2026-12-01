@@ -13,8 +13,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
-import { type BoardSession, busActorOf, stateOfRecord } from "../../lib/workflow/session.ts";
+import { labelKey } from "../../lib/session-address.ts";
 import {
 	createDeliver,
 	createRegister,
@@ -24,7 +23,8 @@ import {
 	type Registered,
 	type Unregister,
 } from "../../lib/session-tool.ts";
-import { isTeammate, labelKey } from "../../lib/session-address.ts";
+import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
+import { type BoardSession, stateOfRecord, wordOf } from "../../lib/workflow/session.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 
 /** The command's name, which is also the word a user types. */
@@ -139,65 +139,71 @@ export function registerCommands(
 					.join(" ")
 					.trim();
 				const me = await session.who(ctx, ctx.cwd);
-				const seen = busActorOf(me);
 				const door = await standing();
-				// A typed label is checked against its slot before the bus is asked at all: a join that
-				// landed and then found the label retired would leave this session holding nothing.
-				if (label !== "") {
-					const refusal = await door.joinRefusal({ session, ctx, me: seen, label, take });
-					if (refusal !== undefined) {
-						ctx.ui.notify(formatNotJoined(refusal), "warning");
-						return;
-					}
-				}
-				// A join names nothing: the bus derives the address, and a typed label is the slot the name
-				// is held in. A bare join holds the name the team already gives this session.
-				const slot = label === "" ? me.name : label;
-				const joined = await team.register(ctx, { wake: true });
-				// The standing is the session's, not this command's: `/board status` reports the team
-				// whichever door put it there, and a typed label is the one door that always asks.
-				session.team.record(joined.ok ? stateOfRecord(joined.record) : { error: joined.error });
-				if (!joined.ok) {
-					ctx.ui.notify(joinedLine(joined, slot), "warning");
+				// The take decides the name before anything is written, so a refused one is a record that
+				// never changed — the same order every locked write keeps, done before the bus is asked at all.
+				const { namePool } = await import("../../lib/workflow/join.ts");
+				const { takeName } = await import("../../lib/workflow/team-name.ts");
+				const { displayName, teamPatch, teammateOf } = await import("../../lib/session-teammate.ts");
+				const pool = await namePool(session, ctx.cwd, me.name);
+				const answer = takeName({ ...pool, id: me.id, ...(label === "" ? {} : { wanted: label }), take });
+				if (answer.kind === "refused") {
+					ctx.ui.notify(formatNotJoined(answer.error), "warning");
 					return;
 				}
-				const teammates = await session.store(ctx.cwd).then(
-					(store) => store.config().teammates,
-					() => [],
+				// One write: the record carries the name, so a join is a details patch rather than a second
+				// store written beside the bus. A take that keeps what this session already wears patches
+				// nothing, and an unnamed session asks for nothing.
+				const wanted = answer.kind === "take" || answer.kind === "kept" ? answer.name : undefined;
+				const joined = await team.register(ctx, {
+					wake: true,
+					...(wanted === undefined ? {} : { details: teamPatch(wanted) }),
+				});
+				// The standing is the session's, not this command's: `/board status` reports the team
+				// whichever door put it there, and a typed label is the one door that always asks.
+				session.team.record(
+					joined.ok ? stateOfRecord(joined.record, teammateOf(joined.record.details)?.name) : { error: joined.error },
 				);
-				// A bare join writes the name the list gave it, and nothing at all when the list had none: the
-				// session then holds no slot and its address is the word every surface draws. An address written
-				// down as a slot would be a name nobody chose and nobody could type.
-				const picked = label === "" && isTeammate(slot, teammates) ? slot : undefined;
-				const recorded =
-					label !== "" || picked !== undefined
-						? await door.recordJoin({ session, ctx, me: seen, label: slot, take, teammates })
-						: undefined;
-				// After the slot is written and before the person is told: the bar reads the standing, so its
-				// announcement has to come from a store that already holds this name.
+				if (!joined.ok) {
+					ctx.ui.notify(joinedLine(joined, wordOf(me)), "warning");
+					return;
+				}
+				// After the record is written and before the person is told: the bar reads the standing, so its
+				// announcement has to come from a file that already holds this name.
 				await announce(ctx, true);
-				const displaced = recorded?.displaced?.holder?.label;
+				const name = teammateOf(joined.record.details)?.name;
+				const displayed = displayName({ id: joined.record.id, name });
+				const displaced = answer.kind === "take" ? answer.displaced : undefined;
 				let took = "";
 				if (displaced !== undefined) {
-					// The one notice a take owes: whoever took the label says so, and the slot's grants went with
-					// the record they were on.
+					// The one notice a take owes: whoever took the name says so, and the session it left picks
+					// another at its next register.
 					const sent = await deliver
-						.send(ctx, { kind: "event", to: displaced, text: door.takenNotice(slot, me.name) })
+						.send(ctx, { kind: "event", to: displaced.id, text: door.takenNotice(displayed, wordOf(me)) })
 						.catch(() => ({ ok: false as const, error: "the bus refused" }));
 					took = sent.ok
-						? ` Took it from ${displaced}, who was told.`
-						: ` Took it from ${displaced}, and could not tell them: ${sent.error}`;
+						? ` Took it from ${displayed}, who was told.`
+						: ` Took it from ${displayed}, and could not tell them: ${sent.error}`;
 				}
-				const pickedNote = picked !== undefined ? joinNote(picked) : label === "" ? unnamedNote() : undefined;
-				const all = [recorded?.clause ?? "", took.trim(), pickedNote ?? ""].filter((each) => each !== "");
-				ctx.ui.notify(
-					joinedLine(joined, slot, all.length === 0 ? undefined : all.join(" ")),
-					recorded?.level === "warning" ? "warning" : "info",
-				);
+				const clause = await door.joinClause({
+					session,
+					ctx,
+					me: { ...(me.id === undefined ? {} : { id: me.id }), label: wordOf(me) },
+					taken: name,
+				});
+				const pickedNote =
+					label === "" && answer.kind === "take"
+						? joinNote(answer.name)
+						: label === "" && answer.kind === "unnamed"
+							? unnamedNote()
+							: undefined;
+				const all = [clause, took.trim(), pickedNote ?? ""].filter((each) => each !== "");
+				ctx.ui.notify(joinedLine(joined, displayed, all.length === 0 ? undefined : all.join(" ")), "info");
 				return;
 			}
 			if (word === "retire" || word === "lift") {
-				const me = busActorOf(await session.who(ctx, ctx.cwd));
+				const who = await session.who(ctx, ctx.cwd);
+				const me = { ...(who.id === undefined ? {} : { id: who.id }), label: wordOf(who) };
 				const door = await standing();
 				const answer =
 					word === "retire"
@@ -228,18 +234,15 @@ export function registerCommands(
 			const store = await session.store(ctx.cwd);
 			const [cards, roster] = await Promise.all([store.list(), session.roster(ctx.cwd)]);
 			const now = session.now();
-			// The slots are read where the listing is, because the name a row draws is the team's and not the
-			// bus's: a page that pays a readdir per repaint is the risk this seam avoids, and a command that
-			// prints once can afford the one read. Both words share it now (#1083): the round's owner lines
-			// printed the record's label where `/team who` printed the slot, so `/team` disagreed with itself.
-			const { namedRows, readSlots } = await import("../../lib/session-slots.ts");
-			const { slots } = await readSlots(store.dir).catch(() => ({ slots: [] }));
-			const named = roster === undefined ? undefined : namedRows(roster, slots);
+			// The name a row draws is on its own record since #1099, so both words share one projection and
+			// no directory: `/team who` printed the slot where the round printed the record's label (#1083).
+			const { namedRows } = await import("../../lib/session-teammate.ts");
+			const named = roster === undefined ? undefined : namedRows(roster);
 			// Loaded here rather than at registration: a session that never prints the round pays nothing
 			// for it, which is what keeps this entry's module count where the budget holds it.
 			const { roundText, whoText } = await import("./round.ts");
 			ctx.ui.notify(
-				word === "who" ? whoText(cards, now, named, rest.join(" ").trim(), slots) : roundText(cards, now, named),
+				word === "who" ? whoText(cards, now, named, rest.join(" ").trim()) : roundText(cards, now, named),
 				"info",
 			);
 		},
@@ -274,9 +277,8 @@ async function leaveWord(
 		case "gone": {
 			// The claims are the leave's sentence, so the two doors print them the same way.
 			const freed = formatReleased(facts.released);
-			const line = freed === undefined ? formatLeft(facts.label) : `${formatLeft(facts.label)} ${freed}`;
 			return {
-				text: facts.kept === undefined ? line : `${line} Its standing was kept: ${facts.kept}`,
+				text: freed === undefined ? formatLeft(facts.name) : `${formatLeft(facts.name)} ${freed}`,
 				level: "info",
 				left: true,
 			};
@@ -285,8 +287,8 @@ async function leaveWord(
 }
 
 /**
- * `/team join`'s line: who this session is on the team, what the bar will draw, or why it is on
- * none.
+ * `/team join`'s line: the name this session wears on the team, what the bar will draw, or why it is
+ * on none.
  */
 export function joinedLine(result: Registered, name: string, note?: string): string {
 	if (!result.ok) return formatNotJoined(result.error);

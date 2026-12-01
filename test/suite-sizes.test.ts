@@ -38,9 +38,8 @@ function allSuites(): string[] {
 
 /** Every declared suite past the bar, at its height: debt, and a height only falls. */
 const LONG_SUITES: Record<string, number> = {
-	"lib/workflow/standing.test.ts": 421,
-	"extensions/board/page.test.ts": 521,
-	"extensions/board/tools.test.ts": 1169,
+	"extensions/board/page.test.ts": 520,
+	"extensions/board/tools.test.ts": 1168,
 	"extensions/board/view/behaviour.test.ts": 730,
 	"extensions/board/view/pages.test.ts": 617,
 	"extensions/bytefly/block/block.test.ts": 561,
@@ -124,7 +123,7 @@ const LONG_SUITES: Record<string, number> = {
  * `any` ban's pass moved eight suites' doubles into `test/helpers/` for the same reason and took
  * 124 more off it.
  */
-const LONG_SUITE_TOTAL = 47297;
+const LONG_SUITE_TOTAL = 46876;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 

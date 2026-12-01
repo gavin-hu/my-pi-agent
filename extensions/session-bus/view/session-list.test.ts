@@ -9,11 +9,11 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { busBoard, busClaim, busMessage, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
-import { sessionDetailBlock, sessionRows, sessionRowLine, summaryCells } from "../rows.ts";
-import { SessionListComponent } from "./session-list.ts";
+import { busBoard, busClaim, busMessage, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
+import { sessionDetailBlock, sessionRowLine, sessionRows, summaryCells } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
+import { SessionListComponent } from "./session-list.ts";
 
 /** The board read: a bus status plus this session's unread mail. */
 function snapshot(statusValue: SessionStatus, messages: BusMessage[] = []): BoardSnapshot {
@@ -90,8 +90,9 @@ describe("session rows", () => {
 		expect(line).toContain("gone");
 		expect(line).toContain("0 unread");
 		expect(sessionDetailBlock(crashed, 12_000).join("\n")).toContain("process gone");
-		// The block names the door that frees the name, where the row shows the problem.
-		expect(sessionDetailBlock(crashed, 12_000).join("\n")).toContain("/sessions forget crashed");
+		// No door is named: a name dies with its row since #1099, and the prune takes a dead record's row
+		// by itself — so the block states the problem rather than a verb that no longer exists.
+		expect(sessionDetailBlock(crashed, 12_000).join("\n")).not.toContain("forget");
 	});
 
 	test("the focus block is the cwd and the record's facts, and no claim paths", () => {

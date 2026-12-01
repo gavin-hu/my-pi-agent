@@ -85,3 +85,14 @@ export function namedRows(rows: readonly RosterSession[]): TeammateRow[] {
 export function displayName(row: { id: string; name?: string }): string {
 	return row.name ?? shortId(row.id);
 }
+
+/**
+ * The word a record is filed under: the team's name it carries, else the tail of its id.
+ *
+ * The bus's own label, written by the one code that may read the block — a name and the bus's word for
+ * a session are the same word since #1099, so `/sessions` prints the name and a peer's older build
+ * still has an address to send to.
+ */
+export function labelOf(record: { id: string; details?: SessionDetails }): string {
+	return displayName({ id: record.id, name: teammateOf(record.details)?.name });
+}
