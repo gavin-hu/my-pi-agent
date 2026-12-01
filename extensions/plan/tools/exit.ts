@@ -11,7 +11,7 @@
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../lib/format.ts";
-import { lastGoal } from "../../../lib/goal-state.ts";
+import { mayPromote } from "../../../lib/goal/record.ts";
 import { GOAL_TOOL } from "../../../lib/tool-names.ts";
 import { failedResult } from "../../../lib/tool-result.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
@@ -52,11 +52,16 @@ interface GoalOutcome {
  * with none is asked again. A final goal (`active` or `achieved`) is the user's
  * own: approving ordinary work never rewrites it. A missing `goal` tool leaves
  * nothing to report and nothing to act on.
+ *
+ * The branch fold is loaded here rather than at registration: an approval is one of two
+ * things in this extension that reads the goal, and the plan entry does not pay a module for
+ * a verb most sessions never run.
  */
-function goalAction(pi: ExtensionAPI, ctx: ExtensionToolContext): GoalOutcome["action"] {
-	const current = lastGoal(ctx.sessionManager.getBranch());
-	if (current !== null && current.status !== "planning") return undefined;
+async function goalAction(pi: ExtensionAPI, ctx: ExtensionToolContext): Promise<GoalOutcome["action"]> {
 	if (!pi.getAllTools().some((tool) => tool.name === GOAL_TOOL)) return undefined;
+	const { lastGoal } = await import("../../../lib/goal/replay.ts");
+	const current = lastGoal(ctx.sessionManager.getBranch());
+	if (!mayPromote(current)) return undefined;
 	return current === null ? "recorded" : "promoted";
 }
 
@@ -67,7 +72,7 @@ function goalAction(pi: ExtensionAPI, ctx: ExtensionToolContext): GoalOutcome["a
  */
 async function finalizeGoal(pi: ExtensionAPI, ctx: ExtensionToolContext, plan: StoredPlan): Promise<GoalOutcome> {
 	const objective = planObjective(plan);
-	const action = goalAction(pi, ctx);
+	const action = await goalAction(pi, ctx);
 	if (action === undefined) return { objective };
 	const outcome = await ctx.executeTool(GOAL_TOOL, { objective, status: "active" });
 	return outcome.isError ? { objective, action, error: firstTextLine(outcome) } : { objective, action };
@@ -162,7 +167,7 @@ export async function executeExit(
 		plans: runtime.plans,
 		baselines: runtime,
 		plan: file,
-		approval: { steps: seeded, setsGoal: goalAction(pi, ctx) !== undefined },
+		approval: { steps: seeded, setsGoal: (await goalAction(pi, ctx)) !== undefined },
 		signal,
 	});
 

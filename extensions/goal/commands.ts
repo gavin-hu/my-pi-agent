@@ -15,14 +15,15 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isPursuedGoal } from "../../lib/goal-state.ts";
+import { isPursued } from "../../lib/goal/record.ts";
 import { prepareGoalPrompt } from "./clarify.ts";
 import { formatGoalNotice, formatGoalText, GOAL_HELP } from "./format.ts";
 import { goalPhase } from "./plan-route.ts";
 import type { GoalRuntime } from "./runtime.ts";
 import { normalizeGoal } from "./schema.ts";
-import { openTodoCount } from "./state.ts";
-import { GOAL_ENTRY_TYPE, type Goal } from "./types.ts";
+import { openTodoCount } from "./open-todos.ts";
+import { recordGoal } from "./record.ts";
+import type { Goal } from "./types.ts";
 
 /** Title of the record-only edit dialog, spelling out both exits. */
 const EDIT_TITLE = "Goal — Enter to save, Esc to cancel";
@@ -108,8 +109,6 @@ export function completeGoalArg(prefix: string): Array<{ value: string; label: s
 }
 
 export function registerCommands(pi: ExtensionAPI, runtime: GoalRuntime): void {
-	const persist = (goal: Goal | null): void => pi.appendEntry(GOAL_ENTRY_TYPE, { goal });
-
 	pi.registerCommand("goal", {
 		description:
 			"Set the session goal and start working on it, or show/record/edit/clear/complete it: " +
@@ -132,8 +131,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: GoalRuntime): void {
 					ctx.ui.notify("No goal set.", "info");
 					return;
 				}
-				runtime.setGoal(null, ctx);
-				persist(null);
+				recordGoal(pi, runtime, null, ctx);
 				ctx.ui.notify("Goal cleared.", "info");
 				return;
 			}
@@ -148,8 +146,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: GoalRuntime): void {
 					return;
 				}
 				const achieved: Goal = { objective: current.objective, status: "achieved" };
-				runtime.setGoal(achieved, ctx);
-				persist(achieved);
+				recordGoal(pi, runtime, achieved, ctx);
 				// The same text the tool returns, so completing the *what* points at the
 				// list's open *how* on both paths.
 				ctx.ui.notify(formatGoalText(achieved, await openTodoCount(ctx.sessionManager.getBranch())), "info");
@@ -161,8 +158,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: GoalRuntime): void {
 				// the user just chose (and never claims a plan mode that was declined).
 				const status = await goalPhase(pi, ctx, runtime.getGoal(), { ask: run });
 				const recorded: Goal = { objective: goal.objective, status };
-				runtime.setGoal(recorded, ctx);
-				persist(recorded);
+				recordGoal(pi, runtime, recorded, ctx);
 				ctx.ui.notify(formatGoalNotice(recorded), "info");
 				if (!run) return;
 				// Set the goal before the turn so the reminder it injects carries it.
@@ -196,7 +192,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: GoalRuntime): void {
 				// replace. The `goal` tool keeps its silent replacement so the model can
 				// refine.
 				const current = runtime.getGoal();
-				if (command.kind !== "record" && current && isPursuedGoal(current) && ctx.hasUI) {
+				if (command.kind !== "record" && current && isPursued(current) && ctx.hasUI) {
 					const replace = await ctx.ui.confirm("Replace the active goal?", current.objective);
 					if (!replace) {
 						ctx.ui.notify("Goal unchanged.", "info");

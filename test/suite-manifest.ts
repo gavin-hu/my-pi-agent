@@ -181,7 +181,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"extension",
 	],
 	"file-open": ["extension"],
-	goal: ["format", "tools", "runtime", "settle", "extension"],
+	goal: ["format", "tools", "runtime", "record", "settle", "extension"],
 	job: [
 		"runtime",
 		"child",
@@ -504,7 +504,8 @@ export const LIB_SUITES: readonly string[] = [
 	"session/tool-send",
 	"session/tool-leave",
 	"mode-state",
-	"state",
+	"goal/record",
+	"goal/replay",
 	"requirements",
 	"screen-session",
 	"timer",

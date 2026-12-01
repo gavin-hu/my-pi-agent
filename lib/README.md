@@ -124,7 +124,8 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`child.ts`](./child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
 | [`shell.ts`](./shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |
 | [`spawn.ts`](./spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
-| [`goal-state.ts`](./goal-state.ts) | The goal entry on the branch: `PublishedGoal`, `PublishedGoalStatus`, `GOAL_ENTRY_TYPE`, `MAX_GOAL_OBJECTIVE`, `isPursuedGoal`, `lastGoal`. |
+| [`goal/record.ts`](./goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MODEL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`, `mayPromote`, `settle`. |
+| [`goal/replay.ts`](./goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |
 | [`todo/item.ts`](./todo/item.ts) | Row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `readStatus`, `itemKey`, `isOpen`, `labelOf`. |
 | [`todo/read.ts`](./todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
 | [`todo/replay.ts`](./todo/replay.ts) | Fold: `lastList`. |
