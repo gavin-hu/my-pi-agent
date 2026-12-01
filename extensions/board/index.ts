@@ -28,7 +28,7 @@ import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-n
 import { cardRef, type Card, holds } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
-import { type BoardSession, actorOf, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
+import { type BoardSession, actorOf, openBoardSession } from "../../lib/workflow/session.ts";
 import { LEAD_COMMAND, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
@@ -144,11 +144,17 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
 		},
 		holder: async (ctx) => {
-			// The id, and the word a line prints: the seat names the session, and the role it plays is
-			// `team.lead`. A lease records the id, so a rename cannot change who holds it.
-			const me = await session.who(ctx, ctx.cwd);
-			const label = wordOf(me);
-			return me.id === undefined ? { label } : { id: me.id, label };
+			// The id, and nothing else: a lease records the identity a rename cannot move, and every line that
+			// prints the word resolves it from the roster at the moment it prints. The rule is `import()`ed,
+			// like the runtime it belongs to, so a session that never seats pays nothing for it.
+			const { seatHolderOf } = await import("../../lib/workflow/seat-lease.ts");
+			return seatHolderOf(await session.who(ctx, ctx.cwd));
+		},
+		// The word for a holder's id, from the roster the bus already keeps: one read per call that names
+		// somebody, and the id's tail when the bus is off or cannot be read — a seat still reads without one.
+		rows: async (ctx) => {
+			const { namedRows } = await import("../../lib/team/teammate.ts");
+			return namedRows((await session.roster(ctx.cwd)) ?? []);
 		},
 		// The seat's word is the record's: naming it is one details write, the same one `/team join` makes,
 		// and nothing has to be kept back — a name lives on the session, so standing down asks for a fresh
