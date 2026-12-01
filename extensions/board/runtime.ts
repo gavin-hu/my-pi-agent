@@ -347,18 +347,16 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				apply(false, ctx, { reAdd: true });
 				return { kind: "refused", text: `seat: not taken — ${answered.refused}` };
 			}
+			// Read after the name landed, so what a reader gets is the word the record now yields rather than
+			// the tail this session wore before the take. One read for both sentences below.
+			const namer = await namerOf(ctx);
 			if (answered.displaced !== undefined) {
 				// A name taken from a session that is still working is the one take that owes a notice, and it
 				// is owed by the same seam a seat displacement uses. The sentence is `team-name.ts`'s, loaded
 				// here because a session that never takes a name pays nothing for it.
 				const { takenNotice } = await import("../../lib/team/name.ts");
-				await deps
-					.notify(ctx, answered.displaced, takenNotice(lead, (await namerOf(ctx))(holder.id)))
-					.catch(() => "the bus refused");
+				await deps.notify(ctx, answered.displaced, takenNotice(lead, namer(holder.id))).catch(() => "the bus refused");
 			}
-			// Read after the name landed, so what a reader gets is the word the record now yields rather than
-			// the tail this session wore before the take.
-			const namer = await namerOf(ctx);
 			const answer = await takeSeat({ ...board, now, holder });
 			if (!answer.ok) {
 				// No lease, so the lead's word goes back to the role: the bare take draws this session's own
