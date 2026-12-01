@@ -20,8 +20,8 @@
  * tool — not another entry, another tool's result, or a rejected call, which
  * carries the unchanged state beside an `error`, and not a `details` a tampered
  * branch left as something other than a record. [`goal-state.ts`](./goal-state.ts)
- * and [`todo-state.ts`](./todo-state.ts) replay through it and keep only the value
- * they validate, so neither can grow an arm the other lacks.
+ * and [`todo/replay.ts`](./todo/replay.ts) replay through it and keep only the
+ * value they validate, so neither can grow an arm the other lacks.
  */
 
 import type { JsonValue } from "@earendil-works/pi-ai";

@@ -1,17 +1,18 @@
 /**
  * Shared types for the todo extension.
  *
- * The item contract itself lives in `lib/todo-state.ts`, which owns the parser
- * and the branch replay shared with `plan` and `goal`; this module re-exports it
- * under the name the extension uses and adds the tool-result shape.
+ * The item contract itself lives in `lib/todo/item.ts`, which owns the record, its
+ * caps, and the identity and label rules `plan` and `goal` share with this extension;
+ * this module re-exports it under the names the extension uses and adds the
+ * tool-result shape.
  */
 
-import type { ExistingTodo } from "../../lib/todo-state.ts";
+import type { TodoItem } from "../../lib/todo/item.ts";
 
-export { TODO_STATUSES, type TodoStatus } from "../../lib/todo-state.ts";
+export { TODO_STATUSES, type TodoStatus } from "../../lib/todo/item.ts";
 
 /** One item in the list. */
-export type Todo = ExistingTodo;
+export type Todo = TodoItem;
 
 /** Structured result carried in the tool's `details` and used for reconstruction. */
 export interface TodoDetails {
