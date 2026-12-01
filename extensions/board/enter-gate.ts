@@ -33,7 +33,7 @@ const CLAIM =
 
 /** What each build can offer instead of a claim. */
 const HATCH: Record<EnterHatch, string> = {
-	team: "`board add` opens one, or `/team exit` plans without the board",
+	team: "`board add` opens one, or `/team leave` plans without the board",
 	solo: "`board add` opens one",
 };
 

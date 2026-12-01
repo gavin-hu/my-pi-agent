@@ -188,7 +188,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const { joinTeam, onTeam } = await import("../../lib/workflow/join.ts");
 			return (await onTeam(session, ctx)) ? undefined : joinTeam(session, team, ctx);
 		},
-		// Off the team is `lib/workflow/leave.ts`'s, shared with `/team exit`: the blockers first with the
+		// Off the team is `lib/workflow/leave.ts`'s, shared with `/team leave`: the blockers first with the
 		// seat waived — this door is the one giving it back — and the leave itself after the seat is down.
 		leaveBlockers: async (ctx) => {
 			const { leaveBlockers } = await import("../../lib/workflow/leave.ts");

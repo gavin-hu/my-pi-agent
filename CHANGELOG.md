@@ -40,6 +40,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `team`: the round lists the team, and /team keeps two words (#1114)
+
 - `todo`: the work table is policy's, not the nudge's (#1113)
 
 - `goal`: the record is one entry, and the phase has one owner (#1107)

@@ -60,24 +60,25 @@ async function joined(options: Parameters<typeof mount>[0] = {}): Promise<Return
 describe("the value Tab applies", () => {
 	test("keeps the word that asked for the list", async () => {
 		const mounted = await joined({ teammates: ["billing-core", "ops-core"] });
-		// The whole argument, not the name: a bare label would leave `/team billing-core`, which the
-		// handler refuses as a word it does not know.
-		expect(await tabbed(mounted, "/team who ")).toBe("/team who billing-core");
+		// The whole argument, not the name: a bare label would leave `/team billing-core`, which asks
+		// about a member of that name instead of joining as it.
+		expect(await tabbed(mounted, "/team join ")).toBe("/team join billing-core");
 		expect(await tabbed(mounted, "/team join o")).toBe("/team join ops-core");
 	});
 
 	test("completes the words themselves, and stops after one that takes no argument", async () => {
 		const mounted = await joined({ teammates: ["billing-core"] });
-		expect(await tabbed(mounted, "/team wh")).toBe("/team who ");
+		expect(await tabbed(mounted, "/team j")).toBe("/team join ");
+		expect(await tabbed(mounted, "/team le")).toBe("/team leave");
 		// A word with no argument ends the list rather than offering names after it.
-		expect(await tabbed(mounted, "/team help ")).toBeNull();
+		expect(await tabbed(mounted, "/team leave ")).toBeNull();
 	});
 
 	test("writes the word the command parses, however it was typed", async () => {
 		const mounted = await joined({ teammates: ["billing-core"] });
 		// The handler parses the lowercase word, and the value replaces what was typed: a completion
-		// that echoed the typed spelling would complete into a line the command refuses.
-		expect(await tabbed(mounted, "/team W")).toBe("/team who ");
+		// that echoed the typed spelling would complete into a line the command does not know.
+		expect(await tabbed(mounted, "/team J")).toBe("/team join ");
 		expect(await tabbed(mounted, "/team JOIN b")).toBe("/team join billing-core");
 	});
 
@@ -85,7 +86,7 @@ describe("the value Tab applies", () => {
 		// The handler joins its argument, so the label is the whole rest: ending the list at the second
 		// word left such a name completable only by typing it out in full.
 		const mounted = await joined({ teammates: ["billing core", "ops-core"] });
-		expect(await tabbed(mounted, "/team who billing c")).toBe("/team who billing core");
+		expect(await tabbed(mounted, "/team join billing c")).toBe("/team join billing core");
 	});
 });
 
@@ -106,8 +107,8 @@ describe("what a completer may hand the editor", () => {
 		await emit(fake.pi, "session_start", {}, ctx);
 		// `resolves` rather than a null read off a settled call: without the guard this promise
 		// rejects, so the case fails on the rejection the editor would have met, not on a shape.
-		await expect(command.getArgumentCompletions?.("who ")).resolves.toBeNull();
+		await expect(command.getArgumentCompletions?.("join ")).resolves.toBeNull();
 		// The words are static and read no store: the keystroke after a failed one still completes.
-		expect(await command.getArgumentCompletions?.("w")).toEqual([{ value: "who ", label: "who" }]);
+		expect(await command.getArgumentCompletions?.("j")).toEqual([{ value: "join ", label: "join" }]);
 	});
 });

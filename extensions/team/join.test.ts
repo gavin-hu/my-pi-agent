@@ -124,7 +124,7 @@ describe("/team join", () => {
 			expect(inputs).toEqual([{ wake: true }]);
 			expect((await board.runtime.who(ctx, board.cwd)).name).toBeUndefined();
 			expect(notifications.at(-1)).toBe(
-				"team: on the team as s-lead, listening. teammate · no free name · 0 unread · `/team exit` to leave. No free name in `team.teammates` — `/team join <label>` picks one, and the id's tail stops being its name.",
+				"team: on the team as s-lead, listening. teammate · no free name · 0 unread · `/team leave` to leave. No free name in `team.teammates` — `/team join <label>` picks one, and the id's tail stops being its name.",
 			);
 		});
 	});
@@ -176,7 +176,7 @@ describe("/team join", () => {
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
 			// `sam` was taken by this join, `tom` is somebody's and `gavin` is the seat's, so the pool is one.
-			expect(notifications.at(-1)).toContain("teammate · free: ada · 0 unread · `/team exit` to leave.");
+			expect(notifications.at(-1)).toContain("teammate · free: ada · 0 unread · `/team leave` to leave.");
 		});
 	});
 

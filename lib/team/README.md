@@ -38,7 +38,7 @@ name a take would refuse.
 
 The names a person retired, as board state: `<board>/team.json`, beside `seat.json`, holding a reason,
 a person to ask and the moment. It is the one name that outlives the sessions that wore it, because it
-is a decision rather than a session fact. `retireName` and `liftName` are one locked write each, and
+is a decision rather than a session fact. `retireName` is one locked write, and
 both refuse a record this build cannot read — debris is never repaired into "nothing is retired". What
 is *worn* is handed in: whether a retired name is still in use is the roster's answer, not this file's.
 

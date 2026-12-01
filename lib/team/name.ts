@@ -154,7 +154,7 @@ function rivalOf(pool: NamePool, name: string): Wearer | undefined {
 
 /** Why a retired name may not be taken, in the words every door prints. */
 function retirementOf(name: string, retired: Retirement): string {
-	return `the label "${name}" is retired (${retired.why}) — ask ${retired.ask} to lift it.`;
+	return `the label "${name}" is retired (${retired.why}) — only ${retired.ask} can free it.`;
 }
 
 /**
