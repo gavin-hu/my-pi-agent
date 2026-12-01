@@ -130,6 +130,27 @@ interface Rung {
  */
 const LADDER: readonly Rung[] = [
 	{
+		from: "lib/core/",
+		to: [
+			"lib/host/",
+			"lib/board/",
+			"lib/session/",
+			"lib/team/",
+			"lib/workflow/",
+			"extensions/",
+			...SURFACES.map(surfacePath),
+		],
+		why: "the floor is below the platform, the record, the domain, every surface and every extension",
+	},
+	{
+		from: "lib/host/",
+		to: ["lib/board/", "lib/session/", "lib/team/", "lib/workflow/", "extensions/", ...SURFACES.map(surfacePath)],
+		// The one fact the platform reads off the domain: its closed verb table, which the read-only
+		// allow-list is classified by. Data, not a rule a tool would be deciding for itself.
+		except: ["lib/workflow/actions.ts"],
+		why: "the platform is below the record and the domain, and reaches no extension",
+	},
+	{
 		from: "lib/session/",
 		to: ["lib/team/", "lib/board/", "lib/workflow/"],
 		why: "the session floor is below the vocabulary, the record and the domain",
@@ -178,6 +199,55 @@ function ladderOffenders(edges: readonly Edge[]): string[] {
 /** The edges the ladder reads: every rung's directory, once each. */
 function ladderEdges(): Edge[] {
 	return [...new Set(LADDER.map((rung) => rung.from))].flatMap((from) => edgesOf(join(repo, from)));
+}
+
+/** One import as the floor's own rule reads it: the file, its line, and what it names. */
+interface Specified {
+	file: string;
+	line: number;
+	specifier: string;
+}
+
+/**
+ * The specifiers that name Pi: the floor's one refusal, because a module that needs the host's API
+ * is not a floor — it is the platform, or a surface above it.
+ *
+ * A suite is exempt, like every other rung here: proving that the floor composes with the host's
+ * types is what a suite for the two is for.
+ */
+function piOffenders(specs: readonly Specified[]): string[] {
+	return specs.flatMap((spec) => {
+		if (!spec.file.startsWith("lib/core/") || spec.file.endsWith(".test.ts")) return [];
+		if (!spec.specifier.startsWith("@earendil-works/")) return [];
+		return [`${spec.file}:${spec.line}: names ${spec.specifier} — the floor knows no Pi`];
+	});
+}
+
+/**
+ * The edges from the floor or the platform into a root leaf, which is where a surface helper and the
+ * store topology still live: neither directory is below those, so such an edge is a module in the
+ * wrong place rather than a direction this tree allows.
+ */
+function rootLeafOffenders(edges: readonly Edge[]): string[] {
+	return edges.flatMap((edge) => {
+		if (!edge.file.startsWith("lib/core/") && !edge.file.startsWith("lib/host/")) return [];
+		if (!/^lib\/[^/]+\.ts$/.test(edge.to)) return [];
+		return [`${edge.file}:${edge.line}: imports ${edge.to} — a root leaf is above the floor and the platform`];
+	});
+}
+
+/** Every specifier a directory names, resolved or not, as the floor's rule reads them. */
+function specifiersUnder(dir: string): Specified[] {
+	return filesIn(join(repo, dir))
+		.filter((file) => file.endsWith(".ts"))
+		.flatMap((file) =>
+			importEdges(file).map((edge) => ({ file: relative(file), line: edge.line, specifier: edge.specifier })),
+		);
+}
+
+/** The edges the two new rungs read: the floor's own and the platform's. */
+function floorAndPlatformEdges(): Edge[] {
+	return [...edgesOf(join(libDir, "core")), ...edgesOf(join(libDir, "host"))];
 }
 
 /**
@@ -273,6 +343,31 @@ describe("the dependency layers", () => {
 		// vocabulary reaches neither the record nor the domain, and no domain module imports an
 		// extension. The record reads the floor through `session/who.ts`, which the rung allows.
 		expect(ladderOffenders(ladderEdges())).toEqual([]);
+	});
+
+	test("the floor knows no Pi, and neither the floor nor the platform reaches a root leaf", () => {
+		// The floor is defined by what it may not know: a `@earendil-works/*` specifier would make it
+		// the platform. And a root leaf — a surface helper, the store topology — sits above both, so an
+		// edge into one is a module filed in the wrong place rather than a direction this tree allows.
+		expect(piOffenders(specifiersUnder("lib/core"))).toEqual([]);
+		expect(rootLeafOffenders(floorAndPlatformEdges())).toEqual([]);
+	});
+
+	test("both new rules bite, and leave a suite, a platform specifier and a core edge alone", () => {
+		expect(piOffenders([{ file: "lib/core/text.ts", line: 4, specifier: "@earendil-works/pi-ai" }])).toEqual([
+			"lib/core/text.ts:4: names @earendil-works/pi-ai — the floor knows no Pi",
+		]);
+		expect(rootLeafOffenders([{ file: "lib/host/env.ts", line: 9, to: "lib/repo-key.ts" }])).toEqual([
+			"lib/host/env.ts:9: imports lib/repo-key.ts — a root leaf is above the floor and the platform",
+		]);
+		// A suite may name the host, the platform may name Pi, and the platform may reach the floor.
+		expect(
+			piOffenders([{ file: "lib/core/json.test.ts", line: 13, specifier: "@earendil-works/pi-coding-agent" }]),
+		).toEqual([]);
+		expect(
+			piOffenders([{ file: "lib/host/config.ts", line: 31, specifier: "@earendil-works/pi-coding-agent" }]),
+		).toEqual([]);
+		expect(rootLeafOffenders([{ file: "lib/host/config.ts", line: 40, to: "lib/core/files.ts" }])).toEqual([]);
 	});
 
 	test("the ladder rule bites on every rung, and leaves a suite and an allowed path alone", () => {

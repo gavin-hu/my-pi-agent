@@ -29,41 +29,53 @@ one flat namespace.
 | Module | Responsibility |
 |---|---|
 | [`browser.ts`](./browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
-| [`bus-request.ts`](./bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
-| [`config.ts`](./config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
-| [`json.ts`](./json.ts) | The untrusted-JSON boundary: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`, `readJson`, `readJsonResult`, `writeJsonFile`, `tempPathFor`, `writeTextAtomic`. |
-| [`env.ts`](./env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
-| [`escape.ts`](./escape.ts) | `escapeHtml`: the single HTML text/attribute escape used by the browse page renderers and the Markdown and syntax highlighters, plus `decodeCodePoint`, one numeric character reference as text, out-of-range to U+FFFD. |
-| [`events.ts`](./events.ts) | The inter-extension `pi.events` channels and payloads: `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, `WEB_SEARCH_PROVIDER_CHANNEL`, and their event types. |
-| [`notice.ts`](./notice.ts) | The shared transcript notice: `NOTICE_TYPE`, `NoticeDetails`, `NoticeItem`, `noticeMessage`, `isNotice`, `pruneStaleNotices`, `burstText`, `retainNewest`. |
-| [`report.ts`](./report.ts) | The pending-report channel: `createPendingReporter`, `registerPendingChannel`, and the turn-edge handlers that report at the next turn. |
-| [`effects.ts`](./effects.ts) | The surfaces a call can land on, as a vocabulary: `EFFECT_CLASSES`, `EffectClass`. |
-| [`errors.ts`](./errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
-| [`format.ts`](./format.ts) | Text and numbers for renderers: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `plural`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `MAX_OUTPUT_LINE`, `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`, `pathRef`, `shortenPath`, `pageSource`. |
-| [`timer.ts`](./timer.ts) | Cancellable timer seams: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`. |
-| [`lines.ts`](./lines.ts) | `LineSplitter`: a byte-safe splitter for program output, decoding only at a newline so a character split across reads survives, and capping an over-long line. Shared by `job`, `watch`, `subagent`. |
-| [`pool.ts`](./pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order — a fan-out without an unbounded burst. Shared by `file-browse`, `worktree`. |
-| [`qr.ts`](./qr.ts) | The QR seam shared by `wechat`'s login and `plan`'s review link: `qrMatrix`, `qrLines`, `qrSvg`; the `qrcode` package loads on first use, never at registration. |
-| [`interaction.ts`](./interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `remoteLanguage`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |
-| [`lazy.ts`](./lazy.ts) | Deferred module loading: `lazy`, `assertDeferredPresent`, `deferredSpecifiers`. |
-| [`diff/`](./diff/) | The change vocabulary a diff page reads, in four modules: [`diff/modes.ts`](./diff/modes.ts), [`diff/parse.ts`](./diff/parse.ts), [`diff/status.ts`](./diff/status.ts), [`diff/render.ts`](./diff/render.ts), [`highlight.ts`](./highlight.ts) |
+| [`core/`](./core/) | The floor: values, text, files and paths. No Pi, no domain word, no surface — `test/layering.test.ts` holds the two rungs. |
+| [`core/errors.ts`](./core/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
+| [`core/escape.ts`](./core/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
+| [`core/format.ts`](./core/format.ts) | Text and numbers for renderers: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `plural`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `MAX_OUTPUT_LINE`, `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`, `pathRef`, `shortenPath`, `pageSource`. |
+| [`core/highlight.ts`](./core/highlight.ts), [`core/highlight-scan.ts`](./core/highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for js/ts, json, css, html, shell, python, java, yaml, and sql, and the step budget its scans spend (`createBudget`, `spendStep`). |
+| [`core/json.ts`](./core/json.ts) | The untrusted-JSON boundary: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`, `readJson`, `readJsonResult`, `writeJsonFile`, `tempPathFor`, `writeTextAtomic`. |
+| [`core/lazy.ts`](./core/lazy.ts) | Deferred module loading: `lazy`, `assertDeferredPresent`, `deferredSpecifiers`. |
+| [`core/lines.ts`](./core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
+| [`core/path.ts`](./core/path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
+| [`core/pool.ts`](./core/pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order. |
+| [`core/shell.ts`](./core/shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |
+| [`core/storage.ts`](./core/storage.ts) | Private files and their modes: `DIR_MODE`, `FILE_MODE`, `ensurePrivateDir`, `tightenMode`, `RESERVED_PATHS`. |
+| [`core/timer.ts`](./core/timer.ts) | Cancellable timer seams: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`. |
+| [`host/`](./host/) | The Pi contract: tool names and results, the event bus, modes, the shared config, and child processes. |
+| [`host/bus-request.ts`](./host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
+| [`host/child.ts`](./host/child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
+| [`host/config.ts`](./host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
+| [`host/effects.ts`](./host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EFFECT_CLASSES`, `EffectClass`. |
+| [`host/env.ts`](./host/env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
+| [`host/events.ts`](./host/events.ts) | The inter-extension `pi.events` channels and payloads: `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, `WEB_SEARCH_PROVIDER_CHANNEL`, and their event types. |
+| [`host/interaction.ts`](./host/interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `remoteLanguage`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |
+| [`host/mode-entry.ts`](./host/mode-entry.ts) | A mode's entry and its refusals: `READ_ONLY_SUMMARY`, `PLAN_CONSENT`, `planConsent`, `PLAN_ENTER_REQUEST`, `PLAN_TOGGLE_REQUEST`, `PLAN_LEAVE_REQUEST`, `PlanModeRequest`, `isPlanExtensionLoaded`, `requestPlanMode`, `requestPlanToggle`, `requestPlanLeave`, `LeashedMode`, `modeRefusal`. |
+| [`host/mode-state.ts`](./host/mode-state.ts) | The branch's one mode: `SessionMode`, `SESSION_MODES`, `isSessionMode`, `PLAN_MODE_ENTRY_TYPE`, `LEAD_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`, `mayEnter`. |
+| [`host/notice.ts`](./host/notice.ts) | The shared transcript notice: `NOTICE_TYPE`, `NoticeDetails`, `NoticeItem`, `noticeMessage`, `isNotice`, `pruneStaleNotices`, `burstText`, `retainNewest`. |
+| [`host/pdf.ts`](./host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: `pdfGuidance`, `PdfUnavailableError`, `pdfTextFromResult`, the lazy `extractPdfText`. |
+| [`host/pi-invocation.ts`](./host/pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent` and bytefly's doctor surface. |
+| [`host/policy.ts`](./host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `ROLES`, `createRolePolicy`, `WORKSPACE_READERS`, `isBoardRead`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`. |
+| [`host/rails.ts`](./host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
+| [`host/report.ts`](./host/report.ts) | The pending-report channel: `createPendingReporter`, `registerPendingChannel`, and the turn-edge handlers that report at the next turn. |
+| [`host/requirements.ts`](./host/requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
+| [`host/serve-config.ts`](./host/serve-config.ts) | The `serve` section of `bytefly.json`: `ServeConfig`, `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`, `loadServeConfig`. |
+| [`host/spawn.ts`](./host/spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
+| [`host/stray-fields.ts`](./host/stray-fields.ts) | Stray-field refusal: `ActionFields` and `strayField`. |
+| [`host/tool-names.ts`](./host/tool-names.ts) | Tool names and one parameter name two extensions must agree on, so a rename breaks the build. |
+| [`host/tool-result.ts`](./host/tool-result.ts) | Tool results and their details: `textResult`, `details`, `structuredContent`, `failedResult`, `isError`, `toolError`, `errorResult`, `toolResultDetails`. |
+| [`host/tool-schema.ts`](./host/tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
+| [`host/tool-set.ts`](./host/tool-set.ts) | The active tool set: `createToolSetFilter`, `getActiveTools`, `setActiveTools`, and the capture/enter/leave handlers. |
+| [`host/usage.ts`](./host/usage.ts) | Usage counters: `USAGE_COUNTERS`, `UsageCounter`, `UsageCounts`, `zeroUsage`. |
+| [`qr.ts`](./qr.ts) | The QR seam shared by `wechat`'s login and `plan`'s review link: `qrMatrix`, `qrLines`, `qrSvg`. |
+| [`diff/`](./diff/) | The change vocabulary a diff page reads, in four modules: [`diff/modes.ts`](./diff/modes.ts), [`diff/parse.ts`](./diff/parse.ts), [`diff/status.ts`](./diff/status.ts), [`diff/render.ts`](./diff/render.ts), [`core/highlight.ts`](./core/highlight.ts) |
 | [`git/`](./git/) | Shared git plumbing: [`git/runner.ts`](./git/runner.ts), [`git/read.ts`](./git/read.ts), [`git/read-command.ts`](./git/read-command.ts), [`git/index.ts`](./git/index.ts) |
-| [`highlight.ts`](./highlight.ts), [`highlight-scan.ts`](./highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for js/ts, json, css, html, shell, python, java, yaml, and sql, and the step budget its scans spend (`createBudget`, `spendStep`). |
 | [`http/`](./http/) | The loopback HTTP layer shared by `file-browse`, `plan` and `board`: [`http/serve.ts`](./http/serve.ts), [`http/mount.ts`](./http/mount.ts), [`http/sink.ts`](./http/sink.ts), [`http/headers.ts`](./http/headers.ts), [`http/response.ts`](./http/response.ts), [`http/compress.ts`](./http/compress.ts), [`http/router.ts`](./http/router.ts), [`http/guard.ts`](./http/guard.ts), [`http/token.ts`](./http/token.ts), [`http/port.ts`](./http/port.ts), [`http/server.ts`](./http/server.ts), [`http/index.ts`](./http/index.ts), [`http/mount.ts`](./http/mount.ts) |
 | [`tui/`](./tui/) | The terminal design system shared by every interactive surface, documented in `tui/README.md`: [`tui/README.md`](./tui/README.md), [`tui/tokens.ts`](./tui/tokens.ts), [`tui/glyphs.ts`](./tui/glyphs.ts), [`tui/chrome.ts`](./tui/chrome.ts), [`tui/rules.ts`](./tui/rules.ts), [`tui/indent.ts`](./tui/indent.ts), [`tui/rows.ts`](./tui/rows.ts), [`tui/columns.ts`](./tui/columns.ts), [`tui/gauge.ts`](./tui/gauge.ts), [`tui/line-pane.ts`](./tui/line-pane.ts), [`tui/status-controller.ts`](./tui/status-controller.ts), [`tui/dock-screen.ts`](./tui/dock-screen.ts), [`tui/confirm.ts`](./tui/confirm.ts), [`tui/tool.ts`](./tui/tool.ts), [`tui/render-cache.ts`](./tui/render-cache.ts), [`tui/cursor.ts`](./tui/cursor.ts) |
-| [`path.ts`](./path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
-| [`pdf.ts`](./pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: `pdfGuidance`, `PdfUnavailableError`, `pdfTextFromResult`, and the lazy `extractPdfText` (an injected extractor wins), so a missing package and a merged-pages result read the same way through either surface. |
-| [`pi-invocation.ts`](./pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent` and bytefly's doctor surface. |
-| [`policy.ts`](./policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `ROLES`, `createRolePolicy`, `WORKSPACE_READERS`, `isBoardRead`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`. |
-| [`mode-state.ts`](./mode-state.ts) | The branch's one mode: `SessionMode`, `SESSION_MODES`, `isSessionMode`, `PLAN_MODE_ENTRY_TYPE`, `LEAD_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`, `mayEnter`. |
-| [`mode-entry.ts`](./mode-entry.ts) | A mode's entry and its refusals: `READ_ONLY_SUMMARY`, `PLAN_CONSENT`, `planConsent`, `PLAN_ENTER_REQUEST`, `PLAN_TOGGLE_REQUEST`, `PLAN_LEAVE_REQUEST`, `PlanModeRequest`, `isPlanExtensionLoaded`, `requestPlanMode`, `requestPlanToggle`, `requestPlanLeave`, `LeashedMode`, `modeRefusal`. |
-| [`rails.ts`](./rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
 | [`repo-key.ts`](./repo-key.ts) | The per-repository key and its stores: `reposRoot`, `repoStoreDir`, `storeIdOf`, `worktreeRootFor`, `repoKeyOf`, `REPO_KEY_LENGTH`, `repoKeyFor`, `repoIdFor`. |
 | [`plans/paths.ts`](./plans/paths.ts) | Where a plan lives and which paths are one: `PLANS_DIR_NAME`, `plansDir`, `isPlanFileName`, `isContainedPlan`, `resolvePlanArg`. |
-| [`storage.ts`](./storage.ts) | Private files and their modes: `DIR_MODE`, `FILE_MODE`, `ensurePrivateDir`, `tightenMode`, `RESERVED_PATHS`. |
-| [`screen-session.ts`](./screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watchers`, `/memory`. |
-| [`serve-config.ts`](./serve-config.ts) | The `serve` section of the shared `bytefly.json`, owned here because three extensions answer it: `ServeConfig` (`port`, where `0` takes the project's own; `autoOpen`), `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`'s clamp and boolean, `loadServeConfig`. |
-| [`workflow/`](./workflow/) | The feature board — the record, its lifecycle, the store, and the shapes every surface renders — whose per-module reasoning is its own doc: [`workflow/README.md`](./workflow/README.md). |
+| [`tui/screen-session.ts`](./tui/screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watchers`, `/memory`. |
+| [`workflow/`](./workflow/) | The feature board: the record, its lifecycle, the store, and the shapes every surface renders. |
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `stateAt` and `laneSince`. |
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
@@ -71,7 +83,7 @@ one flat namespace.
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the block's record: `LANES`, `Lane`, `isLane`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`. |
 | [`workflow/transitions.ts`](./workflow/transitions.ts) | Lane changes and gates: `LANE_RULES`, `TRANSITIONS`, `REQUIREMENTS`, `Requirement`, `Transition`, `contractRoute`, `targetsFrom`, `movableLanes`, `laneIndex`, `transitionOf`, `workStartedAt`. |
-| [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
+| [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, and the sign an edit drops. |
 | [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
 | [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
@@ -80,7 +92,7 @@ one flat namespace.
 | [`workflow/artifact.ts`](./workflow/artifact.ts) | An artifact's refusal: `artifactRefusal`, `artifact`. |
 | [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive`, and the write that bumps the revision. |
 | [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `note`, `approve`, `review`, `drop`. |
-| [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it and which can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
+| [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read the board and which can change a working tree. |
 | [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, `refusalFor`, `plansGone`. |
 | [`workflow/answer.ts`](./workflow/answer.ts) | The result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`, `isUntold`. |
 | [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
@@ -113,7 +125,7 @@ one flat namespace.
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
 | [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `lend`, `presentGate`, `present`. |
-| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
+| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or take a card back, the spot-check's own write, and why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |
 | [`workflow/land-verb.ts`](./workflow/land-verb.ts) | Which verb runs: `VERB_SOURCES`, `verbSources`, `verbFingerprint`, `IMPORTED_LAND_FINGERPRINT`, `staleVerb`, `signedVerb`, `SignedVerb`. |
@@ -130,8 +142,8 @@ one flat namespace.
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot, and `laneFacts`: one lane as a surface reads it. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
-| [`workflow/tone.ts`](./workflow/tone.ts) | The lane words and the colour and order a lane, a reason and a decision row wear, as both surfaces read them. |
-| [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does: one sentence for the card face, the lead's queue, and the transcript. |
+| [`workflow/tone.ts`](./workflow/tone.ts) | The lane words and the colour and order a lane and a decision row wear. |
+| [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does, in the one sentence its face and the lead's queue print. |
 | [`session/layout.ts`](./session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
 | [`session/hosts.ts`](./session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
 | [`session/record.ts`](./session/record.ts) | A document's shape: `SessionRecord`, `ClaimRecord`, `SessionMode`, the parsers, `claimsWithLiveLabels`, `seenOf`. |
@@ -144,23 +156,14 @@ one flat namespace.
 | [`session/client.ts`](./session/client.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
 | [`session/who.ts`](./session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`session/self.ts`](./session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
-| [`requirements.ts`](./requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
-| [`child.ts`](./child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
-| [`shell.ts`](./shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |
-| [`spawn.ts`](./spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
 | [`goal/record.ts`](./goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MODEL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`, `mayPromote`, `settle`. |
 | [`goal/replay.ts`](./goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |
 | [`todo/item.ts`](./todo/item.ts) | Row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `readStatus`, `itemKey`, `isOpen`, `labelOf`. |
 | [`todo/read.ts`](./todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
 | [`todo/replay.ts`](./todo/replay.ts) | Fold: `lastList`. |
 | [`todo/list.ts`](./todo/list.ts) | Facts: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
-| [`stray-fields.ts`](./stray-fields.ts) | Stray-field refusal: `ActionFields` and `strayField`. |
-| [`tool-schema.ts`](./tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
-| [`tool-names.ts`](./tool-names.ts) | Tool names and one parameter name that more than one extension must agree on, so an orchestrating `ctx.executeTool()` call or schema probe breaks the build on a rename. |
-| [`tool-result.ts`](./tool-result.ts) | Tool results and their details: `textResult`, `details`, `structuredContent`, `failedResult`, `isError`, `toolError`, `errorResult`, `toolResultDetails`. |
-| [`tool-set.ts`](./tool-set.ts) | The active tool set: `createToolSetFilter`, `getActiveTools`, `setActiveTools`, and the capture/enter/leave handlers. |
-| [`usage.ts`](./usage.ts) | Usage counters: `USAGE_COUNTERS`, `UsageCounter`, `UsageCounts`, `zeroUsage`. |
 | [`web/`](./web/) | The web brand system shared by the browser surfaces, documented in `web/README.md`: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/base.ts`](./web/base.ts), [`web/components.ts`](./web/components.ts), [`web/layout.ts`](./web/layout.ts), [`web/client-runtime.ts`](./web/client-runtime.ts), [`web/runtime.ts`](./web/runtime.ts), [`web/sheet.ts`](./web/sheet.ts), [`web/markup.ts`](./web/markup.ts), [`web/names.ts`](./web/names.ts), [`web/markdown-blocks.ts`](./web/markdown-blocks.ts), [`web/markdown.ts`](./web/markdown.ts), [`web/streams.ts`](./web/streams.ts), [`web/index.ts`](./web/index.ts) |
+
 
 ## Conventions
 

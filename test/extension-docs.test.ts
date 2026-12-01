@@ -273,7 +273,7 @@ const STORES: readonly StoreRow[] = [
 		names: "update.json",
 	},
 	{ location: "<agent-dir>/repos/<repo-id>/board/", page: "", module: "lib/workflow/door.ts", names: "board" },
-	{ location: "<agent-dir>/bytefly.json", page: "", module: "lib/config.ts", names: "bytefly.json" },
+	{ location: "<agent-dir>/bytefly.json", page: "", module: "lib/host/config.ts", names: "bytefly.json" },
 ];
 
 /**
@@ -301,7 +301,7 @@ const READS_AGENT_DIR = new Map<string, string>([
 		"lib/workflow/session.ts",
 		"derives the bus directory a card's owner is read from, and the plan store a plan is proved against",
 	],
-	["lib/requirements.ts", "checks the state files doctor reports on"],
+	["lib/host/requirements.ts", "checks the state files doctor reports on"],
 ]);
 
 /** Every non-test module under `directory`, relative to the repository root. */

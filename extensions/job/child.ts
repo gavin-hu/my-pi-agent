@@ -14,7 +14,12 @@
  */
 
 import { existsSync, unlinkSync, type WriteStream, writeFileSync } from "node:fs";
-import { type ChildOutcome, type ChildSlot, type ChildSupervisor, createChildSupervisor } from "../../lib/host/child.ts";
+import {
+	type ChildOutcome,
+	type ChildSlot,
+	type ChildSupervisor,
+	createChildSupervisor,
+} from "../../lib/host/child.ts";
 import { sanitizeUntrustedLine } from "../../lib/core/format.ts";
 import { FILE_MODE, ensurePrivateDir, tightenMode } from "../../lib/core/json.ts";
 import type { LineSplitter } from "../../lib/core/lines.ts";
