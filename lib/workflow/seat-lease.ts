@@ -308,14 +308,10 @@ export function workingRefusal(working: { id: string } | undefined): string | un
  * only get past a live holder through `work`, so telling it `take` would name a door its own card
  * has just closed. Only the landing's verdict, which answers with its own frame, words its own.
  */
-export function takeRefusedLine(
-	refusal: SeatRefusal,
-	namer: SeatNamer,
-	now: number,
-	door = "team seat take",
-): string {
+export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: number, door = "team seat take"): string {
 	const fact = refusalLine(refusal, namer, now);
-	if (refusal.kind === "live") return `${fact} — \`${door} steal: true\` takes it over, and ${namer(refusal.lease.holder.id)} is told.`;
+	if (refusal.kind === "live")
+		return `${fact} — \`${door} steal: true\` takes it over, and ${namer(refusal.lease.holder.id)} is told.`;
 	if (refusal.kind === "unreadable") return `${fact} — \`${door} steal: true\` replaces it.`;
 	return `${fact}.`;
 }
