@@ -4,7 +4,7 @@
  *
  * Pi mounts a `ctx.ui.custom` screen in the editor slot the above-editor rails
  * share, so every screen wraps itself in `withRailsSuppressed`. Three of them —
- * `/jobs`, `/watch`, and `/memory` — also poll while they are open (a log pane,
+ * `/jobs`, `/watchers`, and `/memory` — also poll while they are open (a log pane,
  * a line pane, a store another process can edit), and each re-derived the same
  * `let timer` / `stopTimer` / `setInterval(...).unref?.()` / `finally` skeleton
  * around its own component. The rails lifetime and the timer lifetime are the

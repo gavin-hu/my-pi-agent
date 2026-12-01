@@ -135,6 +135,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/queue-row-facts",
 		"view/owner-join",
 		"seat",
+		"seat-holder",
 	],
 	context: ["report", "view/context-report", "extension"],
 	"file-read": ["extract/extract", "tool"],

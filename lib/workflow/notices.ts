@@ -70,8 +70,8 @@ export interface DeliveryRequest {
 	merged?: string;
 	/**
 	 * The seat's holder, when the caller read the lease: the fallback a lead's name has when no record
-	 * answers it, since a holder is recorded as an address. Plumbing between the doors and this
-	 * module — the request a card records carries no seat.
+	 * answers it, since a holder is an id the bus resolves rather than a word it was given. Plumbing
+	 * between the doors and this module — the request a card records carries no seat.
 	 */
 	seat?: SeatHolder;
 	ctx: ExtensionContext;

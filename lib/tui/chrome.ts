@@ -156,7 +156,7 @@ export function detailBlockRows(detail: readonly string[] | undefined, blank = t
  * their own blank line, the key-hint row, and the closing rule.
  *
  * This is the convention every docked list screen shares — the bytefly panel,
- * `/jobs`, `/watch`, `/todos`, `/memory`, and `/rewind`. The header line is built
+ * `/jobs`, `/watchers`, `/todos`, `/memory`, and `/rewind`. The header line is built
  * by the caller (usually `titleRule`), so the frame never picks the *opening*
  * rule style; the closing rule is always the muted fill, matching the closing
  * rule Pi's built-in selectors draw and the bottom border of the editor slot the

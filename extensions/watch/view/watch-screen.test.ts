@@ -36,10 +36,10 @@ describe("watch extension", () => {
 		});
 	});
 
-	test("registers the tool and the /watch command", () => {
+	test("registers the tool and the /watchers command", () => {
 		const { tools, commands } = setup();
 		expect(tools.has(TOOL_NAME)).toBe(true);
-		expect(commands.has("watch")).toBe(true);
+		expect(commands.has("watchers")).toBe(true);
 	});
 
 	test("injects matched lines before the next turn", async () => {

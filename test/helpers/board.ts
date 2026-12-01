@@ -24,7 +24,7 @@ import { shortId } from "../../lib/session/who.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
 import { MAX_WIP } from "../../lib/board/settings.ts";
-import { takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/board/sign.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
@@ -279,15 +279,11 @@ export async function takeSeatFor(harness: {
 	now: number;
 }): Promise<void> {
 	const me = await harness.runtime.who(harness.ctx, harness.cwd);
+	const holder = seatHolderOf(me);
+	if (holder === undefined) throw new Error(NO_ID_REFUSAL);
 	const store = await harness.runtime.store(harness.cwd);
-	const label = wordOf(me);
-	const taken = await takeSeat({
-		dir: store.dir,
-		lockDir: store.lockDir(),
-		now: harness.now,
-		holder: me.id === undefined ? { label } : { id: me.id, label },
-	});
-	if (!taken.ok) throw new Error(taken.error);
+	const taken = await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: harness.now, holder });
+	if (!taken.ok) throw new Error(refusalLine(taken.refusal, (id) => wordOf({ id }), harness.now));
 }
 
 /**

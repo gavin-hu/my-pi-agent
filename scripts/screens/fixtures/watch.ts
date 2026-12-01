@@ -1,11 +1,11 @@
 /**
- * The `/watch` screen's watchers: one live file tail with matches, one finished command.
+ * The `/watchers` screen's watchers: one live file tail with matches, one finished command.
  */
 
 import { now } from "./shared.ts";
 import type { WatchRecord } from "../../../extensions/watch/types.ts";
 
-/** The `/watch` screen's watchers: one live file tail with matches, one finished command. */
+/** The `/watchers` screen's watchers: one live file tail with matches, one finished command. */
 export const WATCHES: WatchRecord[] = [
 	{
 		id: "w1",

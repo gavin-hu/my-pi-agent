@@ -166,7 +166,7 @@ export const SCREENS: Record<string, Screen> = {
 	},
 	watch: {
 		asset: "watch",
-		title: "π - my-pi-agent · /watch",
+		title: "π - my-pi-agent · /watchers",
 		bounds: { left: 80, top: 80, right: 920, bottom: 330 },
 		size: { width: 100, rows: 11 },
 		render: (width, rows) =>

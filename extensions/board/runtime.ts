@@ -39,6 +39,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/errors.ts";
+import { type TeammateRow, wordFor } from "../../lib/team/teammate.ts";
 import { modeRefusal } from "../../lib/mode-entry.ts";
 import { LEAD_MODE_ENTRY_TYPE, lastModeState } from "../../lib/mode-state.ts";
 import { createRolePolicy, EFFECTS, ROLES, type RolePolicy, supportsReadOnlyDelegation } from "../../lib/policy.ts";
@@ -51,14 +52,18 @@ import type { LeaveFacts } from "../../lib/workflow/leave.ts";
 import {
 	dropSeat,
 	holderText,
+	NO_ID_REFUSAL,
 	RENEW_AFTER_MS,
 	readSeat,
+	refusalLine,
 	renewedLine,
 	renewSeat,
 	type SeatHolder,
 	type SeatLease,
+	type SeatNamer,
 	sameSeat,
 	seatLine,
+	takeRefusedLine,
 	takeSeat,
 	tellDisplaced,
 } from "../../lib/workflow/seat-lease.ts";
@@ -99,8 +104,20 @@ export interface NameAttempt {
 export interface LeadDeps {
 	/** The board a call works on: its directory, its write lock's directory, and the name a lead writes as. */
 	board(cwd: string): Promise<{ dir: string; lockDir: string; lead: string }>;
-	/** Who this session is, as the name a sign records and the id that outlives a rename. */
-	holder(ctx: ExtensionContext): Promise<SeatHolder>;
+	/**
+	 * Who this session is on the seat: its id, and nothing a rename could leave stale.
+	 *
+	 * `undefined` is a host that reports no id, which is no seat at all: the doors print
+	 * `NO_ID_REFUSAL` rather than recording a holder nobody can address.
+	 */
+	holder(ctx: ExtensionContext): Promise<SeatHolder | undefined>;
+	/**
+	 * The team's rows, for the word a sentence prints: one read per call that names a holder.
+	 *
+	 * A door hands rows rather than a resolver, because the read is the session's and the rule is
+	 * `team/teammate.ts`'s: a lease records an id, so every surface resolves the word at print.
+	 */
+	rows(ctx: ExtensionContext): Promise<TeammateRow[]>;
 	/**
 	 * Give this session the name `to`, answering why it did not land when it could not, and who it
 	 * displaced when it did. `take` displaces a live holder of that name.
@@ -191,6 +208,18 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	/** The store's last word on a seat this session does not hold, for the turn line. */
 	let aside: string | undefined;
 
+	/**
+	 * How a sentence spells a holder's id: the name the roster carries, else the id's tail.
+	 *
+	 * One read per call, and none for a call that names nobody — a take's success and a refusal that
+	 * names another holder each pay it once, and a failure of the read is the id's tail rather than a
+	 * turn that dies: a roster is another process's file, and a seat still reads without one.
+	 */
+	const namerOf = async (ctx: ExtensionContext): Promise<SeatNamer> => {
+		const rows = await deps.rows(ctx).catch(() => []);
+		return (id) => wordFor(id, rows);
+	};
+
 	const setStatus = (ctx: ExtensionContext): void => {
 		ctx.ui.setStatus(STATUS_KEYS.leadMode, enabled ? `${GLYPHS.lead} lead` : undefined);
 	};
@@ -245,7 +274,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	): Promise<{
 		board: { dir: string; lockDir: string };
 		lead: string;
-		holder: SeatHolder;
+		holder: SeatHolder | undefined;
 		read: Awaited<ReturnType<typeof readSeat>>;
 	}> => {
 		const holder = await deps.holder(ctx);
@@ -271,8 +300,12 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	};
 
 	/** The clause a displacement owes, sent through this extension's bus seam. */
-	const tell = (ctx: ExtensionContext, displaced: SeatLease | undefined, taker: string): Promise<string> =>
-		tellDisplaced((to, text) => deps.notify(ctx, to, text), displaced, taker);
+	const tell = (
+		ctx: ExtensionContext,
+		displaced: SeatLease | undefined,
+		taker: string,
+		namer: SeatNamer,
+	): Promise<string> => tellDisplaced((to, text) => deps.notify(ctx, to, text), displaced, taker, namer);
 
 	return {
 		isEnabled: () => enabled,
@@ -283,15 +316,18 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				return { kind: "refused", text: `seat: the board could not be read (${found.error}).` };
 			}
 			const { board, lead, holder, read } = found.seat;
+			// A host that reports no id holds no seat: one sentence rather than a lease nobody can address.
+			if (holder === undefined) return { kind: "refused", text: `seat: ${NO_ID_REFUSAL}` };
 			const now = deps.now();
 			// A lease this session still holds is renewed rather than taken: a door a person may send twice
 			// must not mean the opposite of itself the second time, and a lead that keeps working past half
 			// the term says so by asking again.
 			if (read.kind === "lease" && sameSeat(read.lease.holder, holder)) {
 				const again = await renewSeat({ ...board, now, holder });
+				const namer = await namerOf(ctx);
 				return again.ok
-					? { kind: "renewed", text: renewedLine(again.lease as SeatLease, now) }
-					: { kind: "refused", text: `seat: ${again.error}` };
+					? { kind: "renewed", text: renewedLine(again.lease as SeatLease, namer, now) }
+					: { kind: "refused", text: `seat: ${refusalLine(again.refusal, namer, now)}.` };
 			}
 			// The team first: a lead nobody can reach is not a lead, and a refused join has written nothing —
 			// no entry, no name, no lease — so there is no half of this call to undo.
@@ -311,12 +347,15 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				apply(false, ctx, { reAdd: true });
 				return { kind: "refused", text: `seat: not taken — ${answered.refused}` };
 			}
+			// Read after the name landed, so what a reader gets is the word the record now yields rather than
+			// the tail this session wore before the take. One read for both sentences below.
+			const namer = await namerOf(ctx);
 			if (answered.displaced !== undefined) {
 				// A name taken from a session that is still working is the one take that owes a notice, and it
 				// is owed by the same seam a seat displacement uses. The sentence is `team-name.ts`'s, loaded
 				// here because a session that never takes a name pays nothing for it.
 				const { takenNotice } = await import("../../lib/team/name.ts");
-				await deps.notify(ctx, answered.displaced, takenNotice(lead, holder.label)).catch(() => "the bus refused");
+				await deps.notify(ctx, answered.displaced, takenNotice(lead, namer(holder.id))).catch(() => "the bus refused");
 			}
 			const answer = await takeSeat({ ...board, now, holder });
 			if (!answer.ok) {
@@ -324,14 +363,14 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				// name again, and a record left wearing the seat's name would be a lead nobody can sign for.
 				await deps.name(ctx).catch(() => undefined);
 				apply(false, ctx, { reAdd: true });
-				return { kind: "refused", text: `seat: ${answer.error}` };
+				return { kind: "refused", text: `seat: ${takeRefusedLine(answer.refusal, namer, now)}` };
 			}
 			aside = undefined;
-			const told = await tell(ctx, answer.displaced, holder.label);
+			const told = await tell(ctx, answer.displaced, namer(holder.id), namer);
 			// What the call did, in the order a reader needs it: the membership it made, the seat it wrote,
 			// and who it told.
-			const team = made ? `on the team as ${holder.label} · ` : "";
-			return { kind: "taken", text: `${team}${seatLine(answer.lease as SeatLease, now)}${told}` };
+			const team = made ? `on the team as ${namer(holder.id)} · ` : "";
+			return { kind: "taken", text: `${team}${seatLine(answer.lease as SeatLease, namer, now)}${told}` };
 		},
 		drop: async (ctx) => {
 			const was = enabled;
@@ -344,11 +383,13 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				return { was: false };
 			}
 			const { board, holder, read } = found.seat;
-			const answer = await dropSeat({ ...board, now: deps.now(), holder });
+			// A session with no id holds nothing to drop: the record, if any, is somebody else's business.
+			const mine = holder !== undefined && read.kind === "lease" && sameSeat(read.lease.holder, holder);
+			const answer =
+				holder === undefined ? { ok: true as const } : await dropSeat({ ...board, now: deps.now(), holder });
 			// A refusal leaves the record where it is, but this session is still not the seat: the
 			// mode follows this session, and the record is the next holder's business.
-			aside =
-				read.kind === "lease" && !sameSeat(read.lease.holder, holder) ? holderText(read.lease, deps.now()) : undefined;
+			aside = read.kind === "lease" && !mine ? holderText(read.lease, await namerOf(ctx), deps.now()) : undefined;
 			apply(false, ctx, { reAdd: true });
 			// The seat always goes back — it is what the mode is — and the roster follows only as far as this
 			// mode put it there: a session the bus already held is the teammate the mode found, so a drop leaves
@@ -376,12 +417,12 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			const { board, lead, holder, read } = found.seat;
 			const now = deps.now();
 			const lease = read.kind === "lease" ? read.lease : undefined;
-			const mine = lease !== undefined && sameSeat(lease.holder, holder);
+			const mine = lease !== undefined && holder !== undefined && sameSeat(lease.holder, holder);
 			// A lease this session still owns is the seat, lapsed or not: nobody took it, and an idle
 			// turn is the moment to say so by renewing rather than by standing down. Anyone else's is
 			// not this session's seat, and a record nobody wrote is none.
 			let next = mine;
-			if (lease !== undefined && mine && lease.leaseUntil - now < RENEW_AFTER_MS) {
+			if (lease !== undefined && mine && holder !== undefined && lease.leaseUntil - now < RENEW_AFTER_MS) {
 				next = (await renewSeat({ ...board, now, holder })).ok;
 			}
 			if (read.kind === "unreadable") next = false;
@@ -389,7 +430,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				read.kind === "unreadable"
 					? `the seat record cannot be read (${read.why}), so no session holds it`
 					: lease !== undefined && !mine
-						? holderText(lease, now)
+						? holderText(lease, await namerOf(ctx), now)
 						: undefined;
 			// The team and the name are the seat's other halves, so they move with it: the join first, because a
 			// lead nobody can address is not a lead (#1067), then the name before the mode, because a seat that
@@ -407,7 +448,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 						next = false;
 					}
 				}
-			} else if (sameWord(holder.label, lead)) {
+			} else if (holder !== undefined && sameWord((await namerOf(ctx))(holder.id), lead)) {
 				// The record still wears the seat's word, and this session no longer holds it: a bare take
 				// gives it up. Asked only while the record says so, because a register every turn is a file a
 				// sync client fights over.

@@ -23,7 +23,7 @@ function setup(mode = "print") {
 	registerCommands(pi, h.runtime);
 	const { ctx } = makeCtx({ cwd: h.dir, mode });
 	h.runtime.load(ctx);
-	return { h, ctx, tool: tools.get(TOOL_NAME), command: commands.get("watch") };
+	return { h, ctx, tool: tools.get(TOOL_NAME), command: commands.get("watchers") };
 }
 
 /** The registered `watch` tool: a case passes the fields an action reads, and reads its details. */
@@ -324,7 +324,7 @@ describe("watch command handler outside the TUI", () => {
 	test("warns when matches has no id", async () => {
 		const { ctx, command } = setup();
 		await command.handler("matches", ctx);
-		expect(ctx.notices.at(-1)?.message).toBe("/watch matches <id>");
+		expect(ctx.notices.at(-1)?.message).toBe("/watchers matches <id>");
 	});
 
 	test("reports an unknown id as an error", async () => {
