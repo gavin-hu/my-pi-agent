@@ -33,7 +33,7 @@ import { join } from "node:path";
 import { sameWord, type Who } from "./who.ts";
 import type { SessionDetails } from "./details.ts";
 import type { HostRecord } from "./hosts.ts";
-import type { WaitingPage } from "./mail.ts";
+import type { WaitingPage } from "./ledger.ts";
 import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../spawn.ts";
 
 /** How long a record's heartbeat stays believable: the rule the bus prunes by. */
@@ -504,10 +504,10 @@ export async function readRoster(dir: string, options: TeamReadOptions = {}): Pr
 export async function readTeam(dir: string, options: TeamReadOptions = {}): Promise<TeamRead> {
 	const records = await readRecords(dir);
 	if (records === undefined) return { roster: undefined, waiting: { messages: [], dropped: 0 } };
-	const mail = await import("./mail.ts");
+	const ledgerFiles = await import("./ledger.ts");
 	const { readHosts } = await import("./hosts.ts");
 	const [ledger, hosts] = await Promise.all([
-		mail.readMailLedger(
+		ledgerFiles.readMailLedger(
 			dir,
 			records.map((record) => ({ id: record.id, label: record.label, told: record.told })),
 		),
@@ -520,13 +520,13 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
 			.map((record) =>
 				rosterRow(
 					record,
-					mail.untoldIn(ledger, record.id),
-					mail.refusedIn(ledger, record.id),
+					ledgerFiles.untoldIn(ledger, record.id),
+					ledgerFiles.refusedIn(ledger, record.id),
 					recordFacts(record, options.host).foreign === true,
 				),
 			)
 			.sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id)),
-		waiting: mail.pageOf(ledger, options.limit),
+		waiting: ledgerFiles.pageOf(ledger, options.limit),
 		...(hosts.length === 0 ? {} : { hosts }),
 	};
 }

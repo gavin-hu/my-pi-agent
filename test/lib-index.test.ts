@@ -59,7 +59,7 @@ function proseWords(row: string): number {
 const LIB_ROW_WORDS = 40;
 
 /** The table's prose total; it only falls, like every budget in the tree. */
-const LIB_INDEX_WORDS = 1090;
+const LIB_INDEX_WORDS = 1089;
 
 describe("the shared index", () => {
 	test("every lib module has a row in lib/README.md", () => {

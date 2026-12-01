@@ -31,7 +31,7 @@ import {
 	type SessionReleaseRequest,
 	type SessionSendRequest,
 	type SessionStatusRequest,
-} from "./tool.ts";
+} from "./client.ts";
 
 /** A context with no `executeTool`, which is every event handler and every command. */
 function commandCtx(): ExtensionContext {

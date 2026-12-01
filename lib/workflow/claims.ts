@@ -38,7 +38,7 @@ import {
 	claimPaths,
 	type ReleasePathsResult,
 	releasePaths,
-} from "../session/tool.ts";
+} from "../session/client.ts";
 
 /** The bus calls this module needs, as one seam a suite can answer. */
 export interface Claims {

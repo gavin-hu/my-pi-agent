@@ -46,7 +46,7 @@ import {
 	type Registered,
 	type RegisterInput,
 	type Watching,
-} from "../session/tool.ts";
+} from "../session/client.ts";
 import { startTokenOf } from "../spawn.ts";
 import type { BoardSession, TeamState } from "./session.ts";
 import { stateOfRecord } from "./session.ts";

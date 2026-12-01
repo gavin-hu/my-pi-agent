@@ -37,7 +37,7 @@ import {
 	type Deliver,
 	type DeliveryFailure,
 	type Register,
-} from "../../lib/session/tool.ts";
+} from "../../lib/session/client.ts";
 import { strayField } from "../../lib/stray-fields.ts";
 import { type ToolFailure, textResult, toolError } from "../../lib/tool-result.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
