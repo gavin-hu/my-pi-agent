@@ -103,15 +103,15 @@ export interface SessionStatus {
 	 * The mail on this bus whose recipient's record is not here, absent when there is none.
 	 *
 	 * A message names its recipient by session id, and the id outlives the record that lists it — so
-	 * the roster, which counts mail per record, has no row to hang this mail on. It is named rather
-	 * than counted because the name is what a person acts on: `/sessions drop <id>` discards one, and
-	 * a count could neither be read nor cleared. It is not deleted when the record goes: a session
-	 * resumed on that id can still read it, so only a person decides what is evidence no longer.
+	 * the roster, which counts mail per record, has no row to hang this mail on. The board gives it a
+	 * tab of its own: each message is a row a person can read and discard, and the count beside them is
+	 * the page's own. It is not deleted when the record goes: a session resumed on that id can still
+	 * read it, so only a person decides what is evidence no longer.
 	 *
 	 * The page's `count` is a file count and its `messages` are the ones this read parsed, so the
 	 * number can exceed the names — a file a build cannot read is still a file nobody's record holds.
-	 * The board asks for the count alone: its poll draws a number, and reading and parsing every one of
-	 * these files on each repaint is the cost the read exists to avoid.
+	 * Both come out of the one pass that counts every row's mail, which is why a board can draw the
+	 * rows without asking for a second read.
 	 */
 	unaccounted?: UnaccountedPage;
 	claims: ClaimRecord[];

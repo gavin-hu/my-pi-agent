@@ -244,8 +244,8 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		switch (this.scope) {
 			case "sessions": {
 				const sessions = rows.flatMap((row) => (row.kind === "session" ? [row.row] : []));
-				// The count the poll already paid for: the board draws no row for this mail, and
-				// `/sessions drop` is the door its number points at.
+				// The count the poll already paid for — the same read that fills the Unaccounted tab — and the
+				// tab is where its number can be acted on row by row.
 				return summaryCells(
 					this.theme,
 					sessions,

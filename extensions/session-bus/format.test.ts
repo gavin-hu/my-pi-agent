@@ -174,9 +174,9 @@ describe("status", () => {
 		expect(lines.at(-1)).toBe("- and 3 more");
 	});
 
-	test("counts the files it could not name, so the number is the one a drop acts on", () => {
+	test("counts the files it could not name, so the number is what a sweep acts on", () => {
 		// The count is the page's, not the rows': a file this build cannot parse is still a file no
-		// record holds, and its own name holds the id `/sessions drop` takes.
+		// record holds, and its own name holds the id its row would take.
 		const lines = unaccountedLines(page([unaccounted()], 2), NOW);
 		expect(lines[0]).toContain("Unaccounted (2)");
 		expect(lines.at(-1)).toBe("- and 1 more");
