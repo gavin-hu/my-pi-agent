@@ -155,13 +155,13 @@ and a card cannot be dropped while another waits on it.
 
 How many cards a pulled lane may hold, and the sentence that refuses the next one. The
 board is a pull system whose binding constraint is the person who approves and spot-checks,
-so `plan` and `execute` are gated rather than advised. `WipLimits`, `DEFAULT_WIP` (3 and
-5), `MAX_WIP`, and `normalizeWip` over `clampInteger` turn the settings into numbers, so a
-typo cannot stop a board; `limitOf` / `countIn` answer a lane's `Requirement`; and
-`wipRefusal` names the count, the limit, and the ways out.
+so `plan` and `execute` are gated rather than advised. `WipLimits` and `DEFAULT_WIP` (3 and
+5) are the shape a setting is read into; `limitOf` / `countIn` answer a lane's `Requirement`;
+and `wipRefusal` names the count, the limit, and the ways out.
 
-The arithmetic only: where the numbers are read from is `config.ts`, which hands them to
-`applyOp` whole so `rules.ts` stays pure.
+The arithmetic only: the `board` section is read by [`board/settings.ts`](../board/settings.ts),
+which clamps `MAX_WIP` over `clampInteger` so a typo cannot stop a board, and `config.ts` hands
+the numbers to `applyOp` whole so `rules.ts` stays pure.
 
 ### artifact.ts
 
@@ -338,17 +338,18 @@ note's token — and this module is the window and the restore, which is why `lo
 
 The `board` and `team` sections of `bytefly.json`, read once: `TeamConfig` (`lead` and
 `teammates`), `BoardConfig` (that plus `wip`), `DEFAULT_TEAM_CONFIG` / `DEFAULT_BOARD_CONFIG`,
-`normalizeTeamConfig` / `normalizeWipConfig` / `normalizeBoardConfig` — each key falling back on
-its own, so a file that sets one keeps the others — `readTeamConfig` (what the footer draws from)
-and `readBoardConfig`, the project's section over the global one. The default is one lead and five
-names, from `gavin`, and a stated list replaces it whole — `[]` included, which is a team of nobody.
+`normalizeTeamConfig` — each key falling back on its own, so a file that sets one keeps the
+others — `readTeamConfig` (what the footer draws from) and `readBoardConfig`, the project's
+section over the global one. The default is one lead and five names, from `gavin`, and a stated
+list replaces it whole — `[]` included, which is a team of nobody.
 The sections are read together when the store opens, because a board that asked the file on every
 write would spend a stat to answer a question nobody changed. `addTeammate` writes the whole list
 the project then states.
 
-The arithmetic of a limit stays in `limits.ts` and the signer rule stays in `board/sign.ts`; this
-module is the file. `extensions/bytefly` imports it too, so the settings screen shows what the
-loader keeps rather than a copy of the default.
+The `board` section's reader is [`board/settings.ts`](../board/settings.ts); the arithmetic of a
+limit stays in `limits.ts` and the signer rule stays in `board/sign.ts`; this module is the file.
+`extensions/bytefly` imports it too, so the settings screen shows what the loader keeps rather than
+a copy of the default.
 
 ### session.ts
 

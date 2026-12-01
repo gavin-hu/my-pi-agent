@@ -23,7 +23,7 @@ import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { shortId } from "../../lib/session/who.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
-import { MAX_WIP } from "../../lib/workflow/limits.ts";
+import { MAX_WIP } from "../../lib/board/settings.ts";
 import { takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/board/sign.ts";

@@ -17,7 +17,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { configValueAt } from "../lib/config.ts";
-import { DEFAULT_TEAM_CONFIG, normalizeTeamConfig, normalizeWipConfig } from "../lib/workflow/config.ts";
+import { DEFAULT_TEAM_CONFIG, normalizeTeamConfig } from "../lib/workflow/config.ts";
+import { normalizeWipConfig } from "../lib/board/settings.ts";
 import { DEFAULT_WIP } from "../lib/workflow/limits.ts";
 import { withLeaf } from "./helpers/config.ts";
 import { DEFAULT_CHROME_CONFIG, normalizeChromeConfig } from "../extensions/bytefly/chrome.ts";
@@ -104,8 +105,7 @@ const SECTIONS: readonly SectionCase[] = [
 		},
 	},
 	{
-		// A notification's delivery is a per-machine choice, so the screen does not
-		// carry it; `bytefly.json` does.
+		// A notification's delivery is a per-machine choice: `bytefly.json` carries it, not the screen.
 		section: "notify",
 		defaults: DEFAULT_NOTIFY_CONFIG,
 		normalize: (raw) => normalizeNotifyConfig(raw, DEFAULT_NOTIFY_CONFIG),
