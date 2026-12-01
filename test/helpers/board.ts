@@ -178,14 +178,36 @@ export function boardTool(options: BoardHarnessOptions = {}) {
 	const board = boardHarness(options);
 	registerTools(board.fake.pi, board.runtime, { verify: options.verify ?? passingRun });
 	const tool = board.fake.pi.tools.get("board");
+	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
+	if (!cardTool) throw new Error("the card tool was not registered");
+	/** One call, against whichever tool's verbs the case names. */
+	const call =
+		(definition: unknown): BoardCaller =>
+		async (args) =>
+			(await (definition as RegisteredTool).execute(
+				"call-1",
+				args,
+				undefined,
+				undefined,
+				board.ctx,
+			)) as BoardToolResult;
 	return {
 		board,
-		async call(args: Record<string, unknown>): Promise<BoardToolResult> {
-			return (await tool.execute("call-1", args, undefined, undefined, board.ctx)) as BoardToolResult;
-		},
+		/** `board`'s five verbs: read, state, add, seat, archive. */
+		call: call(tool),
+		/** `card`'s fourteen, every one of which names an `id`. */
+		callCard: call(cardTool),
 	};
 }
+
+/** A registered tool, as the host calls it: the shape a suite needs, named once. */
+interface RegisteredTool {
+	execute: (id: string, args: unknown, signal: undefined, onUpdate: undefined, ctx: unknown) => Promise<unknown>;
+}
+
+/** One call to either tool, read as the details a suite asserts on. */
+export type BoardCaller = (args: Record<string, unknown>) => Promise<BoardToolResult>;
 
 /**
  * A run that passed, for the suites whose subject is a gate rather than the command behind it.
