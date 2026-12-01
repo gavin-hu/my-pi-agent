@@ -130,9 +130,7 @@ describe("the waiting queue", () => {
 			{ id: "m-1", text: "the gateway owner is on holiday; take the webhook drift card" },
 			NOW,
 		);
-		expect((await busPage(dir)).messages[0]?.text).toBe(
-			"the gateway owner is on holiday; take the webhook drift card",
-		);
+		expect((await busPage(dir)).messages[0]?.text).toBe("the gateway owner is on holiday; take the webhook drift card");
 	});
 });
 
