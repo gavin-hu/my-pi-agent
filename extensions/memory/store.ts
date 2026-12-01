@@ -17,9 +17,9 @@ import {
 	type ExtensionAPI,
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../lib/core/format.ts";
-import { FILE_MODE, ensurePrivateDir, tightenMode } from "../../lib/core/json.ts";
-import { writeTextAtomic } from "../../lib/core/json.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
+import { ensurePrivateDir, FILE_MODE, tightenMode } from "../../lib/core/files.ts";
+import { writeTextAtomic } from "../../lib/core/files.ts";
 import { bytes } from "./format.ts";
 import { noteLabel, type MemoryNote, type NoteStamp } from "./types.ts";
 

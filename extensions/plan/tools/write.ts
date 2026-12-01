@@ -6,7 +6,7 @@
  */
 
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { textResult } from "../../../lib/host/tool-result.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import { paint } from "../../../lib/tui/tokens.ts";

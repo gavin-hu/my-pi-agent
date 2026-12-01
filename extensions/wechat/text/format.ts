@@ -3,7 +3,7 @@
  * and shorten peer ids for display. The peer-facing notices live in `notices.ts`.
  */
 
-import { stripControlChars } from "../../../lib/core/format.ts";
+import { stripControlChars } from "../../../lib/core/text.ts";
 import { sanitizeFileName } from "../transport/media.ts";
 import type { CDNMedia, MediaRef, MessageItem } from "../types.ts";
 

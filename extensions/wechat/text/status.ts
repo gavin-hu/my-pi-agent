@@ -8,7 +8,7 @@
  * `view/status-screen.ts` is a full-screen surface and loads on first use.
  */
 
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import type { BridgeStatus } from "../bridge.ts";
 import { peerLabel } from "./format.ts";

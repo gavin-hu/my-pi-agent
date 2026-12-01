@@ -6,7 +6,7 @@
  * documents are ignored, and every value is clamped to a safe range.
  */
 
-import { clampInteger, cleanString } from "../../lib/core/json.ts";
+import { clampInteger, cleanString } from "../../lib/core/value.ts";
 import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface JobsConfig {

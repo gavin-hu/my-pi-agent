@@ -23,7 +23,8 @@ import { GATE_WORD } from "./tone.ts";
 import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "./links.ts";
 import { skippedText } from "./skipped.ts";
 import type { Skip } from "../board/mark.ts";
-import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../core/format.ts";
+import { shortenPath } from "../core/render.ts";
+import { ageWords, formatAge, plural, sanitizeLine } from "../core/text.ts";
 import { ranClause } from "./round-text.ts";
 
 /**

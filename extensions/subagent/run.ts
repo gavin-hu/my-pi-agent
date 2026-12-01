@@ -12,7 +12,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
-import { formatDuration } from "../../lib/core/format.ts";
+import { formatDuration } from "../../lib/core/text.ts";
 import { LineSplitter } from "../../lib/core/lines.ts";
 import { defaultKillTree, killChildTree, type KillTreeFn, spawnOptions } from "../../lib/host/spawn.ts";
 import { BUILTIN_AGENTS, formatAgentList, type AgentConfig } from "./agents.ts";

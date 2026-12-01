@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { missingFindings } from "../../../lib/host/requirements.ts";
 import { reuseText, toolDetails } from "../../../lib/tui/chrome.ts";
 import {

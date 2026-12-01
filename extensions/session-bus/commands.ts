@@ -16,7 +16,7 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/core/errors.ts";
-import { sanitizeLine } from "../../lib/core/format.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
 import type { SessionChannel } from "./api.ts";
 import { formatStatus, formatWatch } from "./format.ts";
 import { COMMAND_NAME } from "./protocol.ts";

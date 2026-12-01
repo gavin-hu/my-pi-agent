@@ -11,7 +11,7 @@
  * `ReviewView` fails to compile until it has a row here.
  */
 
-import { pageSource } from "../../lib/core/format.ts";
+import { pageSource } from "../../lib/core/render.ts";
 import type { ReviewEmpty, ReviewView, ViewCounts } from "./web-blocks.ts";
 
 /** The view that has a note, which is every view but the whole plan. */

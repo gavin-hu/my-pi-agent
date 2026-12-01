@@ -13,7 +13,7 @@ import type { ExecResult } from "../../test/helpers/git.ts";
 import { planCtx, makePlanPi } from "../../test/helpers/fixtures/plan.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
-import { shortenPath } from "../../lib/core/format.ts";
+import { shortenPath } from "../../lib/core/render.ts";
 import { PLAN_CONSENT_SHORT } from "../../lib/host/mode-entry.ts";
 import { remoteCtx } from "../../test/helpers/remote-ui.ts";
 import type { PlanAnnotation } from "./feedback.ts";

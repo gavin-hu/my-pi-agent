@@ -15,7 +15,7 @@ import { renderDiffLines, type DiffGutter } from "../../../lib/diff/render.ts";
 import type { DiffLine } from "../../../lib/diff/parse.ts";
 import { detectLanguage } from "../../../lib/core/highlight.ts";
 import { escapeHtml } from "../../../lib/core/escape.ts";
-import { plural } from "../../../lib/core/format.ts";
+import { plural } from "../../../lib/core/text.ts";
 import {
 	appHead,
 	baseAttribute,

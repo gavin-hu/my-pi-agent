@@ -5,36 +5,9 @@
 import { describe, expect, test } from "bun:test";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import {
-	AGE_WORDS_JS,
-	ageWords,
-	boundedTail,
-	clipText,
-	EMPTY_PATH,
-	formatAge,
-	formatCount,
-	formatDuration,
-	FORMAT_AGE_JS,
-	formatSize,
-	formatToolCount,
-	formatTokens,
-	lineOf,
-	MAX_OUTPUT_LINE,
-	outsideRepository,
-	pageSource,
-	parseAge,
-	pathRef,
-	PATH_REF_JS,
-	PLURAL_JS,
-	plural,
-	sanitize,
-	sanitizeLine,
-	sanitizeUntrustedLine,
-	sanitizeUntrustedText,
-	shortenPath,
-	stripControlChars,
-	tooManyPaths,
-} from "./format.ts";
+import { EMPTY_PATH, outsideRepository, tooManyPaths } from "./copy.ts";
+import { pageSource, PATH_REF_JS, pathRef, shortenPath } from "./render.ts";
+import { AGE_WORDS_JS, ageWords, boundedTail, clipText, FORMAT_AGE_JS, formatAge, formatCount, formatDuration, formatSize, formatTokens, formatToolCount, lineOf, MAX_OUTPUT_LINE, parseAge, plural, PLURAL_JS, sanitize, sanitizeLine, sanitizeUntrustedLine, sanitizeUntrustedText, stripControlChars } from "./text.ts";
 
 /**
  * A body as the host's transpiler wrote it, without loading the transpiler.

@@ -1,125 +1,20 @@
 /**
- * The JSON boundary shared by extensions: an untrusted value narrowed to what
- * the caller declared, and a document read or written on disk.
+ * The disk boundary: one document read whole or published whole, and the modes a store's
+ * paths are created with.
  *
- * A config field, a wire payload, or a child process's output is untrusted, so
- * a number, a boolean, a list, or an object here is only one when it is one and
- * the caller's fallback answers otherwise. On disk the same boundary is
- * lenient on the way in — `readJson` ignores what is missing or malformed, and
- * `readJsonResult` is the reporting twin that names the file and the parse
- * error a user would otherwise never see — and atomic on the way out: `writeTextAtomic`
- * publishes a file by a rename, and `writeJsonFile` is its JSON face, so a reader sees
- * the old document or the new one. A markdown store uses the text half directly.
+ * A reader sees the old document or the new one — every write goes through a temp file and
+ * a rename — and a store's directory and file are owner-only, restated on the write that
+ * matters rather than swept once. A markdown store uses `writeTextAtomic` directly.
  *
- * Nothing here knows what a document means. The `bytefly.json` document that
- * layers sections, leaves, and metadata over these functions is `config.ts`,
- * so a caller that only clamps a number loads none of it.
+ * Nothing here knows what a document means, and nothing here narrows a value: `value.ts` is
+ * that boundary, so a caller that only clamps a number loads no `node:fs`. The reserved-name
+ * table these modes serve is `storage.ts`.
  */
 
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { link, mkdir, readdir, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-
-/** A finite number, or `NaN` when the value does not say one. */
-function coerceNumber(value: unknown): number {
-	return typeof value === "number"
-		? value
-		: typeof value === "string" && value.trim() !== ""
-			? Number(value)
-			: Number.NaN;
-}
-
-/**
- * Round a numeric value into `[min, max]`, falling back when it is not a number.
- *
- * Only a number, or a string that says one, counts: `null`, `""`, `true`, and
- * arrays mean "unset". Coercing those would silently clamp to `min` instead of
- * leaving the caller's default in place.
- */
-export function clampInteger(value: unknown, fallback: number, min: number, max: number): number {
-	const number = coerceNumber(value);
-	if (!Number.isFinite(number)) return fallback;
-	return Math.min(max, Math.max(min, Math.round(number)));
-}
-
-/**
- * Clamp a numeric value into `[min, max]` without rounding it.
- *
- * Same coercion as {@link clampInteger}; use this for a fractional value such as
- * a per-token rate, where rounding would destroy the decimals.
- */
-export function clampNumber(value: unknown, fallback: number, min: number, max: number): number {
-	const number = coerceNumber(value);
-	if (!Number.isFinite(number)) return fallback;
-	return Math.min(max, Math.max(min, number));
-}
-
-/** A trimmed non-empty string, or the fallback. */
-export function cleanString(value: unknown, fallback: string): string {
-	return typeof value === "string" && value.trim() ? value.trim() : fallback;
-}
-
-/** A trimmed non-empty string, or `undefined` when the value is unset or blank. */
-export function optionalString(value: unknown): string | undefined {
-	return typeof value === "string" && value.trim() ? value.trim() : undefined;
-}
-
-/** A boolean, or the fallback when the value is anything else. */
-export function asBoolean(value: unknown, fallback: boolean): boolean {
-	return typeof value === "boolean" ? value : fallback;
-}
-
-/** Kept trimmed, non-empty strings from an untrusted array, or the fallback. */
-export function stringList(value: unknown, fallback: string[]): string[] {
-	if (!Array.isArray(value)) return fallback;
-	return value
-		.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-		.map((item) => item.trim());
-}
-
-/**
- * The value one table holds, or nothing when it holds none.
- *
- * The narrowest member of this boundary and the one a tool leans on hardest: a model sends a verb
- * as a string, and the tool holds the verbs in a table — the same table its parameter schema is
- * built from — so a value outside it is refused rather than guessed at. The default a caller wants
- * for an absent value stays the caller's, because which one that is a fact about the tool: the bus
- * reads a missing kind as `message`, and the board has no default action at all.
- */
-export function memberOf<const Values extends readonly string[]>(
-	values: Values,
-	value: unknown,
-): Values[number] | undefined {
-	return typeof value === "string" && (values as readonly string[]).includes(value)
-		? (value as Values[number])
-		: undefined;
-}
-
-/**
- * `value` when it is a plain object, otherwise `undefined`.
- *
- * A JSON config field is untrusted input: this narrows it to an object without
- * throwing on an array, `null`, or a primitive, so "unset" stays distinct from
- * an empty object. `readJson` applies the same check to the top-level document;
- * use this for a nested field.
- */
-export function asRecord(value: unknown): Record<string, unknown> | undefined {
-	if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
-	return value as Record<string, unknown>;
-}
-
-/**
- * A finite number from an untrusted JSON field, or `undefined`.
- *
- * The numeric companion to {@link asRecord}: a field a wire format, a child
- * process, or a config file claims is a number is only a number when it is one —
- * a string, `NaN`, or `null` reads as "not reported" so a caller can fall back
- * instead of summing garbage into a total.
- */
-export function asNumber(value: unknown): number | undefined {
-	return typeof value === "number" && Number.isFinite(value) ? value : undefined;
-}
 
 /** Parse a JSON object from disk, ignoring missing/malformed/non-object files. */
 export function readJson(path: string): Record<string, unknown> | undefined {
@@ -149,48 +44,6 @@ export const DIR_MODE = 0o700;
 export const FILE_MODE = 0o600;
 
 /** Where a reserved path is filed: the project's `.pi`, or Pi's agent directory. */
-export type StorageHome = "project" | "agent";
-
-/** Whose path it is: this package's, Pi's own, or a directory a person fills. */
-export type StorageOwner = "package" | "pi" | "you";
-
-/** One path this package reserves. */
-export interface ReservedPath {
-	/** Which directory it is filed under. */
-	home: StorageHome;
-	/** Who the name belongs to. */
-	owner: StorageOwner;
-	/** Its name there: `board`, `memory.md`, `jobs`. */
-	name: string;
-	/** One line on what it holds, for a reader of the table. */
-	holds: string;
-	/**
-	 * The extensions that write it.
-	 *
-	 * Empty for a path nobody in this package writes: Pi's own names, a directory a person fills
-	 * (`agents/`), and the ones a script writes. The drift case compares this against the docs'
-	 * `Written by` cell in both directions, which is what a row claiming a writer the code does
-	 * not have fails on.
-	 */
-	written: readonly string[];
-	/**
-	 * The mode this package creates it with, or absent for a path it does not create.
-	 *
-	 * A store is owner-only; a worktree checkout, a cache directory and `agents/` are not this
-	 * package's to narrow, and saying nothing is more honest than a mode that would be a guess.
-	 */
-	mode?: number;
-}
-
-/**
- * Create a directory a store owns, and narrow one that is already there.
- *
- * `mkdir` applies the mode to what it creates and a umask can only narrow it, so a fresh store is
- * owner-only either way. An install from before this policy has a 0755 directory, and the `chmod`
- * is what makes the mode true of it: the mode is re-stated on every write rather than swept once,
- * because a store nobody writes stays where it is and a store somebody writes is the moment the
- * mode matters.
- */
 export function ensurePrivateDir(dir: string): void {
 	mkdirSync(dir, { recursive: true, mode: DIR_MODE });
 	tightenMode(dir, DIR_MODE);
