@@ -152,7 +152,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: GoalRuntime): void {
 				persist(achieved);
 				// The same text the tool returns, so completing the *what* points at the
 				// list's open *how* on both paths.
-				ctx.ui.notify(formatGoalText(achieved, openTodoCount(ctx.sessionManager.getBranch())), "info");
+				ctx.ui.notify(formatGoalText(achieved, await openTodoCount(ctx.sessionManager.getBranch())), "info");
 				return;
 			}
 

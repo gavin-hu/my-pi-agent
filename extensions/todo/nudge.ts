@@ -30,7 +30,8 @@ import {
 	TEAM_TOOL,
 	TODO_TOOL,
 } from "../../lib/tool-names.ts";
-import { currentTodo, hasOpenTodos } from "./state.ts";
+import { currentItem, hasOpen } from "../../lib/todo/list.ts";
+import { labelOf } from "../../lib/todo/item.ts";
 import type { Todo } from "./types.ts";
 
 /** Tools that run a command, where reading and writing look the same by name. */
@@ -146,7 +147,7 @@ export interface NudgeState {
  */
 export function shouldNudge({ mutations, writes, touched, nudged, todos }: NudgeState): boolean {
 	if (nudged || mutations <= 0) return false;
-	if (hasOpenTodos(todos)) return true;
+	if (hasOpen(todos)) return true;
 	return !touched && writes > 0 && mutations >= IDLE_LIST_MUTATIONS;
 }
 
@@ -165,7 +166,7 @@ export const TODO_NUDGE_MARKER = "[TODO SYNC]";
  * work that carried on after the list was closed.
  */
 export function formatNudge(todos: Todo[]): string {
-	if (!hasOpenTodos(todos)) {
+	if (!hasOpen(todos)) {
 		if (todos.length === 0) {
 			return (
 				`${TODO_NUDGE_MARKER} Work happened but no todo list was recorded. ` +
@@ -177,11 +178,11 @@ export function formatNudge(todos: Todo[]): string {
 			"Call the todo tool to record the new work as an item and set it in_progress, then continue."
 		);
 	}
-	// `hasOpenTodos` sent us here, so there is an item the list can point at.
-	const current = currentTodo(todos) as Todo;
+	// `hasOpen` sent us here, so there is an item the list can point at.
+	const current = currentItem(todos) as Todo;
 	return (
 		`${TODO_NUDGE_MARKER} Work happened since the todo list was last updated, but the list still has ` +
-		`unfinished items. The list still points at "${current.activeForm ?? current.content}". Call the todo ` +
+		`unfinished items. The list still points at "${labelOf(current)}". Call the todo ` +
 		"tool to mark what is done and set the next item in_progress, then continue."
 	);
 }

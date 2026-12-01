@@ -12,10 +12,9 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { onRailsSuppressed, onUpperRailChanged } from "../../lib/rails.ts";
-import { lastTodos } from "../../lib/todo-state.ts";
+import { hasOpen } from "../../lib/todo/list.ts";
 import { DEFAULT_TODO_CONFIG, type TodoConfig } from "./config.ts";
 import { shouldNudge } from "./nudge.ts";
-import { hasOpenTodos } from "./state.ts";
 import { TodoWidget, WIDGET_KEY } from "./widget.ts";
 import type { Todo } from "./types.ts";
 
@@ -25,7 +24,7 @@ export interface TodoRuntime {
 	/** Replace the list and refresh the widget. */
 	setTodos(todos: Todo[], ctx?: ExtensionContext): void;
 	/** Rebuild the list from the active branch. */
-	reconstruct(ctx: ExtensionContext): void;
+	reconstruct(ctx: ExtensionContext): Promise<void>;
 	/** Apply the widget config (loaded per session). */
 	setConfig(config: TodoConfig): void;
 	/** Record a successful mutating call; `fileWrite` marks one that can change files. */
@@ -74,7 +73,7 @@ export function createTodoRuntime(pi?: Pick<ExtensionAPI, "events">): TodoRuntim
 
 	// An empty list is always hidden; a fully completed one is hidden only when
 	// the config asks for it.
-	const shouldShow = (): boolean => todos.length > 0 && !(config.hideWhenComplete && !hasOpenTodos(todos));
+	const shouldShow = (): boolean => todos.length > 0 && !(config.hideWhenComplete && !hasOpen(todos));
 
 	const syncWidget = (ctx?: ExtensionContext): void => {
 		if (!ctx || ctx.mode !== "tui") return;
@@ -115,8 +114,11 @@ export function createTodoRuntime(pi?: Pick<ExtensionAPI, "events">): TodoRuntim
 			syncWidget(ctx);
 			notify();
 		},
-		reconstruct: (ctx) => {
-			todos = lastTodos(ctx.sessionManager.getBranch());
+		reconstruct: async (ctx) => {
+			// The branch fold is a start path, not a registration path: a session pays it when
+			// it reads the branch, and an entry does not pay a module for it.
+			const { lastList } = await import("../../lib/todo/replay.ts");
+			todos = lastList(ctx.sessionManager.getBranch());
 			mutations = 0;
 			writes = 0;
 			touched = false;

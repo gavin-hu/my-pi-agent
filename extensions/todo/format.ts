@@ -7,7 +7,8 @@ import { truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { ARROW, GLYPH_GAP, GLYPHS } from "../../lib/tui/glyphs.ts";
 import { listRow } from "../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
-import { completedCount, currentTodo } from "./state.ts";
+import { labelOf } from "../../lib/todo/item.ts";
+import { currentItem, progressOf } from "../../lib/todo/list.ts";
 import type { Todo, TodoStatus } from "./types.ts";
 
 /** One indented item line, clipped to `width`. */
@@ -15,17 +16,9 @@ export function todoRow(todo: Todo, theme: Theme, width: number): string {
 	return listRow(theme, width, {
 		glyph: todoGlyphChar(todo),
 		glyphRole: todoGlyphRole(todo),
-		label: todoLabelText(todo),
+		label: labelOf(todo),
 		labelRole: todoLabelRole(todo),
 	});
-}
-
-/** Sort order so the widget and transcript surface current work before finished rows. */
-const STATUS_ORDER: Record<TodoStatus, number> = { in_progress: 0, pending: 1, completed: 2 };
-
-/** Compare todos so `in_progress` sorts before `pending` before `completed` (stable). */
-export function compareByActivity(a: Todo, b: Todo): number {
-	return STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
 }
 
 /** Plain status glyph per status; `todoGlyph` adds the theme color. */
@@ -59,11 +52,6 @@ export function todoLabelRole(todo: Todo): TuiRole {
 	return "meta";
 }
 
-/** The item text: the active form while in progress, the content otherwise. */
-export function todoLabelText(todo: Todo): string {
-	return todo.status === "in_progress" ? (todo.activeForm ?? todo.content) : todo.content;
-}
-
 /** Themed status glyph, shared by the widget and the transcript renderer. */
 export function todoGlyph(todo: Todo, theme: Theme): string {
 	return paint(theme, todoGlyphRole(todo), todoGlyphChar(todo));
@@ -71,13 +59,13 @@ export function todoGlyph(todo: Todo, theme: Theme): string {
 
 /** Themed item text: completed dim, in-progress accented, pending muted. */
 export function todoLabel(todo: Todo, theme: Theme): string {
-	return paint(theme, todoLabelRole(todo), todoLabelText(todo));
+	return paint(theme, todoLabelRole(todo), labelOf(todo));
 }
 
 /** "2/5" — completed over total. */
 export function progressCount(todos: Todo[]): string {
-	if (todos.length === 0) return "0/0";
-	return `${completedCount(todos)}/${todos.length}`;
+	const progress = progressOf(todos);
+	return `${progress.done}/${progress.total}`;
 }
 
 /** "2/5 completed", or a note when the list is empty. */
@@ -103,10 +91,10 @@ export function formatTodoText(todos: Todo[]): string {
 	if (todos.length === 0) return "Todo list cleared.";
 
 	const lines = [progressSummary(todos)];
-	const current = currentTodo(todos);
+	const current = currentItem(todos);
 	if (current) {
 		const label = current.status === "in_progress" ? "In progress" : "Next";
-		lines.push(`${label}: ${current.activeForm ?? current.content}`);
+		lines.push(`${label}: ${labelOf(current)}`);
 	}
 	return lines.join("\n");
 }

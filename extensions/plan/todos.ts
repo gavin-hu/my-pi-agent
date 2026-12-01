@@ -3,19 +3,19 @@
  *
  * `todo` is whole-list replacement, so seeding an approved plan straight over
  * the list would discard whatever the user was already tracking. This module
- * merges the plan's steps into the list `lib/todo-state.ts` replays from the
+ * merges the plan's steps into the list `lib/todo/replay.ts` replays from the
  * session branch: existing items keep their place and status, a step whose text
  * is already present is skipped, and the tool's item cap is respected without
  * dropping anything the user had. It also mirrors a step's new state back onto
  * the item it seeded, so ticking the plan file keeps the list honest.
  */
 
-import { MAX_TODOS, type ExistingTodo } from "../../lib/todo-state.ts";
+import { MAX_TODOS, type TodoItem } from "../../lib/todo/item.ts";
 import { elideStep, matchesStepText, normalizeStepText, type PlanStep, type StepUpdate } from "./steps.ts";
 
 /** The merged list plus the counts the approval message reports. */
 export interface TodoMerge {
-	todos: ExistingTodo[];
+	todos: TodoItem[];
 	/** Plan steps appended to the list. */
 	added: number;
 	/** Plan steps already in the list (same normalized text). */
@@ -50,7 +50,7 @@ export interface TodoMerge {
 /** What the tick-time mirror did for one `steps` batch. */
 export interface TodoMirror {
 	/** The list after the matching items were brought in line with the plan. */
-	todos: ExistingTodo[];
+	todos: TodoItem[];
 	/** Items whose status the batch changed. */
 	updated: number;
 	/** Steps in the batch with no matching item, so nothing was written for them. */
@@ -69,7 +69,7 @@ export interface TodoMirror {
  * rule the plan file's own edit follows. An update that changes nothing is not
  * counted, so a refused or repeated call does not churn the widget.
  */
-export function mirrorStepStatuses(existing: ExistingTodo[], updates: readonly StepUpdate[]): TodoMirror {
+export function mirrorStepStatuses(existing: TodoItem[], updates: readonly StepUpdate[]): TodoMirror {
 	const byStep = new Map<number, StepUpdate>();
 	for (const update of updates) byStep.set(update.step, update);
 	const todos = existing.map((todo) => ({ ...todo }));
@@ -102,7 +102,7 @@ export function mirrorStepStatuses(existing: ExistingTodo[], updates: readonly S
  * step, because it is not one.
  */
 export function mergeTodos(
-	existing: ExistingTodo[],
+	existing: TodoItem[],
 	steps: PlanStep[],
 	max: number,
 	trailing?: PlanStep,
@@ -118,7 +118,7 @@ export function mergeTodos(
 	if (trailing) current.add(normalizeStepText(trailing.content));
 	let replaced = 0;
 	let stale = 0;
-	const kept: ExistingTodo[] = [];
+	const kept: TodoItem[] = [];
 	const seeded: string[] = [];
 	for (const todo of existing) {
 		const key = normalizeStepText(todo.content);
@@ -137,7 +137,7 @@ export function mergeTodos(
 		if (ours.has(key)) seeded.push(todo.content);
 		kept.push(todo);
 	}
-	const todos: ExistingTodo[] = [...kept];
+	const todos: TodoItem[] = [...kept];
 	const seen = new Set(todos.map((todo) => normalizeStepText(todo.content)));
 	let added = 0;
 	let skipped = 0;
