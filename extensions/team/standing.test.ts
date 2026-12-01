@@ -8,7 +8,10 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { ensureHostIdentity } from "../../lib/session/hosts.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
+import { writeBusRecord } from "../../test/helpers/bus.ts";
+import { tempDir } from "../../test/helpers/env.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -86,5 +89,31 @@ describe("a name a person retired", () => {
 				'team: not on the team — the label "billing-core" is retired (left after #1005) — only gavin can free it.',
 			);
 		});
+	});
+});
+
+describe("a name whose only holder has stopped", () => {
+	test("is free for a bare join, because a name dies with its row", async () => {
+		// The pool is `namePool`'s `worn`: the records that still wear a name. A read that names no
+		// machine cannot judge a local pid, so the dead holder counted as a wearer and the name it held
+		// was never offered — a join refused against a row with no session behind it.
+		const agentDir = temps.track(tempDir("pi-agent-host-"));
+		const host = (await ensureHostIdentity(agentDir)).id;
+		const board = boardHarness({ now: NOW, track: temps.track, agentDir, teammates: ["ada"] });
+		writeBusRecord(await board.runtime.busDir(board.cwd), {
+			id: "s-ada",
+			label: "ada",
+			lastSeen: NOW,
+			pid: 999_999_999,
+			host,
+			details: { team: { name: "ada" } },
+		});
+		const { team, inputs } = fakeTeam(board);
+		const command = joinCommand(board, team);
+		const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
+		await command.handler("join", ctx);
+		// The join was asked for the name the dead row wore, and landed on it.
+		expect(inputs).toHaveLength(1);
+		expect(notifications.at(-1)).toContain("on the team as ada");
 	});
 });

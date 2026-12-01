@@ -88,6 +88,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `team`: a dead local holder is not live in the round or in a join decision (#1093)
+
 - `rewind`: the ref store sweeps a snapshot it cannot read (#1119)
 
 - `board`: a state line with a row and no record prints instead of throwing (#1086)
