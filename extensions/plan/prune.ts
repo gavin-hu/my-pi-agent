@@ -20,7 +20,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatSize } from "../../lib/format.ts";
+import { formatSize, plural } from "../../lib/format.ts";
 import { PLANS_DIR_NAME, plansDirFor } from "../../lib/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
@@ -155,11 +155,6 @@ export async function pruneAll(
 		foldReport(report, kinds, await sweepPlanStore(store, { config, nowMs, dryRun: options.dryRun }));
 	}
 	return finishReport(report, kinds);
-}
-
-/** `1 plan`, `4 plans`: the count a report and a question both print. */
-function plural(count: number, word: string): string {
-	return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 /** The counts a report and a question both lead with: `4 plans · 12 kept`. */
