@@ -40,13 +40,26 @@ function nameOf(entry: string): string {
 
 const names = manifest.map(nameOf).sort();
 
+/**
+ * Pages a registered tool owns rather than an extension.
+ *
+ * `board` registers two tools, and `card` — one card, by id — answers a different question
+ * from the collection, so it has a page of its own. The manifest can only name an extension, so
+ * the page set says it here, and the page is held to the same template, links, and length as
+ * the rest; the surface index in `docs/tools-and-commands.md` is the list a reader finds it in.
+ */
+const TOOL_PAGES = ["card"];
+
+/** Every page in `docs/extensions/`: one per extension, and the tool pages beside them. */
+const pages = [...names, ...TOOL_PAGES].sort();
+
 describe("the extension doc set", () => {
-	test("has one page per manifest extension, and no orphan page", () => {
-		const pages = [...new Bun.Glob("*.md").scanSync(docsDir)]
+	test("has one page per manifest extension and per documented tool, and no orphan page", () => {
+		const found = [...new Bun.Glob("*.md").scanSync(docsDir)]
 			.filter((file) => file !== "README.md")
 			.map((file) => file.slice(0, -3))
 			.sort();
-		expect(pages).toEqual(names);
+		expect(found).toEqual(pages);
 	});
 
 	test("lists every page in the index", () => {
@@ -77,7 +90,7 @@ const USER_SECTIONS = ["What you can do", "Try it", "Reference", "Limits", "Sett
 const USER_PAGE_LINES = 140;
 
 describe("the end-user template", () => {
-	for (const name of names) {
+	for (const name of pages) {
 		test(`${name}.md`, () => {
 			const text = pageTextIn(docsDir, name);
 			const headings = headingsOf(text);
