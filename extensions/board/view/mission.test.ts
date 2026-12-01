@@ -75,45 +75,25 @@ describe("the snapshot the mission control reads", () => {
 	});
 
 	test("carries the debts, each recipient resolved against the same roster", () => {
+		const core = { id: "s-core", label: "billing-core" };
+		const old = { id: "s-old", label: "ops-helper" };
+		const mail = (id: string, kind: "handoff" | "event" | "ask", to: Array<{ id: string; label: string }>) => ({
+			id,
+			from: "s-lead",
+			fromLabel: "team-lead",
+			kind,
+			to,
+			text: "take it",
+			at: NOW,
+		});
 		const waiting = [
-			{
-				id: "m-1",
-				from: "s-lead",
-				fromLabel: "team-lead",
-				kind: "handoff" as const,
-				to: [{ id: "s-core", label: "billing-core" }],
-				text: "take it",
-				at: NOW - 60_000,
-			},
-			{
-				id: "m-2",
-				from: "s-lead",
-				fromLabel: "team-lead",
-				kind: "event" as const,
-				to: [
-					{ id: "s-core", label: "billing-core" },
-					{ id: "s-old", label: "ops-helper" },
-				],
-				text: "all",
-				at: NOW - 30_000,
-			},
-			{
-				id: "m-3",
-				from: "s-lead",
-				fromLabel: "team-lead",
-				kind: "ask" as const,
-				key: "a1b2c3d",
-				to: [
-					{ id: "s-core", label: "billing-core" },
-					{ id: "s-old", label: "ops-helper" },
-				],
-				text: "which lane?",
-				at: NOW - 20_000,
-			},
+			mail("m-1", "handoff", [core]),
+			mail("m-2", "event", [core, old]),
+			mail("m-3", "ask", [core, old]),
 		];
 		const roster = [
-			{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 2 },
-			{ id: "s-old", label: "ops-helper", mode: "tui", lastSeen: NOW - 20 * 60_000, mail: 1 },
+			{ ...core, mode: "tui", lastSeen: NOW, mail: 2 },
+			{ ...old, mode: "tui", lastSeen: NOW - 20 * 60_000, mail: 1 },
 		];
 		const queue = view({ waiting: { messages: waiting, replies: new Set<string>() }, roster });
 		// The event was delivered to readers who still answer: news, not a debt, so no row.
@@ -129,13 +109,15 @@ describe("the snapshot the mission control reads", () => {
 		]);
 	});
 
-	test("counts the debts its cap left out, and says nobody reads mail every known reader has left", () => {
+	test("counts the debts its cap left out, and calls mail nobody answers for nobody's", () => {
+		// A handoff to an id the roster does not know is nobody's to take, so the row is a clearing job.
+		const pruned = [{ id: "s-pruned", label: "ops-helper" }];
 		const debts = Array.from({ length: 9 }, (_, index) => ({
 			id: `m-${String(index)}`,
 			from: "s-lead",
 			fromLabel: "team-lead",
 			kind: "handoff" as const,
-			to: [{ id: "s-core", label: "billing-core" }],
+			to: pruned,
 			text: "take it",
 			at: NOW - index,
 		}));
@@ -143,21 +125,7 @@ describe("the snapshot the mission control reads", () => {
 		const capped = view({ waiting: { messages: debts, replies: new Set<string>() }, roster });
 		expect(capped.waiting.messages).toHaveLength(WAITING_LIMIT);
 		expect(capped.waiting.dropped).toBe(9 - WAITING_LIMIT);
-		// A record the bus pruned reads as nobody's: the row is a clearing job, not a handoff to take.
-		const gone = view({
-			waiting: {
-				messages: [
-					{
-						...debts[0],
-						id: "m-gone",
-						to: [{ id: "s-pruned", label: "ops-helper" }],
-					},
-				],
-				replies: new Set<string>(),
-			},
-			roster,
-		});
-		expect(gone.waiting.messages[0]?.owed).toBe("nobody");
+		expect(capped.waiting.messages[0]?.owed).toBe("nobody");
 	});
 
 	test("a recipient's id decides its state, so a label a later session took does not answer for it", () => {
