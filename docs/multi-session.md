@@ -24,9 +24,9 @@ test fails a direct import. What is left crosses on one of three channels, each 
 one owner:
 
 ```text
-imports    board, team ───► lib/workflow/*
+imports    board, team ───► lib/board/* · lib/workflow/*
            board, team ───► lib/session/client.ts   ◄─── session-bus
-           session-bus ───► lib/session/mail.ts · session/roster.ts · session/address.ts
+           session-bus ───► lib/session/mail.ts · session/roster.ts · session/who.ts
            session-bus ──╳► lib/workflow/*           the bus knows nothing of cards
 
 files      board's Team tab ───► ~/.pi/agent/repos/<repo-id>/session-bus/   ◄── session-bus
