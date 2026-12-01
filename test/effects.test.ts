@@ -15,21 +15,28 @@ import {
 	EFFECTS,
 	effectOf,
 	isClassified,
+	isFileWrite,
+	isWork,
 	ROLES,
 	WORKSPACE_READERS,
 } from "../lib/policy.ts";
 import { LEAD_ALLOWED_TOOLS } from "../extensions/board/runtime.ts";
 import { PLAN_ALLOWED_TOOLS } from "../extensions/plan/policy.ts";
+import { BOARD_ACTIONS } from "../lib/workflow/actions.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
+	GOAL_TOOL,
+	JOB_TOOL,
 	PLAN_TOOL,
 	READ_DOC_TOOL,
 	SESSION_TOOL,
 	SUBAGENT_TOOL,
 	TEAM_TOOL,
+	TODO_TOOL,
+	WATCH_TOOL,
 	WRITE_TOOL,
 } from "../lib/tool-names.ts";
 import { REGISTERED } from "./helpers/registry.ts";
@@ -70,6 +77,66 @@ describe("the effect table", () => {
 	test("answers nothing for a tool it does not know — the gap, not a default", () => {
 		expect(effectOf("mcp__fs__read")).toBeUndefined();
 		expect(effectOf("mcp__fs__read", { action: "list" })).toBeUndefined();
+	});
+});
+
+describe("the work question", () => {
+	/** The two tools whose answer a result carries, so no class can give it. */
+	const PER_CALL = [BOARD_TOOL, SUBAGENT_TOOL];
+
+	test("every class answers for its own tools, and the two a result decides are asked of it instead", () => {
+		for (const name of KNOWN) {
+			if (PER_CALL.includes(name)) continue;
+			// One fact, read once: the class a row already carries, not a second list of names.
+			expect(isWork(name), name).toBe(classOfTool(name) === "tree" || classOfTool(name) === "process");
+		}
+	});
+
+	test("a call that moves the checkout or starts a process is work, and its own hint is never consulted", () => {
+		// The drift this cluster replaces: `worktree`, `job` and `watch` declare no hint, so a name list
+		// plus `readOnlyHint` counted all three as nothing — while `worktree enter` moves the checkout
+		// and the other two start a command in it. The row already said so, and nothing had to be added.
+		for (const name of ["worktree", JOB_TOOL, WATCH_TOOL]) expect(isWork(name), name).toBe(true);
+		// The trackers write, with a false hint, and touch nothing in the checkout.
+		for (const name of [TODO_TOOL, GOAL_TOOL, PLAN_TOOL, "memory"]) {
+			expect(isWork(name, { readOnlyHint: false }), name).toBe(false);
+		}
+	});
+
+	test("the board is work only for the two actions that run something in a tree", () => {
+		for (const action of BOARD_ACTIONS) {
+			expect(isWork(BOARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(
+				action === "review" || action === "land",
+			);
+		}
+		// No action to read, or one the table does not name, is not work: a missed reminder costs
+		// nothing, a spent request costs a turn.
+		expect(isWork(BOARD_TOOL, { readOnlyHint: false })).toBe(false);
+		expect(isWork(BOARD_TOOL, undefined, { action: "nonesuch" })).toBe(false);
+	});
+
+	test("a child is work only in the mode its result publishes", () => {
+		expect(isWork(SUBAGENT_TOOL, { readOnlyHint: false }, { readOnly: false })).toBe(true);
+		expect(isWork(SUBAGENT_TOOL, { readOnlyHint: false }, { readOnly: true })).toBe(false);
+		expect(isWork(SUBAGENT_TOOL, { readOnlyHint: false })).toBe(false);
+	});
+
+	test("a tool with no row is the gap: only its own hint can say, and only when it claims to write", () => {
+		expect(isWork("some_mcp_tool")).toBe(false);
+		expect(isWork("some_mcp_tool", { readOnlyHint: true })).toBe(false);
+		expect(isWork("some_mcp_tool", { readOnlyHint: false })).toBe(true);
+	});
+
+	test("a file write is work that is not a process, because a command cannot be told from a read by name", () => {
+		expect(isFileWrite(WRITE_TOOL)).toBe(true);
+		expect(isFileWrite(EDIT_TOOL)).toBe(true);
+		expect(isFileWrite("worktree")).toBe(true);
+		for (const name of [BASH_TOOL, "powershell", JOB_TOOL, WATCH_TOOL]) expect(isFileWrite(name), name).toBe(false);
+		expect(isFileWrite(BOARD_TOOL, undefined, { action: "review" })).toBe(true);
+		expect(isFileWrite(BOARD_TOOL, undefined, { action: "contract" })).toBe(false);
+		expect(isFileWrite(SUBAGENT_TOOL, undefined, { readOnly: true })).toBe(false);
+		expect(isFileWrite(PLAN_TOOL, { readOnlyHint: false })).toBe(false);
+		expect(isFileWrite("some_mcp_tool", { readOnlyHint: false })).toBe(true);
 	});
 });
 
