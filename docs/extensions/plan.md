@@ -25,8 +25,9 @@ refinement a midline dot in the margin marks each section that changed.
 | Ask for a change | `r` to refine, or comment in the browser |
 | Review with a teammate | `w` for the browser page, then **Share** for a QR or link on this Wi-Fi |
 | Leave without approving | `Esc` sends it back for another round; `x` leaves plan mode — the plan file stays either way |
-| Read an older plan | `/plan list`, then `Enter` |
-| Keep the store small | `/plan prune`, or `/plan prune --dry-run` for the counts first |
+| Read a saved plan | `/plans`, then `Enter` |
+| Keep the store small | `/plans prune`, or `/plans prune --dry-run` for the counts first |
+| Remove one plan | `/plans delete <plan>`, or `d` on the list |
 
 ## Try it
 
@@ -58,6 +59,11 @@ The `plan` tool has five actions; `/plan` is the command that drives it.
 | `exit` | read the plan back and present it for approval |
 | `steps` | tick a step in the file and in its todo item, in one call |
 | `cancel` | leave plan mode, keeping any saved plan |
+
+**The store.** `/plans` lists the saved plans, newest first — the bare command is the
+list, so there is no word for it: `read` opens one, `delete` removes one with the revisions
+it wrote, `prune` reaps the store, and `path` prints it. A plan is named by the file name
+the list prints; a delete refuses one a card records, naming the card.
 
 **The plan file.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per
 repository, shared by its worktrees, with each refinement's replaced text kept beside it as a hidden
@@ -115,7 +121,7 @@ for approval, because a collect writes that result into the session.
 ## Settings
 
 **The store's bound** is `bytefly.json`'s `plan` section: `keep` (the newest 100 per repository) and
-`maxAgeDays` (180). It counts plans, not bytes: `/plan prune` names the files it can never remove —
+`maxAgeDays` (180). It counts plans, not bytes: `/plans prune` names the files it can never remove —
 screenshots and the like, by kind with their bytes — beside the store's real size, and counts a store it
 could not read. The count bound and the card exemption are the protections; the keys are in the
 [reference](../configuration-reference.md#plan--the-plan-stores-bound), `enabled: false` leaves `/plan

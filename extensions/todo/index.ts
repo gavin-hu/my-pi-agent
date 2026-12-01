@@ -40,9 +40,9 @@ export default function todo(pi: ExtensionAPI) {
 	registerCommands(pi, runtime);
 
 	// Load the widget config once per session, before the first reconstruction.
-	const startSession = (ctx: ExtensionContext): void => {
+	const startSession = async (ctx: ExtensionContext): Promise<void> => {
 		runtime.setConfig(loadTodoConfig(ctx.cwd));
-		runtime.reconstruct(ctx);
+		await runtime.reconstruct(ctx);
 	};
 
 	pi.on("session_start", (_event, ctx) => startSession(ctx));
