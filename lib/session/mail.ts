@@ -181,14 +181,65 @@ export async function holdsMessage(dir: string, message: BusMessage): Promise<bo
 }
 
 /**
- * The ask a reply names, when this inbox holds one: its own id, or the key its asker gave it.
+ * The asks a reply names while the inbox still holds them: its own id, or the key its asker gave it.
  *
- * A projection over messages a caller already holds, never a read of its own: `runtime.send` has
- * the replier's inbox open when it asks, and the two words are compared here so the rule that
- * accepts a reply and the rule that prints an ask cannot name it differently (card #1047).
+ * One half of the reply's rule, and named for the store it reads — the other half is {@link shownAsk},
+ * over the asks a `read` handed over. A projection over messages a caller already holds, never a read
+ * of its own: `runtime.send` has the replier's inbox open when it asks, and the two words are compared
+ * here so the rule that accepts a reply and the rule that prints an ask cannot name it differently
+ * (card #1047).
  */
-export function askNamed(messages: readonly BusMessage[], replyTo: string): BusMessage | undefined {
+export function inboxAsk(messages: readonly BusMessage[], replyTo: string): BusMessage | undefined {
 	return messages.find((message) => message.kind === "ask" && (message.id === replyTo || message.key === replyTo));
+}
+
+/**
+ * How many asks one session's reads may keep answerable, past the mail that is still waiting.
+ *
+ * One page's worth: `session read`'s `limit` tops out at the bus's page, so a read never drops the
+ * asks it just handed over. A reader that keeps reading still loses the oldest, and a reply to one of
+ * those is refused rather than misattributed.
+ */
+export const MAX_SHOWN_ASKS = 50;
+
+/**
+ * One ask a read handed over: the file's id and the id its asker minted, either of which a reply names.
+ *
+ * The two words and nothing else — the body and the sender belong to the inbox, and a record of what a
+ * session was shown only has to answer whether a reply named one of them.
+ */
+export interface ShownAsk {
+	/** The message's id: the name of the file it landed under. */
+	id: string;
+	/** The id the asker minted for its question, which the body prints; absent for an ask sent without one. */
+	key?: string;
+}
+
+/**
+ * What a session may still answer, after one more read: this page's asks, and the older ones it keeps.
+ *
+ * Deduped by message id, because a read shows the same mail again — the files stay until they are
+ * consumed — and an ask recorded twice would spend the bound on nothing. The oldest falls off past
+ * {@link MAX_SHOWN_ASKS}, so the record stays a page rather than a second inbox.
+ */
+export function rememberAsks(shown: readonly ShownAsk[], messages: readonly BusMessage[]): ShownAsk[] {
+	const merged = new Map(shown.map((ask) => [ask.id, ask]));
+	for (const message of messages) {
+		if (message.kind !== "ask") continue;
+		merged.set(message.id, { id: message.id, ...(message.key === undefined ? {} : { key: message.key }) });
+	}
+	return [...merged.values()].slice(-MAX_SHOWN_ASKS);
+}
+
+/**
+ * Whether a reply names an ask a read handed over, by either word.
+ *
+ * The other half of {@link inboxAsk}, over the record the reading door keeps: an ask whose file a
+ * person cleared or the TTL ended is still one the session was shown, which is the whole of what the
+ * gate promises.
+ */
+export function shownAsk(shown: readonly ShownAsk[], replyTo: string): ShownAsk | undefined {
+	return shown.find((ask) => ask.id === replyTo || ask.key === replyTo);
 }
 
 /**

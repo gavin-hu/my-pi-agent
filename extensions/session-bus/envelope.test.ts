@@ -64,7 +64,7 @@ describe("a message's references", () => {
 		await backend.bus.stop();
 	});
 
-	test("refuses a reply that names no ask in the replier's inbox", async () => {
+	test("refuses a reply that names no ask the session saw", async () => {
 		const dir = scratchDir(temps, "pi-envelope-");
 		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
 		const backend = session(dir, "/repo/backend", "s2", "backend");
@@ -81,7 +81,43 @@ describe("a message's references", () => {
 			frontend.ctx,
 		);
 		expect(refused.isError).toBe(true);
-		expect(refused.content[0]?.text).toContain('replyTo "a1b2c3" names no ask in this inbox.');
+		expect(refused.content[0]?.text).toContain('replyTo "a1b2c3" names no ask this session saw.');
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("answers an ask the session read after its file is gone", async () => {
+		const dir = scratchDir(temps, "pi-envelope-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		await backend.bus.watchMode("on");
+
+		const asked = await backend.tool.execute(
+			"call",
+			{ action: "send", to: "frontend", text: "is #162 ready?", kind: "ask" },
+			undefined,
+			undefined,
+			backend.ctx,
+		);
+		const ask = asked.details.askId as string;
+		const inbox = await frontend.tool.execute("call", { action: "read" }, undefined, undefined, frontend.ctx);
+		const message = inbox.details.messages[0] as { id: string };
+		// The person clears the row on the /sessions board: the file is gone, and the session still read it.
+		await frontend.bus.discard([message.id]);
+		// A second read for fresh mail must not forget the ask the first one showed.
+		await frontend.tool.execute("call", { action: "read" }, undefined, undefined, frontend.ctx);
+
+		const sent = await frontend.tool.execute(
+			"call",
+			{ action: "send", to: "backend", text: "yes", replyTo: ask },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		expect(sent.isError).toBeFalsy();
+		expect(sent.details.delivered).toEqual(["backend"]);
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});

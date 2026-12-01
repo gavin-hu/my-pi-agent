@@ -9,11 +9,13 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { EMPTY_PATH, outsideRepository, overLimit, sanitizeLine, tooManyPaths } from "../../lib/core/format.ts";
 import { memberOf } from "../../lib/core/json.ts";
 import {
-	askNamed,
+	inboxAsk,
+	shownAsk,
 	type BusMessage,
 	MAX_MESSAGE_TEXT,
 	MESSAGE_KINDS,
 	type MessageKind,
+	type ShownAsk,
 } from "../../lib/session/mail.ts";
 import { SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";
@@ -235,15 +237,21 @@ export function owedBy(fields: SendFields): string | undefined {
 }
 
 /**
- * The other half of the rule: a reply names an ask that exists, or hears why not.
+ * The other half of the rule: a reply names an ask this session saw, or hears why not.
  *
- * Asked of the replier's own inbox, because a reply is answered by the mail it answers — the
- * runtime holds those messages and this holds the sentence, so the two cannot disagree about
- * which id was looked for.
+ * The inbox is asked because a reply is answered by the mail it answers, and the record a `read`
+ * keeps because the file may be gone — a person's `x` or the TTL — while the session was still
+ * shown the ask. Both lookups live in `lib/session/mail.ts` so that this sentence and the two
+ * words cannot disagree about which id was looked for (card #1047).
  */
-export function unaskedReply(messages: readonly BusMessage[], replyTo: string): string | undefined {
-	if (askNamed(messages, replyTo) !== undefined) return undefined;
-	return `replyTo "${sanitizeLine(replyTo)}" names no ask in this inbox.`;
+export function unaskedReply(
+	messages: readonly BusMessage[],
+	replyTo: string,
+	shown: readonly ShownAsk[],
+): string | undefined {
+	if (inboxAsk(messages, replyTo) !== undefined) return undefined;
+	if (shownAsk(shown, replyTo) !== undefined) return undefined;
+	return `replyTo "${sanitizeLine(replyTo)}" names no ask this session saw.`;
 }
 
 /** The most paths a lapse notice names before it counts the rest. */
