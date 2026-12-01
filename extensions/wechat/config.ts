@@ -7,7 +7,7 @@
  * lifecycle.
  */
 
-import { clampInteger, cleanString } from "../../lib/core/value.ts";
+import { clampInteger, cleanString } from "../../lib/core/json.ts";
 import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface WechatConfig {

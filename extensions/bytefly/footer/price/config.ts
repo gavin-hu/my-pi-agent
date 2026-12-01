@@ -14,7 +14,7 @@
  * for it, while `USD` adds Pi's recorded dollars.
  */
 
-import { asRecord, clampInteger, clampNumber, cleanString } from "../../../../lib/core/value.ts";
+import { asRecord, clampInteger, clampNumber, cleanString } from "../../../../lib/core/json.ts";
 import { loadConfigSection } from "../../../../lib/host/config.ts";
 import { parseWindow } from "./schedule.ts";
 import type { ByteflyConfig, Currency, CurrencyCode, ModelRates, PeakSchedule, PeakWindow } from "./types.ts";

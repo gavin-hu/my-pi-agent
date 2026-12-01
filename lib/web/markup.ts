@@ -7,7 +7,7 @@
  */
 
 import { escapeHtml } from "../core/escape.ts";
-import { pageSource } from "../core/render.ts";
+import { pageSource } from "../core/format.ts";
 import { THEME_JS_PATH } from "./runtime.ts";
 import { WEB_THEME_TOKENS } from "./tokens.ts";
 

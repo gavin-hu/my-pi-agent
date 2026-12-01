@@ -32,7 +32,7 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import {
 	editorTheme,
 	screenHint,

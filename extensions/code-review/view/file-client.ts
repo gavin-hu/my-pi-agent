@@ -17,7 +17,7 @@
  * a page without a token, without a diff or without the button is still safe.
  */
 
-import { pageSource } from "../../../lib/core/render.ts";
+import { pageSource } from "../../../lib/core/format.ts";
 import { CLIENT_BASE_JS, liveStream } from "../../../lib/web/client-runtime.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/web/index.ts";
 

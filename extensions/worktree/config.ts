@@ -7,7 +7,7 @@
  */
 
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { asBoolean, clampInteger, cleanString, stringList } from "../../lib/core/value.ts";
+import { asBoolean, cleanString, clampInteger, stringList } from "../../lib/core/json.ts";
 import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface WorktreeGuardConfig {

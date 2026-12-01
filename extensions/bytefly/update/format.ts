@@ -9,7 +9,7 @@
  */
 
 import pkg from "../../../package.json";
-import { sanitizeLine } from "../../../lib/core/text.ts";
+import { sanitizeLine } from "../../../lib/core/format.ts";
 import { noticeMessage, type NoticeItem, type NoticeMessage } from "../../../lib/host/notice.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import type { UpdateOutcome } from "./state.ts";

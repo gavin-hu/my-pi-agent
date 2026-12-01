@@ -17,7 +17,7 @@ import type { KillTreeFn, SpawnFn, SpawnedProcess } from "../../lib/host/spawn.t
 import { createChildSupervisor, KILL_GRACE_MS } from "../../lib/host/child.ts";
 import { DEFAULT_CONFIG, loadConfig, type WatchConfig } from "./config.ts";
 import { createRetention, type Retention } from "./logs.ts";
-import { sanitizeUntrustedLine } from "../../lib/core/text.ts";
+import { sanitizeUntrustedLine } from "../../lib/core/format.ts";
 import { defaultInterval } from "../../lib/core/timer.ts";
 import { compileRegex } from "./pattern.ts";
 import { sourceLabel } from "./format.ts";

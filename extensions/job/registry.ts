@@ -25,7 +25,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import type { RosterState } from "../../lib/session/roster.ts";
-import { ensurePrivateDir, FILE_MODE } from "../../lib/core/files.ts";
+import { FILE_MODE, ensurePrivateDir } from "../../lib/core/json.ts";
 import { registryPathFor } from "./paths.ts";
 import { JOB_STATUSES, type JobRecord, type JobStatus, type RegistryFile } from "./types.ts";
 

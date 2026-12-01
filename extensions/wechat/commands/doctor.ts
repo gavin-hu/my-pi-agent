@@ -9,7 +9,7 @@
  * wording and the age math are unit-tested without a bridge.
  */
 
-import { formatDuration } from "../../../lib/core/text.ts";
+import { formatDuration } from "../../../lib/core/format.ts";
 import { padTo } from "../../../lib/tui/columns.ts";
 import type { BridgeStatus } from "../bridge.ts";
 import type { WechatConfig } from "../config.ts";

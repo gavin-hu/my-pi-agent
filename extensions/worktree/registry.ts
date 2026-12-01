@@ -14,7 +14,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type ExtensionAPI, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { writeJsonFile } from "../../lib/core/files.ts";
+import { writeJsonFile } from "../../lib/core/json.ts";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import { commitsAhead, commitsBehind, isStaleLock, type ManagedWorktree, statusEntries } from "./git.ts";

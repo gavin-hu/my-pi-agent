@@ -11,7 +11,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/core/text.ts";
+import { sanitizeLine } from "../../../lib/core/format.ts";
 import { noticeMessage, type NoticeMessage } from "../../../lib/host/notice.ts";
 import type { ExtensionReport, Finding, FindingSeverity } from "../../../lib/host/requirements.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";

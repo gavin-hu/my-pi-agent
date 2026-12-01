@@ -14,7 +14,7 @@
  * flags then narrow what is announced.
  */
 
-import { asBoolean, cleanString } from "../../../lib/core/value.ts";
+import { asBoolean, cleanString } from "../../../lib/core/json.ts";
 import { loadConfigSection } from "../../../lib/host/config.ts";
 import { NOTIFY_METHODS, type NotifyConfig, type NotifyMethod } from "./types.ts";
 

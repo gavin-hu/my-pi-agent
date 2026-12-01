@@ -547,7 +547,7 @@ async function readRecords(dir: string): Promise<RecordedSession[] | undefined> 
 	const { SESSIONS_DIR_NAME } = await import("./layout.ts");
 	const { parseSessionRecord, seenOf } = await import("./record.ts");
 	const { watchingOf } = await import("./mail.ts");
-	const { readDocuments } = await import("../core/files.ts");
+	const { readDocuments } = await import("../core/json.ts");
 	const { records, missing } = await readDocuments(join(dir, SESSIONS_DIR_NAME), parseSessionRecord);
 	if (missing) return undefined;
 	return records.map((record) => {

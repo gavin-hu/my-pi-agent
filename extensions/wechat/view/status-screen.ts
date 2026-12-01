@@ -11,7 +11,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { formatDuration } from "../../../lib/core/text.ts";
+import { formatDuration } from "../../../lib/core/format.ts";
 import { screenFooter, screenHint, type ScreenHint } from "../../../lib/tui/chrome.ts";
 import { clip } from "../../../lib/tui/columns.ts";
 import { isCloseKey } from "../../../lib/tui/cursor.ts";

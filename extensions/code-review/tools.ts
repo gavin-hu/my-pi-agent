@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { pathRef } from "../../lib/core/render.ts";
+import { pathRef } from "../../lib/core/format.ts";
 import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import type { ReviewSession, ReviewStatus } from "./review/session.ts";
 import { wireSide } from "./scope.ts";

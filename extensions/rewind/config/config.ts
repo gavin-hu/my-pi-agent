@@ -6,7 +6,7 @@
  * malformed documents are ignored, and every value is clamped to a safe range.
  */
 
-import { clampInteger, cleanString, stringList } from "../../../lib/core/value.ts";
+import { clampInteger, cleanString, stringList } from "../../../lib/core/json.ts";
 import { loadConfigSection } from "../../../lib/host/config.ts";
 
 export interface RewindConfig {

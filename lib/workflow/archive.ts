@@ -16,7 +16,7 @@ import { textResult } from "../host/tool-result.ts";
 import { type Card, laneSince } from "../board/card.ts";
 import { cardArg, cardRef } from "../board/card.ts";
 import { archivableOf } from "./round.ts";
-import { parseAge, plural } from "../core/text.ts";
+import { parseAge, plural } from "../core/format.ts";
 import type { Actor } from "../board/contract.ts";
 import type { BoardStore } from "./door.ts";
 import type { SweepBound } from "./bound.ts";

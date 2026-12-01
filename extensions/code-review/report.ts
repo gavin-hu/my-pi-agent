@@ -8,8 +8,7 @@
  * the one with `wakeRequested: () => false`.
  */
 
-import { pathRef } from "../../lib/core/render.ts";
-import { clipText, plural, sanitizeLine } from "../../lib/core/text.ts";
+import { clipText, pathRef, plural, sanitizeLine } from "../../lib/core/format.ts";
 import { burstText, type NoticeItem, noticeMessage, type NoticeMessage } from "../../lib/host/notice.ts";
 
 /** One send's comments, as the notice and the tool read them. */

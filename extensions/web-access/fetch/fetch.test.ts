@@ -22,7 +22,7 @@ import { resolveRequest, type FetchResponse, type WebFetchArgs } from "./schema.
 import { assertAllowedUrl, isBlockedHostname, isBlockedIp, SsrfError, type LookupImpl } from "./ssrf.ts";
 import { registerFetchTool, TOOL_NAME } from "./tool.ts";
 import type { FetchRequest } from "./types.ts";
-import { overLimit } from "../../../lib/core/copy.ts";
+import { overLimit } from "../../../lib/core/format.ts";
 
 function cachePage(url: string, text = "hello", storedAt = 1000): CachedPage {
 	return {

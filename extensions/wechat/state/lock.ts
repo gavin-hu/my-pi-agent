@@ -9,7 +9,7 @@
 
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { ensurePrivateDir, FILE_MODE } from "../../../lib/core/files.ts";
+import { FILE_MODE, ensurePrivateDir } from "../../../lib/core/json.ts";
 import { hasErrorCode } from "../../../lib/core/errors.ts";
 import { defaultInterval, type RepeatTimer } from "../../../lib/core/timer.ts";
 import { wechatDir } from "./credentials.ts";

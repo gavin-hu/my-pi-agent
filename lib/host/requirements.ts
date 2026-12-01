@@ -11,7 +11,7 @@
  */
 
 import { join } from "node:path";
-import { type JsonReadResult } from "../core/files.ts";
+import { type JsonReadResult } from "../core/json.ts";
 import { configSection, configValueAt, SHARED_CONFIG_FILE } from "./config.ts";
 import type { WebSearchProviderEvent } from "./events.ts";
 import { pdfGuidance } from "./pdf.ts";

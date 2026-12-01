@@ -24,8 +24,7 @@ import {
 	type TuiMouseEventResult,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import { shortenPath } from "../../lib/core/render.ts";
-import { formatSize, sanitizeLine } from "../../lib/core/text.ts";
+import { formatSize, sanitizeLine, shortenPath } from "../../lib/core/format.ts";
 import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/tui/cursor.ts";
 import { detailBlockRows, dockListFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/chrome.ts";
 import { clip } from "../../lib/tui/columns.ts";

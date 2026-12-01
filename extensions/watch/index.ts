@@ -14,7 +14,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { WATCH_MATCH_CHANNEL, type WatchMatchEvent } from "../../lib/host/events.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import { burstText, noticeMessage, type NoticeMessage } from "../../lib/host/notice.ts";
 import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
 import { registerCommands } from "./commands.ts";

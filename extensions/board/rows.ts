@@ -23,7 +23,7 @@ import { DECISION_TONE, GATE_WORD } from "../../lib/workflow/tone.ts";
 import { LANE_WORDS } from "../../lib/workflow/tone.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import { type BoardTone, REASON_TONE } from "../../lib/workflow/tone.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import { blockText } from "../../lib/workflow/row.ts";
 import { clip, splitRow, usableWidth } from "../../lib/tui/columns.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";

@@ -10,7 +10,7 @@
  * parenthesises the paths, the screen prefixes them.
  */
 
-import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../lib/core/text.ts";
+import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../lib/core/format.ts";
 import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/session/mail.ts";
 import { peerMark } from "../../lib/session/roster.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";

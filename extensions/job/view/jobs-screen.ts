@@ -15,7 +15,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeUntrustedLine } from "../../../lib/core/text.ts";
+import { sanitizeUntrustedLine } from "../../../lib/core/format.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/chrome.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/tui/dock-screen.ts";
 import { paint } from "../../../lib/tui/tokens.ts";

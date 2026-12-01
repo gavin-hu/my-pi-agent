@@ -15,7 +15,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../core/text.ts";
+import { sanitizeLine } from "../core/format.ts";
 import type { Unregister } from "../session/client.ts";
 import { holds } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";

@@ -20,7 +20,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatSize, plural } from "../../lib/core/text.ts";
+import { formatSize, plural } from "../../lib/core/format.ts";
 import { PLANS_DIR_NAME, plansDirFor } from "../../lib/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";

@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { formatTokens } from "../../lib/core/text.ts";
+import { formatTokens } from "../../lib/core/format.ts";
 import { messageOf } from "../../lib/core/errors.ts";
 import { collectInputs } from "./collect.ts";
 import { formatReport } from "./format.ts";

@@ -19,7 +19,7 @@
  * them, and only one module may own a section.
  */
 
-import { asBoolean, clampInteger } from "../core/value.ts";
+import { asBoolean, clampInteger } from "../core/json.ts";
 import { loadConfigSection } from "./config.ts";
 
 /** The `serve` section. */
