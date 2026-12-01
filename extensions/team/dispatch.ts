@@ -1,7 +1,7 @@
 /**
  * The one thing `team` says that no card transition does: the ask, and where its answer goes.
  *
- * The transport is `lib/session/tool.ts`'s `Deliver`, so a suite fakes one seam for both verbs
+ * The transport is `lib/session/client.ts`'s `Deliver`, so a suite fakes one seam for both verbs
  * and the tool's ordering is testable without a bus.
  */
 

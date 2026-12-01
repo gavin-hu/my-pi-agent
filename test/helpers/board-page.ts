@@ -17,7 +17,7 @@ import type { PageStart } from "../../extensions/board/page.ts";
 import { type BoardServer, createBoardServer } from "../../extensions/board/transport/server.ts";
 import { type BoardPeriods, boardClientJs } from "../../extensions/board/view/client.ts";
 import { renderBoardPage } from "../../extensions/board/view/page.ts";
-import type { WaitingMail } from "../../lib/session/mail.ts";
+import type { WaitingMail } from "../../lib/session/ledger.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { readTeam } from "../../lib/session/roster.ts";
 import { BOARD_BASE, type PagePointer, readPointer } from "../../lib/workflow/page-pointer.ts";
