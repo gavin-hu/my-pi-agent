@@ -19,7 +19,6 @@ import { buildView } from "./view.ts";
 
 const NOW = 5_000;
 
-const ME = { id: "s-lead", label: "billing-lead" };
 const WHERE = "~/.pi/agent/board/8872d3adda0e";
 const REPO = "my-pi-agent";
 const ROOT = "/Users/someone/my-pi-agent";
@@ -31,7 +30,6 @@ function view(
 	roster?: Parameters<typeof buildView>[0]["roster"],
 ): ReturnType<typeof buildView> {
 	return buildView({
-		me: ME,
 		cards: [...cards],
 		now,
 		bytes: 0,
@@ -96,7 +94,7 @@ describe("the frame's signature", () => {
 
 	test("carries the files a reader cannot open, so a swapped one is a new frame", () => {
 		const withSkips = (skipped: NonNullable<Parameters<typeof buildView>[0]["skipped"]>) =>
-			buildView({ me: ME, cards: [], now: NOW, bytes: 0, skipped, where: WHERE, repo: REPO, root: ROOT }).sig;
+			buildView({ cards: [], now: NOW, bytes: 0, skipped, where: WHERE, repo: REPO, root: ROOT }).sig;
 		const plain = withSkips([]);
 		const two = withSkips([
 			{ file: "0042.json", why: "bad JSON" },

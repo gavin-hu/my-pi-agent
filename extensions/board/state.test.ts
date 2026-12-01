@@ -29,8 +29,8 @@ const LEAD = "gavin";
 type Broken = "scan" | "roster";
 
 /** A registered board tool over a real board, with its context. */
-function harness(options: { lead?: string; breaks?: Broken } = {}) {
-	const board = boardHarness({ lead: options.lead ?? LEAD, now: NOW, track: temps.track });
+function harness(options: { breaks?: Broken } = {}) {
+	const board = boardHarness({ now: NOW, track: temps.track, teammates: [LEAD] });
 	const breaks = options.breaks;
 	const runtime =
 		breaks === undefined

@@ -31,7 +31,7 @@ interface StubPageOptions {
 
 /** A page that records its lifecycle. */
 function stubPage(calls: string[], options: StubPageOptions = {}): BoardPage {
-	const seat = { seat: "team-lead", port: 1, url: "http://127.0.0.1:1/", repo: "my-pi-agent", where: "x" };
+	const seat = { port: 1, url: "http://127.0.0.1:1/", repo: "my-pi-agent", where: "x" };
 	const served: PageStart = options.started ?? { kind: "served", ...seat };
 	return {
 		start: async () => {
@@ -256,7 +256,6 @@ describe("the board extension", () => {
 				page: stubPage([], {
 					started: {
 						kind: "attached",
-						seat: "gavin",
 						port: 2,
 						url: "http://127.0.0.1:2/",
 						repo: "my-pi-agent",

@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
-import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -69,7 +69,6 @@ describe.skipIf(CHROME === undefined)("the Team tab's other machines", () => {
 	beforeAll(async () => {
 		bus = busWithStudio(clock.now());
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: seedWorkingBoard,
 			bus,

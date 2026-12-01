@@ -298,7 +298,7 @@ describe("bytefly panel modes", () => {
 
 		await commands.get("bytefly").handler("settings", ctx);
 
-		expect(notifications.at(-1)).toContain("bytefly: Settings · Project · 16 settings");
+		expect(notifications.at(-1)).toContain("bytefly: Settings · Project · 15 settings");
 		expect(notifications.at(-1)).toContain("Startup screen: Off");
 		expect(notifications.at(-1)).toContain("Currency: CNY (¥)");
 		expect(notifications.at(-1)).toContain("Theme: system");
@@ -338,7 +338,7 @@ describe("bytefly panel modes", () => {
 
 		await commands.get("bytefly").handler("settings", ctx);
 
-		expect(rendered).toContain("Settings 16");
+		expect(rendered).toContain("Settings 15");
 		expect(rendered).toContain("Startup screen");
 	});
 

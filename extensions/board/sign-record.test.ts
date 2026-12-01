@@ -12,7 +12,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { BoardStore } from "../../lib/workflow/door.ts";
-import { bench, claimedWithContract, flushFixture, LEAD, type Sent, signBus } from "../../test/helpers/board-signs.ts";
+import { bench, claimedWithContract, flushFixture, PEER, type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 
@@ -45,11 +45,11 @@ describe("a record that could not be written", () => {
 		const who = bench({ notify: signBus({ sent }) }, { wrapStore: failsRecord });
 		await claimedWithContract(who);
 		sent.length = 0;
-		const asked = await who.lead.callCard({ action: "present", id: "1" });
+		const asked = await who.peer.callCard({ action: "present", id: "1" });
 		expect(asked.isError).toBeFalsy();
 		expect(sent).toEqual([]);
 		expect(resultText(asked)).toContain("a person signs it");
-		expect(asked.details.card?.contract?.request?.by).toBe(LEAD);
+		expect(asked.details.card?.contract?.request?.by).toBe(PEER);
 	});
 
 	test("is the sign's business, and the tool has no sign to write", async () => {

@@ -21,7 +21,6 @@ import {
 	CORE,
 	created,
 	executing,
-	LEAD,
 	PERSON,
 	NOW,
 	OTHER,
@@ -38,21 +37,21 @@ describe("a review's note", () => {
 	const card = executing();
 
 	test("is asked before the run, so a note the card cannot keep refuses", () => {
-		expect(reviewGate(card, PERSON, LEAD.label, NOW, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
+		expect(reviewGate(card, PERSON, NOW, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: `note is ${MAX_NOTE + 2} characters; the limit is ${MAX_NOTE} — trim 2.`,
 		});
 	});
 
 	test("is not the first word: the gate's own refusal still answers before it", () => {
 		const planned = approved();
-		expect(reviewGate(planned, PERSON, LEAD.label, NOW, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
+		expect(reviewGate(planned, PERSON, NOW, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: "#4 is in plan; finished work is spot-checked in execute.",
 		});
 	});
 
 	test("leaves a sign the card can take alone, as an absent one does", () => {
-		expect(reviewGate(card, PERSON, LEAD.label, NOW, undefined, "the check is green")).toEqual({});
-		expect(reviewGate(card, PERSON, LEAD.label, NOW)).toEqual({});
+		expect(reviewGate(card, PERSON, NOW, undefined, "the check is green")).toEqual({});
+		expect(reviewGate(card, PERSON, NOW)).toEqual({});
 	});
 });
 
@@ -118,7 +117,7 @@ describe("a presentation's gate", () => {
 					boardOf(card),
 				),
 			),
-		).toContain("is presented by its holder or the lead");
+		).toContain("is presented by its holder or the seat");
 		expect(proof.asked()).toBe(0);
 	});
 

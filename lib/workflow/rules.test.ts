@@ -12,6 +12,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { type Card, CARD_VERSION, MAX_LOG, MAX_NOTES, holds } from "../board/card.ts";
+import { PERSON_SIGN } from "../board/sign.ts";
 import { boardConfig, type BoardConfig } from "./config.ts";
 import { createCard } from "./rules.ts";
 import {
@@ -23,6 +24,7 @@ import {
 	claimed,
 	CORE,
 	created,
+	DROPPED,
 	doneOf,
 	executing,
 	LEAD,
@@ -87,8 +89,8 @@ describe("claim", () => {
 	});
 
 	test("refuses the pull when plan is full, and says how to make room", () => {
-		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 }, lead: LEAD.label });
-		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", LEAD)];
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
+		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
 		const pool = createCard("7", { title: "D", paths: [] }, LEAD, 1_000);
 		expect(refusal(applyOp(pool, { kind: "claim" }, CORE, NOW, boardOf(...full, pool), config))).toBe(
 			"#7 cannot enter plan: 3 cards are already being planned (the limit is 3); finish, block, or release one first.",
@@ -109,15 +111,14 @@ describe("claim", () => {
 });
 
 describe("assign", () => {
-	test("hands a backlog card to the target, and records the lead as the writer", () => {
+	test("hands a backlog card to the target, and records the writer", () => {
 		const created = createCard("4", { title: "T", paths: [] }, LEAD, 1_000);
 		const card = accepted(applyOp(created, { kind: "assign", to: CORE }, LEAD, NOW, boardOf(created))).card;
 		expect(card).toMatchObject({ lane: "plan", owner: { id: CORE.id, label: CORE.label }, by: LEAD.label });
 	});
 
 	test("refuses the holder, so naming the owner again is not a silent no-op", () => {
-		// It used to be accepted as a no-op, which gave an id-named holder the same answer as a
-		// label-named one — and `team` then spent a second handoff on a card nobody was handed.
+		// It used to be a no-op, which gave an id-named holder the same answer as a label-named one.
 		const card = approved();
 		expect(refusal(applyOp(card, { kind: "assign", to: CORE }, LEAD, NOW, boardOf(card)))).toBe(
 			"#4 is already billing-core's.",
@@ -146,9 +147,9 @@ describe("assign", () => {
 	});
 
 	test("refuses the pull into a full plan lane", () => {
-		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", LEAD)];
+		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
 		const pool = createCard("9", { title: "D", paths: [] }, LEAD, 1_000);
-		expect(refusal(applyOp(pool, { kind: "assign", to: CORE }, LEAD, NOW, boardOf(...full, pool)))).toContain(
+		expect(refusal(applyOp(pool, { kind: "assign", to: CORE }, DROPPED, NOW, boardOf(...full, pool)))).toContain(
 			"cannot enter plan",
 		);
 	});
@@ -165,7 +166,7 @@ describe("release", () => {
 	test("release keeps the contract and its approval: the plan did not change", () => {
 		const card = approved();
 		const back = stepOf(card, { kind: "release" }, CORE);
-		expect(back.contract).toMatchObject({ ...CONTRACT, approved: { by: LEAD.label, at: NOW } });
+		expect(back.contract).toMatchObject({ ...CONTRACT, approved: { by: PERSON_SIGN, at: NOW } });
 	});
 
 	test("release from execute clears the spot-check, which was about finished work", () => {
@@ -208,7 +209,7 @@ describe("the contract", () => {
 			applyOp(card, { kind: "contract", artifact: proved(), ...CONTRACT }, CORE, NOW, boardOf(card)),
 		);
 		expect(same.changed).toBe(false);
-		expect(same.card.contract?.approved).toEqual({ by: LEAD.label, at: NOW, person: true });
+		expect(same.card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
 	});
 
 	test("a changed line drops the approval, because the sign named a wording", () => {
@@ -269,7 +270,7 @@ describe("move", () => {
 			),
 		).toContain("missing: acceptance, scopeOut, verify.");
 		const complete = approved();
-		// A peer that is neither the holder nor the lead cannot open the lane; the lead can, and the
+		// A peer that is neither the holder nor the seat cannot open the lane; the seat can, and the
 		// card stays the holder's — `lead-move.test.ts` holds the rest of that allowance.
 		const opening = { kind: "move", lane: "execute", artifact: provedFor(complete) } as const;
 		expect(refusal(applyOp(complete, opening, OTHER, NOW, boardOf(complete)))).toBe(
@@ -288,7 +289,6 @@ describe("move", () => {
 	});
 
 	test("execute refuses a caller that recorded a plan but did not prove it", () => {
-		// Fail closed: a surface that forgets the check cannot open the gate by omission.
 		const card = approved();
 		expect(refusal(applyOp(card, { kind: "move", lane: "execute" }, CORE, NOW, boardOf(card)))).toBe(
 			"#4's plan was not checked; record it with `contract`.",
@@ -300,14 +300,14 @@ describe("move", () => {
 		expect(
 			refusal(applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, CORE, NOW, boardOf(card))),
 		).toBe(
-			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and billing-lead signs with `/board sign 4`.",
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and `/board sign 4` signs it at the keyboard.",
 		);
 	});
 
 	test("execute to done needs a spot-check and a recorded plan", () => {
 		const card = executing();
 		expect(refusal(applyOp(card, doneOf(card), CORE, NOW, boardOf(card)))).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and billing-lead signs with `/board sign 4`.",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and `/board sign 4` signs it at the keyboard.",
 		);
 		const checked = reviewed();
 		const noPlan = { ...checked, planPath: undefined } as Card;
@@ -361,7 +361,7 @@ describe("move", () => {
 		expect("review" in parked).toBe(false);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and billing-lead signs with `/board sign 4`.",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and `/board sign 4` signs it at the keyboard.",
 		);
 	});
 
@@ -407,14 +407,14 @@ describe("move", () => {
 	});
 
 	test("a resume into a full lane says what a blocked card can do about it", () => {
-		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 }, lead: LEAD.label });
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
 		// A park frees a slot rather than reserving one, so the lane can refill while it waits.
 		const parked = stepOf(
 			executing(),
 			{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "legal" },
 			CORE,
 		);
-		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", LEAD)];
+		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
 		expect(refusal(applyOp(parked, { kind: "move", lane: "plan" }, CORE, NOW, boardOf(...full, parked), config))).toBe(
 			"#4 cannot enter plan: 3 cards are already being planned (the limit is 3); wait for a slot, or release it back to the pool.",
 		);
@@ -461,7 +461,7 @@ describe("move", () => {
 		expect("review" in parked).toBe(false);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and billing-lead signs with `/board sign 4`.",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and `/board sign 4` signs it at the keyboard.",
 		);
 	});
 
@@ -510,7 +510,7 @@ describe("move", () => {
 	test("refuses the execute pull when that lane is full", () => {
 		const full = ["1", "2", "3", "4", "5"].map((id) => executing(ready(id, CORE)));
 		const queued = ready("9", CORE);
-		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 }, lead: LEAD.label });
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
 		expect(
 			refusal(
 				applyOp(
@@ -566,7 +566,7 @@ describe("mayOp", () => {
 		// one must refuse a second card before anything reaches the bus.
 		const full = [pulled("1", CORE)];
 		const pool = createCard("9", { title: "D", paths: [] }, LEAD, 1_000);
-		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 1, execute: 1 }, lead: LEAD.label });
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 1, execute: 1 } });
 		expect(mayOp(pool, { kind: "claim" }, CORE, boardOf(...full, pool), config)).toContain("the limit is 1");
 		expect(mayOp(pool, { kind: "claim" }, CORE, boardOf(...full, pool))).toBeUndefined();
 	});
@@ -639,7 +639,7 @@ describe("offer, archive, and drop", () => {
 	test("a card is not offered into a full plan lane, which is the claim the offer asks for", () => {
 		const full = pulled("1", CORE);
 		const pool = createCard("9", { title: "D", paths: [] }, LEAD, 1_000);
-		const config: BoardConfig = boardConfig({ wip: { perOwner: 1, plan: 1, execute: 5 }, lead: LEAD.label });
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 1, plan: 1, execute: 5 } });
 		expect(refusal(applyOp(pool, { kind: "offer" }, LEAD, NOW, boardOf(full, pool), config))).toContain(
 			"cannot be offered: 1 cards are already being planned (the limit is 1)",
 		);

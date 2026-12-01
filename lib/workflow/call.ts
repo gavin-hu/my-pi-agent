@@ -235,7 +235,6 @@ async function verifiedFor(
 	return module.spotCheck({
 		card,
 		actor: call.me,
-		config: call.store.config(),
 		// The note the sign will carry: the gate refuses one the card cannot keep before the command
 		// starts, so a too-long note costs no run.
 		note: call.note,
@@ -273,7 +272,6 @@ async function closingInstruction(
 		card,
 		raw,
 		actor,
-		lead: store.config().lead,
 		target: lane,
 		...(verdict === undefined ? {} : { verdict }),
 	});
@@ -296,7 +294,7 @@ async function closingDeclaration(
 	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = arg === undefined ? undefined : await store.read(arg);
 	if (card === undefined) return undefined;
-	return declarationFor({ card, raw, actor, lead: store.config().lead, target: lane });
+	return declarationFor({ card, raw, actor, target: lane });
 }
 
 /** The tool result a verb hands back, in the one shape both dispatches return. */

@@ -66,7 +66,7 @@ export const CARD_GUIDELINES = [
 export const BOARD_GUIDELINES = [
 	"`read round` is the lead's: who is here, and what needs a decision.",
 	"Note each phase, and release a card you stop holding, so the lane count means what it says.",
-	"`seat` is the role that signs and lands: take it to dispatch, and `/lead` is the way in with the mode.",
+	"`seat` is the role that presents and lands: take it to dispatch; `/lead` is the way in with the mode.",
 ];
 
 /** The one line in the system prompt's tool list: the verbs, and nothing they do. */

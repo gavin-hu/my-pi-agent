@@ -13,7 +13,6 @@ import { join } from "node:path";
 import type { RosterSession, TeamRead } from "../../lib/session/roster.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { Skip } from "../../lib/board/mark.ts";
-import type { Actor } from "../../lib/board/contract.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
 import { type BoardStore, plansGone } from "../../lib/workflow/door.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "../../lib/workflow/view.ts";
@@ -21,8 +20,6 @@ import { type BoardWire, boardWire, buildView, type TeammateRow } from "../../li
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
 	store: BoardStore;
-	/** The actor every request is made and reported as: the page's seat. */
-	actor: () => Actor;
 	now: () => number;
 	/**
 	 * The bus as one pass read it: the teammates, and the queue that same read drew.
@@ -65,11 +62,15 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// and the bytes they occupy. Asking `list` and `skipped` separately parsed every card twice,
 	// once a second, for as long as a tab is open.
 	const { cards, skipped, bytes } = pile ?? (await context.store.scan());
+	// The seat, as the Team tab marks it: the lease's holder, while the lease still holds. A lapsed
+	// lease is nobody's, so no row is the lead — the mark follows the role, not a name a session wears.
+	const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
+	const read = await readSeat(context.store.dir).catch(() => undefined);
+	const seat = read?.kind === "lease" && read.lease.leaseUntil > context.now() ? read.lease.holder.id : undefined;
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
 	// one copy a frame carries, and the browser expands the names against them.
 	return boardWire(
 		buildView({
-			me: context.actor(),
 			cards,
 			now: context.now(),
 			bytes,
@@ -83,9 +84,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			root: context.store.root(),
 			where: context.store.where(),
 			limits: context.store.config().wip,
-			// The lead is a configured role, not the seat that happens to serve: a board that renames
-			// its lead must point the tab at the row its gates will answer.
-			lead: context.store.config().lead,
+			...(seat === undefined ? {} : { seat }),
 			waiting,
 			...(named === undefined ? {} : { roster: named }),
 			...(hosts === undefined ? {} : { hosts }),

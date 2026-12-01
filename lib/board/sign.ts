@@ -4,8 +4,8 @@
  * A sign is the board's one human judgement — a contract somebody read, a piece of work somebody looked
  * at — so the record has to say who made it and when, and the answer to "does this still speak for the
  * card" has to be one rule. The person at the keyboard writes as a label no session can have, so a
- * one-session repository can sign its own cards without blurring into its holder; the lead is a team
- * name a pure rule is handed and a card file records.
+ * one-session repository can sign its own cards without blurring into its holder; a session signs only
+ * under a delegation, and the record says which of the two it was.
  *
  * Three readers ask the last question and must agree: the lead's queue (`gateOf`), the card's reason
  * line, and the `done` gate. `laneReview` answers "did this execution have a sign at all",
@@ -17,24 +17,29 @@
  */
 
 import { pageSource } from "../format.ts";
-import { normalizeLabel, sameWord } from "../session/who.ts";
 import type { Card } from "./card.ts";
 import { laneSince } from "./card.ts";
-import type { Actor, Lead, Verification } from "./contract.ts";
+import type { Actor, Verification } from "./contract.ts";
 import { isTold, isVerification, normalizeInstruction } from "./contract.ts";
 
 /**
  * The person at the keyboard, as a write is made.
  *
  * `/board sign` writes as this actor, so a repository worked by one
- * session is not stuck behind its own holder rule, and the card records the lead's name with
- * the person's mark on the sign ({@link signMark}). This label is therefore what the person's
- * own line prints, and never what a card file says.
+ * session is not stuck behind its own holder rule, and the card records the person's own mark on the
+ * sign ({@link signMark}). This label is therefore what the person's own line prints, and never what
+ * a card file says.
  */
 export const PERSON_LABEL = "you";
 
 /** The id the person's actor carries: a prefix no session id uses, so a label cannot stand in. */
 const PERSON_ID = "person:you";
+
+/**
+ * What a sign records for the person at the keyboard: the one author a card file can name without a
+ * session, and the word every surface prints for it.
+ */
+export const PERSON_SIGN = "the person";
 
 /** The actor a command writes as: the person's label, and an id a session cannot have. */
 export function personActor(): Actor {
@@ -49,13 +54,13 @@ export function isPerson(actor: Pick<Actor, "id">): boolean {
 /**
  * What a sign records about the actor who wrote it: the name a reader acts on, and the person's mark.
  *
- * The person signs as the lead's name, because that is the one name a card file can give somebody
- * who has no session — `PERSON_LABEL` is what the person's own line prints, never what a record
- * stores. A board that names no lead has no name to lend, so the record carries the person's own
- * label: the sign still reads as a sign, and the mark is what tells the two apart afterwards.
+ * The person signs as {@link PERSON_SIGN}, because that is the one author a card file can name
+ * without a session; `PERSON_LABEL` is what the person's own line prints, never what a record
+ * stores. The mark is what tells the two apart afterwards, and it is the identity a repeated sign
+ * is compared against.
  */
-export function signMark(actor: Actor, lead: Lead): Pick<SignRecord, "by" | "person"> {
-	return isPerson(actor) ? { by: lead === "" ? PERSON_LABEL : lead, person: true } : { by: actor.label };
+export function signMark(actor: Actor): Pick<SignRecord, "by" | "person"> {
+	return isPerson(actor) ? { by: PERSON_SIGN, person: true } : { by: actor.label };
 }
 
 /**
@@ -65,45 +70,22 @@ export function signMark(actor: Actor, lead: Lead): Pick<SignRecord, "by" | "per
  * two different facts a reader has to be able to tell apart afterwards. It carries no `person` mark:
  * the key did not write it, and reading it back as the person's is the confusion this card exists to end.
  */
-export function penMark(actor: Actor, lead: Lead, now: number): Pick<SignRecord, "by" | "person" | "delegated"> {
-	if (isPerson(actor)) return signMark(actor, lead);
-	return { by: actor.label, delegated: { by: lead === "" ? PERSON_LABEL : lead, at: now } };
+export function penMark(actor: Actor, now: number): Pick<SignRecord, "by" | "person" | "delegated"> {
+	if (isPerson(actor)) return signMark(actor);
+	return { by: actor.label, delegated: { by: PERSON_SIGN, at: now } };
 }
 
 /**
  * Whether `sign` is this actor's own.
  *
- * The name *and* the mark: a session that signs under the lead's label is somebody else, so a
- * comparison on the label alone would read its sign back as the person's — and a repeated sign
- * would re-stamp instead of being the signature already there.
+ * The mark decides for the person, because only the person's actor writes one; the label decides for
+ * a session, because two sessions may share a name but not a pen. A record written before the lead's
+ * name left the config carries that name with `person: true`, and still reads as the person's: the
+ * mark, not the word, is what a person is.
  */
-export function signedAs(sign: SignRecord | undefined, actor: Actor, lead: Lead): boolean {
+export function signedAs(sign: SignRecord | undefined, actor: Actor): boolean {
 	if (sign === undefined) return false;
-	const mark = signMark(actor, lead);
-	return sign.by === mark.by && sign.person === mark.person;
-}
-
-/**
- * The lead's name as a config file says it, or the running one when it says nothing usable.
- *
- * A blank string is not a lead called nothing: it is a file that said nothing, so the layer
- * below keeps its answer, and a name is flattened and capped by the same rule every label is.
- * The one stated value that is an answer rather than a name is the empty string: the default
- * team names a lead, so clearing it has to be sayable.
- */
-export function normalizeLead(raw: unknown, base: Lead): Lead {
-	if (typeof raw !== "string") return base;
-	return raw === "" ? "" : normalizeLabel(raw, base);
-}
-
-/**
- * Whether `actor` is the lead.
- *
- * A label compare, the way a teammate is addressed — not `holds`, which asks whether a session
- * owns a card and prefers the ids when both sides have one.
- */
-export function isLead(actor: Pick<Actor, "label">, lead: Lead): boolean {
-	return sameWord(actor.label, lead);
+	return isPerson(actor) ? sign.person === true : sign.by === actor.label && sign.person !== true;
 }
 
 /** The two signs a card carries. */
@@ -111,16 +93,15 @@ export type SignKind = "approve" | "review";
 
 /** Who read something and when: an approval of a contract, or a spot-check of finished work. */
 export interface SignRecord {
-	/** Who signed, as the file records it: the session's label, or the lead's name for the person. */
+	/** Who signed, as the file records it: the session's label, or {@link PERSON_SIGN}. */
 	by: string;
 	/** When it signed. */
 	at: number;
 	/**
 	 * `true` when the person at the keyboard signed, rather than a session.
 	 *
-	 * The name and the mark together are the identity a repeated sign is compared against:
-	 * the person signs as the lead's name, so without this a session wearing that label would
-	 * read back as the same signer.
+	 * The mark is the whole identity a repeated sign is compared against, and the reason a session
+	 * cannot wear the person's word: only the person's actor writes one.
 	 */
 	person?: true;
 	/**

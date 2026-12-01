@@ -64,7 +64,7 @@ async function promised(who: Board): Promise<void> {
 async function reviewable(who: Board): Promise<void> {
 	await promised(who);
 	// The holder presents and the person signs: the two halves a gate takes now.
-	await agreed(who.lead.callCard({ action: "present", id: "1" }));
+	await agreed(who.peer.callCard({ action: "present", id: "1" }));
 	await seal(who.peer);
 	await agreed(who.peer.callCard({ action: "move", id: "1", lane: "execute" }));
 }
@@ -99,7 +99,7 @@ describe("a review that will be refused", () => {
 		await reviewable(who);
 		const refused = await who.other.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("is presented by its holder or the lead");
+		expect(resultText(refused)).toContain("is presented by its holder or the seat");
 		expect(run.ran).toEqual([]);
 	});
 
@@ -107,7 +107,7 @@ describe("a review that will be refused", () => {
 		const run = runner();
 		const who = board(run);
 		await reviewable(who);
-		const refused = await who.lead.callCard({ action: "present", id: "1", note: "x".repeat(MAX_NOTE + 2) });
+		const refused = await who.peer.callCard({ action: "present", id: "1", note: "x".repeat(MAX_NOTE + 2) });
 		expect(refused.isError).toBe(true);
 		// The sentence is the trim, not the cap: the retry is one edit rather than a guess.
 		expect(resultText(refused)).toContain(`note is ${MAX_NOTE + 2} characters; the limit is ${MAX_NOTE} — trim 2.`);
@@ -121,7 +121,7 @@ describe("a review that will be refused", () => {
 		const refused = await who.other.callCard({ action: "present", id: "1", note: "x".repeat(MAX_NOTE + 2) });
 		// A card this session cannot present at all is the answer worth reading first; the note is the last
 		// cheap word before the process, not the first.
-		expect(resultText(refused)).toContain("is presented by its holder or the lead");
+		expect(resultText(refused)).toContain("is presented by its holder or the seat");
 		expect(run.ran).toEqual([]);
 	});
 
@@ -129,7 +129,7 @@ describe("a review that will be refused", () => {
 		const run = runner();
 		const who = board(run);
 		await reviewable(who);
-		const reviewed = await who.lead.callCard({ action: "present", id: "1" });
+		const reviewed = await who.peer.callCard({ action: "present", id: "1" });
 		expect(reviewed.isError).toBeFalsy();
 		// This bench keeps no `test/`, so the repository's size gates are skipped (#481) and the one
 		// process this case counts is the card's own line — once, not once per gate.

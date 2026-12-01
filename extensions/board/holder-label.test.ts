@@ -28,7 +28,7 @@ const CORE_NAME = shortId(CORE);
 
 /** A registered pair of tools, its board, and the reads a case makes: `call`, `callCard`, and the store behind them. */
 function harness() {
-	const board = boardHarness({ lead: shortId("s-lead"), now: NOW });
+	const board = boardHarness({ now: NOW });
 	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");

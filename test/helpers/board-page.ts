@@ -21,7 +21,6 @@ import type { WaitingMail } from "../../lib/session/ledger.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { readTeam } from "../../lib/session/roster.ts";
 import { BOARD_BASE, type PagePointer, readPointer } from "../../lib/workflow/page-pointer.ts";
-import { pageActor } from "../../lib/board/contract.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
 import { type BoardStore } from "../../lib/workflow/door.ts";
@@ -29,7 +28,7 @@ import { type BoardWire, boardWire, buildView } from "../../lib/workflow/view.ts
 import { testMountSource } from "./serve.ts";
 
 /** The page a start served here, or a failure that says why there is none. */
-export function servedPage(start: PageStart): { port: number; url: string; seat: string } {
+export function servedPage(start: PageStart): { port: number; url: string } {
 	if (start.kind !== "served") throw new Error(`the page was not served here: ${start.kind}`);
 	return start;
 }
@@ -160,21 +159,21 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 						return name === undefined ? row : { ...row, name };
 					});
 		const queue = team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), dropped: 0 });
+		// The seat, as the Team tab marks it: the lease's live holder, read the way the page reads it.
+		const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
+		const lease = await readSeat(store.dir).catch(() => undefined);
+		const seat = lease?.kind === "lease" && lease.lease.leaseUntil > at ? lease.lease.holder.id : undefined;
 		// The same compaction `/board` serves: a suite that drove an uncompacted frame would be
 		// testing bytes the browser never receives.
 		return boardWire(
 			buildView({
-				// The page serves as its seat — the board's lead — and marks its own row: one name.
-				me: pageActor(store.config().lead),
 				cards,
 				now: at,
 				...(sessions === undefined ? {} : { roster: sessions }),
 				...(team?.hosts === undefined ? {} : { hosts: team.hosts }),
 				...(host === undefined ? {} : { host }),
 				...(queue === undefined ? {} : { waiting: queue }),
-				// The page is served as the seat, which the board's own config names: the lead flag
-				// is the config's, and a fixture that renamed its lead must see the rename.
-				lead: store.config().lead,
+				...(seat === undefined ? {} : { seat }),
 				bytes,
 				skipped,
 				repo,

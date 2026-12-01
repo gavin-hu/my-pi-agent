@@ -57,7 +57,6 @@ describe.skipIf(BOARD_CHROME === undefined)("a session's name, on every surface 
 		};
 		await landMessage(bus, message, now - 60_000);
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: async (store, at) => {
 				await seedWorkingBoard(store, at);

@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { type Doc, type ElementLike } from "../../../test/helpers/board-dom.ts";
-import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import {
 	BOARD_CHROME as CHROME,
@@ -219,7 +219,6 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	beforeAll(async () => {
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: seedWorkingBoard,
 			roster: sessions,

@@ -24,7 +24,6 @@ import { sanitizeLine, shortenPath } from "../format.ts";
 import { createExecRunner, currentBranch, defaultBranch, gitCommonDir, headSha, type RunGit } from "../git/index.ts";
 import type { Card } from "../board/card.ts";
 import type { SizeGatesOutcome, Verification } from "../board/contract.ts";
-import type { BoardConfig } from "./config.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
 import type { VerifyOutcome, VerifyRun } from "./answer.ts";
@@ -433,8 +432,6 @@ export interface SpotCheck {
 	card: Card;
 	/** The session presenting, which the gate is asked about. */
 	actor: Actor;
-	/** The board's settings: the lead is the one other hand that may present. */
-	config: BoardConfig;
 	/** The account the presentation carries, so a card that cannot keep it starts no process. */
 	note?: unknown;
 	/** The tree the command runs in, which is the one the caller is working in. */
@@ -460,7 +457,7 @@ export async function spotCheck(
 ): Promise<{ verified: Verification } | { error: string } | undefined> {
 	// The gate is the *presentation's*, not the signature's: a session asks here, and the person who
 	// answers the ask is nowhere in the run. A card that could not be presented costs no process.
-	if (presentGate(options.card, "review", options.actor, options.config, options.note) !== undefined) {
+	if (presentGate(options.card, "review", options.actor, options.note) !== undefined) {
 		return undefined;
 	}
 	// The tree before the run, and after the gate: a root that names no directory is a presentation

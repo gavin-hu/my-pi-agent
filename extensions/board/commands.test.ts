@@ -64,9 +64,7 @@ describe("/board", () => {
 		// The line says only what the page is and how to reach it: no seat, because the seat is `/lead`'s
 		// (#1065), and no team clause because this board has no bus — a solo board is a work list first, and
 		// a door the build does not have is not advice. The case below is the bus one.
-		expect(notifications.at(-1)).toBe(
-			"board: team-lead serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc",
-		);
+		expect(notifications.at(-1)).toBe("board: serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc");
 	});
 
 	test("names the door a session on no team is sent to", async () => {
@@ -74,7 +72,7 @@ describe("/board", () => {
 		// door is — the pair `NOT_ON_TEAM` refuses a claim with, so a reader meets one wording twice.
 		const { notifications } = await run("", { bus: true });
 		expect(notifications.at(-1)).toBe(
-			"board: team-lead serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
+			"board: serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
 		);
 	});
 
@@ -95,7 +93,7 @@ describe("/board", () => {
 	test("tells a viewer whose page it is", async () => {
 		const { notifications } = await run("", { page: attachedPage() });
 		expect(notifications.at(-1)).toBe(
-			"board: team-lead is serving this repository on :4812 — viewing · open http://127.0.0.1:4812/?token=view",
+			"board: this repository is served on :4812 — viewing · open http://127.0.0.1:4812/?token=view",
 		);
 	});
 
@@ -125,20 +123,20 @@ describe("/board", () => {
 
 	test("says what a watching session may not stop, and whose page it is", async () => {
 		const { notifications } = await run("stop", { page: attachedPage() });
-		expect(notifications.at(-1)).toBe("board: nothing to stop here — team-lead serves this repository on :4812");
+		expect(notifications.at(-1)).toBe("board: nothing to stop here — this repository is served on :4812");
 	});
 
 	test("names a watched note that answers nobody, and drops it on stop", async () => {
 		const stale = stalePage();
 		const stopped = await run("stop", { page: stale.page });
 		expect(stale.calls).toEqual(["dropStale"]);
-		expect(stopped.notifications.at(-1)).toBe("board: dropped team-lead's note for :4812 — it answered nobody");
+		expect(stopped.notifications.at(-1)).toBe("board: dropped the page's note for :4812 — it answered nobody");
 	});
 
 	test("keeps the note of a page that came back before stop", async () => {
 		const stale = stalePage("live");
 		const { notifications } = await run("stop", { page: stale.page });
-		expect(notifications.at(-1)).toBe("board: nothing to stop here — team-lead is answering on :4812");
+		expect(notifications.at(-1)).toBe("board: nothing to stop here — a page is answering on :4812");
 	});
 
 	test("says the note is already gone instead of calling its page alive", async () => {
@@ -148,7 +146,7 @@ describe("/board", () => {
 		const stale = stalePage("gone");
 		const { notifications } = await run("stop", { page: stale.page });
 		expect(stale.calls).toEqual(["dropStale"]);
-		expect(notifications.at(-1)).toBe("board: nothing to stop here — team-lead's note for :4812 is already gone");
+		expect(notifications.at(-1)).toBe("board: nothing to stop here — the page's note for :4812 is already gone");
 	});
 
 	test("stops a running page, and says when there was none", async () => {

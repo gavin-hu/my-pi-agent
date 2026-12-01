@@ -37,7 +37,6 @@ import { currentReview } from "../board/sign.ts";
 /** The store the door reads: what it asks of a board, and nothing more, so a suite can answer it. */
 export interface LandStore {
 	read(id: string): Promise<Card | undefined>;
-	config(): { lead: string };
 }
 
 /**
@@ -57,7 +56,7 @@ export interface LandSeat {
 export interface LandDoorOptions {
 	/** The host, for `pi.exec` — the git seam is `createExecRunner`'s — and the bus seam's own halves. */
 	pi: Pick<ExtensionAPI, "exec" | "events" | "getAllTools">;
-	/** The session's board: the store, and the config the lead's name comes from. */
+	/** The session's board: the store, and the card `land` reads. */
 	runtime: { store(cwd: string): Promise<LandStore> };
 	/**
 	 * The lease, read where it lies. The gate asks this rather than the mode entry: the store is the one
@@ -142,9 +141,8 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 			card,
 		};
 	}
-	const lead = store.config().lead;
 	const review = currentReview(card);
-	if (review === undefined) return { kind: "refused", error: missingSign(card, lead, "review"), card };
+	if (review === undefined) return { kind: "refused", error: missingSign(card, "review"), card };
 	const evidence = review.verified;
 	if (evidence?.sha === undefined || evidence.branch === undefined) {
 		return {
@@ -165,7 +163,6 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		pi,
 		ctx,
 		card,
-		lead,
 		merged: answer.merge,
 		...(options.notify === undefined ? {} : { notify: options.notify }),
 	});
@@ -187,7 +184,6 @@ async function tellHolder(options: {
 	pi: Pick<ExtensionAPI, "events" | "getAllTools">;
 	ctx: { cwd: string };
 	card: Card;
-	lead: string;
 	merged: string;
 	notify?: Deliver;
 }): Promise<string> {
@@ -195,7 +191,6 @@ async function tellHolder(options: {
 	const told = await deliverNotice({
 		kind: "land",
 		card: options.card,
-		lead: options.lead,
 		merged: options.merged,
 		// The seam reads the context only to make its tool call, which runs in `cwd`: a landing
 		// always passes the tool's own context through, and a suite hands it the same `{ cwd }`.

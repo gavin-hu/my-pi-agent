@@ -72,9 +72,9 @@ the team knows this session by — the label a join settled for it, the page's s
 `/board` — drawn only while `team.teammates` holds it. Pi's own session name never stands
 in, so a session that has not joined draws no chip. A join draws it on the frame the command
 returns and an exit clears it there, without waiting for a turn; a session that resumes already
-wearing a name draws it on its first frame. A project states its team and lead in `bytefly.json`'s
-`team` section (the **Lead** and **Teammates** rows); one that states neither gets the default lead
-and five names, a `[]` is how a project draws no chip, and a name a join takes is drawn while its session is on
+wearing a name draws it on its first frame. A project states its team in `bytefly.json`'s
+`team` section (the **Teammates** row); one that states none gets five names, a `[]` is how a
+project draws no chip, and a name a join takes is drawn while its session is on
 the bus. Each turn closes
 with a rule naming its number, duration, tools, and outcome. Every tool block leads
 with its call line and hangs its result on the rail. Notices from any extension draw
@@ -98,14 +98,14 @@ cached in `~/.pi/agent/bytefly/update.json`. `PI_OFFLINE` skips it, and nothing 
 
 ## Settings
 
-The screen is the catalogue: the sixteen descriptors in screen order. Those are the
-preferences a session changes: sixteen preferences across five headings — Setup,
-Notifications, Session, Board, Team — plus the fourteen `bytefly.json` rows it
-can write. All sixteen are listed in either scope: the three personal-file rows,
+The screen is the catalogue: the fifteen descriptors in screen order. Those are the
+preferences a session changes: fifteen preferences across five headings — Setup,
+Notifications, Session, Board, Team — plus the thirteen `bytefly.json` rows it
+can write. All fifteen are listed in either scope: the three personal-file rows,
 **Startup screen** and **Theme** in Pi's `settings.json`, **Currency** in the
 personal `bytefly.json`, are read when the session starts and land on reload, so
-Project draws them disabled and tagged `· Global`. The list is capped at sixteen rows so the screen fits a 30-row
-terminal, and the scope line reads `bytefly: Settings · Project · 16 settings`.
+Project draws them disabled and tagged `· Global`. The list is capped at fifteen rows so the screen fits a 30-row
+terminal, and the scope line reads `bytefly: Settings · Project · 15 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.

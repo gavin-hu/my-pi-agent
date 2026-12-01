@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { PERSON_SIGN } from "../board/sign.ts";
 import { type BoardConfig, boardConfig } from "./config.ts";
 import {
 	accepted,
@@ -42,7 +43,7 @@ describe("the lead's move", () => {
 		const card = approved();
 		const blocked = { kind: "move", lane: "blocked", blocker: "decision", blockedBy: "a person decides" } as const;
 		expect(refusal(applyOp(card, blocked, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is held by billing-core. A lead opens `execute` by approving the contract; moving it stays the holder's.",
+			"#4 is held by billing-core. The seat opens `execute` by approving the contract; moving it stays the holder's.",
 		);
 		// A peer is not the lead, so it hears the older sentence and no allowance at all.
 		const opening = { kind: "move", lane: "execute", artifact: provedFor(card) } as const;
@@ -65,7 +66,7 @@ describe("the lead's move", () => {
 			ownerLabel: "renamed-core",
 		} as const;
 		expect(refusal(applyOp(card, blocked, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is held by renamed-core. A lead opens `execute` by approving the contract; moving it stays the holder's.",
+			"#4 is held by renamed-core. The seat opens `execute` by approving the contract; moving it stays the holder's.",
 		);
 		expect(card.owner).toEqual({ id: "s-core", label: "billing-core" });
 	});
@@ -104,7 +105,7 @@ describe("the lead's move", () => {
 		for (const state of ["gone", "absent"] as const) {
 			const closed = accepted(applyOp(card, { ...doneOf(card), holder: { owner, state } }, LEAD, NOW, boardOf(card)));
 			expect(closed.card.lane, state).toBe("done");
-			expect(closed.card.review?.by, state).toBe(LEAD.label);
+			expect(closed.card.review?.by, state).toBe(PERSON_SIGN);
 		}
 		// Quiet is not gone: a long turn reads the same, and that holder can still close its own card.
 		for (const state of ["quiet", "live"] as const) {
@@ -128,7 +129,7 @@ describe("the lead's move", () => {
 		const opening = { kind: "move", lane: "execute", artifact: provedFor(unapproved) } as const;
 		expect(refusal(applyOp(unapproved, opening, LEAD, NOW, boardOf(unapproved)))).toContain("not approved yet");
 		// One card in `execute` and a limit of one: the lead's move is the second card.
-		const narrow: BoardConfig = boardConfig({ wip: { perOwner: 1, plan: 3, execute: 1 }, lead: LEAD.label });
+		const narrow: BoardConfig = boardConfig({ wip: { perOwner: 1, plan: 3, execute: 1 } });
 		const holding = executing(ready("8", CORE));
 		const waiting = approved();
 		const move = { kind: "move", lane: "execute", artifact: provedFor(waiting) } as const;

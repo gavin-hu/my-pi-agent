@@ -14,13 +14,11 @@ import { boardWire, buildView } from "./view.ts";
 
 const NOW = 5_000;
 
-const ME = { id: "s-lead", label: "billing-lead" };
 const WHERE = "~/.pi/agent/board/8872d3adda0e";
 const REPO = "my-pi-agent";
 const ROOT = "/Users/someone/my-pi-agent";
 
 const view = buildView({
-	me: ME,
 	cards: [
 		boardCard("1", { updatedAt: NOW }),
 		boardCard("2", { lane: "execute", owner: { label: "billing-core" }, updatedAt: NOW }),

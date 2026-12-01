@@ -109,7 +109,6 @@ __HISTORY_LINE__
   function agentCard(agent, view, needs) {
     var card = el("li", "bf-row " + N.agent);
     card.setAttribute("data-state", agent.state);
-    if (agent.you) card.setAttribute("data-you", "1");
     if (agent.lead) card.setAttribute("data-lead", "1");
     // The team's word for the session, through the one resolver every surface names a session with —
     // and the address the frame carries (a build before #1060 has only that) when no slot backs it.
@@ -132,10 +131,8 @@ __HISTORY_LINE__
     body.appendChild(head);
 
     var chips = el("div", N.agentChips);
-    // The two facts are two chips on purpose: the page serves as the lead, so collapsing them
-    // would make a renamed lead undetectable — the row would still say "you" and nothing else.
+    // One fact: the row holding the seat is the lead, and the lease's id decides which row it is.
     if (agent.lead) chips.appendChild(chipNode({ label: "lead", tone: "accent" }));
-    if (agent.you) chips.appendChild(chipNode({ label: "you" }));
     // Where the session is, when it is not here: a card that looks addressable otherwise, and a
     // lead reading "free" off a session whose process is on another machine.
     if (agent.machine !== undefined) {
@@ -315,7 +312,7 @@ __HISTORY_LINE__
         ids.push(agent.cards.live[i].id + ":" + agent.cards.live[i].rev + ":" + agent.cards.live[i].updatedAt);
       }
       return [
-        agent.label, agent.name, agent.state, agent.working ? 1 : 0, agent.lead ? 1 : 0, agent.you ? 1 : 0,
+        agent.label, agent.name, agent.state, agent.working ? 1 : 0, agent.lead ? 1 : 0,
         agent.mail, agent.listening, ids.join("+"), agent.cards.done.length
       ].join(",");
     }

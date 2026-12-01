@@ -26,31 +26,28 @@ import { BOARD_CLASS } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 const NOW = 5_000;
-const ME = { id: "board:team-lead", label: "team-lead" };
 const WHERE = "~/.pi/agent/board/8872d3adda0e";
 const REPO = "my-pi-agent";
 const ROOT = "/Users/someone/my-pi-agent";
 
 /** The snapshot as the page gets it, with only the facts a case is about changed. */
 function view(over: Partial<Parameters<typeof buildView>[0]> = {}) {
-	return buildView({ me: ME, cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT, ...over });
+	return buildView({ cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT, ...over });
 }
 
 describe("the snapshot the mission control reads", () => {
-	test("marks the lead from the config, not from the seat a session holds", () => {
-		const marked = view({
-			lead: "Team-Lead",
-			roster: [
-				{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0, details: named("billing-core") },
-				{ id: "s-lead", label: "team-lead", mode: "tui", lastSeen: NOW, mail: 0, details: named("team-lead") },
-			],
-		});
-		expect(marked.teammates?.map((mate) => [mate.label, mate.lead === true, mate.you])).toEqual([
-			["billing-core", false, false],
-			["team-lead", true, true],
+	test("marks the lead from the lease's holder, not from the seat a session holds", () => {
+		const rows = [
+			{ id: "s-core", label: "billing-core", mode: "tui" as const, lastSeen: NOW, mail: 0 },
+			{ id: "s-lead", label: "team-lead", mode: "tui" as const, lastSeen: NOW, mail: 0 },
+		];
+		const marked = view({ seat: "s-lead", roster: rows.map((row) => ({ ...row, details: named(row.label) })) });
+		expect(marked.teammates?.map((mate) => [mate.label, mate.lead === true])).toEqual([
+			["billing-core", false],
+			["team-lead", true],
 		]);
-		// A board that names no lead marks nobody: guessing the serving seat would point the tab
-		// at a row the gates would refuse after a rename.
+		// A board nobody holds marks nobody: guessing the serving seat would point the tab at a row
+		// the gates would refuse after a handover.
 		expect(view({ roster: [] }).teammates).toEqual([]);
 	});
 

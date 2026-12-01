@@ -6,8 +6,9 @@
  * is how two suites end up proving different state machines. Everything here is value-only: a
  * call returns a fresh card, and no test shares one.
  *
- * The settings name `billing-lead` as the board's lead, because a pure test signs through the
- * same gate a session does; `card.ts`'s own record is `test/helpers/fixtures/board.ts`.
+ * One of the three sessions holds the seat, because a pure test exercises the one allowance the
+ * lease grants — opening `execute` on somebody else's card — through the same gate a session does;
+ * `card.ts`'s own record is `test/helpers/fixtures/board.ts`.
  */
 
 import type { Card } from "../../../lib/board/card.ts";
@@ -20,15 +21,21 @@ import { indexOf } from "../../../lib/workflow/links.ts";
 import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "../../../lib/workflow/rules.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
 
-/** The name a person's sign records, and the team the board here names. */
-export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };
+/** The session holding the seat: the one actor a move reads as the lead, and never a signer. */
+export const LEAD: Actor = { id: "s-lead", label: "billing-lead", seat: true };
+
+/**
+ * The same session after it gave the seat back: a mode is not a name, so the card it still holds is
+ * its own while the role is somebody else's.
+ */
+export const DROPPED: Actor = { id: LEAD.id, label: LEAD.label };
 
 /**
  * The person at the keyboard: the one actor a gate accepts as a signer.
  *
  * A session's label is not a pen (#1042), so every seed below presents as a session and signs as
- * this. The label it writes is `you`, or the lead's name when the board names one — `signMark` owns
- * that rule, and a case about the name asks it there.
+ * this. The word it writes is `PERSON_SIGN` — `signMark` owns that rule, and a case about the word
+ * asks it there.
  */
 export const PERSON: Actor = { id: "person:you", label: "you" };
 export const CORE: Actor = { id: "s-core", label: "billing-core" };
@@ -36,10 +43,20 @@ export const OTHER: Actor = { id: "s-other", label: "billing-other" };
 export const NOW = 2_000;
 
 /**
- * The board's settings: `billing-lead` signs, the lanes hold the default numbers, and the per-session
- * cap is out of the way — a suite about another rule seeds many cards under one owner.
+ * The board's settings: the lanes hold the default numbers, and the per-session cap is out of the
+ * way — a suite about another rule seeds many cards under one owner.
  */
-export const CONFIG: BoardConfig = boardConfig({ lead: LEAD.label, wip: { ...DEFAULT_WIP, perOwner: MAX_WIP } });
+export const CONFIG: BoardConfig = boardConfig({ wip: { ...DEFAULT_WIP, perOwner: MAX_WIP } });
+
+/**
+ * The pen the person lent one session for one word: a card carrying the delegation a person's
+ * `/board lend` writes, so a case about a session's own pen states the record rather than a gate.
+ */
+export function grantTo(card: Card, who: Actor, sign: "approve" | "review", until = NOW + 1): Card {
+	const contract = card.contract;
+	if (contract === undefined) throw new Error("a card with no contract has no pen to lend");
+	return { ...card, contract: { ...contract, delegation: { id: who.id ?? "", label: who.label, sign, at: 0, until } } };
+}
 
 /** The index one board is to an operation. */
 export type Board = ReturnType<typeof indexOf>;
@@ -61,7 +78,7 @@ export function refusal(result: OpResult): string {
 	return result.error;
 }
 
-/** One operation, applied with this board's settings: `billing-lead` signs, and the lanes hold. */
+/** One operation, applied with this board's settings: the lanes hold, and the seat is `LEAD`. */
 export function applyOp(
 	card: Card,
 	op: Parameters<typeof apply>[1],

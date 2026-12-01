@@ -42,7 +42,7 @@ const PEER = shortId(PEER_ID);
 function board() {
 	const cwd = temps.track(tempDir("pi-repo-"));
 	const agentDir = temps.track(tempDir("pi-agent-"));
-	const open = (sessionId: string) => boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId });
+	const open = (sessionId: string) => boardTool({ cwd, agentDir, now: NOW, sessionId });
 	return { cwd, lead: open(LEAD_ID), peer: open(PEER_ID) };
 }
 
@@ -153,7 +153,7 @@ describe("the sweep at a turn start", () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const pid = 4_242;
-		const open = (sessionId: string) => boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId, pid });
+		const open = (sessionId: string) => boardTool({ cwd, agentDir, now: NOW, sessionId, pid });
 		const lead = open(LEAD_ID);
 		const before = open(PEER_ID);
 		await lead.call({ action: "add", title: "One" });
@@ -338,7 +338,7 @@ describe("the turn start the sweep runs in", () => {
 
 		// A fresh store, because the record was written under the one the first tools opened: the
 		// sweep has to read the card as it is on disk, not as the claim left it in memory.
-		const fresh = boardTool({ cwd, agentDir: lead.board.agentDir, lead: LEAD, now: NOW, sessionId: LEAD_ID });
+		const fresh = boardTool({ cwd, agentDir: lead.board.agentDir, now: NOW, sessionId: LEAD_ID });
 		expect(await releaseEnded(fresh.board.runtime, fresh.board.ctx)).toBe("released #1 from a session that ended");
 		const card = (await fresh.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");

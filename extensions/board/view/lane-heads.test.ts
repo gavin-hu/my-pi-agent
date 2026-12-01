@@ -97,7 +97,6 @@ describe("the lane head on the board page", () => {
 describe.skipIf(CHROME === undefined)("the lane head on the served page", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: async (store, now) => {
 				await seedWorkingBoard(store, now);

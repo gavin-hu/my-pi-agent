@@ -56,10 +56,10 @@ const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enable
 function board() {
 	const cwd = temps.track(tempDir("pi-repo-"));
 	const agentDir = temps.track(tempDir("pi-agent-"));
-	const open = (sessionId: string) => boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId });
+	const open = (sessionId: string) => boardTool({ cwd, agentDir, now: NOW, sessionId });
 	// A fourth session, dressed with the seat: its label is its own id's, never the lead's — which
 	// is the whole of #825's repro.
-	const seated = boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId: "s-seated", branch: SEAT });
+	const seated = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-seated", branch: SEAT });
 	return { cwd, lead: open(LEAD_ID), peer: open(PEER_ID), other: open("s-other"), seated };
 }
 
@@ -74,7 +74,13 @@ describe("a reclaim's message", () => {
 			},
 			peers: async () => undefined,
 		};
-		const board = boardHarness({ now: NOW, lead: LEAD, track: temps.track, sessionId, ...dirs });
+		const board = boardHarness({
+			now: NOW,
+			track: temps.track,
+			sessionId,
+			...(sessionId === LEAD_ID ? { branch: SEAT } : {}),
+			...dirs,
+		});
 		registerTools(board.fake.pi, board.runtime, { notify });
 		const tool = board.fake.pi.tools.get("board");
 		const cardTool = board.fake.pi.tools.get("card");
@@ -126,7 +132,7 @@ describe("a reclaim's message", () => {
 
 describe("a peer's reclaim", () => {
 	test("is refused while the holder is running, and the lead's is not", async () => {
-		const { cwd, lead, peer, other } = board();
+		const { cwd, lead, peer, other, seated } = board();
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		// A heartbeat this fresh says the holder is running, so its card is its own.
@@ -134,13 +140,13 @@ describe("a peer's reclaim", () => {
 
 		const refused = await other.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(refused.details.error).toContain(`#1 is held by ${PEER}`);
-		expect(refused.details.error).toContain(`only the lead (${LEAD})`);
+		expect(refused.details.error).toContain("only the seat");
 		// The refusal carries the card it left alone, so the next call starts from the truth.
 		expect(refused.details.card?.owner?.label).toBe(PEER);
 
-		const taken = await lead.callCard({ action: "release", id: "1", from: PEER_ID });
+		const taken = await seated.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(taken.details.error).toBeUndefined();
-		expect(taken.details.card).toMatchObject({ lane: "backlog", by: LEAD });
+		expect(taken.details.card).toMatchObject({ lane: "backlog" });
 		expect(taken.details.card?.owner).toBeUndefined();
 	});
 
@@ -176,13 +182,13 @@ describe("a peer's reclaim", () => {
 
 	test("a board with no bus at all leaves the repair to the lead", async () => {
 		// No bus is a question rather than an answer, and the refusal says which one it is.
-		const { lead, peer, other } = board();
+		const { lead, peer, other, seated } = board();
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 
 		const refused = await other.callCard({ action: "release", id: "1", from: PEER_ID });
 		expect(refused.details.error).toContain("Nothing here says whether that session is running");
-		expect((await lead.callCard({ action: "release", id: "1", from: PEER_ID })).details.card?.lane).toBe("backlog");
+		expect((await seated.callCard({ action: "release", id: "1", from: PEER_ID })).details.card?.lane).toBe("backlog");
 	});
 });
 
@@ -217,7 +223,7 @@ async function executable(claims: Claims): Promise<{
 	call: (args: Record<string, unknown>) => Promise<{ details: BoardDetails; text: string }>;
 	callCard: (args: Record<string, unknown>) => Promise<{ details: BoardDetails; text: string }>;
 }> {
-	const board = boardHarness({ now: NOW, lead: LEAD, track: temps.track, claims, sessionId: "s-holder" });
+	const board = boardHarness({ now: NOW, track: temps.track, claims, sessionId: "s-holder" });
 	// The holder's name is its record's, so the clause has one word to name rather than a drawn one: a
 	// card's owner is what a release cannot free, and the name is what it prints (#1059, #1099).
 	writeBusRecord(await board.runtime.busDir(board.ctx.cwd), {
@@ -262,7 +268,13 @@ async function executable(claims: Claims): Promise<{
 	// the gate the tool's own case in `signs.test.ts` proves, and a label is not a pen.
 	const store = await board.runtime.store(board.ctx.cwd);
 	const proof = await provedPlan(board.runtime, board.ctx.cwd, store, "1");
-	await store.mutate("1", { kind: "present", sign: "approve", artifact: proof }, { id: "s-peer", label: LEAD }, NOW);
+	const held = await store.read("1");
+	await store.mutate(
+		"1",
+		{ kind: "present", sign: "approve", artifact: proof },
+		{ id: held?.owner?.id, label: held?.owner?.label ?? LEAD },
+		NOW,
+	);
 	const approved = await store.mutate("1", { kind: "approve", artifact: proof }, personActor(), NOW);
 	if (!approved.ok) throw new Error(`the lead could not sign: ${approved.error}`);
 	return { cwd: board.ctx.cwd, agentDir: board.agentDir, runtime: board.runtime, call, callCard };
@@ -328,11 +340,12 @@ describe("the crossing the tool reports", () => {
 		const { callCard, cwd, agentDir, runtime } = await executable(claims);
 		await callCard({ action: "move", id: "1", lane: "execute" });
 		const store = await runtime.store(cwd);
+		const held = await store.read("1");
 		// A spot-check with no commit named: this repository is not git, so the close owes no landing.
 		await store.mutate(
 			"1",
 			{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: NOW } },
-			{ label: LEAD },
+			{ id: held?.owner?.id, label: held?.owner?.label ?? LEAD },
 			NOW,
 		);
 		const signed = await store.mutate("1", { kind: "review" }, { id: "person:you", label: "you" }, NOW);
@@ -340,11 +353,11 @@ describe("the crossing the tool reports", () => {
 		// The bus still exists — it holds this holder's record — but the process behind it ended, which
 		// is the `gone` reading; the rule suite also proves the `absent` one, which is #653's own shape.
 		writeBusRecord(await runtime.busDir(cwd), { id: "s-holder", label: HOLDER, pid: 999_999_999, lastSeen: NOW });
-		const lead = boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId: "s-lead", claims });
+		const lead = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-lead", claims, branch: SEAT });
 		const closed = await lead.callCard({ action: "move", id: "1", lane: "done" });
 		expect(resultText(closed)).toContain("done");
 		expect(closed.details.card?.lane).toBe("done");
-		expect(closed.details.card?.review?.by).toBe(LEAD);
+		expect(closed.details.card?.review?.by).toBe("the person");
 	});
 
 	test("a reclaim from the holder's session names nothing it could not free", async () => {
@@ -365,7 +378,7 @@ describe("the crossing the tool reports", () => {
 		const { callCard, cwd, agentDir } = await executable(claims);
 		await callCard({ action: "move", id: "1", lane: "execute" });
 		// A lead's session: the lead's name is on its record, which is what a sign compares (#1059, #1099).
-		const lead = boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId: "s-repair", claims });
+		const lead = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-repair", claims, branch: SEAT });
 		writeBusRecord(await lead.board.runtime.busDir(cwd), {
 			id: "s-repair",
 			label: LEAD,

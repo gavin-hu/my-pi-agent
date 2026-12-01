@@ -8,7 +8,6 @@
  * owns the shape a client knows; it reaches these rows through here.
  */
 
-import { sameWord } from "../session/who.ts";
 import { type RosterState, rosterStateOf } from "../session/roster.ts";
 import { displayName, type TeammateRow, teammateOf } from "./teammate.ts";
 
@@ -48,8 +47,6 @@ export interface ViewTeammate {
 	refused?: readonly string[];
 	/** Whether it is listening for mail; absent means its record does not say so. */
 	listening?: boolean;
-	/** Whether this is the seat the page is read as. */
-	you: boolean;
 	/**
 	 * Whether the bus says it is inside a turn right now; absent when it is not.
 	 *
@@ -67,11 +64,11 @@ export interface ViewTeammate {
 	 */
 	machine?: string;
 	/**
-	 * Whether this row holds the board's lead role, from the configured name; absent when not.
+	 * Whether this row holds the board's seat, from the lease's holder id; absent when not.
 	 *
-	 * Not the same fact as `you`: the page serves as the lead, so on most boards the two
-	 * are one row and the same seat — but a board that renames its lead must still point
-	 * at the row its gates will answer, and a reader must be able to see the rename.
+	 * The seat is the lead's role, so this is the one row a reader looks for: it is pinned first and
+	 * carries the `lead` chip. The id is what compares — a lease records an identity, so a rename or a
+	 * handover moves the mark with no write.
 	 */
 	lead?: true;
 }
@@ -81,8 +78,7 @@ export type { TeammateRow };
 /** The roster as the page shows it, ordered so a repaint never reorders it. */
 export function teammatesOf(
 	roster: readonly TeammateRow[],
-	meLabel: string,
-	lead: string | undefined,
+	seatId: string | undefined,
 	now: number,
 	names: ReadonlyMap<string, string>,
 ): ViewTeammate[] {
@@ -103,7 +99,7 @@ export function teammatesOf(
 				// A turn is believed only while the session that wrote it is still there: a crash
 				// mid-run leaves the stamp, and a session whose heartbeat has aged is not at work.
 				...(state === "live" && session.turnAt !== undefined ? { working: true as const } : {}),
-				...(lead !== undefined && sameWord(name, lead) ? { lead: true as const } : {}),
+				...(seatId !== undefined && session.id === seatId ? { lead: true as const } : {}),
 				seen: session.lastSeen,
 				mail: session.mail,
 				...(session.refused === undefined ? {} : { refused: session.refused }),
@@ -111,9 +107,6 @@ export function teammatesOf(
 				// rather than drawn as "not listening".
 				...(session.watching === undefined ? {} : { listening: session.watching.armed }),
 				...(machine === undefined ? {} : { machine }),
-				// A label is a name two machines can hold at once, so an id-less match across hosts
-				// would mark the other machine's peer as this seat.
-				you: session.foreign !== true && sameWord(name, meLabel),
 			};
 		})
 		.sort((a, b) => a.label.localeCompare(b.label));

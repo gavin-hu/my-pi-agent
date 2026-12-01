@@ -88,7 +88,6 @@ let seeded: Seeded = { quiet: "", signing: "", dead: "" };
 describe.skipIf(BOARD_CHROME === undefined)("a card's holder, as the roster names it", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			// Two rows, each named by the team under an address that is not that name. `tom` is inside a
 			// turn; `sam`'s process is gone, which is a pid above every host's range.

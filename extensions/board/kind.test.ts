@@ -17,11 +17,10 @@ const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 const NOW = 100_000;
-const LEAD = "billing-lead";
 
-/** The two tools, over one temporary board with `billing-lead` as its lead. */
+/** The two tools, over one temporary board. */
 function harness() {
-	const board = boardHarness({ lead: LEAD, now: NOW, track: temps.track });
+	const board = boardHarness({ now: NOW, track: temps.track });
 	registerTools(board.fake.pi, board.runtime, {});
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");

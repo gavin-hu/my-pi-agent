@@ -99,7 +99,6 @@ function clipped(measured: readonly Face[]): Face[] {
 describe.skipIf(CHROME === undefined)("the card face", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/face" },

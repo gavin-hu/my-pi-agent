@@ -43,7 +43,6 @@ function pointer(overrides: Partial<PagePointer> = {}): PagePointer {
 	return {
 		port: 4781,
 		token: "0123456789abcdef0123456789abcdef",
-		seat: { id: "board:team-lead", label: "team-lead" },
 		startedAt: 1_000,
 		...overrides,
 	};
@@ -224,8 +223,6 @@ describe("a pointer this build cannot trust", () => {
 			JSON.stringify({ ...pointer(), port: 0 }),
 			JSON.stringify({ ...pointer(), port: "4781" }),
 			JSON.stringify({ ...pointer(), token: "" }),
-			JSON.stringify({ ...pointer(), seat: { label: "" } }),
-			JSON.stringify({ ...pointer(), seat: { id: 7, label: "team-lead" } }),
 			JSON.stringify({ ...pointer(), startedAt: "then" }),
 			"null",
 		]) {
@@ -243,10 +240,12 @@ describe("a pointer this build cannot trust", () => {
 		expect(await readPointer(dir)).toEqual(pointer());
 	});
 
-	test("a seat without an id is still a seat, so an older note still attaches", async () => {
+	test("a note from a build that named its seat still attaches, because the seat is not read", async () => {
+		// The page is a view now: an older note's `seat` is an unread key, so the port and the token
+		// are the whole of it and the file keeps what that build wrote.
 		const dir = scratch();
 		writeFileSync(join(dir, PAGE_FILE), JSON.stringify({ ...pointer(), seat: { label: "team-lead" } }));
-		expect(await readPointer(dir)).toEqual({ ...pointer(), seat: { label: "team-lead" } });
+		expect(await readPointer(dir)).toEqual(pointer());
 	});
 
 	test("a directory with no note says nothing about a page", async () => {
@@ -301,6 +300,7 @@ test("the file is written as the note a person can read", async () => {
 	const dir = scratch();
 	await createPointer(dir, pointer());
 	const text = readFileSync(join(dir, PAGE_FILE), "utf-8");
-	expect(text).toContain('"label": "team-lead"');
+	expect(text).toContain('"port": 4781');
+	expect(text).toContain('"token": "0123456789abcdef0123456789abcdef"');
 	expect(text.endsWith("\n")).toBe(true);
 });

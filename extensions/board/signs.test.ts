@@ -16,7 +16,7 @@ import {
 	bench,
 	claimedWithContract,
 	flushFixture,
-	LEAD,
+	PEER,
 	seal,
 	type Sent,
 } from "../../test/helpers/board-signs.ts";
@@ -29,24 +29,24 @@ describe("a presentation's note", () => {
 	test("records what the session saw, on the ask a person reads", async () => {
 		const board = bench();
 		await claimedWithContract(board);
-		const asked = await board.lead.callCard({ action: "present", id: "1", note: "The scope out is doing real work." });
+		const asked = await board.peer.callCard({ action: "present", id: "1", note: "The scope out is doing real work." });
 		expect(asked.isError).toBeFalsy();
 		// The ask is on the card and the signature is not: the most a session can do is present.
-		expect(asked.details.card?.contract?.request?.by).toBe(LEAD);
+		expect(asked.details.card?.contract?.request?.by).toBe(PEER);
 		expect(asked.details.card?.contract?.approved).toBeUndefined();
-		expect(asked.details.card?.notes.at(-1)).toMatchObject({ by: LEAD, text: "The scope out is doing real work." });
+		expect(asked.details.card?.notes.at(-1)).toMatchObject({ by: PEER, text: "The scope out is doing real work." });
 	});
 
 	test("a review's account rides the run, and the card still finishes on the person's sign", async () => {
 		const board = bench();
 		await claimedWithContract(board);
-		await board.lead.callCard({ action: "present", id: "1" });
+		await board.peer.callCard({ action: "present", id: "1" });
 		await seal(board.peer);
 		await board.peer.callCard({ action: "move", id: "1", lane: "execute" });
-		const asked = await board.lead.callCard({ action: "present", id: "1", note: "Checked: the gate bites." });
-		expect(asked.details.card?.contract?.request?.by).toBe(LEAD);
+		const asked = await board.peer.callCard({ action: "present", id: "1", note: "Checked: the gate bites." });
+		expect(asked.details.card?.contract?.request?.by).toBe(PEER);
 		expect(asked.details.card?.review).toBeUndefined();
-		expect(asked.details.card?.notes.at(-1)).toMatchObject({ by: LEAD, text: "Checked: the gate bites." });
+		expect(asked.details.card?.notes.at(-1)).toMatchObject({ by: PEER, text: "Checked: the gate bites." });
 		// The pen is the person's, and `done` opens on it — the run it keeps is the one presented.
 		await seal(board.peer, "1", "review");
 		expect((await board.peer.callCard({ action: "move", id: "1", lane: "done" })).details.card?.lane).toBe("done");
@@ -61,10 +61,10 @@ describe("a presentation's note", () => {
 			},
 		});
 		await claimedWithContract(board);
-		await board.lead.callCard({ action: "present", id: "1" });
+		await board.peer.callCard({ action: "present", id: "1" });
 		await seal(board.peer);
 		await board.peer.callCard({ action: "move", id: "1", lane: "execute" });
-		const refused = await board.lead.callCard({ action: "present", id: "1", note: "x".repeat(4_001) });
+		const refused = await board.peer.callCard({ action: "present", id: "1", note: "x".repeat(4_001) });
 		expect(resultText(refused)).toContain("the limit is 4000");
 		expect(ran).toEqual([]);
 	});
@@ -83,7 +83,7 @@ describe("an approval covers the plan", () => {
 		// The file the wording is executed against is deleted underneath the card: the presentation is
 		// the first door that can say so, and it says what the move would have said later.
 		rmSync(plan);
-		const refused = await board.lead.callCard({ action: "present", id: "1" });
+		const refused = await board.peer.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(refused.details.error).toContain("is gone");
 		// And nothing was presented: the refusal half-applies nothing.
@@ -100,10 +100,10 @@ describe("a presentation tells nobody", () => {
 		await claimedWithContract(board);
 		// The claim told the owner it has the card; what the presentation owes is the question here.
 		sent.length = 0;
-		await board.lead.callCard({ action: "present", id: "1" });
+		await board.peer.callCard({ action: "present", id: "1" });
 		expect(sent).toEqual([]);
 		// The ask is on the card all the same, which is the fact the queue reads.
-		expect((await board.lead.callCard({ action: "show", id: "1" })).details.card?.contract?.request?.by).toBe(LEAD);
+		expect((await board.lead.callCard({ action: "show", id: "1" })).details.card?.contract?.request?.by).toBe(PEER);
 	});
 });
 
@@ -111,7 +111,7 @@ describe("a close made by instruction", () => {
 	test("is the keyboard's, so the tool refuses it and names the word that makes one", async () => {
 		const board = bench();
 		await claimedWithContract(board);
-		const refused = await board.lead.callCard({ action: "present", id: "1", override: "closed on my instruction" });
+		const refused = await board.peer.callCard({ action: "present", id: "1", override: "closed on my instruction" });
 		expect(refused.isError).toBe(true);
 		// The parameter is not this action's at all: `override` is `move`'s, and a close is a person's.
 		expect(resultText(refused)).toContain("override");
@@ -120,7 +120,7 @@ describe("a close made by instruction", () => {
 	test("refuses an approval that names it too, because a sign is not a close", async () => {
 		const board = bench();
 		await claimedWithContract(board);
-		const refused = await board.lead.callCard({ action: "present", id: "1", override: "closed on my instruction" });
+		const refused = await board.peer.callCard({ action: "present", id: "1", override: "closed on my instruction" });
 		expect(refused.isError).toBe(true);
 	});
 });

@@ -1,11 +1,10 @@
 /**
- * The `team` and `board` sections: who signs, who is on the team, and the two numbers a lane is
- * held to.
+ * The `team` and `board` sections: who is on the team, and the two numbers a lane is held to.
  *
- * One reader per section, so the cases here are about each key falling back on its own and about
- * the project's file winning over the global one — the two ways a merged setting surprises the
- * person who set it — plus the default team, and the two answers a project can state that are
- * empty: no lead, and no team.
+ * One reader per section, so the cases here are about the list falling back over the global one and
+ * about the project's file winning over the global one — the two ways a merged setting surprises the
+ * person who set it — plus the default team, and the one answer a project can state that is empty:
+ * no team.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -41,20 +40,20 @@ function agentWith(document: unknown): string {
 	return agentDir;
 }
 
+const NAMES = ["gavin", "tom", "jack", "mike", "sam"];
+
 describe("the default board", () => {
-	test("starts a project with a lead and five names to draw", () => {
-		expect(DEFAULT_TEAM_CONFIG).toEqual({ lead: "gavin", teammates: ["gavin", "tom", "jack", "mike", "sam"] });
+	test("starts a project with five names to draw", () => {
+		expect(DEFAULT_TEAM_CONFIG).toEqual({ teammates: NAMES });
 		expect(DEFAULT_BOARD_CONFIG).toEqual({
-			lead: "gavin",
-			teammates: ["gavin", "tom", "jack", "mike", "sam"],
+			teammates: NAMES,
 			wip: { perOwner: 1, plan: 3, execute: 5 },
 		});
 	});
 
 	test("a caller overrides one key and keeps the rest", () => {
-		expect(boardConfig({ lead: "billing-lead" })).toEqual({
-			lead: "billing-lead",
-			teammates: ["gavin", "tom", "jack", "mike", "sam"],
+		expect(boardConfig({ teammates: ["billing-lead"] })).toEqual({
+			teammates: ["billing-lead"],
 			wip: { perOwner: 1, plan: 3, execute: 5 },
 		});
 	});
@@ -65,42 +64,22 @@ describe("normalizeTeamConfig", () => {
 		expect(normalizeTeamConfig(undefined)).toEqual(DEFAULT_TEAM_CONFIG);
 	});
 
-	test("each key falls back on its own", () => {
+	test("a stated list replaces the base, and an unstated one keeps it", () => {
 		// The base is stated rather than left to the default, so the case is about the fallback and
 		// not about what the default happens to hold.
-		const base = { lead: "", teammates: [] };
-		expect(normalizeTeamConfig({ lead: "billing-lead" }, base)).toEqual({ lead: "billing-lead", teammates: [] });
-		expect(normalizeTeamConfig({ teammates: ["tom", "api-core"] }, base)).toEqual({
-			lead: "",
-			teammates: ["tom", "api-core"],
-		});
+		const base = { teammates: ["team-lead"] };
+		expect(normalizeTeamConfig({ teammates: ["tom", "api-core"] }, base)).toEqual({ teammates: ["tom", "api-core"] });
+		expect(normalizeTeamConfig({}, base)).toEqual({ teammates: ["team-lead"] });
 	});
 
-	test("an unstated key keeps the default underneath", () => {
-		expect(normalizeTeamConfig({ lead: "billing-lead" }).teammates).toEqual(DEFAULT_TEAM_CONFIG.teammates);
-		expect(normalizeTeamConfig({ teammates: ["tom"] }).lead).toBe("gavin");
-	});
-
-	test("a lead is a label", () => {
-		// A name is flattened and capped by the same rule every label obeys.
-		expect(normalizeTeamConfig({ lead: "  billing   lead  " }).lead).toBe("billing lead");
-		expect(normalizeTeamConfig({ lead: "x".repeat(60) }).lead).toHaveLength(40);
-	});
-
-	test("a blank lead keeps the running one, and the running one may be none", () => {
-		expect(normalizeTeamConfig({ lead: "   " }, { lead: "team-lead", teammates: [] }).lead).toBe("team-lead");
-		expect(normalizeTeamConfig({ lead: 7 }, { lead: "team-lead", teammates: [] }).lead).toBe("team-lead");
-		expect(normalizeTeamConfig({ lead: "" }).lead).toBe("");
+	test("an unstated list keeps the default underneath", () => {
+		expect(normalizeTeamConfig({}).teammates).toEqual(DEFAULT_TEAM_CONFIG.teammates);
 	});
 
 	test("an empty list is a team of nobody, and stays empty", () => {
-		expect(normalizeTeamConfig({ teammates: [] }, { lead: "", teammates: ["tom"] }).teammates).toEqual([]);
+		expect(normalizeTeamConfig({ teammates: [] }, { teammates: ["tom"] }).teammates).toEqual([]);
 		// And it clears the default team too: `[]` is a project saying nobody, not a file that said nothing.
 		expect(normalizeTeamConfig({ teammates: [] }).teammates).toEqual([]);
-	});
-
-	test("an empty lead is no lead, and clears the default one", () => {
-		expect(normalizeTeamConfig({ lead: "" }).lead).toBe("");
 	});
 
 	test("a stated team keeps any label, in order, without a duplicate", () => {
@@ -127,11 +106,10 @@ describe("readBoardConfig", () => {
 	test("reads board.wip and the team from the project's bytefly.json", async () => {
 		const cwd = projectWith({
 			board: { wip: { perOwner: 1, plan: 2, execute: 4 } },
-			team: { lead: "team-lead", teammates: ["team-lead", "tom"] },
+			team: { teammates: ["team-lead", "tom"] },
 		});
 		expect(await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual({
 			wip: { perOwner: 1, plan: 2, execute: 4 },
-			lead: "team-lead",
 			teammates: ["team-lead", "tom"],
 		});
 	});
@@ -139,15 +117,13 @@ describe("readBoardConfig", () => {
 	test("each section is normalized over the global one key by key", async () => {
 		const agentDir = agentWith({
 			board: { wip: { perOwner: 1, plan: 1, execute: 2 } },
-			team: { lead: "team-lead", teammates: ["team-lead"] },
+			team: { teammates: ["team-lead", "tom"] },
 		});
-		const cwd = projectWith({ team: { lead: "billing-lead" } });
-		// The project named the lead and said nothing about the numbers or the list, so the global
-		// answers hold for both.
+		const cwd = projectWith({ team: { teammates: ["billing-lead"] } });
+		// The project named its team and said nothing about the numbers, so the global answers hold.
 		expect(await readBoardConfig(cwd, { agentDir })).toEqual({
 			wip: { perOwner: 1, plan: 1, execute: 2 },
-			lead: "billing-lead",
-			teammates: ["team-lead"],
+			teammates: ["billing-lead"],
 		});
 	});
 
@@ -167,9 +143,8 @@ describe("readBoardConfig", () => {
 
 describe("readTeamConfig", () => {
 	test("reads the team alone, which is what the footer needs", () => {
-		const cwd = projectWith({ board: { wip: { plan: 9 } }, team: { lead: "team-lead", teammates: ["tom"] } });
+		const cwd = projectWith({ board: { wip: { plan: 9 } }, team: { teammates: ["tom"] } });
 		expect(readTeamConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual({
-			lead: "team-lead",
 			teammates: ["tom"],
 		});
 	});

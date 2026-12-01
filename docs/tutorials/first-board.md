@@ -53,7 +53,7 @@ Claim card 1 and design the change before writing anything.
 
 The card is yours, in `plan` — and "yours" means this session's. Ownership is a
 session id, so a session that ends leaves a card another session can take back once
-its record says it stopped, or that the lead reclaims at once; a reclaim keeps a
+its record says it stopped, or that the seat reclaims at once; a reclaim keeps a
 spot-check the reclaimer did not sign. A claim also names the next step: design the
 change in plan mode, save the plan, then record what the card promises.
 
@@ -95,8 +95,8 @@ there, and to finish, block, or release one first.
 ## Pass the two gates
 
 A card cannot enter `execute` until its contract is approved, and cannot finish
-until the work is spot-checked. Both signatures are the lead's — `team.lead`,
-`gavin` by default — and the person at the keyboard is the other way in:
+until the work is spot-checked. Both signatures are the person's at the keyboard, and the
+seat presents each ask to them:
 
 ```text
 /board sign 1
@@ -129,7 +129,7 @@ Notes are how the card explains itself while it is worked:
 Note on card 1 that the signature check covers the retry path, and that the fixture is in.
 ```
 
-When the work is done, the lead — or you — looks at it once:
+When the work is done, the person — or the seat that presents it — looks at it once:
 
 ```text
 /board sign 1
