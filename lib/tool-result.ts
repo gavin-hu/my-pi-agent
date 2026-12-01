@@ -19,7 +19,7 @@
  * is the one scan that decides an entry is a successful tool result for a given
  * tool — not another entry, another tool's result, or a rejected call, which
  * carries the unchanged state beside an `error`, and not a `details` a tampered
- * branch left as something other than a record. [`goal-state.ts`](./goal-state.ts)
+ * branch left as something other than a record. [`goal/replay.ts`](./goal/replay.ts)
  * and [`todo/replay.ts`](./todo/replay.ts) replay through it and keep only the
  * value they validate, so neither can grow an arm the other lacks.
  */

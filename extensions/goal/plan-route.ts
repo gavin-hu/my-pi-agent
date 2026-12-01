@@ -18,7 +18,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isPursuedGoal } from "../../lib/goal-state.ts";
+import { isPursued } from "../../lib/goal/record.ts";
 import { planConsent, requestPlanMode } from "../../lib/mode-entry.ts";
 import { isPlanModeEnabled } from "../../lib/mode-state.ts";
 import { PLAN_TOOL } from "../../lib/tool-names.ts";
@@ -40,7 +40,7 @@ export async function goalPhase(
 	previous: Goal | null,
 	options: { ask: boolean },
 ): Promise<GoalStatus> {
-	if (isPursuedGoal(previous)) return previous.status;
+	if (isPursued(previous)) return previous.status;
 	if (isPlanModeEnabled(ctx.sessionManager.getBranch())) return "planning";
 	if (!options.ask || !ctx.hasUI) return "active";
 	// Do not ask about a phase this session cannot enter.

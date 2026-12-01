@@ -16,13 +16,13 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
-import { isPursuedGoal } from "../../lib/goal-state.ts";
+import { isPursued, settle as settleGoal } from "../../lib/goal/record.ts";
 import { isPlanModeEnabled } from "../../lib/mode-state.ts";
 import { registerCommands } from "./commands.ts";
 import { loadGoalConfig } from "./config.ts";
+import { recordGoal } from "./record.ts";
 import { createGoalRuntime } from "./runtime.ts";
-import { settledGoal } from "./state.ts";
-import { GOAL_ENTRY_TYPE, type Goal } from "./types.ts";
+import type { Goal } from "./types.ts";
 import { registerTools } from "./tools.ts";
 
 /** Marker embedded in the injected prompt, so it is recognizable in the transcript. */
@@ -61,17 +61,16 @@ export default function goal(pi: ExtensionAPI): void {
 	 * that have no plan.
 	 */
 	const settle = (ctx: ExtensionContext): void => {
-		const next = settledGoal(runtime.getGoal(), isPlanModeEnabled(ctx.sessionManager.getBranch()));
+		const next = settleGoal(runtime.getGoal(), isPlanModeEnabled(ctx.sessionManager.getBranch()));
 		if (next === null) return;
-		runtime.setGoal(next, ctx);
-		pi.appendEntry(GOAL_ENTRY_TYPE, { goal: next });
+		recordGoal(pi, runtime, next, ctx);
 	};
 
 	// Load the widget config once per session, before the first reconstruction;
 	// a tree jump keeps it and only rebuilds the state.
-	const restore = (ctx: ExtensionContext, loadConfig: boolean): void => {
+	const restore = async (ctx: ExtensionContext, loadConfig: boolean): Promise<void> => {
 		if (loadConfig) runtime.setConfig(loadGoalConfig(ctx.cwd ?? process.cwd()));
-		runtime.reconstruct(ctx);
+		await runtime.reconstruct(ctx);
 		settle(ctx);
 	};
 
@@ -83,7 +82,7 @@ export default function goal(pi: ExtensionAPI): void {
 	pi.on("before_agent_start", (_event, ctx) => {
 		settle(ctx);
 		const goal = runtime.getGoal();
-		if (!isPursuedGoal(goal)) return undefined;
+		if (!isPursued(goal)) return undefined;
 		return { message: { customType: GOAL_CONTEXT_TYPE, content: buildGoalContext(goal), display: false } };
 	});
 
@@ -92,7 +91,7 @@ export default function goal(pi: ExtensionAPI): void {
 	pi.on("context", async (event) => {
 		// The phase is read before the deferred load, so the flag describes the request
 		// being filtered rather than whatever the mode became while the module loaded.
-		const active = isPursuedGoal(runtime.getGoal());
+		const active = isPursued(runtime.getGoal());
 		const { retainNewest } = await (retention ??= import("../../lib/notice.ts"));
 		const kept = retainNewest(event.messages, isGoalContext, { active });
 		return kept ? { messages: kept } : undefined;

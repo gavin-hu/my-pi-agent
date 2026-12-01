@@ -10,7 +10,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { announceRailChanged, onRailsSuppressed } from "../../lib/rails.ts";
 import { DEFAULT_GOAL_CONFIG, type GoalConfig } from "./config.ts";
-import { reconstructGoal } from "./state.ts";
 import { GoalWidget, WIDGET_KEY } from "./tui.ts";
 import type { Goal } from "./types.ts";
 
@@ -20,7 +19,7 @@ export interface GoalRuntime {
 	/** Replace the goal and refresh the widget. */
 	setGoal(goal: Goal | null, ctx?: ExtensionContext): void;
 	/** Rebuild the goal from the active branch. */
-	reconstruct(ctx: ExtensionContext): void;
+	reconstruct(ctx: ExtensionContext): Promise<void>;
 	/** Apply the widget config (loaded per session). */
 	setConfig(config: GoalConfig): void;
 	/** Remove the widget, for example on shutdown. */
@@ -71,8 +70,11 @@ export function createGoalRuntime(pi?: Pick<ExtensionAPI, "events">): GoalRuntim
 			goal = next;
 			sync(ctx);
 		},
-		reconstruct: (ctx) => {
-			goal = reconstructGoal(ctx.sessionManager.getBranch());
+		reconstruct: async (ctx) => {
+			// The branch fold is a start path, not a registration path: a session pays it when
+			// it reads the branch, and an entry does not pay a module for it.
+			const { lastGoal } = await import("../../lib/goal/replay.ts");
+			goal = lastGoal(ctx.sessionManager.getBranch());
 			sync(ctx);
 		},
 		setConfig: (next) => {
