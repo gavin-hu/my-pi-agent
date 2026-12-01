@@ -342,20 +342,19 @@ before the age check and is never stale.
 
 ### config.ts
 
-The `board` and `team` sections of `bytefly.json`, read once: `TeamConfig` (`lead` and
-`teammates`), `BoardConfig` (that plus `wip`), `DEFAULT_TEAM_CONFIG` / `DEFAULT_BOARD_CONFIG`,
-`normalizeTeamConfig` — each key falling back on its own, so a file that sets one keeps the
-others — `readTeamConfig` (what the footer draws from) and `readBoardConfig`, the project's
-section over the global one. The default is one lead and five names, from `gavin`, and a stated
-list replaces it whole — `[]` included, which is a team of nobody.
+The `board` and `team` sections of `bytefly.json` composed into one record: `BoardConfig` (`lead`,
+`teammates` and `wip`), `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, and `readBoardConfig`, the
+project's section over the global one. The default is one lead and five names, from `gavin`, and a
+stated list replaces it whole — `[]` included, which is a team of nobody.
 The sections are read together when the store opens, because a board that asked the file on every
 write would spend a stat to answer a question nobody changed. `addTeammate` writes the whole list
 the project then states.
 
-The `board` section's reader is [`board/settings.ts`](../board/settings.ts); the arithmetic of a
-limit stays in `limits.ts` and the signer rule stays in `board/sign.ts`; this module is the file.
-`extensions/bytefly` imports it too, so the settings screen shows what the loader keeps rather than
-a copy of the default.
+Both sections' readers are the floor's, [`board/settings.ts`](../board/settings.ts), with the shapes,
+the defaults and the clamps a value is read into; the arithmetic of a limit stays in `limits.ts` and
+the signer rule stays in `board/sign.ts`; this module is the pair.
+`extensions/bytefly` reads the floor's two sections directly, so the settings screen shows what the
+loader keeps rather than a copy of the default.
 
 ### session.ts
 

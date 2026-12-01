@@ -26,8 +26,13 @@
  */
 
 import { configSection, configValueAt } from "../../../lib/config.ts";
-import { DEFAULT_WIP, MAX_WIP, normalizeWipConfig } from "../../../lib/board/settings.ts";
-import { DEFAULT_BOARD_CONFIG, DEFAULT_TEAM_CONFIG, normalizeTeamConfig } from "../../../lib/workflow/config.ts";
+import {
+	DEFAULT_TEAM_CONFIG,
+	DEFAULT_WIP,
+	MAX_WIP,
+	normalizeTeamConfig,
+	normalizeWipConfig,
+} from "../../../lib/board/settings.ts";
 import { MAX_LABEL } from "../../../lib/session/who.ts";
 import { countRule, splitList, teammatesRule, type TextRule } from "./settings-rules.ts";
 import { DEFAULT_CONFIG as DEFAULT_DOCTOR_CONFIG, normalizeConfig as normalizeDoctorConfig } from "../doctor/config.ts";
@@ -309,7 +314,7 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		description: "How many cards the board lets a repository plan at once, 1 to 20; `bytefly.json` `board.wip.plan`.",
 		source: "bytefly",
 		kind: "text",
-		fallback: String(DEFAULT_BOARD_CONFIG.wip.plan),
+		fallback: String(DEFAULT_WIP.plan),
 		json: "number",
 		options: [],
 		text: countRule(1, MAX_WIP),
@@ -323,7 +328,7 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 			"How many cards the board lets a repository execute at once, 1 to 20; `bytefly.json` `board.wip.execute`.",
 		source: "bytefly",
 		kind: "text",
-		fallback: String(DEFAULT_BOARD_CONFIG.wip.execute),
+		fallback: String(DEFAULT_WIP.execute),
 		json: "number",
 		options: [],
 		text: countRule(1, MAX_WIP),
@@ -336,7 +341,7 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		description: "How many cards one session may hold in flight at once, 1 to 20; `bytefly.json` `board.wip.perOwner`.",
 		source: "bytefly",
 		kind: "text",
-		fallback: String(DEFAULT_BOARD_CONFIG.wip.perOwner),
+		fallback: String(DEFAULT_WIP.perOwner),
 		json: "number",
 		options: [],
 		text: countRule(1, MAX_WIP),

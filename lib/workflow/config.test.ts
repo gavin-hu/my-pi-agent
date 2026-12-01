@@ -13,15 +13,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { boardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
 import {
-	boardConfig,
-	DEFAULT_BOARD_CONFIG,
 	DEFAULT_TEAM_CONFIG,
+	DEFAULT_WIP,
+	MAX_WIP,
 	normalizeTeamConfig,
-	readBoardConfig,
+	normalizeWipConfig,
 	readTeamConfig,
-} from "./config.ts";
-import { DEFAULT_WIP, MAX_WIP, normalizeWipConfig } from "../board/settings.ts";
+} from "../board/settings.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
