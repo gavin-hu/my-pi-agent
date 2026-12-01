@@ -15,7 +15,8 @@
  */
 
 import type { Card } from "./card.ts";
-import { overLimit, sanitizeLine } from "../core/format.ts";
+import { sanitizeLine } from "../core/text.ts";
+import { overLimit } from "../core/copy.ts";
 
 /** The lanes, in the order the page, the rollup, and the transcript read them. */
 export const LANES = ["backlog", "plan", "execute", "blocked", "done"] as const;

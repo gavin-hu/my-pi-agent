@@ -21,7 +21,7 @@
  * the same reason: it is the first thing that reads what the fragments declare.
  */
 
-import { PATH_REF_JS, PLURAL_JS } from "../../../lib/core/format.ts";
+import { PATH_REF_JS, PLURAL_JS } from "../../../lib/core/text.ts";
 import {
 	CLIENT_BASE_JS,
 	CLIENT_RUNTIME_JS,

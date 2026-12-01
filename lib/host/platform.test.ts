@@ -21,8 +21,8 @@ import { CONFIG_DIR_NAME, type ToolAnnotations } from "@earendil-works/pi-coding
 import { scratchDir, useEnv, withAgentDir, withEnv, wroteConfig } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 
-import { readJson } from "../core/json.ts";
-import { clampInteger, cleanString } from "../core/json.ts";
+import { readJson } from "../core/files.ts";
+import { clampInteger, cleanString } from "../core/value.ts";
 import {
 	configSection,
 	configValueAt,

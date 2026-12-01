@@ -17,7 +17,7 @@ import {
 	readDocument,
 	replaceJson,
 	writeJsonAtomic,
-} from "../../lib/core/json.ts";
+} from "../../lib/core/files.ts";
 import { busPaths, storedName } from "../../lib/session/layout.ts";
 import { type HostIdentity, type HostRecord } from "../../lib/session/hosts.ts";
 import { type BusMessage, holdsMessage } from "../../lib/session/mail.ts";

@@ -7,7 +7,7 @@
  * file was written for it.
  */
 
-import { sanitizeLine } from "../core/format.ts";
+import { sanitizeLine } from "../core/text.ts";
 import { ALARM_REASON } from "../session/roster.ts";
 import { type DeliveryFailure, notDeliveredLine } from "../session/client.ts";
 import { type Card } from "../board/card.ts";

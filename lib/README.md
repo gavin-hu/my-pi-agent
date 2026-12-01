@@ -30,19 +30,21 @@ one flat namespace.
 |---|---|
 | [`browser.ts`](./browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
 | [`core/`](./core/) | The floor: values, text, files and paths. No Pi, no domain word, no surface; `test/layering.test.ts` holds the rungs. |
+| [`core/copy.ts`](./core/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
 | [`core/errors.ts`](./core/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`core/escape.ts`](./core/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
-| [`core/format.ts`](./core/format.ts) | Text and numbers for renderers: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `plural`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `MAX_OUTPUT_LINE`, `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`, `pathRef`, `shortenPath`, `pageSource`. |
-| [`core/highlight.ts`](./core/highlight.ts), [`core/highlight-scan.ts`](./core/highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for js/ts, json, css, html, shell, python, java, yaml, and sql, and the step budget its scans spend (`createBudget`, `spendStep`). |
-| [`core/json.ts`](./core/json.ts) | The untrusted-JSON boundary: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`, `readJson`, `readJsonResult`, `writeJsonFile`, `tempPathFor`, `writeTextAtomic`. |
-| [`core/markdown.ts`](./core/markdown.ts) | A markdown link: `linksIn`, `resolveDocLink`, `withoutTargets`, `rewrittenTarget`, `anchorsIn` — the one rule the doc gate and the landing door read. |
+| [`core/files.ts`](./core/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `DIR_MODE`, `FILE_MODE`. |
+| [`core/highlight.ts`](./core/highlight.ts), [`core/highlight-scan.ts`](./core/highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for `js/ts`, `json`, `css`, `html`, `shell`, `python`, `java`, `yaml` and `sql`, and the scan budget (`createBudget`, `spendStep`). |
 | [`core/lazy.ts`](./core/lazy.ts) | Deferred module loading: `lazy`, `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`core/lines.ts`](./core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
+| [`core/markdown.ts`](./core/markdown.ts) | A markdown link: `linksIn`, `resolveDocLink`, `withoutTargets`, `rewrittenTarget`, `anchorsIn` — the one rule the doc gate and the landing door read. |
 | [`core/path.ts`](./core/path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
 | [`core/pool.ts`](./core/pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order. |
 | [`core/shell.ts`](./core/shell.ts) | Shell escape rule shared by the worktree isolation guard and plan mode's read-only git guard: `isShellEscapable` and `hasShellEscape`. |
-| [`core/storage.ts`](./core/storage.ts) | Private files and their modes: `DIR_MODE`, `FILE_MODE`, `ensurePrivateDir`, `tightenMode`, `RESERVED_PATHS`. |
+| [`core/storage.ts`](./core/storage.ts) | Reserved paths: `RESERVED_PATHS`, `ReservedPath`, `StorageHome`, `StorageOwner`. |
+| [`core/text.ts`](./core/text.ts) | Text, numbers and the page boundary: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `parseAge`, `formatToolCount`, `plural`, `namesOf`, `listOf`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `MAX_OUTPUT_LINE`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `pageSource`, `pathRef`, `shortenPath`. |
 | [`core/timer.ts`](./core/timer.ts) | Cancellable timer seams: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`. |
+| [`core/value.ts`](./core/value.ts) | An untrusted value, narrowed: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`. |
 | [`host/`](./host/) | The Pi contract: tool names and results, the event bus, modes, the shared config, and child processes. |
 | [`host/bus-request.ts`](./host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
 | [`host/child.ts`](./host/child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |

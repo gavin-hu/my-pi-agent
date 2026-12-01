@@ -20,8 +20,8 @@ import {
 	type ChildSupervisor,
 	createChildSupervisor,
 } from "../../lib/host/child.ts";
-import { sanitizeUntrustedLine } from "../../lib/core/format.ts";
-import { FILE_MODE, ensurePrivateDir, tightenMode } from "../../lib/core/json.ts";
+import { sanitizeUntrustedLine } from "../../lib/core/text.ts";
+import { ensurePrivateDir, FILE_MODE, tightenMode } from "../../lib/core/files.ts";
 import type { LineSplitter } from "../../lib/core/lines.ts";
 import type { KillTreeFn, SpawnFn, StartTokenFn, StdinSink } from "../../lib/host/spawn.ts";
 import { clipLabel } from "../../lib/tui/columns.ts";

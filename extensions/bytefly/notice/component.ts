@@ -14,7 +14,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import type { NoticeDetails, NoticeItem, NoticeSeverity } from "../../../lib/host/notice.ts";
 import { GLYPH_GAP, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { BODY_INDENT, indentBlockLines } from "../../../lib/tui/indent.ts";

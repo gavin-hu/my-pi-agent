@@ -7,7 +7,7 @@
  * `serve.port` is where that is pinned.
  */
 
-import { asBoolean, clampInteger } from "../../../lib/core/json.ts";
+import { asBoolean, clampInteger } from "../../../lib/core/value.ts";
 import { loadConfigSection } from "../../../lib/host/config.ts";
 
 export interface ServeConfig {

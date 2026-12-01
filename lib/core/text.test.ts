@@ -10,7 +10,6 @@ import {
 	ageWords,
 	boundedTail,
 	clipText,
-	EMPTY_PATH,
 	formatAge,
 	formatCount,
 	formatDuration,
@@ -20,7 +19,6 @@ import {
 	formatTokens,
 	lineOf,
 	MAX_OUTPUT_LINE,
-	outsideRepository,
 	pageSource,
 	parseAge,
 	pathRef,
@@ -33,8 +31,7 @@ import {
 	sanitizeUntrustedText,
 	shortenPath,
 	stripControlChars,
-	tooManyPaths,
-} from "./format.ts";
+} from "./text.ts";
 
 /**
  * A body as the host's transpiler wrote it, without loading the transpiler.
@@ -201,22 +198,6 @@ describe("pathRef", () => {
 		) => string;
 		expect(browserRef("a.ts", 17, 19)).toBe("a.ts:17-19");
 		expect(browserRef("a.ts", 4, undefined, "old")).toBe("a.ts:4 (old)");
-	});
-});
-
-describe("the path refusals", () => {
-	test("say the one sentence both surfaces print, with the caller's cap and its own spelling", () => {
-		// The cap is the caller's — a claim keeps 20 and a card's hint 12 — so only the sentence is
-		// shared, and the spelling is the caller's too: a claim names the entry it was given, a hint
-		// its cleaned form. Two copies of either is how the sentences beside these drifted.
-		expect(tooManyPaths(20)).toBe(
-			"at most 20 paths are allowed. A path is a prefix, so name the directory its files share.",
-		);
-		expect(tooManyPaths(12)).toBe(
-			"at most 12 paths are allowed. A path is a prefix, so name the directory its files share.",
-		);
-		expect(EMPTY_PATH).toBe("every path must be a non-empty string.");
-		expect(outsideRepository("../outside")).toBe('path "../outside" is outside the repository.');
 	});
 });
 

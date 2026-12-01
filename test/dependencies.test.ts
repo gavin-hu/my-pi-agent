@@ -529,7 +529,7 @@ describe("registration module budget", () => {
 			["lib/git/runner.ts", "the cluster repo-key loads with it"],
 			["lib/git/read.ts", "the cluster repo-key loads with it"],
 			["extensions/plan/plan-files.ts", "the write, setSteps and saveFeedback calls"],
-			["lib/json.ts", "the temp name plan-files keeps"],
+			["lib/core/files.ts", "the temp name plan-files keeps"],
 			["lib/rails.ts", "the index command, which loads it with the dock"],
 			["extensions/plan/review-lazy.ts", "the review screen, on exit"],
 		];
