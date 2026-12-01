@@ -113,7 +113,7 @@ that frees it: a card this session holds (`board release 935`), which with no re
 and the seat (`/lead`), which the next sign would put back on the bus. `/lead` is also the way out
 when the seat is what still holds it — the toggle gives the seat back and leaves in one word, and `team seat drop`
 is the narrower door for a lead who stays a teammate. Joining again either way puts the session back under the same
-id, with a name it takes afresh; delivered mail stays until `/sessions drop` clears it.
+id, with a name it takes afresh; delivered mail stays until the board discards it or the TTL ends it.
 
 **Plan mode.** Neither `team` nor `session` is read-only, so plan mode refuses both by name; `board list` still reads, and assign waits for the approval.
 
