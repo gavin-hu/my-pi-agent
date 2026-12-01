@@ -18,15 +18,22 @@ import {
 	type Peer,
 	type ReleasePathsResult,
 	SESSION_CLAIM_REQUEST,
+	SESSION_REGISTER_REQUEST,
 	SESSION_RELEASE_REQUEST,
 	SESSION_SEND_REQUEST,
 	SESSION_STATUS_REQUEST,
+	SESSION_UNREGISTER_REQUEST,
 	type SendInput,
 	type SendResult,
 	type SessionClaimRequest,
 	type SessionReleaseRequest,
 	type SessionSendRequest,
 	type SessionStatusRequest,
+	type Registered,
+	type RegisterRequest,
+	type Unregistered,
+	type UnregisterRequest,
+	type RegisterInput,
 } from "../../lib/session-tool.ts";
 import { blockInbox } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -68,7 +75,7 @@ function plainSession(dir: string, id: string, label: string): Session {
 async function memberSession(dir: string, id: string, label: string): Promise<Session> {
 	const session = plainSession(dir, id, label);
 	await session.bus.start(session.ctx);
-	await session.bus.join({ listen: false });
+	await session.bus.register({ listen: false });
 	return session;
 }
 
@@ -102,6 +109,19 @@ const askRelease = (session: Session, paths: string[]) =>
 	ask<ReleasePathsResult, SessionReleaseRequest>(session.pi, SESSION_RELEASE_REQUEST, (respond) => ({
 		ctx: session.ctx,
 		paths,
+		respond,
+	}));
+
+const askRegister = (session: Session, input: RegisterInput) =>
+	ask<Registered, RegisterRequest>(session.pi, SESSION_REGISTER_REQUEST, (respond) => ({
+		ctx: session.ctx,
+		input,
+		respond,
+	}));
+
+const askUnregister = (session: Session) =>
+	ask<Unregistered, UnregisterRequest>(session.pi, SESSION_UNREGISTER_REQUEST, (respond) => ({
+		ctx: session.ctx,
 		respond,
 	}));
 
@@ -293,5 +313,69 @@ describe("a request with nobody to answer", () => {
 		caller.pi.events.emit(SESSION_RELEASE_REQUEST, { paths: ["src/api"] });
 		caller.pi.events.emit(SESSION_STATUS_REQUEST, {});
 		expect(await createBusStore({ dir }).sessions()).toEqual([]);
+	});
+});
+
+describe("a register request", () => {
+	test("puts the session on the bus with the details it handed over, and answers the row it wrote", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const session = plainSession(dir, "s1", "team-lead");
+
+		const answer = await askRegister(session, { details: { team: { name: "tom" } } });
+		if (!answer.ok) throw new Error(answer.error);
+		expect(answer.record.label).toBe("team-lead");
+		expect(answer.record.details).toEqual({ team: { name: "tom" } });
+		// The answer is the row, not a claim about one: the store is what a peer reads.
+		expect((await createBusStore({ dir }).session(answer.record.id))?.details).toEqual({ team: { name: "tom" } });
+		await session.bus.stop();
+	});
+
+	test("answers the refusal a block past the limit earns, without putting the session on the bus", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const session = plainSession(dir, "s1", "team-lead");
+
+		const answer = await askRegister(session, { details: { big: "x".repeat(5_000) } });
+		expect(answer.ok).toBe(false);
+		if (answer.ok) return;
+		expect(answer.error).toContain("characters");
+		// Never half-applied: nothing joined the session and the row carries no block. The row the
+		// refresh writes is the bus's own heartbeat, which every verb that fetches the record makes.
+		expect((await session.bus.status()).onBus).toBe(false);
+		expect((await createBusStore({ dir }).session("s1"))?.details).toBeUndefined();
+		await session.bus.stop();
+	});
+
+	test("a second register merges its block, so one owner cannot cost another its key", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const session = plainSession(dir, "s1", "team-lead");
+		await askRegister(session, { details: { team: { name: "tom" } } });
+
+		const answer = await askRegister(session, { details: { plan: { at: 7 } } });
+		if (!answer.ok) throw new Error(answer.error);
+		expect(answer.record.details).toEqual({ team: { name: "tom" }, plan: { at: 7 } });
+		await session.bus.stop();
+	});
+});
+
+describe("an unregister request", () => {
+	test("answers the row it removed, and the session reads as off the bus", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const session = await memberSession(dir, "s1", "team-lead");
+
+		const answer = await askUnregister(session);
+		if (!answer.ok || !answer.removed) throw new Error("the bus answered no row");
+		expect(answer.record.label).toBe("team-lead");
+		expect(await createBusStore({ dir }).session("s1")).toBeUndefined();
+		expect((await session.bus.status()).onBus).toBe(false);
+		await session.bus.stop();
+	});
+
+	test("answers a session the bus never recorded, rather than reading it as a failure", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const session = plainSession(dir, "s1", "team-lead");
+		await session.bus.start(session.ctx);
+
+		expect(await askUnregister(session)).toEqual({ ok: true, removed: false });
+		await session.bus.stop();
 	});
 });

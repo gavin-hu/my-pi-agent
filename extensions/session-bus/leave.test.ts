@@ -13,7 +13,7 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type LeaveResult, TEAM_LEAVE_REQUEST } from "../../lib/session-tool.ts";
+import { SESSION_UNREGISTER_REQUEST, type Unregistered } from "../../lib/session-tool.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
@@ -41,8 +41,11 @@ describe("leaving the bus", () => {
 		const { tom, gavin } = await pair("pi-leave-");
 		await tom.bus.claim(["src/a.ts", "src/b.ts"]);
 
-		const left = await tom.bus.leave();
-		expect(left).toEqual({ label: "tom", released: ["src/a.ts", "src/b.ts"] });
+		const left = await tom.bus.unregister();
+		expect(left.removed).toBe(true);
+		expect(left.released).toEqual(["src/a.ts", "src/b.ts"]);
+		if (!left.removed) return;
+		expect(left.record.label).toBe("tom");
 
 		// This session's own answer says it is off the bus, and the peer's read does not list it.
 		expect((await tom.bus.status()).onBus).toBe(false);
@@ -56,7 +59,7 @@ describe("leaving the bus", () => {
 		// A start mints the row in memory and writes nothing: nothing has joined it yet.
 		await tom.bus.start(tom.ctx);
 
-		expect(await tom.bus.leave()).toEqual({ released: [] });
+		expect(await tom.bus.unregister()).toEqual({ removed: false, released: [] });
 	});
 
 	test("leaves a row another pane owns alone, claims and all", async () => {
@@ -67,14 +70,14 @@ describe("leaving the bus", () => {
 		const owner = createSessionBus({} as ExtensionAPI, bus);
 		const { ctx: ownerCtx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await owner.start(ownerCtx);
-		await owner.join({});
+		await owner.register({});
 		await owner.claim(["src/a.ts"]);
 
 		// The other pane: the same id, a process that is not the row's owner.
 		const mine = createSessionBus({} as ExtensionAPI, { ...bus, pid: 424_242 });
 		const { ctx: mineCtx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await mine.start(mineCtx);
-		await expect(mine.leave()).rejects.toThrow(/another pane/);
+		await expect(mine.unregister()).rejects.toThrow(/another pane/);
 
 		// The row is still the owner's, so its claim still is: a third session meets it by name.
 		const gavin = session(dir, "/repo/lead", "s1", "gavin");
@@ -90,7 +93,7 @@ describe("leaving the bus", () => {
 		const dir = scratchDir(temps, "pi-leave-");
 		// The real store, failing at the one call a successful leave ends on: `releaseAll` returns and
 		// the removal throws. That is the path the old double never reached, because it refused at
-		// `bus.leave()` itself — and a permissions trick would be a no-op on Windows and under root.
+		// `bus.unregister()` itself — and a permissions trick would be a no-op on Windows and under root.
 		const real = createBusStore({ dir });
 		const store: BusStore = {
 			...real,
@@ -108,9 +111,9 @@ describe("leaving the bus", () => {
 		});
 		const { ctx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await bus.start(ctx);
-		await bus.join({ wake: true });
+		await bus.register({ wake: true });
 
-		await expect(bus.leave()).rejects.toThrow(/not writable/);
+		await expect(bus.unregister()).rejects.toThrow(/not writable/);
 
 		// The session is on the bus again, exactly as it was — and the watch is the half a disarm
 		// cannot bring back, so it must never have been stopped.
@@ -123,8 +126,8 @@ describe("leaving the bus", () => {
 		const before = (await tom.bus.status()).me.id;
 		expect(before).toBe("s2");
 
-		await tom.bus.leave();
-		await tom.bus.join({});
+		await tom.bus.unregister();
+		await tom.bus.register({});
 
 		const after = await tom.bus.status();
 		expect(after.onBus).toBe(true);
@@ -139,10 +142,10 @@ describe("leaving the bus", () => {
 		const dir = scratchDir(temps, "pi-leave-");
 		const tom = session(dir, "/repo/peer", "s2", "tom");
 		await tom.bus.start(tom.ctx);
-		await tom.bus.join({ wake: true });
+		await tom.bus.register({ wake: true });
 		expect(tom.bus.wantsWake()).toBe(true);
 
-		await tom.bus.leave();
+		await tom.bus.unregister();
 		expect(tom.bus.wantsWake()).toBe(false);
 	});
 });
@@ -166,30 +169,33 @@ describe("the leave request", () => {
 
 	test("answers what the bus gave up, and the session reads as off the bus", async () => {
 		const { pi, bus, ctx } = await mounted(scratchDir(temps, "pi-leave-"));
-		await bus.join({});
+		await bus.register({});
 		await bus.claim(["src/a.ts"]);
 
-		const answered = new Promise<LeaveResult>((resolve) => {
-			pi.events.emit(TEAM_LEAVE_REQUEST, { ctx, respond: resolve });
+		const answered = new Promise<Unregistered>((resolve) => {
+			pi.events.emit(SESSION_UNREGISTER_REQUEST, { ctx, respond: resolve });
 		});
 
-		expect(await answered).toEqual({ ok: true, label: "tom", released: ["src/a.ts"] });
+		const answer = await answered;
+		if (!answer.ok || !answer.removed) throw new Error("the bus answered no row");
+		expect(answer.record.label).toBe("tom");
+		expect(answer.released).toEqual(["src/a.ts"]);
 		expect((await bus.status()).onBus).toBe(false);
 	});
 
 	test("answers a failure rather than leaving the caller waiting", async () => {
 		const fake = createFakePi();
-		// Only `leave` is reached, so the double is that one call refusing.
+		// Only `unregister` is reached, so the double is that one call refusing.
 		const refusing = {
-			leave: async () => {
+			unregister: async () => {
 				throw new Error("the bus is not started.");
 			},
 		} as unknown as SessionBus;
 		sessionBus(fake.pi, { bus: refusing });
 		const { ctx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 
-		const answered = new Promise<LeaveResult>((resolve) => {
-			fake.pi.events.emit(TEAM_LEAVE_REQUEST, { ctx, respond: resolve });
+		const answered = new Promise<Unregistered>((resolve) => {
+			fake.pi.events.emit(SESSION_UNREGISTER_REQUEST, { ctx, respond: resolve });
 		});
 
 		expect(await answered).toEqual({ ok: false, error: "the bus is not started." });

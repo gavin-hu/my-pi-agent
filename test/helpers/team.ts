@@ -12,15 +12,15 @@
  */
 
 import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/commands.ts";
-import type { TeamJoin, TeamLeave } from "../../lib/session-tool.ts";
+import type { Register, Unregister } from "../../lib/session-tool.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
 
 /** What a suite may vary beyond the board: the two doors that leave this session's box. */
 export interface TeamCommandOptions extends BoardHarnessOptions {
-	team?: TeamJoin;
-	leave?: TeamLeave;
+	team?: Register;
+	leave?: Unregister;
 	/** The bar's seam: a case records the membership a door announced, instead of the entry's own. */
 	announce?: Announce;
 }

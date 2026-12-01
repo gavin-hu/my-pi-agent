@@ -14,15 +14,15 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
-import { type BoardSession, busActorOf } from "../../lib/workflow/session.ts";
+import { type BoardSession, busActorOf, stateOfRecord } from "../../lib/workflow/session.ts";
 import {
 	createDeliver,
-	createTeamJoin,
-	createTeamLeave,
+	createRegister,
+	createUnregister,
 	type Deliver,
-	type JoinResult,
-	type TeamJoin,
-	type TeamLeave,
+	type Register,
+	type Registered,
+	type Unregister,
 } from "../../lib/session-tool.ts";
 import { isTeammate, labelKey } from "../../lib/session-address.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
@@ -71,10 +71,10 @@ export const TEAM_USAGE = [
 export function registerCommands(
 	pi: ExtensionAPI,
 	session: BoardSession,
-	deps: { team?: TeamJoin; leave?: TeamLeave; deliver?: Deliver; announce?: Announce } = {},
+	deps: { team?: Register; leave?: Unregister; deliver?: Deliver; announce?: Announce } = {},
 ): void {
-	const team = deps.team ?? createTeamJoin(pi);
-	const leaving = deps.leave ?? createTeamLeave(pi);
+	const team = deps.team ?? createRegister(pi);
+	const leaving = deps.leave ?? createUnregister(pi);
 	// The bar's seam, injected by the entry that owns it: a command starts no turn, so a join or an exit
 	// is the only chance the footer's chip has to hear the change it just made.
 	const announce = deps.announce ?? (async () => {});
@@ -153,10 +153,10 @@ export function registerCommands(
 				// A join names nothing: the bus derives the address, and a typed label is the slot the name
 				// is held in. A bare join holds the name the team already gives this session.
 				const slot = label === "" ? me.name : label;
-				const joined = await team.join(ctx, { wake: true });
+				const joined = await team.register(ctx, { wake: true });
 				// The standing is the session's, not this command's: `/board status` reports the team
 				// whichever door put it there, and a typed label is the one door that always asks.
-				session.team.record(joined);
+				session.team.record(joined.ok ? stateOfRecord(joined.record) : { error: joined.error });
 				if (!joined.ok) {
 					ctx.ui.notify(joinedLine(joined, slot), "warning");
 					return;
@@ -258,7 +258,7 @@ export function registerCommands(
 async function leaveWord(
 	session: BoardSession,
 	ctx: ExtensionCommandContext,
-	leave: TeamLeave,
+	leave: Unregister,
 ): Promise<{ text: string; level: "info" | "warning"; left: boolean }> {
 	// Loaded from the handler, the way the round and the standing's door are: `/team exit` is not on
 	// the path a session pays for at registration.
@@ -288,7 +288,7 @@ async function leaveWord(
  * `/team join`'s line: who this session is on the team, what the bar will draw, or why it is on
  * none.
  */
-export function joinedLine(result: JoinResult, name: string, note?: string): string {
+export function joinedLine(result: Registered, name: string, note?: string): string {
 	if (!result.ok) return formatNotJoined(result.error);
-	return formatJoined(name, result.watching, note);
+	return formatJoined(name, { armed: result.record.watching?.armed === true }, note);
 }

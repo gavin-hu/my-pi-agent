@@ -19,7 +19,9 @@ import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../t
 import { type RosterSession, SESSION_TTL_MS } from "../session-roster.ts";
 import { NO_BUS_ERROR } from "../session-tool.ts";
 import { startTokenOf } from "../spawn.ts";
-import { createMemberTools, joinTeam, onTeam, standingOf, teamStatus } from "./join.ts";
+import { sessionRecord } from "../../test/helpers/bus.ts";
+import { createMemberTools, joinTeam, onTeam, teamStatus } from "./join.ts";
+import { stateOfRecord } from "./session.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -79,11 +81,11 @@ describe("joinTeam", () => {
 
 	test("asks again after a failure, which a later attempt replaces", async () => {
 		const { session, team, ctx, asked, standing } = joinHarness(temps, {
-			record: { ok: false, error: "the session bus is not loaded" },
+			record: { error: "the session bus is not loaded" },
 		});
 		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([{ wake: true }]);
-		expect(standing()?.ok).toBe(true);
+		expect(standing()).toEqual(joinedStanding());
 	});
 
 	test("repeats a disarmed join, so asking again cannot arm mail the user turned off", async () => {
@@ -115,7 +117,7 @@ describe("joinTeam", () => {
 			{ armed: false, wake: false },
 		]) {
 			const { session, team, ctx, asked } = joinHarness(temps, {
-				record: { ok: true, label: "core-claims", watching },
+				record: { label: "core-claims", listening: watching.armed },
 				roster: async () => {
 					throw new Error("no agent directory");
 				},
@@ -128,7 +130,7 @@ describe("joinTeam", () => {
 	test("records a join that threw as a failure, the way it records a refused one", async () => {
 		const { session, team, ctx, standing } = joinHarness(temps, { fails: true });
 		await joinTeam(session, team, ctx);
-		expect(standing()).toEqual({ ok: false, error: "the bus went away" });
+		expect(standing()).toEqual({ error: "the bus went away" });
 	});
 
 	test("answers with the state a line reads, and records it", async () => {
@@ -347,7 +349,7 @@ describe("teamStatus", () => {
 	});
 
 	test("falls back to the standing's failure, which is the reason to report", async () => {
-		const { session, ctx } = joinHarness(temps, { record: { ok: false, error: "the session bus is not loaded" } });
+		const { session, ctx } = joinHarness(temps, { record: { error: "the session bus is not loaded" } });
 		expect(await teamStatus(session, ctx)).toEqual({ error: "the session bus is not loaded" });
 	});
 
@@ -365,10 +367,14 @@ describe("teamStatus", () => {
 	});
 });
 
-describe("standingOf", () => {
-	test("maps a refusal to the error clause, an absence to nothing", () => {
-		expect(standingOf(undefined)).toBeUndefined();
-		expect(standingOf({ ok: false, error: "no bus" })).toEqual({ error: "no bus" });
-		expect(standingOf(joinedStanding())).toEqual({ label: LABEL, listening: true });
+describe("stateOfRecord", () => {
+	test("reads the word a peer resolves and the watch the record states, and nothing else", () => {
+		expect(stateOfRecord({ ...sessionRecord("s1"), label: LABEL, watching: { armed: true, wake: false } })).toEqual({
+			label: LABEL,
+			listening: true,
+		});
+		// A record written before the field existed carries a word and no listening claim: a line that
+		// guessed one would accuse a peer of ignoring mail.
+		expect(stateOfRecord({ ...sessionRecord("s1"), label: LABEL })).toEqual({ label: LABEL });
 	});
 });

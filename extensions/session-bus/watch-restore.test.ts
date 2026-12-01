@@ -101,7 +101,7 @@ describe("the watch a record restores", () => {
 		await stored(dir, "s1", { watch: "wake", watching: { armed: true, wake: true } });
 		const session = bus(dir);
 		await session.start(context("/repo/frontend", "s1"));
-		await session.join({});
+		await session.register({});
 		expect((await session.status()).watching).toEqual({ armed: true, wake: true });
 		const record = await createBusStore({ dir }).session("s1");
 		expect(record?.watch).toBe("wake");
@@ -116,14 +116,14 @@ describe("the watch a record restores", () => {
 		await session.start(context("/repo/frontend", "s1"));
 		// The projection is written with the mode on every join, so the pair a peer reads is never
 		// a second fact that can drift from the statement this session adopts.
-		await session.join({ listen: false });
+		await session.register({ listen: false });
 		expect((await session.status()).watching).toBeUndefined();
 		const off = await createBusStore({ dir }).session("s1");
 		expect([off?.watch, off?.watching]).toEqual(["off", { armed: false, wake: false }]);
-		await session.join({ wake: false });
+		await session.register({ wake: false });
 		const on = await createBusStore({ dir }).session("s1");
 		expect([on?.watch, on?.watching]).toEqual(["on", { armed: true, wake: false }]);
-		await session.join({ wake: true });
+		await session.register({ wake: true });
 		const waking = await createBusStore({ dir }).session("s1");
 		expect([waking?.watch, waking?.watching]).toEqual(["wake", { armed: true, wake: true }]);
 	});

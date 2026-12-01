@@ -82,7 +82,7 @@ describe("the record's watch", () => {
 		// The bus already holds this session: a request whose answer was lost is not a reason to
 		// ask again, and the record's watch is what the line repeats.
 		const { session, team, ctx, asked, busDir } = joinHarness(temps, {
-			record: { ok: false, error: "the request was lost" },
+			record: { error: "the request was lost" },
 		});
 		writeBusRecord(busDir, {
 			id: ID,

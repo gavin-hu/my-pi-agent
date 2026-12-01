@@ -196,7 +196,7 @@ describe("the heartbeat's sweep", () => {
 		await session.start(
 			fakeCtx({ cwd: "/repo", sessionId: "h1", sessionName: "live", mode: "tui", hasUI: true }).ctx as ExtensionContext,
 		);
-		await session.join({ listen: false });
+		await session.register({ listen: false });
 
 		// Mail addressed to this session and already past the TTL when the next call runs.
 		const store = createBusStore({ dir });
@@ -246,7 +246,7 @@ describe("the heartbeat's sweep", () => {
 		await session.start(
 			fakeCtx({ cwd: "/repo", sessionId: "h1", sessionName: "live", mode: "tui", hasUI: true }).ctx as ExtensionContext,
 		);
-		await session.join({ listen: false });
+		await session.register({ listen: false });
 		broken.on = true;
 		const tick = ticks[0] as () => void;
 
@@ -297,7 +297,7 @@ describe("the lapse's notice", () => {
 		await session.start(
 			fakeCtx({ cwd: "/repo", sessionId: "h1", sessionName: "live", mode: "tui", hasUI: true }).ctx as ExtensionContext,
 		);
-		await session.join({ listen: false });
+		await session.register({ listen: false });
 		return session;
 	}
 

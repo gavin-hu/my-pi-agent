@@ -15,11 +15,11 @@ import { join } from "node:path";
 import { registerTools } from "../../../extensions/team/tools.ts";
 import type { TeamDetails } from "../../../extensions/team/types.ts";
 import type { Deliver, SendInput } from "../../../lib/session-tool.ts";
-import { notDeliveredLine, type Peer, type TeamJoin } from "../../../lib/session-tool.ts";
+import { notDeliveredLine, type Peer, type Register } from "../../../lib/session-tool.ts";
 import type { Claims } from "../../../lib/workflow/claims.ts";
 import { MAX_WIP } from "../../../lib/workflow/limits.ts";
 import { type BoardSession, openBoardSession } from "../../../lib/workflow/session.ts";
-import { writeBusRecord, writeJoinedRecord } from "../bus.ts";
+import { registeredRecord, writeBusRecord, writeJoinedRecord } from "../bus.ts";
 import { fakeCtx } from "../context.ts";
 import { tempDir } from "../env.ts";
 import { createFakePi } from "../fakes.ts";
@@ -193,8 +193,8 @@ export function teamSuite(track: (dir: string) => string, options: TeamSuiteOpti
 	// nothing — the address is the record's own (card #1059) — so `joinLabel` is the address the
 	// record it writes holds, which is what a later read resolves.
 	const joined: string[] = [];
-	const team: TeamJoin = {
-		async join(_ctx) {
+	const team: Register = {
+		async register(_ctx) {
 			const label = options.joinLabel ?? "billing-lead";
 			joined.push(label);
 			if (options.joinFails !== undefined) return { ok: false, error: options.joinFails };
@@ -202,7 +202,7 @@ export function teamSuite(track: (dir: string) => string, options: TeamSuiteOpti
 			// than an answer nothing on disk backs — with the watch, which is what makes a second
 			// door read the join as done instead of asking again to upgrade it.
 			writeJoinedRecord(await session.busDir(cwd), { id: "s-lead", label, lastSeen: NOW });
-			return { ok: true, label, watching: { armed: true, wake: true } };
+			return { ok: true, record: registeredRecord(label, { armed: true, wake: true }) };
 		},
 	};
 	registerTools(fake.pi, sessionForTool, { deliver, team });

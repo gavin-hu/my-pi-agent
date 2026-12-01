@@ -13,13 +13,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SEAT_CHANGED_CHANNEL } from "../../lib/events.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
-import type { TeamJoin, TeamJoinInput, TeamLeave } from "../../lib/session-tool.ts";
+import type { Register, RegisterInput, Unregister } from "../../lib/session-tool.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { LEASE_MS, readSeat, takeSeat, type SeatLease } from "../../lib/workflow/seat-lease.ts";
 import { actorOf, busActorOf } from "../../lib/workflow/session.ts";
 import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
-import { writeJoinedRecord } from "../../test/helpers/bus.ts";
+import { registeredRecord, writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -213,29 +213,27 @@ describe("the seat and the team", () => {
 				lastSeen: NOW,
 			});
 		}
-		const joins: Array<TeamJoinInput | undefined> = [];
+		const joins: Array<RegisterInput | undefined> = [];
 		/** Whether a lease was still on disk when the leave ran: the seat must go first. */
 		const leaves: boolean[] = [];
 		// The bus a join writes: the record is what `onTeam` reads, so a transport that did not write one
 		// would be asked twice for the same join and the cases would prove the wrong thing.
 		const busDir = await harness.runtime.busDir(harness.ctx.cwd);
-		const team: TeamJoin = {
-			join: async (_ctx, input) => {
+		const id = harness.ctx.sessionManager.getSessionId();
+		const team: Register = {
+			register: async (_ctx, input) => {
 				joins.push(input);
 				if (options.refuseJoin !== undefined) return { ok: false, error: options.refuseJoin };
-				writeJoinedRecord(busDir, {
-					id: harness.ctx.sessionManager.getSessionId(),
-					label: "team-lead",
-					lastSeen: clock.now,
-				});
-				return { ok: true, label: "team-lead", watching: { armed: true, wake: true } };
+				writeJoinedRecord(busDir, { id, label: "team-lead", lastSeen: clock.now });
+				return { ok: true, record: registeredRecord("team-lead", { armed: true, wake: true }, id) };
 			},
 		};
-		const leave: TeamLeave = {
-			leave: async (ctx) => {
+		const leave: Unregister = {
+			unregister: async (ctx) => {
 				const store = await harness.runtime.store(ctx.cwd);
 				leaves.push((await readSeat(store.dir)).kind === "lease");
-				return { ok: true, label: "team-lead", released: ["lib/workflow/leave.ts"] };
+				const record = registeredRecord("team-lead", undefined, id);
+				return { ok: true, removed: true, record, released: ["lib/workflow/leave.ts"] };
 			},
 		};
 		board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), team, leave });

@@ -228,8 +228,8 @@ describe("the dependency layers", () => {
 describe("the request matrix", () => {
 	/** Every channel the caller side exports: each is a question asked downward. */
 	const CHANNELS = [
-		"TEAM_JOIN_REQUEST",
-		"TEAM_LEAVE_REQUEST",
+		"SESSION_REGISTER_REQUEST",
+		"SESSION_UNREGISTER_REQUEST",
 		"SESSION_SEND_REQUEST",
 		"SESSION_CLAIM_REQUEST",
 		"SESSION_RELEASE_REQUEST",

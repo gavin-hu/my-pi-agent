@@ -18,10 +18,10 @@
 import { tempDir } from "./env.ts";
 import { fakeCtx } from "./context.ts";
 import type { TempTracker } from "./git.ts";
-import { writeBusRecord } from "./bus.ts";
+import { registeredRecord, writeBusRecord } from "./bus.ts";
 import { type RosterSession, readRoster } from "../../lib/session-roster.ts";
-import { type JoinResult, type TeamJoin, type TeamJoinInput } from "../../lib/session-tool.ts";
-import type { TeamStanding } from "../../lib/workflow/session.ts";
+import { type Register, type RegisterInput } from "../../lib/session-tool.ts";
+import type { TeamStanding, TeamState } from "../../lib/workflow/session.ts";
 import type { JoinSession } from "../../lib/workflow/join.ts";
 
 /** The clock every case reads: an age is judged against it, so it cannot be the wall clock. */
@@ -45,7 +45,7 @@ export const HOST = "this-machine";
 /** What a case may vary about the session its claim joins as. */
 export interface JoinHarnessOptions {
 	/** The standing the session already carries, or none when it has not asked yet. */
-	record?: JoinResult;
+	record?: TeamState;
 	/** Make the join reject, so the swallow-and-record path is the one under test. */
 	fails?: boolean;
 	/** The sentence the bus refuses with, so the failure's own reading is the one under test. */
@@ -57,26 +57,26 @@ export interface JoinHarnessOptions {
 /** The session, the bus it asks, what it asked, and the record directory a case may seed. */
 export interface JoinHarness {
 	session: JoinSession;
-	team: TeamJoin;
+	team: Register;
 	ctx: ReturnType<typeof fakeCtx>["ctx"];
 	/** Every input the join was handed, in order: absent means it never asked. */
-	asked: Array<TeamJoinInput | undefined>;
+	asked: Array<RegisterInput | undefined>;
 	busDir: string;
 	/** The standing the session carries now, after the join recorded its answer. */
-	standing: () => JoinResult | undefined;
+	standing: () => TeamState | undefined;
 }
 
 /** One session, one recorded join, and a bus directory, seeded by the case. */
 export function joinHarness(temps: TempTracker, options: JoinHarnessOptions = {}): JoinHarness {
 	let standing = options.record;
 	const busDir = temps.track(tempDir("pi-bus-join-"));
-	const asked: Array<TeamJoinInput | undefined> = [];
-	const team: TeamJoin = {
-		async join(_ctx, input) {
+	const asked: Array<RegisterInput | undefined> = [];
+	const team: Register = {
+		async register(_ctx, input) {
 			asked.push(input);
 			if (options.fails === true) throw new Error("the bus went away");
 			if (options.refuses !== undefined) return { ok: false, error: options.refuses };
-			return { ok: true, label: LABEL, watching: { armed: true, wake: false } };
+			return { ok: true, record: registeredRecord(LABEL, { armed: true, wake: false }, ID) };
 		},
 	};
 	const session: JoinSession = {
@@ -94,8 +94,8 @@ export function joinHarness(temps: TempTracker, options: JoinHarnessOptions = {}
 }
 
 /** The joined standing, as a case seeds it: on the team, and armed unless it says not. */
-export function joinedStanding(watching: { armed: boolean; wake: boolean } = { armed: true, wake: false }): JoinResult {
-	return { ok: true, label: LABEL, watching };
+export function joinedStanding(watching: { armed: boolean; wake?: boolean } = { armed: true, wake: false }): TeamState {
+	return { label: LABEL, listening: watching.armed };
 }
 
 /** One live record for this session, where the roster reads it. */

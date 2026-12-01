@@ -14,7 +14,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readRoster } from "../../lib/session-roster.ts";
-import { SESSIONS_DIR_NAME } from "../../lib/session-files.ts";
+import { MAX_DETAIL_CHARS, withDetails } from "../../lib/session-details.ts";
+import { MAX_DETAIL_KEYS, SESSIONS_DIR_NAME } from "../../lib/session-files.ts";
 import { busStoreFixture, sessionRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { SessionRecord } from "./types.ts";
@@ -85,6 +86,27 @@ describe("the bus's own read of one record", () => {
 		expect((await store.session("s2"))?.watching).toBeUndefined();
 	});
 
+	test("keeps the extensions' block, and drops one that is not a plain object of keys", async () => {
+		const { store } = busStoreFixture(temps);
+		await store.ensure();
+		await store.writeSession({ ...sessionRecord("s1"), details: { team: { name: "tom" } } });
+		expect((await store.session("s1"))?.details).toEqual({ team: { name: "tom" } });
+		// Only a hand-edited record can hold these, and a block kept anyway would hand its owner a fact
+		// it never wrote. The session stays and the block goes: #994's rule for an optional field, which
+		// #1098's `details` inherits.
+		const many = Object.fromEntries(Array.from({ length: 17 }, (_, index) => [`k${index}`, index]));
+		const broken: readonly (readonly [string, unknown])[] = [
+			["s2", "team"],
+			["s3", [{ name: "tom" }]],
+			["s4", many],
+		];
+		for (const [id, details] of broken) {
+			await store.writeSession({ ...sessionRecord(id), details } as unknown as SessionRecord);
+		}
+		expect((await store.sessions()).map((entry) => entry.id).sort()).toEqual(["s1", "s2", "s3", "s4"]);
+		for (const [id] of broken) expect((await store.session(id))?.details).toBeUndefined();
+	});
+
 	test("keeps the start token, and drops one that is not a string", async () => {
 		const { store } = busStoreFixture(temps);
 		await store.ensure();
@@ -111,5 +133,51 @@ describe("the bus's own read of one record", () => {
 		await store.writeSession(broken);
 		expect((await store.sessions()).map((entry) => entry.id)).toEqual(["s1", "s2"]);
 		expect((await store.session("s2"))?.turnAt).toBeUndefined();
+	});
+});
+
+describe("the extensions' block, as a write merges it", () => {
+	const blockOf = (result: ReturnType<typeof withDetails>): unknown => {
+		if (!result.ok) throw new Error(result.error);
+		return result.details;
+	};
+
+	test("merges by the keys it names, and leaves the other owners' keys alone", () => {
+		expect(blockOf(withDetails(undefined, { team: { name: "tom" } }))).toEqual({ team: { name: "tom" } });
+		// Two owners, one record: the second patch cannot cost the first its fact.
+		expect(blockOf(withDetails({ team: { name: "tom" } }, { plan: { at: 7 } }))).toEqual({
+			team: { name: "tom" },
+			plan: { at: 7 },
+		});
+		expect(blockOf(withDetails({ team: { name: "tom" } }, { team: { name: "sam" } }))).toEqual({
+			team: { name: "sam" },
+		});
+	});
+
+	test("deletes the key a null names, and is no block when the last key goes", () => {
+		expect(blockOf(withDetails({ team: { name: "tom" }, plan: { at: 7 } }, { team: null }))).toEqual({
+			plan: { at: 7 },
+		});
+		// A spread's `undefined` is the same delete: a caller handing `{ team: undefined }` means it.
+		expect(blockOf(withDetails({ team: { name: "tom" } }, { team: undefined }))).toBeUndefined();
+	});
+
+	test("refuses a block past the key count, the size, or JSON — before a record changes", () => {
+		const many = Object.fromEntries(Array.from({ length: MAX_DETAIL_KEYS + 1 }, (_, index) => [`k${index}`, index]));
+		const counted = withDetails(undefined, many);
+		expect(counted.ok).toBe(false);
+		if (counted.ok) return;
+		expect(counted.error).toContain(String(MAX_DETAIL_KEYS));
+
+		const long = withDetails(undefined, { team: { name: "x".repeat(MAX_DETAIL_CHARS) } });
+		expect(long.ok).toBe(false);
+		if (long.ok) return;
+		expect(long.error).toContain(String(MAX_DETAIL_CHARS));
+
+		// A value that cannot be written is refused rather than thrown out of a heartbeat. Only a
+		// caller can make one; the reader above never sees it, which is why it is refused here.
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+		expect(withDetails(undefined, { loop: cyclic }).ok).toBe(false);
 	});
 });
