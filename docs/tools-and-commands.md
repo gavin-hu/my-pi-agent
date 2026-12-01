@@ -50,7 +50,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `/sessions` | [session-bus](./extensions/session-bus.md) | Who is working in this repository, what each session holds, and the mail only a person clears. |
 | `/team` | [team](./extensions/team.md) | The round: who is live, and what waits on a signature. |
 | `/todos` | [todo](./extensions/todo.md) | The whole task list, scrollable, when the rail's one line is not enough. |
-| `/watch` | [watch](./extensions/watch.md) | List watchers, read their matches, and stop or clear them. |
+| `/watchers` | [watch](./extensions/watch.md) | List watchers, read their matches, and stop or clear them. |
 | `/wechat` | [wechat](./extensions/wechat.md) | The bridge's control screen; `login` pairs an account, `start` answers it. |
 | `/worktree` | [worktree](./extensions/worktree.md) | The worktrees screen, plus `enter`, `exit`, and `prune`. |
 
