@@ -9,17 +9,16 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Card } from "./card.ts";
+import { isLane, LANES } from "./lane.ts";
 import {
-	isLane,
 	LANE_RULES,
-	LANES,
 	laneIndex,
 	movableLanes,
 	targetsFrom,
 	transitionOf,
 	TRANSITIONS,
 	workStartedAt,
-} from "./lanes.ts";
+} from "../workflow/transitions.ts";
 
 describe("the lane table", () => {
 	test("is the five lanes, in the order every surface reads them", () => {

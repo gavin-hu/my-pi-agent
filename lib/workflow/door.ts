@@ -41,8 +41,7 @@ import { ensurePrivateDir } from "../json.ts";
 import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { type CardType, type Priority } from "../board/mark.ts";
-import { CARD_FILE, readCardFile, readdirSafe, type Skip, scanPile } from "../board/pile.ts";
-import { lockBoard } from "../board/lock.ts";
+import type { Skip } from "../board/mark.ts";
 import { indexOf } from "./links.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
 import { applyOp, type CardOp, createCard } from "./rules.ts";
@@ -286,16 +285,20 @@ export function createStore(
 	 * The size comes off the read rather than a second pass, because the bytes are already in
 	 * hand: a frame that walked the directory again would stat every file it just opened.
 	 */
-	const scan = async (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> => scanPile((await paths()).cards);
+	const scan = async (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> =>
+		(await import("../board/pile.ts")).scanPile((await paths()).cards);
 
 	const list = async (): Promise<Card[]> => (await scan()).cards;
 
-	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> => scanPile((await paths()).archive);
+	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> =>
+		(await import("../board/pile.ts")).scanPile((await paths()).archive);
 
 	// A directory listing and a name pattern, with no file opened: a plain `list` prints this
 	// count so the archive it left out cannot read as history that was deleted.
-	const archivedCount = async (): Promise<number> =>
-		(await readdirSafe((await paths()).archive)).filter((entry) => CARD_FILE.test(entry)).length;
+	const archivedCount = async (): Promise<number> => {
+		const { CARD_FILE, readdirSafe } = await import("../board/pile.ts");
+		return (await readdirSafe((await paths()).archive)).filter((entry) => CARD_FILE.test(entry)).length;
+	};
 
 	const skipped = async (): Promise<Skip[]> => (await scan()).skipped;
 
@@ -314,7 +317,7 @@ export function createStore(
 			[cards, "board"],
 			[archive, "archive"],
 		] as const) {
-			const result = await readCardFile(pile, fileNameFor(id));
+			const result = await (await import("../board/pile.ts")).readCardFile(pile, fileNameFor(id));
 			if ("card" in result) return { card: result.card, pile, place };
 		}
 		return undefined;
@@ -353,6 +356,7 @@ export function createStore(
 			// against and the link it would close are the board's facts, not the card's. A lock a
 			// live writer held throughout the wait is one more pass.
 			await options.beforeWrite?.(id, op.kind);
+			const { lockBoard } = await import("../board/lock.ts");
 			const lock = await lockBoard(lockDir);
 			if (lock === undefined) {
 				changedUnderneath = true;
@@ -461,6 +465,6 @@ export function createStore(
 /** The revision on disk, when the file the guard read is still a card this build understands. */
 async function revisionOnDisk(dir: string, id: string): Promise<number | undefined> {
 	const { fileNameFor } = await import("../board/path.ts");
-	const read = await readCardFile(dir, fileNameFor(id));
+	const read = await (await import("../board/pile.ts")).readCardFile(dir, fileNameFor(id));
 	return "card" in read ? read.card.rev : undefined;
 }

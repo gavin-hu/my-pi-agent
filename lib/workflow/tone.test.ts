@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LANES, LANE_RULES } from "../board/lanes.ts";
+import { LANES } from "../board/lane.ts";
+import { LANE_RULES } from "./transitions.ts";
 import { REASON_KINDS } from "./reason.ts";
 import {
 	BOARD_TONES,

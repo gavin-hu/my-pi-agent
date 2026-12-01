@@ -18,7 +18,7 @@ import { EMPTY_PATH, outsideRepository, overLimit, pageSource, sanitizeLine, too
 import { type Contract, isContract, isHandoff, type Handoff } from "./contract.ts";
 import { isSign, type SignRecord } from "./sign.ts";
 import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";
-import { type CardBlock, isBlock, LANE_RULES, LANES, type Lane, MAX_BLOCKED } from "./lanes.ts";
+import { type CardBlock, isBlock, LANES, type Lane, MAX_BLOCKED, OWNERLESS_LANES } from "./lane.ts";
 /** The schema version this build writes. A file with another value is refused, never migrated in place. */
 export const CARD_VERSION = 2;
 
@@ -474,7 +474,7 @@ export function isCard(value: unknown): value is Card {
 	if (typeof card.by !== "string") return false;
 	// One ownerless lane, and the table says which: a pool card has no holder, and every
 	// card that is somebody's work has one.
-	return LANE_RULES[lane].ownerless === (card.owner === undefined);
+	return OWNERLESS_LANES.includes(lane) === (card.owner === undefined);
 }
 
 export function isOwner(value: unknown): boolean {

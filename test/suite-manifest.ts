@@ -433,7 +433,7 @@ export const LIB_SUITES: readonly string[] = [
 	"workflow/landing-order",
 	"workflow/landing-declared",
 	"workflow/landing-unknown",
-	"board/lanes",
+	"board/lane",
 	"workflow/lead",
 	"workflow/lead-move",
 	"workflow/legacy",

@@ -30,15 +30,18 @@ import { verbFingerprint as digestOf } from "./land-verb.ts";
  * The files whose text *is* the board's judgement.
  *
  * `landing.ts` decides a close and the chain it reads, `steps.ts` a plan's progress, `rules.ts` every
- * operation's preconditions, and `board/lanes.ts` which moves exist at all — so a guard holding fewer of
- * them would pass a stale rule. `signs.ts` and `seat-lease.ts` are out on purpose: they decide who may
- * ask, and a stale close is about the chain rather than the asker.
+ * operation's preconditions, `board/lane.ts` the record's lanes and its blocks, and `transitions.ts`
+ * which moves exist at all — so a guard holding fewer of them would pass a stale rule. The moves
+ * table is named on its own because it left `board/lane.ts` when the record and the rule split: without
+ * it, a process could write against a lane change that is no longer there. `signs.ts` and `seat-lease.ts`
+ * are out on purpose: they decide who may ask, and a stale close is about the chain rather than the asker.
  */
 export const RULE_SOURCES: readonly string[] = [
 	fileURLToPath(new URL("./landing.ts", import.meta.url)),
 	fileURLToPath(new URL("./steps.ts", import.meta.url)),
 	fileURLToPath(new URL("./rules.ts", import.meta.url)),
-	fileURLToPath(new URL("../board/lanes.ts", import.meta.url)),
+	fileURLToPath(new URL("../board/lane.ts", import.meta.url)),
+	fileURLToPath(new URL("./transitions.ts", import.meta.url)),
 	// Last, and here at all because this file spells the list: a tree that changes only this one —
 	// weakening `staleRule` itself — would otherwise be invisible to the comparison it runs.
 	fileURLToPath(import.meta.url),

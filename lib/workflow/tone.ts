@@ -1,11 +1,15 @@
 /**
- * What tone a lane, a reason, and a Team decision row wear, and the words a decision wears.
+ * What tone a lane, a reason, and a Team decision row wear, and the words a lane and a decision wear.
  *
  * The page and the terminal each decide a colour, and before this table they decided it in
  * seven places: a lane role in the lane table, a reason class in the browser bundle, two
  * hand-written `[data-kind]` edge rules, a second `blocked` rule for the queue's why line,
  * and a transcript that painted every lane the same accent. A tone stated once is the only
  * version of that which cannot drift.
+ *
+ * A lane's printed words live here beside its tone for the same reason: a label, an empty word and
+ * a colour are three facts about one lane, and `transitions.ts` takes them from {@link LANE_WORDS}
+ * rather than keeping a second copy.
  *
  * The words a decision row wears live here for the same reason: its pill, its rank, and its tone
  * are three facts about one kind, and the page, whose whole vocabulary is a string, has no
@@ -29,8 +33,38 @@
  * Value-only: no I/O, no clock, no card.
  */
 
-import type { LaneRole } from "../board/lanes.ts";
+import type { Lane } from "../board/lane.ts";
 import type { ReasonKind } from "./reason.ts";
+
+/**
+ * The colours a lane may wear: the page's kit names them as properties, and
+ * `extensions/board/tone.ts` bridges them to the terminal's own roles — the two
+ * vocabularies are not shared, which is what that bridge exists for.
+ */
+export type LaneRole = "muted" | "warn" | "accent" | "danger" | "success";
+
+/** What one lane prints, and the colour it wears. */
+export interface LaneWords {
+	/** The word a head, a row, and a sentence print: one name for one lane. */
+	label: string;
+	/** What an empty tray says, so a lane with no work reads as a fact rather than a blank. */
+	empty: string;
+	/** The colour the lane's dot, its reason line, and its dialog state take. */
+	role: LaneRole;
+}
+
+/**
+ * The words every surface prints about a lane, keyed by the lane itself so a lane cannot arrive
+ * without one. A rule that asks what a lane *is* reads `transitions.ts`; a surface that prints one
+ * reads this.
+ */
+export const LANE_WORDS: Record<Lane, LaneWords> = {
+	backlog: { label: "Backlog", empty: "the pool is empty", role: "muted" },
+	plan: { label: "Plan", empty: "nothing being planned", role: "warn" },
+	execute: { label: "Execute", empty: "nothing in flight", role: "accent" },
+	blocked: { label: "Blocked", empty: "nothing blocked", role: "danger" },
+	done: { label: "Done", empty: "nothing finished yet", role: "success" },
+};
 
 /**
  * A colour a board surface may wear.

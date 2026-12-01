@@ -31,13 +31,13 @@
 
 import type { ArtifactProof } from "./artifact.ts";
 import type { Actor } from "../board/contract.ts";
-import type { CardBlock } from "../board/lanes.ts";
+import type { CardBlock } from "../board/lane.ts";
 import type { LandingVerdict } from "./landing.ts";
 import { type Card, CARD_VERSION, type CardOwner, MAX_LOG } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { DEFAULT_PRIORITY, type CardType, type Priority } from "../board/mark.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
-import type { Lane } from "../board/lanes.ts";
+import type { Lane } from "../board/lane.ts";
 import type { BoardIndex } from "./links.ts";
 import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 

@@ -19,7 +19,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { holds } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
-import { LANE_RULES } from "../../lib/board/lanes.ts";
+import { LANE_RULES } from "../../lib/workflow/transitions.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { listOf } from "../../lib/format.ts";
 import { presenceOf } from "../../lib/session/roster.ts";

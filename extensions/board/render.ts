@@ -10,7 +10,7 @@
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef, cardRefOf } from "../../lib/board/card.ts";
-import { LANE_RULES } from "../../lib/board/lanes.ts";
+import { LANE_WORDS } from "../../lib/workflow/tone.ts";
 import { plural, sanitizeLine } from "../../lib/format.ts";
 import { type RoundTally as BoardTally, roundTally } from "../../lib/workflow/round-text.ts";
 import { DECISION_TONE, type DecisionKind } from "../../lib/workflow/tone.ts";
@@ -255,12 +255,12 @@ function sideLine(theme: Theme, clause: string | undefined): string {
 /**
  * `#4 execute · Billing webhook accepts orders`, clipped by the caller's row helper.
  *
- * The lane wears the colour the page gives it — `LANE_RULES`' role, through the tone
+ * The lane wears the colour the page gives it — `LANE_WORDS`' role, through the tone
  * bridge — rather than one accent for all five.
  */
 function cardLine(theme: Theme, card: Card): string {
 	const id = paint(theme, "meta", cardRef(card.id));
-	const lane = paint(theme, TONE_ROLE[LANE_RULES[card.lane].role], card.lane);
+	const lane = paint(theme, TONE_ROLE[LANE_WORDS[card.lane].role], card.lane);
 	const title = paint(theme, "label", sanitizeLine(card.title));
 	return `${id} ${lane} ${SEPARATORS.item} ${title}`;
 }

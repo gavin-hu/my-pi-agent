@@ -65,7 +65,8 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
-| [`board/lanes.ts`](./board/lanes.ts) | The lanes and their moves: `LANES`, `LANE_RULES`, `TRANSITIONS`, `contractRoute`, `move`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`, `isCard`. |
+| [`board/lane.ts`](./board/lane.ts) | The lanes, and the block's record: `LANES`, `Lane`, `isLane`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`. |
+| [`workflow/transitions.ts`](./workflow/transitions.ts) | Lane changes and gates: `LANE_RULES`, `TRANSITIONS`, `REQUIREMENTS`, `Requirement`, `Transition`, `contractRoute`, `targetsFrom`, `movableLanes`, `laneIndex`, `transitionOf`, `workStartedAt`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
 | [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
@@ -75,7 +76,7 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/artifact.ts`](./workflow/artifact.ts) | An artifact's refusal: `artifactRefusal`, `artifact`. |
 | [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive` — the sentence a card in the archive answers a write with, asked before any step runs — and the one write that bumps the revision. |
 | [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `unshelve`, `note`, `approve`, `review`, `drop`. |
-| [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it, and which of them can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
+| [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it and which can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
 | [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, and the archive. |
 | [`workflow/answer.ts`](./workflow/answer.ts) | The shape of an answer: `refusal`, `BoardDetails`, `ArchiveOutcome`. |
 | [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
@@ -105,7 +106,7 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
 | [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation a person answers: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `delegate`, `presentGate`, `present`, `HolderFact`. |
-| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
+| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's write and its run against the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |
 | [`workflow/land-verb.ts`](./workflow/land-verb.ts) | Which verb runs: `VERB_SOURCES`, `verbSources`, `verbFingerprint`, `IMPORTED_LAND_FINGERPRINT`, `staleVerb`, `signedVerb`, `SignedVerb`. |
@@ -122,7 +123,7 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot: the shape a client knows. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
-| [`workflow/tone.ts`](./workflow/tone.ts) | The colour, words and order a lane, a reason and a decision row wear, as both surfaces read them. |
+| [`workflow/tone.ts`](./workflow/tone.ts) | The lane words and the colour and order a lane, a reason and a decision row wear, as both surfaces read them. |
 | [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does: one sentence for the card face, the lead's queue, and the transcript. |
 | [`session/layout.ts`](./session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
 | [`session/hosts.ts`](./session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |

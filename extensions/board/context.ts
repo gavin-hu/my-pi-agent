@@ -25,7 +25,7 @@ import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { type Card, holds } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
 import { JOIN_DOORS } from "../../lib/workflow/join.ts";
-import { laneIndex } from "../../lib/board/lanes.ts";
+import { laneIndex } from "../../lib/workflow/transitions.ts";
 import { reasonFor } from "../../lib/workflow/reason.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";

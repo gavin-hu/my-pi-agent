@@ -32,7 +32,7 @@ import { isInside } from "../path.ts";
 import { isContainedPlan, isPlanFileName, legacyPlanStore, resolvePlanArg } from "../plans/paths.ts";
 import type { Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import { contractRoute } from "../board/lanes.ts";
+import { contractRoute } from "./transitions.ts";
 
 /** The plan a card is executed against, proved to exist in this host's store. */
 export interface PlanArtifact {

@@ -17,7 +17,8 @@
 import { clampInteger } from "../json.ts";
 import { type Card, holds } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import { LANE_RULES, type Lane } from "../board/lanes.ts";
+import type { Lane } from "../board/lane.ts";
+import { LANE_RULES } from "./transitions.ts";
 
 /** The lanes a limit applies to: the two a card is pulled into. */
 export type LimitedLane = "plan" | "execute";

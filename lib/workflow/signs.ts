@@ -15,7 +15,7 @@ import { artifactRefusal } from "./artifact.ts";
 import { type Card, type CardOwner, holds, MAX_NOTES, normalizeNote, owesHandoff } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { BoardConfig } from "./config.ts";
-import { LANE_RULES } from "../board/lanes.ts";
+import { LANE_RULES } from "./transitions.ts";
 import {
 	contractApproved,
 	type Contract,

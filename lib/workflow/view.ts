@@ -21,8 +21,9 @@ import type { WaitingPage, WaitingRecipient } from "../session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, signatureOf } from "../board/card.ts";
 import { priorityOf, type Priority } from "../board/mark.ts";
-import type { Skip } from "../board/pile.ts";
-import { LANE_RULES, LANES, type Lane, type LaneRole } from "../board/lanes.ts";
+import type { Skip } from "../board/mark.ts";
+import { LANES, type Lane } from "../board/lane.ts";
+import { LANE_WORDS, type LaneRole } from "./tone.ts";
 import { DEFAULT_WIP, limitOf, type WipLimits } from "./limits.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
@@ -316,14 +317,14 @@ export function buildView(input: ViewInput): BoardView {
 	const cards = named.map((card) => viewCardOf(card, index, dependents, gone.has(card.id)));
 	const limits = input.limits ?? DEFAULT_WIP;
 	const lanes = LANES.map((key) => {
-		const rule = LANE_RULES[key];
+		const words = LANE_WORDS[key];
 		const inLane = cards.filter((card) => card.lane === key);
 		const limit = limitOf(key, limits);
 		return {
 			key,
-			label: rule.label,
-			empty: rule.empty,
-			role: rule.role,
+			label: words.label,
+			empty: words.empty,
+			role: words.role,
 			...(limit === undefined ? {} : { limit }),
 			count: inLane.length,
 			cards: inLane,
