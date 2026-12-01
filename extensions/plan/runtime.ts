@@ -160,7 +160,7 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 	for (const raw of ctx.sessionManager.getBranch()) {
 		// A `write` result is where "the plan this branch last wrote" lives, so replaying it
 		// is what keeps the chip naming that plan after `/resume` or a `/tree` hop. Only the
-		// write: a baseline also names a plan, and a view opened from `/plan list` names one
+		// write: a baseline also names a plan, and a view opened from `/plans` names one
 		// the session may never have written, which is not a plan it is holding.
 		const write = toolResultDetails(raw, PLAN_TOOL);
 		if (write) {

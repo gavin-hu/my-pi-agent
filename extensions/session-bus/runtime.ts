@@ -37,7 +37,7 @@ import {
 import type { RecordWriter } from "./record.ts";
 import { claimPathMessage, resolveClaimPaths } from "./resolve.ts";
 import { type BusStore, createBusStore, releaseClaimed } from "./store.ts";
-import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./types.ts";
+import type { InboxPeek, LapsedClaims, MailScope, SessionRecord, SessionStatus } from "./types.ts";
 
 export type { SessionBus, SessionBusOptions };
 
@@ -472,9 +472,14 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			if (!store || !record) throw new Error("session bus is not started.");
 			return store.peek(record.id, { limit: MAX_LIMIT });
 		},
-		/** Clear unaccounted mail — the one door `/sessions drop` opens. */
-		async dropUnaccounted(ids) {
-			return requireStore().dropUnaccounted(ids);
+		/** Discard mail by id: this session's inbox, and the copies no record holds. */
+		async discard(ids) {
+			if (!store || !record) throw new Error("session bus is not started.");
+			const result = await store.discard({ ids, own: record.id });
+			// A discarded file may be one this session's own watch still counts, so the depth it reports
+			// is read again rather than left to the next poll.
+			await mailWatch.refresh();
+			return result;
 		},
 		/**
 		 * Release a claim by its stored path.
@@ -542,10 +547,10 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			return messages;
 		},
 
-		/** Clear this session's inbox of the mail older than `olderThanMs` — the door `clean` opens. */
-		async cleanInbox(olderThanMs) {
+		/** End the mail past the message TTL in the inboxes one tab stands for. */
+		async clean(scope: MailScope) {
 			if (!store || !record) throw new Error("session bus is not started.");
-			const cleared = await store.cleanInbox({ now: now(), olderThanMs, own: record.id });
+			const cleared = await store.clean({ now: now(), messageTtlMs, own: record.id, scope });
 			await mailWatch.refresh();
 			return cleared;
 		},

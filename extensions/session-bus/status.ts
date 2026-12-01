@@ -12,7 +12,7 @@
  * and the prune stays with the next tool or command call.
  */
 
-import { readMailLedger, unaccountedOf, untoldIn } from "../../lib/session/mail.ts";
+import { readMailLedger, unaccountedOf, untoldIn } from "../../lib/session/ledger.ts";
 import type { RosterState } from "../../lib/session/roster.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";

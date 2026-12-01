@@ -24,8 +24,9 @@ import type {
 	ClaimConflict,
 	CleanResult,
 	DeliveryFailure,
-	DropResult,
+	DiscardResult,
 	InboxPeek,
+	MailScope,
 	SessionStatus,
 	WatchMode,
 } from "./types.ts";
@@ -159,20 +160,21 @@ export interface SessionChannel {
 	 */
 	inboxDepth(): number;
 	/**
-	 * Remove unaccounted mail by message id — the one door `/sessions drop` opens.
+	 * Discard mail by message id — the door the board's `x` opens on a message row.
 	 *
-	 * No tool action calls this: a person clears evidence, a session does not. The store refuses any
-	 * id a record's inbox holds, so a mistaken id costs a sentence rather than somebody's mail.
+	 * No tool action calls this: a person clears evidence, a session does not. It reaches this
+	 * session's own inbox and the inboxes no record holds, never another session's, and the store
+	 * refuses an id one of those holds, so a mistaken id costs a sentence rather than somebody's mail.
 	 */
-	dropUnaccounted(ids: readonly string[]): Promise<DropResult>;
+	discard(ids: readonly string[]): Promise<DiscardResult>;
 	/**
-	 * Clear this session's own inbox of the mail older than `olderThanMs` — the door `clean` opens.
+	 * End the mail past the message TTL in the inboxes one tab stands for — the door `c` opens.
 	 *
 	 * No tool action calls this: the mail reached this session and went unread, so a person clears
-	 * it. It never joins, and it walks one inbox — this one — so a peer's mail is out of reach by
-	 * construction rather than by a guard.
+	 * it. It never joins, and it reaches one session's inbox or the ones nobody holds, so a peer's
+	 * mail is out of reach by construction rather than by a guard.
 	 */
-	cleanInbox(olderThanMs: number): Promise<CleanResult>;
+	clean(scope: MailScope): Promise<CleanResult>;
 	/** Release a claim by its stored repository-relative path. */
 	releaseStored(path: string): Promise<boolean>;
 	/**

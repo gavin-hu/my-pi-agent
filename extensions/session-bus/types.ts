@@ -11,9 +11,10 @@ import type { ClaimRecord, SessionRecord } from "../../lib/session/record.ts";
  * fields, its guard, and the order a queue is read in live in `lib/session/mail.ts`, so the
  * page and the bus cannot hold two ideas of what a message is.
  */
-import type { BusMessage, UnaccountedPage } from "../../lib/session/mail.ts";
+import type { BusMessage } from "../../lib/session/mail.ts";
+import type { UnaccountedPage } from "../../lib/session/ledger.ts";
 import type { RosterState } from "../../lib/session/roster.ts";
-import type { ClaimConflict, DeliveryFailure } from "../../lib/session/tool.ts";
+import type { ClaimConflict, DeliveryFailure } from "../../lib/session/client.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.
@@ -24,7 +25,8 @@ import type { ClaimConflict, DeliveryFailure } from "../../lib/session/tool.ts";
  */
 export type { ClaimRecord, SessionMode, SessionRecord } from "../../lib/session/record.ts";
 export type { WatchMode } from "../../lib/session/mail.ts";
-export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } from "../../lib/session/mail.ts";
+export type { BusMessage, MessageKind } from "../../lib/session/mail.ts";
+export type { UnaccountedMessage, UnaccountedPage } from "../../lib/session/ledger.ts";
 
 /**
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.
@@ -103,15 +105,15 @@ export interface SessionStatus {
 	 * The mail on this bus whose recipient's record is not here, absent when there is none.
 	 *
 	 * A message names its recipient by session id, and the id outlives the record that lists it — so
-	 * the roster, which counts mail per record, has no row to hang this mail on. It is named rather
-	 * than counted because the name is what a person acts on: `/sessions drop <id>` discards one, and
-	 * a count could neither be read nor cleared. It is not deleted when the record goes: a session
-	 * resumed on that id can still read it, so only a person decides what is evidence no longer.
+	 * the roster, which counts mail per record, has no row to hang this mail on. The board gives it a
+	 * tab of its own: each message is a row a person can read and discard, and the count beside them is
+	 * the page's own. It is not deleted when the record goes: a session resumed on that id can still
+	 * read it, so only a person decides what is evidence no longer.
 	 *
 	 * The page's `count` is a file count and its `messages` are the ones this read parsed, so the
 	 * number can exceed the names — a file a build cannot read is still a file nobody's record holds.
-	 * The board asks for the count alone: its poll draws a number, and reading and parsing every one of
-	 * these files on each repaint is the cost the read exists to avoid.
+	 * Both come out of the one pass that counts every row's mail, which is why a board can draw the
+	 * rows without asking for a second read.
 	 */
 	unaccounted?: UnaccountedPage;
 	claims: ClaimRecord[];
@@ -128,30 +130,41 @@ export interface SessionStatus {
 }
 
 /**
- * One id a drop was given and did not remove, and the reason it stayed.
+ * One id a discard was given and did not remove, and the reason it stayed.
  *
- * `held` is the guard: a person mistyping an id must not destroy a live session's unread mail, so
- * the file stays where its record's reader can still return it, and the sentence names that reader.
+ * `held` is the guard: a mistaken id must not destroy another session's unread mail, so the file
+ * stays where its record's reader can still return it, and the sentence names that reader.
  * `missing` is an id the bus holds no unread file for under any record.
  */
 export type KeptMail = { id: string; reason: "held"; holder: string } | { id: string; reason: "missing" };
 
 /**
- * What dropping unaccounted mail did.
+ * Which inboxes a person's sweep walks: this session's own, or the ones no record holds.
  *
- * An id can appear in both lists: a broadcast is one file per recipient, so dropping it removes the
- * copies no record holds and leaves the one a live session still has to read.
+ * The two halves the heartbeat's `pruneMail` sweeps together on the clock, which is why the pair is
+ * a scope rather than an id list: a tab draws one of them, and `c` ends what the TTL already took
+ * in the tab in front of a person.
  */
-export interface DropResult {
-	dropped: string[];
+export type MailScope = "inbox" | "unaccounted";
+
+/**
+ * What discarding mail did.
+ *
+ * An id can appear in both lists: a broadcast is one file per recipient, so discarding it removes
+ * this session's copy and the ones no record holds, and leaves the copy another session still has
+ * to read.
+ */
+export interface DiscardResult {
+	discarded: string[];
 	kept: KeptMail[];
 }
 
 /**
- * What clearing this session's inbox did: how much went, and how much the session still has.
+ * What one sweep did: how much went, and how much the swept inboxes still hold.
  *
- * The second number is the inbox's depth after the sweep, read from the files that stayed — the
- * sentence a person reads is the next state, not an echo of what the sweep meant to do.
+ * The second number is read from the files that stayed, so the sentence a person reads is the next
+ * state rather than an echo of what the sweep meant to do. For `inbox` it is this session's depth;
+ * for `unaccounted` it is every file left in the inboxes no record holds.
  */
 export interface CleanResult {
 	removed: number;

@@ -14,7 +14,7 @@ export interface PlanConfig {
 	 * Sweep the plan store automatically.
 	 *
 	 * Off makes every automatic pass a no-op — after a write, and at session
-	 * start — and leaves `/plan prune` the only door. It does not turn the
+	 * start — and leaves `/plans prune` the only door. It does not turn the
 	 * `plan` tool or plan mode off: this is retention, not the feature.
 	 */
 	enabled: boolean;

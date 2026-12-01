@@ -1,5 +1,5 @@
 /**
- * The bus's mail, as files: paging an inbox, consuming it, dropping what no record holds, and
+ * The bus's mail, as files: paging an inbox, consuming it, discarding what a person clears, and
  * ending what the message TTL has taken. Counting is not here — `lib/session/mail.ts`'s ledger is
  * the one reader of "written and not told", so a number and the queue it describes agree.
  *
@@ -20,7 +20,7 @@ import { busPaths, storedName } from "../../lib/session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/json.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../../lib/session/mail.ts";
 import type { BusStore } from "./store.ts";
-import type { CleanResult, DropResult, KeptMail } from "./types.ts";
+import type { CleanResult, DiscardResult, KeptMail, MailScope } from "./types.ts";
 
 /**
  * The message id a file name holds.
@@ -41,16 +41,21 @@ export type MailStore = Pick<BusStore, "peek" | "inbox"> & {
 	 */
 	pruneMail(input: { now: number; messageTtlMs: number; own: string }, held: ReadonlySet<string>): Promise<void>;
 	/**
-	 * Clear this session's own inbox of the mail older than `olderThanMs`.
+	 * End the mail past the message TTL in the inboxes one scope names.
 	 *
-	 * One inbox, never a peer's: the door a person opens for mail that reached them and went unread.
+	 * `inbox` is this session's own and `unaccounted` is every inbox no record holds — the two halves
+	 * the heartbeat sweeps together, on a person's word instead of on the clock.
 	 */
-	cleanInbox(input: { now: number; olderThanMs: number; own: string }): Promise<CleanResult>;
+	clean(
+		input: { now: number; messageTtlMs: number; own: string; scope: MailScope },
+		held: ReadonlySet<string>,
+	): Promise<CleanResult>;
 	/**
-	 * Remove mail `ids` name from inboxes no record holds — with the holders given, because the
-	 * records are the store's to read and this module never loads `store.ts`.
+	 * Remove the mail `ids` name from this session's inbox and from the inboxes no record holds — with
+	 * the holders given, because the records are the store's to read and this module never loads
+	 * `store.ts`.
 	 */
-	dropUnaccounted(ids: readonly string[], held: ReadonlyMap<string, string>): Promise<DropResult>;
+	discard(input: { ids: readonly string[]; own: string }, held: ReadonlyMap<string, string>): Promise<DiscardResult>;
 };
 
 /** Create the mail family over one repository's bus directory. */
@@ -150,7 +155,7 @@ export function createMailStore(dir: string): MailStore {
 		},
 
 		/**
-		 * Remove the mail `ids` name from the inboxes no record holds.
+		 * Discard the mail `ids` name: this session's own, and the copies no record holds.
 		 *
 		 * Attribution is the store's own: an inbox is filed under the hash of its recipient's id, so
 		 * hashing each record's id is the whole answer to "does anybody hold this mail" — no field a
@@ -159,19 +164,24 @@ export function createMailStore(dir: string): MailStore {
 		 * resumed in between holds its mail again, and a listing is stale the moment its person reads
 		 * it.
 		 *
-		 * An id a held inbox carries is refused and handed back with its holder's label. That is the
-		 * one guard this door needs, because a mistaken id would otherwise destroy mail its session
-		 * can still read; nothing else on the bus is this destructive and irreversible.
+		 * Another record's inbox is refused and handed back with its holder's label. That is the one
+		 * guard this door needs, because a mistaken id would otherwise destroy mail its session can
+		 * still read; nothing else on the bus is this destructive and irreversible. This session's own
+		 * inbox is not "another record's": it is the mail the person is looking at.
 		 */
-		async dropUnaccounted(ids: readonly string[], held: ReadonlyMap<string, string>): Promise<DropResult> {
+		async discard(
+			{ ids, own }: { ids: readonly string[]; own: string },
+			held: ReadonlyMap<string, string>,
+		): Promise<DiscardResult> {
 			const wanted = new Set(ids);
-			const dropped: string[] = [];
+			const discarded: string[] = [];
 			const kept: KeptMail[] = [];
-			if (wanted.size === 0) return { dropped, kept };
+			if (wanted.size === 0) return { discarded, kept };
+			const mine = storedName(own);
 			const holders = new Map([...held].map(([id, label]) => [storedName(id), label]));
 			for (const name of await readdir(inboxRoot).catch(() => [] as string[])) {
 				const directory = join(inboxRoot, name);
-				const holder = holders.get(name);
+				const holder = name === mine ? undefined : holders.get(name);
 				let removed = false;
 				for (const file of await listJson(directory)) {
 					const id = idOfFile(file);
@@ -182,15 +192,15 @@ export function createMailStore(dir: string): MailStore {
 					}
 					await rm(join(directory, file), { force: true });
 					removed = true;
-					if (!dropped.includes(id)) dropped.push(id);
+					if (!discarded.includes(id)) discarded.push(id);
 				}
-				// An inbox the drop emptied is gone, rather than kept as one empty directory per dead id.
+				// An inbox a discard emptied is gone, rather than kept as one empty directory per dead id.
 				if (removed) await dropIfEmpty(directory);
 			}
 			for (const id of wanted) {
-				if (!dropped.includes(id) && !kept.some((entry) => entry.id === id)) kept.push({ id, reason: "missing" });
+				if (!discarded.includes(id) && !kept.some((entry) => entry.id === id)) kept.push({ id, reason: "missing" });
 			}
-			return { dropped: dropped.sort(), kept: kept.sort((a, b) => a.id.localeCompare(b.id)) };
+			return { discarded: discarded.sort(), kept: kept.sort((a, b) => a.id.localeCompare(b.id)) };
 		},
 
 		async pruneMail(
@@ -207,15 +217,28 @@ export function createMailStore(dir: string): MailStore {
 		},
 
 		/**
-		 * Clear this session's own inbox of the mail older than `olderThanMs`.
+		 * End the mail past the message TTL in the inboxes one scope stands for.
 		 *
-		 * The count left is read from the files that stayed, so the sentence a person reads is the
-		 * inbox's next state rather than an echo of what the sweep meant to do.
+		 * `inbox` is this session's own; `unaccounted` is every inbox no record holds, which is the
+		 * other half of what the heartbeat's `pruneMail` sweeps. The count left is read from the files
+		 * that stayed, so the sentence a person reads is the next state rather than an echo.
 		 */
-		async cleanInbox({ now: at, olderThanMs, own }: { now: number; olderThanMs: number; own: string }) {
-			const directory = inboxDir(own);
-			const removed = await sweepInbox(directory, at, olderThanMs);
-			const left = (await listJson(directory).catch(() => [] as string[])).length;
+		async clean(
+			{ now: at, messageTtlMs, own, scope }: { now: number; messageTtlMs: number; own: string; scope: MailScope },
+			held: ReadonlySet<string>,
+		): Promise<CleanResult> {
+			const directories =
+				scope === "inbox"
+					? [inboxDir(own)]
+					: (await readdir(inboxRoot).catch(() => [] as string[]))
+							.filter((name) => !held.has(name))
+							.map((name) => join(inboxRoot, name));
+			let removed = 0;
+			let left = 0;
+			for (const directory of directories) {
+				removed += await sweepInbox(directory, at, messageTtlMs);
+				left += (await listJson(directory).catch(() => [] as string[])).length;
+			}
 			return { removed, left };
 		},
 	};

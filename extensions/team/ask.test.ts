@@ -9,7 +9,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { MAX_MESSAGE_TEXT } from "../../lib/session/mail.ts";
-import { type Peer } from "../../lib/session/tool.ts";
+import { type Peer } from "../../lib/session/client.ts";
 import { wordOf } from "../../lib/workflow/session.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";
