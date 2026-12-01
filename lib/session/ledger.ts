@@ -243,8 +243,8 @@ export interface UnaccountedMessage {
  *
  * `count` is every message file in those inboxes, whether or not this build can read it: a file
  * that does not parse counts here and is not among `messages`, so a page's number can exceed what
- * it names. That is the honest number for the door that clears it — `/sessions drop` addresses a
- * file by the id in its name — and it is the number a poll can answer without opening anything.
+ * it names. That is the honest number for a reader that draws the rows it can parse and names the
+ * difference — the board's Unaccounted tab — because a sweep ends files, not only messages.
  */
 export interface UnaccountedPage {
 	/** Oldest first; empty when the caller asked for the count alone. */

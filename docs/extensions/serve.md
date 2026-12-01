@@ -20,7 +20,7 @@ it back.
 |---|---|
 | Open the file browser | `/browse` |
 | Open the board | `/board` |
-| Read a saved plan in the browser | `/plan list`, then `Enter` |
+| Read a saved plan in the browser | `/plans`, then `Enter` |
 | Find the port the session is on | the `◉ <port>` chip in the footer |
 | Keep a URL across restarts | nothing — the port is the project's own |
 | Pin a specific port | set `serve.port` in `bytefly.json` |

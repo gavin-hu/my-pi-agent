@@ -1,5 +1,5 @@
 /**
- * How a plan file reaches the disk, and what it leaves behind (one job).
+ * How a plan file reaches the disk, and how it leaves (one job).
  *
  * Two writes, one subject: the plan itself, atomically so a crash cannot truncate
  * the artifact a review is reading, and the revision a refinement replaces, kept
@@ -200,4 +200,43 @@ export function keepRevision(path: string, previous: string): string {
 		}
 	}
 	return target;
+}
+
+/**
+ * Remove one plan and the revision chain it wrote.
+ *
+ * A revision is its base's history and belongs to nothing without it, so the two leave
+ * together: the pattern that names a chain here is the one a refinement writes through
+ * `revisionPattern`, so a person's delete and a sweep's removal cannot disagree about which
+ * files a plan owns. The chain goes first, because a chain whose base is gone is worth
+ * nothing, while a base whose chain failed to go is still a plan.
+ *
+ * `undefined` answers a plan that is already gone: the act named a file that is not there,
+ * and there is nothing to count.
+ */
+export function removePlanFile(path: string): { removed: string; revisions: number } | undefined {
+	const dir = dirname(path);
+	let names: string[];
+	try {
+		const pattern = revisionPattern(path);
+		names = readdirSync(dir).filter((name) => pattern.test(name));
+	} catch {
+		names = [];
+	}
+	let revisions = 0;
+	for (const name of names) {
+		try {
+			unlinkSync(join(dir, name));
+			revisions += 1;
+		} catch {
+			// A revision that vanished is one fewer to remove.
+		}
+	}
+	try {
+		unlinkSync(path);
+	} catch (error) {
+		if (hasErrorCode(error, "ENOENT")) return undefined;
+		throw error;
+	}
+	return { removed: basename(path), revisions };
 }

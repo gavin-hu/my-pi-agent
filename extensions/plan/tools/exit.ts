@@ -152,7 +152,7 @@ export async function executeExit(
 	// What an approval would add, asked before anyone answers: the screen names the steps it
 	// seeds, not the plan's step count, so a re-approval whose items are already there drops
 	// the clause instead of promising a merge it will not make.
-	const seeded = seededCount(pi, ctx, file.content, runtime.seeded(file.path));
+	const seeded = await seededCount(pi, ctx, file.content, runtime.seeded(file.path));
 	// One decision, however the session is attached; `review.ts` owns the loop,
 	// the baseline, and closing the browser review when the turn is aborted.
 	const { reviewPlan } = await import("../review-lazy.ts");
