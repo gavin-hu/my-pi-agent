@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { shortenPath } from "../../../lib/format.ts";
 import type { Card } from "../../../lib/board/card.ts";
 import { buildRound } from "../../../lib/workflow/round.ts";
+import { CLAIM_NEXT, formatCard } from "../../../lib/workflow/row.ts";
 import { plansDirFor } from "../../../lib/plans/paths.ts";
 import type { BoardDetails } from "../../../lib/workflow/answer.ts";
 import type { ToolFixture } from "./types.ts";
@@ -131,6 +132,16 @@ const DONE = card({
 
 const UNASSIGNED = card({ id: "5", title: "Invoice totals round the wrong way", paths: ["src/billing/totals"] });
 
+/** The pool's card once a session takes it: the same card, in `plan`, with an owner. */
+const TAKEN = card({
+	...UNASSIGNED,
+	lane: "plan",
+	owner: { id: "s-lead", label: "billing-lead" },
+	rev: 2,
+	by: "billing-lead",
+	updatedAt: NOW - 30_000,
+});
+
 /** The board the listing and the rollup share. */
 const CARDS = [UNASSIGNED, AWAITING, PLANNED, UNPLANNED, BLOCKED, DONE];
 
@@ -164,6 +175,12 @@ const HANDOFF_TEXT = [
 	"  paths: src/billing, src/api",
 	"  The card is already owned by the peer; the handoff is in its inbox.",
 ].join("\n");
+
+/** One `present`: the ask the two lines below it are the result's own text for. */
+const PRESENTED: BoardDetails = { action: "present", sign: "approve", me: ME, card: AWAITING };
+
+/** The line the `present` call's result adds under the card: where the person's word is typed. */
+const PRESENT_NEXT = "presented · a person signs it: `/board sign 6`";
 
 /** One finished card set aside, as the tool reports it. */
 const ARCHIVED: BoardDetails = {
@@ -210,6 +227,30 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		},
 	},
 	{
+		name: "card",
+		tool: "card",
+		group: "package",
+		label: "one card read: its lane, owner, contract and notes",
+		identity: "#1",
+		args: { action: "show", id: "1" },
+		result: {
+			content: [{ type: "text", text: formatCard(PLANNED) }],
+			details: { action: "show", me: ME, card: PLANNED } as BoardDetails,
+		},
+	},
+	{
+		name: "card-take",
+		tool: "card",
+		group: "package",
+		label: "a pool card taken into plan, with the next step the board enforces",
+		identity: "#5",
+		args: { action: "take", id: "5" },
+		result: {
+			content: [{ type: "text", text: [formatCard(TAKEN), CLAIM_NEXT].join("\n") }],
+			details: { action: "take", me: ME, card: TAKEN } as BoardDetails,
+		},
+	},
+	{
 		name: "card-refused",
 		tool: "card",
 		group: "package",
@@ -250,7 +291,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		},
 	},
 	{
-		name: "card-gated",
+		name: "board-gated",
 		tool: "card",
 		group: "package",
 		label: "a move to execute refused until the contract is approved",
@@ -272,6 +313,18 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 					"#6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board sign 6` (ask team-lead with `session send`).",
 			} as BoardDetails,
 			isError: true,
+		},
+	},
+	{
+		name: "card-present",
+		tool: "card",
+		group: "package",
+		label: "a contract presented, waiting for a person's word",
+		identity: "#6",
+		args: { action: "present", id: "6" },
+		result: {
+			content: [{ type: "text", text: [formatCard(AWAITING), PRESENT_NEXT].join("\n") }],
+			details: PRESENTED,
 		},
 	},
 	{

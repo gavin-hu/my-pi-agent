@@ -96,6 +96,12 @@ export function formatCount(count: number): string {
  * fields a contract needs, and one that names the lanes a tool accepts are the same
  * sentence, and a second copy drifts on the comma.
  */
+/** The first few names, then a `+N` for the rest: `a, b, c +2`. */
+export function namesOf(labels: readonly string[]): string {
+	const head = labels.slice(0, 3).join(", ");
+	return labels.length > 3 ? `${head} +${labels.length - 3}` : head;
+}
+
 export function listOf(entries: readonly string[], conjunction: "or" | "and" = "or"): string {
 	if (entries.length === 0) return "nothing";
 	if (entries.length === 1) return entries[0] ?? "nothing";

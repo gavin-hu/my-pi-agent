@@ -139,6 +139,10 @@ const GIT_REF_PATTERN = "^[A-Za-z0-9_./@^~{}+:=][A-Za-z0-9_./@^~{}+:=,-]*$";
 /** A path passed after `--`: no control characters. */
 const GIT_PATH_PATTERN = "^[^\\u0000-\\u001f]*$";
 
+/** Most commits `log` returns when `limit` is omitted, and the hard cap. */
+const DEFAULT_LOG_LIMIT = 20;
+const MAX_LOG_LIMIT = 200;
+
 /**
  * The `git` tool's parameters.
  *
@@ -169,7 +173,7 @@ export const GitParams = Type.Object({
 		}),
 	),
 	limit: Type.Optional(
-		Type.Integer({ minimum: 1, maximum: 200, description: "`log`: most commits, 1-200 (default 20)." }),
+		Type.Integer({ minimum: 1, maximum: MAX_LOG_LIMIT, description: "`log`: most commits, 1-200 (default 20)." }),
 	),
 	staged: Type.Optional(Type.Boolean({ description: "`diff`: compare the index (`--cached`)." })),
 	stat: Type.Optional(Type.Boolean({ description: "`diff`, `log`, `show`: a diffstat instead of content." })),
@@ -246,10 +250,6 @@ function registerGitTool(pi: ExtensionAPI): void {
 		},
 	});
 }
-
-/** Most commits `log` returns when `limit` is omitted, and the hard cap. */
-const DEFAULT_LOG_LIMIT = 20;
-const MAX_LOG_LIMIT = 200;
 
 /** What every diff-running verb is given, so a repository's own program never runs. */
 const FORCED_DIFF_FLAGS = ["--no-textconv", "--no-ext-diff", "--no-color"] as const;

@@ -13,7 +13,7 @@
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "../../lib/session/who.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
-import { namesOf } from "../../lib/workflow/hand-text.ts";
+import { namesOf } from "../../lib/format.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 
 /** A session as the roster reads it. */
