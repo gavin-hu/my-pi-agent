@@ -28,11 +28,13 @@ const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 describe("the team extension", () => {
-	test("registers one tool and one command, and opens nothing", async () => {
+	test("registers one command, no tool, and opens nothing", async () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
 			team(fake.pi, { session: stubSession() });
-			expect([...fake.tools.keys()]).toEqual(["team"]);
+			// A handoff is `card hand`, a question is `session send`, and the seat is `board seat`: the
+			// round needs no verb of its own, so a second tool over the same cards cannot drift from them.
+			expect(fake.tools.size).toBe(0);
 			// `/team` prints the round; the store and the bus are read when it runs, not now.
 			expect([...fake.commands.keys()]).toEqual(["team"]);
 		});
@@ -48,19 +50,18 @@ describe("the team extension", () => {
 	});
 
 	/**
-	 * The tool a session is offered: the team's own question, asked where a turn starts.
+	 * What a turn start still owns: the bar's word for this transcript.
 	 *
-	 * `board` proves the machinery; these cases are the one difference — `solo: false`, so a run with
-	 * no bus offers nothing, because there is nothing to hand over.
+	 * The tool list is no longer this entry's business — `board` and `card` are offered by the extension
+	 * that owns the cards — so what is left is the name a footer draws, and the fact that a turn with no
+	 * bus says nothing at all.
 	 */
-	describe("the tool a session is offered", () => {
+	describe("the word a turn announces", () => {
 		const NOW = 50_000;
 
 		/** A session whose bus directory is a temp dir a case can put a record in. */
 		function onBus(): { session: BoardSession; dir: string } {
 			const dir = temps.track(tempDir("pi-team-gate-"));
-			// Both, because membership asks the host-named read: this double names no machine, so the two
-			// are one read, and a case that planted a record here would otherwise see the stub's refusal.
 			const readThisRoster = async () => {
 				const { readRoster } = await import("../../lib/session/roster.ts");
 				return readRoster(dir);
@@ -90,54 +91,30 @@ describe("the team extension", () => {
 			return fake;
 		}
 
-		test("is offered only once a turn finds this session on the team", async () => {
+		test("names the session the record carries, and activates no tool", async () => {
 			await withEnv(ENABLED, async () => {
 				const bus = onBus();
-				const { ctx } = fakeCtx({ sessionId: "s-lead" });
-				const fake = busEntry(bus.session);
-				await turn(fake, ctx);
-				expect(fake.pi.getActiveTools()).not.toContain("team");
-
 				await writeJoinedRecord(bus.dir, { id: "s-lead", label: "billing-lead", lastSeen: NOW });
-				await turn(fake, ctx);
-				expect(fake.pi.getActiveTools()).toContain("team");
-			});
-		});
-
-		test("is withdrawn the turn after the record goes", async () => {
-			await withEnv(ENABLED, async () => {
-				const bus = onBus();
-				const file = await writeJoinedRecord(bus.dir, { id: "s-lead", label: "billing-lead", lastSeen: NOW });
 				const fake = busEntry(bus.session);
 				const { ctx } = fakeCtx({ sessionId: "s-lead" });
+				const heard: unknown[] = [];
+				fake.pi.events.on("teammate", (event: unknown) => heard.push(event));
 				await turn(fake, ctx);
-				expect(fake.pi.getActiveTools()).toContain("team");
-				const { removeBusRecord } = await import("../../test/helpers/bus.ts");
-				removeBusRecord(file);
-				await turn(fake, ctx);
-				expect(fake.pi.getActiveTools()).not.toContain("team");
+				expect(heard).toHaveLength(1);
+				// Nothing this extension registers: the announcements are a bar's fact, not a tool's.
+				expect(fake.tools.size).toBe(0);
 			});
 		});
 
-		test("is never offered with no bus loaded, however long the session runs", async () => {
+		test("says nothing for a session on no team", async () => {
 			await withEnv(ENABLED, async () => {
 				const fake = createFakePi();
 				team(fake.pi, { session: stubSession() });
+				const heard: unknown[] = [];
+				fake.pi.events.on("teammate", (event: unknown) => heard.push(event));
 				await turn(fake, fakeCtx().ctx);
 				await turn(fake, fakeCtx().ctx);
-				// `solo: false` is the whole difference from `board`: nothing can be handed over.
-				expect(fake.pi.getActiveTools()).not.toContain("team");
-			});
-		});
-
-		test("is offered on a session that starts in-process with a record already on the bus", async () => {
-			await withEnv(ENABLED, async () => {
-				const bus = onBus();
-				await writeJoinedRecord(bus.dir, { id: "s-lead", label: "billing-lead", lastSeen: NOW });
-				const fake = busEntry(bus.session);
-				const { ctx } = fakeCtx({ sessionId: "s-lead" });
-				for (const handler of fake.handlers.get("session_start") ?? []) await handler({}, ctx);
-				expect(fake.pi.getActiveTools()).toContain("team");
+				expect(heard).toEqual([]);
 			});
 		});
 	});
