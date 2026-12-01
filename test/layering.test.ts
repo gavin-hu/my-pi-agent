@@ -132,6 +132,27 @@ function domainReachers(edges: readonly Edge[]): string[] {
 		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — the teammate's key is the floor`);
 }
 
+/**
+ * Edges that break the ladder inside `lib/`: `session/` is the floor, `team/` is the vocabulary above
+ * it, and `workflow/` is the domain above both.
+ *
+ * The floor reaches no team module and no rule; the vocabulary reaches no rule. A host type, a
+ * `node:*` builtin and `format.ts` are all fine — what is forbidden is an edge upward. A suite is
+ * exempt, because proving a composition through the thing it composes is what a suite is for.
+ */
+function ladderOffenders(edges: readonly Edge[]): string[] {
+	return edges.flatMap((edge) => {
+		if (edge.file.endsWith(".test.ts")) return [];
+		const fromSession = edge.file.startsWith("lib/session/");
+		const fromTeam = edge.file.startsWith("lib/team/");
+		if (fromSession && (edge.to.startsWith("lib/team/") || edge.to.startsWith("lib/workflow/")))
+			return [`${edge.file}:${edge.line}: imports ${edge.to} — the session floor is below the team and the domain`];
+		if (fromTeam && edge.to.startsWith("lib/workflow/"))
+			return [`${edge.file}:${edge.line}: imports ${edge.to} — the team's vocabulary is below the domain`];
+		return [];
+	});
+}
+
 describe("the dependency layers", () => {
 	test("the bus is the floor: no workflow rule and no other extension", () => {
 		// A bus that knew a card, or another extension, could not be the transport the other two
@@ -164,6 +185,25 @@ describe("the dependency layers", () => {
 			.filter((edge) => edge.to.startsWith("extensions/"))
 			.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — lib/ is below every extension`);
 		expect(offenders).toEqual([]);
+	});
+
+	test("the session floor is below the team and the domain, and the team below the domain", () => {
+		// #1100's ladder: a record and its reads reach no rule, and the team's vocabulary reaches none
+		// either — the two things that need the board (the take's gates and the retirement's locked
+		// write) stay above, in `workflow/`.
+		expect(ladderOffenders([...edgesOf(join(libDir, "session")), ...edgesOf(join(libDir, "team"))])).toEqual([]);
+	});
+
+	test("the ladder rule bites, and leaves a suite and the domain alone", () => {
+		expect(ladderOffenders([{ file: "lib/session/who.ts", line: 3, to: "lib/team/name.ts" }])).toEqual([
+			"lib/session/who.ts:3: imports lib/team/name.ts — the session floor is below the team and the domain",
+		]);
+		expect(ladderOffenders([{ file: "lib/team/name.ts", line: 9, to: "lib/workflow/config.ts" }])).toEqual([
+			"lib/team/name.ts:9: imports lib/workflow/config.ts — the team's vocabulary is below the domain",
+		]);
+		// A suite may prove a composition, and the domain may use both halves.
+		expect(ladderOffenders([{ file: "lib/team/tab.test.ts", line: 12, to: "lib/workflow/view.ts" }])).toEqual([]);
+		expect(ladderOffenders([{ file: "lib/workflow/session.ts", line: 30, to: "lib/session/roster.ts" }])).toEqual([]);
 	});
 
 	test("the workflow domain and the surfaces never reach each other", () => {
