@@ -13,11 +13,16 @@
  * before anything is compared, because branch data can be tampered with, migrated, or
  * written by an older build.
  *
+ * One field is the exception: a row's `planStep` marker is dropped when it cannot be read,
+ * and the row is kept. The rule above protects what a reader sees; a marker only says which
+ * row a plan's tick reaches, so its absence is already legal and an unreadable one must not
+ * cost the list its readability.
+ *
  * Value-only: no module state, no host access.
  */
 
 import { overLimit, sanitizeLine } from "../format.ts";
-import { itemKey, MAX_CONTENT, MAX_TODOS, readStatus, TODO_STATUSES, type TodoItem } from "./item.ts";
+import { itemKey, MAX_CONTENT, MAX_TODOS, planStepOf, readStatus, TODO_STATUSES, type TodoItem } from "./item.ts";
 
 /** One way a list can fail to be a list. */
 export type ListRefusal =
@@ -76,7 +81,10 @@ export function readList(raw: unknown, cap = MAX_TODOS): ListRead {
 				refusal: { reason: "active-form-too-long", index, length: activeForm.length, max: MAX_CONTENT },
 			};
 		}
-		items.push(activeForm ? { content, status, activeForm } : { content, status });
+		const planStep = planStepOf(item.planStep);
+		const row: TodoItem = activeForm ? { content, status, activeForm } : { content, status };
+		if (planStep !== undefined) row.planStep = planStep;
+		items.push(row);
 	}
 
 	if (inProgress > 1) return { ok: false, refusal: { reason: "two-in-progress" } };

@@ -102,6 +102,20 @@ describe("todo tool", () => {
 		expect(result.structuredContent).toEqual({ todos: [{ content: "One", status: "pending" }], action: "write" });
 	});
 
+	test("mirrors a row's plan step into structured content", async () => {
+		const { tool } = setup();
+		const { ctx } = fakeCtx();
+		const result = await callTool(
+			tool,
+			{ todos: [{ content: "One", status: "pending", planStep: { path: "p", step: 2 } }] },
+			ctx,
+		);
+		expect(result.structuredContent).toEqual({
+			todos: [{ content: "One", status: "pending", planStep: { path: "p", step: 2 } }],
+			action: "write",
+		});
+	});
+
 	test("updates the widget on a TUI session", async () => {
 		const { tool } = setup();
 		const { ctx, widgetCalls } = fakeCtx({ mode: "tui" });
