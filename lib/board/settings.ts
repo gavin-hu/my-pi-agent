@@ -1,0 +1,135 @@
+/**
+ * The `board` and `team` sections of `bytefly.json`: the one file a board's settings live in.
+ *
+ * The sections are the floor's, so their readers are too — this module reads the file, clamps what
+ * it states, and reaches no rule. The shape and the default a setting is read into are the
+ * section's, so they are stated here and `limits.ts` imports them downward: the arithmetic that
+ * spends a number is `limits.ts`'s, and the composite a store hands to `applyOp` is
+ * `workflow/config.ts`'s, which loads this module with `import()` when a store opens so no entry
+ * pays for the read at registration. A surface reads the same two sections here rather than through
+ * that composite, because a screen that declared its own default would drift from the loader's.
+ */
+
+import { asRecord, clampInteger } from "../json.ts";
+import { loadConfigSection } from "../config.ts";
+import type { Lead } from "./contract.ts";
+import { labelKey, normalizeLabel } from "../session/who.ts";
+import { normalizeLead } from "./sign.ts";
+
+/** The largest limit a misconfigured file may ask for. */
+export const MAX_WIP = 20;
+
+/** The lanes a limit applies to: the two a card is pulled into. */
+export type LimitedLane = "plan" | "execute";
+
+/** The limits one board enforces: two lanes, and one session. */
+export type WipLimits = Record<LimitedLane, number> & {
+	/**
+	 * How many cards one session may hold in flight. The lane caps bound a team; this bounds a
+	 * session, which is the "one card at a time" rule with a number behind it.
+	 */
+	perOwner: number;
+};
+
+/** A board's limits when nobody said otherwise: one card per session, three planning, five in flight. */
+export const DEFAULT_WIP: WipLimits = { perOwner: 1, plan: 3, execute: 5 };
+
+/**
+ * The limits a config section asks for, each clamped into range.
+ *
+ * A missing key keeps the default, so a user who sets only `execute` keeps the ordinary
+ * `plan` limit rather than a zero that would freeze the board.
+ */
+export function normalizeWip(raw: Record<string, unknown> | undefined, base: WipLimits = DEFAULT_WIP): WipLimits {
+	return {
+		perOwner: clampInteger(raw?.perOwner, base.perOwner, 1, MAX_WIP),
+		plan: clampInteger(raw?.plan, base.plan, 1, MAX_WIP),
+		execute: clampInteger(raw?.execute, base.execute, 1, MAX_WIP),
+	};
+}
+
+/** The limits a `board` section asks for, each clamped into range. */
+export function normalizeWipConfig(raw: Record<string, unknown> | undefined, base: WipLimits = DEFAULT_WIP): WipLimits {
+	return normalizeWip(asRecord(raw?.wip), base);
+}
+
+/** One board's limits: the `board` section, the project's layer over the global one. */
+export function readWipSettings(cwd: string, options: { agentDir?: string } = {}): WipLimits {
+	return loadConfigSection(cwd, "board", DEFAULT_WIP, normalizeWipConfig, options);
+}
+
+/** What a project's `team` section says: who signs, and who is on the team. */
+export interface TeamConfig {
+	/** The team name whose signature satisfies the two gates; empty only when a file states none. */
+	lead: Lead;
+	/**
+	 * The team's names, in the order they are drawn or stated.
+	 *
+	 * `DEFAULT_TEAM_CONFIG` fills this when no file names a team; a file that states a list replaces
+	 * it whole, and an empty list is a team of nobody — the footer draws a session's name only when it
+	 * is one of these, so a project that states none draws no chip. The list is the one place a
+	 * repository says who is on its team.
+	 */
+	teammates: readonly string[];
+}
+
+/**
+ * The team a project starts with: the name whose signature the gates take, and five names to draw.
+ *
+ * A default rather than a vocabulary — a file states the team it wants, `[]` included, and this is
+ * only what a file that states nothing leaves. The lead is a name, not a role: only a session
+ * called `gavin` signs. A session may not take the lead's own name, so `tom` is the first name a
+ * nameless one draws — and a repository holding all five leaves it drawn by its address, with no
+ * sixth name invented.
+ */
+export const DEFAULT_TEAM_CONFIG: TeamConfig = { lead: "gavin", teammates: ["gavin", "tom", "jack", "mike", "sam"] };
+
+/**
+ * The settings a `team` section asks for.
+ *
+ * Each key falls back on its own, so a file that sets only `lead` keeps the team it was given and
+ * one that sets only `teammates` keeps its lead. The project's layer is normalized over the
+ * global one, so a key the nearer file does not state keeps the farther file's answer. A key the
+ * file does state is taken as written — including an empty list, which is a project saying what
+ * its team is rather than a file that said nothing.
+ */
+export function normalizeTeamConfig(
+	raw: Record<string, unknown> | undefined,
+	base: TeamConfig = DEFAULT_TEAM_CONFIG,
+): TeamConfig {
+	return {
+		lead: normalizeLead(raw?.lead, base.lead),
+		teammates: normalizeTeammates(raw?.teammates, base.teammates),
+	};
+}
+
+/** The team a project states: the project's `team` section over the global one. */
+export function readTeamConfig(cwd: string, options: { agentDir?: string } = {}): TeamConfig {
+	return loadConfigSection(cwd, "team", DEFAULT_TEAM_CONFIG, normalizeTeamConfig, options);
+}
+
+/** The most names a team may hold: the bar compares a session's name against each one. */
+export const MAX_TEAMMATES = 20;
+
+/**
+ * The names a file states as a team: the labels it wrote, in the order it says them.
+ *
+ * The project's list is the whole vocabulary — a file that says nothing keeps the base the caller
+ * hands in, and a stated list replaces it — so a name is kept as one line, the way every label is,
+ * and a name stated twice is dropped because a team is a set. An empty list is an answer and stays
+ * empty: it is a project saying nobody is on its team, which is not the same as a file that said
+ * nothing, and it is how a project clears the default names. Past {@link MAX_TEAMMATES} the rest is
+ * not a team a bar can keep.
+ */
+export function normalizeTeammates(raw: unknown, base: readonly string[] = []): readonly string[] {
+	if (!Array.isArray(raw)) return base;
+	const kept: string[] = [];
+	for (const value of raw) {
+		if (typeof value !== "string") continue;
+		const name = labelKey(normalizeLabel(value, ""));
+		if (name === "" || kept.includes(name)) continue;
+		kept.push(name);
+		if (kept.length === MAX_TEAMMATES) break;
+	}
+	return kept;
+}

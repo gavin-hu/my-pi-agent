@@ -17,8 +17,9 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, holds } from "../../lib/workflow/card.ts";
-import { LANE_RULES } from "../../lib/workflow/lanes.ts";
+import { holds } from "../../lib/board/card.ts";
+import { cardRef } from "../../lib/board/card.ts";
+import { laneFacts } from "../../lib/workflow/view.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { listOf } from "../../lib/format.ts";
 import { presenceOf } from "../../lib/session/roster.ts";
@@ -59,7 +60,7 @@ export async function releaseEnded(session: SweepSession, ctx: ExtensionContext)
 		const now = session.now();
 		const released: string[] = [];
 		for (const card of cards) {
-			if (card.owner === undefined || LANE_RULES[card.lane].terminal) continue;
+			if (card.owner === undefined || laneFacts(card.lane).terminal) continue;
 			// A card this session holds is not its to release. A `/resume` that kept the id is already the
 			// holder by it, and the record the crashed process left behind is gone by pid — so this sweep,
 			// which runs right after the re-claim of those same paths, would take back what it just resumed.

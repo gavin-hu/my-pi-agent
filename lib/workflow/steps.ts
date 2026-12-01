@@ -15,22 +15,22 @@
  */
 
 import { listOf } from "../format.ts";
-import { type ArtifactProof, artifactRefusal, planCollision, proved } from "./artifact.ts";
+import { artifactRefusal, planCollision, proved } from "./artifact.ts";
+import type { ArtifactProof } from "./answer.ts";
 import {
 	type Card,
 	type CardOwner,
 	type CardShelved,
-	cardRef,
 	dependsOf,
 	holds,
 	normalizeNote,
 	normalizePathHints,
 	normalizePlanPath,
-	normalizePriority,
 	normalizeShelfNote,
 	normalizeTitle,
-	priorityOf,
-} from "./card.ts";
+} from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { breakingOf, normalizeBreaking, normalizePriority, normalizeType, priorityOf } from "../board/mark.ts";
 import { type BoardConfig } from "./config.ts";
 import {
 	CONTRACT_LINES,
@@ -39,16 +39,19 @@ import {
 	mergedContract,
 	missingContractFields,
 	normalizeContractField,
-} from "./contract.ts";
-import type { LandingVerdict } from "./landing.ts";
-import { breakingOf, normalizeBreaking, normalizeType } from "./kind.ts";
-import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "./lanes.ts";
+} from "../board/contract.ts";
+import type { LandingVerdict } from "./answer.ts";
+import { blockFields, type Lane } from "../board/lane.ts";
+import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
-import { answered, appendNote, owesAnnouncement, penMark, requestRefusal, signedAs, signNote } from "./signs.ts";
-import { ownerRefusal, type WipLimits, wipRefusal } from "./limits.ts";
-import { owesHandoff } from "./card.ts";
+import { penMark, signedAs } from "../board/sign.ts";
+import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
+import { ownerRefusal, wipRefusal } from "./limits.ts";
+import type { WipLimits } from "../board/settings.ts";
+import { owesHandoff } from "../board/card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
-import type { Actor, CardOp, Prepared } from "./rules.ts";
+import type { CardOp, Prepared } from "./answer.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** Pull a backlog card into `plan`: the one door into the work. */
 export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLimits, ownerLabel?: string): Prepared {

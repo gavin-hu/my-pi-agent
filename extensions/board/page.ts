@@ -33,10 +33,10 @@ import {
 	settlePointer,
 	urlOf,
 } from "../../lib/workflow/page-pointer.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
-import { pageActor } from "../../lib/workflow/seat.ts";
+import { type Actor, pageActor } from "../../lib/board/contract.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
-import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
+import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
+import { type BoardStore } from "../../lib/workflow/door.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
 import { BOARD_CLIENT_JS } from "./view/client.ts";
@@ -61,7 +61,7 @@ export const IDLE_STOP_MS = 60_000;
  */
 export const IDLE_FIRST_MS = 120_000;
 
-/** What `/board status` prints. */
+/** What the page's own status answers. */
 export interface BoardPageStatus {
 	running: boolean;
 	/** True when this session opened somebody else's page instead of serving one. */
@@ -134,7 +134,7 @@ export interface BoardPage {
 	start: (ctx: ExtensionContext, view?: PageView) => Promise<PageStart>;
 	/** Give the prefix back; the session's server closes with its last mount. */
 	stop: () => Promise<boolean>;
-	/** What `/board status` prints: served here, watched, watched and dead, or absent. */
+	/** What the page's `status` answers: served here, watched, watched and dead, or absent. */
 	status: () => Promise<BoardPageStatus>;
 	/** Drop the note of a page that has stopped answering; `live` when it answers again. */
 	dropStale: (ctx: ExtensionContext) => Promise<StaleDrop>;
@@ -393,7 +393,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	});
 
 	/**
-	 * What `/board status` answers, wherever the page is: served here, watched, watched and
+	 * What the page's `status` answers, wherever the page is: served here, watched, watched and
 	 * dead, or absent.
 	 *
 	 * A watched page is probed, because the note saying it exists is not the same thing as
@@ -432,7 +432,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	 * check makes that true even if a new page wrote one in between. Either way this session
 	 * stops watching what it was: a note already removed by its owner, or replaced by a newer
 	 * one, is not one this session can clear, and holding the reference to it is what kept
-	 * `/board status` calling a gone note stale and `/board stop` calling its page alive.
+	 * the status call calling a gone note stale and `/board stop` calling its page alive.
 	 */
 	const dropStale = async (ctx: ExtensionContext): Promise<StaleDrop> => {
 		const pointer = attachedTo;

@@ -18,7 +18,12 @@ import { clip, clipMiddle } from "../../../../lib/tui/columns.ts";
 import { BODY_INDENT } from "../../../../lib/tui/indent.ts";
 import { keyValueRow } from "../../../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../../../lib/tui/tokens.ts";
-import { detailLines as reportDetailLines, reportSummary, reportSeverity, severityRole } from "../../doctor/format.ts";
+import {
+	doctorDetailLines as reportDetailLines,
+	reportSummary,
+	reportSeverity,
+	severityRole,
+} from "../../doctor/format.ts";
 import { rowBadge } from "../format.ts";
 import type { SettingView } from "../settings.ts";
 import { configPath } from "../settings-runtime.ts";

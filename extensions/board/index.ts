@@ -25,11 +25,12 @@ import {
 	type Unregister,
 } from "../../lib/session/client.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
-import { LEAD_COMMAND, type LeadDoor, registerCommands } from "./commands.ts";
+import { LEAD_COMMAND, registerCommands } from "./commands.ts";
+import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
 import type { LeadDeps, LeadRuntime } from "./runtime.ts";

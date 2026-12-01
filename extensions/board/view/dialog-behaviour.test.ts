@@ -25,7 +25,7 @@ import {
 import { type Doc, type ElementLike, focusedClass, focusedId, hidden } from "../../../test/helpers/board-dom.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
-import { personActor } from "../../../lib/workflow/signs.ts";
+import { personActor } from "../../../lib/board/sign.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const clock = makeClock(1_760_000_000_000);

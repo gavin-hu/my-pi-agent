@@ -9,7 +9,7 @@
  */
 
 import { MAX_LABEL } from "../../../lib/session/who.ts";
-import { MAX_TEAMMATES } from "../../../lib/workflow/config.ts";
+import { MAX_TEAMMATES } from "../../../lib/board/settings.ts";
 import { overLimit } from "../../../lib/format.ts";
 
 /** What a text row accepts, checked before a write so the file cannot hold less. */

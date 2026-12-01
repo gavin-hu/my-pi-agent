@@ -222,7 +222,7 @@ export async function joinTeam(session: JoinSession, team: Register, ctx: Extens
 }
 
 /**
- * What this session's team is now, for `/board status`.
+ * What this session's team is now, for the page's line.
  *
  * The live record first: its label is what a peer resolves, and its `watching` is the fact a
  * disarm on the board changes without telling this session. A record the bus no

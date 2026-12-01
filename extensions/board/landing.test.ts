@@ -12,7 +12,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import { landingFor, landingGate, landedWithoutMerge } from "../../lib/workflow/landing.ts";
 import { resolvedByMerge } from "../../lib/git/read.ts";
 import { createExecRunner } from "../../lib/git/runner.ts";
@@ -20,7 +20,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { LEAD, NOW, written } from "../../test/helpers/fixtures/board-rules.ts";
 import { execP, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
 import { tempDir } from "../../test/helpers/env.ts";
-import { landedChain } from "./proof.ts";
+import { landedChain } from "../../lib/workflow/proof.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

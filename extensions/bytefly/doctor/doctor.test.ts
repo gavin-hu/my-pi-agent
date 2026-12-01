@@ -15,7 +15,7 @@ import { settle } from "../../../test/helpers/process.ts";
 import { DEFAULT_CONFIG, loadConfig, normalizeConfig } from "./config.ts";
 import {
 	countFindings,
-	detailLines,
+	doctorDetailLines,
 	formatExtension,
 	formatHeadline,
 	formatReport,
@@ -195,21 +195,21 @@ describe("rows and detail", () => {
 
 	test("wraps detail to the width and caps it at the row budget", () => {
 		const long = makeReport("worktree", [makeFinding("git", "missing", "x".repeat(200))]);
-		const lines = detailLines(long, fakeTheme, 40, 3);
+		const lines = doctorDetailLines(long, fakeTheme, 40, 3);
 		expect(lines.length).toBe(3);
 		expect(lines.at(-1)).toContain("…");
 		for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(40);
 	});
 
 	test("shows the hint indented under its finding", () => {
-		const lines = detailLines(missing, fakeTheme, 60, 4);
+		const lines = doctorDetailLines(missing, fakeTheme, 60, 4);
 		expect(lines.join("\n")).toContain("→ install git");
 	});
 
 	test("shows notes only once the screen is expanded", () => {
 		const report = makeReport("bytefly", [makeFinding("platform", "info", "TUI only")]);
-		expect(detailLines(report, fakeTheme, 60, 4).join("\n")).toContain("no problems");
-		expect(detailLines(report, fakeTheme, 60, 4, true).join("\n")).toContain("TUI only");
+		expect(doctorDetailLines(report, fakeTheme, 60, 4).join("\n")).toContain("no problems");
+		expect(doctorDetailLines(report, fakeTheme, 60, 4, true).join("\n")).toContain("TUI only");
 	});
 });
 

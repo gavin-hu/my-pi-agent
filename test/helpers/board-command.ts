@@ -10,13 +10,14 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_COMMAND, type LeadDoor, registerCommands } from "../../extensions/board/commands.ts";
+import { BOARD_COMMAND, registerCommands } from "../../extensions/board/commands.ts";
+import type { LeadDoor } from "../../extensions/board/lead-command.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import type { Deliver, Register, Registered, RegisterInput } from "../../lib/session/client.ts";
 import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
+import { personActor } from "../../lib/board/sign.ts";
+import type { BoardStore } from "../../lib/workflow/door.ts";
 import { boardHarness } from "./board.ts";
 import { runner } from "./board-signs.ts";
 import { registeredRecord } from "./bus.ts";
@@ -28,7 +29,7 @@ import { makeTempTracker } from "./git.ts";
 const PERSON = personActor();
 
 import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/board/page.ts";
-import type { VerifyRun } from "../../lib/workflow/verify.ts";
+import type { VerifyRun } from "../../lib/workflow/answer.ts";
 
 /** A page that records every call and answers with a fixed status. */
 export function fakeBoardPage(): { page: BoardPage; calls: string[] } {

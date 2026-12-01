@@ -47,7 +47,7 @@ import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL
 import { createToolSetFilter } from "../../lib/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import type { TeamState } from "../../lib/workflow/join.ts";
-import { notToldLine } from "../../lib/workflow/lead.ts";
+import { handedSeatLine } from "../../lib/workflow/door.ts";
 import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import {
 	dropSeat,
@@ -341,10 +341,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// gives the lead's word up — it belongs to whoever holds the lease now — and draws its own.
 			const answered = await deps.name(ctx);
 			const reason = await deps.notify(ctx, label, handedNotice(holder.label)).catch(() => "the bus refused");
-			const line =
-				reason === undefined
-					? `seat: ${label} · handed from ${holder.label}`
-					: `seat: ${label} · handed from ${holder.label} · ${notToldLine(label, reason)}`;
+			const line = handedSeatLine(label, holder.label, reason);
 			return answered.refused === undefined ? line : `${line} · the bus kept the lead's name (${answered.refused})`;
 		},
 		reconcile: async (ctx) => {

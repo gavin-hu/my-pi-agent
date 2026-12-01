@@ -86,7 +86,9 @@ describe("/board", () => {
 	});
 
 	test("opens it on the Team tab", async () => {
-		const { calls } = await run("team");
+		// A tab is a flag on the page's own door, not a word: the page is the door under every word, so
+		// it has no verb of its own to spell.
+		const { calls } = await run("--team");
 		expect(calls).toEqual(["start team"]);
 	});
 
@@ -102,53 +104,32 @@ describe("/board", () => {
 		expect(started.notifications.at(-1)).toContain("open http://127.0.0.1:4812/?token=abc");
 	});
 
-	test("prints one line for status", async () => {
-		const { calls, notifications } = await run("status");
-		expect(calls).toEqual(["status"]);
-		expect(notifications.at(-1)).toContain("board: not running");
-	});
-
-	test("status reads the record a join left, and the page does not need to be open", async () => {
-		// The record a real join writes is what a peer resolves; the page is not required for it.
-		const session = fakeBoardSession();
-		session.recorded("agent-slead");
-		const { notifications } = await run("status", { session, bus: true });
-		expect(notifications.at(-1)).toBe("board: not running — /board opens it · on the team as agent-slead, listening");
-	});
-
 	test("does not repeat a join the bus no longer holds, and names the door instead", async () => {
 		// The standing is this process's memory; with no record behind it, naming a team would
 		// tell the person a peer can reach a session the bus has forgotten — so the line sends
 		// them to the door that would put a record back.
 		const session = fakeBoardSession();
 		session.team.record({ name: "agent-slead", listening: true });
-		const { notifications } = await run("status", { session, bus: true });
-		expect(notifications.at(-1)).toBe(
-			"board: not running — /board opens it · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
+		const { notifications } = await run("", { session, bus: true });
+		expect(notifications.at(-1)).toContain(
+			"· not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
 		);
 	});
 
 	test("says why there is no team, on the same line", async () => {
 		const session = fakeBoardSession();
 		session.team.record({ error: "the session bus is not loaded" });
-		const { notifications } = await run("status", { session, bus: true });
+		const { notifications } = await run("", { session, bus: true });
 		expect(notifications.at(-1)).toContain("· no team (the session bus is not loaded)");
 	});
 
 	test("says what a watching session may not stop, and whose page it is", async () => {
 		const { notifications } = await run("stop", { page: attachedPage() });
 		expect(notifications.at(-1)).toBe("board: nothing to stop here — team-lead serves this repository on :4812");
-		const status = await run("status", { page: attachedPage() });
-		expect(status.notifications.at(-1)).toBe("board: watching team-lead on :4812 — nothing to stop here");
 	});
 
 	test("names a watched note that answers nobody, and drops it on stop", async () => {
 		const stale = stalePage();
-		const status = await run("status", { page: stale.page });
-		expect(status.notifications.at(-1)).toBe(
-			"board: watching team-lead on :4812 — that note answers nobody; /board stop drops it",
-		);
-
 		const stopped = await run("stop", { page: stale.page });
 		expect(stale.calls).toEqual(["dropStale"]);
 		expect(stopped.notifications.at(-1)).toBe("board: dropped team-lead's note for :4812 — it answered nobody");

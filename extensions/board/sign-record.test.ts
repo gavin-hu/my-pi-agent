@@ -11,7 +11,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { BoardStore } from "../../lib/workflow/store.ts";
+import type { BoardStore } from "../../lib/workflow/door.ts";
 import { bench, claimedWithContract, flushFixture, LEAD, type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
@@ -69,7 +69,7 @@ describe("a record that could not be written", () => {
 			1_000,
 		);
 		sent.length = 0;
-		expect(await next.say("approve 1")).toContain("has nothing presented");
+		expect(await next.say("sign 1")).toContain("has nothing presented");
 		expect(sent).toEqual([]);
 	});
 });

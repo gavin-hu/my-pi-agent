@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card } from "./card.ts";
+import { type Card } from "../board/card.ts";
 import { answered, grantFor, liveRequest, requestRefusal, signOfLane } from "./signs.ts";
 import {
 	applyOp,
@@ -186,7 +186,7 @@ describe("a delegation", () => {
 	const asked = () => presentedApproval(written(), LEAD);
 
 	test("names the session that presented, the word the lane owes, and when it lapses", () => {
-		const lent = stepOf(asked(), { kind: "delegate", minutes: 15 }, PERSON);
+		const lent = stepOf(asked(), { kind: "lend", minutes: 15 }, PERSON);
 		expect(lent.contract?.delegation).toMatchObject({
 			id: LEAD.id,
 			label: LEAD.label,
@@ -199,20 +199,20 @@ describe("a delegation", () => {
 	});
 
 	test("is one session, one card and one word: another session, or the other sign, is no grant", () => {
-		const lent = stepOf(asked(), { kind: "delegate" }, PERSON);
+		const lent = stepOf(asked(), { kind: "lend" }, PERSON);
 		expect(grantFor(lent, LEAD, "approve", NOW + 1)).toBeDefined();
 		expect(grantFor(lent, OTHER, "approve", NOW + 1)).toBeUndefined();
 		expect(grantFor(lent, LEAD, "review", NOW + 1)).toBeUndefined();
 	});
 
 	test("lapses on the board's clock, with no sweep to run", () => {
-		const lent = stepOf(asked(), { kind: "delegate", minutes: 5 }, PERSON);
+		const lent = stepOf(asked(), { kind: "lend", minutes: 5 }, PERSON);
 		expect(grantFor(lent, LEAD, "approve", NOW + 5 * 60_000 - 1)).toBeDefined();
 		expect(grantFor(lent, LEAD, "approve", NOW + 5 * 60_000)).toBeUndefined();
 	});
 
 	test("lets the session sign, and records the pen it spent rather than the person's mark", () => {
-		const lent = stepOf(asked(), { kind: "delegate" }, PERSON);
+		const lent = stepOf(asked(), { kind: "lend" }, PERSON);
 		const signed = stepOf(lent, approveOf(lent), LEAD);
 		expect(signed.contract?.approved).toEqual({ by: LEAD.label, at: NOW, delegated: { by: LEAD.label, at: NOW } });
 		expect(signed.contract?.approved?.person).toBeUndefined();
@@ -227,7 +227,7 @@ describe("a delegation", () => {
 	});
 
 	test("is refused to a session that no longer holds it, and to the holder who never had it", () => {
-		const lent = stepOf(asked(), { kind: "delegate", minutes: 1 }, PERSON);
+		const lent = stepOf(asked(), { kind: "lend", minutes: 1 }, PERSON);
 		// The holder is refused by the holder rule whichever grant it had; the proof that the grant
 		// expired is the *step's* own answer for a session that would otherwise pass.
 		expect(grantFor(lent, LEAD, "approve", NOW + 60_000)).toBeUndefined();
@@ -239,14 +239,14 @@ describe("a delegation", () => {
 
 	test("is the person's to grant, is bounded, and needs an ask to lend a pen for", () => {
 		const lent = asked();
-		expect(refusal(applyOp(lent, { kind: "delegate" }, CORE, NOW, boardOf(lent)))).toContain("is a person's to lend");
-		expect(refusal(applyOp(lent, { kind: "delegate", minutes: 0 }, PERSON, NOW, boardOf(lent)))).toContain(
+		expect(refusal(applyOp(lent, { kind: "lend" }, CORE, NOW, boardOf(lent)))).toContain("is a person's to lend");
+		expect(refusal(applyOp(lent, { kind: "lend", minutes: 0 }, PERSON, NOW, boardOf(lent)))).toContain(
 			"lasts between 1 and 60 minutes",
 		);
-		expect(refusal(applyOp(lent, { kind: "delegate", minutes: 61 }, PERSON, NOW, boardOf(lent)))).toContain(
+		expect(refusal(applyOp(lent, { kind: "lend", minutes: 61 }, PERSON, NOW, boardOf(lent)))).toContain(
 			"lasts between 1 and 60 minutes",
 		);
-		expect(refusal(applyOp(written(), { kind: "delegate" }, PERSON, NOW, boardOf(written())))).toContain(
+		expect(refusal(applyOp(written(), { kind: "lend" }, PERSON, NOW, boardOf(written())))).toContain(
 			"has nothing presented",
 		);
 	});

@@ -22,10 +22,10 @@ import {
 	landedWithoutSpotCheck,
 	landingFor,
 	landingGate,
-	type LandingVerdict,
 	resolveLanding,
 	resolveLanded,
 } from "./landing.ts";
+import type { LandingVerdict } from "./answer.ts";
 import {
 	BASE,
 	BASE_AT,

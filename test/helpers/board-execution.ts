@@ -8,9 +8,9 @@
  * signature — at times in the past, so the age the page prints is the case's and not the wall clock's.
  */
 
-import type { Card } from "../../lib/workflow/card.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
+import type { Card } from "../../lib/board/card.ts";
+import type { Actor } from "../../lib/board/contract.ts";
+import { personActor } from "../../lib/board/sign.ts";
 import { LEAD } from "./board-fixture.ts";
 import type { BoardBrowser } from "./board-browser.ts";
 

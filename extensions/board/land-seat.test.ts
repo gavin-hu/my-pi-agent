@@ -8,15 +8,15 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import { SEAT_VERSION, type SeatHolder, type SeatRead } from "../../lib/workflow/seat-lease.ts";
 import { signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { cleanLanding, fakeGit, REVIEWED } from "../../test/helpers/land-git.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { landCardDoor } from "./land-action.ts";
-import type { LandSeat, LandStore } from "./land-action.ts";
+import { landCardDoor } from "../../lib/workflow/land-door.ts";
+import type { LandSeat, LandStore } from "../../lib/workflow/land-door.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

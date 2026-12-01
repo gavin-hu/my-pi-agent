@@ -14,8 +14,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardCard as pool } from "../../test/helpers/fixtures/board.ts";
-import type { Card } from "./card.ts";
-import type { Contract } from "./contract.ts";
+import type { Card } from "../board/card.ts";
+import type { Contract } from "../board/contract.ts";
 import { buildRound } from "./round.ts";
 import { formatRound, roundTally } from "./round-text.ts";
 

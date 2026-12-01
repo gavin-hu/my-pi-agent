@@ -80,7 +80,7 @@ const LONG_SUITES: Record<string, number> = {
 	"lib/workflow/rules.test.ts": 673,
 	// `session.test.ts` left this ledger by splitting its `who` cases into `who.test.ts` (#915):
 	// the reset gave that question a second row to consider, and one suite asked it twice.
-	"lib/workflow/store.test.ts": 606,
+	"lib/workflow/door.test.ts": 604,
 	"lib/workflow/view.test.ts": 418,
 	"lib/core.test.ts": 844,
 	"lib/requirements.test.ts": 733,
@@ -98,9 +98,12 @@ const LONG_SUITES: Record<string, number> = {
 	// The root contracts, measured from #746 on. Each grew while the bar read only the suites
 	// beside an extension, and `tool-render` reaching 503 is the proof that silence was not safe:
 	// this card split it, which is why there is no entry for it here.
-	"test/dependencies.test.ts": 631,
+	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
+	// modules and the request matrix are one question — which edge is allowed — asked four ways.
+	"test/layering.test.ts": 423,
+	"test/dependencies.test.ts": 630,
 	"test/release.test.ts": 633,
-	"test/settings-coverage.test.ts": 492,
+	"test/settings-coverage.test.ts": 490,
 	"test/shared-helpers.test.ts": 628,
 	"test/site-docs.test.ts": 808,
 	"test/theme.test.ts": 560,
