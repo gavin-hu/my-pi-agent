@@ -601,6 +601,12 @@ revision moved, a teammate's state did, or the rollup's clock pushed a card into
 a membership time alone decides has to be in there, or the tab keeps a frame that is no longer
 true. A client cannot invent a state the model surface would not report.
 
+`laneFacts(lane)` is the same judgement for a surface that holds only a lane and no snapshot: the
+lane's `order` in a listing, the `ownerless`, `terminal` and `pulled` facts a row and a limit turn
+on, and `route`, the sentence a refusal prints back to the lane. Every field is derived from
+`transitions.ts`'s table rather than stated a second time, which is why the page, the transcript
+and a write gate cannot describe one lane two ways.
+
 ### page-pointer.ts
 
 How a second session finds the page a repository already serves. A page is one loopback server

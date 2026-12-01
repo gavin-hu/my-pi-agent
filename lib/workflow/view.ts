@@ -29,11 +29,45 @@ import { DEFAULT_WIP, type WipLimits } from "../board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
 import { withLiveOwner } from "./round-text.ts";
+import { contractRoute, LANE_RULES, laneIndex } from "./transitions.ts";
 import type { Actor } from "../board/contract.ts";
 import { buildRound, type RoundSummary } from "./round.ts";
 import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../team/tab.ts";
 
 export type { TeammateRow, ViewTeammate };
+
+/**
+ * One lane as a surface reads it: where it sits, and the three facts a row and a refusal turn on.
+ *
+ * `terminal` and `ownerless` are what a row *looks like* — a finished card's face, and the pool that
+ * belongs to nobody — while `pulled` is the lane a limit is asked from, and `route` is the sentence a
+ * refusal prints back to it. One function because a surface holding only a lane has no snapshot to
+ * read them off, and a surface that re-decided one would be a second lane table.
+ */
+export interface LaneFacts {
+	/** Where the lane sits in `LANES`: the order a listing, a tray and a rollup share. */
+	order: number;
+	/** Whether a card in this lane has no owner. */
+	ownerless: boolean;
+	/** Whether the lane is the end of the line: nothing moves out of it. */
+	terminal: boolean;
+	/** Whether the lane admits cards by pull, and so is held to a WIP limit. */
+	pulled: boolean;
+	/** The route back to a recorded plan, which every refusal naming `contract` prints. */
+	route: string;
+}
+
+/** One lane's facts, derived from the rule table rather than stated a second time. */
+export function laneFacts(lane: Lane): LaneFacts {
+	const rule = LANE_RULES[lane];
+	return {
+		order: laneIndex(lane),
+		ownerless: rule.ownerless,
+		terminal: rule.terminal,
+		pulled: rule.pulled,
+		route: contractRoute({ lane }),
+	};
+}
 
 /** One machine on the bus, as the Team tab draws it: a `hosts/` row, not this machine's. */
 export interface ViewMachine {
