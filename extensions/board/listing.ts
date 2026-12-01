@@ -19,7 +19,7 @@ import { indexOf } from "../../lib/workflow/links.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { formatRound, withLiveOwner } from "../../lib/workflow/round-text.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
-import type { TeammateRow } from "../../lib/workflow/teammates.ts";
+import type { TeammateRow } from "../../lib/team/tab.ts";
 import { formatArchive, formatBoard, formatCard } from "./format.ts";
 import { refusal } from "./result.ts";
 import type { BoardArgs } from "./schema.ts";
@@ -49,7 +49,7 @@ function cardFiltersRefusal(args: BoardArgs, fields: readonly (keyof BoardArgs)[
  */
 async function named(roster: readonly RosterSession[] | undefined): Promise<readonly TeammateRow[] | undefined> {
 	if (roster === undefined) return undefined;
-	const { namedRows } = await import("../../lib/session-teammate.ts");
+	const { namedRows } = await import("../../lib/team/teammate.ts");
 	return namedRows(roster);
 }
 

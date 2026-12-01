@@ -158,8 +158,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// of its id — which is the state `lead-command.ts` already refuses to sign in.
 			if (!busLoaded(pi)) return {};
 			const { namePool } = await import("../../lib/workflow/join.ts");
-			const { takeName } = await import("../../lib/workflow/team-name.ts");
-			const { teamPatch } = await import("../../lib/session-teammate.ts");
+			const { takeName } = await import("../../lib/team/name.ts");
+			const { teamPatch } = await import("../../lib/team/teammate.ts");
 			const me = await session.who(ctx, ctx.cwd);
 			const pool = await namePool(session, ctx.cwd, me.name);
 			const answer = takeName({

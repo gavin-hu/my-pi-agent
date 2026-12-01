@@ -28,7 +28,7 @@ import type { DependentIndex } from "./links.ts";
 import { withLiveOwner } from "./round-text.ts";
 import type { Actor } from "./rules.ts";
 import { buildRound, type RoundSummary } from "./round.ts";
-import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "./teammates.ts";
+import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../team/tab.ts";
 
 export type { TeammateRow, ViewTeammate };
 

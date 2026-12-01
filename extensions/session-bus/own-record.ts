@@ -33,7 +33,7 @@
  */
 
 import type { ExtensionContext, SessionShutdownEvent, SessionStartEvent } from "@earendil-works/pi-coding-agent";
-import { labelOf } from "../../lib/session-teammate.ts";
+import { labelOf } from "../../lib/team/teammate.ts";
 import { sessionMode } from "./protocol.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";

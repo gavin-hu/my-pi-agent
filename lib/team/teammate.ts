@@ -17,9 +17,9 @@
  * and never resolves, so no caller addresses mail with it.
  */
 
-import { shortId } from "./session/address.ts";
-import type { SessionDetails } from "./session/details.ts";
-import type { RosterSession } from "./session/roster.ts";
+import { shortId } from "../session/address.ts";
+import type { SessionDetails } from "../session/details.ts";
+import type { RosterSession } from "../session/roster.ts";
 
 /** The details key the team owns: one key per owner, so the payload can grow without a rename. */
 export const TEAM_KEY = "team";

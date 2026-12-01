@@ -98,9 +98,10 @@ ladder rather than one flat namespace.
 | [`workflow/round.ts`](./workflow/round.ts) | The lead's round: `gateOf`, `ready`, `unassigned`. |
 | [`workflow/round-text.ts`](./workflow/round-text.ts) | The round's rows: `withLiveOwner`, `LEAD_ROUND`, `teamPhrase`. |
 | [`workflow/skipped.ts`](./workflow/skipped.ts) | The sentence for the card files a board refused. |
-| [`workflow/team-name.ts`](./workflow/team-name.ts) | The take: which name a session answers to, and the pool it draws from. |
-| [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The names a person retired, in `<board>/team.json`. |
-| [`workflow/teammates.ts`](./workflow/teammates.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
+| [`team/name.ts`](./team/name.ts) | The take: which name a session answers to, and the pool it draws from (`takeName`, `wearerOf`, `freeNames`, `takenNotice`). |
+| [`team/retirement.ts`](./team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
+| [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The one locked write a retirement takes: `readNames`, `retireName`, `liftName`. |
+| [`team/tab.ts`](./team/tab.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot: the shape a client knows. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
 | [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
@@ -109,7 +110,7 @@ ladder rather than one flat namespace.
 | [`session/files.ts`](./session/files.ts) | The bus on disk: the layout names, `busPaths`, `MAX_DETAIL_KEYS`, `SessionRecord`, `ClaimRecord`, `SessionMode`, `WatchMode`, `parseSessionRecord`, `parseClaimRecord`, `storedName`, `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
 | [`session/details.ts`](./session/details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `withDetails`, `DetailsWrite`. |
 | [`session/temps.ts`](./session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
-| [`session-teammate.ts`](./session-teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`. |
+| [`team/teammate.ts`](./team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`. |
 | [`session/roster.ts`](./session/roster.ts) | The bus read as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
 | [`session/mail.ts`](./session/mail.ts) | The bus's mail as data: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
 | [`session/tool.ts`](./session/tool.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |

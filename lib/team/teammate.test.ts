@@ -7,9 +7,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { withDetails } from "./session/details.ts";
-import type { RosterSession } from "./session/roster.ts";
-import { displayName, namedRows, TEAM_KEY, teammateOf, teamPatch } from "./session-teammate.ts";
+import { withDetails } from "../session/details.ts";
+import type { RosterSession } from "../session/roster.ts";
+import { displayName, namedRows, TEAM_KEY, teammateOf, teamPatch } from "./teammate.ts";
 
 const ID = "01a22f1b-a2d2-76de-b517-4679275430dc";
 

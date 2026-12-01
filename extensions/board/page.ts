@@ -234,7 +234,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		 * the page.
 		 */
 		const seatWord = async (pointer: PagePointer): Promise<string> => {
-			const { teammateOf } = await import("../../lib/session-teammate.ts");
+			const { teammateOf } = await import("../../lib/team/teammate.ts");
 			const rows = await runtime.roster(ctx.cwd).catch(() => undefined);
 			// By id when the note carries one, else by the word it wrote: a note from before ids spells the
 			// seat as an address, and the row the bus holds for it is the row that answers.
