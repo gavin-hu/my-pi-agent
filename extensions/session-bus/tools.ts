@@ -75,7 +75,7 @@ export const SessionParams = Type.Object({
 			...REFERENCE_SCHEMA,
 		}),
 	),
-	replyTo: Type.Optional(Type.String({ description: "With send: the id this answers.", ...REFERENCE_SCHEMA })),
+	replyTo: Type.Optional(Type.String({ description: "With send: an ask you saw.", ...REFERENCE_SCHEMA })),
 	about: Type.Optional(
 		Type.String({
 			description: "With `send`: the card, branch, or phrase.",
