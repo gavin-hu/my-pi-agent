@@ -34,7 +34,7 @@ import { type Card } from "../board/card.ts";
 import { normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
-import type { Actor } from "../board/contract.ts";
+import type { Actor, SeatStanding } from "../board/contract.ts";
 import type { HolderFact } from "./answer.ts";
 import { type BoardStore, type MutateResult, openBoard } from "./door.ts";
 
@@ -99,8 +99,8 @@ export interface SessionName {
 	id?: string;
 	/** The team's name for this session, when its record carries one. */
 	name?: string;
-	/** Whether this session holds the board's seat, the one fact a card gate reads. */
-	seat?: boolean;
+	/** Which seat this session holds, the one fact a card gate reads: absent for a peer. */
+	seat?: SeatStanding;
 }
 
 /**
@@ -127,7 +127,7 @@ export function actorOf(who: SessionName): Actor {
 	return {
 		...(who.id === undefined ? {} : { id: who.id }),
 		label: wordOf(who),
-		...(who.seat === true ? { seat: true } : {}),
+		...(who.seat === undefined ? {} : { seat: who.seat }),
 	};
 }
 
@@ -384,8 +384,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// card back — read it (`leadAuthority`), and a session holding the lease under any name is a
 			// lead at both without it (#825, #1065). Deferred and cached in this closure, so a session
 			// with no seat pays one load of a small pure module and nothing after that.
-			const { holdsSeat } = await (modeState ??= import("../host/mode-state.ts"));
-			const seatHeld = holdsSeat(ctx.sessionManager.getBranch());
+			const { lastModeState } = await (modeState ??= import("../host/mode-state.ts"));
+			const holdsSeat = lastModeState(ctx.sessionManager.getBranch()).mode === "lead";
+			const seat: SeatStanding | undefined = holdsSeat ? "held" : undefined;
 			// The record is this session's name and its id: two rows can be its own — the one its id
 			// names, and the one this process served before a `/new` replaced the transcript, because a
 			// reset keeps the record (#915). The id's row wins, so a session that did not just reset is
@@ -402,7 +403,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			return {
 				...(holder === undefined ? {} : { id: holder }),
 				...(name === undefined ? {} : { name }),
-				...(seatHeld ? { seat: true } : {}),
+				...(seat === undefined ? {} : { seat }),
 			};
 		},
 		now: options.now ?? Date.now,

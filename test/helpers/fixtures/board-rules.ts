@@ -22,7 +22,7 @@ import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "..
 import type { Actor } from "../../../lib/board/contract.ts";
 
 /** The session holding the seat: the one actor a move reads as the lead, and never a signer. */
-export const LEAD: Actor = { id: "s-lead", label: "billing-lead", seat: true };
+export const LEAD: Actor = { id: "s-lead", label: "billing-lead", seat: "held" };
 
 /**
  * The same session after it gave the seat back: a mode is not a name, so the card it still holds is
