@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { withDetails } from "../session/details.ts";
 import type { RosterSession } from "../session/roster.ts";
-import { displayName, namedRows, TEAM_KEY, teammateOf, teamPatch } from "./teammate.ts";
+import { displayName, namedRows, TEAM_KEY, teammateOf, teamPatch, wordFor } from "./teammate.ts";
 
 const ID = "01a22f1b-a2d2-76de-b517-4679275430dc";
 
@@ -62,5 +62,27 @@ describe("the row a reader names", () => {
 		expect(displayName({ id: ID })).toBe("5430dc");
 		// The label is the bus's derived word, which this build no longer derives: it is not a fallback.
 		expect(displayName(row({ label: "frontend" }))).toBe("5430dc");
+	});
+});
+
+describe("the word for one id", () => {
+	const UNNAMED = "01a22f1b-a2d2-76de-b517-4679275499ff";
+	const ABSENT = "01a22f1b-a2d2-76de-b517-4679275400aa";
+	const rows = namedRows([
+		row({ id: ID, details: { [TEAM_KEY]: { name: "tom" } } }),
+		row({ id: UNNAMED, label: "frontend" }),
+	]);
+
+	test("is the name its row carries", () => {
+		expect(wordFor(ID, rows)).toBe("tom");
+	});
+
+	test("is the id's tail for a row with no name — never the bus's label", () => {
+		expect(wordFor(UNNAMED, rows)).toBe("5499ff");
+	});
+
+	test("is the id's tail for an id the roster does not hold", () => {
+		// A session that stopped writes no record; the sentence that names its holder still reads.
+		expect(wordFor(ABSENT, rows)).toBe("5400aa");
 	});
 });
