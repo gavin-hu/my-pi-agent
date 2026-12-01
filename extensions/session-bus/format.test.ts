@@ -12,11 +12,9 @@ import { busMessage } from "../../test/helpers/bus.ts";
 import { busStatus } from "../../test/helpers/fixtures/session-bus.ts";
 import {
 	ageText,
-	formatDrop,
 	formatInbox,
 	formatSend,
 	formatStatus,
-	formatUnaccounted,
 	formatWatch,
 	INBOX_BUDGET,
 	messageMeta,
@@ -186,22 +184,6 @@ describe("status", () => {
 
 	test("draws no line when every message has a record", () => {
 		expect(statusAt(busStatus([session()]))).not.toContain("Unaccounted");
-		expect(formatUnaccounted(undefined, NOW)).toBe("No unaccounted mail: every message on this bus has a record.");
-		expect(formatUnaccounted(page([]), NOW)).toBe("No unaccounted mail: every message on this bus has a record.");
-	});
-
-	test("says what a drop did, per id, including the id that stayed", () => {
-		// An id can be both: a broadcast's orphan copies go while the live recipient's copy stays.
-		expect(formatDrop({ dropped: ["100-a"], kept: [{ id: "100-a", reason: "held", holder: "backend" }] })).toBe(
-			[
-				"Dropped 100-a — a message no record held.",
-				"Not dropped: 100-a is held by backend — read it with `session inbox` there.",
-			].join("\n"),
-		);
-		expect(formatDrop({ dropped: [], kept: [{ id: "100-b", reason: "missing" }] })).toBe(
-			"Not dropped: 100-b is not waiting on this bus.",
-		);
-		expect(formatDrop({ dropped: [], kept: [] })).toBe("Nothing dropped.");
 	});
 });
 

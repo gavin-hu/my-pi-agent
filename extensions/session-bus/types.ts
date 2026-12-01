@@ -128,30 +128,41 @@ export interface SessionStatus {
 }
 
 /**
- * One id a drop was given and did not remove, and the reason it stayed.
+ * One id a discard was given and did not remove, and the reason it stayed.
  *
- * `held` is the guard: a person mistyping an id must not destroy a live session's unread mail, so
- * the file stays where its record's reader can still return it, and the sentence names that reader.
+ * `held` is the guard: a mistaken id must not destroy another session's unread mail, so the file
+ * stays where its record's reader can still return it, and the sentence names that reader.
  * `missing` is an id the bus holds no unread file for under any record.
  */
 export type KeptMail = { id: string; reason: "held"; holder: string } | { id: string; reason: "missing" };
 
 /**
- * What dropping unaccounted mail did.
+ * Which inboxes a person's sweep walks: this session's own, or the ones no record holds.
  *
- * An id can appear in both lists: a broadcast is one file per recipient, so dropping it removes the
- * copies no record holds and leaves the one a live session still has to read.
+ * The two halves the heartbeat's `pruneMail` sweeps together on the clock, which is why the pair is
+ * a scope rather than an id list: a tab draws one of them, and `c` ends what the TTL already took
+ * in the tab in front of a person.
  */
-export interface DropResult {
-	dropped: string[];
+export type MailScope = "inbox" | "unaccounted";
+
+/**
+ * What discarding mail did.
+ *
+ * An id can appear in both lists: a broadcast is one file per recipient, so discarding it removes
+ * this session's copy and the ones no record holds, and leaves the copy another session still has
+ * to read.
+ */
+export interface DiscardResult {
+	discarded: string[];
 	kept: KeptMail[];
 }
 
 /**
- * What clearing this session's inbox did: how much went, and how much the session still has.
+ * What one sweep did: how much went, and how much the swept inboxes still hold.
  *
- * The second number is the inbox's depth after the sweep, read from the files that stayed — the
- * sentence a person reads is the next state, not an echo of what the sweep meant to do.
+ * The second number is read from the files that stayed, so the sentence a person reads is the next
+ * state rather than an echo of what the sweep meant to do. For `inbox` it is this session's depth;
+ * for `unaccounted` it is every file left in the inboxes no record holds.
  */
 export interface CleanResult {
 	removed: number;
