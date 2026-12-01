@@ -9,11 +9,11 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Deliver } from "../../lib/session-tool.ts";
-import { readSeat, takeSeat, type SeatLease } from "../../lib/workflow/seat-lease.ts";
-import { busActorOf } from "../../lib/workflow/session.ts";
+import { readSeat, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { seatVerb, type SeatAnswer } from "./seat.ts";
+import { type SeatAnswer, seatVerb } from "./seat.ts";
 import type { SeatVerb } from "./types.ts";
 
 const temps = makeTempTracker();
@@ -35,7 +35,7 @@ async function harness() {
 		},
 		peers: async () => [],
 	};
-	const me = busActorOf(await board.runtime.who(board.ctx, board.cwd));
+	const me = actorOf(await board.runtime.who(board.ctx, board.cwd));
 	const answer = async (
 		verb: SeatVerb | string | undefined,
 		extra: { to?: string; steal?: boolean } = {},
@@ -60,18 +60,18 @@ async function harness() {
 		const taken = await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { label } });
 		if (!taken.ok) throw new Error(taken.error);
 	};
-	return { board, sent, announced, me, answer, lease, seatAs };
+	return { board, sent, announced, me, mine: me.label, answer, lease, seatAs };
 }
 
 describe("team seat", () => {
 	test("takes the seat and answers with the lease, telling nobody", async () => {
-		const { answer, lease, me, sent, announced } = await harness();
+		const { answer, lease, mine, sent, announced } = await harness();
 		const taken = await answer(undefined);
 		expect(taken.ok).toBe(true);
 		if (!taken.ok) return;
-		expect(taken.text).toContain(`seat: ${me.label}`);
+		expect(taken.text).toContain(`seat: ${mine}`);
 		expect(taken.text).toContain("lease 30m");
-		expect((await lease())?.holder.label).toBe(me.label);
+		expect((await lease())?.holder.label).toBe(mine);
 		expect(sent).toEqual([]);
 		// The board's runtime is told, which is what makes the seat a seat on this session's turn.
 		expect(announced).toHaveLength(1);

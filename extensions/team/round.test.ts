@@ -7,10 +7,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { minuteOldCards } from "../../test/helpers/fixtures/board.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
-import { STANDING_VERSION, type Standing } from "../../lib/session-slots.ts";
 import type { TeammateRow } from "../../lib/workflow/teammates.ts";
+import { minuteOldCards } from "../../test/helpers/fixtures/board.ts";
 import { MAX_ROUND_LINES, type PresenceRow, roundText, whoIsHere, whoText } from "./round.ts";
 
 const NOW = 1_760_000_000_000;
@@ -28,17 +27,9 @@ function dead(label: string): RosterSession {
 	return { ...mate(label, NOW - 60_000), pid: 999_999_999 };
 }
 
-/** A slot a session holds, as the team store writes one. */
-function slot(label: string, holderId: string, holderLabel = holderId): Standing {
-	return {
-		v: STANDING_VERSION,
-		label,
-		kind: "teammate",
-		grants: [],
-		holder: { id: holderId, label: holderLabel },
-		since: NOW,
-		lastSeen: NOW,
-	};
+/** A record wearing a name, which is where a name lives since #1099. */
+function wearing(label: string, name: string, lastSeen = NOW): RosterSession {
+	return { ...mate(label, lastSeen), details: { team: { name } } };
 }
 
 /** The `- ` rows under one section head, and nothing when the section is not there. */
@@ -369,19 +360,15 @@ describe("whoText", () => {
 		expect(whoText([], NOW, roster, "billing-core")).toBe("team: billing-core — idle · live · not listening");
 	});
 
-	test("names a session from the slot that holds it, and answers to either word", () => {
-		const roster = [mate("profile-7", NOW)];
-		const slots = [slot("billing-core", "s-profile-7")];
-		// The name the team gave the session is what the row prints, and the bus's address stays the key
+	test("names a session from the name its record carries, and answers to either word", () => {
+		const roster = [wearing("profile-7", "billing-core")];
+		// The name the team gave the session is what the row prints, and the record's label stays the key
 		// the lookup and the ordering use — one surface, two words, and neither is a copy of the other.
-		expect(rowsOf(whoText([], NOW, roster, "", slots), "live")).toEqual(["- billing-core — idle"]);
-		expect(whoText([], NOW, roster, "profile-7", slots)).toBe("team: billing-core — idle · live");
-		expect(whoText([], NOW, roster, "billing-core", slots)).toBe("team: billing-core — idle · live");
-		// No slot, no name: the row is the address it always was.
-		expect(rowsOf(whoText([], NOW, roster), "live")).toEqual(["- profile-7 — idle"]);
-		// A retired slot is a tombstone, not a holder, so it names nobody.
-		const retired = [{ ...slots[0], kind: "retired" as const, holder: undefined }];
-		expect(rowsOf(whoText([], NOW, roster, "", retired), "live")).toEqual(["- profile-7 — idle"]);
+		expect(rowsOf(whoText([], NOW, roster), "live")).toEqual(["- billing-core — idle"]);
+		expect(whoText([], NOW, roster, "profile-7")).toBe("team: billing-core — idle · live");
+		expect(whoText([], NOW, roster, "billing-core")).toBe("team: billing-core — idle · live");
+		// No name, no word but the label: a session nobody named is the row it always was.
+		expect(rowsOf(whoText([], NOW, [mate("profile-7", NOW)]), "live")).toEqual(["- profile-7 — idle"]);
 	});
 
 	test("says so when the label names nobody, and points at the listing", () => {

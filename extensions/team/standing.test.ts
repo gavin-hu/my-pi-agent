@@ -1,18 +1,19 @@
 /**
- * The slot `/team join` leaves: a refused retirement, a taked-over holder, and the lead's two verbs.
+ * The name `/team join` leaves: a refused retirement, a taked-over word, and the lead's two verbs.
  *
  * `join.test.ts` owns the words a person types and the line they read; this suite owns what those
- * words write into the board's store — one file per label, the roster's liveness read over it, and
- * the two decisions a person makes about a name. The harness is `test/helpers/team-join.ts`, so the
- * two suites cannot drift about what a fake join is.
+ * words decide — a name on a record, the live set that decides between two claims, and the two
+ * decisions a person makes about a name, which are the only thing about it that outlives a session.
+ * The harness is `test/helpers/team-join.ts`, so the two suites cannot drift about what a fake join is.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { readNames } from "../../lib/workflow/team-retired.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { fakeDeliver, fakeTeam, heldLabels, heldSlot, joinCommand, retiredSlot } from "../../test/helpers/team-join.ts";
+import { fakeDeliver, fakeTeam, heldName, joinCommand, retiredName } from "../../test/helpers/team-join.ts";
 import { TEAM_USAGE } from "./commands.ts";
 
 const temps = makeTempTracker();
@@ -20,16 +21,16 @@ afterAll(() => temps.flush());
 
 const NOW = 1_760_000_000_000;
 
-describe("/team join's slot", () => {
-	test("refuses a label a person retired, naming the reason and who to ask", async () => {
+describe("/team join's name", () => {
+	test("refuses a name a person retired, naming the reason and who to ask", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			const { team, inputs } = fakeTeam();
+			const { team, inputs } = fakeTeam(board);
 			const command = joinCommand(board, team);
-			await retiredSlot(board, "billing-core", "left after #1005", "gavin", NOW);
+			await retiredName(board, "billing-core", "left after #1005", "gavin", NOW);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join billing-core", ctx);
-			// Nothing was renamed: the slot is refused before the bus is asked.
+			// Nothing was written: the name is refused before the bus is asked.
 			expect(inputs).toEqual([]);
 			expect(notifications.at(-1)).toBe(
 				'team: not on the team — the label "billing-core" is retired (left after #1005) — ask gavin to lift it.',
@@ -37,33 +38,34 @@ describe("/team join's slot", () => {
 		});
 	});
 
-	test("takes a label a live peer holds, in one write, and tells the peer it lost it", async () => {
+	test("takes a name a live peer wears, in one write, and tells the peer it lost it", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			await heldLabels(board, ["tom"], NOW);
-			await heldSlot(board, "billing-core", "tom", NOW);
-			const { team } = fakeTeam();
+			await heldName(board, "billing-core", "tom", NOW);
+			const { team, inputs } = fakeTeam(board);
 			const sent: Array<{ to: string; text: string }> = [];
 			const command = joinCommand(board, team, {}, { deliver: fakeDeliver(sent) });
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join billing-core --take", ctx);
-			expect(sent.map((each) => each.to)).toEqual(["tom"]);
+			expect(inputs).toEqual([{ wake: true, details: { team: { name: "billing-core" } } }]);
+			expect(sent.map((each) => each.to)).toEqual(["s-tom"]);
 			expect(sent[0]?.text).toContain('took the label "billing-core"');
-			expect(notifications.at(-1)).toContain("Took it from tom, who was told.");
+			expect(notifications.at(-1)).toContain("Took it from billing-core, who was told.");
 		});
 	});
 
-	test("leaves a label a live peer holds alone without --take", async () => {
+	test("leaves a name a live peer wears alone without --take", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			await heldLabels(board, ["tom"], NOW);
-			await heldSlot(board, "billing-core", "tom", NOW);
-			const { team, inputs } = fakeTeam();
+			await heldName(board, "billing-core", "tom", NOW);
+			const { team, inputs } = fakeTeam(board);
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join billing-core", ctx);
 			expect(inputs).toEqual([]);
-			expect(notifications.at(-1)).toContain("is held by tom (live); `--take` replaces it");
+			expect(notifications.at(-1)).toBe(
+				'team: not on the team — the label "billing-core" is worn by s-tom; `--take` takes it, and that session is told.',
+			);
 		});
 	});
 });
@@ -76,7 +78,7 @@ describe("the lead's two verbs", () => {
 
 	test("a session that does not hold the seat cannot retire or lift", async () => {
 		const board = boardHarness({ now: NOW, project: false, track: temps.track });
-		const command = joinCommand(board, fakeTeam().team);
+		const command = joinCommand(board, fakeTeam(board).team);
 		const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 		await command.handler('retire billing-core --because "left" --ask gavin', ctx);
 		expect(notifications.at(-1)).toBe(
@@ -86,5 +88,28 @@ describe("the lead's two verbs", () => {
 		expect(notifications.at(-1)).toBe(
 			"team: not lifted — this session does not hold the seat — `/board` or `team seat take` first.",
 		);
+	});
+
+	test("the seat records a retirement in the team's own file, and lifting it frees the name", async () => {
+		await withAgentDir(async () => {
+			const board = boardHarness({ now: NOW, project: false, track: temps.track });
+			const command = joinCommand(board, fakeTeam(board).team);
+			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
+			const store = await board.runtime.store(board.cwd);
+			// The seat is the lease's, and this session holds it: `takeSeatFor` writes the record `/lead` writes.
+			const { takeSeatFor } = await import("../../test/helpers/board.ts");
+			await takeSeatFor(board);
+			await command.handler("retire billing-core --because left --ask gavin", ctx);
+			expect(notifications.at(-1)).toBe(
+				"team: retired billing-core — `/team join billing-core` refuses until a lead lifts it.",
+			);
+			expect(await readNames(store.dir)).toEqual({
+				kind: "names",
+				names: { v: 1, retired: { "billing-core": { why: "left", ask: "gavin", at: board.now } } },
+			});
+			await command.handler("lift billing-core", ctx);
+			expect(notifications.at(-1)).toBe("team: lifted billing-core — the label is joinable again.");
+			expect(await readNames(store.dir)).toEqual({ kind: "names", names: { v: 1, retired: {} } });
+		});
 	});
 });

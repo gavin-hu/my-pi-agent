@@ -24,8 +24,8 @@
  * inside a comment or a string is not an import, and a type-only or deferred one still is.
  */
 
-import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import { posixPath } from "./helpers/files.ts";
 import { importEdges, resolveFile } from "./helpers/graph.ts";
 import {
@@ -36,8 +36,8 @@ import {
 	relative,
 	repo,
 	sourceFiles,
-	textOf,
 	testDir,
+	textOf,
 } from "./helpers/scan.ts";
 
 /**
@@ -125,11 +125,11 @@ function offenders(from: string, forbidden: readonly string[]): string[] {
 		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — ${from} may not reach that layer`);
 }
 
-/** Edges from the floor's slot join into the workflow domain, which is the direction #1089 removed. */
+/** Edges from the floor's teammate key into the workflow domain, which is the direction #1089 removed. */
 function domainReachers(edges: readonly Edge[]): string[] {
 	return edges
 		.filter((edge) => edge.to.startsWith("lib/workflow/"))
-		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — the slot join is the floor`);
+		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — the teammate's key is the floor`);
 }
 
 describe("the dependency layers", () => {
@@ -143,16 +143,15 @@ describe("the dependency layers", () => {
 		expect(offenders("session-bus", [...others, "lib/workflow/"])).toEqual([]);
 	});
 
-	test("the slot join is the floor: it reaches no workflow module, value or type", () => {
-		// #1089 moved the join here so the bus can name a session. A value back into the domain would
-		// load a rule on the bus's start path, and a type would put the edge on the floor's own import
-		// line — the one thing #1090 must not have to reason about.
-		expect(domainReachers(edgesIn(join(libDir, "session-slots.ts")))).toEqual([]);
+	test("the teammate's key is the floor: it reaches no workflow module, value or type", () => {
+		// The bus asks this module for a record's word (#1099). A value back into the domain would load a
+		// rule on the bus's start path, and a type would put the edge on the floor's own import line.
+		expect(domainReachers(edgesIn(join(libDir, "session-teammate.ts")))).toEqual([]);
 	});
 
 	test("that rule bites, so a case nobody has seen fail is not a gate", () => {
-		expect(domainReachers([{ file: "lib/session-slots.ts", line: 9, to: "lib/workflow/standing.ts" }])).toEqual([
-			"lib/session-slots.ts:9: imports lib/workflow/standing.ts — the slot join is the floor",
+		expect(domainReachers([{ file: "lib/session-teammate.ts", line: 9, to: "lib/workflow/team-name.ts" }])).toEqual([
+			"lib/session-teammate.ts:9: imports lib/workflow/team-name.ts — the teammate's key is the floor",
 		]);
 	});
 

@@ -15,17 +15,16 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BUS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from "../../lib/session-files.ts";
-import { writeBusRecord } from "../../test/helpers/bus.ts";
-import { tempDir } from "../../test/helpers/env.ts";
-import { settle } from "../../test/helpers/process.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { RosterSession } from "../../lib/session-roster.ts";
 import { UNWRITTEN_MS } from "../../lib/workflow/round.ts";
-import { readSlots, STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
-import { advance } from "../../test/helpers/board-flow.ts";
+import type { BoardStore } from "../../lib/workflow/store.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
+import { advance } from "../../test/helpers/board-flow.ts";
+import { writeBusRecord } from "../../test/helpers/bus.ts";
+import { tempDir } from "../../test/helpers/env.ts";
 import { drawnOf } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { settle } from "../../test/helpers/process.ts";
 import { createSnapshot, PILE_RESYNC_FRAMES, stampBus } from "./snapshot.ts";
 
 const temps = makeTempTracker();
@@ -50,13 +49,11 @@ function counted(store: BoardStore): { store: BoardStore; reads: () => number } 
 }
 
 /** One page's snapshot over a real board, with a clock the case moves. */
-async function page(roster?: RosterSession[], slots?: "unreadable") {
+async function page(roster?: RosterSession[]) {
 	const board = boardHarness({ now: NOW, track: temps.track });
 	const store = await board.runtime.store(board.cwd);
 	const { store: watched, reads } = counted(store);
 	const clock = { at: NOW };
-	// The slots are counted too: the second question this suite asks is how often a name is read.
-	const slotReads = { count: 0 };
 	const snapshot = createSnapshot({
 		store: watched,
 		actor: () => ME,
@@ -67,25 +64,20 @@ async function page(roster?: RosterSession[], slots?: "unreadable") {
 		}),
 		host: async () => undefined,
 		planDir: () => board.runtime.planDir(board.cwd),
-		standings: {
-			dir: join(store.dir, STANDINGS_DIR_NAME),
-			read: async () => {
-				slotReads.count += 1;
-				if (slots === "unreadable") throw new Error("the slots are not there");
-				return (await readSlots(store.dir)).slots;
-			},
-		},
 	});
-	return { board, store, snapshot, reads, slots: () => slotReads.count, clock };
+	return { board, store, snapshot, reads, clock };
 }
 
-/** One slot on disk, as `takeStanding` would write it: the holder's id and the address it answers to. */
-function slot(dir: string, label: string, holder: { id: string; label: string }): void {
-	mkdirSync(join(dir, STANDINGS_DIR_NAME), { recursive: true });
-	writeFileSync(
-		join(dir, STANDINGS_DIR_NAME, `${label}.json`),
-		JSON.stringify({ v: 1, label, kind: "teammate", grants: [], holder, since: NOW, lastSeen: NOW }),
-	);
+/** One bus row wearing a name, which is all a frame needs to draw one since #1099. */
+function row(id: string, name?: string): RosterSession {
+	return {
+		id,
+		label: name ?? id.slice(-6),
+		mode: "tui",
+		lastSeen: NOW,
+		mail: 0,
+		...(name === undefined ? {} : { details: { team: { name } } }),
+	};
 }
 
 describe("the page's snapshot", () => {
@@ -167,48 +159,32 @@ describe("the page's snapshot", () => {
 		expect(after.sig).not.toBe(before.sig);
 	});
 
-	test("names a row from the slot that holds it, and reads the slots once while none moves", async () => {
-		const roster = [{ id: "s-sam", label: "my-pi-agent-51d173", mode: "tui", lastSeen: NOW, mail: 0 }];
+	test("names a row from the name its record carries, and reads no directory for it", async () => {
+		const roster = [row("s-sam", "sam")];
 		const next = await page(roster);
-		slot(next.store.dir, "sam", { id: "s-sam", label: "my-pi-agent-51d173" });
+		await next.store.create({ title: "One", paths: [] }, ME, NOW);
 		const first = await next.snapshot.view();
 		const second = await next.snapshot.view();
-		// The name is the team's, and the address stays on the row for the join and the tooltip.
-		expect(first.teammates?.map((mate) => [mate.name, mate.label])).toEqual([["sam", "my-pi-agent-51d173"]]);
+		expect(first.teammates?.map((mate) => [mate.name, mate.label])).toEqual([["sam", "sam"]]);
 		expect(second.teammates?.map((mate) => mate.name)).toEqual(["sam"]);
-		// One slots read for two frames: a slot is a file renamed into `slots/`, so its
-		// directory is the question a frame asks, not the records themselves.
-		expect(next.slots()).toBe(1);
+		// The name costs nothing: the rows were already read, and no directory is asked for one.
+		expect(next.reads()).toBe(1);
 	});
 
-	test("renames the row when a slot moves, and the frame says so", async () => {
-		const roster = [{ id: "s-sam", label: "my-pi-agent-51d173", mode: "tui", lastSeen: NOW, mail: 0 }];
+	test("renames the row when the record's name moves, and the frame says so", async () => {
+		const roster = [row("s-sam", "sam")];
 		const next = await page(roster);
-		slot(next.store.dir, "sam", { id: "s-sam", label: "my-pi-agent-51d173" });
 		const before = await next.snapshot.view();
-		rmSync(join(next.store.dir, STANDINGS_DIR_NAME, "sam.json"));
-		slot(next.store.dir, "tom", { id: "s-sam", label: "my-pi-agent-51d173" });
-		// A rename is two writes in one directory, and a directory's mtime can be coarser than that on
-		// some filesystems: the wait is what makes this case the rename rather than the clock.
-		await settle(2);
+		roster[0] = row("s-sam", "tom");
 		const after = await next.snapshot.view();
 		expect(after.teammates?.map((mate) => mate.name)).toEqual(["tom"]);
 		// The page pushes a frame only when the signature moved, so a name is not a repaint nobody sees.
 		expect(after.sig).not.toBe(before.sig);
 	});
 
-	test("draws the address when no slot holds the session, which is every board without slots", async () => {
-		const roster = [{ id: "s-sam", label: "my-pi-agent-51d173", mode: "tui", lastSeen: NOW, mail: 0 }];
-		const next = await page(roster);
-		expect((await next.snapshot.view()).teammates?.map((mate) => mate.name)).toEqual(["my-pi-agent-51d173"]);
-	});
-
-	test("draws the address when the slots cannot be read, rather than dropping the frame", async () => {
-		// A name is a courtesy and a frame is the page: a slots directory that vanished under a
-		// running page must leave rows spelled the bus's way, not a tab that stopped moving.
-		const roster = [{ id: "s-sam", label: "my-pi-agent-51d173", mode: "tui", lastSeen: NOW, mail: 0 }];
-		const next = await page(roster, "unreadable");
-		expect((await next.snapshot.view()).teammates?.map((mate) => mate.name)).toEqual(["my-pi-agent-51d173"]);
+	test("draws the id's tail when the record carries no name, which is every session nobody named", async () => {
+		const next = await page([row("01a22f1b-a2d2-76de-b517-4679275430dc")]);
+		expect((await next.snapshot.view()).teammates?.map((mate) => mate.name)).toEqual(["5430dc"]);
 	});
 
 	test("carries the dependencies a pool card has met, and yields to a shelf or an offer", async () => {

@@ -11,8 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { takeStanding } from "../../lib/workflow/standing.ts";
-import { STANDINGS_DIR_NAME } from "../../lib/session-slots.ts";
+import { wordOf } from "../../lib/workflow/session.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { NOW, type TeamSuiteOptions, teamSuite } from "../../test/helpers/fixtures/team.ts";
@@ -38,29 +37,16 @@ describe("assign", () => {
 		const result = await board.call({ action: "assign", card: id, to: "billing-core" });
 		expect(result.isError).toBeFalsy();
 		expect(board.sent).toHaveLength(1);
-		expect(board.joined).toEqual([self.address]);
+		expect(board.joined).toEqual([wordOf(self)]);
 	});
 
-	test("a teammate's name reaches the slot's holder, and the card records the name", async () => {
-		const board = harness();
+	test("a teammate's name reaches the record that carries it, and the card records the name", async () => {
+		const board = harness({ peers: [{ id: "s-billing-core", label: "tom", listening: true }] });
 		const id = await board.seed();
 		const store = await board.store();
-		// A peer that joined as `tom` and is addressed by the bus as `billing-core`: the two words are
-		// different, and the slot is what joins them (card #1059).
-		const taken = await takeStanding({
-			dir: store.dir,
-			lockDir: store.lockDir(),
-			now: NOW,
-			label: "tom",
-			holder: { id: "s-billing-core", label: "billing-core" },
-			roster: undefined,
-			grants: [],
-		});
-		if (!taken.ok) throw new Error(taken.error);
-
 		expect((await board.call({ action: "assign", card: id, to: "tom" })).isError).toBeFalsy();
-		// The transport is the holder's id, which survives the address drifting; the card is owned by
-		// the name a person typed, which is the one a card is read against.
+		// The transport is the record's id, which survives a rename; the card is owned by the name a
+		// person typed, which is the one a card is read against.
 		expect(board.sent.map((entry) => entry.to)).toEqual(["s-billing-core"]);
 		expect((await store.read(id))?.owner).toMatchObject({ id: "s-billing-core", label: "tom" });
 	});
@@ -82,31 +68,6 @@ describe("assign", () => {
 		expect((await (await board.store()).read(id))?.owner).toBeUndefined();
 	});
 
-	test("refuses rather than hand a card to a name it could not read the slots for", async () => {
-		const board = harness();
-		const id = await board.seed();
-		// Enlisted first: the member record is written through `who`, which reads the slots itself.
-		await board.enlist();
-		const store = await board.store();
-		// A file where the slots' directory goes: `readSlots` answers a missing one with `[]`, so this
-		// is a board the verb cannot answer for — and an unresolved name would be a card nobody is told of.
-		mkdirSync(store.dir, { recursive: true });
-		writeFileSync(join(store.dir, STANDINGS_DIR_NAME), "");
-
-		const refused = (await board.tool.execute(
-			"call-1",
-			{ action: "assign", card: id, to: "tom" },
-			undefined,
-			undefined,
-			board.ctx,
-		)) as {
-			isError?: boolean;
-		};
-		expect(refused.isError).toBe(true);
-		expect(board.sent).toEqual([]);
-		expect((await store.read(id))?.owner).toBeUndefined();
-	});
-
 	test("a join that does not land refuses the handoff, and sends nothing", async () => {
 		// The one failure the old order could not report at all: the message went out first, so a
 		// lead the bus will not hold handed a peer a reply its own `session send` refuses.
@@ -116,7 +77,7 @@ describe("assign", () => {
 		const id = await seed();
 		const result = await call({ action: "assign", card: id, to: "billing-core" });
 		expect(result.isError).toBe(true);
-		expect(joined).toEqual([(await me()).address]);
+		expect(joined).toEqual([wordOf(await me())]);
 		expect(sent).toEqual([]);
 		expect(resultText(result)).toContain(
 			`#${id} was not handed off to billing-core: this session is not on the team — the label`,
@@ -281,9 +242,10 @@ describe("assign", () => {
 		const { call, seed, store, sent, me } = harness();
 		const id = await seed();
 		const self = await me();
-		// Both ways a caller can name itself: the label it writes cards as, and the id a
-		// card records — a handoff through either door is the same act.
-		const targets = [self.name, self.name.toUpperCase()];
+		// Both ways a caller can name itself: the word its record carries, and the id a card records — a
+		// handoff through either door is the same act.
+		const mine = wordOf(self);
+		const targets = [mine, mine.toUpperCase()];
 		if (self.id !== undefined) targets.push(self.id);
 		for (const to of targets) {
 			const result = await call({ action: "assign", card: id, to });

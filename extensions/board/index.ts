@@ -28,8 +28,8 @@ import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-n
 import type { Card } from "../../lib/workflow/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
-import { busActorOf, type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
-import { type LeadDoor, LEAD_COMMAND, registerCommands } from "./commands.ts";
+import { type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
+import { LEAD_COMMAND, type LeadDoor, registerCommands } from "./commands.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
 import type { LeadDeps, LeadRuntime } from "./runtime.ts";
@@ -143,17 +143,42 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
 		},
 		holder: async (ctx) => {
-			// The address, because a lease's holder is what a notice reaches: the seat names the session
-			// the bus carries, and the role it plays is `team.lead` (card #1059).
-			const me = busActorOf(await session.who(ctx, ctx.cwd));
-			return me.id === undefined ? { label: me.label } : { id: me.id, label: me.label };
+			// The id, and the word a line prints: the seat names the session, and the role it plays is
+			// `team.lead`. A lease records the id, so a rename cannot change who holds it.
+			const me = await session.who(ctx, ctx.cwd);
+			const label = wordOf(me);
+			return me.id === undefined ? { label } : { id: me.id, label };
 		},
-		// The name is the seat's other half, and a slot is the only way a session is named now (#1059):
-		// `lead-slot.ts` releases the slots this session held and takes the one asked for — the same step
-		// `/team join` takes, under the name the seat writes as. Loaded here, like the round, so a session
-		// that never takes the seat pays nothing for it.
-		name: async (ctx, to, options) =>
-			(await import("./lead-slot.ts")).takeName({ session, ctx, name: to, take: options?.take === true }),
+		// The seat's word is the record's: naming it is one details write, the same one `/team join` makes,
+		// and nothing has to be kept back — a name lives on the session, so standing down asks for a fresh
+		// one instead of restoring a saved ticket. `undefined` is that stand-down: a bare take, which keeps
+		// whatever this session wears unless the seat's own name is all it has.
+		name: async (ctx, to, options) => {
+			// A board with no bus has no record to name (#1099): the seat still holds, and its word is the tail
+			// of its id — which is the state `lead-command.ts` already refuses to sign in.
+			if (!busLoaded(pi)) return {};
+			const { namePool } = await import("../../lib/workflow/join.ts");
+			const { takeName } = await import("../../lib/workflow/team-name.ts");
+			const { teamPatch } = await import("../../lib/session-teammate.ts");
+			const me = await session.who(ctx, ctx.cwd);
+			const pool = await namePool(session, ctx.cwd, me.name);
+			const answer = takeName({
+				...pool,
+				id: me.id,
+				...(to === undefined ? {} : { wanted: to }),
+				take: options?.take === true,
+			});
+			if (answer.kind === "refused") return { refused: answer.error };
+			// Nothing to write when the take answered with the name the record already carries: the seat
+			// re-asserts its word on every turn, and a record rewritten every turn is a file a sync client
+			// fights over. `unnamed` is the other direction — a session with no name to wear.
+			const wanted = answer.kind === "take" || answer.kind === "kept" ? answer.name : undefined;
+			if (wanted === me.name) return {};
+			const written = await team.register(ctx, { wake: true, details: teamPatch(wanted) });
+			if (!written.ok) return { refused: written.error };
+			const displaced = answer.kind === "take" ? answer.displaced?.id : undefined;
+			return displaced === undefined ? {} : { displaced };
+		},
 		// The team, the other way (#1067): a session reachable by nobody is not a lead. Asked from the roster
 		// rather than thrown every turn, because a record whose watch the person disarmed is their setting and
 		// a reconcile that re-asked it would rewrite it. `undefined` is not a refusal — a board with no bus is

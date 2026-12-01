@@ -72,34 +72,23 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	 * The team's word for this transcript, as the bar is told it: the event, or nothing when this
 	 * layer cannot state one.
 	 *
-	 * The name is the slot's, so the team is the only layer that can answer it (card #1057): the bus
-	 * has an address and Pi has a title, and a footer that drew either as a teammate would be reading
-	 * one layer's word as another's. A store that will not open, or a read that throws, is `undefined`
-	 * rather than a clear: a caller announces nothing instead of taking down a chip the session may
-	 * still have earned.
+	 * The name is the team's, so the team is the only layer that can answer it (card #1057): since #1099
+	 * it is on the session's own record, which is why this reads one row and no store. A read that throws
+	 * is `undefined` rather than a clear: a caller announces nothing instead of taking down a chip the
+	 * session may still have earned — this feeds a footer, and a chip is derived state.
 	 */
 	const teammateFacts = async (ctx: ExtensionContext, on: boolean): Promise<TeammateEvent | undefined> => {
 		const id = ctx.sessionManager.getSessionId();
-		// No record is no slot: a session the bus does not hold has no name to draw.
+		// No record is no name: a session the bus does not hold has nothing for a bar to draw.
 		if (!on) return { id };
-		let store: Awaited<ReturnType<typeof session.store>>;
+		let me: Awaited<ReturnType<typeof session.who>>;
 		try {
-			store = await session.store(ctx.cwd);
+			me = await session.who(ctx, ctx.cwd);
 		} catch {
 			return undefined;
 		}
-		// Best-effort **on purpose**, and not the same swallow as `who`'s or `slotTarget`'s (card #1059):
-		// this feeds the footer's chip, which is derived state. `who` naming a session over a board it
-		// cannot read, or `assign` leaving an owner unresolved, writes a fact somebody is owed mail for;
-		// a turn that failed here would take a working session down with a chip. So a read that throws
-		// announces nothing rather than failing the turn, and the store's own open above is the other
-		// half of the same rule.
-		const { readSlots, slotNameOf } = await import("../../lib/session-slots.ts");
-		const { slots } = await readSlots(store.dir).catch(() => ({ slots: [] }));
-		// The id is the whole answer here: a holder with no id is one this turn cannot prove it is, so the
-		// empty label matches nothing and the footer keeps what it had.
-		const name = slotNameOf(slots, { id, label: "" });
-		return name === undefined ? { id } : { id, name };
+		const named = me.name === undefined ? { id: me.id ?? id } : { id: me.id ?? id, name: me.name };
+		return named;
 	};
 	/**
 	 * Announce the team's word for this transcript, whatever the last one was.

@@ -121,7 +121,7 @@ describe("/board", () => {
 		// tell the person a peer can reach a session the bus has forgotten — so the line sends
 		// them to the door that would put a record back.
 		const session = fakeBoardSession();
-		session.team.record({ label: "agent-slead", listening: true });
+		session.team.record({ name: "agent-slead", listening: true });
 		const { notifications } = await run("status", { session, bus: true });
 		expect(notifications.at(-1)).toBe(
 			"board: not running — /board opens it · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",

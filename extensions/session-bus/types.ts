@@ -5,18 +5,15 @@
  * `store.ts` and the lifecycle in `runtime.ts`.
  */
 
-import type { RosterState } from "../../lib/session-roster.ts";
 import type { ClaimRecord, SessionRecord } from "../../lib/session-files.ts";
-
 /**
  * The mail shape is the bus's, and two readers outside the bus need it: the message's
  * fields, its guard, and the order a queue is read in live in `lib/session-mail.ts`, so the
  * page and the bus cannot hold two ideas of what a message is.
  */
 import type { BusMessage, UnaccountedPage } from "../../lib/session-mail.ts";
+import type { RosterState } from "../../lib/session-roster.ts";
 import type { ClaimConflict, DeliveryFailure } from "../../lib/session-tool.ts";
-
-export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } from "../../lib/session-mail.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.
@@ -26,6 +23,7 @@ export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } fro
  * the line above uses for a message.
  */
 export type { ClaimRecord, SessionMode, SessionRecord, WatchMode } from "../../lib/session-files.ts";
+export type { BusMessage, MessageKind, UnaccountedMessage, UnaccountedPage } from "../../lib/session-mail.ts";
 
 /**
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.
@@ -157,31 +155,6 @@ export interface DropResult {
 export interface CleanResult {
 	removed: number;
 	left: number;
-}
-
-/** One name a forget freed: the record it removed and the claims that went back with it. */
-export interface ForgottenSession {
-	id: string;
-	label: string;
-	released: string[];
-}
-
-/**
- * One name a forget was given and did not free, and the reason it stayed.
- *
- * `held` names the record that holds it while its process may still be running; `ambiguous` names
- * every record the label fits, because a replicated store can hold two machines' sessions under
- * one label and a guess would free the wrong one; `missing` is a name nothing on this bus carries.
- */
-export type KeptForget =
-	| { name: string; reason: "held"; holder: string }
-	| { name: string; reason: "ambiguous"; holders: string[] }
-	| { name: string; reason: "missing" };
-
-/** What forgetting did: the records it freed, and the names that stayed with the reason. */
-export interface ForgetResult {
-	forgotten: ForgottenSession[];
-	kept: KeptForget[];
 }
 
 /**

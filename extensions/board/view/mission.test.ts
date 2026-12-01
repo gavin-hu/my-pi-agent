@@ -15,14 +15,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { boardDocument as pageOf, ownRules } from "../../../test/helpers/board-document.ts";
-import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
-import { buildView } from "../../../lib/workflow/view.ts";
 import { WAITING_LIMIT } from "../../../lib/session-mail.ts";
+import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
+import { buildView } from "../../../lib/workflow/view.ts";
+import { ownRules, boardDocument as pageOf } from "../../../test/helpers/board-document.ts";
+import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
+import { named } from "../../../test/helpers/team-names.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CLASS } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
-import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
 
 const NOW = 5_000;
 const ME = { id: "board:team-lead", label: "team-lead" };
@@ -40,8 +41,8 @@ describe("the snapshot the mission control reads", () => {
 		const marked = view({
 			lead: "Team-Lead",
 			roster: [
-				{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 },
-				{ id: "s-lead", label: "team-lead", mode: "tui", lastSeen: NOW, mail: 0 },
+				{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0, details: named("billing-core") },
+				{ id: "s-lead", label: "team-lead", mode: "tui", lastSeen: NOW, mail: 0, details: named("team-lead") },
 			],
 		});
 		expect(marked.teammates?.map((mate) => [mate.label, mate.lead === true, mate.you])).toEqual([

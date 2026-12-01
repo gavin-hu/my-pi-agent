@@ -12,15 +12,14 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { defaultLabel } from "../../lib/session-address.ts";
+import { shortId } from "../../lib/session-address.ts";
 import { BOARD_ACTIONS as LIB_BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
 import { MAX_NOTES } from "../../lib/workflow/card.ts";
 import { MAX_CONTRACT } from "../../lib/workflow/contract.ts";
 import { NOT_ON_TEAM } from "../../lib/workflow/join.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
-import { boardHarness } from "../../test/helpers/board.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
-import { signAsPerson } from "../../test/helpers/board.ts";
+import { boardHarness, signAsPerson } from "../../test/helpers/board.ts";
 import { advance, TEST_CONTRACT } from "../../test/helpers/board-flow.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { type FakeCtxOptions } from "../../test/helpers/context.ts";
@@ -39,8 +38,8 @@ const NOW = 100_000;
 /** The two sessions these suites work as, and the names their ids derive. */
 const LEAD_ID = "s-lead";
 const PEER_ID = "s-peer";
-const LEAD = defaultLabel(undefined, LEAD_ID);
-const PEER = defaultLabel(undefined, PEER_ID);
+const LEAD = shortId(LEAD_ID);
+const PEER = shortId(PEER_ID);
 
 /**
  * A registered tool plus the context it will be called with.
@@ -118,17 +117,17 @@ async function writePlan(
 }
 
 /**
- * A session on this repository's bus, written where `readRoster` reads it — the record the
- * round folds by, and the one that tells a claim the join it made still holds. An empty
- * directory is "no record" for every label.
+ * A session on this repository's bus, written where `readRoster` reads it — the record the round folds
+ * by, and the one a claim's join still holds. An empty directory is "no record" for every name.
  */
 async function joinBus(
 	runtime: ReturnType<typeof harness>["runtime"],
 	ctx: ReturnType<typeof harness>["ctx"],
 	id: string,
-	label: string,
+	name: string,
 ): Promise<string> {
-	return writeJoinedRecord(await runtime.busDir(ctx.cwd), { id, label, lastSeen: NOW });
+	const details = { team: { name } }; // #1099: the name a join takes is the word a card is owned by
+	return writeJoinedRecord(await runtime.busDir(ctx.cwd), { id, label: name, lastSeen: NOW, details });
 }
 
 describe("the registration", () => {

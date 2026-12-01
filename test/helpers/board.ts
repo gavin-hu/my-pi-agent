@@ -11,27 +11,27 @@
  * function, so each suite flushes them with the tracker it already owns.
  */
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import { SHARED_CONFIG_FILE } from "../../lib/config.ts";
-import { defaultLabel } from "../../lib/session-address.ts";
-import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
-import { takeSeat } from "../../lib/workflow/seat-lease.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
-import { actorOf, busActorOf, openBoardSession, type BoardSession } from "../../lib/workflow/session.ts";
-import type { Claims } from "../../lib/workflow/claims.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
-import { MAX_WIP } from "../../lib/workflow/limits.ts";
 import board from "../../extensions/board/index.ts";
 import { registerTools } from "../../extensions/board/tools.ts";
 import type { BoardDetails } from "../../extensions/board/types.ts";
+import { SHARED_CONFIG_FILE } from "../../lib/config.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { shortId } from "../../lib/session-address.ts";
+import type { Claims } from "../../lib/workflow/claims.ts";
+import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
+import { MAX_WIP } from "../../lib/workflow/limits.ts";
+import { takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
+import { personActor } from "../../lib/workflow/signs.ts";
+import type { BoardStore } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { fakeCtx } from "./context.ts";
-import { createFakePi, type FakePiOptions } from "./fakes.ts";
 import { tempDir, withEnv } from "./env.ts";
+import { createFakePi, type FakePiOptions } from "./fakes.ts";
 
 /** What a suite may vary about the board it is given. */
 export interface BoardHarnessOptions {
@@ -111,7 +111,7 @@ export interface BoardHarnessOptions {
 	verify?: VerifyRun;
 }
 
-/** Pi's title for a harnessed session: the case's own, else the id, so the address is always a word. */
+/** Pi's title for a harnessed session, which names nothing since #1099: a name is taken, not derived. */
 function sessionNameOf(options: BoardHarnessOptions): string {
 	return options.sessionName ?? options.sessionId ?? "s-lead";
 }
@@ -127,7 +127,7 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 	// the team it wants rather than leaving it to the loader's default roster, so an actor is the
 	// name the case chose and not a name the default happened to give.
 	if (options.project !== false) {
-		const lead = options.lead ?? defaultLabel(sessionNameOf(options), options.sessionId ?? "s-lead");
+		const lead = options.lead ?? shortId(options.sessionId ?? "s-lead");
 		mkdirSync(join(cwd, CONFIG_DIR_NAME), { recursive: true });
 		writeFileSync(
 			join(cwd, CONFIG_DIR_NAME, SHARED_CONFIG_FILE),
@@ -256,13 +256,14 @@ export async function takeSeatFor(harness: {
 	cwd: string;
 	now: number;
 }): Promise<void> {
-	const me = busActorOf(await harness.runtime.who(harness.ctx, harness.cwd));
+	const me = await harness.runtime.who(harness.ctx, harness.cwd);
 	const store = await harness.runtime.store(harness.cwd);
+	const label = wordOf(me);
 	const taken = await takeSeat({
 		dir: store.dir,
 		lockDir: store.lockDir(),
 		now: harness.now,
-		holder: me.id === undefined ? { label: me.label } : { id: me.id, label: me.label },
+		holder: me.id === undefined ? { label } : { id: me.id, label },
 	});
 	if (!taken.ok) throw new Error(taken.error);
 }

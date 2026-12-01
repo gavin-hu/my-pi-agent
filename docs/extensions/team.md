@@ -10,8 +10,8 @@ A card's own state — `claim`, `reclaim`, the moves, the contract, the two sign
 <img src="../../assets/screens/team.png" alt="The Team tab as three columns: AGENTS with the lead pinned first and one card per session carrying a monogram, its state, its mail and its missions; NEEDS YOU as one list of the moves only the seat can finish, each a title line with its pill, kind, reason, owner and age under it, over The board label and the BLOCKED, EXECUTE, PLAN and BACKLOG swimlanes; ACTIVITY with WAITING mail and a RECENT rail" width="1280" height="1220">
 
 The board's Team tab is the same round as a page: three columns that count themselves and scroll as
-one. **AGENTS** gives each session a card named by its slot (`gavin`, `sam`) and titled with its bus
-address, the lead pinned first — a monogram, its state and age, `lead`/`you` chips, its missions.
+one. **AGENTS** gives each session a card named by its record's name (`gavin`, `sam`) and titled with the
+bus's own word for it, the lead pinned first — a monogram, its state and age, `lead`/`you` chips, its missions.
 **NEEDS YOU** is the seat's queue over `blocked`, `execute`, `plan` and `backlog`, counting only what the
 seat can finish: `approval`, `untold`, `gone`, `unwritten`; folded at five, with `The board · N open`
 counting the lanes and a large pool reduced to one line and a door. **ACTIVITY** draws unread mail as a
@@ -76,53 +76,53 @@ not read is refused, naming the verb that takes it — `offer` takes no `to`, an
 `*`, which is `offer`'s broadcast.
 
 **Who is who.** `/team` lists who is live, who is live but not listening, who is quiet (a heartbeat past ten
-minutes), and who is absent from the bus — an owner a card names that no record answers. A label nobody answers to
-cannot be handed a card, and a rename is one row: a card is named by the record its owner's **id** names, and by the team's word where a slot holds it — `kate`, never the record's own label, which since #1077 is a title or an id. A quiet
-owner's card is reclaimable; one held by a session with no record is not — a live session that never joined looks
-the same. A message to a quiet or not-listening peer says so: written is not heard. `/team who` prints that answer
-as rows — `live (n)`, `quiet (n)`, `not on the bus (n)`, `gone (n)`, nothing elided — and `/team who <label>`
-answers for one by address or slot name alike; two records under one name are refused there, naming both ids.
-The round closes with `2 of 4 sessions live — /team who lists them`. **Joining.** `/lead` puts a session on the team as the lead (`team.lead`) and takes the seat; `/board` is the page alone and joins nobody — its line names `/team join`, or this seat, when the session has no record. Another session takes a name with `/team join <label>`, or a bare one for the first free `team.teammates` name. That name is the slot the join writes, and a join puts down the slots it held before, so a session answers to one; when the list has no free name a bare join writes no slot and the session is drawn by its address. The slot is the only name the team mints: the bus's address is derived from Pi's title, the repository and
-the id, and **no door sets one** — a join never renames a session, and `/sessions` shows the address beside the name.
-A recordless board session is named the same way, so card and join agree; a join writes the record and the slot, never
-the transcript title. A team join asks for `wake`, so a handoff, an ask, or a sign starts an idle teammate's turn; `w`
-on the `/sessions` board stops it listening.
+minutes), and who is absent from the bus — an owner a card names that no record answers. A name nobody answers to
+cannot be handed a card, and a rename is one row: a card is named by the record its owner's **id** names, and by the
+name that record carries — `kate`, or the tail of its id when nobody named it. A quiet owner's card is reclaimable;
+one held by a session with no record is not. A message to a quiet or not-listening peer says so: written is not heard.
+`/team who` prints that answer as rows — `live (n)`, `quiet (n)`, `not on the bus (n)`, `gone (n)`, nothing elided —
+and `/team who <label>` answers for one by name or record label alike; two records under one name are refused there.
+The round closes with `2 of 4 sessions live — /team who lists them`. **Joining.** `/lead` puts a session on the
+team as the lead (`team.lead`) and takes the seat; `/board` is the page alone and joins nobody — its line names
+`/team join`, or this seat, when the session has no record. `/team join <label>` takes a name, a bare join the first
+free `team.teammates` one or the name the session already wears, and a session the list cannot name is drawn by the
+tail of its id, which addresses nothing: a session with no name is reached by id. A join is one request: the record
+it serves, with the name in the record's `details` block, so **no door writes a name anywhere but the session's own
+record**, and `/sessions` shows that name as the row's word. A join asks for `wake`, so a handoff, an ask or a sign
+starts an idle teammate's turn; `w` on the `/sessions` board stops it listening.
 
-**A standing.** The join writes the label down: one file per name under the board's `standings/`, with the holder,
-the grants it joined with and when it took them — and that file is the teammate the bar and `/team who` name.
-Liveness is the bus's rule, so a `gone` holder's slot is released by the next join that takes it; a live or quiet
-one is refused by name, with `--take` as the door that replaces it in one write. `assign` and `ask` resolve a name
-to the record the bus lists — the slot's holder while the bus carries it, the live record answering to the name when
-it does not, and both ids named when two live ones share it; a slot a rename leaves behind is a claim, not a session.
+**One name, one owner.** A live record wearing a name is that name's claim, and the older start keeps it; a second
+live claim re-takes at its next register, which is what replaced the slot file no session could outlive. A live
+peer's name is refused with `--take`, one write that replaces it and tells the peer. `assign` and `ask` resolve a
+name by id first, then by the word the record carries; two live records under one are refused, naming both ids.
 
-**Retiring a label.** `/team retire <label> --because <why> --ask <who>` bars a name for good: the refusal
-names the reason and the person, and only `/team lift <label>` frees it. Both are the seat's verbs; a session
-without the seat is refused and told the door. `team.teammates` is the pool a bare join draws from — not who
-is on the team, which is the standing.
+**Retiring a label.** `/team retire <label> --because <why> --ask <who>` bars a name for good: the one thing about
+a name that outlives a session, so it is a record of its own in `<board>/team.json` rather than a session's, and
+only `/team lift <label>` frees it. Both are the seat's verbs. `team.teammates` is the pool a bare join draws from — not who is on the team, which is the records.
 
 **The tool arrives with the team.** `team` is offered only to a session the bus holds a record of: a turn start
 reads the record, adds the tool the turn after a join lands, and takes it away the turn after a leave. A session on
 no team is told where the door is instead, in the line the board would have drawn — `/team join <label>`, or
 `/lead` for the seat — so a missing tool reads as "not yet" rather than "this Pi has no team". All three verbs ask
 the same question before they read a card or send anything; with no bus loaded nothing is offered at all, and
-`/team join` names the extension to turn on. Nor is it always a door: a held label says whose it is.
+`/team join` names the extension to turn on. Nor is it always a door: a name a live peer wears says whose it is.
 
-**Leaving.** `/team exit` is the inverse: the record goes, the standing it held goes with it, the claims it holds
-are released, the watch stops and the bar stops drawing the name. Two facts hold it back, each on its own line with
-the door that frees it: a card this session holds (`board release 935`), which with no record a peer could never
-take back, and the seat (`/lead`), which the next sign would put back on the bus. `/lead` is also the way out when
-the seat is what still holds it — the toggle gives the seat back and leaves in one word, and `team seat drop` is the
-narrower door for a lead who stays a teammate. Joining again — `/team join` or `/lead` — puts the session back
-under the same id; delivered mail stays until `/sessions drop` clears it.
+**Leaving.** `/team exit` is the inverse: the record goes, and the name with it — it lived on that row — the claims
+it holds are released, the watch stops and the bar stops drawing the name. Two facts hold it back, each with the door
+that frees it: a card this session holds (`board release 935`), which with no record a peer could never take back,
+and the seat (`/lead`), which the next sign would put back on the bus. `/lead` is also the way out
+when the seat is what still holds it — the toggle gives the seat back and leaves in one word, and `team seat drop`
+is the narrower door for a lead who stays a teammate. Joining again either way puts the session back under the same
+id, with a name it takes afresh; delivered mail stays until `/sessions drop` clears it.
 
 **Plan mode.** Neither `team` nor `session` is read-only, so plan mode refuses both by name; `board list` still reads, and assign waits for the approval.
 
 ## Limits
 
 - A card somebody already holds is not assignable: `board reclaim` it, then assign.
-- An offer is advice — a card can stay offered indefinitely, counted as unassigned until its contract is signed, when it becomes `ready`; one set aside first is never offered, so `board unshelve` it, or claim it.
+- An offer is advice: a card can stay offered indefinitely, counted unassigned until its contract is signed, when it becomes `ready`; one set aside first is never offered, so `board unshelve` it, or claim it.
 - Ownership does not claim paths: the peer still claims the files it edits through `session`.
-- The lead's name is a slot, not a person: it reaches whichever session `/lead` puts in the seat.
+- The lead's name is the seat's, not a person's: it reaches whichever session `/lead` puts in the seat.
 
 ## Settings
 

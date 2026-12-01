@@ -13,7 +13,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { runLead } from "./lead-command.ts";
 
 /** A leave that went through: the team said who left, and what came back. */
-const GONE = { kind: "gone" as const, label: "gavin", released: ["lib/workflow/leave.ts"] };
+const GONE = { kind: "gone" as const, name: "gavin", released: ["lib/workflow/leave.ts"] };
 
 /** One call, with the door and the bus a case names. */
 async function call(args: string, options: { door?: ReturnType<typeof fakeLeadDoor>; bus?: boolean } = {}) {

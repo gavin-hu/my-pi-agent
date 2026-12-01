@@ -8,8 +8,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card } from "./card.ts";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
+import { namedRow } from "../../test/helpers/team-names.ts";
+import { type Card } from "./card.ts";
 import { buildView } from "./view.ts";
 
 const NOW = 5_000;
@@ -331,13 +332,12 @@ describe("buildView", () => {
 			repo: REPO,
 			root: ROOT,
 			roster: [
-				{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW - 1_000, mail: 2 },
-				{ id: "s-lead", label: "billing-lead", mode: "tui", lastSeen: NOW, mail: 0 },
-				{ id: "s-old", label: "ops-helper", mode: "print", lastSeen: NOW - 20 * 60_000, mail: 0 },
+				namedRow("s-core", "billing-core", NOW - 1_000, 2),
+				namedRow("s-lead", "billing-lead", NOW, 0),
+				namedRow("s-old", "ops-helper", NOW - 20 * 60_000, 0, "print"),
 			],
 		});
-		// The three facts `working` and `lead` add are asserted where they are decided
-		// (`view/mission.test.ts`); what this row holds is who, how, and what they carry.
+		// `working` and `lead` are asserted where they are decided; this row holds who, how, and what they carry.
 		expect(view.teammates?.map((mate) => [mate.label, mate.state, mate.mail, mate.you])).toEqual([
 			["billing-core", "live", 2, false],
 			["billing-lead", "live", 0, true],
@@ -371,7 +371,7 @@ describe("buildView", () => {
 					mail: 0,
 					watching: { armed: false, wake: false },
 				},
-				{ id: "s-old", label: "ops-helper", mode: "tui", lastSeen: NOW, mail: 0 },
+				namedRow("s-old", "ops-helper", NOW, 0),
 			],
 		});
 		expect(view.teammates?.map((mate) => mate.listening)).toEqual([true, false, undefined]);
@@ -388,7 +388,7 @@ describe("buildView", () => {
 			where: WHERE,
 			repo: REPO,
 			root: ROOT,
-			roster: [{ id: "board:team-lead", label: "team-lead", mode: "tui", lastSeen: NOW, mail: 0 }],
+			roster: [namedRow("board:team-lead", "team-lead", NOW, 0)],
 		});
 		expect(view.teammates?.map((mate) => [mate.label, mate.you])).toEqual([["team-lead", true]]);
 	});

@@ -1,20 +1,22 @@
 /**
  * Lead mode's other half: the name.
  *
- * A sign is decided by a label, so the seat without the lead's name is a lead that cannot sign. These
- * cases are about the pair moving together: the name is asked for before the lease, a refused name
- * takes no lease and leaves no mode, the ticket the branch carries is what a hand leaves alone, and
- * the slot itself is the leave's to drop (`seat.test.ts`).
+ * A sign is decided by a name, so the seat without the lead's is a lead that cannot sign. These cases
+ * are about the pair moving together: the name is asked for before the lease, a refused name takes no
+ * lease and leaves no mode, and a lease that could not be taken gives the lead's word back.
  *
- * Its own suite rather than cases in `runtime.test.ts`: that file sits at 379 of the 400-line bar, and
- * a suite past the bar is split, never grown.
+ * What is deliberately *not* here any more is the branch's ticket (#1099): a name lives on the
+ * session's record, so standing down asks for a fresh one rather than restoring a stored one, and a
+ * resume replays a mode rather than a word.
+ *
+ * Its own suite rather than cases in `runtime.test.ts`: that file sits at the bar, and a suite past
+ * the bar is split, never grown.
  */
 
+import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, test } from "bun:test";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import type { LeaveFacts } from "../../lib/workflow/leave.ts";
 import { readSeat, type SeatHolder, takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -26,7 +28,7 @@ afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 const NOW = 1_000_000;
 const LEAD: SeatHolder = { id: "s-gavin", label: "gavin" };
-/** The session that takes the seat: a teammate's name, so the ticket and the lead's name are two words. */
+/** The session that takes the seat, and the word its record carries before it does. */
 const TOM: SeatHolder = { id: "s-tom", label: "tom" };
 
 let cases = 0;
@@ -35,19 +37,28 @@ let cases = 0;
  * A board of this case's own, a project whose lead is `gavin`, and a session called `tom`.
  *
  * `seat` puts the lease in tom's hands before the case starts, which is the state a reconcile or a
- * stand-down is asked about; `refuse` is the one name the bus will not take.
+ * stand-down is asked about; `refuse` is the one name the bus will not take. `named` is what the
+ * session's record is read as wearing, which is what a stand-down compares the lead's word against.
  */
-async function seatCase(options: { branch?: unknown[]; refuse?: string; seat?: boolean; leave?: LeaveFacts } = {}) {
+async function seatCase(
+	options: { refuse?: string; seat?: boolean; leave?: LeaveFacts; named?: string } = {},
+): Promise<{
+	runtime: ReturnType<typeof createLeadRuntime>;
+	ctx: ReturnType<typeof fakeCtx>["ctx"];
+	entries: ReturnType<typeof createFakePi>["entries"];
+	renamed: Array<string | undefined>;
+	dir: string;
+}> {
 	const n = cases++;
 	const dir = join(ROOT, `board-${n}`);
 	const lockDir = join(ROOT, `presence-${n}`);
-	const renamed: string[] = [];
+	const renamed: Array<string | undefined> = [];
 	if (options.seat !== false) await takeSeat({ dir, lockDir, now: NOW, holder: TOM });
 	const deps: LeadDeps = {
 		board: async () => ({ dir, lockDir, lead: LEAD.label }),
-		holder: async () => TOM,
+		holder: async () => ({ ...TOM, label: options.named ?? TOM.label }),
 		name: async (_ctx, to) => {
-			if (to === options.refuse) return { refused: `${to} is held by a live session` };
+			if (to !== undefined && to === options.refuse) return { refused: `${to} is held by a live session` };
 			renamed.push(to);
 			return {};
 		},
@@ -61,17 +72,12 @@ async function seatCase(options: { branch?: unknown[]; refuse?: string; seat?: b
 		now: () => NOW,
 	};
 	const fake = createFakePi();
-	const made = fakeCtx({ mode: "tui", hasUI: true, branch: options.branch ?? [] });
+	const made = fakeCtx({ mode: "tui", hasUI: true, branch: [] });
 	return { runtime: createLeadRuntime(fake.pi, deps), ctx: made.ctx, entries: fake.entries, renamed, dir };
 }
 
-/** A branch carrying the seat and the ticket a rename left, which is what a resume replays. */
-function ticketBranch(as = "tom"): unknown[] {
-	return [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true, removed: ["write"], as } }];
-}
-
 describe("lead runtime — the name", () => {
-	test("takes the lead's name before the lease, and records the ticket it replaces", async () => {
+	test("takes the lead's name before the lease, and the branch records the mode alone", async () => {
 		const { runtime, ctx, entries, renamed } = await seatCase({ seat: false });
 
 		const line = await runtime.acquire(ctx);
@@ -79,8 +85,8 @@ describe("lead runtime — the name", () => {
 		expect(line).toContain("seat: tom · lease 30m");
 		expect(runtime.isEnabled()).toBe(true);
 		expect(renamed).toEqual([LEAD.label]);
-		// The ticket is who this session was: the rename it protects can be undone from the branch alone.
-		expect((entries.at(-1)?.data as { as?: unknown }).as).toBe(TOM.label);
+		// No ticket: the record carries the name, so there is nothing for the branch to remember.
+		expect(entries.at(-1)?.data).toEqual({ enabled: true, removed: [] });
 	});
 
 	test("a name the bus refuses is no seat, and takes no lease", async () => {
@@ -94,48 +100,57 @@ describe("lead runtime — the name", () => {
 		expect((await readSeat(dir)).kind).toBe("none");
 	});
 
+	test("a lease that could not be taken gives the lead's word back to the role", async () => {
+		// The name landed and the lease did not, so the record wears a name its session cannot sign under:
+		// the bare take asks for one of this session's own, and the mode stands down either way.
+		const taken = await seatCase({ seat: true });
+		// A second holder takes the lease between the name and the write, which is the race the take loses.
+		await takeSeat({ dir: taken.dir, lockDir: join(ROOT, `presence-taken-${cases}`), now: NOW, holder: LEAD });
+
+		const line = await taken.runtime.acquire(taken.ctx);
+
+		expect(line).toContain("seat:");
+		// A seat already somebody else's, so the lease would have had to be stolen.
+		expect(taken.renamed).toEqual([LEAD.label, undefined]);
+	});
+
 	test("the way out leaves the name to the leave, so the seat goes down without a second rename", async () => {
-		const going = await seatCase({ branch: ticketBranch() });
+		const going = await seatCase({ named: LEAD.label });
 		await going.runtime.reconcile(going.ctx);
 		expect(going.runtime.isEnabled()).toBe(true);
 		expect(going.renamed).toEqual([LEAD.label]);
 
 		expect(await going.runtime.drop(going.ctx)).toEqual({ was: true, facts: { kind: "absent" } });
-		// Not the ticket: the leave drops the slot this session stood in, and handing the old name back
-		// here would leave a standing behind for a session that just left the team.
+		// The leave removes the row, so there is nothing to give back afterwards.
 		expect(going.renamed).toEqual([LEAD.label]);
 		expect(going.runtime.isEnabled()).toBe(false);
 	});
 
-	test("a leave that did not land gives the ticket back, so no label is left owned by no seat", async () => {
-		// The bus refused the leave, so this session is still on the team and still holds the lead's slot:
-		// the ticket is the only name recorded to put back, and the next lead cannot take a label nobody
-		// is the seat for.
-		const kept = await seatCase({
-			branch: ticketBranch(),
-			refuse: TOM.label,
-			leave: { kind: "failed", error: "the session bus is not loaded" },
-		});
-		await kept.runtime.reconcile(kept.ctx);
-
-		expect(await kept.runtime.drop(kept.ctx)).toEqual({
-			was: true,
-			facts: { kind: "failed", error: "the session bus is not loaded" },
-			leftover: "tom is held by a live session",
-		});
-		// The bus refused the ticket, which is the leftover the line carries; nothing else was renamed.
-		expect(kept.renamed).toEqual([LEAD.label]);
-	});
-
-	test("a branch with no ticket hands the seat on without guessing a name", async () => {
-		// An entry written before the ticket existed. There is nothing recorded to hand back, so the hand
-		// leaves the label where it is rather than inventing the name the peer should take.
-		const { runtime, ctx, renamed } = await seatCase({
-			branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
-		});
+	test("a hand gives the lead's word up, because it belongs to whoever holds the lease now", async () => {
+		const { runtime, ctx, renamed } = await seatCase({ named: LEAD.label });
 		await runtime.reconcile(ctx);
 
 		expect(await runtime.hand(ctx, "mike")).toContain("seat: mike");
+		// The seat's name, and then a fresh one: this session stays on the team and is not the lead.
+		expect(renamed).toEqual([LEAD.label, undefined]);
+	});
+
+	test("a reconcile that stands down gives the lead's word up only while the record still wears it", async () => {
+		const mine = await seatCase({ seat: false, named: LEAD.label });
+		await mine.runtime.reconcile(mine.ctx);
+		expect(mine.renamed).toEqual([undefined]);
+
+		const someoneElse = await seatCase({ seat: false, named: "tom" });
+		await someoneElse.runtime.reconcile(someoneElse.ctx);
+		// Nothing to give up: the record already wears this session's own word, and a register every turn
+		// is a file a sync client fights over.
+		expect(someoneElse.renamed).toEqual([]);
+	});
+
+	test("a reconcile while seated re-asserts the lead's name, whatever the record says", async () => {
+		const { runtime, ctx, renamed } = await seatCase({ named: "tom" });
+		await runtime.reconcile(ctx);
+		expect(runtime.isEnabled()).toBe(true);
 		expect(renamed).toEqual([LEAD.label]);
 	});
 });

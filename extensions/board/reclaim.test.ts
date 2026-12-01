@@ -13,19 +13,16 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Claims } from "../../lib/workflow/claims.ts";
-import { personActor } from "../../lib/workflow/signs.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
-import { takeStanding } from "../../lib/workflow/standing.ts";
-import type { SendInput } from "../../lib/session-tool.ts";
-import type { Deliver } from "../../lib/session-tool.ts";
-import { defaultLabel } from "../../lib/session-address.ts";
-import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/session-tool.ts";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { shortId } from "../../lib/session-address.ts";
+import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from "../../lib/session-tool.ts";
+import type { Claims } from "../../lib/workflow/claims.ts";
+import type { BoardSession } from "../../lib/workflow/session.ts";
+import { personActor } from "../../lib/workflow/signs.ts";
 import { boardHarness, boardTool } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
+import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { provedPlan } from "./proof.ts";
 import { registerTools } from "./tools.ts";
@@ -39,8 +36,8 @@ const NOW = 100_000;
 /** The sessions these cases work as, and the names their ids draw. */
 const LEAD_ID = "s-lead";
 const PEER_ID = "s-peer";
-const LEAD = defaultLabel(undefined, LEAD_ID);
-const PEER = defaultLabel(undefined, PEER_ID);
+const LEAD = shortId(LEAD_ID);
+const PEER = shortId(PEER_ID);
 /** The session that holds the card in the crossing cases, named by its bus record. */
 const HOLDER = "billing-core";
 
@@ -218,20 +215,14 @@ async function executable(claims: Claims): Promise<{
 	call: (args: Record<string, unknown>) => Promise<{ details: BoardDetails; text: string }>;
 }> {
 	const board = boardHarness({ now: NOW, lead: LEAD, track: temps.track, claims, sessionId: "s-holder" });
-	// The holder's name is its slot's, so the clause has one word to name rather than a drawn one: a
-	// card's owner is what a release cannot free, and the name is what it prints (#1059).
-	writeBusRecord(await board.runtime.busDir(board.ctx.cwd), { id: "s-holder", label: HOLDER, lastSeen: NOW });
-	const slots = await board.runtime.store(board.ctx.cwd);
-	const held = await takeStanding({
-		dir: slots.dir,
-		lockDir: slots.lockDir(),
-		now: NOW,
+	// The holder's name is its record's, so the clause has one word to name rather than a drawn one: a
+	// card's owner is what a release cannot free, and the name is what it prints (#1059, #1099).
+	writeBusRecord(await board.runtime.busDir(board.ctx.cwd), {
+		id: "s-holder",
 		label: HOLDER,
-		holder: { id: "s-holder", label: HOLDER },
-		roster: undefined,
-		grants: [],
+		lastSeen: NOW,
+		details: { team: { name: HOLDER } },
 	});
-	if (!held.ok) throw new Error(held.error);
 	registerTools(board.fake.pi, board.runtime);
 	const tool = board.fake.pi.tools.get("board");
 	if (!tool) throw new Error("the board tool was not registered");
@@ -364,20 +355,14 @@ describe("the crossing the tool reports", () => {
 		const claims = bus(["src/api"]);
 		const { call, cwd, agentDir } = await executable(claims);
 		await call({ action: "move", card: "1", lane: "execute" });
-		// A lead's session: the lead's name is a slot, and the holder of that slot is the lead (#1059).
+		// A lead's session: the lead's name is on its record, which is what a sign compares (#1059, #1099).
 		const lead = boardTool({ cwd, agentDir, lead: LEAD, now: NOW, sessionId: "s-repair", claims });
-		writeBusRecord(await lead.board.runtime.busDir(cwd), { id: "s-repair", label: LEAD, lastSeen: NOW });
-		const store = await lead.board.runtime.store(cwd);
-		const taken = await takeStanding({
-			dir: store.dir,
-			lockDir: store.lockDir(),
-			now: NOW,
+		writeBusRecord(await lead.board.runtime.busDir(cwd), {
+			id: "s-repair",
 			label: LEAD,
-			holder: { id: "s-repair", label: LEAD },
-			roster: undefined,
-			grants: [],
+			lastSeen: NOW,
+			details: { team: { name: LEAD } },
 		});
-		if (!taken.ok) throw new Error(taken.error);
 		const reclaimed = await lead.call({ action: "reclaim", card: "1" });
 		expect(reclaimed.details.card?.lane).toBe("backlog");
 		expect(reclaimed.details.held).toBe(

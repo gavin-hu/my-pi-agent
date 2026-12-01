@@ -10,12 +10,12 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { shortId } from "../../lib/session-address.ts";
 import { boardTool } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { defaultLabel } from "../../lib/session-address.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -23,14 +23,19 @@ afterAll(() => temps.flush());
 const NOW = 100_000;
 const PEER_ID = "s-peer";
 /** The name the claim writes: what this session's id derives while the bus holds no record. */
-const DERIVED = defaultLabel(undefined, PEER_ID);
+const DERIVED = shortId(PEER_ID);
 
 /** A board worked as `s-peer`, and the bus record that renames it afterwards. */
 function peerBoard() {
 	const { board, call } = boardTool({ now: NOW, sessionId: PEER_ID, track: temps.track });
-	/** `/team join core-claims`: the record moves, and no card does. */
-	const rename = async (label: string) => {
-		writeBusRecord(await board.runtime.busDir(board.ctx.cwd), { id: PEER_ID, label, lastSeen: NOW });
+	/** `/team join core-claims`: the record's name moves, and no card does. */
+	const rename = async (name: string) => {
+		writeBusRecord(await board.runtime.busDir(board.ctx.cwd), {
+			id: PEER_ID,
+			label: name,
+			lastSeen: NOW,
+			details: { team: { name } },
+		});
 	};
 	return { board, call, rename };
 }
@@ -80,40 +85,14 @@ describe("a listing's owner label", () => {
 		const store = await board.runtime.store(board.ctx.cwd);
 		await call({ action: "add", title: "One" });
 		const claimed = await call({ action: "claim", card: "1" });
-		// A session the team can name is one the bus holds and a slot names: the record first, then the
-		// slot, which is the order a join writes them in.
-		await rename(DERIVED);
-		const { takeStanding } = await import("../../lib/workflow/standing.ts");
-		await takeStanding({
-			dir: store.dir,
-			lockDir: store.lockDir(),
-			now: NOW,
-			label: "kate",
-			holder: { id: PEER_ID, label: DERIVED },
-			roster: await board.runtime.roster(board.ctx.cwd),
-		});
+		// A session the team can name is one the bus holds under a name: the record carries it since #1099.
+		await rename("kate");
 		const listed = await call({ action: "list" });
 		expect(resultText(listed)).toContain("· kate");
 		expect(resultText(listed)).not.toContain(`· ${DERIVED}`);
 		// Read, never written: the name is the reader's copy of the record, at the claim's revision.
 		expect((await store.read("1"))?.owner).toEqual({ id: PEER_ID, label: DERIVED });
 		expect((await store.read("1"))?.rev).toBe(claimed.details.card?.rev);
-	});
-
-	test("is the first free name the team lists, before the id-derived one", async () => {
-		const { call } = boardTool({
-			now: NOW,
-			sessionId: PEER_ID,
-			lead: "gavin",
-			teammates: ["gavin", "tom", "sam"],
-			track: temps.track,
-		});
-		await call({ action: "add", title: "One" });
-		const claimed = await call({ action: "claim", card: "1" });
-		// `gavin` is the lead's own name, so `tom` is the first this session may take: the card and
-		// the join a peer answers are that word, not the id's tail.
-		expect(claimed.details.card?.owner).toEqual({ id: PEER_ID, label: "tom" });
-		expect(resultText(await call({ action: "list" }))).toContain("· tom");
 	});
 
 	test("names an archived card's owner the same way", async () => {

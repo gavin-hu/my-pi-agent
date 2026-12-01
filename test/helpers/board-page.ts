@@ -13,19 +13,19 @@
  */
 
 import { join } from "node:path";
-import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
-import { readTeam } from "../../lib/session-roster.ts";
-import { boardWire, buildView, type BoardWire } from "../../lib/workflow/view.ts";
-import type { RosterSession } from "../../lib/session-roster.ts";
-import type { WaitingMail } from "../../lib/session-mail.ts";
-import { pageActor } from "../../lib/workflow/seat.ts";
-import { type PagePointer, BOARD_BASE, readPointer } from "../../lib/workflow/page-pointer.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { PageStart } from "../../extensions/board/page.ts";
-import { testMountSource } from "./serve.ts";
 import { type BoardServer, createBoardServer } from "../../extensions/board/transport/server.ts";
-import { boardClientJs, type BoardPeriods } from "../../extensions/board/view/client.ts";
+import { type BoardPeriods, boardClientJs } from "../../extensions/board/view/client.ts";
 import { renderBoardPage } from "../../extensions/board/view/page.ts";
+import type { WaitingMail } from "../../lib/session-mail.ts";
+import type { RosterSession } from "../../lib/session-roster.ts";
+import { readTeam } from "../../lib/session-roster.ts";
+import { BOARD_BASE, type PagePointer, readPointer } from "../../lib/workflow/page-pointer.ts";
+import { pageActor } from "../../lib/workflow/seat.ts";
+import type { BoardSession } from "../../lib/workflow/session.ts";
+import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
+import { type BoardWire, boardWire, buildView } from "../../lib/workflow/view.ts";
+import { testMountSource } from "./serve.ts";
 
 /** The page a start served here, or a failure that says why there is none. */
 export function servedPage(start: PageStart): { port: number; url: string; seat: string } {
@@ -153,7 +153,9 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 			read === undefined
 				? undefined
 				: read.map((row) => {
-						const name = names?.get(row.label);
+						// A suite's row names itself with its label, which is what every fixture meant before a name
+						// was a fact of the record (#1099); `names` then renames the rows a case is about.
+						const name = names?.get(row.label) ?? (row.details === undefined ? row.label : undefined);
 						return name === undefined ? row : { ...row, name };
 					});
 		const queue = team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), dropped: 0 });

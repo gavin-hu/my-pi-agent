@@ -11,7 +11,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { removeBusRecord, writeBusRecord } from "../../test/helpers/bus.ts";
+import { removeBusRecord, sessionRecord, writeBusRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -19,7 +19,6 @@ import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../t
 import { type RosterSession, SESSION_TTL_MS } from "../session-roster.ts";
 import { NO_BUS_ERROR } from "../session-tool.ts";
 import { startTokenOf } from "../spawn.ts";
-import { sessionRecord } from "../../test/helpers/bus.ts";
 import { createMemberTools, joinTeam, onTeam, teamStatus } from "./join.ts";
 import { stateOfRecord } from "./session.ts";
 
@@ -55,6 +54,7 @@ describe("joinTeam", () => {
 			label: LABEL,
 			lastSeen: NOW,
 			watching: { armed: true, wake: true },
+			details: { team: { name: LABEL } },
 		});
 		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([]);
@@ -117,7 +117,7 @@ describe("joinTeam", () => {
 			{ armed: false, wake: false },
 		]) {
 			const { session, team, ctx, asked } = joinHarness(temps, {
-				record: { label: "core-claims", listening: watching.armed },
+				record: { name: "core-claims", listening: watching.armed },
 				roster: async () => {
 					throw new Error("no agent directory");
 				},
@@ -135,7 +135,7 @@ describe("joinTeam", () => {
 
 	test("answers with the state a line reads, and records it", async () => {
 		const { session, team, ctx, standing } = joinHarness(temps);
-		expect(await joinTeam(session, team, ctx)).toEqual({ label: LABEL, listening: true });
+		expect(await joinTeam(session, team, ctx)).toEqual({ name: LABEL, listening: true });
 		expect(standing()).toEqual(joinedStanding());
 	});
 
@@ -327,8 +327,14 @@ describe("teamStatus", () => {
 		// The standing says the join armed a watch; the record is what a `join({listen: false})`
 		// rewrote afterwards, and the record is what a peer resolves.
 		const { session, ctx, busDir } = joinHarness(temps, { record: joinedStanding({ armed: true, wake: false }) });
-		writeBusRecord(busDir, { id: ID, label: LABEL, lastSeen: NOW, watching: { armed: false, wake: false } });
-		expect(await teamStatus(session, ctx)).toEqual({ label: LABEL, listening: false });
+		writeBusRecord(busDir, {
+			id: ID,
+			label: LABEL,
+			lastSeen: NOW,
+			watching: { armed: false, wake: false },
+			details: { team: { name: LABEL } },
+		});
+		expect(await teamStatus(session, ctx)).toEqual({ name: LABEL, listening: false });
 	});
 
 	test("does not repeat a join the bus no longer holds", async () => {
@@ -345,7 +351,7 @@ describe("teamStatus", () => {
 				throw new Error("no agent directory");
 			},
 		});
-		expect(await teamStatus(session, ctx)).toEqual({ label: LABEL, listening: false });
+		expect(await teamStatus(session, ctx)).toEqual({ name: LABEL, listening: false });
 	});
 
 	test("falls back to the standing's failure, which is the reason to report", async () => {
@@ -363,18 +369,21 @@ describe("teamStatus", () => {
 		// standing to fill it in: the line must not accuse a peer that may be listening.
 		const { session, ctx, busDir } = joinHarness(temps);
 		liveRecord(busDir);
-		expect(await teamStatus(session, ctx)).toEqual({ label: LABEL });
+		expect(await teamStatus(session, ctx)).toEqual({ name: LABEL });
 	});
 });
 
 describe("stateOfRecord", () => {
-	test("reads the word a peer resolves and the watch the record states, and nothing else", () => {
-		expect(stateOfRecord({ ...sessionRecord("s1"), label: LABEL, watching: { armed: true, wake: false } })).toEqual({
-			label: LABEL,
+	test("reads the name the record carries and the watch it states, and nothing else", () => {
+		const details = { team: { name: LABEL } };
+		expect(stateOfRecord({ ...sessionRecord("s1"), details, watching: { armed: true, wake: false } }, LABEL)).toEqual({
+			name: LABEL,
 			listening: true,
 		});
-		// A record written before the field existed carries a word and no listening claim: a line that
+		// A record written before the field existed carries a name and no listening claim: a line that
 		// guessed one would accuse a peer of ignoring mail.
-		expect(stateOfRecord({ ...sessionRecord("s1"), label: LABEL })).toEqual({ label: LABEL });
+		expect(stateOfRecord({ ...sessionRecord("s1"), details }, LABEL)).toEqual({ name: LABEL });
+		// A record nobody named has no word to print, which is the answer rather than a guess at the id.
+		expect(stateOfRecord(sessionRecord("s1"), undefined)).toEqual({});
 	});
 });

@@ -9,22 +9,21 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { join } from "node:path";
-import { boardHarness } from "../../test/helpers/board.ts";
-import type { FakePiOptions } from "../../test/helpers/fakes.ts";
-import { testMountSource } from "../../test/helpers/serve.ts";
+import { dirname, join } from "node:path";
 import type { MountSource, MountSpec } from "../../lib/http/index.ts";
-import { tempDir } from "../../test/helpers/env.ts";
+import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
+import { PAGE_FILE, type PagePointer, type ProbeFetch, readPointer } from "../../lib/workflow/page-pointer.ts";
+import type { BoardSession } from "../../lib/workflow/session.ts";
+import { CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
+import { boardHarness } from "../../test/helpers/board.ts";
+import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
 import { type BusRecord, writeBusRecord } from "../../test/helpers/bus.ts";
+import { tempDir } from "../../test/helpers/env.ts";
+import type { FakePiOptions } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
-import { type PagePointer, type ProbeFetch, readPointer, PAGE_FILE } from "../../lib/workflow/page-pointer.ts";
+import { testMountSource } from "../../test/helpers/serve.ts";
 import { createBoardPage, type PageStart } from "./page.ts";
-import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
-import { CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
-import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -90,8 +89,8 @@ describe("the roster", () => {
 	test("names the bus's sessions on the snapshot", async () => {
 		const { page, ctx, cwd, runtime } = harness({ lead: "team-lead" });
 		await seedBus(runtime, cwd, [
-			{ id: "s-core", label: "agent-score", lastSeen: NOW - 1_000 },
-			{ id: "s-lead", label: "team-lead", lastSeen: NOW },
+			{ id: "s-core", label: "agent-score", lastSeen: NOW - 1_000, details: { team: { name: "agent-score" } } },
+			{ id: "s-lead", label: "team-lead", lastSeen: NOW, details: { team: { name: "team-lead" } } },
 		]);
 		const status = servedPage(await page.start(ctx));
 		const snapshot = JSON.parse(
