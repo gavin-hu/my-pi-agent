@@ -8,8 +8,9 @@
  *
  * It reads the cards, the round, and — when a caller has one — the roster, and never a clock
  * or a store: the group lines are pure and a caller supplies what it already read. The roster
- * is what lets an owner who is only history be stated once instead of once per label, and it
- * is optional because a board works with `session-bus` unloaded.
+ * is what says whether an owner is a session at all, which is why a group holding nothing is
+ * left out rather than listed, and it is optional because a board works with `session-bus`
+ * unloaded.
  *
  * It also carries what a session is holding, because both surfaces that name one say so: the
  * terminal's presence line prints the pair, and the page's teammate row prints its second
@@ -19,7 +20,7 @@
  */
 
 import { pageSource, plural } from "../format.ts";
-import { sameWord } from "../session/who.ts";
+import { recordOf } from "../session/who.ts";
 import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Verification } from "../board/contract.ts";
@@ -27,7 +28,7 @@ import type { TeamState } from "./join.ts";
 import type { RoundSummary } from "./round.ts";
 import type { DecisionKind } from "./tone.ts";
 
-/** What the fold needs of a roster row: the page's `ViewTeammate` and the bus's record both answer it. */
+/** What the skip needs of a roster row: the page's `ViewTeammate` and the bus's record both answer it. */
 export interface RosterLabel {
 	/** The session's id, when the row carries one: the join's key now that a name may repeat (#925). */
 	id?: string;
@@ -159,26 +160,19 @@ function doneWord(cards: readonly Card[], round: RoundSummary): string {
 /**
  * The rollup: a headline of what a lead decides on, then one line per group.
  *
- * Groups name their cards by id and state, because the ids are what the next action
- * takes, and an empty group is left out rather than drawn empty.
+ * Groups name their cards by id and state, because the ids are what the next action takes, and an
+ * empty group is left out rather than drawn empty — including an owner the bus holds no record for
+ * and that holds no open card, which is nobody's row.
  *
- * `roster` decides which owners are only history: the ones a bus has no record of and that
- * hold nothing are stated in one line, because a label that ever claimed a card stays an
- * owner for good. Without a roster nothing is called absent, which is the honest answer for
- * a machine where the bus has recorded nobody.
+ * `roster` is what says whether an owner is a session at all; without one nothing is called absent,
+ * which is the honest answer for a machine where the bus has recorded nobody.
  */
 export function formatRound(cards: readonly Card[], round: RoundSummary, roster?: readonly RosterLabel[]): string {
-	const lines = [roundHeadline(cards, round)];
-	// The history is counted as it goes, so its one line can follow the owner lines and the
-	// queue can start where a lead actually decides something.
-	let history = 0;
-	let finished = 0;
-	for (const group of round.owners) {
-		if (isHistoryOwner(group.id, group.label, group.cards.length, roster)) {
-			history += 1;
-			finished += group.done.length;
-			continue;
-		}
+	// The rows the block names, and the headline with them: a count of owners a reader cannot find a
+	// line for is the fold's arithmetic without its sentence.
+	const owners = round.owners.filter((group) => !(group.cards.length === 0 && noRecordOf(group, roster)));
+	const lines = [roundHeadline(cards, { ...round, owners })];
+	for (const group of owners) {
 		// An owner who finished everything is still listed, with what it finished: the
 		// count says which kind of work is left, and an empty list is a legitimate answer.
 		// The noun is `cards`, never `live`: the tail two lines below counts the sessions that
@@ -190,7 +184,6 @@ export function formatRound(cards: readonly Card[], round: RoundSummary, roster?
 		const listed = group.cards.map((card) => brief(card)).join(", ");
 		lines.push(listed === "" ? `${group.label} (${counts})` : `${group.label} (${counts}): ${listed}`);
 	}
-	if (history > 0) lines.push(historyLine(history, finished));
 	const decisions = formatDecisions(cards, round);
 	if (decisions !== "") lines.push(...decisions.split("\n"));
 	return lines.join("\n");
@@ -270,50 +263,16 @@ function droppedHistory(cards: readonly Card[]): string {
 }
 
 /**
- * Whether an owner is only history: the bus has no record of it, and it holds nothing.
+ * Whether the bus holds no record for an owner: the one question every surface asks before it draws
+ * one, and the reason a group holding nothing has no row.
  *
- * The Team tab and this text answer one question — which owners a board still has to show —
- * so they ask it here. A label that ever claimed a card stays an owner for good, which is why
- * the set only grows and why it is stated once.
- *
- * `roster` absent is "no bus here", not "no record": a machine that has recorded nobody
- * cannot call an owner absent, and the page says `—` for the same reason.
+ * `roster` absent is "no bus here", not "no record" — a machine that has recorded nobody cannot call
+ * an owner absent. The walk is the floor's `recordOf`, so an id answers before a word and a label a
+ * different session took cannot stand in.
  */
-export function isHistoryOwner(
-	id: string | undefined,
-	label: string,
-	held: number,
-	roster: readonly RosterLabel[] | undefined,
-): boolean {
-	if (roster === undefined || held > 0) return false;
-	for (const session of roster) {
-		// The id when both sides know one (#925): two sessions may hold one name, so a label match
-		// would let a stranger's row keep an owner alive — or hide one the board still shows.
-		if (id !== undefined && session.id !== undefined) {
-			if (session.id === id) return false;
-			continue;
-		}
-		if (sameWord(session.label, label)) return false;
-	}
-	return true;
+export function noRecordOf(owner: RosterLabel, roster: readonly RosterLabel[] | undefined): boolean {
+	return roster !== undefined && recordOf(roster, owner) === undefined;
 }
-
-/** The same body, as the browser receives it. */
-export const HISTORY_OWNER_JS = pageSource(isHistoryOwner);
-
-/**
- * The one line the fold prints: `18 owners with no record · 71 done`.
- *
- * The page's history row and this line are one sentence, so the count of owners and the work
- * they finished read the same on both surfaces.
- */
-export function historyLine(owners: number, done: number): string {
-	return plural(owners, "owner") + " with no record · " + done + " done";
-}
-
-/** The same body, as the browser receives it: it calls `plural`, which the fragment holds. */
-export const HISTORY_LINE_JS = pageSource(historyLine);
-
 /**
  * What a sign's run was, as one clause: ``· ran `bun run check` in the checkout (exit 0, main @ 3ccd9cda)``.
  *

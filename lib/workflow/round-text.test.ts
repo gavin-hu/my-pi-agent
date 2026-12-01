@@ -138,7 +138,7 @@ describe("formatRound", () => {
 	});
 });
 
-describe("the owners who are only history", () => {
+describe("the owners the bus has no record of", () => {
 	/** A bus that has recorded `labels`. */
 	const bus = (...labels: string[]): RosterLabel[] => labels.map((label) => ({ label }));
 	const finished = [
@@ -148,43 +148,33 @@ describe("the owners who are only history", () => {
 	];
 	const working = card("4", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" });
 
-	test("are one line, in the Team tab's own words, where they were a line each", () => {
+	test("are left out of the rollup, and of the count that opens it", () => {
 		const cards = [...finished, working];
 		const lines = formatRound(cards, buildRound(cards, NOW), bus("billing-core")).split("\n");
-		expect(lines).toContain("2 owners with no record · 3 done");
+		expect(lines.some((line) => line.includes("with no record"))).toBe(false);
 		expect(lines.some((line) => line.startsWith("billing-old"))).toBe(false);
-		// The fold is a line of the owner block, so the queue still follows it.
-		expect(lines.indexOf("2 owners with no record · 3 done")).toBeLessThan(
-			lines.indexOf("done (3): #1 done, #2 done, #3 done"),
-		);
+		// The headline counts what a reader can find a line for, so the block and the count agree.
+		expect(lines[0]?.startsWith("1 owner ")).toBe(true);
+		expect(lines).toContain("done (3): #1 done, #2 done, #3 done");
 	});
 
 	test("are named one at a time when the bus has no record of nobody", () => {
 		// No roster is "we cannot say", not "there is no record": a board with the bus unloaded
-		// prints what it printed before the fold existed.
+		// prints what it printed before the rule existed.
 		const cards = [...finished, working];
 		const lines = formatRound(cards, buildRound(cards, NOW)).split("\n");
 		expect(lines.some((line) => line.startsWith("billing-old (0 cards, 1 done)"))).toBe(true);
-		expect(lines.some((line) => line.startsWith("2 owners with no record"))).toBe(false);
 	});
 
 	test("keep a row when the bus knows them, even holding nothing", () => {
 		const lines = formatRound(finished, buildRound(finished, NOW), bus("billing-old", "billing-older")).split("\n");
 		expect(lines).toContain("billing-old (0 cards, 1 done)");
 		expect(lines).toContain("billing-older (0 cards, 2 done)");
-		expect(lines.some((line) => line.includes("with no record"))).toBe(false);
 	});
 
 	test("keep a row when they hold a card, because the queue is reporting its work", () => {
-		// An owner the bus has no record of and that holds nothing is history; one holding a card
-		// is the row a lead acts on, and folding it would hide a free card behind a count.
 		const lines = formatRound([working], buildRound([working], NOW), bus()).split("\n");
 		expect(lines).toContain("billing-core (1 card): #4 execute");
-	});
-
-	test("read as one owner when there is only one", () => {
-		const one = [card("1", { lane: "done", owner: { label: "billing-old" } })];
-		expect(formatRound(one, buildRound(one, NOW), bus())).toContain("1 owner with no record · 1 done");
 	});
 });
 

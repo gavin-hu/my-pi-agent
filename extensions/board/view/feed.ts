@@ -1,8 +1,8 @@
 /**
  * The Activity column: what nobody has read, then what the cards say happened.
  *
- * Two panes, because they answer two different questions. **Waiting** is a queue — mail that
- * has not been read, oldest first — and it is the only pane on this page whose fact lives
+ * Two panes, because they answer two different questions. **Waiting** is a debt ledger — what one
+ * side still owes another, oldest first — and it is the only pane on this page whose fact lives
  * outside the board. **Recent** is history, derived from the cards' own records
  * (`lib/workflow/activity.ts`), and it is what says a board is moving when nobody is writing to
  * it.
@@ -38,6 +38,14 @@ const feedTemplate = String.raw`(function () {
 
   /** The state a dot wears, worst first: the one a reader must act on leads a group. */
   var STATE_RANK = { gone: 0, quiet: 1, absent: 2, unknown: 3, live: 4 };
+
+  /**
+   * What a row owes, in the words the line prints where the kind used to sit.
+   *
+   * The clause is the row's question, and the kind is only why: a reader scans the column for the
+   * thing they must do, not for a label's shape.
+   */
+  var DEBT_WORD = { answer: "owes an answer", start: "owes a start", nobody: "nobody to read" };
 
   /** A state dot, with the word it stands for on the hover: a colour alone says nothing. */
   function dot(state) {
@@ -82,7 +90,7 @@ const feedTemplate = String.raw`(function () {
     return node;
   }
 
-  /** One message nobody has read. */
+  /** One message whose debt the pane draws. */
   function mailRow(message) {
     var row = el("li", "bf-row " + N.mail);
     // The paper is the accent and the kind is a word on the line: a glyph would be the third
@@ -95,8 +103,8 @@ const feedTemplate = String.raw`(function () {
     arrow.setAttribute("aria-hidden", "true");
     line.appendChild(arrow);
     line.appendChild(recipients(message.to));
-    // The kind, in words: the tag is the shape and the word is the fact.
-    line.appendChild(chipNode({ label: message.kind, tone: "muted" }));
+    // The debt, where the kind chip sat: one question per row, and the kind only adds the why.
+    line.appendChild(chipNode({ label: DEBT_WORD[message.owed] || message.owed, tone: "muted" }));
     line.appendChild(board.stamp(message.at, undefined, true));
     body.appendChild(line);
     // The text is the reason to open it, and it never fits a row: on the hover, whole — with both words
@@ -157,7 +165,7 @@ const feedTemplate = String.raw`(function () {
     for (var m = 0; m < waiting.length; m++) {
       var names = [];
       for (var t = 0; t < waiting[m].to.length; t++) names.push(waiting[m].to[t].label + ":" + waiting[m].to[t].state);
-      mailSig.push(waiting[m].id + ":" + waiting[m].kind + ":" + waiting[m].at + ":" + names.join("+"));
+      mailSig.push(waiting[m].id + ":" + waiting[m].owed + ":" + waiting[m].at + ":" + names.join("+"));
     }
     var eventSig = [String(recent.dropped)];
     for (var e = 0; e < events.length; e++) {
@@ -178,14 +186,14 @@ const feedTemplate = String.raw`(function () {
           // the sum a reader takes across the cards.
           var tone = waiting.length > 0 ? "accent" : undefined;
           var head = paneHead("Waiting", waiting.length, waiting.length + queue.dropped, tone);
-          head.title = "One row per send; a broadcast counts once here and once on each reader's card.";
+          head.title = "One row per send: a broadcast names every inbox it reached, and each Agents card counts the news.";
           slot.appendChild(head);
           // A file this build cannot parse is not a row and not a number: it is a note under the
           // queue, drawn first so an inbox whose only file is that one does not read as quiet.
           var refused = queue.refused === undefined ? [] : queue.refused;
           if (refused.length > 0) slot.appendChild(el("p", N.teamEmpty, unreadableText(refused)));
           if (waiting.length === 0) {
-            slot.appendChild(el("p", N.teamEmpty, "no mail is waiting"));
+            slot.appendChild(el("p", N.teamEmpty, "nothing is owed"));
             return;
           }
           var list = el("ul", N.waiting);
