@@ -103,6 +103,18 @@ export const sessionRecord = (id: string, lastSeen = 100): SessionRecord => ({
 	lastSeen,
 });
 
+/**
+ * The record a register answers with: the session, the word a peer resolves, and its watch.
+ *
+ * The answer a register gives is the row it wrote (#1098), so a suite faking one has to say what
+ * that row holds — the label a line prints and the watch a second door reads as already armed.
+ */
+export const registeredRecord = (
+	label: string,
+	watching: { armed: boolean; wake: boolean } = { armed: true, wake: false },
+	id = "s-lead",
+): SessionRecord => ({ ...sessionRecord(id), label, watching });
+
 /** One message file's contents, written under `to`'s inbox. */
 export const busMessage = (id: string, to: string, at = 100): BusMessage => ({
 	id,

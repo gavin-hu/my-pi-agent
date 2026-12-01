@@ -121,7 +121,7 @@ describe("/board", () => {
 		// tell the person a peer can reach a session the bus has forgotten — so the line sends
 		// them to the door that would put a record back.
 		const session = fakeBoardSession();
-		session.team.record({ ok: true, label: "agent-slead", watching: { armed: true, wake: false } });
+		session.team.record({ label: "agent-slead", listening: true });
 		const { notifications } = await run("status", { session, bus: true });
 		expect(notifications.at(-1)).toBe(
 			"board: not running — /board opens it · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
@@ -130,7 +130,7 @@ describe("/board", () => {
 
 	test("says why there is no team, on the same line", async () => {
 		const session = fakeBoardSession();
-		session.team.record({ ok: false, error: "the session bus is not loaded" });
+		session.team.record({ error: "the session bus is not loaded" });
 		const { notifications } = await run("status", { session, bus: true });
 		expect(notifications.at(-1)).toContain("· no team (the session bus is not loaded)");
 	});

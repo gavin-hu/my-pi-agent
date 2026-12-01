@@ -82,7 +82,7 @@ ladder rather than one flat namespace.
 | [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, the seat, the id a card records, the two names it answers to (`SessionName`, `actorOf`, `busActorOf`), the bus's records, and `cross` — the lane crossing every write reports. |
 | [`workflow/proven-remove.ts`](./workflow/proven-remove.ts) | Removing a file only when proved: `removeIfProven`. |
 | [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
-| [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `standingOf`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
+| [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
 | [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
@@ -101,14 +101,16 @@ ladder rather than one flat namespace.
 | [`workflow/teammates.ts`](./workflow/teammates.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`, over `session-slots.ts`'s `TeammateRow`. |
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot: the shape a client knows. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |
-| [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names and the one run a spot-check records: `runVerification` (a shell in the card's directory, bounded and tree-killed, its output tail kept for the refusal), `verifiedCommand`, `verifySpotCheck` for both sign doors, and `shaOf` for the commit the sign carries. |
-| [`workflow/tone.ts`](./workflow/tone.ts) | What colour a lane, a reason, and a decision row wear, the words and rank a decision wears, and the order a queue reads them in, as the tables both surfaces read. |
+| [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
+| [`workflow/tone.ts`](./workflow/tone.ts) | The colour, words and order a lane, a reason and a decision row wear, as both surfaces read them. |
 | [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does: one sentence for the card face, the lead's queue, and the transcript. |
-| [`session-files.ts`](./session-files.ts) | The bus on disk: the layout names, `busPaths`, `writeJsonAtomic`, `publishNew`, `readDocument`, `readDocuments`, `dropStaleTemps`, `SessionRecord`, `ClaimRecord`, `SessionMode`, `WatchMode`, `parseSessionRecord`, `parseClaimRecord`, `storedName`, `HostRecord`, `HostIdentity`, `readHostIdentity`, `ensureHostIdentity`. |
+| [`session-files.ts`](./session-files.ts) | The bus on disk: the layout names, `busPaths`, `writeJsonAtomic`, `publishNew`, `readDocument`, `readDocuments`, `MAX_DETAIL_KEYS`, `SessionRecord`, `ClaimRecord`, `SessionMode`, `WatchMode`, `parseSessionRecord`, `parseClaimRecord`, `storedName`, `HostRecord`, `HostIdentity`, `readHostIdentity`, `ensureHostIdentity`. |
+| [`session-details.ts`](./session-details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `withDetails`, `DetailsWrite`. |
+| [`session-temps.ts`](./session-temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
 | [`session-slots.ts`](./session-slots.ts) | A slot's record, its reads and its join: `Standing`, `StandingHolder`, `STANDING_VERSION`, `UnreadableSlot`, `standingsDir`, `standingFile`, `asStanding`, `readStanding`, `readSlots`, `sameHolder`, `holderOf`, `slotNameOf`, `namedRows`, `TeammateRow`. |
 | [`session-roster.ts`](./session-roster.ts) | The bus read as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
 | [`session-mail.ts`](./session-mail.ts) | The bus's mail as data: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
-| [`session-tool.ts`](./session-tool.ts) | The `session` tool as callers use it: `join`, `leave`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
+| [`session-tool.ts`](./session-tool.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
 | [`session-address.ts`](./session-address.ts) | The name a session is addressed by: `MAX_LABEL`, `normalizeLabel`, `shortId`, `defaultLabel`, `normalizeTeammates`, `isTeammate`, `labelKey`, `sameLabel`, `sessionNameOf`, `sessionIdOf`. |
 | [`requirements.ts`](./requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
 | [`child.ts`](./child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |

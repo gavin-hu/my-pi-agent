@@ -9,7 +9,7 @@ import { scratchDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
 import { withEnv } from "../../test/helpers/env.ts";
-import { type JoinResult, TEAM_JOIN_REQUEST } from "../../lib/session-tool.ts";
+import { type Registered, SESSION_REGISTER_REQUEST } from "../../lib/session-tool.ts";
 import { waitFor } from "../../test/helpers/process.ts";
 import { onRailsSuppressed } from "../../lib/rails.ts";
 import { SessionListComponent } from "./view/session-list.ts";
@@ -20,7 +20,7 @@ afterAll(() => temps.flush());
 /** A titled session is a joined one: starting the bus puts nobody on it. */
 async function joined(bus: SessionBus, ctx: ExtensionContext): Promise<void> {
 	await bus.start(ctx);
-	await bus.join({ listen: false });
+	await bus.register({ listen: false });
 }
 
 function setup(dir: string) {
@@ -37,17 +37,18 @@ function setup(dir: string) {
 	return { ...fake, bus, ctx, notices, command: fake.commands.get("sessions") };
 }
 
-describe("a board's join request", () => {
+describe("a board's register request", () => {
 	test("joins the session as the address its title derives, and leaves Pi's name alone", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx } = setup(dir);
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		const answered = new Promise<JoinResult>((resolve) => {
-			pi.events.emit(TEAM_JOIN_REQUEST, { ctx, input: {}, respond: resolve });
+		const answered = new Promise<Registered>((resolve) => {
+			pi.events.emit(SESSION_REGISTER_REQUEST, { ctx, input: {}, respond: resolve });
 		});
-		// The address is the bus's word for what this session is — the title `setup` gave it — and no
-		// request carries one (card #1059).
-		expect(await answered).toEqual({ ok: true, label: "frontend", watching: { armed: true, wake: false } });
+		// The address is the bus's word for this session, and no request carries one (#1059).
+		const answer = await answered;
+		expect(answer.ok && answer.record.label).toBe("frontend");
+		expect(answer.ok && answer.record.watching).toEqual({ armed: true, wake: false });
 		expect(pi.getSessionName()).toBeUndefined();
 		expect((await bus.status()).onBus).toBe(true);
 		await bus.stop();
@@ -57,11 +58,11 @@ describe("a board's join request", () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx } = setup(dir);
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		const answered = new Promise<JoinResult>((resolve) => {
-			pi.events.emit(TEAM_JOIN_REQUEST, { ctx, input: { listen: false }, respond: resolve });
+		const answered = new Promise<Registered>((resolve) => {
+			pi.events.emit(SESSION_REGISTER_REQUEST, { ctx, input: { listen: false }, respond: resolve });
 		});
-		expect(await answered).toEqual({ ok: true, label: "frontend", watching: { armed: false, wake: false } });
-		// Pi's session name is the transcript owner's, so a join leaves it alone (card #1057).
+		expect(await answered).toMatchObject({ ok: true, record: { watching: { armed: false, wake: false } } });
+		// Pi's session name is the transcript owner's: a register leaves it alone (#1057).
 		expect(pi.getSessionName()).toBeUndefined();
 		await bus.stop();
 	});
@@ -73,8 +74,8 @@ describe("a board's join request", () => {
 		await Bun.write(dir, "");
 		const { pi, bus, ctx } = setup(dir);
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		const result = await new Promise<JoinResult>((resolve) => {
-			pi.events.emit(TEAM_JOIN_REQUEST, { ctx, input: {}, respond: resolve });
+		const result = await new Promise<Registered>((resolve) => {
+			pi.events.emit(SESSION_REGISTER_REQUEST, { ctx, input: {}, respond: resolve });
 		});
 		expect(result.ok).toBe(false);
 		expect(pi.getSessionName()).toBeUndefined();
@@ -105,7 +106,7 @@ describe("session-bus extension", () => {
 		const store = createBusStore({ dir });
 		// A terminal session is not on the bus because it started.
 		expect(await store.sessions()).toEqual([]);
-		await bus.join({ listen: false });
+		await bus.register({ listen: false });
 		expect((await store.sessions()).map((session) => session.label)).toEqual(["frontend"]);
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
 		expect(await store.sessions()).toEqual([]);
@@ -224,7 +225,7 @@ describe("session-bus extension", () => {
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 
-		await bus.join({ wake: true });
+		await bus.register({ wake: true });
 		await peer.send({ to: "frontend", text: "contract v2 merged" });
 		await bus.poll();
 
@@ -259,7 +260,7 @@ describe("session-bus extension", () => {
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 
-		await bus.join({});
+		await bus.register({});
 		await peer.send({ to: "frontend", kind: "ask", text: "is checkout.ts free?" });
 		await bus.poll();
 		expect(customMessages).toEqual([]);
@@ -288,7 +289,7 @@ describe("session-bus extension", () => {
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s4", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
-		await bus.join({ wake: true });
+		await bus.register({ wake: true });
 
 		await emit(pi, "agent_start", {}, ctx);
 		await peer.send({ to: "frontend", text: "mid-turn" });
@@ -322,7 +323,7 @@ describe("session-bus extension", () => {
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s7", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
-		await bus.join({ wake: true });
+		await bus.register({ wake: true });
 
 		await emit(pi, "agent_start", {}, ctx);
 		await peer.send({ to: "frontend", text: "after the abort" });
@@ -351,13 +352,13 @@ describe("session-bus extension", () => {
 		});
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s5", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		await bus.join({ listen: false });
+		await bus.register({ listen: false });
 		await joined(peer, peerCtx);
 		await peer.send({ to: "frontend", text: "already here" });
 
 		// The tool call that arms the watch always runs inside a turn.
 		await emit(pi, "agent_start", {}, ctx);
-		await bus.join({ wake: true });
+		await bus.register({ wake: true });
 		expect(customMessages).toEqual([]);
 
 		await emit(pi, "agent_settled", { aborted: false }, ctx);
@@ -382,7 +383,7 @@ describe("session-bus extension", () => {
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s6", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
-		await bus.join({});
+		await bus.register({});
 
 		await emit(pi, "agent_start", {}, ctx);
 		await peer.send({ to: "frontend", text: "next turn" });

@@ -41,14 +41,17 @@ import { sessionIdOf } from "../session-address.ts";
 import { type RosterSession, rosterStateOf, sessionRow } from "../session-roster.ts";
 import {
 	busLoaded,
-	type JoinResult,
 	NO_BUS_ERROR,
-	type TeamJoin,
-	type TeamJoinInput,
+	type Register,
+	type RegisterInput,
+	type Registered,
 	type Watching,
 } from "../session-tool.ts";
 import { startTokenOf } from "../spawn.ts";
-import type { BoardSession } from "./session.ts";
+import type { BoardSession, TeamState } from "./session.ts";
+import { stateOfRecord } from "./session.ts";
+
+export type { TeamState } from "./session.ts";
 
 /**
  * The part of the session a join reads: where it stands, the clock, and this machine's roster.
@@ -59,31 +62,6 @@ import type { BoardSession } from "./session.ts";
  * machine named, so the pid in one of them can be compared with this process at all.
  */
 export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now">;
-
-/**
- * What a `/board` line says about the team: the name peers resolve, and whether mail will
- * reach this session.
- *
- * The listening fact is optional because two answers are honest without it: a record written
- * before the field existed, and a session a bus never recorded. A line that guessed would
- * accuse a peer of ignoring mail, so the word is left out instead.
- *
- * A refusal carries `fix` when the join could tell what the caller should do next: the bus's
- * reason is a fact about what happened, and the door a reader reaches for is `/team join` —
- * which cannot help with no bus at all, and costs a lead its signature when another record
- * holds the name.
- */
-export type TeamState = { label: string; listening?: boolean } | { error: string; fix?: string };
-
-/** A standing or a fresh answer, as the line reads it. */
-export function standingOf(result: JoinResult): TeamState;
-export function standingOf(result: undefined): undefined;
-export function standingOf(result: JoinResult | undefined): TeamState | undefined;
-export function standingOf(result: JoinResult | undefined): TeamState | undefined {
-	if (result === undefined) return undefined;
-	if (!result.ok) return { error: result.error };
-	return { label: result.label, listening: result.watching.armed };
-}
 
 /** What one live record says: the name it holds and the watch the bus last wrote for it. */
 interface Held {
@@ -149,31 +127,41 @@ function ownRecord(record: Pick<RosterSession, "pid" | "startToken" | "foreign">
  * to do it. A refusal with no bus carries the switch to turn on, because that door refuses in the
  * same words and a bus that is off is the one failure `/team join` cannot help with.
  */
-export async function joinTeam(session: JoinSession, team: TeamJoin, ctx: ExtensionContext): Promise<TeamState> {
+export async function joinTeam(session: JoinSession, team: Register, ctx: ExtensionContext): Promise<TeamState> {
 	const standing = session.team.last();
 	const answer = await rosterAnswer(session, ctx);
 	if (answer.kind === "held" && answer.here) {
 		// A record that answers for its own watch is one fact: armed-and-waking needs no request, and
 		// `armed: false` is the user's `listen: false`, which a team door never turns back on. A
 		// record that says nothing is not a third answer but no answer yet — the boot write lands
-		// before any join writes the field — so the door asks, and `askAgain` repeats a disarmed
+		// before any register writes the field — so the door asks, and `askAgain` repeats a disarmed
 		// standing while asking for wake otherwise.
 		const watch = answer.held.watching;
-		if (watch !== undefined && (watch.armed !== true || watch.wake))
-			return stateOfHeld(answer.held, standingOf(standing));
+		if (watch !== undefined && (watch.armed !== true || watch.wake)) return stateOfHeld(answer.held, standing);
 	}
 	// No word from the bus keeps a standing that landed: neither a host with no session id nor a
 	// roster that would not read is evidence against the watch the standing already promises.
-	if (answer.kind === "unknown" && standing?.ok === true) return standingOf(standing);
-	const joined = await ask(team, ctx, askAgain(standing, answer.kind === "held" ? answer.held.watching : undefined));
-	session.team.record(joined);
-	if (joined.ok) return standingOf(joined);
-	// The bus's own sentence, plus the one door that helps when it is not loaded at all: with the
-	// extension off, `/team join` refuses in the very same words, so the advice is the switch.
-	return {
-		error: joined.error,
-		...(joined.error === NO_BUS_ERROR ? { fix: "Turn the `session-bus` extension on in `/bytefly`." } : {}),
-	};
+	if (answer.kind === "unknown" && standing !== undefined && !("error" in standing)) return standing;
+	// The watch the record states is the only half `askAgain` needs: a disarmed watch is the user's
+	// choice, and an armed one is asked for with wake.
+	const joined = await ask(
+		team,
+		ctx,
+		askAgain(standing, answer.kind === "held" ? answer.held.watching?.armed : undefined),
+	);
+	if (!joined.ok) {
+		// The bus's own sentence, plus the one door that helps when it is not loaded at all: with the
+		// extension off, `/team join` refuses in the very same words, so the advice is the switch.
+		const refusal: TeamState = {
+			error: joined.error,
+			...(joined.error === NO_BUS_ERROR ? { fix: "Turn the `session-bus` extension on in `/bytefly`." } : {}),
+		};
+		session.team.record(refusal);
+		return refusal;
+	}
+	const state = stateOfRecord(joined.record);
+	session.team.record(state);
+	return state;
 }
 
 /**
@@ -188,15 +176,15 @@ export async function joinTeam(session: JoinSession, team: TeamJoin, ctx: Extens
 export async function teamStatus(session: JoinSession, ctx: ExtensionContext): Promise<TeamState | undefined> {
 	const standing = session.team.last();
 	const answer = await rosterAnswer(session, ctx);
-	if (answer.kind === "held") return stateOfHeld(answer.held, standingOf(standing));
-	if (answer.kind === "unknown") return standingOf(standing);
-	return standing?.ok === false ? standingOf(standing) : undefined;
+	if (answer.kind === "held") return stateOfHeld(answer.held, standing);
+	if (answer.kind === "unknown") return standing;
+	return standing !== undefined && "error" in standing ? standing : undefined;
 }
 
 /** The one ask, so a thrown request is recorded like a refused one. */
-async function ask(team: TeamJoin, ctx: ExtensionContext, input: TeamJoinInput): Promise<JoinResult> {
+async function ask(team: Register, ctx: ExtensionContext, input: RegisterInput): Promise<Registered> {
 	try {
-		return await team.join(ctx, input);
+		return await team.register(ctx, input);
 	} catch (error) {
 		return { ok: false, error: messageOf(error) };
 	}
@@ -331,13 +319,13 @@ async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promis
  * re-ask through a door this process never asked still must not arm mail the user turned off,
  * and the standing after it, for a record the bus no longer holds.
  *
- * `armed: false` is the user's `join({listen: false})`, not a failure to repair, so the ask is
- * the same disarmed join. A watch that is armed — with wake or without — is asked for with wake,
+ * `armed: false` is the user's `register({listen: false})`, not a failure to repair, so the ask is
+ * the same disarmed register. A watch that is armed — with wake or without — is asked for with wake,
  * because a team door is how work reaches this session, and an armed watch that cannot wake it
  * still needs a human turn.
  */
-function askAgain(standing: JoinResult | undefined, watching?: Watching): TeamJoinInput {
-	const choice = watching ?? (standing?.ok === true ? standing.watching : undefined);
-	if (choice !== undefined && !choice.armed) return { listen: false };
+function askAgain(standing: TeamState | undefined, armed?: boolean): RegisterInput {
+	const choice = armed ?? (standing !== undefined && "label" in standing ? standing.listening : undefined);
+	if (choice === false) return { listen: false };
 	return { wake: true };
 }

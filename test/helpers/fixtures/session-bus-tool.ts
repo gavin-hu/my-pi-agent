@@ -78,5 +78,5 @@ export function busToolSession(
  */
 export async function joinBusSession(target: BusToolSession): Promise<void> {
 	await target.bus.start(target.ctx);
-	await target.bus.join({ listen: false });
+	await target.bus.register({ listen: false });
 }

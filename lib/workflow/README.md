@@ -436,7 +436,8 @@ one session id write one record each, and the other pane's watch is not this one
 here asks and arms its own. The ask repeats the watch the record names, so a
 `join({listen: false})` and a wake the session had both survive, and a failed join never undoes the card it
 came after — a bus that is not loaded is a sentence, not an exception. The ask is recorded
-here, and `TeamState`/`standingOf` hand the line its words — `teamPhrase` is those words, the one
+here, and `TeamState` (declared beside the standing in `session.ts`, with the `stateOfRecord` that
+reads a register's answer) hands the line its words — `teamPhrase` is those words, the one
 clause both doors print for a state, so `listening` is one name rather than a board word and a
 round word for the same watch; `teamStatus` prefers the live
 record too, and prints no team once the bus no longer holds the session, because a name no

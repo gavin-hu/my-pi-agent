@@ -11,16 +11,19 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fakeCtx } from "../test/helpers/context.ts";
 import { requestHost as host } from "../test/helpers/session-request.ts";
+import { registeredRecord } from "../test/helpers/bus.ts";
 import {
 	busLoaded,
 	claimPaths,
-	join,
 	listPeers,
 	notDeliveredLine,
 	type Peer,
+	register,
+	type RegisterRequest,
 	releasePaths,
 	send,
 	SESSION_CLAIM_REQUEST,
+	SESSION_REGISTER_REQUEST,
 	SESSION_RELEASE_REQUEST,
 	SESSION_SEND_REQUEST,
 	SESSION_STATUS_REQUEST,
@@ -28,8 +31,6 @@ import {
 	type SessionReleaseRequest,
 	type SessionSendRequest,
 	type SessionStatusRequest,
-	TEAM_JOIN_REQUEST,
-	type TeamJoinRequest,
 } from "./session-tool.ts";
 
 /** A context with no `executeTool`, which is every event handler and every command. */
@@ -43,27 +44,27 @@ function toolCtx(): ExtensionContext {
 	return fakeCtx().ctx;
 }
 
-describe("join", () => {
-	test("asks the bus once and reports the address and the watch it landed on", async () => {
-		const { host: pi, emitted } = host<TeamJoinRequest>((request) =>
-			request.respond({ ok: true, label: "billing-core", watching: { armed: true, wake: false } }),
-		);
-		const result = await join(pi as never, {} as never, { wake: true });
-		expect(result).toEqual({ ok: true, label: "billing-core", watching: { armed: true, wake: false } });
+describe("register", () => {
+	test("asks the bus once and reports the record it wrote", async () => {
+		const record = registeredRecord("billing-core", { armed: true, wake: false });
+		const { host: pi, emitted } = host<RegisterRequest>((request) => request.respond({ ok: true, record }));
+		const result = await register(pi as never, {} as never, { wake: true });
+		expect(result).toEqual({ ok: true, record });
 		expect(emitted).toHaveLength(1);
-		expect(emitted[0]?.channel).toBe(TEAM_JOIN_REQUEST);
-		// The request carries the watch and nothing about a name: the bus derives the address.
-		expect((emitted[0]?.data as TeamJoinRequest).input).toEqual({ wake: true });
+		expect(emitted[0]?.channel).toBe(SESSION_REGISTER_REQUEST);
+		// The request carries the watch and the details' block — never a word: the bus derives its
+		// own, and the block is an owner's to fill (#1098).
+		expect((emitted[0]?.data as RegisterRequest).input).toEqual({ wake: true });
 	});
 
 	test("carries the wake and listen options through", async () => {
-		const { host: pi, emitted } = host<TeamJoinRequest>((request) =>
-			request.respond({ ok: true, label: "frontend", watching: { armed: false, wake: false } }),
+		const { host: pi, emitted } = host<RegisterRequest>((request) =>
+			request.respond({ ok: true, record: registeredRecord("frontend", { armed: false, wake: false }) }),
 		);
-		await join(pi as never, {} as never, { listen: false });
-		await join(pi as never, {} as never, { wake: true });
-		await join(pi as never, {} as never);
-		expect(emitted.map((entry) => (entry.data as TeamJoinRequest).input)).toEqual([
+		await register(pi as never, {} as never, { listen: false });
+		await register(pi as never, {} as never, { wake: true });
+		await register(pi as never, {} as never);
+		expect(emitted.map((entry) => (entry.data as RegisterRequest).input)).toEqual([
 			{ listen: false },
 			{ wake: true },
 			{},
@@ -71,16 +72,16 @@ describe("join", () => {
 	});
 
 	test("answers with the bus's sentence when it refuses, and takes the first answer only", async () => {
-		const { host: pi } = host<TeamJoinRequest>((request) => {
+		const { host: pi } = host<RegisterRequest>((request) => {
 			request.respond({ ok: false, error: "already in use" });
-			request.respond({ ok: true, label: "later", watching: { armed: true, wake: false } });
+			request.respond({ ok: true, record: registeredRecord("later") });
 		});
-		expect(await join(pi as never, {} as never, { wake: true })).toEqual({ ok: false, error: "already in use" });
+		expect(await register(pi as never, {} as never, { wake: true })).toEqual({ ok: false, error: "already in use" });
 	});
 
 	test("says the bus is not loaded instead of waiting for a listener that is not there", async () => {
-		const { host: pi, emitted } = host<TeamJoinRequest>(undefined, { loaded: false });
-		expect(await join(pi as never, {} as never, { wake: true })).toEqual({
+		const { host: pi, emitted } = host<RegisterRequest>(undefined, { loaded: false });
+		expect(await register(pi as never, {} as never, { wake: true })).toEqual({
 			ok: false,
 			error: "the session bus is not loaded",
 		});
@@ -231,9 +232,9 @@ describe("releasePaths", () => {
 
 describe("busLoaded", () => {
 	test("is the presence of the `session` tool, and nothing else", () => {
-		const { host: loaded } = host<TeamJoinRequest>(undefined);
+		const { host: loaded } = host<RegisterRequest>(undefined);
 		expect(busLoaded(loaded as never)).toBe(true);
-		const { host: absent } = host<TeamJoinRequest>(undefined, { loaded: false });
+		const { host: absent } = host<RegisterRequest>(undefined, { loaded: false });
 		expect(busLoaded(absent as never)).toBe(false);
 	});
 });

@@ -100,8 +100,8 @@ describe("the mail a session has not been told about", () => {
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s2", sessionName: "backend" }).ctx as ExtensionContext;
 		await emit(frontend.pi, "session_start", { type: "session_start" }, frontend.ctx);
 		await peer.start(peerCtx);
-		await peer.join({ listen: false });
-		await frontend.bus.join({});
+		await peer.register({ listen: false });
+		await frontend.bus.register({});
 		await peer.send({ to: "frontend", text: "contract v2" });
 		await frontend.bus.poll();
 		expect(await unreadOf(frontend.bus)).toBe(1);

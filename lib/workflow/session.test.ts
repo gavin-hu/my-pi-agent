@@ -41,17 +41,17 @@ describe("team", () => {
 
 	test("keeps the label and whether mail will reach the session", () => {
 		const runtime = openSession(temps.track(tempDir("pi-agent-")));
-		runtime.team.record({ ok: true, label: "agent-s1", watching: { armed: true, wake: false } });
-		expect(runtime.team.last()).toMatchObject({ ok: true, label: "agent-s1" });
+		runtime.team.record({ label: "agent-s1", listening: true });
+		expect(runtime.team.last()).toMatchObject({ label: "agent-s1", listening: true });
 	});
 
 	test("keeps a failure, so a line can say why, and a later attempt replaces it", () => {
 		const runtime = openSession(temps.track(tempDir("pi-agent-")));
-		runtime.team.record({ ok: false, error: "the session bus is not loaded" });
-		// A failure is not "on the team": a caller reads `ok` to decide whether to ask again.
-		expect(runtime.team.last()?.ok).toBe(false);
-		runtime.team.record({ ok: true, label: "agent-s1", watching: { armed: true, wake: false } });
-		expect(runtime.team.last()?.ok).toBe(true);
+		runtime.team.record({ error: "the session bus is not loaded" });
+		// A failure is not "on the team": a caller reads the error to decide whether to ask again.
+		expect(runtime.team.last()).toEqual({ error: "the session bus is not loaded" });
+		runtime.team.record({ label: "agent-s1", listening: true });
+		expect(runtime.team.last()).toEqual({ label: "agent-s1", listening: true });
 	});
 });
 
@@ -74,8 +74,8 @@ describe("one session per host", () => {
 
 	test("shares the standing, so a join through either door is the one status reads", () => {
 		const { board, team } = sharedHost();
-		team.team.record({ ok: true, label: "team-lead", watching: { armed: true, wake: false } });
-		expect(board.team.last()).toMatchObject({ ok: true, label: "team-lead" });
+		team.team.record({ label: "team-lead", listening: true });
+		expect(board.team.last()).toMatchObject({ label: "team-lead" });
 	});
 
 	test("keeps a second host's session separate", () => {

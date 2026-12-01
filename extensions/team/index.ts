@@ -19,7 +19,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/env.ts";
 import type { TeammateEvent } from "../../lib/events.ts";
-import { createTeamJoin, createTeamLeave, type TeamJoin, type TeamLeave } from "../../lib/session-tool.ts";
+import { createRegister, createUnregister, type Register, type Unregister } from "../../lib/session-tool.ts";
 import { TEAM_TOOL } from "../../lib/tool-names.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
@@ -30,20 +30,20 @@ export interface TeamDeps {
 	/** Test seam: a session with a temp agent directory and a fixed clock. */
 	session?: BoardSession;
 	/** Test seam: the join, so a suite records it instead of asking a bus. */
-	team?: TeamJoin;
-	/** Test seam: the leave, so a suite records it instead of asking a bus. */
-	leave?: TeamLeave;
+	team?: Register;
+	/** Test seam: the unregister, so a suite records it instead of asking a bus. */
+	leave?: Unregister;
 }
 
 export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	if (!isExtensionEnabled("team")) return;
 	const session = deps.session ?? openBoardSession(pi);
-	// One join for the tool and the command: a round's claim and `/team join` are two doors to
+	// One register for the tool and the command: a round's claim and `/team join` are two doors to
 	// the same team, and the command is a request over `pi.events` because it cannot call a tool.
-	const team = deps.team ?? createTeamJoin(pi);
+	const team = deps.team ?? createRegister(pi);
 	// The other way out of the same team, on the same transport: `/team exit` is a command, so it
-	// cannot call the bus's own leave either.
-	const leave = deps.leave ?? createTeamLeave(pi);
+	// cannot call the bus's own unregister either.
+	const leave = deps.leave ?? createUnregister(pi);
 
 	/**
 	 * The model's tool list, as the team's own question: `team` is offered while this session is on
