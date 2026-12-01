@@ -50,8 +50,8 @@ read `planning` for the rest of the turn the mode was left in.
 **Restatement.** The objective is injected as a `[SESSION GOAL]` bullet before
 each turn; it does not enter the transcript.
 
-**State.** The goal lives in the tool result and a session entry, so it follows
-`/resume` and `/tree` and an abandoned branch never leaks in.
+**State.** The goal lives in a session entry, so it follows `/resume` and `/tree`
+and an abandoned branch never leaks in.
 
 ## Limits
 

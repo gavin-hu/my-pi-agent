@@ -9,7 +9,9 @@ import { fakeTheme, makeFakePi } from "../../test/helpers/fakes.ts";
 import { resultEntry, todoEntry } from "../../test/helpers/fixtures/goal.ts";
 import { DEFAULT_GOAL_CONFIG, loadGoalConfig, normalizeGoalConfig } from "./config.ts";
 import { createGoalRuntime } from "./runtime.ts";
-import { openTodoCount, reconstructGoal, settledGoal } from "./state.ts";
+import { settle } from "../../lib/goal/record.ts";
+import { lastGoal } from "../../lib/goal/replay.ts";
+import { openTodoCount } from "./open-todos.ts";
 import type { Goal } from "./types.ts";
 
 const planning = (objective: string): Goal => ({ objective, status: "planning" });
@@ -18,25 +20,23 @@ const achieved = (objective: string): Goal => ({ objective, status: "achieved" }
 
 describe("goal state", () => {
 	test("reads the last goal written on the branch", () => {
-		expect(reconstructGoal([resultEntry(active("first")), resultEntry(achieved("second"))])).toEqual(
-			achieved("second"),
-		);
+		expect(lastGoal([resultEntry(active("first")), resultEntry(achieved("second"))])).toEqual(achieved("second"));
 	});
 
 	test("reads a command entry and honours an explicit clear", () => {
 		const command = { type: "custom", customType: "goal", data: { goal: active("from command") } };
-		expect(reconstructGoal([command])).toEqual(active("from command"));
-		expect(reconstructGoal([resultEntry(active("one")), resultEntry(null)])).toBeNull();
+		expect(lastGoal([command])).toEqual(active("from command"));
+		expect(lastGoal([resultEntry(active("one")), resultEntry(null)])).toBeNull();
 	});
 
 	test("returns null for an empty branch", () => {
-		expect(reconstructGoal([])).toBeNull();
+		expect(lastGoal([])).toBeNull();
 	});
 
 	test("reads the planning phase off the branch", () => {
-		expect(reconstructGoal([resultEntry(planning("design it"))])).toEqual(planning("design it"));
+		expect(lastGoal([resultEntry(planning("design it"))])).toEqual(planning("design it"));
 		const command = { type: "custom", customType: "goal", data: { goal: planning("from command") } };
-		expect(reconstructGoal([command])).toEqual(planning("from command"));
+		expect(lastGoal([command])).toEqual(planning("from command"));
 	});
 
 	test("openTodoCount counts only the items the list still has open", async () => {
@@ -51,15 +51,15 @@ describe("goal state", () => {
 		expect(await openTodoCount([])).toBe(0);
 	});
 
-	test("settledGoal promotes a planning goal only once plan mode is off", () => {
-		expect(settledGoal(planning("ship it"), false)).toEqual(active("ship it"));
-		expect(settledGoal(planning("ship it"), true)).toBeNull();
+	test("a draft is promoted only once plan mode is off", () => {
+		expect(settle(planning("ship it"), false)).toEqual(active("ship it"));
+		expect(settle(planning("ship it"), true)).toBeNull();
 	});
 
-	test("settledGoal never rewrites a final goal", () => {
-		expect(settledGoal(active("ship it"), false)).toBeNull();
-		expect(settledGoal(achieved("ship it"), false)).toBeNull();
-		expect(settledGoal(null, false)).toBeNull();
+	test("a final goal is never rewritten", () => {
+		expect(settle(active("ship it"), false)).toBeNull();
+		expect(settle(achieved("ship it"), false)).toBeNull();
+		expect(settle(null, false)).toBeNull();
 	});
 });
 
@@ -146,21 +146,21 @@ describe("goal runtime", () => {
 		expect(lastWidget(widgetCalls)).toBeInstanceOf(Function);
 	});
 
-	test("reconstructs the goal from the branch and syncs the widget", () => {
+	test("reconstructs the goal from the branch and syncs the widget", async () => {
 		const runtime = createGoalRuntime();
 		const { ctx, widgetCalls } = fakeCtx({ mode: "tui", branch: [resultEntry(active("branched"))] });
 
-		runtime.reconstruct(ctx);
+		await runtime.reconstruct(ctx);
 
 		expect(runtime.getGoal()).toEqual(active("branched"));
 		expect(lastWidget(widgetCalls)).toBeInstanceOf(Function);
 	});
 
-	test("reconstructs a hidden achieved goal without rendering it", () => {
+	test("reconstructs a hidden achieved goal without rendering it", async () => {
 		const runtime = createGoalRuntime();
 		const { ctx, widgetCalls } = fakeCtx({ mode: "tui", branch: [resultEntry(achieved("done"))] });
 
-		runtime.reconstruct(ctx);
+		await runtime.reconstruct(ctx);
 
 		expect(runtime.getGoal()).toEqual(achieved("done"));
 		expect(lastWidget(widgetCalls)).toBeUndefined();

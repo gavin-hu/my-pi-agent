@@ -24,7 +24,7 @@ import { isExtensionEnabled } from "../../lib/env.ts";
 import { requestMount, type MountSource } from "../../lib/http/mount.ts";
 import { assertDeferredPresent } from "../../lib/lazy.ts";
 import { sanitizeLine } from "../../lib/format.ts";
-import { lastGoal, isPursuedGoal, type PublishedGoal } from "../../lib/goal-state.ts";
+import { isPursued, type Goal } from "../../lib/goal/record.ts";
 import {
 	READ_ONLY_SUMMARY,
 	PLAN_ENTER_REQUEST,
@@ -66,7 +66,7 @@ const GOAL_CONTEXT_CHARS = 64;
  * contracts. A pursued session goal — being planned or already final — becomes one
  * extra bullet, so a plan is designed against the objective instead of beside it.
  */
-export function planModeContext(goal?: PublishedGoal | null): string {
+export function planModeContext(goal?: Goal | null): string {
 	const lines = [
 		PLAN_MODE_MARKER,
 		"",
@@ -76,7 +76,7 @@ export function planModeContext(goal?: PublishedGoal | null): string {
 		"- Delegate broad exploration with subagent.",
 		`- To choose between approaches, ask with ${QUESTION_TOOL} before finalizing.`,
 	];
-	if (goal && isPursuedGoal(goal)) {
+	if (goal && isPursued(goal)) {
 		lines.push(`- Current session goal: ${clip(sanitizeLine(goal.objective), GOAL_CONTEXT_CHARS)}`);
 	}
 	return lines.join("\n");
@@ -276,9 +276,12 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	});
 
 	// Tell the model it is planning, and restate an active goal so the plan is
-	// designed against it. Reads the branch, so no extra model call is involved.
-	pi.on("before_agent_start", (_event, ctx) => {
+	// designed against it. Reads the branch, so no extra model call is involved; the
+	// fold loads here so registration does not pay a module for a turn that may never
+	// be a planning turn.
+	pi.on("before_agent_start", async (_event, ctx) => {
 		if (!runtime.isEnabled()) return undefined;
+		const { lastGoal } = await import("../../lib/goal/replay.ts");
 		const goal = lastGoal(ctx.sessionManager.getBranch());
 		return { message: { customType: "plan-mode-context", content: planModeContext(goal), display: false } };
 	});
