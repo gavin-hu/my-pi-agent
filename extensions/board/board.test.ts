@@ -85,7 +85,7 @@ describe("a field the verb does not act on", () => {
 		// ignored one, and the card was written without it. `edit` is the card tool's verb now.
 		const result = await call({ action: "add", title: "Export orders as CSV", dependsOn: ["31"] });
 		expect(result.isError).toBe(true);
-		expect(result.details.error).toBe("add does not act on dependsOn: `edit` takes it.");
+		expect(result.details.error).toBe("add does not act on dependsOn: card `edit` takes it.");
 		expect(resultText(await call({ action: "read" }))).toBe("The board is empty.");
 		// The same rule holds on the other surface, where the verb is the one that reads.
 		const shown = await callCard({ action: "show", id: "1", title: "x" });
@@ -94,12 +94,12 @@ describe("a field the verb does not act on", () => {
 
 	test("names every stray field and the verb that takes each", async () => {
 		const { call } = harness();
-		const result = await call({ action: "add", title: "x", goal: "why", note: "it" });
-		expect(result.details.error).toBe(
-			"add does not act on goal: `contract` takes it. add does not act on note: nothing else takes it.",
-		);
+		const result = await call({ action: "add", title: "x", goal: "why", mine: true });
+		// Two strays, and each names the call that would take it: `goal` is the card tool's, so the
+		// sentence names the tool, and `mine` is this tool's own read.
+		expect(result.details.error).toBe("add does not act on goal, mine: card `contract` takes goal; `read` takes mine.");
 		const lane = await call({ action: "read", lane: "execute", round: true });
-		expect(lane.isError).toBe(false);
+		expect(lane.isError).toBeFalsy();
 	});
 
 	test("refuses a stray field before it asks anything, so a refused call enlists nobody", async () => {
@@ -130,7 +130,7 @@ describe("list", () => {
 
 	test("names a card file it cannot read, instead of calling the board empty", async () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const { call, ctx, runtime } = harness({ agentDir });
+		const { call, ctx, runtime, callCard } = harness({ agentDir });
 		// A board written by a newer build: its file is there, and this build refuses it.
 		const store = await runtime.store(ctx.cwd);
 		await store.ensure();
@@ -140,7 +140,7 @@ describe("list", () => {
 		// A refused file is still on the board, so the sentence names the state, not emptiness.
 		expect(resultText(listed)).toStartWith("No open cards.\n");
 		expect(resultText(listed)).toContain("1 file this build cannot read: 0007.json (version 3)");
-		const missing = await call({ action: "read", card: "7" });
+		const missing = await callCard({ action: "show", id: "7" });
 		expect(missing.isError).toBe(true);
 		expect(resultText(missing)).toContain("#7 is there and this build cannot read it (0007.json: version 3)");
 	});
@@ -170,10 +170,10 @@ describe("list", () => {
 	});
 
 	test("shows one card, however the id is written", async () => {
-		const { call } = harness();
+		const { call, callCard } = harness();
 		await call({ action: "add", title: "One", note: "why it exists" });
 		for (const card of ["1", "#1"]) {
-			const result = await call({ action: "read", card });
+			const result = await callCard({ action: "show", id: card });
 			expect(result.details.card?.id).toBe("1");
 			expect(resultText(result)).toContain(`last note (${LEAD}): why it exists`);
 		}
@@ -181,7 +181,7 @@ describe("list", () => {
 
 	test("prints a plan under the home directory the way the plan tool names it", async () => {
 		const board = harness();
-		const { call, runtime, ctx } = board;
+		const { call, runtime, ctx, callCard } = board;
 		await call({ action: "add", title: "One" });
 		const store = await runtime.store(ctx.cwd);
 		const me = actorOf(await runtime.who(ctx, ctx.cwd));
@@ -191,16 +191,16 @@ describe("list", () => {
 		// not the part that says which one.
 		const plan = join(homedir(), "plans", "one.md");
 		await store.mutate("1", { kind: "contract", artifact: { record: plan }, ...TEST_CONTRACT }, me, NOW);
-		const result = await call({ action: "read", card: "1" });
+		const result = await callCard({ action: "show", id: "1" });
 		expect(resultText(result)).toContain("plan: ~/plans/one.md");
 		// Shortened on the line, absolute in the details: only the transcript elides.
 		expect(result.details.card?.planPath).toBe(plan);
 	});
 
 	test("refuses an id that is not a card id, and one that is not there", async () => {
-		const { call } = harness();
-		expect(resultText(await call({ action: "read", card: "four" }))).toContain('"four" is not a card id.');
-		expect(resultText(await call({ action: "read", card: "9" }))).toContain("#9 does not exist.");
+		const { callCard } = harness();
+		expect(resultText(await callCard({ action: "show", id: "four" }))).toContain('"four" is not a card id.');
+		expect(resultText(await callCard({ action: "show", id: "9" }))).toContain("#9 does not exist.");
 	});
 
 	test("names an owner who finished, with the count of what it finished", async () => {
@@ -279,7 +279,7 @@ describe("list", () => {
 		await callCard({ action: "take", id: "2" });
 		await callCard({
 			action: "contract",
-			card: "2",
+			id: "2",
 			path: await writePlan(board, "retry-branches.md"),
 			...LINES,
 		});
@@ -316,7 +316,7 @@ describe("list", () => {
 
 	test("reads a board that is all finished as no open cards, and a query alone hides them", async () => {
 		const board = harness();
-		const { call } = board;
+		const { call, callCard } = board;
 		await call({ action: "add", title: "Finished one" });
 		await seed(board, "1", "done");
 		const all = await call({ action: "read" });
@@ -331,7 +331,7 @@ describe("list", () => {
 		expect(resultText(await empty.call({ action: "read" }))).toBe("The board is empty.");
 		// A card set aside is not a card gone: the note under this line says where it went, so
 		// the sentence names the state instead of claiming the board is bare.
-		await call({ action: "archive", card: "1" });
+		await callCard({ action: "archive", id: "1" });
 		expect(resultText(await call({ action: "read" }))).toBe(
 			"No open cards.\n1 card is set aside in the archive; pass archived: true to read it.",
 		);

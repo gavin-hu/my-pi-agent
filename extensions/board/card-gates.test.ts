@@ -44,7 +44,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		const plan = await writePlan(board);
 		const result = await callCard({
 			action: "contract",
-			card: "1",
+			id: "1",
 			path: plan,
 			goal: "An order is stored once",
 			acceptance: "A retry leaves one order",
@@ -71,7 +71,7 @@ describe("the flow: contract, approval, spot-check", () => {
 			resultText(
 				await callCard({
 					action: "contract",
-					card: "1",
+					id: "1",
 					...LINES,
 				}),
 			),
@@ -114,7 +114,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		expect(resultText(result)).toContain("is not in this repository's plan store");
 		expect(resultText(result)).toContain("action `write`");
 		// A refused call leaves the card exactly as it was.
-		expect((await call({ action: "read", card: "1" })).details.card?.contract).toBeUndefined();
+		expect((await callCard({ action: "show", id: "1" })).details.card?.contract).toBeUndefined();
 	});
 
 	test("hears the ownership refusal before the plan's, so the first fix is the right one", async () => {
@@ -228,11 +228,11 @@ describe("the flow: contract, approval, spot-check", () => {
 describe("archive", () => {
 	test("sets a finished card aside and names the way to read it again", async () => {
 		const board = harness();
-		const { call } = board;
+		const { call, callCard } = board;
 		await call({ action: "add", title: "Finished one", note: "kept" });
 		await call({ action: "add", title: "Open one" });
 		await seed(board, "1", "done");
-		const result = await call({ action: "archive", card: "1" });
+		const result = await callCard({ action: "archive", id: "1" });
 		expect(result.details.archive?.moved).toEqual(["1"]);
 		expect(resultText(result)).toBe(
 			"1 card archived: #1 — out of the board, its notes and plan still readable with archived: true.",
@@ -242,10 +242,11 @@ describe("archive", () => {
 		const listed = await call({ action: "read" });
 		expect(listed.details.cards?.map((card) => card.id)).toEqual(["2"]);
 		expect(resultText(listed)).toContain("1 card is set aside in the archive; pass archived: true to read it.");
-		// Gone and set aside are different answers.
-		const miss = await call({ action: "read", card: "1" });
-		expect(miss.isError).toBe(true);
-		expect(miss.details.error).toBe("#1 is archived; pass archived: true to read it.");
+		// Set aside and gone are different answers — and `show` is the one read that reaches both piles,
+		// which is why it answers with the card and says which pile it came from.
+		const miss = await callCard({ action: "show", id: "1" });
+		expect(miss.isError).toBeFalsy();
+		expect(resultText(miss)).toContain("archived: the record is read-only");
 		const pile = await call({ action: "read", archived: true });
 		expect(pile.details.cards?.map((card) => card.id)).toEqual(["1"]);
 		expect(resultText(pile)).toContain(`#1 done · Finished one · ${LEAD}`);
@@ -317,22 +318,22 @@ describe("archive", () => {
 
 	test("refuses a card that has not finished, and one that is already aside", async () => {
 		const board = harness();
-		const { call } = board;
+		const { call, callCard } = board;
 		await call({ action: "add", title: "One" });
-		const refused = await call({ action: "archive", card: "1" });
+		const refused = await callCard({ action: "archive", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(refused.details.error).toBe("#1 is in backlog; only a finished card can be archived.");
 		await seed(board, "1", "done");
-		await call({ action: "archive", card: "1" });
-		expect(resultText(await call({ action: "archive", card: "1" }))).toBe("#1 is already archived.");
+		await callCard({ action: "archive", id: "1" });
+		expect(resultText(await callCard({ action: "archive", id: "1" }))).toBe("#1 is already archived.");
 	});
 
 	test("keeps the id spent, so the next card takes a new one", async () => {
 		const board = harness();
-		const { call } = board;
+		const { call, callCard } = board;
 		await call({ action: "add", title: "One" });
 		await seed(board, "1", "done");
-		await call({ action: "archive", card: "1" });
+		await callCard({ action: "archive", id: "1" });
 		const added = await call({ action: "add", title: "Two" });
 		expect(added.details.card?.id).toBe("2");
 	});
@@ -349,18 +350,19 @@ describe("archive", () => {
 
 	test("counts what it left aside under the rollup too, and reads one archived card by id", async () => {
 		const board = harness();
-		const { call } = board;
+		const { call, callCard } = board;
 		await call({ action: "add", title: "One" });
 		await seed(board, "1", "done");
-		await call({ action: "archive", card: "1" });
+		await callCard({ action: "archive", id: "1" });
 		const round = await call({ action: "read", round: true });
 		expect(resultText(round)).toContain("0 features");
 		expect(resultText(round)).toContain("1 card is set aside in the archive");
-		const one = await call({ action: "read", archived: true, card: "1" });
+		const one = await callCard({ action: "show", id: "1" });
 		expect(one.details.card?.id).toBe("1");
 		expect(resultText(one)).toContain("#1 done · One");
-		// The other direction: an id the archive does not hold is named as such.
-		expect((await call({ action: "read", archived: true, card: "9" })).details.error).toBe("#9 is not in the archive.");
+		// The other direction: `show` reads the board and the archive, so an id neither holds does not
+		// exist rather than being "not in the archive".
+		expect((await callCard({ action: "show", id: "9" })).details.error).toBe("#9 does not exist.");
 	});
 });
 
@@ -381,7 +383,7 @@ describe("the team", () => {
 		expect(refused.isError).toBe(true);
 		expect(resultText(refused)).toContain(NOT_ON_TEAM);
 		// The card is as it was: still in the backlog, and nobody's.
-		const listed = await call({ action: "read", card: "1" });
+		const listed = await callCard({ action: "show", id: "1" });
 		expect(listed.details.card?.owner).toBeUndefined();
 		expect(listed.details.card?.lane).toBe("backlog");
 	});

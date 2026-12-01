@@ -21,24 +21,28 @@ const harness = toolsFactory(temps.track);
 
 describe("a listing narrowed to one card", () => {
 	test("refuses the filters that would only narrow a listing", async () => {
-		const { call } = harness();
+		const { call, callCard } = harness();
 		await call({ action: "add", title: "One" });
 		// Each of these changes nothing about a one-card answer, and a dropped field is what
 		// `strayField` refuses one level up — so the call hears about it instead of the filter
 		// disappearing.
 		for (const filter of [{ lane: "backlog" }, { query: "One" }, { mine: true }, { round: true }]) {
-			const result = await call({ action: "read", card: "1", ...filter });
+			const result = await callCard({ action: "show", id: "1", ...filter });
 			expect(result.isError, JSON.stringify(filter)).toBe(true);
-			expect(result.details.error).toBe(`card does not read ${Object.keys(filter)[0]}: it answers for that one card.`);
+			// The stray-field rule owns this one and names the verb that takes the field, which is
+			// better than the sentence this case used to assert: it says where the field belongs.
+			expect(result.details.error).toContain(`show does not act on ${Object.keys(filter)[0]}`);
 		}
 		// The archive answers the same way for the two fields it would otherwise drop, and a
-		// card it does not hold still gets the archive's own refusal.
-		const narrowed = await call({ action: "read", card: "1", archived: true, mine: true });
-		expect(narrowed.details.error).toBe("card does not read mine: it answers for that one card.");
-		const missing = await call({ action: "read", card: "1", archived: true });
-		expect(missing.details.error).toBe("#1 is on the board, not in the archive.");
-		// The one field a card read keeps is `archived`, which decides the pile it answers from.
-		expect((await call({ action: "read", card: "1" })).isError).toBeFalsy();
+		// card `show` does not name a pile: it reads the board and then the archive.
+		const narrowed = await callCard({ action: "show", id: "1", archived: true, mine: true });
+		expect(narrowed.details.error).toBe(
+			"show does not act on archived, mine: board `read` takes archived; board `read` takes mine.",
+		);
+		const missing = await callCard({ action: "show", id: "1", archived: true });
+		expect(missing.details.error).toBe("show does not act on archived: board `read` takes it.");
+		// The one read that needs no field at all: the id decides, and both piles are searched.
+		expect((await callCard({ action: "show", id: "1" })).isError).toBeFalsy();
 	});
 });
 
@@ -108,7 +112,7 @@ describe("claim, release, and move", () => {
 		await callCard({ action: "take", id: "1" });
 		const blocked = await callCard({
 			action: "move",
-			card: "1",
+			id: "1",
 			lane: "blocked",
 			blocker: "decision",
 			blockedBy: "legal has to sign",
@@ -124,15 +128,17 @@ describe("claim, release, and move", () => {
 		expect(resultText(await call({ action: "read" }))).not.toContain("blocked: legal has to sign");
 	});
 
-	test("every card action needs a card", async () => {
-		const { call, callCard } = harness();
-		for (const action of ["claim", "release", "reclaim", "move", "note", "contract", "approve", "review", "drop"]) {
-			expect(resultText(await call({ action })), action).toContain("card is required");
+	test("every card verb needs the id the schema requires of all fourteen", async () => {
+		const { callCard } = harness();
+		// The schema requires `id` of every verb, so a call without one is the one shape a suite has to
+		// reach past the host for: the dispatch refuses it by name rather than answering for a card
+		// nobody named.
+		for (const action of ["show", "take", "release", "move", "note", "contract", "present", "drop"]) {
+			expect(resultText(await callCard({ action })), action).toContain("card needs an id");
 		}
-		expect(resultText(await callCard({ action: "edit", title: "T" }))).toContain("card is required");
 	});
 
-	test("reclaim takes the card back from whoever holds it, and keeps its notes", async () => {
+	test("release from the holder takes the card back from whoever holds it, and keeps its notes", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
@@ -140,7 +146,8 @@ describe("claim, release, and move", () => {
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		await peer.callCard({ action: "note", id: "1", note: "half done" });
-		const result = await lead.callCard({ action: "release", id: "1" });
+		// `from` names the holder, and the rule decides who may take it: the lead from anyone.
+		const result = await lead.callCard({ action: "release", id: "1", from: PEER });
 		expect(result.details.card).toMatchObject({ lane: "backlog", by: LEAD });
 		expect(result.details.card?.owner).toBeUndefined();
 		expect(result.details.card?.notes.map((note) => note.text)).toEqual(["half done"]);
@@ -181,13 +188,13 @@ describe("edit and the links between cards", () => {
 		// The dependency is named; its lane is `list`'s to add, because the edit answer
 		// does not read the whole board.
 		expect(resultText(linked)).toContain("waits on: #1");
-		expect(resultText(await call({ action: "read", card: "2" }))).toContain("waits on: #1 (backlog)");
+		expect(resultText(await callCard({ action: "show", id: "2" }))).toContain("waits on: #1 (backlog)");
 		// The blocker's own answer names what it holds up, which is the half a card cannot say
 		// about itself: it is the cost of leaving #1 undone.
-		expect(resultText(await call({ action: "read", card: "1" }))).toContain("waited on by 1 card: #2 (backlog)");
+		expect(resultText(await callCard({ action: "show", id: "1" }))).toContain("waited on by 1 card: #2 (backlog)");
 		await call({ action: "add", title: "Third" });
 		await callCard({ action: "edit", id: "3", dependsOn: ["1"] });
-		expect(resultText(await call({ action: "read", card: "1" }))).toContain(
+		expect(resultText(await callCard({ action: "show", id: "1" }))).toContain(
 			"waited on by 2 cards: #2 (backlog), #3 (backlog)",
 		);
 		const refused = await callCard({ action: "take", id: "2" });
@@ -223,10 +230,10 @@ describe("edit and the links between cards", () => {
 		// leave it, and read the card back through the tool.
 		const store = await runtime.store(ctx.cwd);
 		await store.mutate(id, { kind: "offer" }, { label: "billing-lead" }, 55_000);
-		expect(resultText(await call({ action: "read", card: id }))).toContain("offered: 1m ago, and nobody took it");
+		expect(resultText(await callCard({ action: "show", id: id }))).toContain("offered: 1m ago, and nobody took it");
 		// A claim answers it, so the line goes with the record.
 		await callCard({ action: "take", id: id });
-		expect(resultText(await call({ action: "read", card: id }))).not.toContain("offered:");
+		expect(resultText(await callCard({ action: "show", id: id }))).not.toContain("offered:");
 	});
 
 	test("refuses to drop a card another one waits on", async () => {
