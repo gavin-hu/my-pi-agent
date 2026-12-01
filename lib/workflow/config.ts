@@ -19,7 +19,7 @@ import { loadConfigSection } from "../config.ts";
 import type { Lead } from "../board/contract.ts";
 import { labelKey, normalizeLabel } from "../session/who.ts";
 import { normalizeLead } from "../board/sign.ts";
-import { DEFAULT_WIP, type WipLimits } from "./limits.ts";
+import { DEFAULT_WIP, readWipSettings, type WipLimits } from "../board/settings.ts";
 
 /** What a project's `team` section says: who signs, and who is on the team. */
 export interface TeamConfig {
@@ -92,9 +92,6 @@ export function readTeamConfig(cwd: string, options: { agentDir?: string } = {})
 
 /** One board's settings: the team it belongs to, and the limits its lanes are held to. */
 export async function readBoardConfig(cwd: string, options: { agentDir?: string } = {}): Promise<BoardConfig> {
-	// The floor's reader, loaded here rather than with the entry: a static import would put it on
-	// the board and team graphs, which may only fall.
-	const { readWipSettings } = await import("../board/settings.ts");
 	return {
 		...readTeamConfig(cwd, options),
 		wip: readWipSettings(cwd, options),

@@ -37,9 +37,8 @@ import { hasErrorCode, messageOf } from "../errors.ts";
 import { FILE_MODE, ensurePrivateDir } from "../json.ts";
 import { sameWho } from "../session/who.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
-import { renameInto } from "../board/write.ts";
+import { removeIfProven, renameInto } from "../board/write.ts";
 import { notToldLine } from "./lead.ts";
-import { removeIfProven } from "./proven-remove.ts";
 
 /** The record's file, beside the board's `cards/` directory and the page's `page.json`. */
 export const SEAT_FILE = "seat.json";

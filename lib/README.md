@@ -16,12 +16,15 @@ belongs in that extension instead — see `extensions/web-access/http.ts` and
 `extensions/plan/path-guard.ts`.
 
 Here the modules also divide by direction, not only by topic: `session/` is the
-bus's floor — records, reads and the caller contract; `team/` is the vocabulary
-above it — the key a record carries, the take, the retirement, the team's section;
-and `workflow/` is the domain, with `git/` and `plans/` as the compute halves it
-may use. `http/`, `web/`, `tui/`, `diff/` and `browser.ts` are surfaces none of the
-three may reach — nor may they reach the domain. `test/layering.test.ts` holds
-every edge, so the tree stays a ladder rather than one flat namespace.
+bus's floor — records, reads and the caller contract; `board/` is the record above
+it — the card, its contract, its signature and the files it is written to; `team/`
+is the vocabulary above both — the key a record carries, the take, the retirement,
+the team's section; and `workflow/` is the domain, with `git/` and `plans/` as the
+compute halves it may use. `http/`, `web/`, `tui/`, `diff/` and `browser.ts` are
+surfaces none of them may reach — nor may they reach the domain, and an extension
+reaches the domain only through the modules its gate lists as public.
+`test/layering.test.ts` holds every edge, so the tree stays a ladder rather than
+one flat namespace.
 
 | Module | Responsibility |
 |---|---|
@@ -64,14 +67,14 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `stateAt` and `laneSince`. |
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
-| [`board/settings.ts`](./board/settings.ts) | The `board` section of `bytefly.json`: `MAX_WIP`, `normalizeWip`, `readWipSettings`, the bounds a lane is held to. |
+| [`board/settings.ts`](./board/settings.ts) | The `board` section of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, the bounds a lane is held to. |
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the block's record: `LANES`, `Lane`, `isLane`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`. |
 | [`workflow/transitions.ts`](./workflow/transitions.ts) | Lane changes and gates: `LANE_RULES`, `TRANSITIONS`, `REQUIREMENTS`, `Requirement`, `Transition`, `contractRoute`, `targetsFrom`, `movableLanes`, `laneIndex`, `transitionOf`, `workStartedAt`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
 | [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
-| [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `WipLimits`, `DEFAULT_WIP`, `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
+| [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
 | [`workflow/activity.ts`](./workflow/activity.ts) | The board's activity line: `activityOf`, `ActivityEvent`, `ACTIVITY_LIMIT`, `ACTIVITY_LABEL`, `ACTIVITY_KINDS`. |
 | [`workflow/artifact.ts`](./workflow/artifact.ts) | An artifact's refusal: `artifactRefusal`, `artifact`. |
@@ -96,10 +99,9 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`board/id.ts`](./board/id.ts) | Card numbering and spelling: `nextCardId`, `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg`, `cardRefOf`. |
 | [`board/path.ts`](./board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
 | [`board/lock.ts`](./board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
-| [`board/write.ts`](./board/write.ts) | Publishing one card file: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`. |
+| [`board/write.ts`](./board/write.ts) | Publishing one card file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
 | [`workflow/config.ts`](./workflow/config.ts) | The `board` section of `bytefly.json`, read once and handed to `applyOp` whole. |
 | [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, its row's name and seat, and `cross`, the lane crossing every write reports. |
-| [`workflow/proven-remove.ts`](./workflow/proven-remove.ts) | Removing a file only when proved: `removeIfProven`. |
 | [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
 | [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
 | [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |

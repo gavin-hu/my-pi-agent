@@ -155,12 +155,12 @@ and a card cannot be dropped while another waits on it.
 
 How many cards a pulled lane may hold, and the sentence that refuses the next one. The
 board is a pull system whose binding constraint is the person who approves and spot-checks,
-so `plan` and `execute` are gated rather than advised. `WipLimits` and `DEFAULT_WIP` (3 and
-5) are the shape a setting is read into; `limitOf` / `countIn` answer a lane's `Requirement`;
-and `wipRefusal` names the count, the limit, and the ways out.
+so `plan` and `execute` are gated rather than advised. `limitOf` / `countIn` answer a lane's
+`Requirement`; and `wipRefusal` names the count, the limit, and the ways out.
 
 The arithmetic only: the `board` section is read by [`board/settings.ts`](../board/settings.ts),
-which clamps `MAX_WIP` over `clampInteger` so a typo cannot stop a board, and `config.ts` hands
+which states the shape a setting is read into (`WipLimits`) and its default (`DEFAULT_WIP`, 3 and
+5), and clamps `MAX_WIP` over `clampInteger` so a typo cannot stop a board; `config.ts` hands
 the numbers to `applyOp` whole so `rules.ts` stays pure.
 
 ### artifact.ts
@@ -319,20 +319,10 @@ and `concurrency.test.ts` is that pair. `create` takes none, and neither does a 
 Neither removal is a plain unlink: a stat and a removal are two instants, and so are a read and a
 removal. Two takers of one abandoned lock both removed, the second took the first taker's fresh
 lock, and both creates then succeeded — two writers on one board. So both go through
-`proven-remove.ts`, which proves the file it moved aside: the age rule for a takeover, the token
-for a release. A fresh rival's lock is put back and the create that follows decides between them;
+`board/write.ts`'s `removeIfProven`, which proves the file it moved aside: the age rule for a
+takeover, the token for a release. A fresh rival's lock is put back and the create that follows decides between them;
 `beforeTakeOver` is the suite's seam into that window, since a rival written from `create` fires
 before the age check and is never stale.
-
-### proven-remove.ts
-
-`removeIfProven(path, prove)` — remove a file only if the copy this call took aside proves it. A
-rename is one instant, so the file `prove` reads is the file that was at the name; a name taken
-again meanwhile keeps its newer file, and the moved copy is removed either way so a refusal leaves
-nothing beside the one it kept. `false` is not a failure: something was there that this call did
-not earn, or nothing was. The proof is the caller's question — a lock's token or age, a page
-note's token — and this module is the window and the restore, which is why `lock.ts` and
-`page-pointer.ts` share it rather than each carrying a copy.
 
 ### config.ts
 

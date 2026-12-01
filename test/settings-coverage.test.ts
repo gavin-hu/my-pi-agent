@@ -19,7 +19,7 @@ import { describe, expect, test } from "bun:test";
 import { configValueAt } from "../lib/config.ts";
 import { DEFAULT_TEAM_CONFIG, normalizeTeamConfig } from "../lib/workflow/config.ts";
 import { normalizeWipConfig } from "../lib/board/settings.ts";
-import { DEFAULT_WIP } from "../lib/workflow/limits.ts";
+import { DEFAULT_WIP } from "../lib/board/settings.ts";
 import { withLeaf } from "./helpers/config.ts";
 import { DEFAULT_CHROME_CONFIG, normalizeChromeConfig } from "../extensions/bytefly/chrome.ts";
 import {
