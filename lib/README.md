@@ -78,21 +78,26 @@ one flat namespace.
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
 | [`workflow/activity.ts`](./workflow/activity.ts) | The board's activity line: `activityOf`, `ActivityEvent`, `ACTIVITY_LIMIT`, `ACTIVITY_LABEL`, `ACTIVITY_KINDS`. |
 | [`workflow/artifact.ts`](./workflow/artifact.ts) | An artifact's refusal: `artifactRefusal`, `artifact`. |
-| [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive` — the sentence an archived card answers a write with, asked before any step runs — and the write that bumps the revision. |
-| [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `unshelve`, `note`, `approve`, `review`, `drop`. |
+| [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive`, and the write that bumps the revision. |
+| [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `note`, `approve`, `review`, `drop`. |
 | [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it and which can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
-| [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, and its questions — `refusalFor`, `plansGone`. |
-| [`workflow/answer.ts`](./workflow/answer.ts) | The tool's result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`, `isUntold`. |
+| [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, `refusalFor`, `plansGone`. |
+| [`workflow/answer.ts`](./workflow/answer.ts) | The result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`, `isUntold`. |
 | [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
 | [`workflow/bound.ts`](./workflow/bound.ts) | The shelf bound a person writes: `shelfWidth`. |
-| [`workflow/dispatch.ts`](./workflow/dispatch.ts) | One action, dispatched: `runAction`, `ActionInput`. |
+| [`workflow/call.ts`](./workflow/call.ts) | The preamble both tools share: `openCall`. |
+| [`workflow/card-dispatch.ts`](./workflow/card-dispatch.ts) | The card's verbs: `runCard`. |
+| [`workflow/dispatch.ts`](./workflow/dispatch.ts) | The board's five verbs, dispatched: `runAction`, `ActionInput`. |
 | [`workflow/input.ts`](./workflow/input.ts) | A new card's input, bent to the record: `createInput`. |
 | [`workflow/land-door.ts`](./workflow/land-door.ts) | The `land` action's door: `landCardDoor`. |
-| [`workflow/listing.ts`](./workflow/listing.ts) | The `list` answers: `read`. |
+| [`workflow/hand-text.ts`](./workflow/hand-text.ts) | A handoff's words: `formatHandoff`, `formatOffer`. |
+| [`workflow/hand.ts`](./workflow/hand.ts) | One card given away: `handCard`. |
+| [`workflow/listing.ts`](./workflow/listing.ts) | The reads' answers: `read` the board, `showCard` one card. |
 | [`workflow/notices.ts`](./workflow/notices.ts) | A write's notice, delivered and recorded: `deliverNotice`, `settleNotice`. |
-| [`workflow/params.ts`](./workflow/params.ts) | The tool's typed arguments: `BoardParams`, `BoardArgs`. |
+| [`workflow/params.ts`](./workflow/params.ts) | Both tools' typed arguments: `BoardParams`, `BoardArgs`, `CardParams`, `CardArgs`. |
 | [`workflow/proof.ts`](./workflow/proof.ts) | The plan's proof: `moveProofs`. |
 | [`workflow/recipient.ts`](./workflow/recipient.ts) | Who a notice is addressed to: `recipientOf`, `leadRecipient`, `Recipient`. |
+| [`workflow/seat-answer.ts`](./workflow/seat-answer.ts) | The seat, answered: `seatAnswer`. |
 | [`workflow/row.ts`](./workflow/row.ts) | A card as the transcript prints it: `formatCard`, `formatDropped`, `formatBoard`, `formatArchive`. |
 | [`workflow/writes.ts`](./workflow/writes.ts) | One write and the row it prints: `mutate`, `dropCard`, `reclaimOp`, `holderFact`. |
 | [`store-paths.ts`](./store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
@@ -101,7 +106,7 @@ one flat namespace.
 | [`board/lock.ts`](./board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
 | [`board/write.ts`](./board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
 | [`workflow/config.ts`](./workflow/config.ts) | The two sections composed: `BoardConfig`, `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, and `readBoardConfig`, read once and handed to `applyOp` whole. |
-| [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, its row's name and seat, and `cross`, the lane crossing every write reports. |
+| [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, its row's name and seat, `cross`. |
 | [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
 | [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
 | [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |

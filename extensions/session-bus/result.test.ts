@@ -64,7 +64,7 @@ describe("the expanded result block", () => {
 
 	test("inbox lists the messages with their sender", () => {
 		const input = resultSections({
-			action: "inbox",
+			action: "read",
 			messages: [busMessage(), busMessage({ id: "2-b", kind: "event", text: "contract v2" })],
 		});
 		if (!input) throw new Error("no sections");
@@ -75,7 +75,7 @@ describe("the expanded result block", () => {
 
 	test("an inbox names the mail this build could not read", () => {
 		const input = resultSections({
-			action: "inbox",
+			action: "read",
 			messages: [],
 			unreadable: ["0001-verify-billing.json", "0002-newer-build.json"],
 		});
@@ -99,7 +99,7 @@ describe("the expanded result block", () => {
 	});
 
 	test("an action with nothing to list has no rows", () => {
-		expect(resultSections({ action: "inbox", messages: [] })).toBeUndefined();
+		expect(resultSections({ action: "read", messages: [] })).toBeUndefined();
 	});
 });
 
@@ -129,11 +129,11 @@ describe("the collapsed result line", () => {
 	});
 
 	test("an inbox names unreadable files instead of reading them as an empty inbox", () => {
-		expect(collapsedLine(fakeTheme, { action: "inbox", messages: [], unreadable: ["0001-broken.json"] })).toBe(
+		expect(collapsedLine(fakeTheme, { action: "read", messages: [], unreadable: ["0001-broken.json"] })).toBe(
 			"1 unreadable file",
 		);
 		const mixed = collapsedLine(fakeTheme, {
-			action: "inbox",
+			action: "read",
 			messages: [busMessage()],
 			unreadable: ["0001-broken.json", "0002-newer-build.json"],
 		});
@@ -143,7 +143,7 @@ describe("the collapsed result line", () => {
 
 	test("empty results never print a bare success", () => {
 		expect(collapsedLine(fakeTheme, { action: "send", delivered: [] })).toBe("Delivered to nobody");
-		expect(collapsedLine(fakeTheme, { action: "inbox", messages: [] })).toBe("Inbox empty");
+		expect(collapsedLine(fakeTheme, { action: "read", messages: [] })).toBe("Nothing to read");
 	});
 
 	test("a handoff is drawn as work, and a long body wraps instead of clipping", () => {
@@ -172,7 +172,7 @@ describe("the collapsed result line", () => {
 describe("the waiting line", () => {
 	test("counts the inbox in one line, with no bodies", () => {
 		const one = waitingNotice(1);
-		expect(one.content).toBe("[SESSION BUS] 1 message waiting — run `session inbox`");
+		expect(one.content).toBe("[SESSION BUS] 1 message waiting — run `session read`");
 		expect(one.details.title).toBe("1 message waiting");
 		expect(one.details.items).toBeUndefined();
 		expect(waitingNotice(2).content).toContain("2 messages waiting");

@@ -45,7 +45,7 @@ describe("a record that could not be written", () => {
 		const who = bench({ notify: signBus({ sent }) }, { wrapStore: failsRecord });
 		await claimedWithContract(who);
 		sent.length = 0;
-		const asked = await who.lead.call({ action: "approve", card: "1" });
+		const asked = await who.lead.callCard({ action: "present", id: "1" });
 		expect(asked.isError).toBeFalsy();
 		expect(sent).toEqual([]);
 		expect(resultText(asked)).toContain("a person signs it");

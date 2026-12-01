@@ -537,16 +537,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			return { delivered, failed, messageId: id };
 		},
 
-		async inbox(limit) {
-			const me = await memberRecord();
-			if (!store) throw new Error("session bus is not started.");
-			const { messages } = await store.inbox(me.id, normalizeLimit(limit));
-			// Mail read before its notice fired is never announced afterwards.
-			mailWatch.markReported(messages.map((message) => message.id));
-			await mailWatch.refresh();
-			return messages;
-		},
-
 		/** End the mail past the message TTL in the inboxes one tab stands for. */
 		async clean(scope: MailScope) {
 			if (!store || !record) throw new Error("session bus is not started.");
@@ -560,7 +550,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		 *
 		 * `inbox` is this read plus the delete, so the two differ in one fact only. A read is a
 		 * telling — the bodies reached the model — which is why the number a peer draws falls, and
-		 * why no notice repeats them; the files stay where `inbox` can still consume them.
+		 * why no notice repeats them; the files stay, so the next read shows them again.
 		 */
 		async read(limit) {
 			const me = await memberRecord();

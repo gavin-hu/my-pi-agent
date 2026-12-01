@@ -19,21 +19,21 @@ afterAll(() => temps.flush());
 const NOW = 100_000;
 const LEAD = "billing-lead";
 
-/** The tool, over one temporary board with `billing-lead` as its lead. */
+/** The two tools, over one temporary board with `billing-lead` as its lead. */
 function harness() {
 	const board = boardHarness({ lead: LEAD, now: NOW, track: temps.track });
 	registerTools(board.fake.pi, board.runtime, {});
 	const tool = board.fake.pi.tools.get("board");
+	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
-	return {
-		async call(args: Record<string, unknown>) {
-			return (await tool.execute("call-1", args, undefined, undefined, board.ctx)) as {
-				content: Array<{ text: string }>;
-				details: BoardDetails;
-				isError?: boolean;
-			};
-		},
-	};
+	if (!cardTool) throw new Error("the card tool was not registered");
+	const callAs = (definition: NonNullable<typeof tool>) => async (args: Record<string, unknown>) =>
+		(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
+			content: Array<{ text: string }>;
+			details: BoardDetails;
+			isError?: boolean;
+		};
+	return { call: callAs(tool), callCard: callAs(cardTool) };
 }
 
 describe("the card's kind through the tool", () => {
@@ -60,21 +60,21 @@ describe("the card's kind through the tool", () => {
 	});
 
 	test("edit records a kind, leaves it alone when another field is named, and clears the marker", async () => {
-		const { call } = harness();
+		const { call, callCard } = harness();
 		await call({ action: "add", title: "Billing webhook" });
-		const typed = await call({ action: "edit", card: "1", type: "bug", breaking: true });
+		const typed = await callCard({ action: "edit", id: "1", type: "bug", breaking: true });
 		expect(typed.details.card).toMatchObject({ type: "bug", breaking: true });
-		const retitled = await call({ action: "edit", card: "1", title: "Billing webhook stores orders" });
+		const retitled = await callCard({ action: "edit", id: "1", title: "Billing webhook stores orders" });
 		expect(retitled.details.card).toMatchObject({ type: "bug", breaking: true });
-		const cleared = await call({ action: "edit", card: "1", breaking: false });
+		const cleared = await callCard({ action: "edit", id: "1", breaking: false });
 		expect(cleared.details.card).not.toHaveProperty("breaking");
 		expect(cleared.details.card?.type).toBe("bug");
 	});
 
 	test("edit refuses a kind it does not know and keeps the card it did not change", async () => {
-		const { call } = harness();
+		const { call, callCard } = harness();
 		await call({ action: "add", title: "Billing webhook", type: "bug" });
-		const refused = await call({ action: "edit", card: "1", type: "perf" });
+		const refused = await callCard({ action: "edit", id: "1", type: "perf" });
 		expect(refused.isError).toBe(true);
 		expect(resultText(refused)).toContain("type must be one of feature, bug, refactor, docs, test, chore.");
 		expect(refused.details.card?.type).toBe("bug");

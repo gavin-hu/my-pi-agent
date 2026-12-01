@@ -179,13 +179,13 @@ function catalogSections(): CatalogSection[] {
 	return sections.filter((section) => section.extensions.length > 0);
 }
 
-/** The extension pages the sidebar lists, in nav order, with the group each sits under. */
+/** The extension pages the sidebar lists, in nav order, with the group each sits under; `card` is a tool's page, so the tools catalog owns it. */
 function navExtensionRows(): Array<{ name: string; group: string }> {
 	return nav.pages
 		.filter((row) => /^extensions\/[^/]+\.md$/.test(row.path) && row.path !== "extensions/README.md")
-		.map((row) => ({ name: row.path.slice("extensions/".length, -".md".length), group: row.group }));
+		.map((row) => ({ name: row.path.slice("extensions/".length, -".md".length), group: row.group }))
+		.filter((row) => row.name !== "card");
 }
-
 describe("the navigation's extension list", () => {
 	const catalog = catalogSections();
 	const names = catalog.flatMap((section) => section.extensions);

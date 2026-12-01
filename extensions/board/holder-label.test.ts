@@ -26,22 +26,26 @@ const NOW = 100_000;
 const CORE = "s-core";
 const CORE_NAME = shortId(CORE);
 
-/** A registered tool, its board, and the two reads a case makes: `call`, and the store behind it. */
+/** A registered pair of tools, its board, and the reads a case makes: `call`, `callCard`, and the store behind them. */
 function harness() {
 	const board = boardHarness({ lead: shortId("s-lead"), now: NOW });
 	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
 	const tool = board.fake.pi.tools.get("board");
+	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
+	if (!cardTool) throw new Error("the card tool was not registered");
+	/** One call, against whichever tool's verbs the case names. */
+	const caller = (definition: typeof tool) => async (args: Record<string, unknown>) =>
+		(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
+			content: Array<{ text: string }>;
+			details: BoardDetails;
+			isError?: boolean;
+		};
 	return {
 		ctx: board.ctx,
 		runtime: board.runtime,
-		async call(args: Record<string, unknown>) {
-			return (await tool.execute("call-1", args, undefined, undefined, board.ctx)) as {
-				content: Array<{ text: string }>;
-				details: BoardDetails;
-				isError?: boolean;
-			};
-		},
+		call: caller(tool),
+		callCard: caller(cardTool),
 		/** The bus's record for one id, under a name the card's record does not know. */
 		async rename(id: string, label: string) {
 			await writeJoinedRecord(await board.runtime.busDir(board.ctx.cwd), { id, label, lastSeen: NOW });
@@ -68,7 +72,7 @@ describe("a holder's name", () => {
 
 		// The lead may not move another session's card anywhere but the two doors it owns, so this is
 		// the sentence #847 met: the holder is alive under a name the record has never heard.
-		const refused = await board.call({ action: "move", card: card.id, lane: "blocked", blocker: "decision" });
+		const refused = await board.callCard({ action: "move", id: card.id, lane: "blocked", blocker: "decision" });
 		expect(refused.isError).toBe(true);
 		expect(refused.content[0].text).toContain("is held by renamed-core.");
 		// And nothing was rewritten: the record keeps the name its claim captured.
@@ -85,7 +89,7 @@ describe("a holder's name", () => {
 			NOW,
 		);
 		await store.mutate(card.id, { kind: "claim" }, core, NOW);
-		const refused = await board.call({ action: "move", card: card.id, lane: "blocked", blocker: "decision" });
+		const refused = await board.callCard({ action: "move", id: card.id, lane: "blocked", blocker: "decision" });
 		expect(refused.content[0].text).toContain(`is held by ${CORE_NAME}.`);
 	});
 
@@ -105,7 +109,7 @@ describe("a holder's name", () => {
 			"note",
 			me,
 			NOW,
-			{ action: "note", card: card.id, note: "one line" },
+			card.id,
 			{ kind: "note", text: "one line" },
 			{ ownerLabel: "renamed-lead" },
 		);
@@ -132,10 +136,10 @@ describe("a holder's name", () => {
 
 		// `note` refuses a card the caller does not hold, and `claim` refuses one somebody already holds:
 		// two of the ten sites, neither of them the `move` the first tests read.
-		const refusedNote = await board.call({ action: "note", card: card.id, note: "one line" });
+		const refusedNote = await board.callCard({ action: "note", id: card.id, note: "one line" });
 		expect(refusedNote.isError).toBe(true);
 		expect(refusedNote.content[0].text).toContain("is held by renamed-core. Only its owner can add a note.");
-		const refusedClaim = await board.call({ action: "claim", card: card.id });
+		const refusedClaim = await board.callCard({ action: "take", id: card.id });
 		expect(refusedClaim.isError).toBe(true);
 		expect(refusedClaim.content[0].text).toContain("is held by renamed-core.");
 		expect((await store.read(card.id))?.owner).toEqual(core);

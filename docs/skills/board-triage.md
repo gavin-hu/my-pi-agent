@@ -3,7 +3,7 @@
 `board-triage` reads a repository's board and returns a prioritized wave plan: duplicates
 folded by root cause, cards grouped by the area they touch, a refactor placed before the
 bugs it moves, the cards waiting on your decision named, and the first wave with its
-evidence. Discovery is read-only; the writes it proposes are applied with `board` after you
+evidence. Discovery is read-only; the writes it proposes are applied with `board` and `card` after you
 pick.
 
 ## What you can do
@@ -15,7 +15,7 @@ pick.
 | Triage one area | `/skill:board-triage @extensions/board` |
 | Ask about one card | `/skill:board-triage card 24` |
 | Turn a large backlog into a first wave | `/skill:board-triage` |
-| Apply a row's writes | name the row; the skill hands off to `board` |
+| Apply a row's writes | name the row; the skill hands off to `card` |
 
 ## Try it
 
@@ -46,7 +46,7 @@ free. Inside a wave, `priority` orders the rows, high first, as the board alread
 A refactor goes before the bugs whose lines it moves — read from `type`, not the title — and
 `dependsOn` is used only between waves.
 
-**The read.** `board list` with the round, then one per-card read for the candidates that
+**The read.** `board read` with the round, then `card show` for the candidates that
 need paths, notes or dependencies, and a tree read where a duplicate's root cause or a stale
 card's fix has to be confirmed — bounded to the two cards and the one symbol, error string or
 test they name. The limits come from `board.wip` in `bytefly.json` (`plan`, `execute`,
@@ -54,18 +54,18 @@ test they name. The limits come from `board.wip` in `bytefly.json` (`plan`, `exe
 are plan 3, execute 5, one card per session. The triage never reads the card store directly
 and never runs the project's full check.
 
-**The handoff.** Nothing is claimed, moved, signed or dropped by the triage. When you pick a
-row, the chosen `board` writes are applied one at a time, with the result of each. Contract
+**The handoff.** Nothing is taken, moved, signed or dropped by the triage. When you pick a
+row, the chosen `board` and `card` writes are applied one at a time, with the result of each. Contract
 and approval remain the board's gates.
 
-**Pre-approval.** `release` keeps a contract and its approval, so a wave can be approved in
+**Pre-approval.** `card release` keeps a contract and its approval, so a wave can be approved in
 `plan`, released, and executed just-in-time. Keep that queue to one wave: the default branch
 moves while it waits.
 
 ## Limits
 
 - It is read-only: it reports and asks, and the writes are a separate step after you pick.
-- It needs the `board` tool; without it there is no board to read.
+- It needs the `board` and `card` tools; without them there is no board to read.
 - It does not decide a product question, and it does not sign, move or close a card. An
   approval is the lead's, on a card they do not hold, so the report names who owes a signature.
 - An unowned card waiting on a decision has no board queue; the report names it instead.
@@ -79,5 +79,6 @@ moves while it waits.
 
 - [`next`](./next.md) — what to do next from the conversation, or from the tree.
 - [`refactor`](./refactor.md) — the code-structure audit a triage can hand a card to.
-- [`board`](../extensions/board.md) — the cards, the lanes, the two gates and the verbs.
+- [`board`](../extensions/board.md) — the collection, the lanes, and the two gates.
+- [`card`](../extensions/card.md) — one card's verbs, its contract, and its signatures.
 - [`plan`](../extensions/plan.md) — the plan a contract names.

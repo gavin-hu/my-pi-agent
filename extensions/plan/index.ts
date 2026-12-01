@@ -32,9 +32,9 @@ import {
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
 } from "../../lib/mode-entry.ts";
-import { isBoardRead, pinReadOnlySubagent } from "../../lib/policy.ts";
-import { boardWriteRefusal } from "../../lib/workflow/actions.ts";
-import { BASH_TOOL, BOARD_TOOL, QUESTION_TOOL, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
+import { boardVerbsOf, isReadCall, pinReadOnlySubagent } from "../../lib/policy.ts";
+import { writeRefusal } from "../../lib/workflow/actions.ts";
+import { BASH_TOOL, QUESTION_TOOL, SUBAGENT_TOOL } from "../../lib/tool-names.ts";
 import { clip } from "../../lib/tui/columns.ts";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
@@ -239,12 +239,14 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 			}
 			return undefined;
 		}
-		// `board` stays active so planning can read the board it is about to add cards
-		// to. The action is the truth here, not the annotation: the same tool writes, so
-		// `readOnlyHint` cannot say it, and every verb but the reads are refused by name.
-		if (toolName === BOARD_TOOL) {
-			if (isBoardRead(input)) return undefined;
-			return boardWriteRefusal((input as { action?: unknown } | undefined)?.action, BLOCKED_GUIDANCE);
+		// The board's two tools stay active so planning can read what it is about to move:
+		// `board` for the collection, `card` for one card. The verb is the truth here, not the
+		// annotation: each tool writes, so `readOnlyHint` cannot say it, and every write verb is
+		// refused by name.
+		const verbs = boardVerbsOf(toolName);
+		if (verbs !== undefined) {
+			if (isReadCall(verbs, input)) return undefined;
+			return writeRefusal(verbs, (input as { action?: unknown } | undefined)?.action, BLOCKED_GUIDANCE);
 		}
 		const blocked = policy.check(toolName);
 		if (blocked) return `Plan mode: ${blocked.reason}`;

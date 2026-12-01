@@ -102,7 +102,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
  */
 async function namedOf(roster: readonly RosterSession[]): Promise<TeammateRow[]> {
 	const { namedRows } = await import("../../lib/team/teammate.ts");
-	// One body with the terminal's listings (`board list`, `/team`): the page and the transcript must name
+	// One body with the terminal's listings (`board read`, `/team`): the page and the transcript must name
 	// a session the same way, and two copies of this mapping is how `kate` and `my-pi-agent-51d173` came
 	// to print on two surfaces of one board.
 	return namedRows(roster);

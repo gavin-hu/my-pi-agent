@@ -1,10 +1,11 @@
 /**
- * What a listing answers: the board, one card, the lead's rollup, and the archive.
+ * What a read answers: the board, one card, the lead's rollup, and the archive.
  *
- * The `list` action's body in both of its shapes — the board itself, and the pile behind
- * `archived: true` — because the four answers are one read of the same record narrowed four ways.
- * The words are `format.ts`'s; what this module decides is which card, which lane, and which
- * refusal.
+ * Three answers and two tools. `board read` is the collection — the board itself, or the pile behind
+ * `archived: true` — narrowed by a lane, a query, or the cards this session holds. `card show` is the
+ * one card the id names, read from the board or from the archive beside it, because a finished card is
+ * still a record a reader may want to look at. The words are `row.ts`'s; what this module decides is
+ * which card, which lane, and which refusal.
  *
  * Reached with `import()` from the call that lists, the way `archive.ts` is: none of it is needed
  * before a `list` arrives, so a session that never lists pays nothing for it and the board's entry
@@ -24,23 +25,8 @@ import type { TeammateRow } from "../team/tab.ts";
 import { formatArchive, formatBoard, formatCard } from "./row.ts";
 import { refusal } from "./answer.ts";
 import type { BoardArgs } from "./params.ts";
-import type { BoardAction } from "./actions.ts";
+import type { AnyVerb, BoardAction } from "./actions.ts";
 import type { BoardDetails } from "./answer.ts";
-
-/** The `list` fields that narrow a listing, in the order a refusal names them. */
-const CARD_FILTERS = ["lane", "query", "mine", "round"] as const;
-
-/**
- * The refusal for the filters a `list` that names a card would otherwise drop.
- *
- * `card` answers for that one card, so a filter beside it changes nothing — and a call that
- * sent both meant one of them. A dropped field is what `strayField` exists to prevent one
- * level up, so it is refused here in the same voice the archive's own reader uses.
- */
-function cardFiltersRefusal(args: BoardArgs, fields: readonly (keyof BoardArgs)[] = CARD_FILTERS): string | undefined {
-	const given = fields.filter((field) => args[field] !== undefined);
-	return given.length === 0 ? undefined : `card does not read ${given.join(", ")}: it answers for that one card.`;
-}
 
 /**
  * The roster as the rows a listing prints, with the team's name where a record carries one.
@@ -55,15 +41,13 @@ async function named(roster: readonly RosterSession[] | undefined): Promise<read
 	return namedRows(roster);
 }
 
-/** `list`: the board, one card, the lead's rollup, or the archive. */
+/** `board read`: the board, the lead's rollup, or the archive. */
 export async function read(
 	store: BoardStore,
 	action: BoardAction,
 	me: BoardDetails["me"],
 	args: BoardArgs,
-	now: number,
 	roster: () => Promise<readonly RosterSession[] | undefined>,
-	planDir: () => Promise<string>,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	// The roster is read for every listing, not only a rollup: a card shows its owner by the name the
 	// session answers to now, and a rename moves the record rather than the card. No bus (`undefined`)
@@ -75,7 +59,7 @@ export async function read(
 	// listing half named.
 	const read = await roster().catch(() => undefined);
 	const rosterRows = await named(read);
-	if (args.archived === true) return readArchive(store, action, me, args, now, rosterRows);
+	if (args.archived === true) return readArchive(store, action, me, args, rosterRows);
 	// One read of the pile answers both questions a listing asks — the cards, and the files the
 	// reader refused, which is the difference between "not there" and "there, and unreadable".
 	const scanned = await store.scan();
@@ -83,36 +67,6 @@ export async function read(
 	const skipped = scanned.skipped;
 	// A directory listing, not a read: a listing says what it left aside without opening one.
 	const archived = await store.archivedCount();
-	if (args.card !== undefined) {
-		const ignored = cardFiltersRefusal(args);
-		if (ignored !== undefined) return refusal(action, me, ignored);
-		const arg = cardArg(args.card);
-		if ("error" in arg) return refusal(action, me, arg.error);
-		const id = arg.id;
-		const card = cards.find((entry) => entry.id === id);
-		if (!card) {
-			// Gone and set aside are different answers, and one read by id tells them apart.
-			if ((await store.read(id)) !== undefined) {
-				return refusal(action, me, `${cardRef(id)} is archived; pass archived: true to read it.`);
-			}
-			const unreadable = skipped.find((entry) => entry.id === id);
-			return refusal(
-				action,
-				me,
-				unreadable === undefined
-					? `${cardRef(id)} does not exist.`
-					: `${cardRef(id)} is there and this build cannot read it (${unreadable.file}: ${unreadable.why}).`,
-			);
-		}
-		// The one stat a read can afford, and the only card it can afford it on: a listing's rows carry
-		// no plan line, so this is where a reader learns the file it would move on is already gone. The
-		// store is resolved for it alone, because a card keeps the plan's name rather than a path.
-		return textResult(formatCard(card, indexOf(cards), now, planIsGone(await planDir(), card)), {
-			action,
-			me,
-			card,
-		});
-	}
 	const listed = cards.filter(
 		(card) =>
 			(args.lane === undefined || card.lane === args.lane) &&
@@ -140,24 +94,23 @@ export async function read(
 		...(args.mine === true ? { mine: true } : {}),
 	};
 	if (args.round !== true) return textResult(listing, details);
-	const round = buildRound(cards, now);
+	const round = buildRound(cards, Date.now());
 	const text = `${listing}\n\n${formatRound(cards, round, rosterRows)}`;
 	return textResult(text, { ...details, round });
 }
 
 /**
- * `list archived: true`: the cards set aside, which no board read opens.
+ * `read archived: true`: the cards set aside, which no read of the board opens.
  *
- * A lane and a rollup are answers about the board, so asking for the archive with either
- * is refused rather than quietly ignored: the pile is one thing, and every card in it is
- * finished. A query and `mine` narrow it, because both are questions about a card.
+ * A lane and a rollup are answers about the board, so asking for the archive with either is refused
+ * rather than quietly ignored: the pile is one thing, and every card in it is finished. A query and
+ * `mine` narrow it, because both are questions about a card.
  */
 async function readArchive(
 	store: BoardStore,
 	action: BoardAction,
 	me: BoardDetails["me"],
 	args: BoardArgs,
-	now: number,
 	roster: readonly RosterSession[] | undefined,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	const wrong = (["lane", "round"] as const).filter((field) => args[field] !== undefined);
@@ -171,24 +124,6 @@ async function readArchive(
 	const pile = await store.archived();
 	// A finished card's owner can have renamed after the close too, and the pile is read by the same person.
 	const cards = pile.cards.map((card) => withLiveOwner(card, roster));
-	if (args.card !== undefined) {
-		// `query` and `mine` narrow the pile, not the one card it would answer for.
-		const ignored = cardFiltersRefusal(args, ["query", "mine"]);
-		if (ignored !== undefined) return refusal(action, me, ignored);
-		const arg = cardArg(args.card);
-		if ("error" in arg) return refusal(action, me, arg.error);
-		const id = arg.id;
-		const card = cards.find((entry) => entry.id === id);
-		if (!card) {
-			const onBoard = (await store.list()).some((entry) => entry.id === id);
-			return refusal(
-				action,
-				me,
-				onBoard ? `${cardRef(id)} is on the board, not in the archive.` : `${cardRef(id)} is not in the archive.`,
-			);
-		}
-		return textResult(formatCard(card, indexOf(cards), now), { action, me, card });
-	}
 	const shown = cards.filter(
 		(card) => (args.query === undefined || matchesQuery(card, args.query)) && (args.mine !== true || holds(card, me)),
 	);
@@ -198,4 +133,58 @@ async function readArchive(
 		cards: shown,
 		...(args.mine === true ? { mine: true } : {}),
 	});
+}
+
+/**
+ * `card show`: one card, by the id the call named.
+ *
+ * Read from the board first and from the archive beside it second, because a finished card is still a
+ * record somebody may need to look at — and the sentence says which pile it was found in, so a reader
+ * does not try to move a card the board no longer opens. Gone, unreadable, and set aside are three
+ * different answers, and each names the one thing a reader can do about it.
+ */
+export async function showCard(
+	store: BoardStore,
+	action: AnyVerb,
+	me: BoardDetails["me"],
+	raw: string,
+	now: number,
+	roster: () => Promise<readonly RosterSession[] | undefined>,
+	planDir: () => Promise<string>,
+): Promise<ReturnType<typeof textResult<BoardDetails>>> {
+	const arg = cardArg(raw);
+	if ("error" in arg) return refusal(action, me, arg.error);
+	const id = arg.id;
+	// The roster is read for the same reason a board read reads it: a card shows its owner by the name the
+	// session answers to now, and a rename moves the record rather than the card.
+	const rows = await named(await roster().catch(() => undefined));
+	const scanned = await store.scan();
+	const card = scanned.cards.map((entry) => withLiveOwner(entry, rows)).find((entry) => entry.id === id);
+	if (card !== undefined) {
+		// The one stat a read can afford, and the only card it can afford it on: a row carries no plan line,
+		// so this is where a reader learns the file it would move on is already gone. The store is resolved
+		// for it alone, because a card keeps the plan's name rather than a path.
+		return textResult(formatCard(card, indexOf(scanned.cards), now, planIsGone(await planDir(), card)), {
+			action,
+			me,
+			card,
+		});
+	}
+	const pile = await store.archived();
+	const aside = pile.cards.map((entry) => withLiveOwner(entry, rows)).find((entry) => entry.id === id);
+	if (aside !== undefined) {
+		return textResult(`${formatCard(aside)}\n  archived: the record is read-only, and \`drop\` removes it for good.`, {
+			action,
+			me,
+			card: aside,
+		});
+	}
+	const unreadable = scanned.skipped.find((entry) => entry.id === id);
+	return refusal(
+		action,
+		me,
+		unreadable === undefined
+			? `${cardRef(id)} does not exist.`
+			: `${cardRef(id)} is there and this build cannot read it (${unreadable.file}: ${unreadable.why}).`,
+	);
 }

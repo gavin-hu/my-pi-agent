@@ -17,16 +17,17 @@ import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { planEntryRefusal } from "./enter-gate.ts";
 import { MOVING_TOOLS } from "./index.ts";
-import { writeRefusal } from "./write-gate.ts";
+import { gateRefusal } from "./write-gate.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 describe("the refusal", () => {
-	test("names the claim when nothing is held, and the team's own way out", () => {
+	test("names the take when nothing is held, and the team's own way out", () => {
 		const refused = planEntryRefusal([], "team");
 		expect(refused).toContain("plan mode needs a card you hold");
-		expect(refused).toContain("`board claim <id>`");
+		expect(refused).toContain("`card take <id>`");
+		expect(refused).toContain("`board read` shows the pool");
 		expect(refused).toContain("`/team leave`");
 	});
 
@@ -49,7 +50,7 @@ describe("the handler", () => {
 		const refused = await next.call("plan", { action: "enter" });
 		expect(refused?.block).toBe(true);
 		expect(refused?.reason).toContain("plan mode needs a card you hold");
-		expect(refused?.reason).toContain("`board claim <id>`");
+		expect(refused?.reason).toContain("`card take <id>`");
 	});
 
 	test("allows it for the card this session holds", async () => {
@@ -80,7 +81,7 @@ describe("the handler", () => {
 		const store = await next.harness.runtime.store(next.harness.cwd);
 		const me = actorOf(await next.harness.runtime.who(next.harness.ctx, next.harness.cwd));
 		// The guard runs before the tool does, so the case is the tool: the claim lands between them.
-		expect(await next.call("board", { action: "claim", card: next.card.id })).toBeUndefined();
+		expect(await next.call("card", { action: "take", id: next.card.id })).toBeUndefined();
 		await store.mutate(next.card.id, { kind: "claim" }, me, next.harness.now);
 		expect(await next.call("plan", { action: "enter" })).toBeUndefined();
 	});
@@ -92,7 +93,7 @@ describe("the handler", () => {
 		const root = temps.track(tempDir("pi-enter-gate-"));
 		for (const tool of MOVING_TOOLS) {
 			for (const input of [{}, { action: "claim" }, { command: "git status" }]) {
-				expect(writeRefusal(held, { tool, input }, { root, pinSubagent: () => undefined })).toBeUndefined();
+				expect(gateRefusal(held, { tool, input }, { root, pinSubagent: () => undefined })).toBeUndefined();
 			}
 		}
 	});

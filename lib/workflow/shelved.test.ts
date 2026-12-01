@@ -110,7 +110,7 @@ describe("shelve and unshelve", () => {
 	test("refuses a card somebody holds, and names the route back", () => {
 		const card = claimed();
 		expect(refusal(applyOp(card, { kind: "shelve", note: "later" }, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is in plan; only a pool card can be shelved — `board release 4` puts it back.",
+			"#4 is in plan; only a pool card can be shelved — `card release 4` puts it back.",
 		);
 	});
 

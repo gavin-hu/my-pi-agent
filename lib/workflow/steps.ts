@@ -500,7 +500,7 @@ export function shelve(card: Card, op: Extract<CardOp, { kind: "shelve" }>, acto
 	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be shelved.` };
 	if (card.lane !== "backlog") {
 		return {
-			error: `${cardRef(card.id)} is in ${card.lane}; only a pool card can be shelved — \`board release ${card.id}\` puts it back.`,
+			error: `${cardRef(card.id)} is in ${card.lane}; only a pool card can be shelved — \`card release ${card.id}\` puts it back.`,
 		};
 	}
 	const reason = normalizeShelfNote(op.note);

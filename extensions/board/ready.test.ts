@@ -62,8 +62,8 @@ async function busLead(who: { lead: Session }): Promise<void> {
 async function halfContract(who: { peer: Session }): Promise<string> {
 	const plan = await signPlan(who.peer);
 	await who.peer.call({ action: "add", title: "One" });
-	await who.peer.call({ action: "claim", card: "1" });
-	const written = await who.peer.call({ action: "contract", card: "1", path: plan, ...HALF });
+	await who.peer.callCard({ action: "take", id: "1" });
+	const written = await who.peer.callCard({ action: "contract", id: "1", path: plan, ...HALF });
 	expect(written.isError).toBeFalsy();
 	return plan;
 }
@@ -78,7 +78,7 @@ describe("a contract that became approvable", () => {
 		// Three lines are not a contract the lead can sign, so nothing has been said yet.
 		expect(sent).toHaveLength(0);
 
-		const done = await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
+		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(done.isError).toBeFalsy();
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.kind).toBe("event");
@@ -97,11 +97,11 @@ describe("a contract that became approvable", () => {
 		const who = bench({ notify: signBus({ sent, delivered: LEAD }) });
 		await busLead(who);
 		const plan = await halfContract(who);
-		await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
+		await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(sent).toHaveLength(1);
 
 		// The same four lines again: the store writes nothing, so the lead is not asked twice.
-		const again = await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
+		const again = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(again.isError).toBeFalsy();
 		expect(sent).toHaveLength(1);
 		expect(again.details.told).toBeUndefined();
@@ -112,14 +112,14 @@ describe("a contract that became approvable", () => {
 		const who = bench({ notify: signBus({ sent, delivered: LEAD }) });
 		await busLead(who);
 		const plan = await halfContract(who);
-		await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
-		await who.lead.call({ action: "approve", card: "1" });
-		expect((await who.peer.call({ action: "list", card: "1" })).details.card?.contract?.request).toBeDefined();
+		await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
+		await who.lead.callCard({ action: "present", id: "1" });
+		expect((await who.peer.callCard({ action: "show", id: "1" })).details.card?.contract?.request).toBeDefined();
 		sent.length = 0;
 
 		// The wording moved, so the sign names a contract that no longer exists: the lead is asked
 		// again rather than left holding an approval for the old lines.
-		const changed = await who.peer.call({ action: "contract", card: "1", path: plan, goal: "g2" });
+		const changed = await who.peer.callCard({ action: "contract", id: "1", path: plan, goal: "g2" });
 		expect(changed.isError).toBeFalsy();
 		// One drop rule: the changed line takes the presentation with the signature it was waiting for,
 		// so the card is back to owing an ask rather than holding one for wording that is gone.
@@ -132,7 +132,7 @@ describe("a contract that became approvable", () => {
 		const sent: Sent[] = [];
 		const who = bench({ notify: signBus({ sent }) }, { lead: "" });
 		const plan = await halfContract(who);
-		const done = await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
+		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(done.isError).toBeFalsy();
 		// Nothing can sign it as a session, so there is no gate to announce: the person's door is
 		// the only one, and the card's own state is what says it is open.
@@ -144,7 +144,7 @@ describe("a contract that became approvable", () => {
 		const who = bench({ notify: signBus({ fail: "the session bus is not loaded" }) });
 		await busLead(who);
 		const plan = await halfContract(who);
-		const done = await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
+		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(done.isError).toBeFalsy();
 		// The contract is on the card, which is the durable half; the message is the wake-up.
 		expect(done.details.card?.contract?.verify).toBe(VERIFY);
@@ -159,7 +159,7 @@ describe("a contract that became approvable", () => {
 		// the message must be addressed with. Its watch is off, which the result has to say.
 		await onBus(who.lead, { id: "s-new", label: LEAD, watching: { armed: false, wake: false } });
 		const plan = await halfContract(who);
-		const done = await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
+		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(sent[0]?.to).toBe("s-new");
 		expect(resultText(done)).toContain("not listening: it reads this at its next turn");
 	});
@@ -174,7 +174,7 @@ describe("a contract that became approvable", () => {
 		expect(held.ok).toBe(true);
 		const plan = await halfContract(who);
 
-		const done = await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
+		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(sent[0]?.to).toBe(ADDRESS);
 		expect(resultText(done)).toContain(`told ${ADDRESS}`);
 		expect(done.details.told).toBe(`told ${ADDRESS}`);
@@ -185,7 +185,7 @@ describe("a contract that became approvable", () => {
 		const who = bench({ notify: signBus({ sent, delivered: LEAD }) });
 		const plan = await halfContract(who);
 
-		const done = await who.peer.call({ action: "contract", card: "1", path: plan, verify: VERIFY });
+		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(done.isError).toBeFalsy();
 		// Never the bare name: the bus refuses one as an address, so the board says what it knows and
 		// the contract it came after is the durable half either way.

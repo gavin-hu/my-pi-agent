@@ -456,9 +456,9 @@ describe("board fixture plan paths", () => {
 
 	test("every plan the gallery names sits in the store the fixture derives", () => {
 		// The gallery draws a `contract` call and proves nothing, so its path only has to name the
-		// store a reader would open — the one `plan` action `write` saves into.
+		// store a reader would open, and `contract` is the card tool's verb: `board` publishes no path.
 		const dir = fixturePlanDir();
-		const named = FIXTURES.filter((fixture) => (fixture.tool ?? fixture.name) === "board")
+		const named = FIXTURES.filter((fixture) => (fixture.tool ?? fixture.name) === "card")
 			.map((fixture) => (fixture.args as { path?: unknown } | undefined)?.path)
 			.filter((path): path is string => typeof path === "string");
 		expect(named.length).toBeGreaterThan(0);

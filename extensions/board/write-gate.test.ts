@@ -23,7 +23,7 @@ import { actorOf } from "../../lib/workflow/session.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { writeRefusal } from "./write-gate.ts";
+import { gateRefusal } from "./write-gate.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -56,7 +56,7 @@ function gate(
 	input: unknown,
 	probe: (input: unknown) => string | undefined = pin,
 ) {
-	return writeRefusal(held, { tool, input }, { root: ROOT, pinSubagent: probe });
+	return gateRefusal(held, { tool, input }, { root: ROOT, pinSubagent: probe });
 }
 
 /** A probe that honours the pin, the way a `subagent` tool that declares the parameter does. */
@@ -85,13 +85,13 @@ describe("a session with no card in flight", () => {
 describe("a card on its way to execute", () => {
 	test("refuses a file write, and names the contract and the move", () => {
 		expect(gate([planned()], "write", { path: "extensions/board/write-gate.ts" })).toBe(
-			"board: #928 is in plan; a file write needs the card in execute. Record it with `contract`. Approval clears it. Or `board release 928` to work without it.",
+			"board: #928 is in plan; a file write needs the card in execute. Record it with `contract`. Approval clears it. Or `card release 928` to work without it.",
 		);
 	});
 
 	test("offers only the move once the contract is signed", () => {
 		expect(gate([signedPlan()], "edit", { path: "extensions/board/write-gate.ts" })).toBe(
-			"board: #928 is in plan; a file write needs the card in execute. `board move 928 execute` clears it. Or `board release 928` to work without it.",
+			"board: #928 is in plan; a file write needs the card in execute. `card move 928 lane: execute` clears it. Or `card release 928` to work without it.",
 		);
 	});
 
@@ -107,7 +107,7 @@ describe("a card on its way to execute", () => {
 
 	test("refuses every shell it cannot judge read-only", () => {
 		expect(gate([planned()], "bash", { command: "bun test" })).toContain("board: ");
-		expect(gate([signedPlan()], "bash", { command: "bun test" })).toContain("`board move 928 execute` clears it");
+		expect(gate([signedPlan()], "bash", { command: "bun test" })).toContain("`card move 928 lane: execute` clears it");
 		expect(gate([planned()], "bash", { command: "bun test" })).toContain("Record it with `contract`.");
 		expect(gate([planned()], "bash", { command: "" })).toContain("board: An empty bash command is not allowed.");
 		expect(gate([planned()], "powershell", { command: "Get-ChildItem" })).toContain(
@@ -132,7 +132,7 @@ describe("a session holding more than one card", () => {
 
 	test("names both, and says the door rather than one card's route", () => {
 		expect(gate(pair(), "write", { path: "extensions/board/write-gate.ts" })).toBe(
-			"board: #928 and #929 are in plan; a file write needs the card in execute. Move the one you are working with `board move <id> execute`; a card nobody approved needs `contract` first. Or `board release <id>` for the card you are not working.",
+			"board: #928 and #929 are in plan; a file write needs the card in execute. Move the one you are working with `card move <id> lane: execute`; a card nobody approved needs `contract` first. Or `card release <id>` for the card you are not working.",
 		);
 	});
 
@@ -145,7 +145,7 @@ describe("a session holding more than one card", () => {
 
 	test("offers only the move when every card's contract is signed", () => {
 		expect(gate([signedPlan(), signedPlan({ id: "929" })], "write", { path: "a.ts" })).toContain(
-			"`board move <id> execute`. Or `board release <id>` for the card you are not working.",
+			"`card move <id> lane: execute`. Or `card release <id>` for the card you are not working.",
 		);
 	});
 
@@ -164,7 +164,7 @@ describe("a session holding more than one card", () => {
 	test("names both for a delegated child that cannot be pinned", () => {
 		const refused = gate(pair(), "subagent", {}, () => "that tool cannot be pinned read-only.");
 		expect(refused).toBe(
-			"board: #928 and #929 are in plan; that tool cannot be pinned read-only. Move the one you are working with `board move <id> execute`; a card nobody approved needs `contract` first. Or `board release <id>` for the card you are not working.",
+			"board: #928 and #929 are in plan; that tool cannot be pinned read-only. Move the one you are working with `card move <id> lane: execute`; a card nobody approved needs `contract` first. Or `card release <id>` for the card you are not working.",
 		);
 	});
 
@@ -188,7 +188,7 @@ describe("an execute card is the boundary", () => {
 		const held = [inExecute({ paths: ["extensions/board"] })];
 		expect(gate(held, "write", { path: "extensions/board/write-gate.ts" })).toBeUndefined();
 		expect(gate(held, "write", { path: "lib/policy.ts" })).toBe(
-			"board: #928 in execute names `extensions/board`; lib/policy.ts is outside them — `board edit 928 paths [...]` adds it.",
+			"board: #928 in execute names `extensions/board`; lib/policy.ts is outside them — `card edit 928 paths [...]` adds it.",
 		);
 	});
 
@@ -225,7 +225,7 @@ describe("a delegated child", () => {
 				'the registered "subagent" tool does not support read-only delegation; explore with the structured tools instead.',
 		);
 		expect(refused).toBe(
-			'board: #928 is in plan; the registered "subagent" tool does not support read-only delegation; explore with the structured tools instead. Record it with `contract`. Approval clears it. Or `board release 928` to work without it.',
+			'board: #928 is in plan; the registered "subagent" tool does not support read-only delegation; explore with the structured tools instead. Record it with `contract`. Approval clears it. Or `card release 928` to work without it.',
 		);
 	});
 

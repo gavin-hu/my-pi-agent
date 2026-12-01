@@ -1,23 +1,24 @@
 # Several sessions, one repository
 
-`session-bus` carries the messages, `board` holds the cards, and `team` is how a
-lead moves one between sessions. This page is the round they make together — who
-holds what, in what order, and what none of the three promises. Each surface's own
+`session-bus` carries the messages, `board` holds the cards, `card` opens one, and
+`/team` is the round a lead reads. This page is the shape they make together — who
+holds what, in what order, and what none of them promises. Each surface's own
 page has its commands in full.
 
-## The three surfaces
+## The surfaces
 
 | Surface | What it is for |
 |---|---|
 | [`session-bus`](./extensions/session-bus.md) | discovery, mail, and path claims between sessions on one machine |
-| [`board`](./extensions/board.md) | the work: one card per feature, and two signatures before it ships |
-| [`team`](./extensions/team.md) | the lead's round over the cards — assign, offer, ask |
+| [`board`](./extensions/board.md) | the collection: one card per feature, the seat, and the round's rollup |
+| [`card`](./extensions/card.md) | one card by id: take it, contract it, present it, hand it on, close it |
+| [`team`](./extensions/team.md) | the `/team` round over the cards — who is live, and what waits on a decision |
 
-Nothing in the three starts a process. A message lands in an inbox, so a session
+Nothing in them starts a process. A message lands in an inbox, so a session
 that is not running stays not running — and one listening with `wake` is woken for
 it, a handoff and an ask included.
 
-## How the three are wired
+## How they are wired
 
 No extension imports another's modules; what two of them need lives in `lib/`, and a
 test fails a direct import. What is left crosses on one of three channels, each with
@@ -49,40 +50,41 @@ requests   board, team ───► lib/session/client.ts
 ## A round, in order
 
 1. **Join.** `/lead` seats the session that leads, and puts it on the team; any other
-   session joins with `/team join`, and its `board` and `team` tools
+   session joins with `/team join`, and its `board` and `card` tools
    arrive at the next turn — a session on no team is offered neither, and its turn names
-   the door. `/team join` takes the first name `team.teammates` lists that nobody holds —
-   the default five unless the project states its own — and `/team join <label>` is the
-   one door that renames a session.
+   the door. `/team` itself is a command, so it is always there to type. `/team join` takes
+   the first name `team.teammates` lists that nobody holds — the default five unless the
+   project states its own — and `/team join <label>` is the one door that renames a session.
 2. **Put the work on the board.** `board add` lands a card in `backlog`, where
    nobody holds it.
-3. **Take one card.** `board claim 4` moves it to `plan` for this session, or the
-   lead hands it over with `team assign 4 to billing-core`. A card designed, signed and
-   then released back to the pool is `ready`: `board list round: true` names those ids, so
+3. **Take one card.** `card take 4` moves it to `plan` for this session, or the
+   lead hands it over with `card hand 4 to billing-core`. A card designed, signed and
+   then released back to the pool is `ready`: `board read round: true` names those ids, so
    a session taking the board over picks up tonight's work without the day's conversation.
 4. **Design, present, then sign.** The owner records the plan and its contract, then
-   presents them with `board` action `approve`; a card reaches `execute` only when a
+   presents them with `card present 4`; a card reaches `execute` only when a
    person signs that ask with `/board sign 4`, and `/board lend 4 15m` can lend
    the presenter the pen for one signature. The write that makes the contract whole
    tells the lead in its inbox, and the presentation is what the person signs, so the
-   queue is a wake-up rather than a poll — a board/team join asks for `wake`.
-5. **Claim the files before editing.** A claim is the card's: `board move <id> execute`
+   queue is a wake-up rather than a poll — a board join asks for `wake`.
+5. **Claim the files before editing.** A claim is the card's: `card move <id> lane: "execute"`
    claims the `paths` it names. The bus takes a batch all or nothing, and the board asks again
    with what was free — so a card whose `paths` a peer holds enters `execute` holding the rest,
    and the move's own line says how many it took and who holds the others. It is visibility,
    not a lock: nothing refuses the write it warns about, and the three gates below say which one
    does.
-6. **Work, and read the mail.** `session inbox` at coordination points — a
+6. **Work, and read the mail.** `session read` at coordination points — a
    handoff, a question, an event from a peer. To wait on one, arm `join` with
    `wake` and end the turn: a message waits in an inbox until its session runs, so
    an armed watch costs nothing once the turn is over, where a `sleep` sits inside
    a turn that mail cannot reach. While the inbox holds files, every turn starts with
    a one-line `[SESSION BUS]` waiting notice, so the read is prompted by the transcript
-   rather than by the person; a board/team join asks for `wake`, so the turn starts on
+   rather than by the person; a board join asks for `wake`, so the turn starts on
    its own.
 7. **Land, then close.** The lead's `/board sign 4` is the second signature,
-   taken in the card's tree; the lead merges `--no-ff` and pushes, then the holder
-   moves the card to `done`, which records the merge.
+   taken in the card's tree; the lead lands it with `card land 4` — or merges `--no-ff` by
+   hand and pushes — then the holder moves the card to `done` with `card move 4 lane: "done"`,
+   which records the merge.
 
 **Three gates, three jobs.** A bus claim is *visibility*: it puts a collision in front of a
 peer before the edit, and nothing refuses the write it warns about. A card's `paths` is
@@ -122,9 +124,9 @@ and the mail it also lost come back on their own, and the claim is the one that 
 
 A claim can change hands in one store call — `extensions/session-bus/store.ts`'s `transfer` moves it
 from one owner to another, so nothing is free in between for a third session to take — but no door
-runs it since `team`'s `claim` and `release` left the tool (#1055). So a path a stopped owner still
-holds is freed by the three doors above and by nothing else: no `session` action takes a claim, and the
-one that might — a release naming another holder — is not part of the tool's surface.
+runs it since the bus's `claim` and `release` left the surface (#1055). So a path a stopped owner still
+holds is freed by the doors above and by nothing else: no `session` action takes a claim, and
+`card release … from` frees a card rather than the paths it left.
 
 ## What none of them promise
 
@@ -173,7 +175,7 @@ reason, rather than parsed.
 
 ## Turning it on, and off
 
-`/board` joins the leading session, and `session status` reads the bus without
+`/lead` joins the leading session, and `session status` reads the bus without
 joining it. To stop coordinating, toggle `session-bus` in `/bytefly`: the team goes,
 and the cards stay workable without it. What that costs, and what the other
 extensions cost while they run, is [A minimal install](./minimal-install.md).
@@ -181,7 +183,8 @@ extensions cost while they run, is [A minimal install](./minimal-install.md).
 ## Learn more
 
 - [Work a board](./tutorials/first-board.md) — one card through both signs.
-- [`board`](./extensions/board.md) — lanes, the per-lane limits, and the store.
-- [`team`](./extensions/team.md) — the round, and who answers a label.
+- [`board`](./extensions/board.md) — the collection, the lanes, and the store.
+- [`card`](./extensions/card.md) — one card's verbs, and the write boundary.
+- [`team`](./extensions/team.md) — the `/team` round, and who answers a label.
 - [`session-bus`](./extensions/session-bus.md) — labels, mail, claims, and TTLs.
 - [Security](./security.md) — the trust boundary the bus sits behind.

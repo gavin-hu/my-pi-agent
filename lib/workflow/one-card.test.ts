@@ -32,7 +32,7 @@ function board(wip: Partial<typeof DEFAULT_WIP> = {}) {
 }
 
 /** `count` pool cards, as the ids a case claims in order. */
-async function seed(store: ReturnType<typeof board>, count: number): Promise<string[]> {
+async function makeCards(store: ReturnType<typeof board>, count: number): Promise<string[]> {
 	const ids: string[] = [];
 	for (let index = 0; index < count; index++)
 		ids.push((await store.create({ title: `One ${index}`, paths: [] }, CORE, NOW)).id);
@@ -42,7 +42,7 @@ async function seed(store: ReturnType<typeof board>, count: number): Promise<str
 describe("one card in flight", () => {
 	test("a claim is refused while the session holds a card, and the card is untouched", async () => {
 		const store = board();
-		const [first, second] = await seed(store, 2);
+		const [first, second] = await makeCards(store, 2);
 		expect(await store.mutate(first, { kind: "claim" }, CORE, NOW)).toMatchObject({ ok: true });
 
 		const refused = await store.mutate(second, { kind: "claim" }, CORE, NOW);
@@ -59,7 +59,7 @@ describe("one card in flight", () => {
 
 	test("releasing the held card frees the slot", async () => {
 		const store = board();
-		const [first, second] = await seed(store, 2);
+		const [first, second] = await makeCards(store, 2);
 		await store.mutate(first, { kind: "claim" }, CORE, NOW);
 		expect((await store.mutate(first, { kind: "release" }, CORE, NOW)).ok).toBe(true);
 		expect((await store.mutate(second, { kind: "claim" }, CORE, NOW)).ok).toBe(true);
@@ -67,9 +67,9 @@ describe("one card in flight", () => {
 
 	test("an assignment to a session at its cap is refused, and the card is untouched", async () => {
 		const store = board();
-		const [held] = await seed(store, 1);
+		const [held] = await makeCards(store, 1);
 		await store.mutate(held, { kind: "claim" }, OTHER, NOW);
-		const [spare] = await seed(store, 1);
+		const [spare] = await makeCards(store, 1);
 
 		const refused = await store.mutate(spare, { kind: "assign", to: { id: OTHER.id, label: OTHER.label } }, CORE, NOW);
 		expect(refused).toMatchObject({
@@ -81,7 +81,7 @@ describe("one card in flight", () => {
 
 	test("a blocked card still counts: it is still the session's work", async () => {
 		const store = board();
-		const [first, second] = await seed(store, 2);
+		const [first, second] = await makeCards(store, 2);
 		await store.mutate(first, { kind: "claim" }, CORE, NOW);
 		expect(
 			(
@@ -103,7 +103,7 @@ describe("one card in flight", () => {
 	test("the lane cap and the session cap each name themselves", async () => {
 		// The lane is full and this session holds nothing: the lane's sentence names the count.
 		const laneFull = board({ plan: 1, perOwner: 5 });
-		const [first, second] = await seed(laneFull, 2);
+		const [first, second] = await makeCards(laneFull, 2);
 		await laneFull.mutate(first, { kind: "claim" }, OTHER, NOW);
 		const laneRefusal = await laneFull.mutate(second, { kind: "claim" }, CORE, NOW);
 		expect(laneRefusal.ok).toBe(false);
@@ -114,7 +114,7 @@ describe("one card in flight", () => {
 
 		// The session is full and the lane has room: the session's sentence names the card.
 		const sessionFull = board({ plan: 5, perOwner: 1 });
-		const [mine, next] = await seed(sessionFull, 2);
+		const [mine, next] = await makeCards(sessionFull, 2);
 		await sessionFull.mutate(mine, { kind: "claim" }, CORE, NOW);
 		expect(await sessionFull.mutate(next, { kind: "claim" }, CORE, NOW)).toMatchObject({
 			ok: false,
@@ -124,7 +124,7 @@ describe("one card in flight", () => {
 
 	test("a session may hold as many as the setting says, and no more", async () => {
 		const store = board({ perOwner: 2 });
-		const [first, second, third] = await seed(store, 3);
+		const [first, second, third] = await makeCards(store, 3);
 		expect((await store.mutate(first, { kind: "claim" }, CORE, NOW)).ok).toBe(true);
 		expect((await store.mutate(second, { kind: "claim" }, CORE, NOW)).ok).toBe(true);
 		expect(await store.mutate(third, { kind: "claim" }, CORE, NOW)).toMatchObject({
@@ -135,7 +135,7 @@ describe("one card in flight", () => {
 
 	test("the cap is one session's: two sessions each hold one", async () => {
 		const store = board();
-		const [first, second] = await seed(store, 2);
+		const [first, second] = await makeCards(store, 2);
 		expect((await store.mutate(first, { kind: "claim" }, CORE, NOW)).ok).toBe(true);
 		expect((await store.mutate(second, { kind: "claim" }, OTHER, NOW)).ok).toBe(true);
 	});

@@ -60,11 +60,11 @@ describe("the mail a session has not been told about", () => {
 		expect(read.isError).toBeFalsy();
 		expect(read.details.messages).toHaveLength(2);
 		expect(read.content[0]?.text).toContain("contract v2");
-		expect(read.content[0]?.text).toContain("Kept in the inbox");
+		expect(read.content[0]?.text).toContain("Marked told; every file is kept");
 
 		// Told, not consumed: the count is the peer's, and the bodies are still the inbox's to give.
 		expect(await unreadOf(backend.bus)).toBe(0);
-		expect((await backend.bus.inbox()).map((message) => message.text)).toEqual(["contract v2", "and the paths"]);
+		expect((await backend.bus.peek()).mail.map((message) => message.text)).toEqual(["contract v2", "and the paths"]);
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
@@ -110,7 +110,7 @@ describe("the mail a session has not been told about", () => {
 		const notice = await emitFirst(frontend.pi, "before_agent_start", {}, frontend.ctx);
 		expect(notice?.message.content).toContain("contract v2");
 		expect(await unreadOf(frontend.bus)).toBe(0);
-		expect(await frontend.bus.inbox()).toHaveLength(1);
+		expect((await frontend.bus.peek()).mail).toHaveLength(1);
 
 		await peer.send({ to: "frontend", text: "one more" });
 		await frontend.bus.poll();

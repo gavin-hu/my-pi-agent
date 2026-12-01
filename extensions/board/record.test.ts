@@ -21,7 +21,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { sweepFinished, sweepText } from "../../lib/workflow/archive.ts";
 import { formatBoard, formatCard } from "../../lib/workflow/row.ts";
 import { registerTools } from "./tools.ts";
-import { BOARD_TOOL } from "../../lib/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../../lib/tool-names.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();
@@ -49,7 +49,6 @@ function board() {
 		who: async () => ({
 			id: ME.id,
 			name: (await harness.runtime.store(harness.ctx.cwd)).config().lead,
-			address: ME.label,
 		}),
 		team: { last: () => undefined, record: () => {} },
 		cross: async () => undefined,
@@ -210,30 +209,32 @@ describe("the archivable count", () => {
 });
 
 describe("the archive result", () => {
-	/** The board tool over this suite's harness: the details a call hands the transcript block. */
+	/** Both tools over this suite's harness: the details a call hands the transcript block. */
 	async function archiveTool() {
 		const suite = board();
 		registerTools(suite.harness.fake.pi, suite.harness.runtime);
 		const tool = suite.harness.fake.pi.tools.get(BOARD_TOOL);
 		if (!tool) throw new Error("the board tool was not registered");
+		const cardTool = suite.harness.fake.pi.tools.get(CARD_TOOL);
+		if (!cardTool) throw new Error("the card tool was not registered");
 		const store = await suite.harness.runtime.store(suite.harness.ctx.cwd);
-		const call = async (args: Record<string, unknown>) =>
-			(await tool.execute("call-1", args, undefined, undefined, suite.harness.ctx)) as {
+		const callOn = (definition: typeof tool) => async (args: Record<string, unknown>) =>
+			(await definition.execute("call-1", args, undefined, undefined, suite.harness.ctx)) as {
 				content: Array<{ type: string; text: string }>;
 				details: BoardDetails;
 			};
-		return { call, store };
+		return { call: callOn(tool), callCard: callOn(cardTool), store };
 	}
 
 	test("states what it moved, and the card a second call found aside", async () => {
-		const { call, store } = await archiveTool();
+		const { call, callCard, store } = await archiveTool();
 		const card = await store.create({ title: "Finished", paths: [] }, ME, NOW);
 		await advance(store, card.id, "done", { owner: ME }, NOW);
-		const moved = await call({ action: "archive", card: card.id });
+		const moved = await callCard({ action: "archive", id: card.id });
 		expect(moved.details.archive?.moved).toEqual([card.id]);
 		// Asked twice is one state: the outcome names the card already aside, and the sweep after
 		// it is an empty answer — the two calls that used to draw `0 cards` over their sentence.
-		const again = await call({ action: "archive", card: card.id });
+		const again = await callCard({ action: "archive", id: card.id });
 		expect(again.details.archive).toEqual({ moved: [], kept: [], held: [], failed: [], already: card.id });
 		const empty = await call({ action: "archive" });
 		expect(resultText(empty)).toBe("No finished cards to archive.");
@@ -253,46 +254,45 @@ describe("the archive result", () => {
 	});
 
 	test("refuses by name the card a live link kept, so the two doors agree", async () => {
-		const { call, store } = await archiveTool();
+		const { callCard, store } = await archiveTool();
 		const kept = await store.create({ title: "Finished, still waited on", paths: [] }, ME, NOW);
 		const waiting = await store.create({ title: "Waiting one", paths: [] }, ME, NOW);
 		await advance(store, kept.id, "done", { owner: ME }, NOW);
 		await store.mutate(waiting.id, { kind: "edit", dependsOn: [kept.id] }, ME, NOW);
 		// The sweep keeps it, so naming it must not be the way round the same rule: archiving here
 		// would leave a `dependsOn` pointing at a card no read of the board opens.
-		const named = await call({ action: "archive", card: kept.id });
+		const named = await callCard({ action: "archive", id: kept.id });
 		expect(named.details.error).toBe(
 			`#${kept.id} is finished, and #${waiting.id} (backlog) still waits on it: clear the link first, or the dependency would name a card the board no longer opens.`,
 		);
 		// Nothing half-applied, and the way out is one edit by the card that waits.
 		expect((await store.list()).map((card) => card.id)).toContain(kept.id);
 		await store.mutate(waiting.id, { kind: "edit", dependsOn: [] }, ME, NOW);
-		expect((await call({ action: "archive", card: kept.id })).details.archive?.moved).toEqual([kept.id]);
+		expect((await callCard({ action: "archive", id: kept.id })).details.archive?.moved).toEqual([kept.id]);
 	});
 
 	test("closes an archived card's record, and keeps the one write it takes", async () => {
-		const { call, store } = await archiveTool();
+		const { callCard, store } = await archiveTool();
 		const card = await store.create({ title: "Finished", paths: [] }, ME, NOW);
 		await advance(store, card.id, "done", { owner: ME }, NOW);
-		await call({ action: "archive", card: card.id });
+		await callCard({ action: "archive", id: card.id });
 		// A card set aside is history: the three operations that used to apply to one are refused,
 		// and each names the one that is left. The refusal is the pile's, asked before any step, so
-		// it stands even where the step would have refused for a reason of its own (`review` here,
-		// which has nothing presented to sign).
+		// it stands even where the step would have refused for a reason of its own.
 		for (const args of [
-			{ action: "note", card: card.id, note: "late" },
-			{ action: "edit", card: card.id, title: "Restated" },
-			{ action: "review", card: card.id },
+			{ action: "note", id: card.id, note: "late" },
+			{ action: "edit", id: card.id, title: "Restated" },
+			{ action: "take", id: card.id },
 		]) {
-			const refused = await call(args);
+			const refused = await callCard(args);
 			expect(refused.details.error).toBe(
 				`#${card.id} is archived: its record is read-only, and \`drop\` removes it for good.`,
 			);
 		}
 		// Asked again is the quiet no-op, and `drop` still ends it — nothing un-archives, so that is
 		// the one way out a card set aside by mistake has.
-		expect((await call({ action: "archive", card: card.id })).details.archive?.already).toBe(card.id);
-		expect((await call({ action: "drop", card: card.id })).details.dropped).toBe(card.id);
+		expect((await callCard({ action: "archive", id: card.id })).details.archive?.already).toBe(card.id);
+		expect((await callCard({ action: "drop", id: card.id })).details.dropped).toBe(card.id);
 	});
 });
 
@@ -310,7 +310,7 @@ describe("a session that cannot say who it is", () => {
 		registerTools(harness.fake.pi, blind);
 		const tool = harness.fake.pi.tools.get(BOARD_TOOL);
 		if (!tool) throw new Error("the board tool was not registered");
-		const result = (await tool.execute("call-1", { action: "list" }, undefined, undefined, harness.ctx)) as {
+		const result = (await tool.execute("call-1", { action: "read" }, undefined, undefined, harness.ctx)) as {
 			content: Array<{ type: string; text: string }>;
 			details: BoardDetails;
 		};

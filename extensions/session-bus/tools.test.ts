@@ -45,7 +45,7 @@ describe("session tool", () => {
 	test("an inbox heads the mail it could not read, and never reads it as empty", () => {
 		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
 		const details = {
-			action: "inbox",
+			action: "read",
 			messages: [
 				{
 					id: "1-a",
@@ -73,7 +73,7 @@ describe("session tool", () => {
 		expect(expanded).toContain("0001-verify-billing.json");
 		const empty = frontend.tool
 			.renderResult(
-				{ content: [], details: { action: "inbox", messages: [], unreadable: ["0001-verify-billing.json"] } },
+				{ content: [], details: { action: "read", messages: [], unreadable: ["0001-verify-billing.json"] } },
 				{ expanded: false },
 				fakeTheme,
 			)

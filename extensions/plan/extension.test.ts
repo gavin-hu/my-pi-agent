@@ -1,7 +1,7 @@
 /**
  * The plan extension's Pi integration: registration and disablement, the enter and
- * toggle requests from other extensions, session restore and shutdown, the tool-call
- * guard, injected context, and the command.
+ * toggle requests from other extensions, session restore and shutdown, injected context,
+ * and the command. The per-call tool gate has its own suite, `gate.test.ts`.
  *
  * Every hook is driven through the shared fake runtime and context doubles, so
  * the suite proves the wiring rather than the runtime's own state machine.
@@ -12,22 +12,18 @@ import planMode, { PLAN_MODE_MARKER } from "./index.ts";
 import { PLAN_TOOL } from "./runtime.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { requestPlanMode, requestPlanToggle } from "../../lib/mode-entry.ts";
-import { SUBAGENT_READ_ONLY_PARAM } from "../../lib/tool-names.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { otherMessage } from "../../test/helpers/entries.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import { resultEntry } from "../../test/helpers/fixtures/goal.ts";
-import { planCtx, makePlanPi, planModeMessage, stateEntry } from "../../test/helpers/fixtures/plan.ts";
-
-/** A pi instance that has been started with plan mode restored as enabled. */
-async function enabledPi() {
-	const fakePi = makePlanPi({ active: ["read", "bash", "write", "edit", PLAN_TOOL, "todo", "subagent"] });
-	planMode(fakePi.pi);
-	const { ctx, statusCalls } = planCtx({ branch: [stateEntry(true)] });
-	await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
-	return { fakePi, ctx, statusCalls };
-}
+import {
+	enabledPlanPi as enabledPi,
+	planCtx,
+	makePlanPi,
+	planModeMessage,
+	stateEntry,
+} from "../../test/helpers/fixtures/plan.ts";
 
 describe("plan-mode registration", () => {
 	test("registers nothing when disabled through PI_DISABLED_EXTENSIONS", async () => {
@@ -151,204 +147,6 @@ describe("plan-mode session lifecycle", () => {
 		await emit(fakePi.pi, "session_shutdown", {}, ctx);
 
 		expect(statusCalls.at(-1)).toEqual({ key: "plan-mode", text: undefined });
-	});
-});
-
-describe("plan-mode tool guard", () => {
-	test("blocks write and edit while enabled", async () => {
-		const { fakePi } = await enabledPi();
-		const { ctx } = planCtx();
-
-		const [write] = await emit(fakePi.pi, "tool_call", { toolName: "write", input: { path: "a" } }, ctx);
-		const [edit] = await emit(fakePi.pi, "tool_call", { toolName: "edit", input: {} }, ctx);
-
-		expect(write.block).toBe(true);
-		expect(edit.block).toBe(true);
-	});
-
-	test("allows only read-only git through the shell while enabled", async () => {
-		const { fakePi } = await enabledPi();
-		const { ctx } = planCtx();
-
-		const [allowed] = await emit(fakePi.pi, "tool_call", { toolName: "bash", input: { command: "git status" } }, ctx);
-		expect(allowed).toBeUndefined();
-
-		const [chained] = await emit(
-			fakePi.pi,
-			"tool_call",
-			{ toolName: "bash", input: { command: "git status && git diff --stat" } },
-			ctx,
-		);
-		expect(chained).toBeUndefined();
-
-		for (const command of ["rm -rf x", "git commit -m x", "git status; rm -rf x"]) {
-			const [result] = await emit(fakePi.pi, "tool_call", { toolName: "bash", input: { command } }, ctx);
-			expect(result.block).toBe(true);
-			expect(result.reason).toContain("Plan mode");
-		}
-
-		const [cd] = await emit(fakePi.pi, "tool_call", { toolName: "bash", input: { command: "cd /tmp && ls" } }, ctx);
-		expect(cd.block).toBe(true);
-		expect(cd.reason).toContain("working directory");
-		expect(cd.reason).toContain("read, grep, find, and ls");
-	});
-
-	test("accepts a Windows path separator in a read-only git command", async () => {
-		const { fakePi } = await enabledPi();
-		const { ctx } = planCtx();
-
-		const [allowed] = await emit(
-			fakePi.pi,
-			"tool_call",
-			{ toolName: "bash", input: { command: "git diff -- extensions\\plan" } },
-			ctx,
-		);
-
-		expect(allowed).toBeUndefined();
-	});
-
-	test("blocks powershell outright", async () => {
-		const { fakePi } = await enabledPi();
-		const { ctx } = planCtx();
-
-		// powershell is not in the policy allow list, so it is default-denied as a
-		// mutating tool rather than passed to the bash-only git guard.
-		const [powershell] = await emit(
-			fakePi.pi,
-			"tool_call",
-			{ toolName: "powershell", input: { command: "Remove-Item -Recurse x" } },
-			ctx,
-		);
-
-		expect(powershell.block).toBe(true);
-		expect(powershell.reason).toContain("Plan mode");
-		expect(powershell.reason).toContain("not read-only");
-	});
-
-	test("keeps subagent active and forces readOnly on the call", async () => {
-		const { fakePi } = await enabledPi();
-		fakePi.pi.allTools = [
-			{
-				name: "subagent",
-				parameters: { type: "object", properties: { [SUBAGENT_READ_ONLY_PARAM]: { type: "boolean" } } },
-				sourceInfo: { path: "/pkg/extensions/subagent/index.ts" },
-			},
-		];
-		const { ctx } = planCtx();
-
-		expect(fakePi.activeTools()).toContain("subagent");
-		const input = { agent: "explorer", task: "map the module", readOnly: false };
-		const [result] = await emit(fakePi.pi, "tool_call", { toolName: "subagent", input }, ctx);
-
-		expect(result).toBeUndefined();
-		expect(input.readOnly).toBe(true);
-	});
-
-	test("keeps board active so planning can read it, and refuses every other verb", async () => {
-		// A session that had the board before it started planning: the filter keeps the
-		// tools it may expose, so this is the set the model actually sees.
-		const fakePi = makePlanPi({ active: ["read", "board", "write"] });
-		planMode(fakePi.pi);
-		const { ctx } = planCtx({ branch: [stateEntry(true)] });
-		await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
-
-		// The board is not "another mutating tool": the same tool reads, and the action
-		// in the call is what says which. Without this the model is told the tool does
-		// not exist, because plan mode removed it from the active set.
-		expect(fakePi.activeTools()).toContain("board");
-
-		const [read] = await emit(fakePi.pi, "tool_call", { toolName: "board", input: { action: "list" } }, ctx);
-		expect(read).toBeUndefined();
-
-		const [write] = await emit(
-			fakePi.pi,
-			"tool_call",
-			{ toolName: "board", input: { action: "add", title: "x" } },
-			ctx,
-		);
-		expect(write.block).toBe(true);
-		expect(write.reason).toContain("`add` changes the board");
-		expect(write.reason).toContain("only `list` or `state` read it");
-		expect(write.reason).toContain("action `exit`");
-	});
-
-	test("refuses a subagent that does not declare readOnly", async () => {
-		const { fakePi } = await enabledPi();
-		fakePi.pi.allTools = [{ name: "subagent", parameters: { type: "object", properties: {} } }];
-		const { ctx } = planCtx();
-
-		const [result] = await emit(fakePi.pi, "tool_call", { toolName: "subagent", input: {} }, ctx);
-
-		expect(result.block).toBe(true);
-		expect(result.reason).toContain("read-only delegation");
-	});
-
-	test("allows structured readers and the plan tracker", async () => {
-		const { fakePi } = await enabledPi();
-		const { ctx } = planCtx();
-
-		for (const toolName of ["read", "grep", "find", "ls", "read_doc", "todo", "goal"]) {
-			const [result] = await emit(fakePi.pi, "tool_call", { toolName, input: {} }, ctx);
-			expect(result).toBeUndefined();
-		}
-	});
-
-	test("allows the plan tool but not a same-named one from elsewhere", async () => {
-		const { fakePi } = await enabledPi();
-		const { ctx } = planCtx();
-
-		const [allowed] = await emit(fakePi.pi, "tool_call", { toolName: PLAN_TOOL, input: {} }, ctx);
-		expect(allowed).toBeUndefined();
-
-		// The exemption is identity-checked, so an impostor staying blocked is what keeps
-		// plan mode's one sanctioned writer this extension's own.
-		fakePi.pi.allTools = [{ name: PLAN_TOOL, sourceInfo: { path: "/other/index.ts" } }];
-		const [blocked] = await emit(fakePi.pi, "tool_call", { toolName: PLAN_TOOL, input: {} }, ctx);
-		expect(blocked.block).toBe(true);
-	});
-
-	test("allows a tool that carries the read-only hint", async () => {
-		const { fakePi } = await enabledPi();
-		fakePi.pi.allTools = [{ name: "web_search", annotations: { readOnlyHint: true } }];
-		const { ctx } = planCtx();
-
-		const [result] = await emit(fakePi.pi, "tool_call", { toolName: "web_search", input: { query: "x" } }, ctx);
-
-		expect(result).toBeUndefined();
-	});
-
-	test("blocks a read-only-hinted tool that takes a file path", async () => {
-		const { fakePi } = await enabledPi();
-		fakePi.pi.allTools = [{ name: "mcp_fs", annotations: { readOnlyHint: true } }];
-		const { ctx } = planCtx();
-
-		const [result] = await emit(fakePi.pi, "tool_call", { toolName: "mcp_fs", input: { path: "secrets.txt" } }, ctx);
-
-		expect(result.block).toBe(true);
-		expect(result.reason).toContain("takes a file path");
-	});
-
-	test("allows a known reader that takes a file path", async () => {
-		const { fakePi } = await enabledPi();
-		const { ctx } = planCtx();
-
-		for (const toolName of ["read", "read_doc"]) {
-			const [result] = await emit(fakePi.pi, "tool_call", { toolName, input: { path: "src/index.ts" } }, ctx);
-			expect(result).toBeUndefined();
-		}
-	});
-
-	test("does not block anything once plan mode is off", async () => {
-		const fakePi = makePlanPi({ active: ["read", "bash", "write", "edit", PLAN_TOOL] });
-		planMode(fakePi.pi);
-		const { ctx } = planCtx();
-		await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
-
-		const [write] = await emit(fakePi.pi, "tool_call", { toolName: "write", input: {} }, ctx);
-		const [bash] = await emit(fakePi.pi, "tool_call", { toolName: "bash", input: { command: "rm -rf x" } }, ctx);
-
-		expect(write).toBeUndefined();
-		expect(bash).toBeUndefined();
 	});
 });
 

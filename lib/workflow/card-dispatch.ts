@@ -1,0 +1,352 @@
+/**
+ * What one `card` call does: the verb it names, resolved into the store's write, the notice it owes,
+ * and the result the transcript prints.
+ *
+ * Fourteen verbs, and every one of them names one card: `show` reads it, `take` and `release` change
+ * who holds it, `move` changes its lane, `contract` and `present` write the promises a gate reads,
+ * `hand` gives it away, and `shelve`/`unshelve`/`archive`/`drop` take it out of the round. The
+ * collection is `dispatch.ts`'s, and the preamble both share — the actor, the store, the writer, the
+ * proofs — is `call.ts`'s, so this module is one switch and the bodies only a card verb has.
+ *
+ * The one rule the two surfaces share: `card` always names an id, `board` never does. So the id is
+ * required by the schema and read once here, and every verb below is a decision about that one card
+ * rather than a question about whether one was meant.
+ */
+
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { cardArg } from "../board/card.ts";
+import { messageOf } from "../errors.ts";
+import { listOf } from "../format.ts";
+import { busLoaded } from "../session/client.ts";
+import { textResult } from "../tool-result.ts";
+import { CARD_VERBS, type CardAction } from "./actions.ts";
+import { refusal } from "./answer.ts";
+import { type CallResult, type CallSeams, type Opened, openCall } from "./call.ts";
+import { handCard } from "./hand.ts";
+import type { CardArgs } from "./params.ts";
+import { CLAIM_NEXT } from "./row.ts";
+import { movableLanes } from "./transitions.ts";
+import type { BoardSession } from "./session.ts";
+
+/** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
+export interface CardInput {
+	pi: ExtensionAPI;
+	runtime: BoardSession;
+	ctx: ExtensionContext;
+	deps: CallSeams;
+	args: CardArgs;
+}
+
+/** One opened `card` call: what the verb helpers below are handed. */
+type CardCall = Opened<CardAction, CardArgs>;
+
+/** One action, dispatched: the result the transcript prints, or the refusal that wrote nothing. */
+export async function runCard(input: CardInput): Promise<CallResult> {
+	const opening = await openCall(CARD_VERBS, input, (args: CardArgs) => args.id);
+	if (!opening.ok) return opening.result;
+	const call = opening.call;
+	const { args } = input;
+	const raw = call.card;
+	if (raw === undefined) {
+		return refusal(call.action, call.me, 'card needs an id: pass `id`, e.g. "4" or "#4".');
+	}
+	try {
+		switch (call.action) {
+			case "show": {
+				// The one read: the card, its lane, its owner, its contract and its notes. The roster and the
+				// plan store are handed in rather than reached for, so the read says what it needs.
+				const { showCard } = await import("./listing.ts");
+				return await showCard(
+					call.store,
+					call.action,
+					call.me,
+					raw,
+					call.now,
+					() => call.runtime.roster(call.ctx.cwd),
+					() => call.runtime.planDir(call.ctx.cwd),
+				);
+			}
+			case "edit": {
+				if (
+					args.title === undefined &&
+					args.paths === undefined &&
+					args.type === undefined &&
+					args.breaking === undefined &&
+					args.priority === undefined &&
+					args.dependsOn === undefined
+				) {
+					return refusal(call.action, call.me, "edit needs a title, paths, type, breaking, priority, or dependsOn.");
+				}
+				return await call.write(
+					{
+						kind: "edit",
+						title: args.title,
+						paths: args.paths,
+						type: args.type,
+						breaking: args.breaking,
+						priority: args.priority,
+						dependsOn: args.dependsOn,
+					},
+					// An edit that changes an `execute` card's paths changes what it holds: the diff claims what
+					// it added and releases what it removed.
+					{ cross: call.cross },
+				);
+			}
+			case "take": {
+				// A card's owner is a name peers resolve, so a take belongs to a session the bus holds. With
+				// no bus loaded there is no team to be on, so the solo board takes as it always has.
+				if (busLoaded(call.pi)) {
+					const { NOT_ON_TEAM, onTeam } = await import("./join.ts");
+					if (!(await onTeam(call.runtime, call.ctx))) return refusal(call.action, call.me, NOT_ON_TEAM);
+				}
+				return await call.write({ kind: "claim" }, { next: CLAIM_NEXT });
+			}
+			case "release": {
+				const from = typeof args.from === "string" ? args.from.trim() : "";
+				// Without `from` this is the holder letting go of its own card; with it, the caller is taking
+				// a card back and names the holder it means, which the rule then has to allow.
+				if (from === "") return await call.write({ kind: "release" }, { cross: call.cross });
+				return await releaseFrom(call, raw, from);
+			}
+			case "move":
+				return await move(call, raw, args);
+			case "note":
+				return await call.write({ kind: "note", text: args.note });
+			case "contract":
+				return await contract(call, args);
+			case "present":
+				return await present(call, raw, args);
+			case "hand":
+				return await handCard({
+					pi: call.pi,
+					runtime: call.runtime,
+					ctx: call.ctx,
+					deps: call.deps,
+					me: call.me,
+					now: call.now,
+					store: call.store,
+					labelled: call.labelled,
+					id: raw,
+					to: typeof args.to === "string" ? args.to.trim() : "",
+					note: typeof args.note === "string" ? args.note : undefined,
+				});
+			case "shelve": {
+				// The bound is a spelling a person writes: `bound.ts` parses it and words the refusal, because
+				// "nothing was shelved" is this door's promise rather than the sweep's.
+				const { shelfWidth } = await import("./bound.ts");
+				const width = args.until === undefined ? undefined : shelfWidth(args.until);
+				if (width !== undefined && "error" in width) return refusal(call.action, call.me, width.error);
+				return await call.write({
+					kind: "shelve",
+					note: args.note,
+					...(width === undefined ? {} : { until: width.ms }),
+				});
+			}
+			case "unshelve":
+				return await call.write({ kind: "unshelve" });
+			case "archive": {
+				const { archiveCards } = await import("./archive.ts");
+				return await archiveCards(call.store, call.me, { card: raw }, call.now);
+			}
+			case "drop": {
+				const { dropCard } = await import("./writes.ts");
+				return await dropCard(call.store, call.me, raw, call.now, call.cross, call.ownerLabel);
+			}
+			case "land": {
+				// The seat's one verb: its own module (the fixed argv and the undo are more than a dispatch
+				// carries), loaded so a session that never lands pays nothing.
+				const { landCardDoor } = await import("./land-door.ts");
+				// The lease, and how this door spells a holder's id: the record is the identity, and the word a
+				// refusal prints is resolved from the roster this call already pays for. A bus that cannot be read
+				// answers the id's tail rather than a refusal that cannot be worded.
+				const seat = async () => {
+					const { readSeat } = await import("./seat-lease.ts");
+					const { namedRows, wordFor } = await import("../team/teammate.ts");
+					const rows = namedRows((await call.runtime.roster(call.ctx.cwd).catch(() => undefined)) ?? []);
+					return {
+						read: await readSeat(call.store.dir),
+						namer: (id: string) => wordFor(id, rows),
+						now: call.runtime.now(),
+					};
+				};
+				const landed = await landCardDoor({
+					pi: call.pi,
+					runtime: call.runtime,
+					ctx: call.ctx,
+					me: call.me,
+					seat,
+					card: raw,
+				});
+				return landed.kind === "landed"
+					? textResult(landed.text, { action: call.action, me: call.me, card: landed.card })
+					: refusal(call.action, call.me, landed.error, landed.card);
+			}
+		}
+	} catch (error) {
+		return refusal(call.action, call.me, messageOf(error));
+	}
+}
+
+/**
+ * `release ... from <holder>`: take a card back from the session that holds it.
+ *
+ * Authority is a field and a rule, not a verb: the store's `reclaim` decides who may take a card this
+ * way — the holder itself, the person, the lead from anyone, and anybody else only from a session the
+ * bus says has stopped. What this end adds is the one thing the rule cannot know: that the caller named
+ * the holder it meant, so a release aimed at the card's old owner is refused before it writes.
+ */
+async function releaseFrom(call: CardCall, raw: string, from: string): Promise<CallResult> {
+	const card = await call.store.read(raw).catch(() => undefined);
+	const holder = card?.owner;
+	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (holder === undefined) return refusal(call.action, call.me, `${raw} has no owner to release it from.`, card);
+	const named = (holder.id !== undefined && holder.id === from) || holder.label === from;
+	if (!named) {
+		return refusal(call.action, call.me, `${raw} is ${holder.label}'s, not ${from}'s.`, card);
+	}
+	// The bus fact the rule reads: a peer may take a card back only from a session that has stopped, and
+	// the lead from anybody. A reclaim that takes it from somebody owes them a sentence describing the
+	// card as it was.
+	const { reclaimOp } = await import("./writes.ts");
+	return await call.write(await reclaimOp(call.runtime, call.store, raw, call.ctx.cwd), {
+		cross: call.cross,
+		notice: async (current, result) => {
+			const { deliverNotice } = await import("./notices.ts");
+			const previous = result.ok && result.previous !== undefined ? result.previous : current;
+			return await deliverNotice({
+				kind: "reclaim",
+				card: previous,
+				lead: call.store.config().lead,
+				by: call.me.label,
+				ctx: call.ctx,
+				deliver: call.deps.notify ?? (await import("../session/client.ts")).createDeliver(call.pi),
+				audience: { roster: () => call.runtime.roster(call.ctx.cwd), now: () => call.runtime.now() },
+			});
+		},
+	});
+}
+
+/** `move`: a lane change, with the plan proof and the landing a close names. */
+async function move(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+	const arg = cardArg(raw);
+	if ("error" in arg) return refusal(call.action, call.me, arg.error);
+	// The proof and the holder fact take the caller's own spelling by name and normalize inside, so this
+	// guard words the refusal and nothing is re-spelled here.
+	const lane = args.lane;
+	if (lane === undefined) {
+		return refusal(call.action, call.me, `move needs a target lane: ${listOf(movableLanes())}.`);
+	}
+	// A landing the card names is validated before the chain is read: a bad argument costs no git call,
+	// and the check that needs the branch stays in the rule.
+	const declaration = args.landed === undefined ? undefined : await call.closingDeclaration(raw, args.landed, lane);
+	if (declaration !== undefined && "error" in declaration) return refusal(call.action, call.me, declaration.error);
+	const { artifact: proved, landed } =
+		lane === "execute" || lane === "done"
+			? await call.proofOf(raw, lane, declaration === undefined ? undefined : declaration.sha)
+			: {};
+	// Decided here, not in `applyOp`: the write must not import the landing module, so the instruction
+	// arrives as an answer beside the verdict it answers for.
+	const instruction =
+		args.override === undefined ? undefined : await call.closingInstruction(raw, args.override, lane, landed);
+	const { holderFact } = await import("./writes.ts");
+	const op = {
+		kind: "move" as const,
+		lane,
+		...(args.blockedBy === undefined ? {} : { blockedBy: args.blockedBy }),
+		...(args.blocker === undefined ? {} : { blocker: args.blocker }),
+		...(proved === undefined ? {} : { artifact: proved }),
+		...(landed === undefined ? {} : { landed }),
+		...(instruction === undefined ? {} : { instruction }),
+		// A close is where a signed card went, and the lead may make it for a holder the bus has lost: the
+		// one fact that door needs, read only for a `done`.
+		...(lane === "done" ? await holderFact(call.runtime, call.store, raw, call.ctx.cwd) : {}),
+	};
+	return await call.write(op, { cross: call.cross });
+}
+
+/** `contract`: the plan file and the four promises a person's approval covers. */
+async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
+	// The store is resolved here, and the path proved where the rule asks: only a caller holding the
+	// working directory can say where the plan store is, and only the locked pass can say whether the
+	// file is still there when the write lands.
+	const { planForContract } = await import("./artifact.ts");
+	const file = args.path;
+	const planDir = file === undefined ? undefined : await call.runtime.planDir(call.ctx.cwd);
+	const plan = planDir === undefined || file === undefined ? undefined : () => planForContract(planDir, file);
+	// The peer is the one session that knows its wording is ready, so the same write tells the lead — by
+	// its record, else by the seat's holder, whose label is the address a team name is not.
+	const notice = async (card: import("../board/card.ts").Card): Promise<{ line?: string }> => {
+		const { deliverNotice } = await import("./notices.ts");
+		const { readSeat } = await import("./seat-lease.ts");
+		const read = await readSeat(call.store.dir).catch(() => undefined);
+		return await deliverNotice({
+			kind: "ready",
+			card,
+			lead: call.store.config().lead,
+			ctx: call.ctx,
+			deliver: call.deps.notify ?? (await import("../session/client.ts")).createDeliver(call.pi),
+			audience: { roster: () => call.runtime.roster(call.ctx.cwd), now: () => call.runtime.now() },
+			...(read?.kind === "lease" ? { seat: read.lease.holder } : {}),
+		});
+	};
+	return await call.write(
+		{
+			kind: "contract",
+			...(plan === undefined ? {} : { artifact: plan }),
+			goal: args.goal,
+			acceptance: args.acceptance,
+			scopeOut: args.scopeOut,
+			verify: args.verify,
+		},
+		{ notice },
+	);
+}
+
+/**
+ * `present`: ask for the signature this card's lane owes — and sign nothing.
+ *
+ * One verb over the two gates, because the lane already knows which one is open and a caller that had to
+ * name it could name the wrong one: a card in `plan` presents its contract and its plan, and a card past
+ * `execute` presents the run it finished. A signature is a person's judgement, so this call presents what
+ * it ran and writes the request; `/board sign` is the hand that answers it.
+ */
+async function present(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+	const card = await call.store.read(raw);
+	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	const { ranClause } = await import("./round-text.ts");
+	const { signOfLane } = await import("./signs.ts");
+	const sign = signOfLane(card);
+	if (sign === undefined) {
+		return refusal(
+			call.action,
+			call.me,
+			`${raw} is in ${card.lane}; a signature is asked for in plan or execute.`,
+			card,
+		);
+	}
+	// The plan proof and the run are the same two facts the sign used to carry — the report a person
+	// reads — and a red check still writes nothing, which is what keeps it from asking.
+	const artifact = sign === "approve" ? (await call.proofOf(raw)).artifact : undefined;
+	const evidence = sign === "review" ? await call.verifiedFor(call.store, raw, args.root) : undefined;
+	if (evidence !== undefined && "error" in evidence) return refusal(call.action, call.me, evidence.error);
+	// The moment the ask is stamped: read after the run, because the presentation is evidence for a card
+	// at this moment — a reading taken before the command would stamp the ask before the run it carries.
+	const at = call.runtime.now();
+	const ran = ranClause(evidence?.verified);
+	const written = await call.write(
+		{
+			kind: "present",
+			sign,
+			text: args.note,
+			...(artifact === undefined ? {} : { artifact }),
+			...(evidence === undefined ? {} : { verified: evidence.verified }),
+		},
+		// The word that turns the report into a signature, said where the reader is: a person's keystroke
+		// is the only pen, and this call cannot pretend to be one.
+		{ next: `presented${ran} · a person signs it: \`/board sign ${raw}\`` },
+		at,
+	);
+	// The gate the result names, so the todo nudge can tell a run from a request: `present` is the one verb
+	// whose effect depends on the lane it was asked in.
+	return { ...written, details: { ...written.details, sign } };
+}

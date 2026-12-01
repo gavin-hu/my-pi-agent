@@ -131,11 +131,16 @@ export function expectBlockBounded(lines: string[], width: number, label: string
 export const COLLAPSED_ROWS: Record<string, number> = {
 	board: 2,
 	"board-archived": 2,
-	"board-contract": 2,
 	// 4 -> 2: a refusal draws its verdict and folds the route behind the expand hint; the
 	// instruction is still in the result, which is where the model reads it.
 	"board-gated": 2,
-	"board-refused": 2,
+	// The one read: the card line and the actor, the shape every write's line has too.
+	card: 2,
+	"card-take": 2,
+	"card-refused": 2,
+	"card-contract": 2,
+	"card-present": 2,
+	"card-hand": 2,
 	// 3 for the tally: a rounded read's line carries the asks it used to hide behind an owner count,
 	// and a board with four of them folds to two lines at 80. The block is still the line — the
 	// second row is the reason a lead reads it at all.
@@ -181,8 +186,6 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// rail already separate those groups. The metrics row carries the expand hint beside it.
 	subagent: 10,
 	"subagent-background": 3,
-	team: 2,
-	"team-assigning": 2,
 	// 5 -> 2: the widget above the editor carries the list, so the block states only where the
 	// work stands. The rail is what expanding draws.
 	todo: 2,

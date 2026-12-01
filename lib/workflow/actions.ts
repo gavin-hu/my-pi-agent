@@ -1,37 +1,64 @@
 /**
- * The board's actions, which of them only read it, and which of them can change a tree.
+ * The board's two tools' verbs: what each one is, whether it reads, what it can do to a tree, and the
+ * sentence and the fields it publishes.
  *
- * The list and the classification are one table because they were once two: the tool
- * registered the actions, and `lib/` compared a call's action to a bare string, so
- * nothing could prove the two agreed — a second read action would have been refused by
- * plan mode and counted as work by the todo nudge, with every suite green.
+ * Two tables, because there are two tools. `board` is the collection and never names a card; `card` is
+ * one card, by the id every one of its verbs names. A verb belongs to exactly one of them, so the model
+ * picks a tool by whether it has an id — the one rule the two surfaces share.
  *
- * `BOARD_ACTION_KIND` is a `Record<BoardAction, …>`, so an action added to
- * {@link BOARD_ACTIONS} does not compile until somebody says whether it reads. That is
- * the whole point: the answer is a type error, not a comment. `BOARD_ACTION_EFFECT` is
- * the same device for a different question — whether the call can touch a working tree —
- * because "writes the board" and "does work" stopped being one answer.
+ * The verbs and their classification are one table because they were once two: a tool registered the
+ * verbs, and `lib/` compared a call's action to a bare string, so nothing could prove the two agreed — a
+ * second read verb would have been refused by plan mode and counted as work by the todo nudge, with
+ * every suite green. Each `kind` is a `Record<Verb, …>`, so a verb added to a list does not compile
+ * until somebody says whether it reads; `effect` is the same device for the other question, whether the
+ * call can touch a working tree, because "writes the board" and "does work" stopped being one answer.
  *
- * The refusal that names the reads is built here too, beside the table it derives from,
- * for the same reason `limits.ts` keeps `wipRefusal` beside its limit: a sentence a model
- * reads is the table said aloud, and a sentence written where it is printed is a second
- * copy of the answer.
+ * The docs and the field tables live beside them for the same reason: a description built from a second
+ * copy is a description that drifts, and a field published without a verb that acts on it is what `add`
+ * did with `dependsOn` — accepted, ignored, and reported as recorded.
+ *
+ * The refusal that names the reads is built here too, beside the table it derives from, for the same
+ * reason `limits.ts` keeps `wipRefusal` beside its limit: a sentence a model reads is the table said
+ * aloud, and a sentence written where it is printed is a second copy of the answer.
  */
 
-/** The actions the tool accepts, in the order the description lists them. */
-export const BOARD_ACTIONS = [
-	"list",
-	"state",
-	"add",
-	"claim",
+import { BOARD_TOOL, CARD_TOOL } from "../tool-names.ts";
+
+/** The `board` tool's verbs: the collection, and never a card id. */
+export const BOARD_ACTIONS = ["read", "state", "add", "seat", "archive"] as const;
+
+/** One `board` verb. */
+export type BoardAction = (typeof BOARD_ACTIONS)[number];
+
+/**
+ * The verbs a seat call takes: the lease's three, named by the tool that offers them.
+ *
+ * Here rather than in the lease, because a verb is what the lease can do — take it, hand it on, give it
+ * back — and this is the module a schema may import without loading the store: `params.ts` publishes the
+ * three, and `seat-lease.ts` answers them. A copy beside the store is how a verb the lease cannot answer
+ * gets offered.
+ */
+export const SEAT_VERBS = ["take", "hand", "drop"] as const;
+
+/** One seat verb. */
+export type SeatVerb = (typeof SEAT_VERBS)[number];
+
+/** Whether a value is one of the seat's verbs, so an unknown one is a refusal and not a crash. */
+export function isSeatVerb(value: unknown): value is SeatVerb {
+	return typeof value === "string" && (SEAT_VERBS as readonly string[]).includes(value);
+}
+
+/** The `card` tool's verbs: one card, by the id every one of them names. */
+export const CARD_ACTIONS = [
+	"show",
+	"edit",
+	"take",
 	"release",
-	"reclaim",
 	"move",
 	"note",
 	"contract",
-	"approve",
-	"review",
-	"edit",
+	"present",
+	"hand",
 	"shelve",
 	"unshelve",
 	"archive",
@@ -39,205 +66,247 @@ export const BOARD_ACTIONS = [
 	"land",
 ] as const;
 
-/** One action. */
-export type BoardAction = (typeof BOARD_ACTIONS)[number];
+/** One `card` verb. */
+export type CardAction = (typeof CARD_ACTIONS)[number];
 
-/** Whether an action reads the board or writes it. */
-export type BoardActionKind = "read" | "write";
+/** Whether a verb reads the board or writes it. */
+export type VerbKind = "read" | "write";
 
 /**
- * What each action does to the board.
+ * What a verb's call can do to the working tree.
  *
- * Exhaustive on purpose: a new action is a compile error here before it can be an
- * unnoticed assumption in the read-only policy.
+ * `state` writes the agent directory — the board's records — and nothing in a checkout; `work` runs a
+ * child process in a tree. `depends` is the one answer a verb cannot give alone: a card's `present` runs
+ * the contract's command at the review gate and nothing at the approval gate, so the result's own
+ * `sign` decides it.
  */
-export const BOARD_ACTION_KIND: Record<BoardAction, BoardActionKind> = {
-	list: "read",
-	state: "read",
-	add: "write",
-	claim: "write",
-	release: "write",
-	reclaim: "write",
-	move: "write",
-	note: "write",
-	contract: "write",
-	approve: "write",
-	review: "write",
-	edit: "write",
-	shelve: "write",
-	unshelve: "write",
-	archive: "write",
-	drop: "write",
-	land: "write",
+export type VerbEffect = "state" | "work" | "depends";
+
+/** One tool's verbs, and every answer each of them owes. */
+export interface Verbs<Action extends string> {
+	/** The tool's name, for the refusals that name it. */
+	readonly tool: string;
+	/** What a write changes, in the words the refusal uses. */
+	readonly subject: string;
+	/** The verbs, in the order the description lists them. */
+	readonly actions: readonly Action[];
+	/** Whether each verb reads or writes. */
+	readonly kind: Readonly<Record<Action, VerbKind>>;
+	/** What each verb can do to a working tree. */
+	readonly effect: Readonly<Record<Action, VerbEffect>>;
+	/** What each verb does, in one sentence: the description is this table said once. */
+	readonly docs: Readonly<Record<Action, string>>;
+	/** The fields each verb acts on, so a field no verb reads cannot be published. */
+	readonly fields: Readonly<Record<Action, readonly string[]>>;
+}
+
+/** The `board` tool: five verbs, two of them reads. */
+export const BOARD_VERBS: Verbs<BoardAction> = {
+	tool: BOARD_TOOL,
+	subject: "the board",
+	actions: BOARD_ACTIONS,
+	kind: { read: "read", state: "read", add: "write", seat: "write", archive: "write" },
+	effect: { read: "state", state: "state", add: "state", seat: "state", archive: "state" },
+	docs: {
+		read:
+			"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
+			"awaiting approval, awaiting review, untold, requested, blocked, unwritten, done, archivable",
+		state: "prints the seat's line unfitted: standing, owed, decide, more",
+		add: "creates a `backlog` card",
+		seat: "takes the board's seat (`take`, the default), hands it to a peer, or drops it; a live holder needs `steal`",
+		archive: "sets finished cards aside — never one an open card waits on — and `olderThan` bounds the sweep",
+	},
+	fields: {
+		read: ["lane", "mine", "query", "round", "archived"],
+		state: [],
+		add: ["title", "paths", "type", "breaking", "priority", "note"],
+		seat: ["verb", "to", "steal"],
+		archive: ["olderThan"],
+	},
 };
 
 /**
- * Whether an action's call can change a working tree.
- */
-export type BoardActionEffect = "state" | "work";
-
-/**
- * What each action does to the working tree, as against {@link BOARD_ACTION_KIND}'s "to the
- * board".
+ * The `card` tool: fourteen verbs, one of them a read.
  *
- * Every action but `review` writes `~/.pi/agent/board/<repo.key>` — the agent directory a plan
- * file and the bus already live in — so the call is the board's state and says nothing about
- * the checkout. `review` is the exception: it runs the contract's verify command as a real
- * child process in the tree the card names, so it can format a file or write build output, and
- * that is work by the same test `bash` meets. Exhaustive like the kind table, so a new action
- * is a compile error here before a reader can assume its answer.
+ * `land` is work because a landing fetches, merges and pushes — the one verb whose work is the trunk
+ * itself — and `present` is `depends`, because only its review gate runs the contract's command.
  */
-export const BOARD_ACTION_EFFECT: Record<BoardAction, BoardActionEffect> = {
-	list: "state",
-	state: "state",
-	add: "state",
-	claim: "state",
-	release: "state",
-	reclaim: "state",
-	move: "state",
-	note: "state",
-	contract: "state",
-	approve: "state",
-	review: "work",
-	edit: "state",
-	shelve: "state",
-	unshelve: "state",
-	archive: "state",
-	drop: "state",
-	// A landing fetches, merges and pushes: it is the one action whose work is the trunk itself.
-	land: "work",
+export const CARD_VERBS: Verbs<CardAction> = {
+	tool: CARD_TOOL,
+	subject: "the card",
+	actions: CARD_ACTIONS,
+	kind: {
+		show: "read",
+		edit: "write",
+		take: "write",
+		release: "write",
+		move: "write",
+		note: "write",
+		contract: "write",
+		present: "write",
+		hand: "write",
+		shelve: "write",
+		unshelve: "write",
+		archive: "write",
+		drop: "write",
+		land: "write",
+	},
+	effect: {
+		show: "state",
+		edit: "state",
+		take: "state",
+		release: "state",
+		move: "state",
+		note: "state",
+		contract: "state",
+		present: "depends",
+		hand: "state",
+		shelve: "state",
+		unshelve: "state",
+		archive: "state",
+		drop: "state",
+		land: "work",
+	},
+	docs: {
+		show: "reads it: its lane, owner, contract and notes",
+		edit: "fixes what the card says",
+		take: "pulls it into `plan` for this session, if it has room",
+		release: "gives it back to `backlog`, leaving the holder's claims",
+		move: "changes lane, through the only transition allowed from where it is; `execute` and `done` need the recorded plan still stored",
+		note: "appends to its history",
+		contract: "records the plan file and the card's four promises, and drops any approval",
+		present:
+			"asks for the signature its lane owes — the contract in `plan`, the finished run past `execute` — and a person signs it with `/board sign <id>`",
+		hand: "hands it to a peer, recording that session as its owner; `to` names a peer, or `*` for every live session — and unlike `take` it needs a team, because the message it owes is the bus's to settle",
+		shelve: "sets it aside with its reason, out of offers and the unassigned count",
+		unshelve: "puts a shelved card back in the pool",
+		archive: "sets one finished card aside",
+		drop: "deletes a `backlog` or a `done` card, or one you hold",
+		land: "lands a reviewed card from the seat",
+	},
+	fields: {
+		show: ["id"],
+		edit: ["id", "title", "paths", "type", "breaking", "priority", "dependsOn"],
+		take: ["id"],
+		release: ["id", "from"],
+		move: ["id", "lane", "blockedBy", "blocker", "override", "landed"],
+		note: ["id", "note"],
+		contract: ["id", "path", "goal", "acceptance", "scopeOut", "verify"],
+		present: ["id", "note", "root"],
+		hand: ["id", "to", "note"],
+		shelve: ["id", "note", "until"],
+		unshelve: ["id"],
+		archive: ["id"],
+		drop: ["id"],
+		land: ["id"],
+	},
 };
 
-/**
- * The actions that only read, in the tool's own order.
- *
- * Plan mode names them in its refusal, so the sentence a model reads is built from the
- * table rather than from a second list of what counts as reading.
- */
-export const BOARD_READ_ACTIONS: readonly BoardAction[] = BOARD_ACTIONS.filter(
-	(action) => BOARD_ACTION_KIND[action] === "read",
-);
+/** Both tables, so a caller that keeps one list cannot forget the other. */
+export const VERBS: readonly Verbs<string>[] = [BOARD_VERBS, CARD_VERBS];
+
+/** One table by the name of the tool it belongs to. */
+export function verbsOf(tool: string): Verbs<string> | undefined {
+	return VERBS.find((verbs) => verbs.tool === tool);
+}
+
+/** An action, when the table holds it — an unknown string is not one. */
+function known<Action extends string>(verbs: Verbs<Action>, raw: unknown): Action | undefined {
+	return typeof raw === "string" && (verbs.actions as readonly string[]).includes(raw) ? (raw as Action) : undefined;
+}
+
+/** Whether a value is one of a tool's verbs, so an unknown one is a refusal and not a crash. */
+export function normalize<Action extends string>(verbs: Verbs<Action>, raw: unknown): Action | undefined {
+	return known(verbs, raw);
+}
+
+/** Whether a value is one of the `board`'s verbs. */
+export function normalizeBoardAction(raw: unknown): BoardAction | undefined {
+	return known(BOARD_VERBS, raw);
+}
+
+/** Whether a value is one of the `card`'s verbs. */
+export function normalizeCardAction(raw: unknown): CardAction | undefined {
+	return known(CARD_VERBS, raw);
+}
 
 /**
- * The reads as one phrase — `` `list` and `state` read `` — for the refusal that tells a model
- * which actions it may still use.
+ * The verbs that only read, in the tool's own order.
  *
- * The list is a parameter so both branches are testable, and the plural is the live one since
- * `state` joined the table: a refusal naming one action would be a policy the tool no longer has.
- * The phrase stays "or", not a comma list, because the reads are expected to stay few.
+ * Plan mode names them in its refusal, so the sentence a model reads is built from the table rather
+ * than from a second list of what counts as reading.
  */
-export function readActionsText(actions: readonly BoardAction[] = BOARD_READ_ACTIONS): string {
+export function readActions<Action extends string>(verbs: Verbs<Action>): readonly Action[] {
+	return verbs.actions.filter((action) => verbs.kind[action] === "read");
+}
+
+/**
+ * The reads as one phrase — `` `read` or `state` read `` — for the refusal that tells a model which
+ * verbs it may still use.
+ *
+ * The list is a parameter so both branches are testable, and the singular is the live form for `card`:
+ * one read verb needs "reads", not "read".
+ */
+export function readActionsText<Action extends string>(verbs: Verbs<Action>, actions = readActions(verbs)): string {
 	const named = actions.map((action) => `\`${action}\``).join(" or ");
 	return `${named} ${actions.length === 1 ? "reads" : "read"}`;
 }
 
 /**
- * The refusal a board write meets while plan mode is on.
+ * The refusal a write meets while plan mode is on.
  *
- * Plan mode owns the rule and supplies its own exit guidance; the sentence is here because
- * it is {@link readActionsText}'s sentence, and because the order it names is the board's:
- * a claim comes before planning, and the plan is recorded once it is approved. Written once
- * so the refusal and the docs cannot teach two different orders.
+ * Plan mode owns the rule and supplies its own exit guidance; the sentence is here because it is
+ * {@link readActionsText}'s sentence, and because the order it names is the board's: a card is taken
+ * before it is planned, and the plan is recorded once it is approved. Written once so the refusal and
+ * the docs cannot teach two different orders.
  */
-export function boardWriteRefusal(rawAction: unknown, guidance: string): string {
-	const verb = typeof rawAction === "string" && rawAction.trim() !== "" ? rawAction.trim() : "board";
-	return `Plan mode: \`${verb}\` changes the board — only ${readActionsText()} it; claim the card before you plan, and record its plan once the plan is approved. ${guidance}`;
+export function writeRefusal<Action extends string>(
+	verbs: Verbs<Action>,
+	rawAction: unknown,
+	guidance: string,
+): string {
+	const verb = known(verbs, rawAction) ?? verbs.tool;
+	return `Plan mode: \`${verb}\` changes ${verbs.subject} — only ${readActionsText(verbs)} it; take the card before you plan, and record its plan once the plan is approved. ${guidance}`;
 }
 
 /**
- * Whether a value is a board action that only reads.
+ * Whether a call's action only reads.
  *
- * A call's `action` is whatever the model sent, so an unknown string is not a read:
- * the answer has to be safe before the tool has normalized the argument.
+ * A call's `action` is whatever the model sent, so an unknown string is not a read: the answer has to be
+ * safe before the tool has normalized the argument.
  */
-export function isBoardReadAction(raw: unknown): boolean {
-	if (typeof raw !== "string") return false;
-	if (!BOARD_ACTIONS.includes(raw as BoardAction)) return false;
-	return BOARD_ACTION_KIND[raw as BoardAction] === "read";
+export function isReadAction<Action extends string>(verbs: Verbs<Action>, raw: unknown): boolean {
+	const action = known(verbs, raw);
+	return action !== undefined && verbs.kind[action] === "read";
 }
 
 /**
- * Whether a value is a board action that can have changed a working tree.
+ * Whether a finished call's action can have changed a working tree.
  *
- * A call's `action` is whatever the model sent, and a result recorded before the tool was
- * folded may carry none. An unknown or missing action is not work: the todo nudge spends a
- * whole model request on a false positive, so a missed reminder is the cheaper failure.
+ * A call's `action` is whatever the model sent, and a result recorded before the tool was folded may
+ * carry none. An unknown or missing action is not work: the todo nudge spends a whole model request on a
+ * false positive, so a missed reminder is the cheaper failure.
  */
-export function isBoardWorkAction(raw: unknown): boolean {
-	if (typeof raw !== "string") return false;
-	if (!BOARD_ACTIONS.includes(raw as BoardAction)) return false;
-	return BOARD_ACTION_EFFECT[raw as BoardAction] === "work";
+export function isWorkAction<Action extends string>(verbs: Verbs<Action>, raw: unknown, details?: unknown): boolean {
+	const action = known(verbs, raw);
+	if (action === undefined) return false;
+	const effect = verbs.effect[action];
+	if (effect === "depends") return isPresentedRun(details);
+	return effect === "work";
 }
 
 /**
- * What each action does, in one sentence.
+ * What a `present`'s gate did: the review's spot-check runs the contract's command, the contract's own
+ * gate writes nothing but the board.
  *
- * The tool description is built from this table and the parameter's `action`
- * description points at that sentence, so the actions are stated once. A new action is
- * a row here and an entry in {@link BOARD_ACTIONS}; `test` holds the two together.
+ * The one answer a verb cannot give alone, recorded in the result's details beside the action — the same
+ * record a `tool_execution_end` event carries. Anything else is not a run, the bias {@link isWorkAction}
+ * states.
  */
-export const BOARD_ACTION_DOCS: Record<BoardAction, string> = {
-	list:
-		"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
-		"awaiting approval, awaiting review, untold, requested, blocked, unwritten, done, archivable",
-	state: "prints the seat's line unfitted: standing, owed, decide, more",
-	add: "creates a `backlog` card",
-	claim: "pulls one into `plan` for this session, if it has room",
-	release: "gives it back to `backlog`; an `execute` card re-claims its paths",
-	reclaim:
-		"returns it to `backlog`, leaving the holder's claims; the lead from anyone, a peer only from a stopped owner",
-	move: "changes lane, through the only transition allowed from where it is; `execute` and `done` need the recorded plan still stored",
-	note: "appends to its history",
-	contract: "records the plan file and a card's four promises, and drops any approval",
-	approve: "presents the contract and the plan it names for a signature; the person signs with `/board sign <id>`",
-	review:
-		"presents the finished work for a spot-check, running the contract's command; the person signs with `/board sign <id>`, and a landed tree is the signed one plus its `CHANGELOG.md` bullet",
-	edit: "fixes what the card says",
-	shelve: "sets a pool card aside, with its reason, out of offers and the unassigned count",
-	unshelve: "puts a shelved card back in the pool",
-	archive: "sets a finished card aside — never one an open card waits on",
-	drop: "deletes a `backlog` or a `done` card, or one you hold",
-	land: "lands a reviewed card from the seat",
-};
-
-/**
- * The fields each action acts on: the behaviour, where {@link BOARD_ACTION_DOCS} is prose.
- *
- * The parameters are one flat object, so a field is published to every action at once;
- * that is only harmless while each action reads its own. A call carrying a field its
- * action never reads is refused against this table, because the alternative is what
- * `add` did with `dependsOn`: accepted, ignored, and reported as recorded.
- *
- * `test` holds the other direction — every parameter but `action` is claimed here — so
- * a new field cannot be published without an action that acts on it.
- */
-export const ACTION_FIELDS: Record<BoardAction, readonly string[]> = {
-	list: ["card", "lane", "mine", "query", "round", "archived"],
-	state: [],
-	add: ["title", "paths", "type", "breaking", "priority", "note"],
-	claim: ["card"],
-	release: ["card"],
-	reclaim: ["card"],
-	move: ["card", "lane", "blockedBy", "blocker", "override", "landed"],
-	note: ["card", "note"],
-	contract: ["card", "path", "goal", "acceptance", "scopeOut", "verify"],
-	approve: ["card", "note"],
-	review: ["card", "note", "root"],
-	edit: ["card", "title", "paths", "type", "breaking", "priority", "dependsOn"],
-	shelve: ["card", "note", "until"],
-	unshelve: ["card"],
-	archive: ["card", "olderThan"],
-	drop: ["card"],
-	land: ["card"],
-};
-
-/**
- * Whether a value is one of the actions, so an unknown one is a refusal and not a crash.
- *
- * Inlined rather than `json.ts`'s `memberOf`: this module is loaded by the plan extension for
- * `boardWriteRefusal`, and reaching json from here would put a parser on that entry's graph for a
- * tuple lookup.
- */
-export function normalizeBoardAction(raw: unknown): BoardAction | undefined {
-	return typeof raw === "string" ? BOARD_ACTIONS.find((action) => action === raw) : undefined;
+export function isPresentedRun(details: unknown): boolean {
+	if (typeof details !== "object" || details === null) return false;
+	return (details as { sign?: unknown }).sign === "review";
 }
+
+/** Any verb either tool publishes: what a refusal and a result carry, whichever surface asked. */
+export type AnyVerb = BoardAction | CardAction;

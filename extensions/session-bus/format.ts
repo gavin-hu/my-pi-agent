@@ -121,7 +121,7 @@ export const UNACCOUNTED_PREVIEW = 60;
  *
  * The id is printed whole because it is the message's identity on every surface — `replyTo` answers
  * one, a row is keyed by one — and an id clipped to its tail names no message a reader can follow.
- * The body is clipped, because this is a status listing and not a read — `session inbox` never does
+ * The body is clipped, because this is a status listing and not a read — `session read` never does
  * the same, and cannot here either: there is no record whose inbox this mail is.
  *
  * The headline's number is the page's, which counts files: a file this build cannot parse is kept
@@ -241,24 +241,40 @@ export function formatInbox(
 		used += line.length + 1;
 	}
 	const shown = lines.length;
-	// The unreadable files are not waiting to be read, so they are not part of what running
-	// `inbox` again would return: counting them here is how a tail promises mail nobody can have.
+	// The unreadable files are not waiting to be read, so they are not part of what a second
+	// `read` would return: counting them here is how a tail promises mail nobody can have.
 	const more = Math.max(0, messages.length - shown + waiting - unreadable.length);
-	if (more > 0) lines.push(`… ${more} more in the inbox — run \`inbox\` again.`);
+	if (more > 0) lines.push(`… ${more} more in the inbox — run \`read\` again.`);
 	if (refused !== "") lines.push(refused);
 	return { text: lines.join("\n"), shown };
 }
 
 /**
- * One read that consumes nothing: the bodies `inbox` would show, and the line that says so.
+ * One read of the mail: the bodies, and the fact that reading them told nobody new.
  *
- * The two calls differ in one fact, and the text has to carry it: a reader that took this for a
- * consume would stop calling, and the mail it left behind would never be removed.
+ * `read` marks what it shows as told and keeps every file, so the count falls and no notice repeats
+ * it — the sentence says the files are still there, because a reader who took this for a consume
+ * would not know it can ask again.
  */
 export function formatRead(messages: readonly BusMessage[], waiting = 0, unreadable: readonly string[] = []): string {
 	const read = formatInbox(messages, waiting, unreadable);
 	if (read.shown === 0) return read.text;
-	return `${read.text}\nKept in the inbox — \`inbox\` consumes it.`;
+	return `${read.text}\nMarked told; every file is kept, so \`read\` shows them again.`;
+}
+
+/**
+ * A question sent: who has it, and where the answer will arrive.
+ *
+ * No card is named, because an ask touches none — the reader's next question is whether it landed, so
+ * the line leads with the peer and then says the one thing a send cannot: that the answer comes back
+ * as mail, quoting the ask's own id.
+ */
+export function formatAsk(ask: string, delivered: readonly string[]): string {
+	const names = delivered.map((label) => sanitizeLine(label)).join(", ");
+	return [
+		`Asked ${delivered.length === 0 ? "nobody" : names} — ask ${sanitizeLine(ask)}.`,
+		`  The answer arrives as mail; reply with \`replyTo "${sanitizeLine(ask)}"\`, and nothing is waiting on it.`,
+	].join("\n");
 }
 
 /** Confirmation for a send. */

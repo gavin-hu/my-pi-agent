@@ -95,7 +95,7 @@ describe("the decisions after it", () => {
 		];
 		const lines = roundText(cards, NOW, [dead("billing-core")]).split("\n");
 		// The instruction comes before nothing else: who died is the fact a lead acts on.
-		expect(lines).toContain("board reclaim #1, #2 — billing-core is not running");
+		expect(lines).toContain("card release #1, #2 from billing-core — billing-core is not running");
 		expect(lines).toContain("billing-core — #1 execute +1 · gone");
 	});
 

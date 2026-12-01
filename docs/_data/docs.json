@@ -209,10 +209,16 @@
       "summary": "One shared feature board per repository, with the two signs a card needs."
     },
     {
+      "path": "extensions/card.md",
+      "title": "card",
+      "group": "Plan and delegate",
+      "summary": "One card by its id: take it, contract it, present it, move it, close it."
+    },
+    {
       "path": "extensions/team.md",
       "title": "team",
       "group": "Plan and delegate",
-      "summary": "The lead's round over the board: assign, offer, ask."
+      "summary": "The /team round over the board: who is live, and what needs a decision."
     },
     {
       "path": "extensions/context.md",

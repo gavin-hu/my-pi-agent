@@ -27,7 +27,7 @@ import type { BoardDetails } from "../../lib/workflow/answer.ts";
  * reads is the one thing the read usually proves is fine — the next door says which it was (#1079).
  */
 export function stateUnreadable(error: string): string {
-	return `the seat's read raised, so there is no state to print — ${error}. That is one read, not a verdict on the board: \`board list\` reads the same store`;
+	return `the seat's read raised, so there is no state to print — ${error}. That is one read, not a verdict on the board: \`board read\` reads the same store`;
 }
 
 /**
@@ -57,7 +57,7 @@ const FACTS_FIELDS = ["approve", "review", "untold", "requested", "pool", "ready
  * at the boundary — rather than assumed at the first use. Anything else is `stale`: not an empty
  * state, and not a thrown `TypeError` naming a property of nothing.
  */
-export function seatAnswer(raw: unknown): SeatAnswer {
+export function stateAnswer(raw: unknown): SeatAnswer {
 	if (typeof raw !== "object" || raw === null) return { stale: true };
 	// A cast that names its guarantee: the two keys this build's `leadFacts` can answer, each of
 	// which is checked below before anything is read from it.
@@ -92,7 +92,7 @@ export async function readState(
 	answer: ReadAnswer = (context) => context.leadFacts(input.runtime, input.ctx),
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	const context = await import("./context.ts");
-	const read = seatAnswer(await answer(context));
+	const read = stateAnswer(await answer(context));
 	if ("facts" in read) return textResult(context.leadState(read.facts), { action: "state", me: input.me });
 	if ("stale" in read) return refusal("state", input.me, stateStale());
 	return refusal("state", input.me, stateUnreadable(read.error));

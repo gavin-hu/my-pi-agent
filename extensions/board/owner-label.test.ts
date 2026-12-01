@@ -27,7 +27,7 @@ const DERIVED = shortId(PEER_ID);
 
 /** A board worked as `s-peer`, and the bus record that renames it afterwards. */
 function peerBoard() {
-	const { board, call } = boardTool({ now: NOW, sessionId: PEER_ID, track: temps.track });
+	const { board, call, callCard } = boardTool({ now: NOW, sessionId: PEER_ID, track: temps.track });
 	/** `/team join core-claims`: the record's name moves, and no card does. */
 	const rename = async (name: string) => {
 		writeBusRecord(await board.runtime.busDir(board.ctx.cwd), {
@@ -37,18 +37,18 @@ function peerBoard() {
 			details: { team: { name } },
 		});
 	};
-	return { board, call, rename };
+	return { board, call, callCard, rename };
 }
 
 describe("a listing's owner label", () => {
 	test("is the record's name, while the card keeps the label its claim wrote", async () => {
-		const { board, call, rename } = peerBoard();
+		const { board, call, callCard, rename } = peerBoard();
 		const store = await board.runtime.store(board.ctx.cwd);
 		await call({ action: "add", title: "One" });
-		const claimed = await call({ action: "claim", card: "1" });
+		const claimed = await callCard({ action: "take", id: "1" });
 		expect(claimed.details.card?.owner).toEqual({ id: PEER_ID, label: DERIVED });
 		await rename("core-claims");
-		const listed = await call({ action: "list" });
+		const listed = await call({ action: "read" });
 		expect(resultText(listed)).toContain("· core-claims");
 		expect(resultText(listed)).not.toContain(`· ${DERIVED}`);
 		expect(listed.details.cards?.[0]?.owner).toEqual({ id: PEER_ID, label: "core-claims" });
@@ -60,34 +60,34 @@ describe("a listing's owner label", () => {
 	});
 
 	test("is the card's own label when the bus holds no record of the owner", async () => {
-		const { call } = boardTool({ now: NOW, sessionId: PEER_ID, track: temps.track });
+		const { call, callCard } = boardTool({ now: NOW, sessionId: PEER_ID, track: temps.track });
 		await call({ action: "add", title: "One" });
-		await call({ action: "claim", card: "1" });
-		expect(resultText(await call({ action: "list" }))).toContain(`· ${DERIVED}`);
+		await callCard({ action: "take", id: "1" });
+		expect(resultText(await call({ action: "read" }))).toContain(`· ${DERIVED}`);
 	});
 
 	test("matches a query against the name that answers, so the dead one matches nothing", async () => {
-		const { call, rename } = peerBoard();
+		const { call, callCard, rename } = peerBoard();
 		await call({ action: "add", title: "One" });
-		await call({ action: "claim", card: "1" });
+		await callCard({ action: "take", id: "1" });
 		await rename("core-claims");
-		expect(resultText(await call({ action: "list", query: "core-claims" }))).toContain("#1 plan");
+		expect(resultText(await call({ action: "read", query: "core-claims" }))).toContain("#1 plan");
 		// The rename is the board saying it no longer answers to that name: a listing that matched the
 		// old one would quote a name a send refuses.
-		expect(resultText(await call({ action: "list", query: DERIVED }))).toContain("No cards match.");
+		expect(resultText(await call({ action: "read", query: DERIVED }))).toContain("No cards match.");
 	});
 
 	test("prints the team's word when a slot holds the owner", async () => {
 		// Since #1077 a record's label is the session's title or its id verbatim, so a listing handed the
 		// records alone prints a machine's word. The slot is the name a reader is owed (#1083), read where
 		// the listing is; the card still records the word its claim wrote.
-		const { board, call, rename } = peerBoard();
+		const { board, call, callCard, rename } = peerBoard();
 		const store = await board.runtime.store(board.ctx.cwd);
 		await call({ action: "add", title: "One" });
-		const claimed = await call({ action: "claim", card: "1" });
+		const claimed = await callCard({ action: "take", id: "1" });
 		// A session the team can name is one the bus holds under a name: the record carries it since #1099.
 		await rename("kate");
-		const listed = await call({ action: "list" });
+		const listed = await call({ action: "read" });
 		expect(resultText(listed)).toContain("· kate");
 		expect(resultText(listed)).not.toContain(`· ${DERIVED}`);
 		// Read, never written: the name is the reader's copy of the record, at the claim's revision.
@@ -103,6 +103,6 @@ describe("a listing's owner label", () => {
 		await store.mutate(card.id, { kind: "archive" }, { id: PEER_ID, label: DERIVED }, NOW);
 		await rename("core-claims");
 		// The pile is read by the same person asking the same question about a name.
-		expect(resultText(await call({ action: "list", archived: true }))).toContain("core-claims");
+		expect(resultText(await call({ action: "read", archived: true }))).toContain("core-claims");
 	});
 });
