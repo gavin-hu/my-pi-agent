@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeJobSpawn, settle } from "../test/helpers/process.ts";
+import { makeJobSpawn, settle } from "../../test/helpers/process.ts";
 import type { KillTreeFn } from "./spawn.ts";
 import { createChildSupervisor, type ChildSink, type ChildSlot } from "./child.ts";
 

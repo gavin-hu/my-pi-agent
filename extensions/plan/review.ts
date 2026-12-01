@@ -14,7 +14,7 @@
 
 import { basename } from "node:path";
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/interaction.ts";
+import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/host/interaction.ts";
 import { FULL_SCREEN_OVERLAY } from "../../lib/tui/chrome.ts";
 import { feedbackSummary, type PlanAnnotation } from "./feedback.ts";
 import type { PlanStore, StoredPlan } from "./plans.ts";

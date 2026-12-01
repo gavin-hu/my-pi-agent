@@ -20,7 +20,7 @@
  */
 
 import type { ChipTone } from "./markup.ts";
-import { pageSource } from "../format.ts";
+import { pageSource } from "../core/format.ts";
 
 /**
  * The pieces of a DOM node the runtime touches, and the ones a page client needs beyond

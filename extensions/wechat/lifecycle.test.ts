@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { isRemoteTurn } from "../../lib/interaction.ts";
+import { isRemoteTurn } from "../../lib/host/interaction.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";

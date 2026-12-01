@@ -24,7 +24,7 @@ import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
 import type { Actor } from "../board/contract.ts";
 import type { SeatHolder } from "./seat-lease.ts";
 import type { BoardStore } from "./door.ts";
-import { messageOf } from "../errors.ts";
+import { messageOf } from "../core/errors.ts";
 import type { RosterSession } from "../session/roster.ts";
 import { ALARM_REASON, peerAlarm } from "../session/roster.ts";
 import { type Deliver, type SendInput } from "../session/client.ts";

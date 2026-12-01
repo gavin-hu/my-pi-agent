@@ -6,8 +6,8 @@
  * attribute key) are code-authored constants, never model or file text.
  */
 
-import { escapeHtml } from "../escape.ts";
-import { pageSource } from "../format.ts";
+import { escapeHtml } from "../core/escape.ts";
+import { pageSource } from "../core/format.ts";
 import { THEME_JS_PATH } from "./runtime.ts";
 import { WEB_THEME_TOKENS } from "./tokens.ts";
 

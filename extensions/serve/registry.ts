@@ -18,7 +18,7 @@
  * Value-only: every byte of state is in the returned closure.
  */
 
-import { lazy } from "../../lib/lazy.ts";
+import { lazy } from "../../lib/core/lazy.ts";
 import type {
 	HttpMount,
 	MountOutcome,

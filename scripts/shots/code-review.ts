@@ -24,7 +24,7 @@ import { createReviewStore } from "../../extensions/code-review/review/store.ts"
 import { createReviewPage } from "../../extensions/code-review/transport/server.ts";
 import { presetScope } from "../../extensions/code-review/scope.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
-import { ENV_ROOT } from "../../lib/env.ts";
+import { ENV_ROOT } from "../../lib/host/env.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 

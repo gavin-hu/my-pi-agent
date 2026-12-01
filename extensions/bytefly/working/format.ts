@@ -9,7 +9,7 @@
  * non-finite input reads as `0s`.
  */
 
-import { formatToolCount } from "../../../lib/format.ts";
+import { formatToolCount } from "../../../lib/core/format.ts";
 import { SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { WORKING_CONFIG } from "./config.ts";
 

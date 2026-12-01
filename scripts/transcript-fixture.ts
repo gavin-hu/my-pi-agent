@@ -10,7 +10,7 @@
  * draws a whole padded transcript under the header.
  */
 
-import type { NoticeDetails } from "../lib/notice.ts";
+import type { NoticeDetails } from "../lib/host/notice.ts";
 import { JOB_RECORDS } from "./tools/fixtures/jobs.ts";
 
 /**

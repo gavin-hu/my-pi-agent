@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { createFakePi } from "../test/helpers/fakes.ts";
+import { createFakePi } from "../../test/helpers/fakes.ts";
 import { ANSWER_BOUND_MS, answerOn, requestOverBus } from "./bus-request.ts";
 
 const CHANNEL = "my-pi-agent/test/request";

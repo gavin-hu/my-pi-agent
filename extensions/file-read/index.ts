@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { registerReadTool } from "./tool.ts";
 
 export default function fileRead(pi: ExtensionAPI): void {

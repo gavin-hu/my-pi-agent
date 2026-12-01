@@ -4,7 +4,7 @@
  */
 
 import { countFindings, formatHeadline } from "../../../extensions/bytefly/doctor/format.ts";
-import type { ExtensionReport, Finding } from "../../../lib/requirements.ts";
+import type { ExtensionReport, Finding } from "../../../lib/host/requirements.ts";
 import pkg from "../../../package.json";
 import type { ToolFixture } from "./types.ts";
 

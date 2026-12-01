@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
-import { overLimit } from "../../lib/format.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { overLimit } from "../../lib/core/format.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { makeFakePi } from "../../test/helpers/fakes.ts";
 import { memorySuite, type MemorySuite } from "../../test/helpers/fixtures/memory.ts";

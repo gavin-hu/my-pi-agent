@@ -17,7 +17,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: TodoRuntime): void {
 			}
 			// The screen and its rails wrapper are the TUI's: the listing above and
 			// registration load neither.
-			const { withRailsSuppressed } = await import("../../lib/rails.ts");
+			const { withRailsSuppressed } = await import("../../lib/host/rails.ts");
 			const { TodoListComponent } = await import("./view/todo-screen.ts");
 			let unsubscribe: (() => void) | undefined;
 			try {

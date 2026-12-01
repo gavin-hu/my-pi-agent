@@ -16,11 +16,11 @@
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Launch, openPageInBrowser, urlLauncher } from "../../lib/browser.ts";
-import { messageOf } from "../../lib/errors.ts";
+import { messageOf } from "../../lib/core/errors.ts";
 import { type MountSource, mintToken } from "../../lib/http/index.ts";
 import type { IdleReason } from "../../lib/http/sink.ts";
-import { isRemoteTurn } from "../../lib/interaction.ts";
-import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
+import { isRemoteTurn } from "../../lib/host/interaction.ts";
+import type { ArmTimer, RepeatTimer } from "../../lib/core/timer.ts";
 import {
 	BOARD_BASE,
 	clearPointer,
@@ -169,7 +169,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		// reads its port from — so a project document states both, and a worktree session keeps
 		// reading the checkout's. Loaded here rather than at registration: a session that never
 		// summons the page pays nothing for it.
-		const { loadServeConfig } = await import("../../lib/serve-config.ts");
+		const { loadServeConfig } = await import("../../lib/host/serve-config.ts");
 		const { autoOpen } = loadServeConfig(ctx.cwd);
 		/**
 		 * Put the page in front of the person, or say why the page is only a URL.

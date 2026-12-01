@@ -10,7 +10,7 @@
  * the total is short, and the key says how to fix it.
  */
 
-import { zeroUsage } from "../../../../lib/usage.ts";
+import { zeroUsage } from "../../../../lib/host/usage.ts";
 import type { ByteflyConfig, ModelRates } from "./types.ts";
 import type { PricedUsage, UnpricedModel, UsageRecord } from "../types.ts";
 import { createRateLookup } from "./rates.ts";

@@ -11,8 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { tempDir, useAgentDir } from "../test/helpers/env.ts";
-import { makeTempTracker } from "../test/helpers/git.ts";
+import { tempDir, useAgentDir } from "../../test/helpers/env.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
 import { DEFAULT_SERVE_CONFIG, loadServeConfig, normalizeServeConfig } from "./serve-config.ts";
 
 const temps = makeTempTracker();

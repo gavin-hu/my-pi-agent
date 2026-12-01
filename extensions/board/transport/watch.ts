@@ -17,7 +17,7 @@
  */
 
 import { type FSWatcher, watch } from "node:fs";
-import { type ArmTimer, defaultTimer } from "../../../lib/timer.ts";
+import { type ArmTimer, defaultTimer } from "../../../lib/core/timer.ts";
 
 /**
  * How long the first event's window stays open.

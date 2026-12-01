@@ -10,7 +10,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ArmTimer } from "../../../lib/timer.ts";
+import type { ArmTimer } from "../../../lib/core/timer.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { settle } from "../../../test/helpers/process.ts";

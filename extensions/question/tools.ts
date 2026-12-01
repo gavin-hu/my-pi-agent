@@ -3,14 +3,14 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { askHuman, dialogLanguage } from "../../lib/interaction.ts";
-import { sanitizeLine } from "../../lib/format.ts";
-import { withRailsSuppressed } from "../../lib/rails.ts";
+import { askHuman, dialogLanguage } from "../../lib/host/interaction.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
+import { withRailsSuppressed } from "../../lib/host/rails.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { detailsOrLine, reuseCallText, toolCallTitle } from "../../lib/tui/tool.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { QUESTION_TOOL } from "../../lib/tool-names.ts";
+import { QUESTION_TOOL } from "../../lib/host/tool-names.ts";
 import { UNAVAILABLE_TEXT, formatAnswerText, optionSummary, questionHeaders, unavailableResult } from "./answers.ts";
 import { askViaDialogs, type QuestionUI } from "./dialogs.ts";
 import { QuestionParams, normalizeQuestions, type QuestionArgs } from "./schema.ts";

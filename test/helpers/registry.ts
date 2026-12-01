@@ -10,8 +10,8 @@
  * breaks the build on both sides instead of leaving a stale string behind.
  */
 
-import { GIT_TOOL as git, TODO_TOOL as todo } from "../../lib/tool-names.ts";
-import { BOARD_TOOL as board, CARD_TOOL as card } from "../../lib/tool-names.ts";
+import { GIT_TOOL as git, TODO_TOOL as todo } from "../../lib/host/tool-names.ts";
+import { BOARD_TOOL as board, CARD_TOOL as card } from "../../lib/host/tool-names.ts";
 import { TOOL_NAME as question } from "../../extensions/question/tools.ts";
 import { TOOL_NAME as runDoctor } from "../../extensions/bytefly/doctor/tools.ts";
 import { TOOL_NAME as readDoc } from "../../extensions/file-read/schema.ts";

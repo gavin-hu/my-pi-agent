@@ -7,8 +7,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
-import { TEAMMATE_CHANNEL, type TeammateEvent } from "../../lib/events.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { TEAMMATE_CHANNEL, type TeammateEvent } from "../../lib/host/events.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";

@@ -7,7 +7,7 @@
  * `review.ts`.
  */
 
-import type { InteractionLanguage } from "../../lib/interaction.ts";
+import type { InteractionLanguage } from "../../lib/host/interaction.ts";
 import { extractPlanSteps } from "./steps.ts";
 
 /** The four outcomes a review offers, in the order the options are numbered. */

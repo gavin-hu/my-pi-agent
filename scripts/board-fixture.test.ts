@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { formatCard } from "../lib/workflow/row.ts";
 import { createStore } from "../lib/workflow/door.ts";
-import { isInside } from "../lib/path.ts";
+import { isInside } from "../lib/core/path.ts";
 import { resolvePlanArg } from "../lib/plans/paths.ts";
 import { fixturePlanDir } from "./tools/fixtures/board.ts";
 import { seedStore } from "./tools/fixtures/board-store.ts";

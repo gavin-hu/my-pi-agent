@@ -7,7 +7,7 @@
  * its own module; unknown keys are ignored.
  */
 
-import { configSection, loadConfigSection } from "../../lib/config.ts";
+import { configSection, loadConfigSection } from "../../lib/host/config.ts";
 import { DEFAULT_FETCH_CONFIG, normalizeFetchConfig, type WebFetchConfig } from "./fetch/config.ts";
 import { DEFAULT_SEARCH_CONFIG, normalizeSearchConfig, type WebSearchConfig } from "./search/config.ts";
 

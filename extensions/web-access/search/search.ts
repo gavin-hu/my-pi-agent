@@ -7,8 +7,8 @@
  * object created per extension instance, so there is no module-level state.
  */
 
-import { messageOf } from "../../../lib/errors.ts";
-import { abortableSleep } from "../../../lib/timer.ts";
+import { messageOf } from "../../../lib/core/errors.ts";
+import { abortableSleep } from "../../../lib/core/timer.ts";
 import { createFetchRunner, type HttpRunner } from "../http.ts";
 import { resolveSearchApiKey, type WebSearchConfig } from "./config.ts";
 import { resolveProvider } from "./registry.ts";

@@ -13,7 +13,7 @@ import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir, withEnv } from "../test/helpers/env.ts";
 import { makeTempTracker } from "../test/helpers/git.ts";
-import { ENV_ROOT } from "./env.ts";
+import { ENV_ROOT } from "./host/env.ts";
 import {
 	normalizeRemoteUrl,
 	REPO_KEY_LENGTH,

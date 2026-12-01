@@ -11,8 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SEAT_CHANGED_CHANNEL } from "../../lib/events.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { SEAT_CHANGED_CHANNEL } from "../../lib/host/events.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import type { Register, RegisterInput, Unregister } from "../../lib/session/client.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import {

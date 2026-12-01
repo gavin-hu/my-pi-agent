@@ -22,7 +22,7 @@
  * aloud, and a sentence written where it is printed is a second copy of the answer.
  */
 
-import { BOARD_TOOL, CARD_TOOL } from "../tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../host/tool-names.ts";
 
 /** The `board` tool's verbs: the collection, and never a card id. */
 export const BOARD_ACTIONS = ["read", "state", "add", "seat", "archive"] as const;

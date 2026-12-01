@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { settle } from "../test/helpers/process.ts";
+import { settle } from "../../test/helpers/process.ts";
 import { abortableSleep, defaultInterval, defaultTimer } from "./timer.ts";
 
 describe("defaultTimer", () => {

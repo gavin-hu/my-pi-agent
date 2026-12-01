@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, test } from "bun:test";
 import { DEFAULT_CONFIG, loadConfig, normalizeConfig, type JobsConfig } from "./config.ts";
-import { SHARED_CONFIG_FILE } from "../../lib/config.ts";
+import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 

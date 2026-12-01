@@ -26,7 +26,7 @@
  */
 
 import type { EventSink } from "../http/index.ts";
-import type { ArmTimer } from "../timer.ts";
+import type { ArmTimer } from "../core/timer.ts";
 
 /** One stream's caller: what kind of page it is, and the token that names it when it has one. */
 export interface StreamRecord {

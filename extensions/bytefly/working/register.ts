@@ -29,7 +29,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { defaultInterval } from "../../../lib/timer.ts";
+import { defaultInterval } from "../../../lib/core/timer.ts";
 import { WORKING_CONFIG } from "./config.ts";
 import { workingCounter } from "./format.ts";
 

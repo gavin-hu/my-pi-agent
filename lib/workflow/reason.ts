@@ -17,7 +17,7 @@
  * Pure: no I/O, no clock of its own, no state.
  */
 
-import { ageWords, pageSource } from "../format.ts";
+import { ageWords, pageSource } from "../core/format.ts";
 import { type Card, laneSince } from "../board/card.ts";
 import { currentReview, signStale } from "../board/sign.ts";
 

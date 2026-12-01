@@ -6,9 +6,9 @@
  */
 
 import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { isRemoteTurn } from "../../../lib/interaction.ts";
-import { planConsent, READ_ONLY_SUMMARY } from "../../../lib/mode-entry.ts";
-import { failedResult, type ToolFailure } from "../../../lib/tool-result.ts";
+import { isRemoteTurn } from "../../../lib/host/interaction.ts";
+import { planConsent, READ_ONLY_SUMMARY } from "../../../lib/host/mode-entry.ts";
+import { failedResult, type ToolFailure } from "../../../lib/host/tool-result.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/tui/tool.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";

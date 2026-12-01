@@ -15,9 +15,9 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { isPursued, settle as settleGoal } from "../../lib/goal/record.ts";
-import { isPlanModeEnabled } from "../../lib/mode-state.ts";
+import { isPlanModeEnabled } from "../../lib/host/mode-state.ts";
 import { registerCommands } from "./commands.ts";
 import { loadGoalConfig } from "./config.ts";
 import { recordGoal } from "./record.ts";
@@ -46,7 +46,7 @@ export default function goal(pi: ExtensionAPI): void {
 	const runtime = createGoalRuntime(pi);
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
-	let retention: Promise<typeof import("../../lib/notice.ts")> | undefined;
+	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
 
 	registerTools(pi, runtime);
 	registerCommands(pi, runtime);
@@ -92,7 +92,7 @@ export default function goal(pi: ExtensionAPI): void {
 		// The phase is read before the deferred load, so the flag describes the request
 		// being filtered rather than whatever the mode became while the module loaded.
 		const active = isPursued(runtime.getGoal());
-		const { retainNewest } = await (retention ??= import("../../lib/notice.ts"));
+		const { retainNewest } = await (retention ??= import("../../lib/host/notice.ts"));
 		const kept = retainNewest(event.messages, isGoalContext, { active });
 		return kept ? { messages: kept } : undefined;
 	});

@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { fakeCtx, mountCustom } from "../../test/helpers/context.ts";
 import { fakeTheme, makeFakePi, screenText } from "../../test/helpers/fakes.ts";
 import type { BackgroundRun, BackgroundRuntime } from "./background.ts";

@@ -9,7 +9,7 @@
  */
 
 import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../lib/format.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 
 /** Collapse untrusted web text to one sanitized line, optionally clipped to `width` columns. */
 export function oneLine(text: string, width?: number): string {

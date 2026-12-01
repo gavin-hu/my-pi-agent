@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import pkg from "../../../package.json";
-import { NOTICE_TYPE } from "../../../lib/notice.ts";
+import { NOTICE_TYPE } from "../../../lib/host/notice.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { noticeOf } from "../../../test/helpers/fixtures/update.ts";

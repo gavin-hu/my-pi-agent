@@ -9,8 +9,8 @@
 
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { isInside } from "../../lib/path.ts";
-import { isShellEscapable } from "../../lib/shell.ts";
+import { isInside } from "../../lib/core/path.ts";
+import { isShellEscapable } from "../../lib/core/shell.ts";
 
 // ---------------------------------------------------------------------------
 // Shell commands (checks 2-4)

@@ -15,7 +15,7 @@
  * read from the notice table rather than passed as a flag.
  */
 
-import { messageOf } from "../errors.ts";
+import { messageOf } from "../core/errors.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Card, type CardOwner } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";

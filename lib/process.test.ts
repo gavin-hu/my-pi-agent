@@ -8,10 +8,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { mapConcurrent } from "./pool.ts";
-import { hasShellEscape, isShellEscapable } from "./shell.ts";
-import { applyKillPlan, isPidAlive, killChildTree, killPlan, spawnOptions } from "./spawn.ts";
-import { defaultTimer } from "./timer.ts";
+import { mapConcurrent } from "./core/pool.ts";
+import { hasShellEscape, isShellEscapable } from "./core/shell.ts";
+import { applyKillPlan, isPidAlive, killChildTree, killPlan, spawnOptions } from "./host/spawn.ts";
+import { defaultTimer } from "./core/timer.ts";
 import { settle } from "../test/helpers/process.ts";
 
 const POSIX = "linux";

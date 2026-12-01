@@ -7,7 +7,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { plural, sanitizeLine } from "../../lib/format.ts";
+import { plural, sanitizeLine } from "../../lib/core/format.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import type { TailResultInput, TailSection } from "../../lib/tui/tool.ts";
 import { paint } from "../../lib/tui/tokens.ts";
