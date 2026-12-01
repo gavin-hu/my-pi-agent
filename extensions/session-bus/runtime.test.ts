@@ -911,7 +911,6 @@ describe("a resume", () => {
 		await pane.register({ listen: false, ...namedFrom(ctx) });
 		expect((await store.sessions()).map((session) => session.label).sort()).toEqual(["backend", "billing-core"]);
 
-		// Mail that arrived while the pane was open, and a claim it holds.
 		await peer.send({ to: "billing-core", text: "before the resume" });
 		await pane.claim(["src/billing"]);
 

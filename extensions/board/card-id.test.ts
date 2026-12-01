@@ -24,7 +24,7 @@ afterAll(() => temps.flush());
 const NOW = 60_000;
 
 /** The lane a seeded card reaches, through the gate, on this board. */
-async function seed(board: ReturnType<typeof boardTool>["board"], id: string, lane: "done"): Promise<void> {
+async function seedLane(board: ReturnType<typeof boardTool>["board"], id: string, lane: "done"): Promise<void> {
 	const store = await board.runtime.store(board.ctx.cwd);
 	const me = actorOf(await board.runtime.who(board.ctx, board.ctx.cwd));
 	await advance(store, id, lane, { owner: me }, NOW);
@@ -35,7 +35,7 @@ describe("a zero-padded card id", () => {
 		const { board, call, callCard } = boardTool({ now: NOW, track: temps.track });
 		await call({ action: "add", title: "Open one" });
 		await call({ action: "add", title: "Finished one" });
-		await seed(board, "2", "done");
+		await seedLane(board, "2", "done");
 		const open = await callCard({ action: "show", id: "0001" });
 		expect(open.details.card?.id).toBe("1");
 		expect(resultText(open)).toContain("#1 backlog · Open one");

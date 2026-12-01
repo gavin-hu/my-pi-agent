@@ -38,7 +38,7 @@ export function noTeamLine(): string {
  * the same to the failures beside them, so the two halves of one result cannot disagree about what a
  * peer's name is allowed to contain.
  */
-function namesOf(labels: readonly string[]): string {
+export function namesOf(labels: readonly string[]): string {
 	return labels.map(sanitizeLine).join(", ");
 }
 

@@ -17,7 +17,7 @@ import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { planEntryRefusal } from "./enter-gate.ts";
 import { MOVING_TOOLS } from "./index.ts";
-import { writeRefusal } from "./write-gate.ts";
+import { gateRefusal } from "./write-gate.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -93,7 +93,7 @@ describe("the handler", () => {
 		const root = temps.track(tempDir("pi-enter-gate-"));
 		for (const tool of MOVING_TOOLS) {
 			for (const input of [{}, { action: "claim" }, { command: "git status" }]) {
-				expect(writeRefusal(held, { tool, input }, { root, pinSubagent: () => undefined })).toBeUndefined();
+				expect(gateRefusal(held, { tool, input }, { root, pinSubagent: () => undefined })).toBeUndefined();
 			}
 		}
 	});

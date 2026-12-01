@@ -23,7 +23,7 @@ import { actorOf } from "../../lib/workflow/session.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { writeRefusal } from "./write-gate.ts";
+import { gateRefusal } from "./write-gate.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -56,7 +56,7 @@ function gate(
 	input: unknown,
 	probe: (input: unknown) => string | undefined = pin,
 ) {
-	return writeRefusal(held, { tool, input }, { root: ROOT, pinSubagent: probe });
+	return gateRefusal(held, { tool, input }, { root: ROOT, pinSubagent: probe });
 }
 
 /** A probe that honours the pin, the way a `subagent` tool that declares the parameter does. */
