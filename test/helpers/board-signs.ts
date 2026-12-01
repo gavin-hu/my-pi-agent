@@ -155,7 +155,7 @@ export async function signPlan(who: Session): Promise<string> {
  * The person's sign, through the store: the pen a bench with no command door still has to reach.
  *
  * The tool presents and the keyboard signs, so a fixture that needs a *signed* card writes this one
- * write as the person — the same op `/board approve` and `/board review` make.
+ * write as the person — the same op `/board sign` makes.
  */
 export async function seal(who: Session, id = "1", sign: "approve" | "review" = "approve", at = NOW): Promise<Card> {
 	const store = await who.board.runtime.store(who.board.ctx.cwd);

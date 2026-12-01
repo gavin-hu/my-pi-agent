@@ -1,141 +1,190 @@
 /**
- * The round as text: what `/team` prints, and what `/team who` lists.
+ * The round as text: what `/team` prints, and the row it answers about one member.
  *
- * Pure over `(cards, now, roster)`, and that is the claim a reader can check from this header
- * alone: nothing here imports a store, asks the bus, takes a `pi`, or composes a notice — so every
- * line is a fact about what the board and the roster already say, and a case can hold it without a
- * temp directory or a mount.
+ * Pure over `(cards, now, roster)`, and that is the claim a reader can check from this header alone:
+ * nothing here imports a store, asks the bus, takes a `pi`, or composes a notice — so every line is a
+ * fact about what the board and the roster already say, and a case can hold it without a temp
+ * directory or a mount.
  *
- * `lib/workflow/round-text.ts` owns the rollup's own lines; this module owns the notify's cap, the
- * presence listing, and the reclaim door `/team` adds to them. `commands.ts` reaches it with an
- * `import()` inside the handler, so the registration graph never pays for it.
+ * The first section is the team: one row per member, carrying the state the bus gives it and the
+ * holding the board does. `/team` is named for the people, and the board already has three card
+ * surfaces, so the round leads with who is here and follows with the decisions only a lead makes.
+ * `lib/workflow/round-text.ts` owns the headline and those decision groups; this module owns the
+ * member rows, the fold, and the reclaim door `/team` adds to them.
+ *
+ * One cap, one elision. The print used to hold two numbers — one for the rollup and one for the
+ * reclaim verbs — and a reader had to know which part they were in to know what the second `…` line
+ * counted. It is one number now, and the elision says which surface draws the rest.
+ *
+ * `commands.ts` reaches it with an `import()` inside the handler, so the registration graph never
+ * pays for it.
  */
 
 import { plural } from "../../lib/format.ts";
+import { presenceOf, rosterStateOf, type SessionPresence } from "../../lib/session/roster.ts";
 import { labelKey } from "../../lib/session/who.ts";
-import { presenceOf, type RosterSession, rosterStateOf } from "../../lib/session/roster.ts";
 import { type TeammateRow, teammateOf } from "../../lib/team/teammate.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
 import { buildRound, type RoundSummary } from "../../lib/workflow/round.ts";
-import { formatRound, holdingLine, withLiveOwner } from "../../lib/workflow/round-text.ts";
+import { formatDecisions, holdingLine, roundHeadline, withLiveOwner } from "../../lib/workflow/round-text.ts";
 
 /**
- * How many of the round's own lines print before it says how many it left out.
+ * Lines a reader gets before the rest is one elided count.
  *
- * The round is one notify with two growing parts, each bounded at its own number: the rollup at this
- * many lines, and the verbs a lead may type at {@link MAX_STALLED_LINES}. Each elision says how many
- * it left out and which surface draws the rest, so neither part can grow into a screen.
+ * One number for the whole print: the headline, the members, the decisions a lead acts on, and the
+ * reclaim verbs. A notify is a message and not a screen, so past this the round says how many lines
+ * it left out and which surfaces draw the rest, instead of pushing the session up the screen.
  */
-export const MAX_ROUND_LINES = 10;
+export const MAX_ROUND_LINES = 12;
+
+/** What a round says when there is neither a card nor a member to report. */
+const NOTHING = "team: nothing to report — the board is empty";
 
 /**
- * How many reclaim lines print before the rest become one elision.
+ * One session as the round prints it.
  *
- * Five is the page's number, not a second one: the Team tab's queue folds its rows at five and puts
- * the rest behind a control, so a lead reading the terminal and a lead reading the tab meet the same
- * fold and the same count.
+ * `line` is the phrase every listing shares (`holdingLine`: `helen — #162 plan`); the state rides
+ * beside it rather than heading a section, so a reader never matches a row to a group name above it.
  */
-export const MAX_STALLED_LINES = 5;
+export interface PresenceRow {
+	/** The bus's address for the session, which is what a `/team <label>` question matches. */
+	label: string;
+	/**
+	 * The session's id, when the caller has one: two records may hold one address (#925), so a
+	 * question a name cannot settle is answered by naming the ids rather than by picking the first row.
+	 */
+	id?: string;
+	/** The name this session's record carries; absent draws its label instead. */
+	name?: string;
+	/** `billing-core — #4 execute`, from `holdingLine`: the phrase both the round and one answer print. */
+	line: string;
+	/** What the bus says about it, or `absent` for an owner the board names and no record answers. */
+	state: SessionPresence;
+	/** Its record says `watching.armed === false`, so mail waits for its next turn. */
+	silent: boolean;
+}
+
+/** The word each state carries after its holding, and the rank the round prints them in. */
+const STATES: Readonly<Record<SessionPresence, { word: string; rank: number }>> = {
+	live: { word: "live", rank: 0 },
+	quiet: { word: "quiet", rank: 1 },
+	absent: { word: "not on the bus", rank: 2 },
+	gone: { word: "gone", rank: 3 },
+};
 
 /**
- * The round as the lines a lead reads: the rollup, then a count of who is live.
+ * The round as the lines a person reads: the team, then the board's decisions.
  *
- * Capped, because a notify is a message and not a screen: past its limit the round says how many
- * lines it left out and which surface draws the rest, instead of pushing the session up the screen.
- * The tail is a count and a door, not the paragraph that named every session twice: the rows are
- * `/team who`'s.
+ * An empty board with a bus is the team and nothing else: the people are the round's first fact, and
+ * a session that joins an empty board should still be able to see who else is here. An empty board
+ * and an empty bus is one sentence, the way it always was.
  */
 export function roundText(cards: readonly Card[], now: number, roster?: readonly TeammateRow[]): string {
-	if (cards.length === 0) return "team: nothing to report — the board is empty";
-	// The name an owner is shown by is the one the bus holds now, resolved before anything groups
-	// or compares labels: a rename moves the record and no card, and the rollup, the stalled lines,
-	// and the presence line all speak of owners by their label.
+	// The name an owner is shown by is the one the bus holds now, resolved before anything groups or
+	// compares labels: a rename moves the record and no card, so every line below speaks of owners by
+	// the word the roster answers to.
 	const named = cards.map((card) => withLiveOwner(card, roster));
 	const round = buildRound(named, now);
-	// First of the two bounded parts: the rollup, elided at its own number.
-	const lines = formatRound(named, round, roster).split("\n");
-	const shown = lines.slice(0, MAX_ROUND_LINES);
-	if (lines.length > MAX_ROUND_LINES) {
-		shown.push(`… ${plural(lines.length - MAX_ROUND_LINES, "line")} more — /board draws the whole round`);
-	}
-	// The second: the verbs a lead can type, folded at the page's own number, with the rest counted
-	// and a door beside the count.
-	const stalled = stalledLines(named, roster, now);
-	for (const line of stalled.slice(0, MAX_STALLED_LINES)) shown.push(line);
-	if (stalled.length > MAX_STALLED_LINES) {
-		shown.push(`… ${plural(stalled.length - MAX_STALLED_LINES, "owner")} more — /board shows them`);
-	}
-	// The tail is the count a reader can ask for whole as `/team who`, so both read one grouping:
-	// `presenceGroups` is the only place this module asks `rosterStateOf`.
-	const who =
-		roster === undefined || roster.length === 0
-			? undefined
-			: presenceTail(presenceGroups(round, roster, now), roster.length);
-	if (who !== undefined) shown.push(who);
-	return shown.join("\n");
+	const members = roster === undefined ? [] : membersOf(round, roster, now);
+	if (named.length === 0 && members.length === 0) return NOTHING;
+	const lines = [named.length === 0 ? "no cards on the board" : roundHeadline(named, round)];
+	lines.push(...members.map(memberLine));
+	lines.push(...linesOf(formatDecisions(named, round)));
+	lines.push(...stalledLines(named, roster, now));
+	return fold(lines);
 }
 
 /**
- * The four states, in the order they print, with the word each one heads.
+ * One member as both the round and a single answer print it.
  *
- * `who` heads its sections with these words and `who <label>` answers with the one its row belongs
- * to, so the word a reader meets in a listing and in a single answer cannot drift apart.
+ * A live member is the ordinary case and carries no word for it; the other three say what they are,
+ * because that is the fact a lead acts on. `not listening` rides the row too: a paragraph named such
+ * a peer twice — once under `live:` and once under `not listening:` — and one row cannot.
  */
-const SECTIONS: ReadonlyArray<{ state: keyof WhoIsHere; head: string }> = [
-	{ state: "live", head: "live" },
-	{ state: "quiet", head: "quiet" },
-	{ state: "absent", head: "not on the bus" },
-	{ state: "gone", head: "gone" },
-];
+function memberLine(row: PresenceRow): string {
+	const clauses = row.state === "live" ? [] : [STATES[row.state].word];
+	if (row.silent) clauses.push("not listening");
+	return clauses.length === 0 ? row.line : `${row.line} · ${clauses.join(" · ")}`;
+}
 
 /**
- * `/team who [<label>]`: the same grouping as rows, uncapped and one session per row.
+ * Who is here, from the round and the bus: the one grouping this module has.
  *
- * `/team` is a notify whose cap decides what a reader sees, and a paragraph that names a session
- * under its state and again under `not listening` is the shape that answers this badly. Rows answer
- * it — who is here, and what each is holding — so no line is elided and every state prints,
- * `- none` included: a group a reader has to infer from its absence is the one that gets forgotten.
- * A label asks the same grouping about one session, an owner the bus has no record of included.
+ * Two sources, because the board knows owners the bus has never recorded — a card written by a
+ * session that never joined names one — and the bus knows sessions holding nothing. The owner groups
+ * are where the board already decided which label a card belongs to, so a member's holding is the one
+ * the board counted. `rosterStateOf` is asked here and nowhere else in this module, so no two surfaces
+ * can read one record two ways. The name a row draws is the one on its record (#1099): the label stays
+ * the row's key, so a name cannot reorder the round or lose a lookup.
  */
-export function whoText(cards: readonly Card[], now: number, roster?: readonly RosterSession[], label = ""): string {
-	// A bus directory that does not exist is a fact, not an empty board: nobody has joined, so there
-	// is nobody to list, and a word that printed nothing would look broken.
-	if (roster === undefined) return "team: no session bus on this repository — nobody has joined";
-	const here = whoIsHere(cards, now, roster);
-	if (label !== "") {
-		const asked = labelKey(label);
-		// Either word answers: a lead who types the teammate's name and one who types the bus's
-		// address are asking about one session, and a lookup that took only the address would deny
-		// the name the listing had just printed.
-		const matches = SECTIONS.flatMap(({ state, head }) =>
-			here[state]
-				.filter((candidate) => labelKey(candidate.label) === asked || labelKey(candidate.name ?? "") === asked)
-				.map((row) => ({ head, row })),
+function membersOf(round: RoundSummary, roster: readonly TeammateRow[], now: number): PresenceRow[] {
+	const held = new Map(round.owners.map((group) => [labelKey(group.label), group.cards] as const));
+	const row = (label: string, state: SessionPresence, id?: string, silent = false, word?: string): PresenceRow => ({
+		label,
+		...(id === undefined ? {} : { id }),
+		...(word === undefined ? {} : { name: word }),
+		line: holdingLine(word ?? label, held.get(labelKey(label)) ?? []),
+		state,
+		silent,
+	});
+	const members: PresenceRow[] = [];
+	const recorded = new Set(roster.map((record) => labelKey(record.label)));
+	for (const record of roster) {
+		const state = rosterStateOf(record, now);
+		// Only a live peer can be told it is not listening: a quiet or gone record says nothing about a
+		// watch, and the flag would be a claim its row cannot support.
+		members.push(
+			row(
+				record.label,
+				state,
+				record.id,
+				state === "live" && record.watching?.armed === false,
+				teammateOf(record.details)?.name,
+			),
 		);
-		// Two records may hold one name (#925), and answering with the first row would be answering a
-		// different question: the sentence names both ids, the way a session's own row prints one.
-		if (matches.length > 1) {
-			const ids = matches.flatMap(({ row }) => (row.id === undefined ? [] : [row.id]));
-			const how = ids.length === matches.length ? `use one of their ids: ${ids.join(", ")}` : "/team who lists them";
-			return `team: "${label}" names ${plural(matches.length, "session")} — ${how}`;
-		}
-		const found = matches[0];
-		if (found !== undefined)
-			return `team: ${found.row.line} · ${found.head}${found.row.silent ? " · not listening" : ""}`;
-		return `team: no session or owner named "${label}" — /team who lists who is here`;
 	}
-	return [
-		`team: ${plural(roster.length, "session")} on the bus`,
-		...SECTIONS.flatMap(({ state, head }) => section(head, here[state])),
-	].join("\n");
+	// The owners the bus holds no record of, as the board knows them: every one is `absent`, and one
+	// holding nothing is history rather than a member, because no record says it is a session at all.
+	for (const group of round.owners) {
+		if (group.cards.length === 0 || recorded.has(labelKey(group.label))) continue;
+		members.push(row(group.label, "absent"));
+	}
+	// The order a reader scans: who can take work, who may, who the board names, who has stopped.
+	return members.sort((left, right) => STATES[left.state].rank - STATES[right.state].rank);
 }
 
-/** One state's rows: its head counts, and an empty group says so rather than vanishing. */
-function section(label: string, rows: readonly PresenceRow[]): string[] {
-	const head = `${label} (${rows.length})`;
-	if (rows.length === 0) return [head, "- none"];
-	return [head, ...rows.map((row) => `- ${row.line}${row.silent ? " · not listening" : ""}`)];
+/**
+ * `team: <row>` — the question `/team <label>` asks, answered from the same rows the round prints.
+ *
+ * Either word answers: a lead who types the member's name and one who types the bus's address are
+ * asking about one session, and a lookup that took only the address would deny the name the round had
+ * just printed. Two records may hold one name (#925), and answering with the first row would be
+ * answering a different question: that sentence names both ids, the way a session's own row prints
+ * one.
+ */
+export function oneMember(
+	cards: readonly Card[],
+	now: number,
+	roster: readonly TeammateRow[] | undefined,
+	label: string,
+): string {
+	// A bus directory that does not exist is a fact, not an empty team: nobody has joined, so there is
+	// nobody to ask about, and a word that printed nothing would look broken.
+	if (roster === undefined) return "team: no session bus on this repository — nobody has joined";
+	const named = cards.map((card) => withLiveOwner(card, roster));
+	const asked = labelKey(label);
+	const matches = membersOf(buildRound(named, now), roster, now).filter(
+		(row) => labelKey(row.label) === asked || labelKey(row.name ?? "") === asked,
+	);
+	const found = matches[0];
+	if (found === undefined) return `team: no session or owner named "${label}" — /team lists the team`;
+	if (matches.length > 1) {
+		const ids = matches.flatMap((row) => (row.id === undefined ? [] : [row.id]));
+		const how = ids.length === matches.length ? `use one of their ids: ${ids.join(", ")}` : "/team lists them";
+		return `team: "${label}" names ${plural(matches.length, "session")} — ${how}`;
+	}
+	return `team: ${memberLine(found)}`;
 }
 
 /**
@@ -143,14 +192,14 @@ function section(label: string, rows: readonly PresenceRow[]): string[] {
  *
  * One line per owner whose record says it has stopped, naming every unfinished card it holds —
  * including one that waits on another, since the board's dependency rule refuses a claim and a move
- * but `reclaim` is neither. Quiet is here because the rule lets a peer take a quiet owner's card.
- * An owner the bus has no record of is not: a live session that never joined writes no record
- * either, so the presence line states that as a fact instead of offering the verb.
+ * but `reclaim` is neither. Quiet is here because the rule lets a peer take a quiet owner's card. An
+ * owner the bus has no record of is not: a live session that never joined writes no record either, so
+ * the member row states that as a fact instead of offering the verb.
  *
  * The verb the line prints is `board`'s, and it names it: `/team` writes nothing, and a bare
  * `reclaim` here would send a lead to a tool that no longer has one.
  */
-function stalledLines(cards: readonly Card[], roster: readonly RosterSession[] | undefined, now: number): string[] {
+function stalledLines(cards: readonly Card[], roster: readonly TeammateRow[] | undefined, now: number): string[] {
 	if (roster === undefined) return [];
 	const byOwner = new Map<string, { label: string; state: "quiet" | "gone"; refs: string[] }>();
 	for (const card of cards) {
@@ -168,94 +217,15 @@ function stalledLines(cards: readonly Card[], roster: readonly RosterSession[] |
 	});
 }
 
-/** One session as both listings print it. */
-export interface PresenceRow {
-	/** The bus's address for the session, which is what a `/team who <label>` question matches. */
-	label: string;
-	/**
-	 * The session's id, when the caller has one: two records may hold one address now (#925), so a
-	 * question a name cannot settle is answered by naming the ids rather than by picking the first row.
-	 */
-	id?: string;
-	/** The name this session's record carries; absent draws its label instead. */
-	name?: string;
-	/** `billing-core — #4 execute`, from `holdingLine`: the phrase both words print. */
-	line: string;
-	/** Its record says `watching.armed === false`, so mail waits for its next turn. */
-	silent: boolean;
+/** A round's lines, folded to one elision that names what draws the rest. */
+function fold(lines: readonly string[]): string {
+	if (lines.length <= MAX_ROUND_LINES) return lines.join("\n");
+	const shown = lines.slice(0, MAX_ROUND_LINES - 1);
+	const left = lines.length - shown.length;
+	return [...shown, `… ${plural(left, "line")} more — /sessions names the people, board draws the rest`].join("\n");
 }
 
-/** Who is here, grouped by what a lead does about it. */
-export interface WhoIsHere {
-	live: PresenceRow[];
-	quiet: PresenceRow[];
-	gone: PresenceRow[];
-	/** Owners the board names, the bus has no record of, holding live cards. */
-	absent: PresenceRow[];
-}
-
-/**
- * Who is here, from the round and the bus: the one grouping both words print.
- *
- * The owner groups are where the board already decided which label a card belongs to, so a
- * session's holding is the one its rollup line counted. `rosterStateOf` is asked here and nowhere
- * else in this module, so the tail and the listing cannot read one record two ways. The name a row
- * draws is the one on its record (card #1099): the label stays the row's key, so a name cannot
- * reorder the listing or lose a lookup.
- */
-function presenceGroups(round: RoundSummary, roster: readonly RosterSession[], now: number): WhoIsHere {
-	const held = new Map(round.owners.map((group) => [labelKey(group.label), group.cards] as const));
-	const row = (label: string, silent = false, id?: string, word?: string): PresenceRow => ({
-		label,
-		...(id === undefined ? {} : { id }),
-		...(word === undefined ? {} : { name: word }),
-		line: holdingLine(word ?? label, held.get(labelKey(label)) ?? []),
-		silent,
-	});
-	const here: WhoIsHere = { live: [], quiet: [], gone: [], absent: [] };
-	const recorded = new Set(roster.map((record) => labelKey(record.label)));
-	for (const record of roster) {
-		const state = rosterStateOf(record, now);
-		// Only a live peer can be told it is not listening: a quiet or gone record says nothing about a
-		// watch, and the flag would be a claim its row cannot support.
-		const named = row(
-			record.label,
-			state === "live" && record.watching?.armed === false,
-			record.id,
-			teammateOf(record.details)?.name,
-		);
-		if (state === "gone") here.gone.push(named);
-		else if (state === "live") here.live.push(named);
-		else here.quiet.push(named);
-	}
-	// The owners the bus holds no record of, as the board knows them: only the ones holding work are
-	// worth a row, because an owner holding nothing is history and `formatRound` folds it.
-	here.absent = round.owners
-		.filter((group) => group.cards.length > 0 && !recorded.has(labelKey(group.label)))
-		.map((group) => row(group.label));
-	return here;
-}
-
-/**
- * The same grouping, from the cards alone: the door `/team who` and this module's suite read.
- *
- * One body with {@link presenceGroups}, so a case that compares the two surfaces against it is
- * comparing both to the grouping they actually print rather than to a restatement of its names.
- */
-export function whoIsHere(cards: readonly Card[], now: number, roster: readonly RosterSession[]): WhoIsHere {
-	const named = cards.map((card) => withLiveOwner(card, roster));
-	return presenceGroups(buildRound(named, now), roster, now);
-}
-
-/**
- * The line `/team` closes with: `2 of 4 sessions live — /team who lists them`.
- *
- * A count and a door rather than a sentence per state. The old paragraph repeated a session under
- * its state and again under `not listening:` and wrapped into a wall on any narrow terminal, and
- * the part of it a lead acted on — `board reclaim …` for a dead owner's cards — already prints
- * above this line. What is left is the one number a lead cannot read elsewhere: how much of the
- * bus is live, which is who a card can be handed to now.
- */
-function presenceTail(here: WhoIsHere, total: number): string {
-	return `${here.live.length} of ${plural(total, "session")} live — /team who lists them`;
+/** A block's lines, with the paragraph breaks dropped: each one is already a whole line here. */
+function linesOf(block: string): string[] {
+	return block === "" ? [] : block.split("\n");
 }

@@ -54,7 +54,7 @@ one flat namespace.
 | [`path.ts`](./path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
 | [`pdf.ts`](./pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: `pdfGuidance`, `PdfUnavailableError`, `pdfTextFromResult`, and the lazy `extractPdfText` (an injected extractor wins), so a missing package and a merged-pages result read the same way through either surface. |
 | [`pi-invocation.ts`](./pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent` and bytefly's doctor surface. |
-| [`policy.ts`](./policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `ROLES`, `createRolePolicy`, `WORKSPACE_READERS`, `isBoardRead`, `isBoardWork`, `isSubagentWork`. |
+| [`policy.ts`](./policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `ROLES`, `createRolePolicy`, `WORKSPACE_READERS`, `isBoardRead`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`. |
 | [`mode-state.ts`](./mode-state.ts) | The branch's one mode: `SessionMode`, `SESSION_MODES`, `isSessionMode`, `PLAN_MODE_ENTRY_TYPE`, `LEAD_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`, `mayEnter`. |
 | [`mode-entry.ts`](./mode-entry.ts) | A mode's entry and its refusals: `READ_ONLY_SUMMARY`, `PLAN_CONSENT`, `planConsent`, `PLAN_ENTER_REQUEST`, `PLAN_TOGGLE_REQUEST`, `PLAN_LEAVE_REQUEST`, `PlanModeRequest`, `isPlanExtensionLoaded`, `requestPlanMode`, `requestPlanToggle`, `requestPlanLeave`, `LeashedMode`, `modeRefusal`. |
 | [`rails.ts`](./rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
@@ -72,7 +72,7 @@ one flat namespace.
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the block's record: `LANES`, `Lane`, `isLane`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`. |
 | [`workflow/transitions.ts`](./workflow/transitions.ts) | Lane changes and gates: `LANE_RULES`, `TRANSITIONS`, `REQUIREMENTS`, `Requirement`, `Transition`, `contractRoute`, `targetsFrom`, `movableLanes`, `laneIndex`, `transitionOf`, `workStartedAt`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
-| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
+| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, who may write one (`PERSON_LABEL`, `personActor`/`isPerson`, `isLead`, `normalizeLead`), `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
 | [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
@@ -108,8 +108,8 @@ one flat namespace.
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
-| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation a person answers: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `delegate`, `presentGate`, `present`. |
-| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's write and its run against the contract's command, and the sentences that say why not. |
+| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation a person answers: `signOfLane`, `signWord`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `lend`, `presentGate`, `present`. |
+| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |
 | [`workflow/land-verb.ts`](./workflow/land-verb.ts) | Which verb runs: `VERB_SOURCES`, `verbSources`, `verbFingerprint`, `IMPORTED_LAND_FINGERPRINT`, `staleVerb`, `signedVerb`, `SignedVerb`. |
@@ -121,7 +121,7 @@ one flat namespace.
 | [`workflow/skipped.ts`](./workflow/skipped.ts) | The sentence for the card files a board refused. |
 | [`team/name.ts`](./team/name.ts) | The take: which name a session answers to, and the pool it draws from (`takeName`, `wearerOf`, `freeNames`, `takenNotice`). |
 | [`team/retirement.ts`](./team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
-| [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The one locked write a retirement takes: `readNames`, `retireName`, `liftName`. |
+| [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The retirement record: `readNames`, `retireName`, and the one locked write it takes. |
 | [`team/tab.ts`](./team/tab.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
 | [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot, and `laneFacts`: one lane as a surface reads it. |
 | [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead before taking it over. |

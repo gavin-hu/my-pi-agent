@@ -47,7 +47,7 @@ The board is the bus's whole door, and `/sessions` takes no argument. `x` releas
 a message from this inbox, or clears one no record holds — the copy another session still has is
 refused, with its holder named — and `c` ends what the message TTL has already taken in the tab in
 front of you. Both ask in the footer first, and neither touches a session's row: that one leaves
-with its process, or through `/team exit`.
+with its process, or through `/team leave`.
 
 ## Reference
 
@@ -89,7 +89,7 @@ one tab. Neither is a `session` action: a message is evidence, and the store ref
 **Addresses.** A record's label is the bus's own word for a session: the name a team door put on it (`/team
 join`), else the **tail of its id**, which cannot be forgotten, guessed or shared. No register, command or tool
 chooses it, and the id is what pairs everything — claims, mail, a card's owner and the board's joins. A label that
-two records answer to is a question, not an address: `session send` and `/team who <label>` refuse it, naming both
+two records answer to is a question, not an address: `session send` and `/team <label>` refuse it, naming both
 ids. A name dies with its row, so a stopped session's word is free when the prune takes the record — no door frees one.
 
 **Claims.** A claim names the machine that made it and ends on that machine's heartbeat: another machine's is judged

@@ -167,7 +167,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 			case "claim": {
 				// A card's owner is a name peers resolve, so a claim belongs to a session the bus holds. The
 				// question is the same one the tool list asks, asked again here because membership can go
-				// inside a turn — a peer's `/team exit`, a record the heartbeat pruned — and with no bus
+				// inside a turn — a peer's `/team leave`, a record the heartbeat pruned — and with no bus
 				// loaded there is no team to be on, so the solo board claims as it always has.
 				// Loaded here, not at registration: a session that never claims pays nothing for it.
 				if (busLoaded(pi)) {
@@ -280,7 +280,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 			case "approve":
 			case "review": {
 				// A signature is a person's judgement, so this call presents what it ran and signs nothing:
-				// the request is the card's, and `/board approve|review` is the hand that answers it.
+				// the request is the card's, and `/board sign` is the hand that answers it.
 				// The plan proof and the run are the same two facts the sign used to carry — the report a
 				// person reads — and a red check still writes nothing, which is what keeps it from asking.
 				const artifact = action === "approve" ? (await proofOf(store, args.card)).artifact : undefined;
@@ -302,7 +302,7 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 					// The word that turns the report into a signature, said where the reader is: a person's
 					// keystroke is the only pen, and this call cannot pretend to be one. What ran is printed
 					// beside it, because the run is the evidence the person is being asked to weigh.
-					{ next: `presented${ran} · a person signs it: \`/board ${action} ${String(args.card)}\`` },
+					{ next: `presented${ran} · a person signs it: \`/board sign ${String(args.card)}\`` },
 					at,
 				);
 			}

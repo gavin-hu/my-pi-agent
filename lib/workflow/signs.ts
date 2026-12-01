@@ -111,7 +111,23 @@ export function announced(
 
 // --- The presentation -------------------------------------------------------
 
-/** The word a lane's sign is named by, or `undefined` in a lane that owes none. */
+/**
+ * The word a card is signed by now: its contract in `plan`, its spot-check everywhere else.
+ *
+ * One rule for every reader, because the person types one word: {@link requestRefusal} names the call
+ * that asks for this sign, and `/board sign` hands the same word to the state machine. A `done` card
+ * owes one too — that is how a hand-closed card gets its sign — so a lane that owes nothing gets the
+ * gate whose own refusal says so.
+ */
+export function signWord(card: Card): "approve" | "review" {
+	return card.lane === "plan" ? "approve" : "review";
+}
+
+/**
+ * The word a lane's *presentation* is named by, or `undefined` in a lane that cannot make one: narrower
+ * than {@link signWord} on purpose, since a `done` card takes a spot-check by instruction and nobody
+ * presents work in a lane the work has left.
+ */
 export function signOfLane(card: Card): "approve" | "review" | undefined {
 	if (card.lane === "plan") return "approve";
 	if (card.lane === "execute") return "review";
@@ -133,7 +149,7 @@ export function liveRequest(card: Card): SignRequest | undefined {
  */
 export function requestRefusal(card: Card): string | undefined {
 	const request = card.contract?.request;
-	const word = card.lane === "plan" ? "approve" : "review";
+	const word = signWord(card);
 	if (request === undefined) {
 		return `${cardRef(card.id)} has nothing presented: \`board\` action \`${word}\` presents it, and this word signs it.`;
 	}
@@ -184,10 +200,10 @@ export const DELEGATION_MINUTES = { default: 15, least: 1, most: 60 } as const;
  * the word is the lane's, because a card owes one signature at a time. The term is bounded: a pen that
  * outlives the task is the role this card exists to take away.
  */
-export function delegate(card: Card, op: Extract<CardOp, { kind: "delegate" }>, actor: Actor, now: number): Prepared {
+export function lend(card: Card, op: Extract<CardOp, { kind: "lend" }>, actor: Actor, now: number): Prepared {
 	if (!isPerson(actor)) {
 		return {
-			error: `${cardRef(card.id)}'s pen is a person\'s to lend: \`/board delegate ${card.id}\` at the keyboard.`,
+			error: `${cardRef(card.id)}'s pen is a person\'s to lend: \`/board lend ${card.id}\` at the keyboard.`,
 		};
 	}
 	const nothing = requestRefusal(card);

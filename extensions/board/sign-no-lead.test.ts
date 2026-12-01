@@ -3,7 +3,7 @@
  *
  * A project states its own team, so a board may name no lead at all — and that state has two
  * halves, proved together because either one alone reads as broken. A session is refused with the
- * sentence that names `team.lead`, and the person's `/board approve` and `/board review` still sign
+ * sentence that names `team.lead`, and the person's `/board sign` still signs
  * both gates: that second half is what a wrong optional type on `config.lead` would quietly break.
  *
  * It is its own suite because `signs.test.ts` and `sign.test.ts` are at the 400-line bar, and
@@ -57,7 +57,7 @@ describe("a board that names no lead", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("approve 1")).toBe(`board: #1 approved by you${NOT_TOLD}`);
+		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by you${NOT_TOLD}`);
 		// The approval opens `execute` even though no session is the lead: the person's sign is the
 		// gate, and a board with none named is not a board that cannot move.
 		expect(
@@ -78,7 +78,7 @@ describe("a board that names no lead", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("review 1")).toContain("board: #1 reviewed by you");
+		expect(await board.say("sign 1")).toContain("board: #1 work signed by you");
 		// Recorded under the person's own label, because there is no lead's name to lend — and with the
 		// run the contract named, which the sign keeps as its evidence.
 		expect((await board.store.read(board.id))?.review).toMatchObject({

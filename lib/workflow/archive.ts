@@ -1,5 +1,5 @@
 /**
- * Folding finished cards away: the one sweep behind `board` action `archive` and `/board archive`.
+ * Folding finished cards away: the one sweep behind `board` action `archive`.
  *
  * Archiving is one way — nothing un-archives — so the sweep is defined by what it refuses to
  * take: a finished card an open card still waits on stays on the board, because the link
@@ -32,7 +32,7 @@ export type BoundRead = { ok: true; bound?: SweepBound } | { ok: false; error: s
  * The bound a spec names, or the sentence saying it names none.
  *
  * Both doors start from words a person typed, and both must refuse the same things in the same
- * sentence — most of all a bound that lost its flag (`/board archive 30d`), whose shape is a card
+ * sentence — most of all a bound that lost its flag (`olderThan: "30"`), whose shape is a card
  * id. Nothing is swept when this refuses, which the sentence says rather than leaves to be hoped.
  */
 export function boundOf(spec: string | undefined): BoundRead {
@@ -132,7 +132,7 @@ export async function archiveCards(
 			archive: { moved: [id], kept: [], held: [], failed: [] },
 		});
 	}
-	// One sweep, shared with `/board archive`: the numbers the rollup prints and the cards it
+	// One sweep for both callers: the numbers the rollup prints and the cards it
 	// moves are one rule, and a finished card an open one still waits on is never taken.
 	// Read before the board is even listed, so a spec a person mistyped cannot reach a sweep.
 	const read = boundOf(args.olderThan);

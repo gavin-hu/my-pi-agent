@@ -367,7 +367,7 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 /**
  * The person's signature, written through the store: the pen a suite with no keyboard can reach.
  *
- * `/board approve|review` is this one op with `personActor()` as the actor, so a fixture that needs a
+ * `/board sign` is this one op with `personActor()` as the actor, so a fixture that needs a
  * signed card says so here rather than growing a second copy of the artifact it carries.
  */
 export async function signAsPerson(

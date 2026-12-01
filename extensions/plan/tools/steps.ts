@@ -65,7 +65,7 @@ export async function executeSteps(
 		const plan = await runtime.plans.setSteps(ctx.cwd, planPath, updates);
 		const steps = extractPlanSteps(plan.content);
 		const done = steps.filter((step) => step.status === "completed").length;
-		const todoNote = await mirrorTodos(ctx, updates);
+		const todoNote = await mirrorTodos(ctx, updates, plan.path);
 		return textResult(
 			`${describeUpdates(updates)} (${done}/${steps.length} done) in ${plan.relativePath}${todoNote}.`,
 			{

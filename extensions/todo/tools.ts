@@ -38,6 +38,7 @@ function toStructuredContent(todos: Todo[], action: "write" | "clear", error?: s
 		todos: todos.map((todo) => {
 			const item: Record<string, JsonValue> = { content: todo.content, status: todo.status };
 			if (todo.activeForm !== undefined) item.activeForm = todo.activeForm;
+			if (todo.planStep !== undefined) item.planStep = { path: todo.planStep.path, step: todo.planStep.step };
 			return item;
 		}),
 		action,
@@ -68,8 +69,7 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 		promptSnippet: "Track a multi-step task list (whole-list replacement).",
 		promptGuidelines: [
 			"Use todo for multi-step work so the user can see progress, and update it as you go, not only at the end.",
-			"Update the list before starting a new step, not only after finishing one.",
-			"Mark a finished item completed and promote the next item to in_progress in the same call, so the list never lags the work, and label the promoted item in the present continuous.",
+			"Mark a finished item completed and promote the next item to in_progress in the same call, so the list never lags the work.",
 		],
 		parameters: TodoParams,
 		outputSchema: TodoResult,

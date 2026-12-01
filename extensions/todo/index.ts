@@ -16,7 +16,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "../../lib/env.ts";
 import { registerCommands } from "./commands.ts";
 import { loadTodoConfig } from "./config.ts";
-import { formatNudge, isFileWrite, isMutatingTool } from "./nudge.ts";
+import { isFileWrite, isWork } from "../../lib/policy.ts";
+import { formatNudge } from "./nudge.ts";
 import { createTodoRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 
@@ -66,7 +67,7 @@ export default function todo(pi: ExtensionAPI) {
 		// The result is the only place a call's own record of what it did survives to this
 		// event, which is why the board's read action is read from here.
 		const details = (event.result as { details?: unknown } | undefined)?.details;
-		if (!isMutatingTool(event.toolName, annotations, details)) return;
+		if (!isWork(event.toolName, annotations, details)) return;
 		runtime.noteWork(isFileWrite(event.toolName, annotations, details));
 	});
 

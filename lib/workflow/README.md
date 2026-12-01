@@ -359,7 +359,7 @@ loader keeps rather than a copy of the default.
 ### session.ts
 
 What a board call works on and who it writes as: `BoardSession`, `TeamStanding` — what the
-last join did, so a claim joins and `/board status` can say — `SessionName` with `wordOf`, the
+last join did, so a claim joins and the page's line can say — `SessionName` with `wordOf`, the
 one reader that turns it into a word, and `openBoardSession`. One store per working directory,
 opened on first use and remembered, because the repository lookup shells out to git; a failed
 open is not remembered, so one bad read does not outlive the call that hit it.
@@ -407,7 +407,7 @@ The acceptance command a contract may name, and the one run a spot-check records
 executes nothing of its own: `verifySpotCheck(card, cwd, run, now, tree)` reads the contract's
 `verify` line, runs it through `answer.ts`'s `VerifyRun` seam, and answers either the record
 (`{ cmd, exit, at, root, branch, checkout, sha }`) or the sentence that stops the sign — so the
-tool's `review` and the person's `/board review` word a red command the same way, from one body.
+tool's `review` and the person's `/board sign` word a red command the same way, from one body.
 `runVerification` is the production seam: a shell in the card's directory, its merged output
 clipped to `MAX_VERIFY_OUTPUT` and killed with its tree at `VERIFY_TIMEOUT_MS`, which is the only
 thing keeping a sign finite. `treeOf` is the `TreeReader` that names the tree the run was taken
@@ -474,7 +474,7 @@ speaks is [`../board/sign.ts`](../board/sign.ts)'s, because it is the record's f
 rule: `Lead` (the team name a signature carries, declared in `contract.ts` beside the words a sign
 says), `normalizeLead` over [`../session/who.ts`](../session/who.ts), and the person at the keyboard —
 `PERSON_LABEL` (`you`), `personActor` / `isPerson`, whose actor carries the id `person:you` — which
-is the *only* actor `/board approve` and `/board review` write, and the one actor a file can name
+is the *only* actor `/board sign` writes, and the one actor a file can name
 that is not a holder. #1042 took the label off the pen: `isLead` still compares a label, and it now
 authorises moves and take-backs alone.
 
@@ -485,7 +485,7 @@ account, in the order a reader meets them), `requestRefusal` (nothing presented,
 the card moved — `signStale`'s compare and not a second rule), `present` (the op), and `answered` (the
 contract a sign consumes).
 A **delegation** is `SignRecord.delegation` on the same contract — one session, one card, one sign, one
-deadline — read by `grantFor` as one compare against the clock, written by `delegate`, and spent by
+deadline — read by `grantFor` as one compare against the clock, written by `lend`, and spent by
 `penMark`, which records `delegated: {by, at}` instead of the person's mark.
 
 `signMark` / `signedAs` (`board/sign.ts`) are what a sign records and whose it is: the name *and* the person's mark, because a comparison on
@@ -557,7 +557,7 @@ the page's filter rule and the card face's reason arrive the same way.
 name it two ways — they did, from #579 until the line moved here.
 
 `ranClause` is the other sentence three surfaces print — the transcript's card, the person's
-`/board review` line, and the page's dialog, which receives it as `RAN_CLAUSE_JS` — so a sign's
+`/board sign` line, and the page's dialog, which receives it as `RAN_CLAUSE_JS` — so a sign's
 run is worded once: the command, the tree it was taken in (`the checkout`, or a worktree's path),
 the exit, and the branch and commit there.
 

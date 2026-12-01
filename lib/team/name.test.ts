@@ -66,7 +66,7 @@ describe("the seat's word", () => {
 		const retired = new Map([["gavin", { why: "we use one lead at a time", ask: "gavin", at: 1 }]]);
 		expect(takeName(pool({ seat: true, retired }))).toEqual({
 			kind: "refused",
-			error: 'the label "gavin" is retired (we use one lead at a time) — ask gavin to lift it.',
+			error: 'the label "gavin" is retired (we use one lead at a time) — only gavin can free it.',
 		});
 	});
 });
@@ -102,7 +102,7 @@ describe("a name a person typed", () => {
 		const retired = new Map([["sam", { why: "left the project", ask: "gavin", at: 1 }]]);
 		expect(takeName(pool({ wanted: "sam", retired }))).toEqual({
 			kind: "refused",
-			error: 'the label "sam" is retired (left the project) — ask gavin to lift it.',
+			error: 'the label "sam" is retired (left the project) — only gavin can free it.',
 		});
 	});
 });

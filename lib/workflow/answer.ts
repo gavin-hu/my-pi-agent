@@ -106,7 +106,7 @@ export type CardOp =
 	 * word are not arguments — they are the presentation's and the lane's, because that is what the
 	 * person is looking at when they type the word.
 	 */
-	| { kind: "delegate"; minutes?: number }
+	| { kind: "lend"; minutes?: number }
 	/**
 	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
 	 *

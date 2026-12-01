@@ -29,7 +29,7 @@ import { MAX_WAIT_MS } from "../extensions/job/waiters.ts";
 import { MAX_LABEL as WATCH_LABEL, MAX_EXCLUDE, MAX_PATTERN, MAX_SOURCE } from "../extensions/watch/schema.ts";
 import { MAX_LABEL } from "../lib/session/who.ts";
 import { MAX_PATHS as MAX_SESSION_PATHS, MIN_PATHS } from "../extensions/session-bus/protocol.ts";
-import { MAX_CONTENT } from "../lib/todo/item.ts";
+import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/todo/item.ts";
 import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
 import { MAX_MESSAGE_TEXT } from "../lib/session/mail.ts";
 import { MAX_BODY_CHARS } from "../extensions/web-access/fetch/config.ts";
@@ -92,6 +92,7 @@ const CARRIED: readonly Carried[] = [
 	// One item's text on either half of a todo, and the objective the goal tool refuses past.
 	{ tool: "todo", at: "todos[items].content", bound: "maxLength", value: MAX_CONTENT },
 	{ tool: "todo", at: "todos[items].activeForm", bound: "maxLength", value: MAX_CONTENT },
+	{ tool: "todo", at: "todos[items].planStep.path", bound: "maxLength", value: MAX_PLAN_PATH },
 	{ tool: "goal", at: "objective", bound: "maxLength", value: MAX_OBJECTIVE },
 	{ tool: "team", at: "to", bound: "maxLength", value: MAX_LABEL },
 	{ tool: "team", at: "note", bound: "maxLength", value: MAX_MESSAGE_TEXT },

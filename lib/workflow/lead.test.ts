@@ -127,10 +127,10 @@ describe("signRefusal", () => {
 
 	test("a session that is not the lead is told whose signature the gate takes, and how to ask", () => {
 		expect(signRefusal(CARD, PEER, LEAD, "approve", NOW)).toBe(
-			"#4's contract is a person's to sign: `/board approve 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records team-lead.",
+			"#4's contract is a person's to sign: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen. The sign records team-lead.",
 		);
 		expect(signRefusal(CARD, PEER, LEAD, "review", NOW)).toBe(
-			"#4 is a person's to spot-check: `/board review 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records team-lead.",
+			"#4 is a person's to spot-check: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen. The sign records team-lead.",
 		);
 	});
 
@@ -138,10 +138,10 @@ describe("signRefusal", () => {
 		// The sentence a project sees before it has stated its team: the way out is the setting, or
 		// the person at the keyboard — never a peer to ask, because there is nobody to ask.
 		expect(signRefusal(CARD, PEER, "", "approve", NOW)).toBe(
-			"#4's contract is a person's to sign: `/board approve 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records the person.",
+			"#4's contract is a person's to sign: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen. The sign records the person.",
 		);
 		expect(signRefusal(CARD, PEER, "", "review", NOW)).toBe(
-			"#4 is a person's to spot-check: `/board review 4` at the keyboard, or `/board delegate 4` lends api-core the pen. The sign records the person.",
+			"#4 is a person's to spot-check: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen. The sign records the person.",
 		);
 		// The person is still the one door the gate accepts.
 		expect(signRefusal(CARD, personActor(), "", "approve", NOW)).toBeUndefined();
@@ -164,16 +164,16 @@ describe("holderRefusal", () => {
 describe("missingSign", () => {
 	test("a lane that needs a sign names both ways to give it, and the channel that reaches the lead", () => {
 		expect(missingSign(CARD, LEAD, "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and team-lead signs with `/board approve 4`.",
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and team-lead signs with `/board sign 4`.",
 		);
 		expect(missingSign(CARD, LEAD, "review")).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and team-lead signs with `/board review 4`.",
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and team-lead signs with `/board sign 4`.",
 		);
 	});
 
 	test("with no lead named, it is the person's door that opens the lane", () => {
 		expect(missingSign(CARD, "", "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and the person signs with `/board approve 4`.",
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and the person signs with `/board sign 4`.",
 		);
 	});
 });
@@ -182,13 +182,13 @@ describe("the run a spot-check records", () => {
 	/** The sentence the `done` gate is refused with when the contract named a command and no run came. */
 	test("a missing run names the command and both doors that would record one", () => {
 		expect(unverifiedSpotCheck(CARD, "bun run check", LEAD)).toBe(
-			"#4's contract names `bun run check`, and its spot-check carries no result: the lead (team-lead) records one with `review` or `/board review 4`.",
+			"#4's contract names `bun run check`, and its spot-check carries no result: the lead (team-lead) records one with `review` or `/board sign 4`.",
 		);
 	});
 
 	test("a stale run says what to re-run, and why the last one stopped counting", () => {
 		expect(staleSpotCheck(CARD, "bun run check", LEAD)).toBe(
-			"#4 was written after its spot-check, so the run no longer speaks for it — run `bun run check` and review again: the lead (team-lead) with `review` or `/board review 4`. Where its work is already in the base there is no tree left to run: `move 4 plan` then `move 4 execute` drops the sign and keeps the contract and its approval, and `move 4 done` with `override` and the reason records the merge.",
+			"#4 was written after its spot-check, so the run no longer speaks for it — run `bun run check` and review again: the lead (team-lead) with `review` or `/board sign 4`. Where its work is already in the base there is no tree left to run: `move 4 plan` then `move 4 execute` drops the sign and keeps the contract and its approval, and `move 4 done` with `override` and the reason records the merge.",
 		);
 	});
 

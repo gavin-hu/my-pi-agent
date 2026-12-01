@@ -41,7 +41,7 @@ export interface RosterLabel {
  * Neither is the round itself — `formatRound` below is — but both name it, and #579 left them
  * stating it in different words. One sentence, so a rename lands in both.
  */
-export const LEAD_ROUND = "The lead's round: who holds what, and what needs a decision.";
+export const LEAD_ROUND = "The lead's round: who is here, and what needs a decision.";
 
 /**
  * One count in the rollup's headline: the words a reader gets, and what they count.
@@ -168,10 +168,7 @@ function doneWord(cards: readonly Card[], round: RoundSummary): string {
  * a machine where the bus has recorded nobody.
  */
 export function formatRound(cards: readonly Card[], round: RoundSummary, roster?: readonly RosterLabel[]): string {
-	const headline = roundTally(cards, round)
-		.map((entry) => entry.word)
-		.join(" · ");
-	const lines = [headline];
+	const lines = [roundHeadline(cards, round)];
 	// The history is counted as it goes, so its one line can follow the owner lines and the
 	// queue can start where a lead actually decides something.
 	let history = 0;
@@ -194,6 +191,33 @@ export function formatRound(cards: readonly Card[], round: RoundSummary, roster?
 		lines.push(listed === "" ? `${group.label} (${counts})` : `${group.label} (${counts}): ${listed}`);
 	}
 	if (history > 0) lines.push(historyLine(history, finished));
+	const decisions = formatDecisions(cards, round);
+	if (decisions !== "") lines.push(...decisions.split("\n"));
+	return lines.join("\n");
+}
+
+/**
+ * The rollup's headline: the counts in one line, in the order a lead reads them.
+ *
+ * The first line `formatRound` has always printed, and the team's round prints it too — one body, so
+ * the page and `/team` cannot count one board two ways.
+ */
+export function roundHeadline(cards: readonly Card[], round: RoundSummary): string {
+	return roundTally(cards, round)
+		.map((entry) => entry.word)
+		.join(" · ");
+}
+
+/**
+ * The groups a lead acts on, one line each, in the order a card waits: ready, then the pool, then the
+ * gates, then the lanes.
+ *
+ * Split from {@link formatRound} for the surface that prints the people first: `/team` lists the team
+ * and then these, where the page prints its owners and then these. Both read this one body, so a group
+ * added to a lane appears on both or on neither.
+ */
+export function formatDecisions(cards: readonly Card[], round: RoundSummary): string {
+	const lines: string[] = [];
 	lines.push(...group("ready", round.ready));
 	lines.push(...group("unassigned", round.unassigned));
 	// Beside the pool it came out of, and never instead of it: the shelf is a count a reader can
@@ -293,7 +317,7 @@ export const HISTORY_LINE_JS = pageSource(historyLine);
 /**
  * What a sign's run was, as one clause: ``· ran `bun run check` in the checkout (exit 0, main @ 3ccd9cda)``.
  *
- * Three surfaces print it — the transcript's card, the person's `/board review` line, and the page's
+ * Three surfaces print it — the transcript's card, the person's `/board sign` line, and the page's
  * dialog — and all three read the one record, so the sentence is here rather than a third time
  * beside the third printer. `checkout` replaces the path it was derived from: the checkout is the
  * tree everybody knows, while a worktree keeps its path, because that is the tree a reviewer has to
@@ -344,7 +368,7 @@ export const RAN_CLAUSE_JS = pageSource(ranClause);
 /**
  * The merge a review became, in the phrase the signature line carries.
  *
- * One body for the person's `/board review` line: two surfaces that each spell a landing will spell
+ * One body for the person's `/board sign` line: two surfaces that each spell a landing will spell
  * it differently the first day one of them gains a case, and the page's dialog names the merge as a
  * rung of its own rather than as a clause under a sign. Empty for a card closed by instruction,
  * which has no landing to name.

@@ -20,6 +20,17 @@ export const TODO_STATUSES = ["pending", "in_progress", "completed"] as const;
 /** One item's status. */
 export type TodoStatus = (typeof TODO_STATUSES)[number];
 
+/** Longest plan-store key a row may carry, matching the cap a card's plan path is held to. */
+export const MAX_PLAN_PATH = 1024;
+
+/** The plan step a row came from: the store key plan wrote, and its 1-based number. */
+export interface PlanStepRef {
+	/** The plan-store key, as `resolvePlanArg` returned it. Opaque here. */
+	path: string;
+	/** The 1-based step number in that plan. */
+	step: number;
+}
+
 /** Maximum number of items in one list. */
 export const MAX_TODOS = 50;
 /** Maximum length of a single item's text. */
@@ -33,6 +44,13 @@ export interface TodoItem {
 	status: TodoStatus;
 	/** Present-continuous label drawn in place of the content while in progress. */
 	activeForm?: string;
+	/**
+	 * The plan step this row came from, when a plan seeded it.
+	 *
+	 * It selects the row a plan's tick updates — nothing else. Ownership stays with plan's
+	 * own record of what it seeded, because any caller of the tool can set this field.
+	 */
+	planStep?: PlanStepRef;
 }
 
 const STATUS_SET: ReadonlySet<string> = new Set(TODO_STATUSES);
@@ -57,6 +75,24 @@ export function readStatus(raw: unknown): TodoStatus | undefined {
  */
 export function itemKey(content: string): string {
 	return content.toLowerCase();
+}
+
+/**
+ * The marker a stored row carries, or `undefined` when it carries none this build can read.
+ *
+ * A marker is dropped rather than refused: it selects which row a tick reaches and confers
+ * nothing, so a malformed one costs the row its marker, never the list its readability. The
+ * path is compared as the string `plan` wrote — this module never resolves or re-derives it.
+ */
+export function planStepOf(raw: unknown): PlanStepRef | undefined {
+	if (!raw || typeof raw !== "object") return undefined;
+	const ref = raw as { path?: unknown; step?: unknown };
+	if (typeof ref.path !== "string") return undefined;
+	const path = ref.path.trim();
+	if (!path || path.length > MAX_PLAN_PATH) return undefined;
+	if (/[\u0000-\u001F\u007F]/.test(path)) return undefined;
+	if (typeof ref.step !== "number" || !Number.isInteger(ref.step) || ref.step < 1) return undefined;
+	return { path, step: ref.step };
 }
 
 /** Whether a row is still to do. */

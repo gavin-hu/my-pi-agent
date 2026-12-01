@@ -14,15 +14,32 @@
  * ceiling, and a session that never types the word should not pay for it.
  */
 
-import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../lib/format.ts";
 import { formatReleased, formatStillOn, type LeaveFacts } from "../../lib/workflow/leave.ts";
-import type { LeadDoor } from "./commands.ts";
+import type { LeaveAnswer } from "./runtime.ts";
 
 /** What one call answered: the line to show, and the tone it is news in. */
 export interface LeadAnswer {
 	text: string;
 	tone: "info" | "warning";
+}
+
+/**
+ * The seat's door, as `/lead` needs it: the one question the toggle asks, its two directions, and what
+ * giving it back answered. All of them live in `index.ts`, where the runtime is loaded on first use —
+ * the command stays words, so this interface is the whole of what it knows about the seat.
+ */
+export interface LeadDoor {
+	/** Whether this session holds the seat, asked after the reconcile that decides it. */
+	held(ctx: ExtensionContext): Promise<boolean>;
+	/** Enter, displacing a live holder when `steal`: the line to show, or the sentence that refused. */
+	enter(ctx: ExtensionCommandContext, options: { steal: boolean }): Promise<string>;
+	/**
+	 * Give it back: the blockers that refuse it with the seat untouched, or the leave's facts. The team
+	 * goes with the seat, and the slot is the leave's to drop.
+	 */
+	leave(ctx: ExtensionCommandContext): Promise<LeaveAnswer>;
 }
 
 /** Everything one call needs: the seat's door, the context it acts in, and whether a bus is loaded. */

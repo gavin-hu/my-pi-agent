@@ -98,19 +98,6 @@ export async function retireName(
 	});
 }
 
-/** Lift one retirement: the name is joinable again. */
-export async function liftName(file: TeamFile & { label: string }): Promise<TeamNamesWrite> {
-	return underLock(file, (current) => {
-		const key = labelKey(file.label);
-		if (current.retired[key] === undefined) return { ok: false, error: `there is no retirement for "${file.label}".` };
-		const retired = { ...current.retired };
-		delete retired[key];
-		// The record stays with an empty set: a board that retired nothing is still a board, and a delete
-		// here would be one more write that can lose to a rival.
-		return write(file, { v: TEAM_VERSION, retired });
-	});
-}
-
 /** Run one write under the board's lock, handing it the record as it stands. */
 async function underLock(
 	file: TeamFile,
