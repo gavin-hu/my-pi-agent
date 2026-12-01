@@ -45,7 +45,8 @@ import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./trans
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
 import { penMark, signedAs } from "../board/sign.ts";
 import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
-import { ownerRefusal, type WipLimits, wipRefusal } from "./limits.ts";
+import { ownerRefusal, wipRefusal } from "./limits.ts";
+import type { WipLimits } from "../board/settings.ts";
 import { owesHandoff } from "../board/card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
 import { CardOp, Prepared } from "./rules.ts";

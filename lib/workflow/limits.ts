@@ -7,31 +7,17 @@
  * session can start. The limit is a hard gate rather than a hint — a lane that is over its
  * limit is a queue nobody is reviewing, and a warning nobody reads is the same as no limit.
  *
- * The two numbers are read from the `board` section by `board/settings.ts`, which clamps each to
- * `1..MAX_WIP` so a typo cannot stop a board, and `config.ts` hands the result to `applyOp`. That
- * keeps `rules.ts` pure: the rule decides, the owner of the setting supplies the number, and this
- * module is only the arithmetic and the sentence.
+ * The two numbers are read from the `board` section by `board/settings.ts`, which owns the shape and
+ * the default they are read into and clamps each to `1..MAX_WIP` so a typo cannot stop a board, and
+ * `config.ts` hands the result to `applyOp`. That keeps `rules.ts` pure: the rule decides, the owner
+ * of the setting supplies the number, and this module is only the arithmetic and the sentence.
  */
 
 import { type Card, holds } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Lane } from "../board/lane.ts";
+import { DEFAULT_WIP, type LimitedLane, type WipLimits } from "../board/settings.ts";
 import { LANE_RULES } from "./transitions.ts";
-
-/** The lanes a limit applies to: the two a card is pulled into. */
-export type LimitedLane = "plan" | "execute";
-
-/** The limits one board enforces: two lanes, and one session. */
-export type WipLimits = Record<LimitedLane, number> & {
-	/**
-	 * How many cards one session may hold in flight. The lane caps bound a team; this bounds a
-	 * session, which is the "one card at a time" rule with a number behind it.
-	 */
-	perOwner: number;
-};
-
-/** A board's limits when nobody said otherwise: one card per session, three planning, five in flight. */
-export const DEFAULT_WIP: WipLimits = { perOwner: 1, plan: 3, execute: 5 };
 
 /** The limit a lane is held to, or `undefined` when the lane is not pulled. */
 export function limitOf(lane: Lane, limits: WipLimits): number | undefined {

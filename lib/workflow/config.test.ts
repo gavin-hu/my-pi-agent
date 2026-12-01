@@ -21,8 +21,7 @@ import {
 	readBoardConfig,
 	readTeamConfig,
 } from "./config.ts";
-import { MAX_WIP, normalizeWipConfig } from "../board/settings.ts";
-import { DEFAULT_WIP } from "./limits.ts";
+import { DEFAULT_WIP, MAX_WIP, normalizeWipConfig } from "../board/settings.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

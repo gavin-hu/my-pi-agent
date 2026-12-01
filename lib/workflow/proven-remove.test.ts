@@ -12,7 +12,7 @@ import { basename, dirname, join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { textOf } from "../../test/helpers/scan.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { removeIfProven } from "./proven-remove.ts";
+import { removeIfProven } from "../board/write.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

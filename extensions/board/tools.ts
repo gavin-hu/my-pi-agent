@@ -17,7 +17,6 @@ import { StringEnum } from "../../lib/tool-schema.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { BOARD_ACTION_DOCS, BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
-import { runAction } from "../../lib/workflow/dispatch.ts";
 import { type BoardArgs, BoardParams } from "../../lib/workflow/params.ts";
 import { renderBoardCall, renderBoardResult } from "./render.ts";
 
@@ -77,7 +76,10 @@ export function registerTools(
 		executionMode: "sequential",
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			// The state read is the session's own: the door asks for it through the input rather than
-			// importing the surface, and loading it here keeps it off the registration graph.
+			// importing the surface, and loading it here keeps it off the registration graph. The dispatch
+			// loads the same way: the tool exists before any call does, so nothing about an action's run
+			// is worth paying at registration.
+			const { runAction } = await import("../../lib/workflow/dispatch.ts");
 			return runAction({
 				pi,
 				runtime,
