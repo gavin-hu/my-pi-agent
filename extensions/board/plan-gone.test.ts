@@ -36,7 +36,7 @@ describe("a plan that is gone", () => {
 			viewOf({
 				store,
 				now: () => NOW,
-				bus: async () => ({ roster: undefined, waiting: { messages: [], dropped: 0 } }),
+				bus: async () => ({ roster: undefined, waiting: { messages: [], replies: new Set<string>() } }),
 				host: async () => undefined,
 				planDir: () => Promise.resolve(planDir),
 				// No slots here: the rows are named by the address, which is the fallback these cases read.
@@ -69,7 +69,7 @@ describe("a plan that is gone", () => {
 		const view = await viewOf({
 			store,
 			now: () => NOW,
-			bus: async () => ({ roster: undefined, waiting: { messages: [], dropped: 0 } }),
+			bus: async () => ({ roster: undefined, waiting: { messages: [], replies: new Set<string>() } }),
 			host: async () => undefined,
 			planDir: () => Promise.resolve(planDir),
 			// No slots here: the rows are named by the address, which is the fallback these cases read.
