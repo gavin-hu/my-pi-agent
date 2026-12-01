@@ -52,7 +52,7 @@ describe("leaving the team", () => {
 
 		expect(asked).toEqual(["unregister"]);
 		expect(notifications.at(-1)).toBe(
-			"team: billing-lead is off the team — its record is gone and the label is free. Released: src/billing.",
+			"team: s-lead is off the team — its record is gone and the name is free. Released: src/billing.",
 		);
 	});
 
@@ -62,14 +62,14 @@ describe("leaving the team", () => {
 
 		await command.handler("exit", ctx);
 
-		expect(notifications.at(-1)).toBe("team: billing-lead is off the team — its record is gone and the label is free.");
+		expect(notifications.at(-1)).toBe("team: s-lead is off the team — its record is gone and the name is free.");
 	});
 
 	test("asks who once, so one leave reads the standings once", async () => {
 		const { leave } = leaving({ ok: true, removed: true, record: registeredRecord("billing-lead"), released: [] });
 		const { command, ctx, notifications, board } = mount({ leave });
-		// The blockers and the slot both need the session's name, and reading it twice pays the
-		// standings twice: `who` reads every slot on the board.
+		// The blockers and the name both need this session's own row, and reading it twice pays the roster
+		// twice: `who` is one read, and a leave asks it once.
 		let asked = 0;
 		const who = board.runtime.who;
 		board.runtime.who = (inner, cwd) => ((asked += 1), who(inner, cwd));
@@ -77,7 +77,7 @@ describe("leaving the team", () => {
 		await command.handler("exit", ctx);
 
 		expect(asked).toBe(1);
-		expect(notifications.at(-1)).toBe("team: billing-lead is off the team — its record is gone and the label is free.");
+		expect(notifications.at(-1)).toBe("team: s-lead is off the team — its record is gone and the name is free.");
 	});
 
 	test("reads a session that was on no bus as nothing to leave, not as a failure", async () => {

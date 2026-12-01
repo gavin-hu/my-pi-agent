@@ -4,21 +4,24 @@
  * A record used to belong to a transcript, so the shutdown that ended one removed it and a `/new`
  * dropped the name, the mail cursor, the watch, the claims and the card with it. These cases pin the
  * rule that replaced it — a start whose reason is `"new"` serves the row this process left, and a
- * start whose own session id already has a row adopts that row's name and start time, whatever its
- * reason — and, more importantly, the direction every guard fails in: a start that cannot be sure
- * mints, because a wrong serve hands one peer's mail and work to another.
+ * start whose own session id already has a row adopts that row's start time, whatever its reason —
+ * and, more importantly, the direction every guard fails in: a start that cannot be sure mints,
+ * because a wrong serve hands one peer's mail and work to another.
+ *
+ * The word a record is filed under is no longer derived from Pi's title (#1099): it is the name the
+ * record carries, else the id's tail. So these cases read a name where they used to read a title.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { SessionRecord } from "./types.ts";
-import { type StartFacts, ADOPT_WINDOW_MS, endRecord, startRecord } from "./own-record.ts";
-import { createBusStore } from "./store.ts";
 import { recordFacts, rosterStateOf, SESSION_TTL_MS } from "../../lib/session-roster.ts";
+import { sessionRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { sessionRecord } from "../../test/helpers/bus.ts";
+import { ADOPT_WINDOW_MS, endRecord, type StartFacts, startRecord } from "./own-record.ts";
+import { createBusStore } from "./store.ts";
+import type { SessionRecord } from "./types.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -71,21 +74,32 @@ async function leftBehind(store: ReturnType<typeof createBusStore>, fields: Part
 }
 
 describe("the record a start serves", () => {
-	test("a fresh start mints one under its session id", async () => {
+	test("a fresh start mints one under its session id, filed under the id's tail", async () => {
 		const { facts } = started({ reason: "startup" });
 		const { record, served } = await startRecord(facts);
 		expect(served).toBe(false);
 		expect(record.id).toBe("new-session");
-		expect(record.label).toBe("jack");
+		// No name was ever taken, so the record is filed under the tail of its id and not under a title.
+		expect(record.label).toBe("ession");
 		expect(record.startedAt).toBe(NOW);
 	});
 
-	test("a session Pi has not titled is addressed by its id", async () => {
+	test("a session nobody named is addressed by its id's tail, and a name it carries is kept", async () => {
 		const id = "01a22c82-1e38-7319-bed1-60da4e4a7647";
 		const { ctx: untitled } = fakeCtx({ cwd: "/repo", sessionId: id });
 		const { facts } = started({ context: untitled as ExtensionContext, id });
-		const { record } = await startRecord(facts);
-		expect(record.label).toBe(id);
+		expect((await startRecord(facts)).record.label).toBe("4a7647");
+		// The name a join wrote on the row is the one a start keeps: it lives on the record now (#1099).
+		const named = started({
+			context: untitled as ExtensionContext,
+			id,
+		});
+		await named.store.writeSession({
+			...sessionRecord(id, NOW - 10),
+			label: "tom",
+			details: { team: { name: "tom" } },
+		});
+		expect((await startRecord(named.facts)).record.label).toBe("tom");
 	});
 
 	test("a `/new` start serves the row the previous transcript left, its watch with it", async () => {
@@ -95,9 +109,8 @@ describe("the record a start serves", () => {
 		const { record, served } = await startRecord(facts);
 		expect(served).toBe(true);
 		expect(record.id).toBe("old-session");
-		// The address is this start's own, derived from the transcript it holds: a served row keeps its
-		// id, mail, watch and age, and never its word (card #1077).
-		expect(record.label).toBe("jack");
+		// A served row keeps its id, mail, watch, age and its name: the word lives on the record now.
+		expect(record.label).toBe("ession");
 		expect(record.watching).toEqual({ armed: true, wake: true });
 		expect(record.seenMail).toEqual(["m1"]);
 		// The record began when it began: the Team tab must not draw this peer as new.
@@ -128,9 +141,8 @@ describe("the record a start serves", () => {
 		// Adopted, not served: a reload must not put a session on the bus on the strength of a restart.
 		expect(served).toBe(false);
 		expect(record.id).toBe("new-session");
-		// The transcript's title, and the moment it began: the name is derived at every start (card
-		// #1077), so Pi's word for this transcript replaces the one the row held; the clock is the row's.
-		expect(record.label).toBe("jack");
+		// The moment it began is the row's; the word is the record's own, and this row carries no name.
+		expect(record.label).toBe("ession");
 		expect(record.startedAt).toBe(50);
 		// Only the membership and the age are the row's; the process is this one.
 		expect(record.pid).toBe(PID);
@@ -151,7 +163,7 @@ describe("the record a start serves", () => {
 			const { record, served } = await startRecord(facts);
 			expect(served).toBe(false);
 			expect(record.id).toBe(facts.id);
-			expect(record.label).toBe("jack");
+			expect(record.label).toBe("ession");
 			expect(record.startedAt).toBe(500);
 			// The row's watch pair goes with the name, so the first save after a start cannot erase it
 			// before a join writes the mode again.

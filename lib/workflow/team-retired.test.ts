@@ -7,22 +7,15 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { boardDir, boardRoot, dropRoot, FIXTURE_NOW } from "../../test/helpers/standings-fixture.ts";
 import { asTeamNames, liftName, readNames, retireName, TEAM_FILE, type TeamFile } from "./team-retired.ts";
 
-const ROOT = mkdtempSync(join(tmpdir(), "pi-team-retired-"));
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
+const ROOT = boardRoot("pi-team-retired-");
+afterAll(() => dropRoot(ROOT));
 
-const NOW = 1_000_000;
-
-/** One board directory of this case's own, with the lock beside it as the product files it. */
-function board(name: string): TeamFile {
-	const dir = join(ROOT, name);
-	mkdirSync(dir, { recursive: true });
-	return { dir, lockDir: join(ROOT, `${name}-presence`), now: NOW };
-}
+const NOW = FIXTURE_NOW;
 
 /** The record as the file holds it, untrusted, for cases about what is actually on disk. */
 function onDisk(file: TeamFile): unknown {
@@ -40,7 +33,7 @@ describe("the record", () => {
 	});
 
 	test("refuses a record this build cannot read, rather than reading it as nothing retired", async () => {
-		const file = board("debris");
+		const file = boardDir(ROOT, "debris");
 		writeFileSync(join(file.dir, TEAM_FILE), "not json");
 		expect((await readNames(file.dir)).kind).toBe("unreadable");
 		writeFileSync(join(file.dir, TEAM_FILE), JSON.stringify({ v: 99, retired: {} }));
@@ -62,7 +55,7 @@ describe("the record", () => {
 
 describe("retiring a name", () => {
 	test("writes the reason, the person to ask and the moment, keyed without case", async () => {
-		const file = board("retire");
+		const file = boardDir(ROOT, "retire");
 		expect(await retireName(decision(file, "Tom"))).toEqual({
 			ok: true,
 			names: { v: 1, retired: { tom: { why: "left the project", ask: "gavin", at: NOW } } },
@@ -75,7 +68,7 @@ describe("retiring a name", () => {
 	});
 
 	test("is refused for a name a live session wears, which has to exit first", async () => {
-		const file = board("worn");
+		const file = boardDir(ROOT, "worn");
 		expect(await retireName(decision(file, "tom", ["TOM"]))).toEqual({
 			ok: false,
 			error: '"tom" is worn by a live session, so it has to exit first.',
@@ -83,7 +76,7 @@ describe("retiring a name", () => {
 	});
 
 	test("is refused twice, so a person's first reason is not quietly replaced", async () => {
-		const file = board("twice");
+		const file = boardDir(ROOT, "twice");
 		await retireName(decision(file, "tom"));
 		expect(await retireName({ ...decision(file, "tom"), why: "another reason" })).toEqual({
 			ok: false,
@@ -92,7 +85,7 @@ describe("retiring a name", () => {
 	});
 
 	test("keeps the other names when one is retired", async () => {
-		const file = board("two-names");
+		const file = boardDir(ROOT, "two-names");
 		await retireName(decision(file, "tom"));
 		await retireName({ ...decision(file, "sam"), why: "moved teams", ask: "ada" });
 		expect(onDisk(file)).toEqual({
@@ -106,7 +99,7 @@ describe("retiring a name", () => {
 
 	test("is not written when another session renamed over the record in the same instant", async () => {
 		const file: TeamFile = {
-			...board("rival"),
+			...boardDir(ROOT, "rival"),
 			afterWrite: async (path) => {
 				writeFileSync(path, JSON.stringify({ v: 1, retired: { sam: { why: "theirs", ask: "them", at: 2 } } }));
 			},
@@ -118,7 +111,7 @@ describe("retiring a name", () => {
 	});
 
 	test("writes nothing over a record it cannot read", async () => {
-		const file = board("debris-verb");
+		const file = boardDir(ROOT, "debris-verb");
 		writeFileSync(join(file.dir, TEAM_FILE), "not json");
 		const written = await retireName(decision(file, "tom"));
 		expect(written.ok).toBe(false);
@@ -128,7 +121,7 @@ describe("retiring a name", () => {
 
 describe("lifting a retirement", () => {
 	test("frees the name and leaves the others", async () => {
-		const file = board("lift");
+		const file = boardDir(ROOT, "lift");
 		await retireName(decision(file, "tom"));
 		await retireName({ ...decision(file, "sam"), why: "moved teams", ask: "ada" });
 		expect(await liftName({ ...file, label: "Tom" })).toEqual({
@@ -138,7 +131,7 @@ describe("lifting a retirement", () => {
 	});
 
 	test("is refused for a name nobody retired", async () => {
-		expect(await liftName({ ...board("lift-none"), label: "tom" })).toEqual({
+		expect(await liftName({ ...boardDir(ROOT, "lift-none"), label: "tom" })).toEqual({
 			ok: false,
 			error: 'there is no retirement for "tom".',
 		});

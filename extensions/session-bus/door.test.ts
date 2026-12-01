@@ -31,8 +31,6 @@ const NOW = 1_000_000;
 const HOUR = 3_600_000;
 /** A process that is not running: the harness's `alive` says so, whatever its heartbeat claims. */
 const DEAD = 40_001;
-/** A process that is running. */
-const ALIVE = 40_002;
 /** The one message no record holds, written the way a send writes one: through the store. */
 const ORPHAN = "1794547913406-450281a3";
 
@@ -73,7 +71,7 @@ async function harness(
 	const command = fake.commands.get("sessions") as SessionsCommand | undefined;
 	if (!command) throw new Error("sessions command not registered");
 	await bus.start(ctx as ExtensionContext);
-	if (options.join !== false) await bus.register({});
+	if (options.join !== false) await bus.register({ details: { team: { name: "frontend" } } });
 	return { bus, ctx: ctx as ExtensionContext, notices, confirms, command };
 }
 
@@ -93,13 +91,13 @@ async function land(dir: string, to: string, at: number, id = ORPHAN): Promise<v
 }
 
 describe("the words the door knows", () => {
-	test("completes clean, drop and forget, and offers nothing for a word it does not know", async () => {
+	test("completes clean and drop, and offers nothing for a word it does not know", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { bus, command } = await harness(dir);
 		const complete = async (prefix: string) =>
 			((await command.getArgumentCompletions?.(prefix)) ?? []).map((item) => item.value);
 
-		expect(await complete("")).toEqual(["clean", "drop", "forget"]);
+		expect(await complete("")).toEqual(["clean", "drop"]);
 		expect(await complete("cl")).toEqual(["clean"]);
 		expect(await complete("drpo")).toEqual([]);
 		await bus.stop();
@@ -116,8 +114,6 @@ describe("the words the door knows", () => {
 		// The ids and labels a person cannot type from memory, read from the snapshot they are drawn on.
 		expect(await complete("drop ")).toEqual([`drop ${ORPHAN}`]);
 		expect(await complete("drop 1794")).toEqual([`drop ${ORPHAN}`]);
-		expect(await complete("forget ")).toEqual(["forget crashed"]);
-		expect(await complete("forget cr")).toEqual(["forget crashed"]);
 		// An age is a shape rather than a fact, so the door offers the ones people reach for.
 		expect(await complete("clean ")).toEqual(["clean 1h", "clean 6h", "clean 12h", "clean 1d", "clean 7d"]);
 		// One argument, so a satisfied word offers nothing: a second id is typed, not completed.
@@ -134,7 +130,6 @@ describe("the words the door knows", () => {
 		expect(await command.getArgumentCompletions?.("")).toEqual([
 			{ value: "clean", label: "clean" },
 			{ value: "drop", label: "drop" },
-			{ value: "forget", label: "forget" },
 		]);
 		expect(await command.getArgumentCompletions?.("drop ")).toBeNull();
 	});
@@ -148,7 +143,7 @@ describe("the words the door knows", () => {
 
 		const warning = notices.find((entry) => entry.kind === "warning");
 		expect(warning?.message).toContain('sessions: no word "drpo"');
-		expect(warning?.message).toContain("clean [<age>], drop <id>…, forget <label|id>…");
+		expect(warning?.message).toContain("clean [<age>], drop <id>…");
 		// Outside the TUI there is no board to mount, so the stray word prints the listing — and it
 		// destroys nothing, which is the compatibility this command owes its one old act.
 		expect(notices.at(-1)?.message).toContain("Sessions (1)");
@@ -227,61 +222,6 @@ describe("the command's drop", () => {
 		expect(notices.at(-1)?.message).toContain("Not dropped:");
 		expect(notices.at(-1)?.message).toContain("is held by frontend");
 		expect((await bus.peek()).unread.size).toBe(1);
-		await bus.stop();
-	});
-});
-
-describe("the command's forget", () => {
-	test("forgets the name it was given and says what went back", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const { bus, ctx, notices, command } = await harness(dir);
-		await seed(dir);
-		await createBusStore({ dir }).claimAll(["src/a.ts", "src/b.ts"], "s-dead", "crashed", NOW);
-
-		await command.handler("forget crashed", ctx);
-
-		expect(notices.at(-1)?.message).toBe("Forgot crashed — its name is free, and 2 claims went back.");
-		expect(notices.at(-1)?.kind).toBe("info");
-		expect(await createBusStore({ dir }).session("s-dead")).toBeUndefined();
-		await bus.stop();
-	});
-
-	test("asks first where there is a UI, and frees nothing when the question is declined", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const { bus, ctx, notices, confirms, command } = await harness(dir, { mode: "tui", confirm: false });
-		await seed(dir);
-
-		await command.handler("forget crashed", ctx);
-
-		expect(confirms[0]?.title).toBe("Forget this stopped session?");
-		expect(confirms[0]?.message).toContain("The name goes free for a new session to take");
-		expect(notices.at(-1)?.message).toBe("Nothing was forgotten.");
-		expect(await createBusStore({ dir }).session("s-dead")).toBeDefined();
-		await bus.stop();
-	});
-
-	test("warns, and keeps the record, when the pid is alive", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const { bus, ctx, notices, command } = await harness(dir);
-		await seed(dir, { id: "s-alive", label: "asleep", pid: ALIVE });
-
-		await command.handler("forget asleep", ctx);
-
-		expect(notices.at(-1)?.kind).toBe("warning");
-		expect(notices.at(-1)?.message).toBe("Not forgotten: asleep is already in use by session s-alive.");
-		expect(await createBusStore({ dir }).session("s-alive")).toBeDefined();
-		await bus.stop();
-	});
-
-	test("a bare forget frees nothing and names the syntax", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const { bus, ctx, notices, command } = await harness(dir);
-		await seed(dir);
-
-		await command.handler("forget", ctx);
-
-		expect(notices.at(-1)?.message).toContain("/sessions forget <label|id>");
-		expect(await createBusStore({ dir }).session("s-dead")).toBeDefined();
 		await bus.stop();
 	});
 });

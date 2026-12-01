@@ -7,11 +7,11 @@
  * read the message — `delivered` means a message file was written for it.
  */
 
-import { type Card, cardRef } from "../../lib/workflow/card.ts";
-import { teamPhrase } from "../../lib/workflow/round-text.ts";
 import { sanitizeLine } from "../../lib/format.ts";
 import { ALARM_REASON } from "../../lib/session-roster.ts";
 import { type DeliveryFailure, notDeliveredLine } from "../../lib/session-tool.ts";
+import { type Card, cardRef } from "../../lib/workflow/card.ts";
+import { teamPhrase } from "../../lib/workflow/round-text.ts";
 import type { TeamAction } from "./types.ts";
 
 /**
@@ -27,11 +27,11 @@ function namesOf(labels: readonly string[]): string {
 }
 
 /**
- * `/team join` landed: the label peers address, whether mail will reach this session, and what the
- * bar will draw for the name it just took.
+ * `/team join` landed: the name this session wears, whether mail will reach it, and what the bar will
+ * draw for the name it just took.
  */
-export function formatJoined(label: string, watching: { armed: boolean }, note?: string): string {
-	const line = `team: ${teamPhrase({ label, listening: watching.armed })}.`;
+export function formatJoined(name: string, watching: { armed: boolean }, note?: string): string {
+	const line = `team: ${teamPhrase({ name, listening: watching.armed })}.`;
 	return note === undefined ? line : `${line} ${note}`;
 }
 
@@ -41,14 +41,15 @@ export function formatNotJoined(reason: string): string {
 }
 
 /**
- * What `/team exit` gave up: the name it was addressed by.
+ * What `/team exit` gave up: the name it was wearing.
  *
- * The label is said to be free, because that is the fact a session comes back for: nothing else on
- * the bus holds the name it just left. The claims it freed are the leave's own sentence, appended by
- * the door that holds the facts (`leaveWord`), so `/lead`'s line says them the same way.
+ * The name is said to be free, because that is the fact a session comes back for: it lived on the row
+ * that just went, so nothing else on the bus holds it. The claims it freed are the leave's own
+ * sentence, appended by the door that holds the facts (`leaveWord`), so `/lead`'s line says them the
+ * same way.
  */
-export function formatLeft(label: string): string {
-	return `team: ${sanitizeLine(label)} is off the team — its record is gone and the label is free.`;
+export function formatLeft(name: string): string {
+	return `team: ${sanitizeLine(name)} is off the team — its record is gone and the name is free.`;
 }
 
 /** `/team exit` did not land, and the bus's own sentence says why. */
@@ -70,11 +71,11 @@ export function joinNote(picked: string | undefined): string | undefined {
 /**
  * What a bare join says when the team's list gave it no name to hold.
  *
- * The session is on the team and answers to its address, so the line names the door that gives it a
+ * The session is on the team and answers to its id's tail, so the line names the door that gives it a
  * name: nothing was drawn, and a reader who expected a name is owed the reason rather than a silence.
  */
 export function unnamedNote(): string {
-	return "No free name in `team.teammates` — `/team join <label>` picks one, and the address stops being its name.";
+	return "No free name in `team.teammates` — `/team join <label>` picks one, and the id's tail stops being its name.";
 }
 
 /**

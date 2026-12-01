@@ -9,10 +9,10 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createFakePi } from "./fakes.ts";
-import { tempDir } from "./env.ts";
-import { writeBusRecord } from "./bus.ts";
 import { type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
+import { writeBusRecord } from "./bus.ts";
+import { tempDir } from "./env.ts";
+import { createFakePi } from "./fakes.ts";
 
 /** The clock every case in these suites reads. */
 export const NOW = 42_000;
@@ -45,14 +45,19 @@ export function projectWithTeam(
 /**
  * A record on this repository's bus, written where `readRoster` reads it.
  *
- * The label a session writes as comes from here, so a case about a name a person chose has to put
- * the record on the bus first — an empty directory is "no record".
+ * The name a session wears comes from here, so a case about a name a person chose has to put the
+ * record on the bus first — an empty directory is "no record" — and `name` writes the details key a
+ * team's join writes (#1099).
  */
 export async function recordOnBus(
 	runtime: BoardSession,
 	cwd: string,
-	record: { id: string; label: string; lastSeen?: number; pid?: number; host?: string },
+	record: { id: string; label: string; lastSeen?: number; pid?: number; host?: string; name?: string },
 ): Promise<void> {
-	const { lastSeen = NOW, ...rest } = record;
-	writeBusRecord(await runtime.busDir(cwd), { ...rest, lastSeen });
+	const { lastSeen = NOW, name, ...rest } = record;
+	writeBusRecord(await runtime.busDir(cwd), {
+		...rest,
+		lastSeen,
+		...(name === undefined ? {} : { label: name, details: { team: { name } } }),
+	});
 }

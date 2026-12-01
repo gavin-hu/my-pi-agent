@@ -9,7 +9,6 @@
 
 import { describe, expect, test } from "bun:test";
 import {
-	defaultLabel,
 	isTeammate,
 	LABEL_KEY_JS,
 	labelKey,
@@ -17,10 +16,10 @@ import {
 	MAX_TEAMMATES,
 	normalizeLabel,
 	normalizeTeammates,
-	sameLabel,
 	SAME_LABEL_JS,
-	sameOwner,
 	SAME_OWNER_JS,
+	sameLabel,
+	sameOwner,
 	shortId,
 } from "./session-address.ts";
 
@@ -189,37 +188,5 @@ describe("isTeammate", () => {
 		expect(isTeammate(undefined, team)).toBe(false);
 		expect(isTeammate("", team)).toBe(false);
 		expect(isTeammate("gavin", [])).toBe(false);
-	});
-});
-
-describe("defaultLabel", () => {
-	test("prefers the title Pi holds for the session", () => {
-		expect(defaultLabel("billing lead", "01a22c82-1e38-7319-bed1-60da4e4a7647")).toBe("billing lead");
-	});
-
-	test("a blank title is no title, so the id answers", () => {
-		for (const blank of [undefined, "", "   ", "\n"]) {
-			expect(defaultLabel(blank, "01a22c82-1e38-7319-bed1-60da4e4a7647"), String(blank)).toBe(
-				"01a22c82-1e38-7319-bed1-60da4e4a7647",
-			);
-		}
-	});
-
-	test("the id is answered whole, past the cap a typed name is held to", () => {
-		// A truncated id is an address `send` cannot resolve, so the id is not a name that
-		// can be shortened to keep a row one line.
-		const id = "0123456789abcdef".repeat(3);
-		expect(id.length).toBeGreaterThan(40);
-		expect(defaultLabel(undefined, id)).toBe(id);
-	});
-
-	test("`session` when the host reports neither", () => {
-		expect(defaultLabel(undefined, undefined)).toBe("session");
-		expect(defaultLabel("", "  ")).toBe("session");
-	});
-
-	test("a title is flattened and capped like every label", () => {
-		expect(defaultLabel("  billing\nlead  ", "id-1")).toBe("billing lead");
-		expect(defaultLabel("x".repeat(60), "id-1")).toBe("x".repeat(40));
 	});
 });

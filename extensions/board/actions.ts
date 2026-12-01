@@ -23,12 +23,12 @@ import { type Card, cardArg, normalizeCardId } from "../../lib/workflow/card.ts"
 import type { Verification } from "../../lib/workflow/contract.ts";
 import type { LandingVerdict } from "../../lib/workflow/landing.ts";
 import { type Lane, movableLanes } from "../../lib/workflow/lanes.ts";
+import { ranClause } from "../../lib/workflow/round-text.ts";
 import type { CardOp } from "../../lib/workflow/rules.ts";
-import { actorOf, type BoardSession, busActorOf } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession, wordOf } from "../../lib/workflow/session.ts";
 import { type HolderFact } from "../../lib/workflow/signs.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
-import { ranClause } from "../../lib/workflow/round-text.ts";
 import { CLAIM_NEXT, formatCard, formatDropped } from "./format.ts";
 import { refusal } from "./result.ts";
 import type { BoardArgs } from "./schema.ts";
@@ -499,16 +499,17 @@ export async function runAction(input: ActionInput): Promise<ReturnType<typeof t
 			case "drop":
 				return await dropCard(store, me, args, now, cross, ownerLabel);
 			case "land": {
-				// The seat's one verb: its own module, because the fixed argv and the undo are more than
-				// this dispatch should carry, and loaded here so a session that never lands pays nothing.
+				// The seat's one verb: its own module (the fixed argv and the undo are more than a dispatch
+				// carries), loaded so a session that never lands pays nothing.
 				const { landCardDoor } = await (landModule ??= import("./land-action.ts"));
-				// The lease, read where the seat's own verbs write it, and the holder this session is on it: the
-				// bus address, which is the identity `seat.json` records. Deferred, so board's entry graph pays
-				// nothing for a rule only this verb asks (#1069).
+				// The lease, and this session's holder of it: the id `seat.json` records, deferred so the entry
+				// graph pays nothing for a rule only this verb asks (#1069).
 				const seat = async () => {
 					const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
 					const lease = await runtime.store(ctx.cwd);
-					return { read: await readSeat(lease.dir), holder: busActorOf(known.value), now: runtime.now() };
+					const { id } = known.value; // the id a lease records, and the word a line prints
+					const holder = { ...(id === undefined ? {} : { id }), label: wordOf(known.value) };
+					return { read: await readSeat(lease.dir), holder, now: runtime.now() };
 				};
 				const landed = await landCardDoor({ pi, runtime, ctx, me, seat, card: args.card });
 				return landed.kind === "landed"

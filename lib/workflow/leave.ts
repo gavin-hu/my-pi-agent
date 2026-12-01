@@ -1,5 +1,5 @@
 /**
- * Getting off the team: what holds a session there, the leave itself, and the slot it gives up.
+ * Getting off the team: what holds a session there, and the leave itself.
  *
  * `/team exit` and `/lead` ask the same three questions, and neither extension may import the
  * other, so the body lives here. The words stay with the doors: this module answers facts — the
@@ -18,8 +18,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../format.ts";
 import type { Unregister } from "../session-tool.ts";
 import { cardRef, holds } from "./card.ts";
-import { type BoardSession, type SessionName, actorOf, busActorOf } from "./session.ts";
-import type { StandingHolder } from "../session-slots.ts";
+import { actorOf, type BoardSession, type SessionName, wordOf } from "./session.ts";
 
 /**
  * One fact that holds a session on the team, and the verb that frees it.
@@ -97,36 +96,6 @@ export async function leaveBlockers(input: {
 	return blockers;
 }
 
-/**
- * Drop the slot a leaving session held; a label it does not hold is reported, not forced.
- *
- * The slot is found by its holder, not named by the caller: the address a bus record lands on is
- * not the name the slot is kept under, and a session that left must not leave a slot behind that
- * bars the next holder. The record module is deferred, so an entry that never leaves pays nothing
- * for the standing's file layer.
- */
-export async function forgetSlot(input: {
-	session: BoardSession;
-	cwd: string;
-	holder: StandingHolder;
-}): Promise<string | undefined> {
-	const store = await input.session.store(input.cwd).catch(() => undefined);
-	if (store === undefined) return undefined;
-	const { dropStanding } = await import("./standing.ts");
-	const { holderOf, readSlots, slotNameOf } = await import("../session-slots.ts");
-	const { slots } = await readSlots(store.dir);
-	const label = slotNameOf(slots, holderOf(input.holder));
-	if (label === undefined) return undefined;
-	const dropped = await dropStanding({
-		dir: store.dir,
-		lockDir: store.lockDir(),
-		now: input.session.now(),
-		label,
-		holder: holderOf(input.holder),
-	});
-	return dropped.ok ? undefined : dropped.error;
-}
-
 /** What a leave answered, as facts: the door that prints them decides the words. */
 export type LeaveFacts =
 	/** Something still holds this session: nothing was asked and nothing changed. */
@@ -135,15 +104,16 @@ export type LeaveFacts =
 	| { kind: "failed"; error: string }
 	/** The bus had no record of this session: the answer asked for, with no name to give up. */
 	| { kind: "absent" }
-	/** Off the team: the label that went, the claims it freed, and any slot that stayed. */
-	| { kind: "gone"; label: string; released: readonly string[]; kept?: string };
+	/** Off the team: the name that went with the row, and the claims it freed. */
+	| { kind: "gone"; name: string; released: readonly string[] };
 
 /**
- * Leave the team: the blockers, the bus's record, then the slot the record named.
+ * Leave the team: the blockers, then the bus's record.
  *
- * One `who()` serves all three questions — it reads the slots, so a leave that asked twice would
- * pay twice — and it is asked before the blockers so the seat is read from the same name the leave
- * ends under.
+ * One `who()` serves both questions — it reads this session's own row, so a leave that asked twice
+ * would read the roster twice — and it is asked before the blockers so the seat is read from the same
+ * record the leave ends under. The name goes with the row: a name lives on the record, so a session
+ * that leaves returns the word to the pool and nothing has to be dropped afterwards.
  */
 export async function leaveTeam(input: {
 	session: BoardSession;
@@ -157,6 +127,5 @@ export async function leaveTeam(input: {
 	const left = await input.leave.unregister(input.ctx);
 	if (!left.ok) return { kind: "failed", error: left.error };
 	if (!left.removed) return { kind: "absent" };
-	const kept = await forgetSlot({ session: input.session, cwd: input.ctx.cwd, holder: busActorOf(name) });
-	return { kind: "gone", label: left.record.label, released: left.released, ...(kept === undefined ? {} : { kept }) };
+	return { kind: "gone", name: wordOf(name), released: left.released };
 }

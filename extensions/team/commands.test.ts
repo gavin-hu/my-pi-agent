@@ -7,12 +7,12 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
 import { registeredRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { teamCommandHarness } from "../../test/helpers/team.ts";
 import { fakeTeam } from "../../test/helpers/team-join.ts";
 import { TEAM_USAGE } from "./commands.ts";
-import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -73,7 +73,7 @@ describe("the bar hears a door", () => {
 	test("a refused join announces nothing, so no chip is drawn for a name it never took", async () => {
 		const join = announced();
 		const { command, ctx } = mount({
-			team: fakeTeam(() => ({ ok: false, error: "the bus refused" })).team,
+			team: fakeTeam(undefined, () => ({ ok: false, error: "the bus refused" })).team,
 			announce: join.announce,
 		});
 		await command.handler("join billing-core", ctx);

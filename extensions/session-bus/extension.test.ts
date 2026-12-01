@@ -1,26 +1,26 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
+import { onRailsSuppressed } from "../../lib/rails.ts";
+import { type Registered, SESSION_REGISTER_REQUEST } from "../../lib/session-tool.ts";
+import { fakeCtx, mountCustom } from "../../test/helpers/context.ts";
+import { scratchDir, withEnv } from "../../test/helpers/env.ts";
+import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
+import { waitFor } from "../../test/helpers/process.ts";
+import { namedFrom } from "../../test/helpers/team-names.ts";
 import sessionBus from "./index.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
-import { fakeCtx, mountCustom } from "../../test/helpers/context.ts";
-import { scratchDir } from "../../test/helpers/env.ts";
-import { makeTempTracker } from "../../test/helpers/git.ts";
-import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
-import { withEnv } from "../../test/helpers/env.ts";
-import { type Registered, SESSION_REGISTER_REQUEST } from "../../lib/session-tool.ts";
-import { waitFor } from "../../test/helpers/process.ts";
-import { onRailsSuppressed } from "../../lib/rails.ts";
 import { SessionListComponent } from "./view/session-list.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
-/** A titled session is a joined one: starting the bus puts nobody on it. */
+/** A session on the bus under the case's name: a word is a fact of the record since #1099. */
 async function joined(bus: SessionBus, ctx: ExtensionContext): Promise<void> {
 	await bus.start(ctx);
-	await bus.register({ listen: false });
+	await bus.register({ listen: false, ...namedFrom(ctx) });
 }
 
 function setup(dir: string) {
@@ -38,16 +38,16 @@ function setup(dir: string) {
 }
 
 describe("a board's register request", () => {
-	test("joins the session as the address its title derives, and leaves Pi's name alone", async () => {
+	test("files the record under the id's tail, carrying no word of its own", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { pi, bus, ctx } = setup(dir);
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		const answered = new Promise<Registered>((resolve) => {
 			pi.events.emit(SESSION_REGISTER_REQUEST, { ctx, input: {}, respond: resolve });
 		});
-		// The address is the bus's word for this session, and no request carries one (#1059).
+		// Nothing derives a name from Pi's title since #1099: the id's tail until a team door names it.
 		const answer = await answered;
-		expect(answer.ok && answer.record.label).toBe("frontend");
+		expect(answer.ok && answer.record.label).toBe("s1");
 		expect(answer.ok && answer.record.watching).toEqual({ armed: true, wake: false });
 		expect(pi.getSessionName()).toBeUndefined();
 		expect((await bus.status()).onBus).toBe(true);
@@ -106,7 +106,7 @@ describe("session-bus extension", () => {
 		const store = createBusStore({ dir });
 		// A terminal session is not on the bus because it started.
 		expect(await store.sessions()).toEqual([]);
-		await bus.register({ listen: false });
+		await joined(bus, ctx);
 		expect((await store.sessions()).map((session) => session.label)).toEqual(["frontend"]);
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
 		expect(await store.sessions()).toEqual([]);
@@ -117,14 +117,12 @@ describe("session-bus extension", () => {
 		const { pi, bus, ctx, notices, command } = setup(dir);
 		if (!command) throw new Error("sessions command not registered");
 		await bus.start(ctx);
-		// Outside the TUI there is no dock, so the command prints the listing, and
-		// reading is not joining: it lists a bus this session is not on.
+		// Outside the TUI there is no dock, so the command prints the listing — and reading is not joining.
 		ctx.mode = "json";
 		await command.handler("", ctx);
 		expect(notices.at(-1)?.message).toContain("Sessions (0)");
 		expect(notices.at(-1)?.message).toContain("not on the bus yet");
-		// One act, no arguments: a stale `/sessions join backend` opens the same board
-		// and joins nothing, so neither the bus nor Pi's session name moves.
+		// A stale `/sessions join backend` opens the board and joins nothing: one act, no arguments.
 		await command.handler("join backend", ctx);
 		expect(notices.at(-1)?.message).toContain("Sessions (0)");
 		expect(pi.getSessionName()).toBeUndefined();
@@ -225,7 +223,7 @@ describe("session-bus extension", () => {
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 
-		await bus.register({ wake: true });
+		await bus.register({ wake: true, ...namedFrom(ctx) });
 		await peer.send({ to: "frontend", text: "contract v2 merged" });
 		await bus.poll();
 
@@ -236,7 +234,7 @@ describe("session-bus extension", () => {
 		expect(notice?.content).toContain("[SESSION BUS]");
 		expect(notice?.content).toContain("integrator · message · contract v2 merged");
 
-		// The waking run's turn start has no second preview, but the waiting file still says its line.
+		// The waking run's turn start has no second preview; the waiting file still says its line.
 		await bus.poll();
 		expect(customMessages).toHaveLength(1);
 		expect((await emitFirst(pi, "before_agent_start", {}, ctx))?.message.content).toContain("message waiting");
@@ -260,7 +258,8 @@ describe("session-bus extension", () => {
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
 
-		await bus.register({});
+		// An armed watch: this case is what reaches a turn, not what wakes one.
+		await bus.register(namedFrom(ctx));
 		await peer.send({ to: "frontend", kind: "ask", text: "is checkout.ts free?" });
 		await bus.poll();
 		expect(customMessages).toEqual([]);
@@ -289,7 +288,7 @@ describe("session-bus extension", () => {
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s4", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
-		await bus.register({ wake: true });
+		await bus.register({ wake: true, ...namedFrom(ctx) });
 
 		await emit(pi, "agent_start", {}, ctx);
 		await peer.send({ to: "frontend", text: "mid-turn" });
@@ -323,7 +322,7 @@ describe("session-bus extension", () => {
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s7", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
-		await bus.register({ wake: true });
+		await bus.register({ wake: true, ...namedFrom(ctx) });
 
 		await emit(pi, "agent_start", {}, ctx);
 		await peer.send({ to: "frontend", text: "after the abort" });
@@ -352,13 +351,13 @@ describe("session-bus extension", () => {
 		});
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s5", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		await bus.register({ listen: false });
+		await bus.register({ listen: false, ...namedFrom(ctx) });
 		await joined(peer, peerCtx);
 		await peer.send({ to: "frontend", text: "already here" });
 
 		// The tool call that arms the watch always runs inside a turn.
 		await emit(pi, "agent_start", {}, ctx);
-		await bus.register({ wake: true });
+		await bus.register({ wake: true, ...namedFrom(ctx) });
 		expect(customMessages).toEqual([]);
 
 		await emit(pi, "agent_settled", { aborted: false }, ctx);
@@ -383,7 +382,7 @@ describe("session-bus extension", () => {
 		const peerCtx = fakeCtx({ cwd: "/repo", sessionId: "s6", sessionName: "integrator" }).ctx as ExtensionContext;
 		await emit(pi, "session_start", { type: "session_start" }, ctx);
 		await joined(peer, peerCtx);
-		await bus.register({});
+		await bus.register(namedFrom(ctx));
 
 		await emit(pi, "agent_start", {}, ctx);
 		await peer.send({ to: "frontend", text: "next turn" });

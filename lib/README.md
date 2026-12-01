@@ -86,7 +86,7 @@ ladder rather than one flat namespace.
 | [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |
 | [`workflow/seat.ts`](./workflow/seat.ts) | The actor `team.lead` names. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, and the four writes. |
-| [`workflow/standing.ts`](./workflow/standing.ts) | What a slot may become: `standingState`/`stateText` over the roster, `refusalOf`, `slotNamed`/`holderNamed`, `takenNotice`, and the writes — `takeStanding`, `dropStanding`, `releaseOtherSlots`, `retireStanding`, `liftStanding`. |
+| [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
 | [`workflow/signs.ts`](./workflow/signs.ts) | What a sign is: who may write one (`personActor`/`isPerson`, `penMark`/`signedAs`), what it records, which one still speaks (`laneReview`, `signStale`, `currentReview`), and the presentation a person answers (`SignRequest`, `Sign.delegation`, `presentGate`, `requestRefusal`, `present`, `answered`, `grantFor`, `delegate`, `HolderFact`). |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, close or take a card back, the spot-check's own write and the run it holds to the contract's command, and the sentences that say why not. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line: `headingFor`, `insertBullet`, `lowerFirst`, `CHANGELOG_SECTIONS`. |
@@ -110,7 +110,6 @@ ladder rather than one flat namespace.
 | [`session-details.ts`](./session-details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `withDetails`, `DetailsWrite`. |
 | [`session-temps.ts`](./session-temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
 | [`session-teammate.ts`](./session-teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`. |
-| [`session-slots.ts`](./session-slots.ts) | A slot's record, its reads and its join: `Standing`, `StandingHolder`, `STANDING_VERSION`, `UnreadableSlot`, `standingsDir`, `standingFile`, `asStanding`, `readStanding`, `readSlots`, `sameHolder`, `holderOf`, `slotNameOf`, `namedRows`, `TeammateRow`. |
 | [`session-roster.ts`](./session-roster.ts) | The bus read as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
 | [`session-mail.ts`](./session-mail.ts) | The bus's mail as data: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `readMailLedger`, `untoldIn`, `refusedIn`, `unaccountedOf`, `unreadableText`. |
 | [`session-tool.ts`](./session-tool.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |

@@ -34,13 +34,13 @@ describe("the name a session's row carries", () => {
 		expect(view.teammates?.map((mate) => [mate.name, mate.label])).toEqual([["sam", "my-pi-agent-51d173"]]);
 	});
 
-	test("draws the address when no slot holds the session", () => {
-		// Every caller that never read `standings/` — a fixture, a board whose slots are retired —
-		// hands no name, and the row has to read exactly as it read before #1059.
-		expect(viewOf([record()]).teammates?.map((mate) => mate.name)).toEqual(["my-pi-agent-51d173"]);
+	test("draws the id's tail when the record carries no name", () => {
+		// A session nobody named — every session before it joins — is drawn by the tail of its id, which
+		// is a word a reader can still match to a row and no peer resolves (#1099).
+		expect(viewOf([record()]).teammates?.map((mate) => mate.name)).toEqual(["s-sam"]);
 	});
 
-	test("marks the lead by its team's name, which is the only name team.lead can match", () => {
+	test("marks the seat's row by its name, which is the only word team.lead can match", () => {
 		// `team.lead` is a name a person configured, so a row spelled as an address could never be
 		// the seat: on this board the serving session's record is `my-pi-agent` and its slot is `gavin`.
 		const named = viewOf([{ ...record({ id: "s-lead" }), name: "gavin" }]);

@@ -30,7 +30,7 @@ import type { Static } from "typebox";
 import { attempt, messageOf } from "../../lib/errors.ts";
 import { plural, sanitizeUntrustedLine } from "../../lib/format.ts";
 import { sameLabel } from "../../lib/session-address.ts";
-import { ambiguousLabel, type PeerRow } from "../../lib/session-roster.ts";
+import { ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/session-roster.ts";
 import {
 	createDeliver,
 	createRegister,
@@ -56,7 +56,7 @@ import { type Card, type CardOwner, cardArg, cardRef, cardRefOf } from "../../li
 import type { TeamState } from "../../lib/workflow/join.ts";
 import { indexOf } from "../../lib/workflow/links.ts";
 import { type Actor, mayOp } from "../../lib/workflow/rules.ts";
-import { actorOf, busActorOf, type BoardSession, type SessionName } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession, type SessionName, wordOf } from "../../lib/workflow/session.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 import { askId, askText, DEFAULT_QUESTION, type ReplyRoute } from "./dispatch.ts";
 import {
@@ -218,8 +218,7 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 				const steps = await handover();
 				// `ask` is the one verb with no card behind it, so it runs before the id and the store:
 				// what it needs is this session's name, for the reply line, and the bus.
-				if (action === "ask")
-					return await askPeer(me, to, args.question, deliver, ctx, join, steps, () => session.store(ctx.cwd));
+				if (action === "ask") return await askPeer(me, to, args.question, deliver, ctx, join, steps);
 				// The seat touches no card and writes no store of this extension's: it is the board's lease,
 				// answered here for the round's door. Loaded on the call that asks, so a session that never
 				// takes the seat pays nothing for it.
@@ -228,13 +227,13 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 					const answer = await seatVerb({
 						session,
 						ctx,
-						me: busActorOf(me),
+						me: { ...(me.id === undefined ? {} : { id: me.id }), label: wordOf(me) },
 						deliver,
 						verb: args.verb,
 						to,
 						steal: args.steal === true,
 						// The record moved: the board's runtime reads it again at this session's next turn.
-						announce: (channel) => pi.events.emit(channel, { session: me.id ?? me.address }),
+						announce: (channel) => pi.events.emit(channel, { session: me.id ?? wordOf(me) }),
 					});
 					return answer.ok ? textResult(answer.text, { action: "seat" }) : refusal("seat", answer.error);
 				}
@@ -324,7 +323,7 @@ async function assignCard(
 	const reached = await deliver.peers(ctx).catch(() => undefined);
 	// A teammate's name reaches its slot's live holder; anything else — an id, a bus address — is left
 	// to the bus's own rule, which `actorFor` is the client half of.
-	const named = await slotTarget(store, reached, to);
+	const named = nameTarget(reached, to);
 	// A name two live records share is refused before the card is touched: no owner is recorded for a
 	// session the bus cannot name, and the refusal is the bus's own sentence (#925).
 	if (named.refusal !== undefined) return refusal("assign", named.refusal, card);
@@ -450,44 +449,30 @@ async function offerCard(
 }
 
 /**
- * What a typed name reaches on the board and the bus: the session that answers it, or why it is nobody's.
+ * What a typed name reaches: the session that answers it, or why it is nobody's.
  *
- * A teammate's name is the board's word, and the bus addresses what a session *is* (card #1059), so
- * the two meet at the slot: its holder is the session, its label is the address, and the slot's own
- * label is the name the card records. But a slot outlives the session that took it — a name is derived
- * at every start (#1077) — so the slot is read against the roster the verb already holds
- * (`holderNamed`): the live record carrying the name answers when the slot's holder is gone, and two
- * live records that share it refuse here rather than being guessed between (#925).
- *
- * `owner` absent leaves the name to the bus's own resolution, which is what a typed address and an id
- * already are.
+ * A name and the bus's label for a session are one word since #1099, so the roster the verb already
+ * holds answers it: the live record with that word is the session, its id is the identity, and two
+ * live records sharing it refuse here rather than being guessed between (#925). `owner` absent leaves
+ * the name to the bus's own resolution, which is what a typed address and an id already are.
  */
-async function slotTarget(
-	store: BoardStore,
-	rows: readonly PeerRow[] | undefined,
-	name: string,
-): Promise<{ owner?: CardOwner; refusal?: string }> {
-	// Uncaught, for `who`'s reason: a slots read that throws is a board this call cannot answer for, and
-	// a name left unresolved is a card whose owner nobody is told about. The verb refuses instead.
-	const { holderNamed } = await import("../../lib/workflow/standing.ts");
-	const { readSlots } = await import("../../lib/session-slots.ts");
-	const { slots } = await readSlots(store.dir);
-	const named = holderNamed(slots, rows, name);
-	if (named.kind === "ambiguous") return { refusal: ambiguousLabel(name, named.ids) };
-	if (named.kind === "none") return {};
-	const { holder } = named;
-	return { owner: { ...(holder.id === undefined ? {} : { id: holder.id }), label: holder.label } };
+function nameTarget(rows: readonly PeerRow[] | undefined, name: string): { owner?: CardOwner; refusal?: string } {
+	const target = name.trim();
+	const found = lookupPeer(rows, { id: target, label: target });
+	if (found.ambiguous !== undefined) return { refusal: ambiguousLabel(target, found.ambiguous) };
+	if (found.peer === undefined) return {};
+	return { owner: { id: found.peer.id, label: found.peer.label } };
 }
 
 /**
- * Whether `to` names this session: its id, either of the two words it answers to, ignoring case.
+ * Whether `to` names this session: its id, or the word its record carries, ignoring case.
  *
- * Both words, because a lead may type the name it reads on a card or the address it read on the
- * bus: a handoff or a question addressed to either is one this session would answer itself.
+ * Both, because a lead may type the id it read on a card or the name it read on the round: a handoff
+ * or a question addressed to either is one this session would answer itself.
  */
 function namesSelf(who: SessionName, to: string): boolean {
 	const target = to.trim();
-	return (who.id !== undefined && target === who.id) || sameLabel(target, who.name) || sameLabel(target, who.address);
+	return (who.id !== undefined && target === who.id) || sameLabel(target, wordOf(who));
 }
 
 /**
@@ -507,7 +492,6 @@ async function askPeer(
 	ctx: ExtensionToolContext,
 	join: () => Promise<TeamState>,
 	steps: Steps,
-	store: () => Promise<BoardStore>,
 ): Promise<ReturnType<typeof textResult<TeamDetails>> | ToolFailure<TeamDetails>> {
 	if (to === "") return refusal("ask", 'ask needs a peer: pass `to`, e.g. "billing-core".');
 	// The same rule `assign` applies to a card: a question to yourself is mail you already
@@ -522,14 +506,15 @@ async function askPeer(
 	// survives this session renaming itself and its record being pruned, and the label is the
 	// fallback the sentence then admits to. One read serves the delivery warnings below too.
 	const peers = await deliver.peers(ctx).catch(() => undefined);
-	const self = peers?.find((peer) => (me.id !== undefined ? peer.id === me.id : sameLabel(peer.label, me.address)));
-	// The ask's own id is the reply's target since #1047: the asker is named by its address, and the
-	// id a peer answers with rides the envelope (`key`) rather than living only in the prose.
-	const reply: ReplyRoute = { to: self === undefined ? me.address : self.id };
+	const self = peers?.find((peer) => (me.id !== undefined ? peer.id === me.id : sameLabel(peer.label, wordOf(me))));
+	// The ask's own id is the reply's target since #1047: the asker is named by the word its record
+	// carries, and the id a peer answers with rides the envelope (`key`) rather than living only in the
+	// prose.
+	const reply: ReplyRoute = { to: self === undefined ? wordOf(me) : self.id };
 	const ask = askId();
 	// The slot is read once the question is about to leave, so a refused ask pays no store: a name the
 	// team holds is addressed by its live holder's id, and one it does not is the bus's to resolve.
-	const named = await store().then((board) => slotTarget(board, peers, to));
+	const named = nameTarget(peers, to);
 	if (named.refusal !== undefined) return refusal("ask", `the ask did not reach ${to}: ${named.refusal}`);
 	const addressed = named.owner?.id ?? named.owner?.label ?? to;
 	let delivered: string[];

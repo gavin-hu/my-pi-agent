@@ -18,13 +18,13 @@
  * id, so a session that renamed after the write is still one name wherever a card is read.
  */
 
+import { pageSource, plural } from "../format.ts";
+import { sameLabel } from "../session-address.ts";
 import { type Card, cardRef } from "./card.ts";
 import type { Verification } from "./contract.ts";
+import type { TeamState } from "./join.ts";
 import type { RoundSummary } from "./round.ts";
 import type { DecisionKind } from "./tone.ts";
-import { pageSource, plural } from "../format.ts";
-import type { TeamState } from "./join.ts";
-import { sameLabel } from "../session-address.ts";
 
 /** What the fold needs of a roster row: the page's `ViewTeammate` and the bus's record both answer it. */
 export interface RosterLabel {
@@ -390,12 +390,10 @@ export interface RosterName {
 	id: string;
 	label: string;
 	/**
-	 * The team's word for this session, when the caller could read a slot.
+	 * The team's word for this session, when its record carries one (`session-teammate.ts`).
 	 *
-	 * Optional because settling one reads `standings/`, and a caller that never read that directory
-	 * has only the record: the page's own frame is handed both (#1053 resolves the name in the client so
-	 * the hover keeps the address), and a listing that read the slots hands `name` so the row reads
-	 * `kate`. Absent is the answer, never a guess — a caller with no slot says nothing.
+	 * Optional because most sessions never take a name: a listing reads it off the row it already has,
+	 * and absent is the answer rather than a guess — a caller with no name prints the id's tail.
 	 */
 	name?: string;
 }
@@ -471,6 +469,6 @@ function blockedBrief(card: Card): string {
  */
 export function teamPhrase(state: TeamState): string {
 	if ("error" in state) return `no team (${state.error})`;
-	if (state.listening === undefined) return `on the team as ${state.label}`;
-	return `on the team as ${state.label}, ${state.listening ? "listening" : "not listening"}`;
+	const named = state.name === undefined ? "on the team" : `on the team as ${state.name}`;
+	return state.listening === undefined ? named : `${named}, ${state.listening ? "listening" : "not listening"}`;
 }

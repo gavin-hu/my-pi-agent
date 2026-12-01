@@ -8,6 +8,7 @@ import { execP, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
 import { settle } from "../../test/helpers/process.ts";
 import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
+import { namedFrom } from "../../test/helpers/team-names.ts";
 import { createSessionBus, type SessionBus, type SessionBusOptions } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
 
@@ -42,13 +43,12 @@ function bus(dir: string, root: string, now: () => number, watchMs = 0): Session
 }
 
 /**
- * Join without listening: one action puts the session on the bus under its own name — kept even when
- * another session took the same one (#925) — and leaves the watch off, which is the state a case that
- * only needs an addressable peer wants.
+ * Join without listening: the session on the bus under the name the case gave it, watch off — the state a
+ * case that only needs an addressable peer wants. A name is taken at a door since #1099, so it takes one.
  */
 async function acting(session: SessionBus, ctx: ExtensionContext): Promise<void> {
 	await session.start(ctx);
-	await session.register({ listen: false });
+	await session.register({ listen: false, ...namedFrom(ctx) });
 }
 
 describe("registration", () => {
@@ -87,7 +87,7 @@ describe("registration", () => {
 		expect(read.sessions).toEqual([]);
 		expect(await store.sessions()).toEqual([]);
 		// A name joins, in any mode.
-		await worker.register({ listen: false });
+		await worker.register({ listen: false, ...namedFrom(workerCtx) });
 		expect((await store.sessions()).map((session) => session.label)).toEqual(["backend"]);
 		await terminal.stop();
 		await worker.stop();
@@ -907,7 +907,7 @@ describe("a resume", () => {
 		const pane = bus(dir, "/repo/frontend", now);
 		const ctx = context("/repo/frontend", "s1", "billing-core");
 		await pane.start(ctx);
-		await pane.register({ listen: false });
+		await pane.register({ listen: false, ...namedFrom(ctx) });
 		expect((await store.sessions()).map((session) => session.label).sort()).toEqual(["backend", "billing-core"]);
 
 		// Mail that arrived while the pane was open, and a claim it holds.
@@ -917,7 +917,8 @@ describe("a resume", () => {
 		// `/resume`: the pane stops, then starts again on the same id and name.
 		await pane.stop();
 		const resumed = bus(dir, "/repo/frontend", now);
-		await resumed.start(context("/repo/frontend", "s1", "billing-core"));
+		const resumedCtx = context("/repo/frontend", "s1", "billing-core");
+		await resumed.start(resumedCtx);
 
 		// Membership is gone: a resumed session is not on the bus until it joins again.
 		expect((await store.sessions()).map((session) => session.id)).toEqual(["s2"]);
@@ -928,9 +929,8 @@ describe("a resume", () => {
 		// The mail is not: it is a file, and a resumed session reads it again.
 		expect((await resumed.peek()).mail.map((message) => message.text)).toEqual(["before the resume"]);
 
-		// Rejoining takes the same label, because it derives from Pi's session name — which
-		// is what the doc means by "the footer and /resume agree with the record".
-		await resumed.register({ listen: false });
+		// Rejoining takes the same name: a `/resume` keeps the record it left, and a name is never derived.
+		await resumed.register({ listen: false, ...namedFrom(resumedCtx) });
 		expect((await store.sessions()).map((session) => session.label).sort()).toEqual(["backend", "billing-core"]);
 
 		// The claim did not come back with the label: a resume releases what the session held.

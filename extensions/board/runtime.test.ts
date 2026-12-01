@@ -10,10 +10,10 @@
  * named is refused however it annotates itself, and every refusal names the hatch.
  */
 
+import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, test } from "bun:test";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
@@ -78,7 +78,7 @@ interface CaseDeps extends LeadDeps {
 	/** Every notice the runtime sent, as `to: text`. */
 	told: string[];
 	/** Every name the runtime asked the bus for, in order. */
-	renamed: string[];
+	renamed: Array<string | undefined>;
 	/** The board, so a peer's lease can be written around the runtime. */
 	seatAt(holder: SeatHolder, now: number): Promise<void>;
 	/** Move the clock this case's store answers with. */
@@ -100,7 +100,7 @@ function caseDeps(
 	const dir = join(ROOT, `board-${n}`);
 	const lockDir = join(ROOT, `presence-${n}`);
 	const told: string[] = [];
-	const renamed: string[] = [];
+	const renamed: Array<string | undefined> = [];
 	const clock = { now: NOW };
 	const deps: CaseDeps = {
 		board: async () => {
@@ -169,8 +169,9 @@ describe("lead runtime — the lease", () => {
 		expect(entry?.customType).toBe(LEAD_MODE_ENTRY_TYPE);
 		expect((entry?.data as { enabled?: unknown }).enabled).toBe(true);
 		expect((entry?.data as { removed?: unknown }).removed).toEqual(["write"]);
-		// The ticket is the name this session was wearing, recorded before the rename it protects.
-		expect((entry?.data as { as?: unknown }).as).toBe(GAVIN.label);
+		// No ticket rides the entry any more: a name lives on the session's record, so there is nothing for the
+		// branch to hand back (#1099).
+		expect((entry?.data as { as?: unknown }).as).toBeUndefined();
 		expect(deps.renamed).toEqual(["gavin"]);
 		expect((await readSeat(deps.dir)).kind).toBe("lease");
 		expect(deps.told).toEqual([]);
