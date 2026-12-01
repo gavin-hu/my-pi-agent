@@ -1,25 +1,17 @@
 /**
- * The `/plans` door: the words, the listing, and the three refusals a delete owes.
+ * The `/plans` door: the list it opens, and the one sentence a typed word gets.
  *
- * The runtime and the browser are doubles, so nothing here writes a plan or opens a socket. The
- * one real read is the board that protects a plan, because that refusal names a card — a double
- * answering "not recorded" for every name would prove nothing about it.
+ * The runtime and the browser are doubles, so nothing here writes a plan or opens a socket. What
+ * the keys do to a store is `store-actions.test.ts`'s and the screen's is `plan-index.test.ts`'s;
+ * this suite holds the command, which is a door and nothing else.
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { CARD_VERSION } from "../../lib/board/card.ts";
-import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
-import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { makePlanPi, planCtx, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import { fakePlanRuntime, type PlanCommandOptions } from "../../test/helpers/plan-command.ts";
-import { remoteCtx } from "../../test/helpers/remote-ui.ts";
 import type { PlanSummary, StoredPlan } from "./plans.ts";
-import { completePlansArg, PLANS_WORDS, plansUsage, registerPlansCommand } from "./plans-command.ts";
+import { registerPlansCommand } from "./plans-command.ts";
 import type { PlanReviewOptions, PlanReviewResult, PlanWebReview } from "./web.ts";
-
-const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
 
 const summaries: PlanSummary[] = [
 	{
@@ -32,10 +24,9 @@ const summaries: PlanSummary[] = [
 	},
 ];
 
-function fakeWeb(openPath?: string) {
+function fakeWeb() {
 	const started: StoredPlan[] = [];
 	const starts: PlanReviewOptions[] = [];
-	const closeCalls: number[] = [];
 	const web: PlanWebReview = {
 		start: async (_cwd, candidate, options) => {
 			started.push(candidate);
@@ -45,82 +36,49 @@ function fakeWeb(openPath?: string) {
 				port: 1234,
 				path: candidate.path,
 				done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
-				close: async () => {
-					closeCalls.push(1);
-				},
+				close: async () => {},
 			};
 		},
-		// The tab a delete must not pull the file out from under; absent means nothing is open.
-		current: () =>
-			openPath === undefined
-				? undefined
-				: {
-						url: "http://127.0.0.1:1234/?token=tok",
-						port: 1234,
-						path: openPath,
-						done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
-						close: async () => {},
-					},
+		current: () => undefined,
 		share: async () => undefined,
 		stopSharing: async () => undefined,
 		shareState: () => undefined,
 		closeAll: async () => {},
 	};
-	return { web, started, starts, closeCalls };
+	return { web, started, starts };
 }
 
-function setup(options: PlanCommandOptions = {}, openPath?: string) {
-	const { runtime, readCalls, indexCalls, removeCalls } = fakePlanRuntime(options);
-	const { web, started, starts } = fakeWeb(openPath);
+function setup(options: PlanCommandOptions = {}) {
+	const { runtime, readCalls, indexCalls } = fakePlanRuntime(options);
+	const { web, started, starts } = fakeWeb();
 	const pi = makePlanPi();
 	registerPlansCommand(pi.pi, runtime, web);
 	const { ctx, notifications } = planCtx({ cwd: "/repo" });
 	const send = async (line: string, into = ctx): Promise<void> => {
 		await pi.commands.get("plans")?.handler(line, into);
 	};
-	return { pi, ctx, notifications, runtime, readCalls, indexCalls, removeCalls, started, starts, send };
+	return { pi, ctx, notifications, readCalls, indexCalls, started, starts, send };
 }
 
-describe("the words", () => {
-	test("the usage line, the completer and the parser read one table", () => {
-		expect(plansUsage()).toBe("/plans [read <plan> | delete <plan> | prune [--dry-run] | path]");
-		for (const row of PLANS_WORDS) {
-			expect(plansUsage()).toContain(row.word);
-			expect(completePlansArg(row.word.slice(0, 1))).toContainEqual({ value: row.word, label: row.word });
+describe("the command", () => {
+	test("takes no words: every one of them is the same sentence, and nothing is sent", async () => {
+		// The four the command used to take, and a task-shaped line, which a person who learned the
+		// old vocabulary would still type on the first day.
+		for (const line of ["read 2026-10", "delete 2026-10", "prune --dry-run", "path", "write the plan"]) {
+			const { notifications, pi, send } = setup();
+			await send(line);
+			expect(notifications.at(-1), line).toBe("/plans takes no words — the list is the screen.");
+			expect(pi.sentMessages).toEqual([]);
 		}
-		// A second word is a plan's name, which is data: the completer offers nothing for it.
-		expect(completePlansArg("read ")).toBeNull();
-		expect(completePlansArg("x")).toBeNull();
 	});
 
-	test("every word the table spells is a word the parser takes", async () => {
-		await withAgentDir(async () => {
-			for (const row of PLANS_WORDS) {
-				const { notifications, send } = setup();
-				await send(row.word);
-				// Its own refusal, never the one for a word nothing takes.
-				expect(notifications.at(-1), row.word).not.toContain("bare opens the list");
-			}
-		});
-	});
+	test("a bare call opens the list instead of answering the sentence", async () => {
+		const { notifications, indexCalls, send } = setup({ summaries });
 
-	test("refuses a word the table does not spell, listing the ones it does", async () => {
-		const { notifications, send, pi } = setup();
+		await send("   ");
 
-		await send("write the plan");
-
-		expect(notifications.at(-1)).toBe("/plans takes read, delete, prune, or path; bare opens the list.");
-		expect(pi.sentMessages).toEqual([]);
-	});
-
-	test("refuses an argument a word does not take, and a missing one it does", async () => {
-		const { notifications, send } = setup();
-
-		await send("path now");
-		expect(notifications.at(-1)).toBe("/plans path takes no argument.");
-
-		await send("delete");
-		expect(notifications.at(-1)).toBe("/plans delete takes <plan>.");
+		expect(indexCalls).toEqual(["/repo"]);
+		expect(notifications.some((line) => line.includes("Add rate limiting"))).toBe(true);
 	});
 });
 
@@ -176,116 +134,5 @@ describe("the listing", () => {
 		await send("", tuiCtx);
 
 		expect(seen).toEqual([true, false]);
-	});
-});
-
-describe("read", () => {
-	test("opens the plan's read-only page", async () => {
-		const { notifications, started, starts, send } = setup({ file: storedSamplePlan() });
-
-		await send(`read ${PATH}`);
-
-		expect(started.map((entry) => entry.path)).toEqual([PATH]);
-		expect(starts[0]?.mode).toBe("view");
-		expect(notifications.at(-1)).toContain("Plan view: opened");
-	});
-
-	test("names the file on a remote turn, where there is no browser to drive", async () => {
-		const { started, send } = setup({ file: storedSamplePlan() });
-		const { ctx: remote, notifications } = remoteCtx({ cwd: "/repo" });
-
-		await send(`read ${PATH}`, remote);
-
-		expect(started).toEqual([]);
-		expect(notifications.at(-1)).toContain("needs a browser on this machine");
-		expect(notifications.at(-1)).toContain(PATH);
-	});
-
-	test("refuses a name the store does not hold, and says where the store is", async () => {
-		const { notifications, send } = setup();
-
-		await send("read 2026-13");
-
-		expect(notifications.at(-1)).toBe('No plan named "2026-13" in ~/.pi/agent/plans/a1f9c02.');
-	});
-});
-
-describe("delete", () => {
-	test("removes the plan and counts the revisions that went with it", async () => {
-		const { notifications, removeCalls, send } = setup({ file: storedSamplePlan(), revisions: 2 });
-
-		await send(`delete ${PATH}`);
-
-		expect(removeCalls).toEqual([PATH]);
-		expect(notifications.at(-1)).toBe("Removed 2026-10-14-1600-demo.md and 2 revisions.");
-	});
-
-	test("refuses a plan a card records, naming the card", async () => {
-		const root = tempDir("plans-delete-card-");
-		const dir = join(root, "plans");
-		mkdirSync(dir, { recursive: true });
-		const file = storedSamplePlan();
-		const card = billingCard({ planPath: basename(file.path) });
-		mkdirSync(join(root, "board", "cards"), { recursive: true });
-		writeFileSync(join(root, "board", "cards", "0004.json"), JSON.stringify({ ...card, v: CARD_VERSION }));
-		const { notifications, removeCalls, send } = setup({ file, dir });
-
-		await send(`delete ${PATH}`);
-
-		expect(notifications.at(-1)).toContain(`card #${card.id}`);
-		expect(removeCalls).toEqual([]);
-	});
-
-	test("refuses every plan when the board beside the store cannot be read", async () => {
-		const root = tempDir("plans-delete-board-");
-		const dir = join(root, "plans");
-		mkdirSync(dir, { recursive: true });
-		mkdirSync(join(root, "board", "cards"), { recursive: true });
-		writeFileSync(join(root, "board", "cards", "0004.json"), "{ not json");
-		const { notifications, removeCalls, send } = setup({ file: storedSamplePlan(), dir });
-
-		await send(`delete ${PATH}`);
-
-		expect(notifications.at(-1)).toContain("board beside the store could not be read");
-		expect(removeCalls).toEqual([]);
-	});
-
-	test("refuses a plan whose review is open in a tab", async () => {
-		const { notifications, removeCalls, send } = setup({ file: storedSamplePlan() }, PATH);
-
-		await send(`delete ${PATH}`);
-
-		expect(notifications.at(-1)).toContain("its review is open in a browser tab");
-		expect(removeCalls).toEqual([]);
-	});
-});
-
-describe("prune", () => {
-	test("asks the sweep for a dry run, and says what it would remove", async () => {
-		await withAgentDir(async () => {
-			const { notifications, send } = setup();
-
-			await send("prune --dry-run");
-
-			expect(notifications.at(-1)).toContain("would remove");
-		});
-	});
-
-	test("refuses a flag the sweep does not take", async () => {
-		const { notifications, send } = setup();
-
-		await send("prune --now");
-
-		expect(notifications.at(-1)).toBe("/plans prune takes --dry-run and nothing else.");
-	});
-});
-
-describe("path", () => {
-	test("prints the store's directory", async () => {
-		const { notifications, send } = setup();
-
-		await send("path");
-
-		expect(notifications.at(-1)).toBe("Plans live in ~/.pi/agent/plans/a1f9c02.");
 	});
 });

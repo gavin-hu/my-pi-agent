@@ -7,7 +7,8 @@ import { writeConfig } from "../../test/helpers/fixtures/footer.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
-import { pruneAll, pruneText, sweepQuietly } from "./prune.ts";
+import { loadPlanConfig } from "./config.ts";
+import { pruneAll, type PruneReport, pruneText, sweepOne, sweepQuestion, sweepQuietly } from "./prune.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-11-22T12:00:00.000Z");
@@ -52,6 +53,13 @@ function writeCard(agentDir: string, cwd: string, plan: string): void {
 	writeFileSync(join(pile, "0004.json"), JSON.stringify(card));
 }
 
+/** A board a session could not read: the file the old protection set would have declined on. */
+function writeBrokenBoard(agentDir: string, cwd: string): void {
+	const pile = join(agentDir, "repos", storeIdOf(cwd), "board", "cards");
+	mkdirSync(pile, { recursive: true });
+	writeFileSync(join(pile, "0004.json"), "{ not a card");
+}
+
 /** A project document that states the bound a case is about. */
 function writeBound(cwd: string, plan: Record<string, unknown>): void {
 	writeConfig(join(cwd, CONFIG_DIR_NAME), "bytefly.json", { plan });
@@ -67,33 +75,76 @@ async function namesIn(dir: string): Promise<string[]> {
 	return (await readPlanStore(dir)).map((entry) => entry.name).sort();
 }
 
+/** A report as a run builds it: the numbers a reader already knows, and the held clause. */
+function report(overrides: Partial<PruneReport> = {}): PruneReport {
+	return {
+		stores: 146,
+		removed: 36_912,
+		kept: 2_206,
+		bytes: 385 * 1024 * 1024,
+		heldBytes: 512 * 1024 * 1024,
+		planBytes: 22 * 1024 * 1024,
+		artefacts: [
+			{ kind: "png", count: 1_790, bytes: 480 * 1024 * 1024 },
+			{ kind: "pdf", count: 14, bytes: 2 * 1024 * 1024 },
+		],
+		...overrides,
+	};
+}
+
 describe("pruneAll", () => {
-	test("removes an unreferenced plan and keeps a card's, in one pass over the store the tool writes", async () => {
+	test("removes what the store's own bounds name, in one pass over the store the tool writes", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
 			const store = storeOf(agentDir, cwd);
 			writePlan(store, "newest.md", 1);
 			writePlan(store, "gone.md", 400);
-			writePlan(store, "recorded.md", 9_000);
-			writeCard(agentDir, cwd, "recorded.md");
-			const report = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
-			// Both directions in one pass, because either half alone passes on an inert sweep: a
-			// protection set read from a board nothing writes would take `recorded.md` with it, and a
-			// sweep of the flat tree the mover emptied would take neither.
-			expect(report).toEqual({
+			const result = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
+			// Both directions in one pass, because either half alone passes on an inert sweep: a pass
+			// that read the flat tree the mover emptied would take neither, and one that read no bound
+			// would take both.
+			expect(result).toEqual({
 				stores: 1,
-				skipped: 0,
 				removed: 1,
-				kept: 2,
-				protected: 1,
+				kept: 1,
 				bytes: expect.any(Number),
 				heldBytes: expect.any(Number),
 				planBytes: expect.any(Number),
 				artefacts: [],
 			});
-			expect(report.bytes).toBeGreaterThan(0);
-			expect(await namesIn(store)).toEqual(["newest.md", "recorded.md"]);
+			expect(result.bytes).toBeGreaterThan(0);
+			expect(await namesIn(store)).toEqual(["newest.md"]);
+		});
+	});
+
+	test("removes a plan a card records: the card owns the record, not the store", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = tempDir("plan-prune-cwd-");
+			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
+			const store = storeOf(agentDir, cwd);
+			writePlan(store, "newest.md", 1);
+			writePlan(store, "recorded.md", 400);
+			writeCard(agentDir, cwd, "recorded.md");
+			// The store is a file store: a card that names a plan is a fact on the card's side, and
+			// the board refuses that card's move once the plan it records is gone.
+			expect((await pruneAll(createFakePi().pi, cwd, { nowMs: NOW })).removed).toBe(1);
+			expect(await namesIn(store)).toEqual(["newest.md"]);
+		});
+	});
+
+	test("sweeps past a board it could not read, because it never reads one", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = tempDir("plan-prune-cwd-");
+			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
+			const store = storeOf(agentDir, cwd);
+			writePlan(store, "newest.md", 1);
+			writePlan(store, "gone.md", 400);
+			writeBrokenBoard(agentDir, cwd);
+			// The old pass declined this store whole, because a card it could not read might have
+			// named the plan. Nothing beside the store is read now, so the bound is the whole answer.
+			expect((await pruneAll(createFakePi().pi, cwd, { nowMs: NOW })).stores).toBe(1);
+			expect(await namesIn(store)).toEqual(["newest.md"]);
 		});
 	});
 
@@ -126,6 +177,37 @@ describe("pruneAll", () => {
 	});
 });
 
+describe("sweepOne", () => {
+	test("sweeps the directory it is handed, reported as the one store it read", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = tempDir("plan-one-cwd-");
+			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
+			const store = storeOf(agentDir, cwd);
+			writePlan(store, "newest.md", 1);
+			writePlan(store, "gone.md", 400);
+			const result = await sweepOne(store, { config: loadPlanConfig(cwd), nowMs: NOW });
+			expect([result.stores, result.removed, result.kept]).toEqual([1, 1, 1]);
+			expect(await namesIn(store)).toEqual(["newest.md"]);
+		});
+	});
+
+	test("ignores the automatic switch, and a dry pass answers the counts it would act on", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = tempDir("plan-one-cwd-");
+			writeBound(cwd, { enabled: false, keep: 1, maxAgeDays: 180 });
+			const store = storeOf(agentDir, cwd);
+			writePlan(store, "newest.md", 1);
+			writePlan(store, "gone.md", 400);
+			const planned = await sweepOne(store, { config: loadPlanConfig(cwd), nowMs: NOW, dryRun: true });
+			expect(planned.removed).toBe(1);
+			expect(await namesIn(store)).toEqual(["gone.md", "newest.md"]);
+			// `enabled: false` governs the automatic passes; a person asking is not one of them.
+			expect((await sweepOne(store, { config: loadPlanConfig(cwd), nowMs: NOW })).removed).toBe(1);
+			expect(await namesIn(store)).toEqual(["newest.md"]);
+		});
+	});
+});
+
 describe("sweepQuietly", () => {
 	test("leaves a store alone when every plan is young and inside the count", async () => {
 		await withAgentDir(async (agentDir) => {
@@ -154,55 +236,34 @@ describe("sweepQuietly", () => {
 		});
 	});
 
-	test("keeps what the board beside the store records, and does nothing when retention is off", async () => {
+	test("does nothing when retention is off, and sweeps when it is on", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-quiet-cwd-");
 			const store = storeOf(agentDir, cwd);
 			writePlan(store, "newest.md", 1);
 			writePlan(store, "gone.md", 400);
-			writePlan(store, "recorded.md", 400);
-			writeCard(agentDir, cwd, "recorded.md");
 			writeBound(cwd, { enabled: false, keep: 1, maxAgeDays: 180 });
 			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW });
-			expect(await namesIn(store)).toEqual(["gone.md", "newest.md", "recorded.md"]);
+			expect(await namesIn(store)).toEqual(["gone.md", "newest.md"]);
 			// The same files and the same bounds, with the switch the other way: the plan that trips a
-			// bound goes, the one a card records stays, and the first half is the switch's doing.
+			// bound goes, and the first half is the switch's doing.
 			writeBound(cwd, { enabled: true, keep: 1, maxAgeDays: 180 });
 			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW });
-			expect(await namesIn(store)).toEqual(["newest.md", "recorded.md"]);
+			expect(await namesIn(store)).toEqual(["newest.md"]);
 		});
 	});
 });
 
-describe("the protection set a sweep reads", () => {
-	test("an absent board protects nothing, so a plans-only repository is still swept", async () => {
-		await withAgentDir(async (agentDir) => {
-			const cwd = tempDir("plan-quiet-cwd-");
-			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writePlan(store, "stale.md", 400);
-			// No board was ever opened: there is no card, so nothing records a plan and the store is
-			// sweepable. Absent is not the same answer as unreadable.
-			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW });
-			expect(await namesIn(store)).toEqual([]);
-		});
-	});
-
-	test("a board that is there and cannot be read declines, rather than deleting what it could not see", async () => {
-		await withAgentDir(async (agentDir) => {
-			const cwd = tempDir("plan-quiet-cwd-");
-			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writePlan(store, "stale.md", 400);
-			const pile = join(agentDir, "repos", storeIdOf(cwd), "board", "cards");
-			mkdirSync(pile, { recursive: true });
-			// A card the reader refuses may still record the plan in front of it, so the pass counts
-			// what it could read and leaves the rest alone.
-			writeFileSync(join(pile, "0004.json"), "{ not a card");
-			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW });
-			expect(await namesIn(store)).toEqual(["stale.md"]);
-			expect(await pruneAll(createFakePi().pi, cwd, { nowMs: NOW })).toMatchObject({ stores: 0, removed: 0 });
-		});
+describe("sweepQuestion", () => {
+	test("names the scope, and the counts the dry pass decided", () => {
+		// One store: the sentence is about that store, so the count of stores would be noise.
+		expect(sweepQuestion(report({ stores: 1, removed: 4, kept: 12 }), "store")).toBe(
+			"Sweep this store: remove 4 plans · 12 kept? y/N",
+		);
+		// Every store: how many it would walk is part of the blast radius.
+		expect(sweepQuestion(report({ stores: 3, removed: 9, kept: 40 }), "machine")).toBe(
+			"Sweep every store: remove 9 plans from 3 stores · 40 kept? y/N",
+		);
 	});
 });
 
@@ -219,16 +280,16 @@ describe("what a sweep cannot touch", () => {
 			// A revision is a dotfile: a plan's own history, not something the bound cannot see.
 			writeArtefact(store, ".stale.md.rev1", 5);
 
-			const report = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
-			expect(report.artefacts).toEqual([
+			const result = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
+			expect(result.artefacts).toEqual([
 				{ kind: "png", count: 2, bytes: 4_000 },
 				{ kind: "txt", count: 1, bytes: 10 },
 			]);
 			// The arithmetic, not only the output: `kept` and `removed` count plans, so a `.png`
 			// cannot enter either however the store is swept.
-			expect([report.removed, report.kept]).toEqual([1, 0]);
-			expect(report.planBytes).toBeGreaterThan(0);
-			expect(report.heldBytes).toBeGreaterThan(report.planBytes);
+			expect([result.removed, result.kept]).toEqual([1, 0]);
+			expect(result.planBytes).toBeGreaterThan(0);
+			expect(result.heldBytes).toBeGreaterThan(result.planBytes);
 			// A dry run and a real sweep leave the screenshots exactly where they are.
 			expect((await namesIn(store)).sort()).toEqual([".stale.md.rev1", "notes.txt", "team-page.png", "width-1280.png"]);
 		});
@@ -242,13 +303,10 @@ describe("what a sweep cannot touch", () => {
 			writePlan(store, "newest.md", 1);
 			writePlan(store, "stale.md", 400);
 			writeArtefact(store, "shot.png", 200);
-			writeCard(agentDir, cwd, "newest.md");
 			const { sweepPlanStore, readPlanStore, storeSummary } = await import("./retention.ts");
-			const { loadPlanConfig } = await import("./config.ts");
 			const entries = await readPlanStore(store);
 			const swept = await sweepPlanStore(store, {
 				config: { ...loadPlanConfig(cwd), enabled: true },
-				protectedNames: new Set(["newest.md"]),
 				nowMs: NOW,
 				dryRun: true,
 			});
@@ -258,59 +316,14 @@ describe("what a sweep cannot touch", () => {
 			expect(swept.summary.artefacts).toEqual([{ kind: "png", count: 1, bytes: 200 }]);
 		});
 	});
-
-	test("counts a store it could not read and names it, so the total reads as what it is", async () => {
-		await withAgentDir(async (agentDir) => {
-			const cwd = tempDir("plan-prune-cwd-");
-			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const readable = storeOf(agentDir, cwd);
-			writePlan(readable, "newest.md", 1);
-			writeArtefact(readable, "shot.png", 200);
-			// A second repository's store whose board cannot be read: the pass declines it, which is
-			// right, and the report must say so rather than quietly counting one store's bytes.
-			const unreadable = join(agentDir, "repos", "other", "plans");
-			writePlan(unreadable, "stranger.md", 400);
-			const pile = join(agentDir, "repos", "other", "board", "cards");
-			mkdirSync(pile, { recursive: true });
-			writeFileSync(join(pile, "0004.json"), "{ not a card");
-
-			const report = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
-			expect([report.stores, report.skipped]).toEqual([1, 1]);
-			expect(report.artefacts).toEqual([{ kind: "png", count: 1, bytes: 200 }]);
-			// Its files are untouched: the decline rule is not a licence.
-			expect(await namesIn(unreadable)).toEqual(["stranger.md"]);
-			expect(pruneText(report, true)).toContain("held in the 1 store it could read");
-			expect(pruneText(report, true)).toContain("1 store skipped, its board could not be read");
-		});
-	});
 });
 
 describe("pruneText", () => {
-	/** A report as a run builds it: the numbers a reader already knows, and the held clause. */
-	function report(overrides: Partial<Parameters<typeof pruneText>[0]> = {}): Parameters<typeof pruneText>[0] {
-		return {
-			stores: 146,
-			skipped: 0,
-			removed: 36_912,
-			kept: 2_206,
-			protected: 3,
-			bytes: 385 * 1024 * 1024,
-			heldBytes: 512 * 1024 * 1024,
-			planBytes: 22 * 1024 * 1024,
-			artefacts: [
-				{ kind: "png", count: 1_790, bytes: 480 * 1024 * 1024 },
-				{ kind: "pdf", count: 14, bytes: 2 * 1024 * 1024 },
-			],
-			...overrides,
-		};
-	}
-
 	test("names what a run did, and what a dry run would do", () => {
 		expect(pruneText(report(), true)).toContain("would remove 36912 plans from 146 stores");
-		expect(pruneText(report(), true)).toContain("3 protected by a card");
 		expect(pruneText(report(), false)).toContain("removed 36912 plans from 146 stores");
 		expect(pruneText(report(), false)).toContain("385 MB freed");
-		expect(pruneText(report({ stores: 1, removed: 1, kept: 0, protected: 0, bytes: 12 }), false)).toContain(
+		expect(pruneText(report({ stores: 1, removed: 1, kept: 0, bytes: 12 }), false)).toContain(
 			"removed 1 plan from 1 store",
 		);
 	});
@@ -323,10 +336,7 @@ describe("pruneText", () => {
 		expect(line.indexOf("385 MB")).toBeLessThan(line.indexOf("512 MB held"));
 	});
 
-	test("says all of it plans when nothing is there but plans, and names the stores it skipped", () => {
+	test("says all of it plans when nothing is there but plans", () => {
 		expect(pruneText(report({ artefacts: [] }), true)).toContain("all of it plans");
-		const skipped = pruneText(report({ stores: 2, skipped: 1 }), true);
-		expect(skipped).toContain("held in the 2 stores it could read");
-		expect(skipped).toContain("1 store skipped, its board could not be read");
 	});
 });
