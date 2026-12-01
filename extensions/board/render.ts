@@ -27,10 +27,11 @@ import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
-import { toolError } from "../../lib/tool-result.ts";
+import { BOARD_TOOL } from "../../lib/tool-names.ts";
 import type { RoundSummary } from "../../lib/workflow/round.ts";
-import { BOARD_TOOL, type ArchiveOutcome, type BoardAction, type BoardDetails, normalizeBoardAction } from "./types.ts";
-import { BoardParams } from "./schema.ts";
+import { type BoardAction, normalizeBoardAction } from "../../lib/workflow/actions.ts";
+import type { ArchiveOutcome, BoardDetails } from "../../lib/workflow/answer.ts";
+import { BoardParams } from "../../lib/workflow/params.ts";
 
 /** One section of the listing, drawn as the session that asked for it. */
 function section(label: string | undefined, cards: readonly Card[], rowLine: TailRowLine<Card>): TailSection<Card> {
@@ -172,21 +173,6 @@ export function resultInput(details: BoardDetails): TailResultInput<Card> | unde
 	draw("Shelved", round.shelved);
 	draw("Done", round.done);
 	return sections.length === 0 ? undefined : { kind: "sections", sections };
-}
-
-/**
- * One refusal: the reason for the model, the state for the renderer.
- *
- * A refusal carries the card it left alone, because the store hands one back for a refused write:
- * the next call starts from the truth rather than from the caller's guess.
- */
-export function refusal(action: BoardAction, me: BoardDetails["me"], message: string, card?: BoardDetails["card"]) {
-	return toolError(message, {
-		action,
-		me,
-		error: message,
-		...(card === undefined ? {} : { card }),
-	});
 }
 
 /**

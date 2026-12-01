@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { ENV_ROOT } from "../env.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { openBoard } from "./store.ts";
+import { openBoard } from "./door.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

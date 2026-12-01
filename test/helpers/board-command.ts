@@ -16,7 +16,7 @@ import type { Deliver, Register, Registered, RegisterInput } from "../../lib/ses
 import type { LeaveBlocker, LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/workflow/signs.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
+import type { BoardStore } from "../../lib/workflow/door.ts";
 import { boardHarness } from "./board.ts";
 import { runner } from "./board-signs.ts";
 import { registeredRecord } from "./bus.ts";

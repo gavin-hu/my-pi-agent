@@ -14,14 +14,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Card } from "../../../lib/board/card.ts";
 import { planForContract } from "../../../lib/workflow/artifact.ts";
-import { provedPlan } from "../../../extensions/board/proof.ts";
+import { provedPlan } from "../../../lib/workflow/proof.ts";
 import { boardConfig, type BoardConfig } from "../../../lib/workflow/config.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/workflow/limits.ts";
 import { personActor } from "../../../lib/workflow/signs.ts";
 import type { Actor, CardOp } from "../../../lib/workflow/rules.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import type { WaitingMail } from "../../../lib/session/ledger.ts";
-import { type BoardStore, createStore } from "../../../lib/workflow/store.ts";
+import { type BoardStore, createStore } from "../../../lib/workflow/door.ts";
 import { resolvePlanArg } from "../../../lib/plans/paths.ts";
 import { fixturePlanDir, fixturePlanPath } from "./board.ts";
 

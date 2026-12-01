@@ -17,12 +17,12 @@ import { type Card, cardArg, cardRef, laneSince } from "../../lib/board/card.ts"
 import { archivableOf } from "../../lib/workflow/round.ts";
 import { parseAge, plural } from "../../lib/format.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
+import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { SweepBound } from "./bound.ts";
-import { formatArchived } from "./format.ts";
-import { refusal } from "./result.ts";
-import type { BoardArgs } from "./schema.ts";
-import type { ArchiveOutcome, BoardDetails } from "./types.ts";
+import { formatArchived } from "../../lib/workflow/row.ts";
+import { refusal } from "../../lib/workflow/answer.ts";
+import type { BoardArgs } from "../../lib/workflow/params.ts";
+import type { ArchiveOutcome, BoardDetails } from "../../lib/workflow/answer.ts";
 
 /** What a caller's `olderThan` said: the bound, no bound at all, or the sentence refusing it. */
 export type BoundRead = { ok: true; bound?: SweepBound } | { ok: false; error: string };

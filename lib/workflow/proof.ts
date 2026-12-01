@@ -17,8 +17,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/errors.ts";
-import { type ArtifactProof, planForExecute } from "../../lib/workflow/artifact.ts";
+import { messageOf } from "../errors.ts";
+import { type ArtifactProof, planForExecute } from "./artifact.ts";
 import {
 	type LandingCommit,
 	landedVerdict,
@@ -26,12 +26,12 @@ import {
 	type LandingProof,
 	type LandingVerdict,
 	resolveLanding,
-} from "../../lib/workflow/landing.ts";
-import { type Lane, workStartedAt } from "../../lib/board/lanes.ts";
+} from "./landing.ts";
+import { type Lane, workStartedAt } from "../board/lanes.ts";
 
-import { normalizeCardId } from "../../lib/board/card.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
+import { normalizeCardId } from "../board/card.ts";
+import type { BoardSession } from "./session.ts";
+import type { BoardStore } from "./door.ts";
 
 /**
  * What `store.mutate` should be told about the plan a card records, or `undefined` when it
@@ -93,8 +93,8 @@ export async function landedChain(
 	const reviewed = card.review?.verified?.sha;
 	// The git readers and their runner load here rather than at registration: a board that never
 	// closes a card pays nothing for them, and the entry's static graph stays where it was.
-	const { defaultBranch, firstParentChainOrThrow, carriedBy, resolvedByMerge } = await import("../../lib/git/read.ts");
-	const { createExecRunner } = await import("../../lib/git/runner.ts");
+	const { defaultBranch, firstParentChainOrThrow, carriedBy, resolvedByMerge } = await import("../git/read.ts");
+	const { createExecRunner } = await import("../git/runner.ts");
 	const runGit = createExecRunner(pi);
 	const root = store.root();
 	const branch = (await defaultBranch(runGit, root, { fallback: true }).catch(() => undefined)) ?? "main";

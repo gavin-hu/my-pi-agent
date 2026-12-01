@@ -22,7 +22,7 @@ import type { FakeCtxOptions } from "../../test/helpers/context.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { execP, gitOk as git, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
 import { registerTools } from "./tools.ts";
-import type { BoardDetails } from "./types.ts";
+import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

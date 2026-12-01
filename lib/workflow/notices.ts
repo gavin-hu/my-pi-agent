@@ -17,18 +17,18 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card, owesHandoff } from "../../lib/board/card.ts";
-import type { Lead, NoticeField } from "../../lib/board/contract.ts";
-import { notToldLine } from "../../lib/workflow/lead.ts";
-import { owesAnnouncement } from "../../lib/workflow/signs.ts";
-import { composeNotice, type NoticeKind, NOTICES } from "../../lib/workflow/notice.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
-import type { SeatHolder } from "../../lib/workflow/seat-lease.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
-import { messageOf } from "../../lib/errors.ts";
-import type { RosterSession } from "../../lib/session/roster.ts";
-import { ALARM_REASON, peerAlarm } from "../../lib/session/roster.ts";
-import { type Deliver, type SendInput } from "../../lib/session/client.ts";
+import { type Card, owesHandoff } from "../board/card.ts";
+import type { Lead, NoticeField } from "../board/contract.ts";
+import { notToldLine } from "./lead.ts";
+import { owesAnnouncement } from "./signs.ts";
+import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
+import type { Actor } from "./rules.ts";
+import type { SeatHolder } from "./seat-lease.ts";
+import type { BoardStore } from "./door.ts";
+import { messageOf } from "../errors.ts";
+import type { RosterSession } from "../session/roster.ts";
+import { ALARM_REASON, peerAlarm } from "../session/roster.ts";
+import { type Deliver, type SendInput } from "../session/client.ts";
 import { type Recipient, leadRecipient, recipientOf } from "./recipient.ts";
 
 /**

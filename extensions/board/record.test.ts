@@ -20,12 +20,13 @@ import { advance } from "../../test/helpers/board-flow.ts";
 import { boardCard, numberedCard, resultText } from "../../test/helpers/fixtures/board.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { sweepFinished, sweepText } from "./archive.ts";
+import { sweepFinished, sweepText } from "../../lib/workflow/archive.ts";
 import { BOARD_COMMAND, registerCommands } from "./commands.ts";
-import { formatBoard, formatCard } from "./format.ts";
+import { formatBoard, formatCard } from "../../lib/workflow/row.ts";
 import type { BoardPage } from "./page.ts";
 import { registerTools } from "./tools.ts";
-import { BOARD_TOOL, type BoardDetails } from "./types.ts";
+import { BOARD_TOOL } from "../../lib/tool-names.ts";
+import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

@@ -19,7 +19,7 @@ import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { personActor } from "./signs.ts";
 import { type Actor } from "./rules.ts";
-import { createStore } from "./store.ts";
+import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

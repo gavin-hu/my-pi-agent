@@ -18,9 +18,9 @@ import { heldBy } from "../../lib/workflow/lead.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
-import { mutate } from "./actions.ts";
+import { mutate } from "../../lib/workflow/writes.ts";
 import { registerTools } from "./tools.ts";
-import type { BoardDetails } from "./types.ts";
+import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const NOW = 100_000;
 const CORE = "s-core";

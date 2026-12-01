@@ -17,7 +17,7 @@ import { landCard } from "../../lib/workflow/land.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { execP, makeRepoWithRemote, makeTempTracker, runGit } from "../../test/helpers/git.ts";
-import { landedChain } from "./proof.ts";
+import { landedChain } from "../../lib/workflow/proof.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

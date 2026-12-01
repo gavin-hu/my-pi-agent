@@ -12,14 +12,14 @@ import { Type, type Static } from "typebox";
 import { resolveEffectiveCwd } from "../../lib/env.ts";
 import type { GitResult } from "../../lib/git/runner.ts";
 import type { Deliver } from "../../lib/session/client.ts";
-import { GIT_TOOL, GIT_VERBS } from "../../lib/tool-names.ts";
+import { BOARD_TOOL, GIT_TOOL, GIT_VERBS } from "../../lib/tool-names.ts";
 import { StringEnum } from "../../lib/tool-schema.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
-import { runAction } from "./actions.ts";
-import { renderBoardCall, renderBoardResult } from "./result.ts";
-import { type BoardArgs, BoardParams } from "./schema.ts";
-import { BOARD_ACTION_DOCS, BOARD_ACTIONS, BOARD_TOOL } from "./types.ts";
+import { BOARD_ACTION_DOCS, BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
+import { runAction } from "../../lib/workflow/dispatch.ts";
+import { type BoardArgs, BoardParams } from "../../lib/workflow/params.ts";
+import { renderBoardCall, renderBoardResult } from "./render.ts";
 
 /** The verbs as one sentence, in `BOARD_ACTIONS` order; the table owns the words. */
 function verbHelp(): string {
@@ -76,7 +76,16 @@ export function registerTools(
 		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-			return runAction({ pi, runtime, ctx, deps, args: params as BoardArgs });
+			// The state read is the session's own: the door asks for it through the input rather than
+			// importing the surface, and loading it here keeps it off the registration graph.
+			return runAction({
+				pi,
+				runtime,
+				ctx,
+				deps,
+				args: params as BoardArgs,
+				readState: (input) => import("./state-read.ts").then((module) => module.readState(input)),
+			});
 		},
 		renderCall: renderBoardCall,
 		renderResult: renderBoardResult,

@@ -38,9 +38,9 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`errors.ts`](./errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`format.ts`](./format.ts) | Text and numbers for renderers: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `plural`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `MAX_OUTPUT_LINE`, `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`, `pathRef`, `shortenPath`, `pageSource`. |
 | [`timer.ts`](./timer.ts) | Cancellable timer seams: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`. |
-| [`lines.ts`](./lines.ts) | `LineSplitter`, the byte-safe splitter for a stream of program output: buffers bytes and decodes only at a newline, so a UTF-8 character split across two reads survives, and caps an over-long line instead of dropping it. Shared by `job`, `watch`, and `subagent`. |
-| [`pool.ts`](./pool.ts) | `mapConcurrent`: one async read per entry with at most `limit` calls in flight and results in input order, so a directory listing or a status sweep fans out without an unbounded burst or a per-entry round trip. Shared by `file-browse` and `worktree`. |
-| [`qr.ts`](./qr.ts) | The QR seam shared by `wechat`'s login and `plan`'s shared review link: `qrMatrix` (the module matrix), `qrLines` (Unicode half-block terminal lines of a fixed width), and `qrSvg` (inline markup a page can paste); the `qrcode` package is imported on first use, never at registration. |
+| [`lines.ts`](./lines.ts) | `LineSplitter`: a byte-safe splitter for program output, decoding only at a newline so a character split across reads survives, and capping an over-long line. Shared by `job`, `watch`, `subagent`. |
+| [`pool.ts`](./pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order — a fan-out without an unbounded burst. Shared by `file-browse`, `worktree`. |
+| [`qr.ts`](./qr.ts) | The QR seam shared by `wechat`'s login and `plan`'s review link: `qrMatrix`, `qrLines`, `qrSvg`; the `qrcode` package loads on first use, never at registration. |
 | [`interaction.ts`](./interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `remoteLanguage`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |
 | [`lazy.ts`](./lazy.ts) | Deferred module loading: `lazy`, `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`diff/`](./diff/) | The change vocabulary a diff page reads, in four modules: [`diff/modes.ts`](./diff/modes.ts), [`diff/parse.ts`](./diff/parse.ts), [`diff/status.ts`](./diff/status.ts), [`diff/render.ts`](./diff/render.ts), [`highlight.ts`](./highlight.ts) |
@@ -58,7 +58,7 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`repo-key.ts`](./repo-key.ts) | The per-repository key and its stores: `reposRoot`, `repoStoreDir`, `storeIdOf`, `worktreeRootFor`, `repoKeyOf`, `REPO_KEY_LENGTH`, `repoKeyFor`, `repoIdFor`. |
 | [`plans/paths.ts`](./plans/paths.ts) | Where a plan lives and which paths are one: `PLANS_DIR_NAME`, `plansDir`, `isPlanFileName`, `isContainedPlan`, `resolvePlanArg`. |
 | [`storage.ts`](./storage.ts) | Private files and their modes: `DIR_MODE`, `FILE_MODE`, `ensurePrivateDir`, `tightenMode`, `RESERVED_PATHS`. |
-| [`screen-session.ts`](./screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock screen — rails suppressed for its lifetime, an optional repaint tick through an injected `RepeatTimer`, and one teardown — handing the mount the host's `tui`, `theme`, `requestRender`, `close`, and `viewportRows`. Shared by `/jobs`, `/watch`, and `/memory`, whose rails window and timer window were the same one. |
+| [`screen-session.ts`](./screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watch`, `/memory`. |
 | [`serve-config.ts`](./serve-config.ts) | The `serve` section of the shared `bytefly.json`, owned here because three extensions answer it: `ServeConfig` (`port`, where `0` takes the project's own; `autoOpen`), `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`'s clamp and boolean, `loadServeConfig`. |
 | [`workflow/`](./workflow/) | The shared feature board — the record, its lifecycle, the store, and the shapes every surface renders — whose per-module reasoning is its own doc: [`workflow/README.md`](./workflow/README.md). |
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `stateAt` and `laneSince`. |
@@ -76,7 +76,20 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive` — the sentence a card in the archive answers a write with, asked before any step runs — and the one write that bumps the revision. |
 | [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `unshelve`, `note`, `approve`, `review`, `drop`. |
 | [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it, and which of them can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
-| [`workflow/store.ts`](./workflow/store.ts) | The order a write takes: the locked re-check, `applyOp`, the rules' guard, the id allocator, and the archive pile, over `board/path.ts`'s names and `board/write.ts`'s publishing. |
+| [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, and the archive. |
+| [`workflow/answer.ts`](./workflow/answer.ts) | The shape of an answer: `refusal`, `BoardDetails`, `ArchiveOutcome`. |
+| [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
+| [`workflow/bound.ts`](./workflow/bound.ts) | The shelf bound a person writes: `shelfWidth`. |
+| [`workflow/dispatch.ts`](./workflow/dispatch.ts) | One action, dispatched: `runAction`, `ActionInput`. |
+| [`workflow/input.ts`](./workflow/input.ts) | A new card's input, bent to the record: `createInput`. |
+| [`workflow/land-door.ts`](./workflow/land-door.ts) | The `land` action's door: `landCardDoor`. |
+| [`workflow/listing.ts`](./workflow/listing.ts) | The `list` answers: `read`. |
+| [`workflow/notices.ts`](./workflow/notices.ts) | A write's notice, delivered and recorded: `deliverNotice`, `settleNotice`. |
+| [`workflow/params.ts`](./workflow/params.ts) | The tool's typed arguments: `BoardParams`, `BoardArgs`. |
+| [`workflow/proof.ts`](./workflow/proof.ts) | The plan's proof: `moveProofs`. |
+| [`workflow/recipient.ts`](./workflow/recipient.ts) | Who a notice is addressed to: `recipientOf`, `leadRecipient`, `Recipient`. |
+| [`workflow/row.ts`](./workflow/row.ts) | A card as the transcript prints it: `formatCard`, `formatDropped`, `formatBoard`, `formatArchive`. |
+| [`workflow/writes.ts`](./workflow/writes.ts) | One write and the row it prints: `mutate`, `dropCard`, `reclaimOp`, `holderFact`. |
 | [`store-paths.ts`](./store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
 | [`board/ids.ts`](./board/ids.ts) | Card numbering: `nextCardId`, `NEXT_ID_FILE`. |
 | [`board/path.ts`](./board/path.ts) | Every name in a board's directory: the three piles, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |

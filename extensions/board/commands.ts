@@ -21,7 +21,7 @@ import type { Actor, CardOp } from "../../lib/workflow/rules.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
 import { plural } from "../../lib/format.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
-import type { BoardStore, MutateResult } from "../../lib/workflow/store.ts";
+import type { BoardStore, MutateResult } from "../../lib/workflow/door.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
 import { messageOf } from "../../lib/errors.ts";
 import { createDeliver, type Deliver } from "../../lib/session/client.ts";
@@ -218,7 +218,7 @@ const runArchive: Runner = async (door, ctx, row, parsed) => {
 			tone: "warning",
 		});
 	}
-	const { boundOf, sweepFinished, sweepText } = await import("./archive.ts");
+	const { boundOf, sweepFinished, sweepText } = await import("../../lib/workflow/archive.ts");
 	const read = boundOf(parsed.flags.get(AGE_FLAG.name));
 	if (!read.ok) return say(ctx, { text: `board: ${read.error}`, tone: "warning" });
 	// The sweep writes as the session that asked for it, by the same rule the two signs follow:
@@ -390,7 +390,7 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
 		// An approval covers the plan the card names as well as its wording, so it is proved before
 		// the write — the same proof the tool hands in, from the one module that reads it. A spot-check
 		// needs none: the run is the presentation's, and the `done` move proves the plan then.
-		const proof = sign === "approve" ? await import("./proof.ts") : undefined;
+		const proof = sign === "approve" ? await import("../../lib/workflow/proof.ts") : undefined;
 		const artifact = proof === undefined ? undefined : await proof.provedPlan(door.session, ctx.cwd, store, id);
 		result = await store.mutate(id, signOp(sign, override, artifact), actor, door.session.now());
 	} catch (error) {
@@ -416,7 +416,7 @@ async function signLine(door: Door, ctx: ExtensionCommandContext, sign: Sign, pa
 	// exactly as the tool does. The sign's own signer may record it, which is why the actor the line
 	// was written with is the one handed on: `announced` compares with `signedAs`.
 	if (result.notice !== sign) return { text, tone: "info" };
-	const { settleNotice } = await import("./notices.ts");
+	const { settleNotice } = await import("../../lib/workflow/notices.ts");
 	// The message and the record are one body, shared with the tool's door, settled on the store this
 	// line already opened: `announced` compares with the mark that sign carries.
 	const settled = await settleNotice({

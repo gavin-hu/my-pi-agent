@@ -24,7 +24,7 @@ import { BOARD_BASE, type PagePointer, readPointer } from "../../lib/workflow/pa
 import { pageActor } from "../../lib/workflow/seat.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
-import { type BoardStore } from "../../lib/workflow/store.ts";
+import { type BoardStore } from "../../lib/workflow/door.ts";
 import { type BoardWire, boardWire, buildView } from "../../lib/workflow/view.ts";
 import { testMountSource } from "./serve.ts";
 

@@ -13,16 +13,16 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../lib/env.ts";
-import { createExecRunner } from "../../lib/git/runner.ts";
-import { type Deliver, createDeliver } from "../../lib/session/client.ts";
-import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
-import type { Card } from "../../lib/board/card.ts";
-import { missingSign } from "../../lib/workflow/lead.ts";
-import { type LandRow, landCard } from "../../lib/workflow/land.ts";
-import type { Actor } from "../../lib/workflow/rules.ts";
-import { holderText, type SeatHolder, type SeatRead, seatState } from "../../lib/workflow/seat-lease.ts";
-import { currentReview } from "../../lib/workflow/signs.ts";
+import { resolveEffectiveCwd } from "../env.ts";
+import { createExecRunner } from "../git/runner.ts";
+import { type Deliver, createDeliver } from "../session/client.ts";
+import { cardRef, normalizeCardId } from "../board/card.ts";
+import type { Card } from "../board/card.ts";
+import { missingSign } from "./lead.ts";
+import { type LandRow, landCard } from "./land.ts";
+import type { Actor } from "./rules.ts";
+import { holderText, type SeatHolder, type SeatRead, seatState } from "./seat-lease.ts";
+import { currentReview } from "./signs.ts";
 
 /** The store the door reads: what it asks of a board, and nothing more, so a suite can answer it. */
 export interface LandStore {

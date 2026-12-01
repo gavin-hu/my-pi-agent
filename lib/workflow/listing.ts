@@ -11,19 +11,20 @@
  * keeps the static graph `test/dependencies.test.ts` measures.
  */
 
-import type { RosterSession } from "../../lib/session/roster.ts";
-import { textResult } from "../../lib/tool-result.ts";
-import { planIsGone } from "../../lib/workflow/artifact.ts";
-import { cardArg, cardRef, holds, matchesQuery } from "../../lib/board/card.ts";
-import { indexOf } from "../../lib/workflow/links.ts";
-import { buildRound } from "../../lib/workflow/round.ts";
-import { formatRound, withLiveOwner } from "../../lib/workflow/round-text.ts";
-import type { BoardStore } from "../../lib/workflow/store.ts";
-import type { TeammateRow } from "../../lib/team/tab.ts";
-import { formatArchive, formatBoard, formatCard } from "./format.ts";
-import { refusal } from "./result.ts";
-import type { BoardArgs } from "./schema.ts";
-import type { BoardAction, BoardDetails } from "./types.ts";
+import type { RosterSession } from "../session/roster.ts";
+import { textResult } from "../tool-result.ts";
+import { planIsGone } from "./artifact.ts";
+import { cardArg, cardRef, holds, matchesQuery } from "../board/card.ts";
+import { indexOf } from "./links.ts";
+import { buildRound } from "./round.ts";
+import { formatRound, withLiveOwner } from "./round-text.ts";
+import type { BoardStore } from "./door.ts";
+import type { TeammateRow } from "../team/tab.ts";
+import { formatArchive, formatBoard, formatCard } from "./row.ts";
+import { refusal } from "./answer.ts";
+import type { BoardArgs } from "./params.ts";
+import type { BoardAction } from "./actions.ts";
+import type { BoardDetails } from "./answer.ts";
 
 /** The `list` fields that narrow a listing, in the order a refusal names them. */
 const CARD_FILTERS = ["lane", "query", "mine", "round"] as const;
@@ -49,7 +50,7 @@ function cardFiltersRefusal(args: BoardArgs, fields: readonly (keyof BoardArgs)[
  */
 async function named(roster: readonly RosterSession[] | undefined): Promise<readonly TeammateRow[] | undefined> {
 	if (roster === undefined) return undefined;
-	const { namedRows } = await import("../../lib/team/teammate.ts");
+	const { namedRows } = await import("../team/teammate.ts");
 	return namedRows(roster);
 }
 
