@@ -25,8 +25,8 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Message one session | `session send to billing-web text "the API route is free"` |
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
 | Read your mail | `session inbox`, or `session read` to show it and keep it (the waiting line counts files, so `read` leaves it) |
-| Clear this session's own old mail | `/sessions clean [<age>]` — this inbox alone, older than the age or past the message TTL; it asks first |
-| See mail no session holds, and clear one | the board's summary counts it; `/sessions drop` names each, and `<id>` clears one |
+| Clear one message | the board's Inbox or Unaccounted tab: `x` on the row, after a y/N |
+| End the mail a day has taken | `c` — in this inbox, or in every inbox no record holds, from the tab you are on |
 | Lock the files a card names | `board move <id> execute` — the card's `paths` are claimed as it enters, and released as it leaves |
 | Release a claim | `x` on the board, under your own row |
 | Be woken by mail | `/team join` asks for it; `w` on the board sets how mail reaches you |
@@ -39,12 +39,15 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 ```
 
 The board lists every session with its mark — `gone`, `not listening` — beside its unread count and claims, plus your own identity; the summary's unread is this session's own mail, the number the Inbox tab draws, and a pane prints the record's facts, claims included.
-`Tab` cycles Sessions, Inbox, and Claims, `Enter` opens the focused row and is offered only while there is one, `w` toggles listening (the chip reads `you: watch …` on every scope), and `x` releases a claim you hold — offered only under your own — after a confirmation. It joins nothing by itself.
+`Tab` cycles Sessions, Inbox, Unaccounted, and Claims, `Enter` opens the focused row, `w` toggles
+listening (the chip reads `you: watch …` on every scope), and `x` removes what is under the cursor —
+a claim you hold, or a message — after a confirmation. It joins nothing by itself.
 
-The two words past the board are the door's own, and each asks before it destroys: `/sessions clean
-2h` clears this session's mail older than two hours — no age means the message TTL, and it never
-joins — and `/sessions drop <id>` clears mail no record holds. `Tab` completes the words and their
-arguments; a typo is named, and the board opens.
+The board is the bus's whole door, and `/sessions` takes no argument. `x` releases a claim, discards
+a message from this inbox, or clears one no record holds — the copy another session still has is
+refused, with its holder named — and `c` ends what the message TTL has already taken in the tab in
+front of you. Both ask in the footer first, and neither touches a session's row: that one leaves
+with its process, or through `/team exit`.
 
 ## Reference
 
@@ -77,11 +80,11 @@ It also carries what its session was told, and that is what unread counts: a not
 burst told, so the number falls with nothing deleted, and both surfaces draw that one number.
 A notice previews five messages, so `session read` is what shows the rest; a file this build
 cannot parse is named rather than counted, and its TTL is the only thing that ends it. Mail whose
-recipient's record was pruned has no row to hang a number on, and `session status` names it under
-`Unaccounted (N)`, where `/sessions drop <id>` clears one. A heartbeat ends expired mail in its
-own inbox and in the ones no record holds; a stopped inbox is swept once its record ages out, and
-each file still ends at its own TTL. `/sessions clean [<age>]` is that sweep on a person's word:
-this inbox alone, older than the age or the message TTL. Both are commands, not `session` actions: a message is evidence, and the store refuses an id a record's inbox holds.
+recipient's record was pruned has no row to hang a number on: `session status` names it under
+`Unaccounted (N)`, and the board's Unaccounted tab rows it, `x` to clear one. A heartbeat ends
+expired mail in its own inbox and in the ones no record holds; a stopped inbox is swept once its
+record ages out, and each file still ends at its own TTL. `c` is that sweep on a person's word, in
+one tab. Neither is a `session` action: a message is evidence, and the store refuses another session's mail.
 
 **Addresses.** A record's label is the bus's own word for a session: the name a team door put on it (`/team
 join`), else the **tail of its id**, which cannot be forgotten, guessed or shared. No register, command or tool
