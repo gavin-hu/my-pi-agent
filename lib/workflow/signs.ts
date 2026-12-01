@@ -17,7 +17,7 @@
  */
 
 import { pageSource } from "../format.ts";
-import { normalizeLabel, sameLabel } from "../session/address.ts";
+import { normalizeLabel, sameWord } from "../session/who.ts";
 import type { SessionPresence } from "../session/roster.ts";
 import { artifactRefusal } from "./artifact.ts";
 import { type Card, type CardOwner, cardRef, holds, laneSince, MAX_NOTES, normalizeNote, owesHandoff } from "./card.ts";
@@ -116,7 +116,7 @@ export function normalizeLead(raw: unknown, base: Lead): Lead {
  * owns a card and prefers the ids when both sides have one.
  */
 export function isLead(actor: Pick<Actor, "label">, lead: Lead): boolean {
-	return sameLabel(actor.label, lead);
+	return sameWord(actor.label, lead);
 }
 
 /** The two signs a card carries. */

@@ -4,7 +4,7 @@
  * A `*_JS` constant is a page's copy of a function: the fragment holds the *body*, under its
  * own name, because a page has no import graph. The host loads an extension through a
  * transpiler, though, and it rewrites a call to an *imported* binding into a module member —
- * `sameLabel(a, b)` becomes `(0, _sessionLabel.sameLabel)(a, b)` — so a body spliced as
+ * `sameWord(a, b)` becomes `(0, _sessionLabel.sameWord)(a, b)` — so a body spliced as
  * `String(fn)` reached the page calling a module nothing holds: `_sessionLabel is not
  * defined`, on the first paint, while every suite was green because `bun`'s transpiler leaves
  * the call site alone.

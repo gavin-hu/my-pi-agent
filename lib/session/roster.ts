@@ -30,7 +30,7 @@
  */
 
 import { join } from "node:path";
-import { sameLabel } from "./address.ts";
+import { sameWord, type Who } from "./who.ts";
 import type { SessionDetails } from "./details.ts";
 import type { HostRecord } from "./files.ts";
 import type { WaitingPage } from "./mail.ts";
@@ -214,14 +214,6 @@ export function peerRowOf(session: PeerSource, now: number): PeerRow {
 	};
 }
 
-/** A name to address: the id a card or a caller kept, and the label it is spelled as. */
-export interface PeerName {
-	/** The session id, when the caller has one; a name a person typed is both fields. */
-	id?: string;
-	/** The label the name is spelled as. */
-	label: string;
-}
-
 /**
  * The rows a name may reach: gone is not an addressee, and `self` — the asking session — is one
  * whatever its record says, because a session is its own recipient. Absent state and quiet remain.
@@ -256,12 +248,13 @@ export interface PeerLookup {
  *
  * `self` is the asking session, kept addressable whatever its record says.
  */
-export function lookupPeer(rows: readonly PeerRow[] | undefined, name: PeerName, self?: string): PeerLookup {
+export function lookupPeer(rows: readonly PeerRow[] | undefined, name: Who, self?: string): PeerLookup {
 	if (rows === undefined) return {};
 	const live = addressable(rows, self);
 	const byId = name.id === undefined ? undefined : live.find((row) => row.id === name.id);
 	if (byId !== undefined) return { peer: byId };
-	const matches = live.filter((row) => sameLabel(row.label, name.label));
+	const spelled = name.label;
+	const matches = spelled === undefined ? [] : live.filter((row) => sameWord(row.label, spelled));
 	if (matches.length === 1) return { peer: matches[0] };
 	const ambiguous = matches.length > 1 ? matches.map((row) => row.id) : undefined;
 	const stopped = name.id === undefined ? undefined : rows.find((row) => row.id === name.id);
@@ -286,7 +279,7 @@ export function ambiguousLabel(label: string, ids: readonly string[]): string {
 /** The record a name reaches, or nothing: {@link lookupPeer} with the ambiguity dropped, because a
  * caller that only addresses does not word one. The stopped record and the nothing are what a card
  * and a handoff fall back on. */
-export function peerOf(rows: readonly PeerRow[] | undefined, name: PeerName): PeerRow | undefined {
+export function peerOf(rows: readonly PeerRow[] | undefined, name: Who): PeerRow | undefined {
 	return lookupPeer(rows, name).peer;
 }
 
@@ -389,7 +382,7 @@ export function peersWithAlarm(
  */
 function recordOf(roster: readonly RosterSession[], owner: { id?: string; label: string }): RosterSession | undefined {
 	if (owner.id !== undefined) return roster.find((session) => session.id === owner.id);
-	return roster.find((session) => sameLabel(session.label, owner.label));
+	return roster.find((session) => sameWord(session.label, owner.label));
 }
 
 /**

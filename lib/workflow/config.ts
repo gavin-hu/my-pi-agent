@@ -16,8 +16,8 @@
 
 import { asRecord } from "../json.ts";
 import { loadConfigSection } from "../config.ts";
-import { normalizeTeammates } from "../session/address.ts";
 import type { Lead } from "./contract.ts";
+import { labelKey, normalizeLabel } from "../session/who.ts";
 import { normalizeLead } from "./signs.ts";
 import { DEFAULT_WIP, normalizeWip, type WipLimits } from "./limits.ts";
 
@@ -101,4 +101,30 @@ export function readBoardConfig(cwd: string, options: { agentDir?: string } = {}
 		...readTeamConfig(cwd, options),
 		wip: loadConfigSection(cwd, "board", DEFAULT_WIP, normalizeWipConfig, options),
 	};
+}
+
+/** The most names a team may hold: the bar compares a session's name against each one. */
+export const MAX_TEAMMATES = 20;
+
+/**
+ * The names a file states as a team: the labels it wrote, in the order it says them.
+ *
+ * The project's list is the whole vocabulary — a file that says nothing keeps the base the caller
+ * hands in, and a stated list replaces it — so a name is kept as one line, the way every label is,
+ * and a name stated twice is dropped because a team is a set. An empty list is an answer and stays
+ * empty: it is a project saying nobody is on its team, which is not the same as a file that said
+ * nothing, and it is how a project clears the default names. Past {@link MAX_TEAMMATES} the rest is
+ * not a team a bar can keep.
+ */
+export function normalizeTeammates(raw: unknown, base: readonly string[] = []): readonly string[] {
+	if (!Array.isArray(raw)) return base;
+	const kept: string[] = [];
+	for (const value of raw) {
+		if (typeof value !== "string") continue;
+		const name = labelKey(normalizeLabel(value, ""));
+		if (name === "" || kept.includes(name)) continue;
+		kept.push(name);
+		if (kept.length === MAX_TEAMMATES) break;
+	}
+	return kept;
 }

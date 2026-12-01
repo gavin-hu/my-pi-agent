@@ -12,7 +12,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { shortId } from "../../lib/session/address.ts";
+import { shortId } from "../../lib/session/who.ts";
 import { BOARD_ACTIONS as LIB_BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
 import { MAX_NOTES } from "../../lib/workflow/card.ts";
 import { MAX_CONTRACT } from "../../lib/workflow/contract.ts";

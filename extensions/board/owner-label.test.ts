@@ -10,7 +10,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { shortId } from "../../lib/session/address.ts";
+import { shortId } from "../../lib/session/who.ts";
 import { boardTool } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";

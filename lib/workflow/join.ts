@@ -37,7 +37,6 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../errors.ts";
-import { sessionIdOf } from "../session/address.ts";
 import { type RosterSession, rosterStateOf, sessionRow } from "../session/roster.ts";
 import { teammateOf } from "../team/teammate.ts";
 import {
@@ -350,6 +349,8 @@ export function createMemberTools(
  * `sessionRow` mean anything: through a read that names no machine every hosted row is foreign.
  */
 async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promise<RosterAnswer> {
+	// Deferred for the reason `who()` is: a join is the call that needs the host's answer, not a start.
+	const { sessionIdOf } = await import("../session/self.ts");
 	const id = sessionIdOf(ctx);
 	if (id === undefined) return { kind: "unknown", why: "no-session-id" };
 	let roster: RosterSession[] | undefined;

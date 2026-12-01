@@ -27,16 +27,10 @@
  * the card face and the terminal share, so a blocked card is described one way everywhere.
  */
 
-export function activeJs(rules: {
-	decisionLabels: string;
-	sameLabel: string;
-	sameOwner: string;
-	labelKey: string;
-}): string {
+export function activeJs(rules: { decisionLabels: string; sameWord: string; labelKey: string }): string {
 	return activeTemplate
 		.replace("__DECISION_LABEL__", rules.decisionLabels)
-		.replace("__SAME_LABEL__", rules.sameLabel)
-		.replace("__SAME_OWNER__", rules.sameOwner)
+		.replace("__SAME_LABEL__", rules.sameWord)
 		.replace("__LABEL_KEY__", rules.labelKey);
 }
 
@@ -55,8 +49,6 @@ const activeTemplate = String.raw`(function () {
   var DECISION_LABEL = __DECISION_LABEL__;
 
 __SAME_LABEL__
-
-__SAME_OWNER__
 
 __LABEL_KEY__
 
@@ -342,14 +334,16 @@ __LABEL_KEY__
    * The roster row a card's owner is, or nothing.
    *
    * The pair each side recorded decides, never one word: a card records the word its write knew —
-   * the team's name for a claim, the bus's address for a resolved handoff — while a row carries the
-   * team's name beside the address, and the id above both (#1081, sameOwner).
+   * the team's name for a claim, the word the bus filed for a resolved handoff — while a row carries
+   * the team's name beside that word, and the id above both (#1081). sameWho compares one word a
+   * side, so a row's two are asked in turn; when both sides carry an id the first call settles it.
    */
   function teammateOf(view, owner) {
     var roster = view.teammates;
     if (roster === undefined) return undefined;
     for (var i = 0; i < roster.length; i++) {
-      if (sameOwner(owner, roster[i])) return roster[i];
+      var row = roster[i];
+      if (sameWho(owner, { id: row.id, label: row.name }) || sameWho(owner, { id: row.id, label: row.label })) return row;
     }
     return undefined;
   }

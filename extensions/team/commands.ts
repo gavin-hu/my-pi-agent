@@ -13,7 +13,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { labelKey } from "../../lib/session/address.ts";
+import { labelKey } from "../../lib/session/who.ts";
 import {
 	createDeliver,
 	createRegister,

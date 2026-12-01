@@ -29,7 +29,7 @@ import type { ExtensionAPI, ExtensionContext, ExtensionToolContext, Theme } from
 import type { Static } from "typebox";
 import { attempt, messageOf } from "../../lib/errors.ts";
 import { plural, sanitizeUntrustedLine } from "../../lib/format.ts";
-import { sameLabel } from "../../lib/session/address.ts";
+import { sameWord } from "../../lib/session/who.ts";
 import { ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/session/roster.ts";
 import {
 	createDeliver,
@@ -472,7 +472,7 @@ function nameTarget(rows: readonly PeerRow[] | undefined, name: string): { owner
  */
 function namesSelf(who: SessionName, to: string): boolean {
 	const target = to.trim();
-	return (who.id !== undefined && target === who.id) || sameLabel(target, wordOf(who));
+	return (who.id !== undefined && target === who.id) || sameWord(target, wordOf(who));
 }
 
 /**
@@ -506,7 +506,7 @@ async function askPeer(
 	// survives this session renaming itself and its record being pruned, and the label is the
 	// fallback the sentence then admits to. One read serves the delivery warnings below too.
 	const peers = await deliver.peers(ctx).catch(() => undefined);
-	const self = peers?.find((peer) => (me.id !== undefined ? peer.id === me.id : sameLabel(peer.label, wordOf(me))));
+	const self = peers?.find((peer) => (me.id !== undefined ? peer.id === me.id : sameWord(peer.label, wordOf(me))));
 	// The ask's own id is the reply's target since #1047: the asker is named by the word its record
 	// carries, and the id a peer answers with rides the envelope (`key`) rather than living only in the
 	// prose.

@@ -12,7 +12,7 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { labelKey } from "../../lib/session/address.ts";
+import { labelKey } from "../../lib/session/who.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { wornOf } from "../../lib/workflow/join.ts";
 import { readSeat, type SeatHolder, seatState } from "../../lib/workflow/seat-lease.ts";

@@ -26,9 +26,9 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../env.ts";
 import { PLANS_DIR_NAME } from "../plans/paths.ts";
-import { sessionIdOf, shortId } from "../session/address.ts";
 import type { HostIdentity, SessionRecord } from "../session/files.ts";
 import { presenceOf, type RosterSession, readRoster, readTeam, sessionRow, type TeamRead } from "../session/roster.ts";
+import { shortId } from "../session/who.ts";
 import { type Card, normalizeCardId } from "./card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
@@ -109,8 +109,10 @@ export interface SessionName {
  * drawn while nobody has taken one.
  */
 export function wordOf(who: SessionName): string {
-	if (who.name !== undefined) return who.name;
-	return who.id === undefined ? "session" : shortId(who.id);
+	// The name when a person gave one; else the id's tail, the rule `team/teammate.ts`'s `displayName`
+	// states for a row. The third arm is this function's own: a host that reports no id has no tail,
+	// and a word rather than an empty label is what a line needs.
+	return who.name ?? (who.id === undefined ? "session" : shortId(who.id));
 }
 
 /**
@@ -371,6 +373,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			return rememberLoad(stores, resolveEffectiveCwd(cwd), () => open(cwd));
 		},
 		async who(ctx, cwd) {
+			// Deferred: the host's own answer about this session, loaded where a name is asked for rather
+			// than on every entry that opens a board.
+			const { sessionIdOf } = await import("../session/self.ts");
 			const id = sessionIdOf(ctx);
 			// The seat is lead mode, composed here because this is the one place a session's own answer
 			// is built: the two doors a lead has without holding a card — opening `execute` and taking a
