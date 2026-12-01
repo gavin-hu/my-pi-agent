@@ -250,6 +250,7 @@ const liveTemplate = String.raw`(function () {
     for (var g = 0; g < round.owners.length; g++) {
       owners.push({
         ...(round.owners[g].id === undefined ? {} : { id: round.owners[g].id }),
+        ...(round.owners[g].absent === true ? { absent: true } : {}),
         label: round.owners[g].label,
         cards: expand(round.owners[g].cards),
         done: expand(round.owners[g].done)
