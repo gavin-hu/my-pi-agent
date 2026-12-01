@@ -76,7 +76,7 @@ export interface SessionBusOptions {
 /**
  * What unregistering gave up: the row it removed, and the claims that went back with it.
  *
- * A record rather than a word, because a door reports what happened — `/team exit` names the row it
+ * A record rather than a word, because a door reports what happened — `/team leave` names the row it
  * gave up out of this — and a session the bus never recorded answers `removed: false`, the truth a
  * caller reports rather than a failure.
  */

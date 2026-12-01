@@ -334,7 +334,7 @@ describe("the board extension", () => {
 				const { ctx } = fakeCtx({ sessionId: "s-lead" });
 				await turn(fake, ctx);
 				expect(fake.pi.getActiveTools()).toContain("board");
-				// A peer's `/team exit` on this id, or a record the heartbeat pruned.
+				// A peer's `/team leave` on this id, or a record the heartbeat pruned.
 				records.length = 0;
 				await turn(fake, ctx);
 				expect(fake.pi.getActiveTools()).not.toContain("board");
