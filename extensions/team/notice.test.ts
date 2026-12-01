@@ -10,13 +10,9 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/board/card.ts";
-import { askLead } from "../../lib/board/contract.ts";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
 import { MAX_MESSAGE_TEXT } from "../../lib/session/mail.ts";
 import { actorFor, handoffText, noticeText, offerText, ownerFor } from "../../lib/workflow/notice.ts";
-
-/** The lead a case hands the builder: the name a sign has to carry. */
-const LEAD = "billing-lead";
 
 /** A claimed card, which is what a handoff describes. */
 function card(overrides: Partial<Card> = {}): Card {
@@ -34,7 +30,7 @@ function card(overrides: Partial<Card> = {}): Card {
 
 describe("handoffText", () => {
 	test("names the card, its outcome, and says the card is already the peer's", () => {
-		const text = handoffText(card(), "billing-core", LEAD);
+		const text = handoffText(card(), "billing-core");
 		expect(text).toContain('Handoff: #4 "Billing webhook accepts orders" is yours, billing-core.');
 		expect(text).toContain("Paths: src/billing");
 		// The card is written before the message exists, so the first step is the contract — a claim
@@ -43,24 +39,23 @@ describe("handoffText", () => {
 		expect(text).not.toContain('action "claim"');
 	});
 
-	test("names the two moves the lead has to sign, and who to tell", () => {
-		const text = handoffText(card(), "billing-core", LEAD);
+	test("names the two moves that need a sign, and who gives it", () => {
+		const text = handoffText(card(), "billing-core");
 		// The next move after "write the contract" is `execute`, which the store refuses
-		// without the lead's `approve`; `done` is refused without its `review`. A message
-		// that named those moves and not their signer was an instruction to be refused.
-		// The verb, not just the name: #151 gives the refusal the same channel, so the two say
-		// one thing about how a peer reaches the lead.
+		// without an `approve`; `done` is refused without its `review`. A message that named
+		// those moves and not their signer was an instruction to be refused. The verb, not just
+		// the word: #151 gives the refusal the same channel, so the two say one thing about who
+		// a peer asks.
 		expect(text).toContain("`blocked` is yours to set");
 		expect(text).toContain("needs the contract `approve`d");
 		expect(text).toContain("`done` needs a `review` — present each with `board` and ");
-		expect(text).toContain(`and ${LEAD} signs it at the keyboard`);
+		expect(text).toContain("and the person signs it at the keyboard");
 	});
 
-	test("carries the plan when one is recorded, and the lead's note when there is one", () => {
+	test("carries the plan when one is recorded, and the note when there is one", () => {
 		const text = handoffText(
 			card({ planPath: "~/.pi/agent/plans/k/one.md" }),
 			"billing-core",
-			LEAD,
 			"start with the webhook",
 		);
 		expect(text).toContain("Plan: ~/.pi/agent/plans/k/one.md");
@@ -70,9 +65,9 @@ describe("handoffText", () => {
 	test("says what to do if the card was taken back after the message", () => {
 		// The write lands first, so the only way the peer reads another owner is a reclaim in
 		// between — one condition, not the two the old send-first order had.
-		const text = handoffText(card(), "billing-core", LEAD);
+		const text = handoffText(card(), "billing-core");
 		expect(text).toContain("If the board shows another owner");
-		expect(text).toContain(`leave it alone and ${askLead(LEAD)}`);
+		expect(text).toContain("leave it alone and say so with `session send`");
 		expect(text).not.toContain("claim it with");
 		expect(text.indexOf("taken back")).toBeLessThan(text.indexOf("Paths:"));
 	});
@@ -80,19 +75,19 @@ describe("handoffText", () => {
 	test("stays inside the send limit, however many paths a card carries", () => {
 		const long = card({ paths: Array.from({ length: 60 }, (_, index) => `${"x".repeat(190)}${index}`) });
 		// The clip is composition's (`noticeText`), so the text a door sends is the one asserted here.
-		const text = noticeText("assign", long, { lead: LEAD, to: "billing-core" });
+		const text = noticeText("assign", long, { to: "billing-core" });
 		expect(text.length).toBeLessThanOrEqual(MAX_MESSAGE_TEXT);
 		// A clipped message must keep the step it was sent to give: the paths are the only
 		// line long enough to push the gates past the limit, so both sentences come before them.
-		expect(text).toContain(`and ${LEAD} signs it at the keyboard`);
+		expect(text).toContain("and the person signs it at the keyboard");
 		expect(text).toContain("was taken back after this message");
-		expect(text).toContain(`leave it alone and ${askLead(LEAD)}`);
+		expect(text).toContain("leave it alone and say so with `session send`");
 	});
 });
 
 describe("offerText", () => {
 	test("says the card is unclaimed, and that claiming it is the next step", () => {
-		const text = offerText(card(), LEAD);
+		const text = offerText(card());
 		expect(text).toContain('Offer: #4 "Billing webhook accepts orders" is unclaimed.');
 		expect(text).toContain("Paths: src/billing");
 		expect(text).toContain('action "claim"');
@@ -101,18 +96,18 @@ describe("offerText", () => {
 	});
 
 	test("names the same two gates, so a claimer is not walked into a refusal", () => {
-		const text = offerText(card(), LEAD);
+		const text = offerText(card());
 		expect(text).toContain("needs the contract `approve`d");
 		expect(text).toContain("`done` needs a `review` — present each with `board` and ");
-		expect(text).toContain(`and ${LEAD} signs it at the keyboard`);
+		expect(text).toContain("and the person signs it at the keyboard");
 	});
 
-	test("carries the plan and the lead's note, and stays inside the send limit", () => {
-		const text = offerText(card({ planPath: "~/.pi/agent/plans/k/one.md" }), LEAD, "whoever is free");
+	test("carries the plan and the note, and stays inside the send limit", () => {
+		const text = offerText(card({ planPath: "~/.pi/agent/plans/k/one.md" }), "whoever is free");
 		expect(text).toContain("Plan: ~/.pi/agent/plans/k/one.md");
 		expect(text).toContain("Note: whoever is free");
 		const long = card({ paths: Array.from({ length: 60 }, (_, index) => `${"x".repeat(190)}${index}`) });
-		expect(offerText(long, LEAD).length).toBeLessThanOrEqual(MAX_MESSAGE_TEXT);
+		expect(offerText(long).length).toBeLessThanOrEqual(MAX_MESSAGE_TEXT);
 	});
 });
 

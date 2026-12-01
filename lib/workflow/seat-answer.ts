@@ -2,7 +2,7 @@
  * `board seat`: the lead's role, from the board's own door.
  *
  * The seat is a lease in the board's store (`seat-lease.ts`), and two surfaces take it. `/lead` is the
- * mode's door — it takes the lease and the lead's name together — and this verb is the round's: a
+ * mode's door — it takes the lease and narrows the tool set — and this verb is the round's: a
  * session that wants the role without the mode takes it here, and a lead can hand it to a peer in one
  * write. Dropping it here is not `/board stop`: the page keeps serving as a view, which is the point of
  * the seat not living in a page at all.

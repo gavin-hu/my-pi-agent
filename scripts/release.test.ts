@@ -181,26 +181,27 @@ describe("migrateDocument", () => {
 		expect(changed).toBe(false);
 	});
 
-	test("moves the team's two keys out of board and into their own section", () => {
-		const { document, changed, moved } = migrateDocument({
+	test("moves the team's list out of board and retires the two lead spellings", () => {
+		const { document, changed, moved, retired } = migrateDocument({
 			board: { lead: "gavin", teammates: ["gavin", "tom"], wip: { plan: 2 } },
 			version: 1,
 		});
 		expect(changed).toBe(true);
-		expect(document.team).toEqual({ lead: "gavin", teammates: ["gavin", "tom"] });
-		// The board keeps what is still its own: its section is the two lane limits.
+		// The lead is the seat's role since #1121, so neither spelling survives the pass.
+		expect(document.team).toEqual({ teammates: ["gavin", "tom"] });
 		expect(document.board).toEqual({ wip: { plan: 2 } });
-		expect(moved).toEqual(["board.lead -> #team.lead", "board.teammates -> #team.teammates"]);
+		expect(moved).toEqual(["board.teammates -> #team.teammates"]);
+		expect(retired).toEqual(["#board.lead"]);
 		expect(migrateDocument(document).changed).toBe(false);
 	});
 
-	test("keeps a team key the new section already states, and drops the one nothing reads", () => {
+	test("retires a stated lead in either section, and keeps the rest", () => {
 		const { document } = migrateDocument({
 			board: { lead: "gavin" },
-			team: { lead: "billing-lead" },
+			team: { lead: "billing-lead", teammates: ["tom"] },
 			version: 1,
 		});
-		expect(document.team).toEqual({ lead: "billing-lead" });
+		expect(document.team).toEqual({ teammates: ["tom"] });
 		// The board section held nothing else, so it goes rather than leaving an empty object.
 		expect("board" in document).toBe(false);
 	});

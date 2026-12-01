@@ -20,7 +20,6 @@ function card(id: string, overrides: Partial<Card> = {}): Card {
 	return cardFixture(id, { updatedAt: NOW, ...overrides });
 }
 
-const ME = { id: "s-lead", label: "billing-lead" };
 const WHERE = "~/.pi/agent/board/8872d3adda0e";
 const REPO = "my-pi-agent";
 const ROOT = "/Users/someone/my-pi-agent";
@@ -28,7 +27,6 @@ const ROOT = "/Users/someone/my-pi-agent";
 describe("buildView", () => {
 	test("puts every card in its own lane, in lane order", () => {
 		const view = buildView({
-			me: ME,
 			cards: [
 				card("1"),
 				card("2", { lane: "execute", owner: { label: "billing-core" } }),
@@ -58,7 +56,6 @@ describe("buildView", () => {
 
 	test("gives a card the moment it entered its lane, and nothing when its history is silent", () => {
 		const view = buildView({
-			me: ME,
 			cards: [
 				card("1", { log: [{ lane: "backlog", at: 4_000, by: "billing-lead" }] }),
 				// A card written before the log existed.
@@ -84,7 +81,6 @@ describe("buildView", () => {
 
 	test("gives each card the priority it acts on, ordinary unless it says otherwise", () => {
 		const view = buildView({
-			me: ME,
 			cards: [card("1"), card("2", { priority: "high" })],
 			now: NOW,
 			bytes: 0,
@@ -101,7 +97,6 @@ describe("buildView", () => {
 		// its own sentence, which names finished links too — both read the same graph, so
 		// neither can invent a blocker.
 		const blocked = buildView({
-			me: ME,
 			cards: [card("2", { lane: "execute", title: "Patch the gateway" }), card("4", { dependsOn: ["2"] })],
 			now: NOW,
 			bytes: 0,
@@ -112,7 +107,6 @@ describe("buildView", () => {
 		expect(blocked.lanes[0]?.cards[0]?.waits).toBe("#2 (execute) Patch the gateway");
 
 		const cleared = buildView({
-			me: ME,
 			cards: [card("2", { lane: "done", owner: { label: "x" } }), card("4", { dependsOn: ["2"] })],
 			now: NOW,
 			bytes: 0,
@@ -127,7 +121,6 @@ describe("buildView", () => {
 		// The mirror line: the page draws it from the card it is handed, so a view that
 		// dropped the field would leave the dialog saying a blocker's own cost is nothing.
 		const view = buildView({
-			me: ME,
 			cards: [
 				card("2", { lane: "execute" }),
 				card("4", { dependsOn: ["2"] }),
@@ -150,7 +143,6 @@ describe("buildView", () => {
 		// The page prints the age from this number; a view that dropped it would leave an
 		// offered card reading like one nobody had looked at.
 		const view = buildView({
-			me: ME,
 			cards: [card("2", { offeredAt: NOW - 60_000 }), card("3")],
 			now: NOW,
 			bytes: 0,
@@ -166,7 +158,6 @@ describe("buildView", () => {
 		// The page draws it from the card it is handed, so a field the view dropped would be a
 		// blank line where the reason belongs.
 		const view = buildView({
-			me: ME,
 			cards: [
 				card("3", {
 					lane: "blocked",
@@ -191,7 +182,6 @@ describe("buildView", () => {
 		// The Team tab's queue is built from the rollup, not from the lanes: a card there
 		// without `waits` reads as "nobody holds it" and loses the reason it is queued.
 		const view = buildView({
-			me: ME,
 			cards: [card("2", { lane: "execute", owner: { label: "x" } }), card("4", { dependsOn: ["2"] })],
 			now: NOW,
 			bytes: 0,
@@ -206,7 +196,7 @@ describe("buildView", () => {
 	test("never writes a derived field onto the card it was handed", () => {
 		// The cards are the store's; a field added to one would outlive the read.
 		const one = card("1");
-		buildView({ me: ME, cards: [one], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT });
+		buildView({ cards: [one], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT });
 		expect(Object.keys(one).sort()).toEqual([
 			"by",
 			"createdAt",
@@ -224,7 +214,6 @@ describe("buildView", () => {
 
 	test("counts each lane, and the total is their sum", () => {
 		const view = buildView({
-			me: ME,
 			cards: [card("1"), card("2"), card("3", { lane: "done", owner: { label: "x" } })],
 			now: NOW,
 			bytes: 0,
@@ -244,7 +233,6 @@ describe("buildView", () => {
 
 	test("carries the rollup of the same cards", () => {
 		const view = buildView({
-			me: ME,
 			cards: [card("1", { lane: "execute", owner: { label: "billing-core" } })],
 			now: NOW,
 			bytes: 0,
@@ -259,11 +247,10 @@ describe("buildView", () => {
 		expect(view.round.owners[0]?.cards.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
-	test("carries the repository, and no seat of its own", () => {
-		// The page's one identity is the roster row it marks `you`; the snapshot names the board's
-		// subject instead, because that is what a reader of the toolbar needs.
+	test("carries the repository, and no page actor of its own", () => {
+		// The page is a view, not an actor: the snapshot names the board's subject, and the one
+		// identity it carries beside that is the lease's holder, marked on its own row.
 		const view = buildView({
-			me: { label: "ad-hoc" },
 			cards: [],
 			now: NOW,
 			bytes: 0,
@@ -274,6 +261,7 @@ describe("buildView", () => {
 		expect(view.repo).toBe(REPO);
 		expect(view.root).toBe(ROOT);
 		expect(view).not.toHaveProperty("me");
+		expect(view).not.toHaveProperty("actor");
 	});
 
 	test("carries the files it could not read, so the footer can name them", () => {
@@ -281,19 +269,15 @@ describe("buildView", () => {
 			{ file: "0042.json", why: "bad JSON" },
 			{ file: "0051.json", why: "version 3" },
 		];
-		expect(buildView({ me: ME, cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT }).skipped).toEqual(
-			[],
-		);
+		expect(buildView({ cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT }).skipped).toEqual([]);
 		expect(
-			buildView({ me: ME, cards: [], now: NOW, bytes: 0, skipped: skips, where: WHERE, repo: REPO, root: ROOT })
-				.skipped,
+			buildView({ cards: [], now: NOW, bytes: 0, skipped: skips, where: WHERE, repo: REPO, root: ROOT }).skipped,
 		).toEqual(skips);
 		// The files and their reasons are in the signature too: a different file refusing to
 		// read leaves the count alone and changes what the footer says, and a frame that is
 		// never pushed leaves the page naming the old one.
-		const plain = buildView({ me: ME, cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT });
+		const plain = buildView({ cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT });
 		const withSkips = buildView({
-			me: ME,
 			cards: [],
 			now: NOW,
 			bytes: 0,
@@ -304,7 +288,6 @@ describe("buildView", () => {
 		});
 		expect(withSkips.sig).not.toBe(plain.sig);
 		const swapped = buildView({
-			me: ME,
 			cards: [],
 			now: NOW,
 			bytes: 0,
@@ -317,14 +300,13 @@ describe("buildView", () => {
 	});
 
 	test("carries the size and the directory, so an unpruned board says so", () => {
-		const view = buildView({ me: ME, cards: [], now: NOW, bytes: 6_144, where: WHERE, repo: REPO, root: ROOT });
+		const view = buildView({ cards: [], now: NOW, bytes: 6_144, where: WHERE, repo: REPO, root: ROOT });
 		expect(view.bytes).toBe(6_144);
 		expect(view.where).toBe(WHERE);
 	});
 
 	test("carries the bus's sessions, marks the serving one, and states each liveness", () => {
 		const view = buildView({
-			me: ME,
 			cards: [],
 			now: NOW,
 			bytes: 0,
@@ -338,16 +320,15 @@ describe("buildView", () => {
 			],
 		});
 		// `working` and `lead` are asserted where they are decided; this row holds who, how, and what they carry.
-		expect(view.teammates?.map((mate) => [mate.label, mate.state, mate.mail, mate.you])).toEqual([
-			["billing-core", "live", 2, false],
-			["billing-lead", "live", 0, true],
-			["ops-helper", "quiet", 0, false],
+		expect(view.teammates?.map((mate) => [mate.label, mate.state, mate.mail])).toEqual([
+			["billing-core", "live", 2],
+			["billing-lead", "live", 0],
+			["ops-helper", "quiet", 0],
 		]);
 	});
 
 	test("carries whether a teammate is listening, and leaves it out when the record does not say", () => {
 		const view = buildView({
-			me: ME,
 			cards: [],
 			now: NOW,
 			bytes: 0,
@@ -377,27 +358,42 @@ describe("buildView", () => {
 		expect(view.teammates?.map((mate) => mate.listening)).toEqual([true, false, undefined]);
 	});
 
-	test("marks the seat's row, because the page is the seat and not the session behind it", () => {
-		// A page outlives the session that serves it, so `you` is the seat: whoever opened it
-		// reads the roster as the seat's own name.
+	test("marks the seat's row from the lease's holder id, never from a name a session wears", () => {
+		// The mark follows the role: an id is what a lease records, so a rename or a handover moves
+		// the mark with no write, and a session wearing the holder's name is not the holder.
 		const view = buildView({
-			me: { id: "board:team-lead", label: "team-lead" },
 			cards: [],
 			now: NOW,
 			bytes: 0,
 			where: WHERE,
 			repo: REPO,
 			root: ROOT,
-			roster: [namedRow("board:team-lead", "team-lead", NOW, 0)],
+			seat: "s-lead",
+			roster: [namedRow("s-lead", "team-lead", NOW, 0), namedRow("s-other", "team-lead", NOW, 0)],
 		});
-		expect(view.teammates?.map((mate) => [mate.label, mate.you])).toEqual([["team-lead", true]]);
+		expect(view.teammates?.map((mate) => [mate.label, mate.id, mate.lead])).toEqual([
+			["team-lead", "s-lead", true],
+			["team-lead", "s-other", undefined],
+		]);
+	});
+
+	test("marks no row when nobody holds the seat", () => {
+		const view = buildView({
+			cards: [],
+			now: NOW,
+			bytes: 0,
+			where: WHERE,
+			repo: REPO,
+			root: ROOT,
+			roster: [namedRow("s-lead", "team-lead", NOW, 0)],
+		});
+		expect(view.teammates?.map((mate) => mate.lead)).toEqual([undefined]);
 	});
 
 	test("leaves the roster out when there is no bus, which is not the same as an empty one", () => {
-		const absent = buildView({ me: ME, cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT });
+		const absent = buildView({ cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT });
 		expect(absent.teammates).toBeUndefined();
 		const empty = buildView({
-			me: ME,
 			cards: [],
 			now: NOW,
 			bytes: 0,
@@ -412,7 +408,7 @@ describe("buildView", () => {
 	});
 
 	test("an empty board is five empty lanes", () => {
-		const view = buildView({ me: ME, cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT });
+		const view = buildView({ cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT });
 		expect([view.lanes.map((lane) => lane.cards), view.total]).toEqual([[[], [], [], [], []], 0]);
 	});
 });

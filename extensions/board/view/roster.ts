@@ -103,7 +103,6 @@ __HISTORY_OWNER__
           state: mate.state,
           working: mate.working === true,
           lead: mate.lead === true,
-          you: mate.you === true,
           mail: mate.mail,
           // Carried rather than derived: the row restates every field it draws, so a fact the
           // snapshot adds reaches the card only by a line here.
@@ -128,7 +127,6 @@ __HISTORY_OWNER__
         state: roster === null ? "unknown" : "absent",
         working: false,
         lead: false,
-        you: false,
         mail: 0,
         listening: undefined,
         seen: undefined,

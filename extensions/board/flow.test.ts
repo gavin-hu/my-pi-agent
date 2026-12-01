@@ -13,17 +13,24 @@ import { boardHarness, signAsPerson } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 const NOW = 50_000;
-const LEAD = shortId("s-lead");
+const SIGNED = "the person";
 
 /** One session's board on a shared repository, and the one call a case makes through the tool. */
-function harness(cwd: string, agentDir: string, sessionId: string, lead: string) {
-	const board = boardHarness({ cwd, agentDir, sessionId, lead, now: NOW });
+function harness(cwd: string, agentDir: string, sessionId: string, seated = false) {
+	const board = boardHarness({
+		cwd,
+		agentDir,
+		sessionId,
+		now: NOW,
+		...(seated ? { branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }] } : {}),
+	});
 	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
@@ -60,8 +67,8 @@ describe("the whole flow, two sessions", () => {
 	test("walks claim, contract, approval, execute, review, done, and refuses the gate it skips", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const board = harness(cwd, agentDir, "s-lead", LEAD);
-		const peer = harness(cwd, agentDir, "s-peer", LEAD);
+		const board = harness(cwd, agentDir, "s-lead", true);
+		const peer = harness(cwd, agentDir, "s-peer");
 		await board.call({ action: "add", title: "One" });
 
 		// The claim is the last call with no plan behind it, and it says so.
@@ -95,7 +102,7 @@ describe("the whole flow, two sessions", () => {
 			"is not approved yet",
 		);
 		await peer.sign("1");
-		expect((await peer.callCard({ action: "show", id: "1" })).details.card?.contract?.approved?.by).toBe(LEAD);
+		expect((await peer.callCard({ action: "show", id: "1" })).details.card?.contract?.approved?.by).toBe(SIGNED);
 		expect((await peer.callCard({ action: "move", id: "1", lane: "execute" })).details.card?.lane).toBe("execute");
 
 		// Finished work needs somebody else's look, and the plan must have survived.

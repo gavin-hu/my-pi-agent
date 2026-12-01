@@ -46,10 +46,7 @@ function board() {
 		holderLabel: (cwd: string, raw: string | undefined) => harness.runtime.holderLabel(cwd, raw),
 		now: () => NOW,
 		host: () => harness.runtime.host(),
-		who: async () => ({
-			id: ME.id,
-			name: (await harness.runtime.store(harness.ctx.cwd)).config().lead,
-		}),
+		who: async () => ({ id: ME.id, name: ME.label }),
 		team: { last: () => undefined, record: () => {} },
 		cross: async () => undefined,
 	};

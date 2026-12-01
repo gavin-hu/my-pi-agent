@@ -1,10 +1,10 @@
 /**
- * How a session's row is named: the team's word when a slot holds it, the bus's address otherwise.
+ * How a session's row is named, and which row the seat marks.
  *
- * The one question this suite asks is which word the frame carries and which one it marks, because
- * since #1059 a session has two: the address the bus derives and the name its slot gives it. The
- * rows, lanes and counts are `view.test.ts`'s; the join a card owner makes on the address is
- * `round-text.test.ts`'s.
+ * The one question this suite asks is which word the frame carries and which row it pins as the
+ * lead, because a row has a name and the role has an identity: a name is what a reader looks for,
+ * and the lease's holder id is what decides the mark. The rows, lanes and counts are
+ * `view.test.ts`'s; the join a card owner makes on the address is `round-text.test.ts`'s.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -21,9 +21,18 @@ function record(overrides: Partial<RosterSession> = {}): RosterSession {
 	return { id: "s-sam", label: "my-pi-agent-51d173", mode: "tui", lastSeen: NOW, mail: 0, ...overrides };
 }
 
-/** One frame over one row, made as the page's start makes it. */
-function viewOf(roster: readonly (RosterSession & { name?: string })[], me = { label: "gavin" }, lead = "gavin") {
-	return buildView({ me, cards: [], now: NOW, bytes: 0, where: WHERE, repo: REPO, root: ROOT, roster, lead });
+/** One frame over one row, made as the page's read makes it: a roster, and the seat's holder. */
+function viewOf(roster: readonly (RosterSession & { name?: string })[], seat?: string) {
+	return buildView({
+		cards: [],
+		now: NOW,
+		bytes: 0,
+		where: WHERE,
+		repo: REPO,
+		root: ROOT,
+		roster,
+		...(seat === undefined ? {} : { seat }),
+	});
 }
 
 describe("the name a session's row carries", () => {
@@ -40,26 +49,21 @@ describe("the name a session's row carries", () => {
 		expect(viewOf([record()]).teammates?.map((mate) => mate.name)).toEqual(["s-sam"]);
 	});
 
-	test("marks the seat's row by its name, which is the only word team.lead can match", () => {
-		// `team.lead` is a name a person configured, so a row spelled as an address could never be
-		// the seat: on this board the serving session's record is `my-pi-agent` and its slot is `gavin`.
-		const named = viewOf([{ ...record({ id: "s-lead" }), name: "gavin" }]);
+	test("marks the seat's row by the holder id, never by the name a row wears", () => {
+		// A lease records an identity, so a row spelled as an address is still the seat, and a row
+		// wearing the holder's own name is somebody else.
+		const named = viewOf([{ ...record({ id: "s-lead" }), name: "gavin" }], "s-lead");
 		expect(named.teammates?.map((mate) => mate.lead)).toEqual([true]);
-		const addressed = viewOf([record({ id: "s-lead" })]);
-		expect(addressed.teammates?.map((mate) => mate.lead)).toEqual([undefined]);
+		const namesake = viewOf([record({ id: "s-lead" }), { ...record({ id: "s-other" }), name: "gavin" }], "s-other");
+		expect(namesake.teammates?.map((mate) => [mate.id, mate.lead])).toEqual([
+			["s-lead", undefined],
+			["s-other", true],
+		]);
 	});
 
-	test("marks the page's own row by the name the seat answers to", () => {
-		// The page is served as the lead's name rather than as whoever holds the record, so `you` is
-		// the same comparison `lead` makes, from the actor's side.
+	test("marks no row when the lease is nobody's", () => {
 		const view = viewOf([{ ...record({ id: "s-lead" }), name: "gavin" }]);
-		expect(view.teammates?.map((mate) => mate.you)).toEqual([true]);
-	});
-
-	test("leaves another machine's row unmarked even when a local address matches", () => {
-		// A label is a name two machines can hold at once, so a foreign record is never this page's row.
-		const view = viewOf([{ ...record({ id: "s-lead", foreign: true, host: "elsewhere" }), name: "gavin" }]);
-		expect(view.teammates?.map((mate) => mate.you)).toEqual([false]);
+		expect(view.teammates?.map((mate) => mate.lead)).toEqual([undefined]);
 	});
 
 	test("a rename is news, so the frame signs it", () => {

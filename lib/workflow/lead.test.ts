@@ -1,8 +1,9 @@
 /**
  * Who may sign a card's two gates, and the sentences the other sessions are refused with.
  *
- * The gate is a name compare, so what matters here is that the two accepted actors are accepted
- * and that every refusal names the way out: the lead's name, and the person's `/board` command.
+ * The gate is the person's, or a session spending a granted pen, so what matters here is that both
+ * are accepted and that every refusal names the way out: `/board sign` at the keyboard, and
+ * `/board lend` for the session that would sign.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -14,6 +15,7 @@ import {
 	CORE,
 	doneOf,
 	executing,
+	grantTo,
 	NOW,
 	PERSON,
 	provedFor,
@@ -22,8 +24,6 @@ import {
 	verifying,
 } from "../../test/helpers/fixtures/board-rules.ts";
 import { type Card } from "../board/card.ts";
-import { type BoardConfig, boardConfig } from "./config.ts";
-import { askLead, type Lead, leadName } from "../board/contract.ts";
 import { landedBeforeExecute } from "./landing.ts";
 import {
 	failedSpotCheck,
@@ -33,53 +33,19 @@ import {
 	staleSpotCheck,
 	unverifiedSpotCheck,
 } from "./lead.ts";
-import {
-	isLead,
-	isPerson,
-	normalizeLead,
-	PERSON_LABEL,
-	personActor,
-	signedAs,
-	signMark,
-	signRecord,
-} from "../board/sign.ts";
+import { isPerson, PERSON_LABEL, PERSON_SIGN, personActor, signedAs, signMark, signRecord } from "../board/sign.ts";
 import { announced, owesAnnouncement } from "./signs.ts";
 import { signedText } from "./notice.ts";
 import type { Actor } from "../board/contract.ts";
 
-const LEAD: Lead = "team-lead";
 const PEER: Actor = { id: "s-peer", label: "api-core" };
-const THE_LEAD: Actor = { id: "s-lead", label: "Team-Lead" };
+const OTHER: Actor = { id: "s-other", label: "Team-Lead" };
 const CARD = numberedCard("4");
 
 /** A card this suite signs, so a case names only the fields the sign reads. */
 const card = (overrides: Partial<Card> = {}) => numberedCard("4", overrides);
 
-describe("normalizeLead", () => {
-	test("a name is a label: flattened, trimmed, and capped", () => {
-		expect(normalizeLead("  billing   lead ", LEAD)).toBe("billing lead");
-		expect(normalizeLead("x".repeat(60), LEAD)).toHaveLength(40);
-	});
-
-	test("anything else keeps the name the layer below gave", () => {
-		expect(normalizeLead(undefined, LEAD)).toBe(LEAD);
-		expect(normalizeLead("   ", LEAD)).toBe(LEAD);
-		expect(normalizeLead({ name: "lead" }, LEAD)).toBe(LEAD);
-	});
-
-	test("an empty string clears the name the layer below gave", () => {
-		// The default team names a lead, so a project that wants none has to be able to say so.
-		expect(normalizeLead("", LEAD)).toBe("");
-	});
-});
-
-describe("isLead and isPerson", () => {
-	test("a name is compared the way a teammate is addressed", () => {
-		expect(isLead(THE_LEAD, LEAD)).toBe(true);
-		expect(isLead(PEER, LEAD)).toBe(false);
-		expect(isLead({ label: "team-lead" }, LEAD)).toBe(true);
-	});
-
+describe("isPerson", () => {
 	test("the person is the actor no session can be", () => {
 		expect(isPerson(personActor())).toBe(true);
 		expect(isPerson(PEER)).toBe(false);
@@ -88,92 +54,85 @@ describe("isLead and isPerson", () => {
 });
 
 describe("signMark and signedAs", () => {
-	test("the person signs as the lead's name, and the mark says the key wrote it", () => {
-		expect(signMark(personActor(), LEAD)).toEqual({ by: LEAD, person: true });
-		expect(signMark(PEER, LEAD)).toEqual({ by: PEER.label });
+	test("the person signs as `the person`, and the mark says the key wrote it", () => {
+		expect(signMark(personActor())).toEqual({ by: PERSON_SIGN, person: true });
+		expect(signMark(PEER)).toEqual({ by: PEER.label });
 	});
 
-	test("a board that names no lead records the person under their own label", () => {
-		// There is no name to lend, and an empty `by` would be a sign nobody made: the person is
-		// still a signer, so the record carries the label their own line prints.
-		expect(signMark(personActor(), "")).toEqual({ by: PERSON_LABEL, person: true });
-		expect(signedAs({ by: PERSON_LABEL, at: 1, person: true }, personActor(), "")).toBe(true);
+	test("a sign a session made carries no mark, so the two are told apart", () => {
+		const personal = { by: PERSON_SIGN, at: 1, person: true } as const;
+		const sessionSign = { by: OTHER.label, at: 1 } as const;
+		expect(signedAs(personal, personActor())).toBe(true);
+		expect(signedAs(sessionSign, OTHER)).toBe(true);
+		// The person's word is not a name a session can wear: the mark is what a person is.
+		expect(signedAs(personal, { id: "s-other", label: PERSON_SIGN })).toBe(false);
+		expect(signedAs(sessionSign, personActor())).toBe(false);
+		expect(signedAs(undefined, personActor())).toBe(false);
 	});
 
-	test("the mark is the identity, so a session wearing the lead's label is somebody else", () => {
-		// The person's sign and the same-named session's sign differ only by the mark, which is the
-		// whole reason a label compare was wrong: it read one back as the other.
-		const personal = { by: LEAD, at: 1, person: true } as const;
-		const sessionSign = { by: LEAD, at: 1 };
-		const leadSession: Actor = { id: "s-lead", label: LEAD };
-		expect(signedAs(personal, personActor(), LEAD)).toBe(true);
-		expect(signedAs(personal, leadSession, LEAD)).toBe(false);
-		expect(signedAs(sessionSign, leadSession, LEAD)).toBe(true);
-		expect(signedAs(sessionSign, personActor(), LEAD)).toBe(false);
-		expect(signedAs(undefined, personActor(), LEAD)).toBe(false);
-		// The person's label is not a name a card holds, so nothing signs back as it either.
-		expect(signedAs({ by: PERSON_LABEL, at: 1 }, personActor(), LEAD)).toBe(false);
+	test("a record written before the name left the config is still the person's", () => {
+		// The old build wrote the lead's name beside the mark; the mark, not the word, is the identity.
+		expect(signedAs({ by: "gavin", at: 1, person: true }, personActor())).toBe(true);
+		// And the same word without it is that session's own sign, not the person's.
+		expect(signedAs({ by: "gavin", at: 1 }, personActor())).toBe(false);
 	});
 });
 
 describe("signRefusal", () => {
-	test("the person signs, and a session with the lead's label is told what a hand needs", () => {
-		// The label was a pen until #1042. It is not one: it is the name the sign records, and a session
-		// that wears it is refused with the same sentence any other session reads.
-		expect(signRefusal(CARD, personActor(), LEAD, "approve", NOW)).toBeUndefined();
-		expect(signRefusal(CARD, personActor(), LEAD, "review", NOW)).toBeUndefined();
-		expect(signRefusal(CARD, THE_LEAD, LEAD, "approve", NOW)).toContain("is a person's to sign");
+	test("the person signs both words, and a session wearing a seat is refused like any other", () => {
+		// A seat is the round's leadership, never a pen: the seat narrows the tool set and grants no
+		// judgement, so signing is the person's or a lent pen's and nothing else.
+		expect(signRefusal(CARD, personActor(), "approve", NOW)).toBeUndefined();
+		expect(signRefusal(CARD, personActor(), "review", NOW)).toBeUndefined();
+		expect(signRefusal(CARD, { ...OTHER, seat: true }, "approve", NOW)).toContain("is a person's to sign");
 	});
 
-	test("a session that is not the lead is told whose signature the gate takes, and how to ask", () => {
-		expect(signRefusal(CARD, PEER, LEAD, "approve", NOW)).toBe(
-			"#4's contract is a person's to sign: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen. The sign records team-lead.",
+	test("a session with no pen is told whose signature the gate takes, and how to ask", () => {
+		expect(signRefusal(CARD, PEER, "approve", NOW)).toBe(
+			"#4's contract is a person's to sign: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen.",
 		);
-		expect(signRefusal(CARD, PEER, LEAD, "review", NOW)).toBe(
-			"#4 is a person's to spot-check: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen. The sign records team-lead.",
+		expect(signRefusal(CARD, PEER, "review", NOW)).toBe(
+			"#4 is a person's to spot-check: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen.",
 		);
 	});
 
-	test("with no lead named, the refusal names the key and keeps the person's door", () => {
-		// The sentence a project sees before it has stated its team: the way out is the setting, or
-		// the person at the keyboard — never a peer to ask, because there is nobody to ask.
-		expect(signRefusal(CARD, PEER, "", "approve", NOW)).toBe(
-			"#4's contract is a person's to sign: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen. The sign records the person.",
+	test("a session spending a granted pen passes the same gate", () => {
+		const lent = grantTo(
+			card({ lane: "plan", contract: { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" } }),
+			PEER,
+			"approve",
 		);
-		expect(signRefusal(CARD, PEER, "", "review", NOW)).toBe(
-			"#4 is a person's to spot-check: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen. The sign records the person.",
-		);
-		// The person is still the one door the gate accepts.
-		expect(signRefusal(CARD, personActor(), "", "approve", NOW)).toBeUndefined();
+		expect(signRefusal(lent, PEER, "approve", NOW)).toBeUndefined();
+		// The pen buys one word and lapses: the same session is refused the other, and this one after.
+		expect(signRefusal(lent, PEER, "review", NOW)).toContain("is a person's to spot-check");
+		expect(signRefusal(lent, PEER, "approve", NOW + 1)).toContain("is a person's to sign");
 	});
 });
 
 describe("holderRefusal", () => {
-	test("a lead is told to release the card, and another holder is told whose sign it is", () => {
-		expect(holderRefusal(THE_LEAD, LEAD, "approve")).toBe(
+	test("a holder with a pen is told to release the card, and one without is told whose sign it is", () => {
+		const held = card({
+			lane: "plan",
+			contract: { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" },
+		});
+		expect(holderRefusal(grantTo(held, PEER, "approve"), PEER, "approve", NOW)).toBe(
 			"Release the card before signing it: the pen is not also the holder's.",
 		);
-		expect(holderRefusal(THE_LEAD, LEAD, "review")).toBe(
+		expect(holderRefusal(grantTo(held, PEER, "review"), PEER, "review", NOW)).toBe(
 			"Release the card before spot-checking it: the pen is not also the holder's.",
 		);
-		expect(holderRefusal(PEER, LEAD, "approve")).toBe("Its contract is signed by somebody who does not hold it.");
-		expect(holderRefusal(PEER, LEAD, "review")).toBe("A card is spot-checked by somebody who does not hold it.");
+		expect(holderRefusal(CARD, PEER, "approve", NOW)).toBe("Its contract is signed by somebody who does not hold it.");
+		expect(holderRefusal(CARD, PEER, "review", NOW)).toBe("A card is spot-checked by somebody who does not hold it.");
 	});
 });
 
 describe("missingSign", () => {
-	test("a lane that needs a sign names both ways to give it, and the channel that reaches the lead", () => {
-		expect(missingSign(CARD, LEAD, "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and team-lead signs with `/board sign 4`.",
+	test("a lane that needs a sign names the keyboard, and the presentation that asks for it", () => {
+		expect(missingSign(CARD, "approve")).toBe(
+			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and `/board sign 4` signs it at the keyboard.",
 		);
-		expect(missingSign(CARD, LEAD, "review")).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and team-lead signs with `/board sign 4`.",
-		);
-	});
-
-	test("with no lead named, it is the person's door that opens the lane", () => {
-		expect(missingSign(CARD, "", "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and the person signs with `/board sign 4`.",
+		expect(missingSign(CARD, "review")).toBe(
+			"#4 has no spot-check recorded: `board` action `review` presents the run, and `/board sign 4` signs it at the keyboard.",
 		);
 	});
 });
@@ -181,14 +140,14 @@ describe("missingSign", () => {
 describe("the run a spot-check records", () => {
 	/** The sentence the `done` gate is refused with when the contract named a command and no run came. */
 	test("a missing run names the command and both doors that would record one", () => {
-		expect(unverifiedSpotCheck(CARD, "bun run check", LEAD)).toBe(
-			"#4's contract names `bun run check`, and its spot-check carries no result: the lead (team-lead) records one with `review` or `/board sign 4`.",
+		expect(unverifiedSpotCheck(CARD, "bun run check")).toBe(
+			"#4's contract names `bun run check`, and its spot-check carries no result: `review` or `/board sign 4` records one.",
 		);
 	});
 
 	test("a stale run says what to re-run, and why the last one stopped counting", () => {
-		expect(staleSpotCheck(CARD, "bun run check", LEAD)).toBe(
-			"#4 was written after its spot-check, so the run no longer speaks for it — run `bun run check` and review again: the lead (team-lead) with `review` or `/board sign 4`. Where its work is already in the base there is no tree left to run: `move 4 plan` then `move 4 execute` drops the sign and keeps the contract and its approval, and `move 4 done` with `override` and the reason records the merge.",
+		expect(staleSpotCheck(CARD, "bun run check")).toBe(
+			"#4 was written after its spot-check, so the run no longer speaks for it — run `bun run check` and review again with `review` or `/board sign 4`. Where its work is already in the base there is no tree left to run: `move 4 plan` then `move 4 execute` drops the sign and keeps the contract and its approval, and `move 4 done` with `override` and the reason records the merge.",
 		);
 	});
 
@@ -197,67 +156,51 @@ describe("the run a spot-check records", () => {
 	});
 });
 
-describe("the words a refusal prints", () => {
-	test("the lead is reached by its name over the bus, which is the one phrase every surface prints", () => {
-		expect(askLead(LEAD)).toBe("ask team-lead with `session send`");
-	});
-
-	test("with no lead named, a sentence names the setting instead of a peer and never a blank", () => {
-		expect(askLead("")).toBe("set `team.lead` in `bytefly.json`");
-		expect(leadName(LEAD)).toBe(LEAD);
-		expect(leadName("")).toBe("`team.lead`");
-		expect(unverifiedSpotCheck(CARD, "bun run check", "")).toContain(
-			"the lead (`team.lead`) records one with `review`",
-		);
-	});
-});
-
 describe("signedText", () => {
 	test("the owner is told who signed and the move the sign unlocked", () => {
-		expect(signedText(CARD, "approve", THE_LEAD.label)).toBe(
-			'Signature: #4 "feature 4" — its contract is approved by Team-Lead.\nNext: `execute` is open — board action "move" with lane "execute", while the lane has room. `done` still needs a person\'s `review`.',
+		expect(signedText(CARD, "approve", PERSON_SIGN)).toBe(
+			'Signature: #4 "feature 4" — its contract is approved by the person.\nNext: `execute` is open — board action "move" with lane "execute", while the lane has room. `done` still needs a person\'s `review`.',
 		);
-		expect(signedText(CARD, "review", THE_LEAD.label)).toBe(
-			'Signature: #4 "feature 4" — spot-checked by Team-Lead.\nNext: the lead merges the branch and pushes; then `done` is open — board action "move" with lane "done", and it records the merge that carried this review.',
+		expect(signedText(CARD, "review", PERSON_SIGN)).toBe(
+			'Signature: #4 "feature 4" — spot-checked by the person.\nNext: the seat merges the branch and pushes; then `done` is open — board action "move" with lane "done", and it records the merge that carried this review.',
 		);
 	});
 });
 
 describe("the announcement", () => {
-	const CONFIG: BoardConfig = boardConfig({ lead: LEAD });
 	/** The moment a record is stamped with: nothing in this module reads a clock of its own. */
 	const NOW = 5_000;
 	const COMPLETE = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
 	/** A card in plan whose contract the lead approved, or one the person did. */
-	const approved = (by: Actor = THE_LEAD) =>
-		card({ lane: "plan", contract: { ...COMPLETE, approved: { ...signMark(by, LEAD), at: 1 } } });
+	const approved = (by: Actor = OTHER) =>
+		card({ lane: "plan", contract: { ...COMPLETE, approved: { ...signMark(by), at: 1 } } });
 	const tell = (target: Card, notice: "approve" | "review", actor: Actor) =>
-		announced(target, { kind: "announced", notice }, actor, CONFIG, NOW);
+		announced(target, { kind: "announced", notice }, actor, NOW);
 
 	test("records the moment on the sign, and a second record is the no-op", () => {
-		const first = tell(approved(), "approve", THE_LEAD);
+		const first = tell(approved(), "approve", OTHER);
 		expect(first).toMatchObject({ changed: true });
 		const told = first && "fields" in first ? { ...approved(), ...first.fields } : undefined;
 		expect(told?.contract?.approved?.told).toEqual({ at: NOW });
 		// Two doors recording one announcement is one fact, not a second write.
-		expect(told === undefined ? undefined : tell(told, "approve", THE_LEAD)).toMatchObject({ changed: false });
+		expect(told === undefined ? undefined : tell(told, "approve", OTHER)).toMatchObject({ changed: false });
 	});
 
 	test("is the signer's to record, and the person's sign is the person's", () => {
-		// The name is the lead's and the mark is the person's: a session wearing the lead's label did
-		// not make that signature, so it cannot say the message landed. The person's own door can.
+		// The word is one session's and the mark is the person's: a session wearing that word did not
+		// make that signature, so it cannot say the message landed. The person's own door can.
 		expect(tell(approved(), "approve", PEER)).toMatchObject({ error: expect.stringContaining("to announce") });
-		expect(tell(approved(personActor()), "approve", THE_LEAD)).toMatchObject({
+		expect(tell(approved(personActor()), "approve", OTHER)).toMatchObject({
 			error: expect.stringContaining("to announce"),
 		});
 		expect(tell(approved(personActor()), "approve", personActor())).toMatchObject({ changed: true });
 	});
 
 	test("refuses a gate nobody signed, and the other gate's sign", () => {
-		expect(tell(card({ lane: "plan" }), "approve", THE_LEAD)).toMatchObject({
+		expect(tell(card({ lane: "plan" }), "approve", OTHER)).toMatchObject({
 			error: expect.stringContaining("has no approval to announce"),
 		});
-		expect(tell(approved(), "review", THE_LEAD)).toMatchObject({
+		expect(tell(approved(), "review", OTHER)).toMatchObject({
 			error: expect.stringContaining("has no spot-check to announce"),
 		});
 	});
@@ -265,15 +208,15 @@ describe("the announcement", () => {
 	test("a repeat sign owes the message until the sign records it", () => {
 		const fresh = approved();
 		// A fresh stamp owes one; the actor's own untold sign owes one; a told sign owes nothing.
-		expect(owesAnnouncement(card({ lane: "plan" }), "approve", THE_LEAD, LEAD)).toBe(true);
-		expect(owesAnnouncement(fresh, "approve", THE_LEAD, LEAD)).toBe(true);
+		expect(owesAnnouncement(card({ lane: "plan" }), "approve", OTHER)).toBe(true);
+		expect(owesAnnouncement(fresh, "approve", OTHER)).toBe(true);
 		const recorded =
 			fresh.contract?.approved === undefined
 				? undefined
 				: { ...fresh, contract: { ...fresh.contract, approved: { ...fresh.contract.approved, told: { at: 1 } } } };
-		expect(recorded === undefined ? undefined : owesAnnouncement(recorded, "approve", THE_LEAD, LEAD)).toBe(false);
+		expect(recorded === undefined ? undefined : owesAnnouncement(recorded, "approve", OTHER)).toBe(false);
 		// Somebody else's sign is not the one this actor repeats, so the call is a fresh stamp to them.
-		expect(owesAnnouncement(recorded ?? fresh, "approve", PEER, LEAD)).toBe(true);
+		expect(owesAnnouncement(recorded ?? fresh, "approve", PEER)).toBe(true);
 	});
 
 	test("reads the review a done card closed on, not the sign a reclaim kept", () => {
@@ -283,7 +226,7 @@ describe("the announcement", () => {
 			lane: "execute",
 			owner: { label: "api-core" },
 			updatedAt: 2,
-			review: { by: THE_LEAD.label, at: 2 },
+			review: { by: OTHER.label, at: 2 },
 		});
 		expect(signRecord(reviewed, "review")).toMatchObject({ at: 2 });
 		expect(signRecord(reviewed, "approve")).toBeUndefined();

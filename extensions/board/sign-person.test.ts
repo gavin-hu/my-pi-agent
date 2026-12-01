@@ -1,17 +1,17 @@
 /**
- * The two gates on a project that names no lead.
+ * The person's sign on both gates, and the word a card file keeps for it.
  *
- * A project states its own team, so a board may name no lead at all — and that state has two
- * halves, proved together because either one alone reads as broken. A session is refused with the
- * sentence that names `team.lead`, and the person's `/board sign` still signs
- * both gates: that second half is what a wrong optional type on `config.lead` would quietly break.
+ * Every board is a no-lead board since #1121: there is no configured name whose signature the gates
+ * take, so the keyboard is the one signer and `the person` is the author a card records. Both halves
+ * are proved together because either one alone reads as broken — a session is told whose the
+ * signature is, and `/board sign` still opens both gates.
  *
- * It is its own suite because `signs.test.ts` and `sign.test.ts` are at the 400-line bar, and
- * because the capability is the unstated team's rather than either door's.
+ * It is its own suite because `signs.test.ts` and `sign.test.ts` are at the 400-line bar, and because
+ * the capability is the person's rather than either door's.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { PERSON_LABEL } from "../../lib/board/sign.ts";
+import { PERSON_SIGN } from "../../lib/board/sign.ts";
 import { PEER_ID, bench, claimedWithContract, flushFixture } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
@@ -21,21 +21,21 @@ afterAll(flushFixture);
 /** The clause a sign carries when nobody could be told: this harness registers no `session-bus`. */
 const NOT_TOLD = " · agent-slead was not told (the session bus is not loaded)";
 
-describe("a board that names no lead", () => {
-	test("presents only for the holder, and records the person as the name a sign would keep", async () => {
-		const board = bench({}, { lead: "" });
+describe("the person's sign", () => {
+	test("presents only for the holder or the seat, and records the ask as the holder's", async () => {
+		const board = bench();
 		await claimedWithContract(board);
-		// Nobody is the lead on this board, so the holder is the only session that may ask: a stranger
-		// is told so, and the ask it cannot make writes nothing.
+		// A stranger is neither the holder nor the seat, so it is told so, and the ask it cannot make
+		// writes nothing.
 		const refused = await board.lead.callCard({ action: "present", id: "1" });
-		expect(resultText(refused)).toContain("#1 is presented by its holder or the lead");
+		expect(resultText(refused)).toContain("#1 is presented by its holder or the seat");
 		const asked = await board.peer.callCard({ action: "present", id: "1" });
 		expect(asked.details.card?.contract?.request?.by).toBe(PEER_ID);
 		expect(asked.details.card?.contract?.approved).toBeUndefined();
 	});
 
-	test("still signs both gates as the person, which is the one door an unset lead leaves", async () => {
-		const board = await signingBoard({ lead: "" });
+	test("signs both gates at the keyboard, and the record says `the person`", async () => {
+		const board = await signingBoard();
 		await board.store.mutate(
 			board.id,
 			{
@@ -49,17 +49,15 @@ describe("a board that names no lead", () => {
 			board.me,
 			1_000,
 		);
-		// The holder presents, and the person's word signs it: on a board with no lead the record has
-		// only the person to name.
+		// The holder presents, and the person's word signs it: the record has nobody else to name.
 		await board.store.mutate(
 			board.id,
 			{ kind: "present", sign: "approve", artifact: { record: board.plan } },
 			board.me,
 			1_000,
 		);
-		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by you${NOT_TOLD}`);
-		// The approval opens `execute` even though no session is the lead: the person's sign is the
-		// gate, and a board with none named is not a board that cannot move.
+		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by ${PERSON_SIGN}${NOT_TOLD}`);
+		// The approval opens `execute` though no session is named: the person's sign is the gate.
 		expect(
 			(
 				await board.store.mutate(
@@ -78,11 +76,10 @@ describe("a board that names no lead", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("sign 1")).toContain("board: #1 work signed by you");
-		// Recorded under the person's own label, because there is no lead's name to lend — and with the
-		// run the contract named, which the sign keeps as its evidence.
+		expect(await board.say("sign 1")).toContain(`board: #1 work signed by ${PERSON_SIGN}`);
+		// Recorded under the person's own word, with the run the contract named as its evidence.
 		expect((await board.store.read(board.id))?.review).toMatchObject({
-			by: PERSON_LABEL,
+			by: PERSON_SIGN,
 			at: 1_000,
 			person: true,
 			verified: { cmd: "bun run check", exit: 0 },

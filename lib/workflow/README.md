@@ -342,10 +342,10 @@ before the age check and is never stale.
 
 ### config.ts
 
-The `board` and `team` sections of `bytefly.json` composed into one record: `BoardConfig` (`lead`,
-`teammates` and `wip`), `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, and `readBoardConfig`, the
-project's section over the global one. The default is one lead and five names, from `gavin`, and a
-stated list replaces it whole — `[]` included, which is a team of nobody.
+The `board` and `team` sections of `bytefly.json` composed into one record: `BoardConfig` (`teammates`
+and `wip`), `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, and `readBoardConfig`, the project's section
+over the global one. The default is five names, from `gavin`, and a stated list replaces it whole —
+`[]` included, which is a team of nobody.
 The sections are read together when the store opens, because a board that asked the file on every
 write would spend a stat to answer a question nobody changed. `addTeammate` writes the whole list
 the project then states.
@@ -458,25 +458,14 @@ person's decision is moved into `team.json` before the directory is renamed. `re
 old shape itself rather than importing the store it replaces, because that store is gone and a
 migration that revived it would put a second one back in the tree.
 
-### seat.ts
-
-The seat a page is served as: `SEAT_ID_PREFIX` (`board:`) and `pageActor`, the actor a page
-reads as. A page outlives the session that opened it, so it needs one name for its whole
-life and one id derived from it, and the name is `team.lead`, so a page and the role are one
-word. What makes a session the lead is `seat-lease.ts`'s record, not the page: the page is a
-view. The name arrives normalized by `config.ts`, so there is no second label rule here and no
-default name. The page writes nothing, so the id decides no ownership.
-
 ### signs.ts
 
 The ask and the presentation a person answers. What a sign is, who may write one and which one still
 speaks is [`../board/sign.ts`](../board/sign.ts)'s, because it is the record's floor and reaches no
-rule: `Lead` (the team name a signature carries, declared in `contract.ts` beside the words a sign
-says), `normalizeLead` over [`../session/who.ts`](../session/who.ts), and the person at the keyboard —
-`PERSON_LABEL` (`you`), `personActor` / `isPerson`, whose actor carries the id `person:you` — which
-is the *only* actor `/board sign` writes, and the one actor a file can name
-that is not a holder. #1042 took the label off the pen: `isLead` still compares a label, and it now
-authorises moves and take-backs alone.
+rule: `PERSON_SIGN` (`the person`, the author a card file names without a session), and the person at
+the keyboard — `PERSON_LABEL` (`you`), `personActor` / `isPerson`, whose actor carries the id
+`person:you` — which is the *only* actor `/board sign` writes, and the one actor a file can name
+that is not a holder. The seat does not sign: it presents, opens `execute` and lands.
 
 The **presentation** is the half a session may write, and its two shapes are the floor's in
 [`../board/sign.ts`](../board/sign.ts): `SignRequest` (whose `id` is what a delegation names) and
@@ -504,12 +493,11 @@ arithmetic for both writers.
 ### lead.ts
 
 The gate ladder: why a call may move, sign, close or take a card back, and the sentence that says
-why not. `mayMove` admits the holder, and the lead for the two doors it owns; `leadCannot`,
-`heldBy`, `signRefusal` (not the lead), `holderRefusal` (a lead holding the card it means to sign)
+why not. `mayMove` admits the holder, and the seat for the two doors it owns; `heldBy`,
+`signRefusal` (no pen), `holderRefusal` (a holder that would sign its own card)
 and `missingSign` (the sign a lane requires) are the words, so the gates and the lane requirements
-cannot drift into four versions of one rule. `askLead` is the table's one phrase for how a session
-asks (`session send`), `signedText` is what a sign sends the owner, and `notToldLine` is what the
-caller prints when that message did not go.
+cannot drift into four versions of one rule. `signedText` is what a sign sends the owner, and
+`notToldLine` is what the caller prints when that message did not go.
 
 The refusals live here rather than in a module of their own because the ladder writes them:
 `mayMove`, `reviewGate` and `reclaim` each build the sentence for the state they found, so a

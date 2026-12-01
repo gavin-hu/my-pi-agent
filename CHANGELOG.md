@@ -46,6 +46,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: the lead is the seat, not a configured name (#1121)
+
 - `watch`: /watchers lists and manages the watchers (#1117)
 
 - `board`: the /board surface is one word per authority — sign, lend, next, stop (#1115)

@@ -198,11 +198,11 @@ describe("PanelComponent settings review", () => {
 
 		const project = component.render(80).join("\n");
 		expect(project).toContain("showing");
-		expect(project).toContain("of 16");
+		expect(project).toContain("of 15");
 
 		component.handleInput("s");
 		// Every scope lists the catalogue, so the count is the same on both layers.
-		expect(component.render(80).join("\n")).toContain("of 16");
+		expect(component.render(80).join("\n")).toContain("of 15");
 	});
 
 	test("ignores a click below the last body row", () => {
@@ -235,7 +235,7 @@ describe("PanelComponent settings review", () => {
 		const { component } = buildPanel({
 			items: [],
 			section: "settings",
-			rows: 16,
+			rows: 15,
 			scope: "global",
 			globalDoc: { doctor },
 		});
@@ -243,7 +243,7 @@ describe("PanelComponent settings review", () => {
 		focusPanel(component, "Health check at startup");
 		component.handleInput("J");
 
-		expect(component.render(120).join("\n")).toContain("… 10 more lines");
+		expect(component.render(120).join("\n")).toContain("… 11 more lines");
 	});
 
 	test("does not claim a hidden JSON pane on an app row", () => {
@@ -262,12 +262,12 @@ describe("PanelComponent settings review", () => {
 	test("keeps the label and the caret while editing a long value on a narrow terminal", () => {
 		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { lead: "gavin" } } });
 
-		focusPanel(component, "Lead");
+		focusPanel(component, "Teammates");
 		component.handleInput(" ");
 		component.handleInput("1234567890");
 
 		const line = component.render(30).find((candidate) => candidate.startsWith("❯")) ?? "";
-		expect(line).toContain("Lead");
+		expect(line).toContain("Teammates");
 		expect(line).toContain("▏");
 		expect(line).toContain("…");
 	});
@@ -325,7 +325,7 @@ describe("PanelComponent settings frame", () => {
 		const lines = component.render(96);
 
 		expect(lines.length).toBeLessThanOrEqual(24);
-		expect(lines.join("\n")).toContain("showing 1–11 of 16");
+		expect(lines.join("\n")).toContain("showing 1–11 of 15");
 	});
 
 	test("fits the whole catalogue on a terminal tall enough for it", () => {

@@ -55,17 +55,13 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 	const runtime = createLeadRuntime(harness.fake.pi, {
 		board: async (cwd) => {
 			const store = await harness.runtime.store(cwd);
-			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
+			return { dir: store.dir, lockDir: store.lockDir() };
 		},
 		holder: async (ctx) => seatHolderOf(await harness.runtime.who(ctx as never, ctx.cwd)),
 		// The roster as a surface reads it: the word a line prints is resolved from these rows, so a case
 		// about a lease is a case about one id and the word its record happens to carry.
 		rows: async (ctx) => namedRows((await harness.runtime.roster(ctx.cwd)) ?? []),
-		// This fixture never asks for the name to move: the lease is the subject here, and the record write a
-		// rename goes through is proved in `lead-name.test.ts`.
-		name: async () => ({}),
-		// The team is a seam with no wire here too: `lead-name.test.ts` owns the name, and the team's own
-		// cases drive the factory below.
+		// The team is a seam with no wire here: the team's own cases drive the factory below.
 		join: async () => undefined,
 		leave: async () => ({ kind: "absent" }),
 		// The notice itself is proved in `extensions/team/seat.test.ts`, where a bus is a seam; here
@@ -145,7 +141,7 @@ describe("the seat and the offer", () => {
 	/** A real factory over a harness, seated, with the bus loaded and this session's record as asked. */
 	async function factory(joined: boolean) {
 		const clock = { now: NOW };
-		const harness = boardHarness({ track: temps.track, clock: () => clock.now, lead: "team-lead" });
+		const harness = boardHarness({ track: temps.track, clock: () => clock.now });
 		harness.fake.pi.registerTool({ name: "session" });
 		if (joined) {
 			const id = harness.ctx.sessionManager.getSessionId();
@@ -181,9 +177,9 @@ describe("the seat and the offer", () => {
 });
 
 /**
- * The seat and the team, as one door: `/lead` is one word over the bus's membership, the record's name
- * and the board's lease. These cases drive the factory's own wiring over a fake transport, so what they
- * assert is the order of the writes and the line the person reads.
+ * The seat and the team, as one door: `/lead` is one word over the bus's membership and the board's
+ * lease. These cases drive the factory's own wiring over a fake transport, so what they assert is the
+ * order of the writes and the line the person reads.
  */
 describe("the seat and the team", () => {
 	/** The branch a session holds the seat on, as the reconcile reads it. */
@@ -192,7 +188,7 @@ describe("the seat and the team", () => {
 	/** A board with the bus loaded, the seat free, and a transport that records its requests. */
 	async function teamFixture(options: { joined?: boolean; refuseJoin?: string } = {}) {
 		const clock = { now: NOW };
-		const harness = boardHarness({ track: temps.track, clock: () => clock.now, lead: "team-lead" });
+		const harness = boardHarness({ track: temps.track, clock: () => clock.now });
 		// The tool a loaded bus is: `busLoaded` reads the registered names, not the active set.
 		harness.fake.pi.registerTool({ name: "session" });
 		if (options.joined === true) {
@@ -242,23 +238,23 @@ describe("the seat and the team", () => {
 		return { harness, joins, leaves, lead, dir };
 	}
 
-	test("a straight `/lead` joins the team once, and takes the seat under it", async () => {
+	test("a straight `/lead` joins the team once, and then takes the seat", async () => {
 		const { joins, lead } = await teamFixture();
 		const { lines } = await lead();
 
-		// One membership join with the wake a lead's mail needs, then the seat's own name, then the seat.
-		expect(joins).toEqual([{ wake: true }, { wake: true, details: named("team-lead") }]);
+		// One membership join with the wake a lead's mail needs, and then the lease: no rename rides it.
+		expect(joins).toEqual([{ wake: true }]);
 		expect(lines.at(-1)).toContain("lead mode on · on the team as ");
 		expect(lines.at(-1)).toContain("seat: ");
 	});
 
-	test("a session the roster already holds is not joined again, and only its name is written", async () => {
-		const { joins, lead } = await teamFixture({ joined: true });
+	test("a session the roster already holds is not joined again, and the lease is the only write", async () => {
+		const { joins, lead, dir } = await teamFixture({ joined: true });
 		await lead();
 
-		// The membership is the roster's answer; a name is a separate write, and the seat always asks for its
-		// own — so the only request is that write.
-		expect(joins).toEqual([{ wake: true, details: named("team-lead") }]);
+		// The membership is the roster's answer, so the take has nothing to add to it.
+		expect(joins).toEqual([]);
+		expect((await readSeat(await dir())).kind).toBe("lease");
 	});
 
 	test("a refused join takes no seat: no lease and no mode", async () => {
@@ -323,10 +319,8 @@ describe("the seat and the team", () => {
 		harness.fake.pi.events.emit(SEAT_CHANGED_CHANNEL, {});
 		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
 
-		// The membership a `/resume` lost is asked for again, which is what heals a seated session, and the
-		// seat's own word goes on the record beside it (#1099).
+		// The membership a `/resume` lost is asked for again, which is what heals a seated session.
 		expect(joins.filter((input) => input?.details === undefined)).toHaveLength(1);
-		expect(joins.at(-1)?.details).toEqual(named("team-lead"));
 	});
 });
 
@@ -347,7 +341,6 @@ describe("a session that starts on its branch's seat", () => {
 			clock: () => clock.now,
 			now: NOW,
 			branch: SEAT,
-			lead: "team-lead",
 		});
 		if (peer === undefined) await takeSeatFor(harness);
 		else {

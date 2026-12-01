@@ -6,11 +6,10 @@
  * shared `Deliver` seam, and record that the bus took it where the card has a field for it.
  *
  * Three facts make the result honest. Who: the peer the roster lists under the card's owner, the
- * live record of the lead's name — else the session holding the seat, whose label is the address a
- * name is not — or everyone but this session for an offer. Whether it will be read: a record with
- * its watch off reads at its next turn rather than being woken. And when: only a write that owes a
- * notice delivers one — `steps.ts` says which, and a repeat delivers only while the card says it
- * was never heard.
+ * session holding the seat — whose id is the address a word cannot be — or everyone but this session
+ * for an offer. Whether it will be read: a record with its watch off reads at its next turn rather
+ * than being woken. And when: only a write that owes a notice delivers one — `steps.ts` says which,
+ * and a repeat delivers only while the card says it was never heard.
  *
  * Delivery comes after the write, so a bus that fails costs a line on the result and never the
  * state it reports.
@@ -18,7 +17,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Card, owesHandoff } from "../board/card.ts";
-import type { Lead, NoticeField } from "../board/contract.ts";
+import type { NoticeField } from "../board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import { owesAnnouncement } from "./signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
@@ -29,7 +28,7 @@ import { messageOf } from "../errors.ts";
 import type { RosterSession } from "../session/roster.ts";
 import { ALARM_REASON, peerAlarm } from "../session/roster.ts";
 import { type Deliver, type SendInput } from "../session/client.ts";
-import { type Recipient, leadRecipient, recipientOf } from "./recipient.ts";
+import { type Recipient, recipientOf, seatRecipient } from "./recipient.ts";
 
 /**
  * What a notice did, and the clause the result carries for it.
@@ -58,8 +57,6 @@ export interface Audience {
 export interface DeliveryRequest {
 	kind: NoticeKind;
 	card: Card;
-	/** The board's lead, who receives a `ready` and signs with a name. */
-	lead: Lead;
 	/** The session that assigned or reclaimed, for those sentences. */
 	by?: string;
 	/** The label a handoff names as the new owner. */
@@ -69,9 +66,10 @@ export interface DeliveryRequest {
 	/** The merge a landing made, for the `land` row's sentence. */
 	merged?: string;
 	/**
-	 * The seat's holder, when the caller read the lease: the fallback a lead's name has when no record
-	 * answers it, since a holder is an id the bus resolves rather than a word it was given. Plumbing
-	 * between the doors and this module — the request a card records carries no seat.
+	 * The seat's holder, when the caller read the lease: what a `ready` is addressed to.
+	 *
+	 * A holder is an id the bus resolves rather than a word it was given. Plumbing between the doors
+	 * and this module — the request a card records carries no seat.
 	 */
 	seat?: SeatHolder;
 	ctx: ExtensionContext;
@@ -87,24 +85,22 @@ export interface DeliveryRequest {
  */
 export async function deliverNotice(request: DeliveryRequest): Promise<Delivery> {
 	const notice = composeNotice(request.kind, request.card, {
-		lead: request.lead,
 		...(request.by === undefined ? {} : { by: request.by }),
 		...(request.to === undefined ? {} : { to: request.to }),
 		...(request.note === undefined ? {} : { note: request.note }),
 		...(request.merged === undefined ? {} : { merged: request.merged }),
 	});
-	// A board that names no lead has no gate for a session to open: the person's door is the only
-	// one, and the result already says so. Nothing to send, and nothing owed.
-	if (notice.audience === "lead" && request.lead === "") return { delivered: false };
+	// A board nobody holds has no gate for a session to open: the person's door is the only one, and
+	// the result already says so. Nothing to send, and nothing owed.
+	if (notice.audience === "lead" && request.seat === undefined) return { delivered: false };
 	const roster = await rosterOf(request.audience);
 	const now = request.audience?.now?.() ?? 0;
 	const recipient = recipientFor(notice.audience, request, roster, now);
-	// Only the lead's role can answer nothing — every other one names a card's owner, whose own word
-	// stands — and a board that names no lead returned above. So this is a name no record answers and
-	// no lease holds, and a bare name is what the bus refuses: say what the board knows instead.
+	// Only the seat's role can answer nothing — every other one names a card's owner, whose own word
+	// stands — so this is a board nobody holds, and there is no address to send to.
 	if (recipient === undefined) {
 		return {
-			line: `  ${notToldLine(request.lead, "no live session answers to that name, and no session holds the seat")}`,
+			line: `  ${notToldLine("the seat", "no session holds it")}`,
 			delivered: false,
 		};
 	}
@@ -139,8 +135,7 @@ export async function settleNotice(options: {
 	ctx: ExtensionContext;
 	deliver: Deliver;
 	audience?: Audience;
-	lead: Lead;
-	/** The signer's name, for the sentence. */
+	/** The signer's word, for the sentence. */
 	by?: string;
 	/** The moment the record is stamped, read by the caller. */
 	at: number;
@@ -148,7 +143,6 @@ export async function settleNotice(options: {
 	const answered = await deliverNotice({
 		kind: options.kind,
 		card: options.card,
-		lead: options.lead,
 		...(options.by === undefined ? {} : { by: options.by }),
 		ctx: options.ctx,
 		deliver: options.deliver,
@@ -170,15 +164,15 @@ export async function settleNotice(options: {
  * A row with no `told` half is always sent once; a sign is owed by its own signer while the record
  * says the message never landed; a handoff while its owner's `told` is absent.
  */
-export function owesNotice(card: Card, kind: NoticeKind, actor: Actor, lead: Lead): boolean {
+export function owesNotice(card: Card, kind: NoticeKind, actor: Actor): boolean {
 	const row = NOTICES[kind];
 	if (row.told === undefined) return true;
 	if (kind === "assign") return owesHandoff(card);
 	if (kind !== "approve" && kind !== "review") return true;
-	return owesAnnouncement(card, kind, actor, lead);
+	return owesAnnouncement(card, kind, actor);
 }
 
-/** Who one notice is for, resolved by role, or nothing when the lead's is a role no session holds. */
+/** Who one notice is for, resolved by role, or nothing when the seat is a role no session holds. */
 function recipientFor(
 	audience: "owner" | "lead" | "others" | "former-owner",
 	request: DeliveryRequest,
@@ -186,10 +180,11 @@ function recipientFor(
 	now: number,
 ): Recipient | undefined {
 	if (audience === "others") return { to: "*", label: "everyone else" };
-	if (audience === "lead") return leadRecipient(request.lead, roster, now, request.seat);
+	if (audience === "lead") return seatRecipient(roster, now, request.seat);
 	// `owner` and `former-owner` both name the card's owner: the reclaim passes the card as it was,
 	// so the role says why the sentence is addressed there rather than who.
-	return recipientOf(request.card.owner ?? { label: request.lead }, roster, now);
+	const owner = request.card.owner;
+	return owner === undefined ? undefined : recipientOf(owner, roster, now);
 }
 
 /**

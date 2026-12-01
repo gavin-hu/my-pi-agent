@@ -9,6 +9,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { MAX_NOTES } from "../../lib/board/card.ts";
+import { LEAD_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { LEAD, LINES, PEER, seed, tempTracker, toolsFactory, writePlan } from "../../test/helpers/board-tools.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
@@ -60,8 +61,8 @@ describe("claim, release, and move", () => {
 	test("a claim another session made is refused with that session's name", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		const result = await lead.callCard({ action: "take", id: "1" });
@@ -141,14 +142,19 @@ describe("claim, release, and move", () => {
 	test("release from the holder takes the card back from whoever holds it, and keeps its notes", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({
+			cwd,
+			agentDir,
+			sessionId: "s-lead",
+			branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
+		});
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		await peer.callCard({ action: "note", id: "1", note: "half done" });
 		// `from` names the holder, and the rule decides who may take it: the lead from anyone.
 		const result = await lead.callCard({ action: "release", id: "1", from: PEER });
-		expect(result.details.card).toMatchObject({ lane: "backlog", by: LEAD });
+		expect(result.details.card).toMatchObject({ lane: "backlog" });
 		expect(result.details.card?.owner).toBeUndefined();
 		expect(result.details.card?.notes.map((note) => note.text)).toEqual(["half done"]);
 	});
@@ -166,8 +172,8 @@ describe("edit and the links between cards", () => {
 	test("refuses an edit with nothing to change, and one another session holds", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		expect(resultText(await lead.callCard({ action: "edit", id: "1" }))).toContain(
 			"edit needs a title, paths, type, breaking, priority, or dependsOn.",
@@ -262,8 +268,8 @@ describe("note and plan", () => {
 	test("plan records the file, and only the owner may", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		expect(resultText(await lead.callCard({ action: "contract", id: "1", path: "p.md", ...LINES }))).toContain(
@@ -288,8 +294,8 @@ describe("drop", () => {
 	test("refuses a live card another session holds", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({ cwd, agentDir, sessionId: "s-lead", lead: LEAD });
-		const peer = harness({ cwd, agentDir, sessionId: "s-peer", lead: LEAD });
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		const result = await lead.callCard({ action: "drop", id: "1" });

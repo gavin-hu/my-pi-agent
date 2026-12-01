@@ -41,7 +41,6 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
 			// The page prints who signed, so the board names `billing-lead` as its lead.
-			lead: LEAD.label,
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/dialog" },
@@ -193,7 +192,7 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 		expect(await page.textContent("#card-dialog-acceptance")).toBe("A retried delivery leaves one order");
 		expect(await page.textContent("#card-dialog-scope-out")).toBe("No refunds");
 		expect(await page.textContent("#card-dialog-verify")).toBe("bun run check");
-		expect(await page.textContent("#card-dialog-sign")).toMatch(/^approved by billing-lead \u00b7 \d+[a-z]$/);
+		expect(await page.textContent("#card-dialog-sign")).toMatch(/^approved by the person \u00b7 \d+[a-z]$/);
 		expect(await page.getAttribute("#card-dialog-sign", "data-tone")).toBe("warn");
 		expect(await hidden(page, "#card-dialog-sign")).toBe(false);
 		// And no row in the record carries the promise a second time.
@@ -247,7 +246,7 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 			await store.mutate("2", { kind: "present", sign: "approve", artifact: proof }, CORE, now);
 			await store.mutate("2", { kind: "approve", artifact: proof }, personActor(), now);
 			await page.waitForSelector("#card-dialog-sign:not([hidden])", { timeout: PAINT_MS });
-			expect(await page.textContent("#card-dialog-sign")).toMatch(/^approved by billing-lead \u00b7 \d+[a-z]$/);
+			expect(await page.textContent("#card-dialog-sign")).toMatch(/^approved by the person \u00b7 \d+[a-z]$/);
 			expect(await hidden(page, "#card-dialog-reason")).toBe(true);
 
 			// Parked on a decision, the line is the block's own sentence, in the refusal's tone.

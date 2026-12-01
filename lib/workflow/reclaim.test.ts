@@ -12,6 +12,7 @@ import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { HolderFact } from "./answer.ts";
 import type { SessionPresence } from "../session/roster.ts";
+import { PERSON_SIGN } from "../board/sign.ts";
 import {
 	accepted,
 	applyOp,
@@ -66,7 +67,7 @@ describe("who may take a card back", () => {
 		const message = refusal(applyOp(card, { kind: "reclaim", holder: coreHolds("live") }, OTHER, NOW, boardOf(card)));
 		expect(message).toContain(`${cardRef(card.id)} is held by billing-core.`);
 		expect(message).toContain("That session is running");
-		expect(message).toContain("only the lead (billing-lead)");
+		expect(message).toContain("only the seat");
 	});
 
 	test("a session holding the seat takes one back, though its label is not the lead's", () => {
@@ -90,7 +91,7 @@ describe("what a missing record decides", () => {
 		const card = claimed();
 		const message = refusal(applyOp(card, { kind: "reclaim", holder: coreHolds("absent") }, OTHER, NOW, boardOf(card)));
 		expect(message).toContain("The bus has no record of that session");
-		expect(message).toContain("only the lead (billing-lead)");
+		expect(message).toContain("only the seat");
 	});
 
 	test("no fact at all is refused, for a board with no bus to ask", () => {
@@ -130,7 +131,7 @@ describe("what the return to the pool keeps", () => {
 		// evidence, and erasing it is the signer's decision alone.
 		const card = reviewed();
 		const kept = stepOf(card, { kind: "reclaim", holder: coreHolds("gone") }, OTHER);
-		expect(kept.review).toMatchObject({ by: LEAD.label });
+		expect(kept.review).toMatchObject({ by: PERSON_SIGN });
 		const withdrawn = stepOf(card, { kind: "reclaim" }, PERSON);
 		expect("review" in withdrawn).toBe(false);
 	});
@@ -142,7 +143,7 @@ describe("what the return to the pool keeps", () => {
 		const asked = stepOf(card, { kind: "reclaim" }, PERSON);
 		expect("review" in asked).toBe(false);
 		const swept = stepOf(card, { kind: "reclaim", swept: true }, LEAD);
-		expect(swept.review).toMatchObject({ by: LEAD.label });
+		expect(swept.review).toMatchObject({ by: PERSON_SIGN });
 	});
 
 	test("a card with no sign keeps none, which is no field at all", () => {
@@ -161,7 +162,7 @@ describe("the spot-check it keeps", () => {
 		const again = accepted(applyOp(carried, { kind: "claim" }, CORE, NOW + 2, boardOf(carried))).card;
 		const op = { kind: "move" as const, lane: "execute" as const, artifact: provedFor(again) };
 		const executingAgain = accepted(applyOp(again, op, CORE, NOW + 3, boardOf(again))).card;
-		expect(executingAgain.review).toMatchObject({ by: LEAD.label });
+		expect(executingAgain.review).toMatchObject({ by: PERSON_SIGN });
 		expect(refusal(applyOp(executingAgain, doneOf(executingAgain), CORE, NOW + 4, boardOf(executingAgain)))).toContain(
 			"has no spot-check recorded",
 		);
@@ -177,6 +178,6 @@ describe("the spot-check it keeps", () => {
 		).card;
 		const resigned = accepted(applyOp(asked, { kind: "review" }, PERSON, NOW + 5, boardOf(asked)));
 		expect(resigned.changed).toBe(true);
-		expect(resigned.card.review).toMatchObject({ by: LEAD.label, at: NOW + 5 });
+		expect(resigned.card.review).toMatchObject({ by: PERSON_SIGN, at: NOW + 5 });
 	});
 });

@@ -35,7 +35,6 @@ describe("a plan that is gone", () => {
 		const snapshot = () =>
 			viewOf({
 				store,
-				actor: () => ME,
 				now: () => NOW,
 				bus: async () => ({ roster: undefined, waiting: { messages: [], dropped: 0 } }),
 				host: async () => undefined,
@@ -69,7 +68,6 @@ describe("a plan that is gone", () => {
 
 		const view = await viewOf({
 			store,
-			actor: () => ME,
 			now: () => NOW,
 			bus: async () => ({ roster: undefined, waiting: { messages: [], dropped: 0 } }),
 			host: async () => undefined,

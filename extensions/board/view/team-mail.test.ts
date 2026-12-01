@@ -113,7 +113,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			message({ id: "m-hand", to: idOf(CORE), toLabel: CORE.label, kind: "handoff" }),
 			now - 30_000,
 		);
-		board = await openBoardBrowser({ lead: LEAD.label, now: clock.now, seed: seedWorkingBoard, bus });
+		board = await openBoardBrowser({ now: clock.now, seed: seedWorkingBoard, bus });
 	}, CASE_MS);
 
 	afterAll(async () => {

@@ -138,9 +138,9 @@ the file for the scope you want, and the next session reads it.
 | pin the port every page of a session shares, so a bookmarked URL survives a restart | [`serve`](./configuration-reference.md#serve--the-sessions-page-server) |
 | use a self-hosted search service or a Brave key | [`web-access`](./configuration-reference.md#web-access--search-and-fetch) |
 | change document read limits | [`file-read`](./configuration-reference.md#file-read--document-and-spreadsheet-extraction) |
-| raise the board's WIP limits, name the team lead whose signature the board's gates take, or say who is on the team | **Plan limit**, **Execute limit**, **Lead**, **Teammates** in `/bytefly settings`, or [`board`](./configuration-reference.md#board--the-shared-feature-board) and [`team`](./configuration-reference.md#team--the-projects-own-team) |
+| raise the board's WIP limits or say who is on the team | **Plan limit**, **Execute limit**, **Teammates** in `/bytefly settings`, or [`board`](./configuration-reference.md#board--the-shared-feature-board) and [`team`](./configuration-reference.md#team--the-projects-own-team) |
 
-`/bytefly settings` is a shortlist of the preferences a session changes — sixteen
+`/bytefly settings` is a shortlist of the preferences a session changes — fifteen
 rows across five headings (Setup, Notifications, Session, Board, and Team), named in
 bold above. Everything else — the tuning numbers, the
 cosmetic labels, and the settings Pi's own `/settings` owns — is the file or Pi's
@@ -162,7 +162,8 @@ bun run migrate:config --project <repo-root>   # --dry-run previews, --keep keep
 
 It moves each legacy file into its section, renames an already-migrated
 `document` section to `file-read`, moves bytefly's former top-level
-`currency`/`rates`/`peak` under `price`, stamps `version`, and deletes the legacy
+`currency`/`rates`/`peak` under `price`, retires the `board.lead` and `team.lead` keys
+no loader reads any more, stamps `version`, and deletes the legacy
 files. It skips an existing section and refuses to touch a malformed document,
 so it is safe to re-run. It reads the same agent directory an installed `pi`
 writes, so the checkout migrates what the package left behind.

@@ -8,12 +8,11 @@ import { describe, expect, test } from "bun:test";
 import { buildPanel, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
-import { MAX_LABEL } from "../../../lib/session/who.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 import { applyEditKey, type EditingState } from "./tui/editing.ts";
 
 describe("panel text editing", () => {
-	const state = (buffer: string, caret = buffer.length): EditingState => ({ id: "team.lead", buffer, caret });
+	const state = (buffer: string, caret = buffer.length): EditingState => ({ id: "team.teammates", buffer, caret });
 
 	test("Esc and Ctrl+C cancel and Enter commits", () => {
 		expect(applyEditKey("\u001b", state("Pi"), 40)).toEqual({ kind: "cancel" });
@@ -25,12 +24,12 @@ describe("panel text editing", () => {
 		const middle = state("Pilot", 2);
 		expect(applyEditKey("\u007f", middle, 40)).toEqual({
 			kind: "update",
-			state: { id: "team.lead", buffer: "Plot", caret: 1 },
+			state: { id: "team.teammates", buffer: "Plot", caret: 1 },
 			changed: true,
 		});
 		expect(applyEditKey("\u001b[3~", middle, 40)).toEqual({
 			kind: "update",
-			state: { id: "team.lead", buffer: "Piot", caret: 2 },
+			state: { id: "team.teammates", buffer: "Piot", caret: 2 },
 			changed: true,
 		});
 	});
@@ -69,7 +68,7 @@ describe("panel text editing", () => {
 	test("Ctrl+U clears the buffer", () => {
 		expect(applyEditKey("\u0015", state("Pi"), 40)).toEqual({
 			kind: "update",
-			state: { id: "team.lead", buffer: "", caret: 0 },
+			state: { id: "team.teammates", buffer: "", caret: 0 },
 			changed: true,
 		});
 	});
@@ -77,7 +76,7 @@ describe("panel text editing", () => {
 	test("inserts a printable character at the caret", () => {
 		expect(applyEditKey("x", state("Pi", 1), 40)).toEqual({
 			kind: "update",
-			state: { id: "team.lead", buffer: "Pxi", caret: 2 },
+			state: { id: "team.teammates", buffer: "Pxi", caret: 2 },
 			changed: true,
 		});
 	});
@@ -107,9 +106,9 @@ describe("panel text editing", () => {
 
 describe("PanelComponent text editing", () => {
 	test("opens the editor on a text row", () => {
-		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { lead: "sam" } } });
+		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { teammates: ["sam"] } } });
 
-		focusPanel(component, "Lead");
+		focusPanel(component, "Teammates");
 		component.handleInput(" ");
 
 		const text = component.render(80).join("\n");
@@ -118,9 +117,9 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("Enter opens the editor on the stored value, with the caret at its end", () => {
-		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { lead: "sam" } } });
+		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { teammates: ["sam"] } } });
 
-		focusPanel(component, "Lead");
+		focusPanel(component, "Teammates");
 		component.handleInput("\r");
 
 		const text = component.render(80).join("\n");
@@ -130,10 +129,10 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("typing and Enter store the value", async () => {
-		const settings = fakeSettingsSurface({ global: { team: { lead: "gavin" } } });
+		const settings = fakeSettingsSurface({ global: { team: { teammates: ["gavin"] } } });
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
-		focusPanel(component, "Lead");
+		focusPanel(component, "Teammates");
 		component.handleInput("\r");
 		component.handleInput("\u0015");
 		component.handleInput("sam");
@@ -141,7 +140,7 @@ describe("PanelComponent text editing", () => {
 		await settle();
 		await settle();
 
-		expect(settings.changes).toContain("project:team.lead=sam");
+		expect(settings.changes).toContain("project:team.teammates=sam");
 		expect(component.render(80).join("\n")).toContain("unsaved changes");
 		expect(selectedLine(component)).toContain("sam");
 		// The block names the reload the change asks for once it has the height for it.
@@ -149,25 +148,25 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("Esc cancels without writing", async () => {
-		const settings = fakeSettingsSurface({ global: { team: { lead: "gavin" } } });
+		const settings = fakeSettingsSurface({ global: { team: { teammates: ["gavin"] } } });
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
-		focusPanel(component, "Lead");
+		focusPanel(component, "Teammates");
 		component.handleInput("\r");
 		component.handleInput("9");
 		component.handleInput("\u001b");
 		await settle();
 
-		expect(settings.changes.filter((change) => change.includes("team.lead"))).toEqual([]);
+		expect(settings.changes.filter((change) => change.includes("team.teammates"))).toEqual([]);
 		expect(component.render(80).join("\n")).not.toContain("9▏");
 	});
 
 	test("keeps the editor open when the runtime refuses the value", async () => {
-		const base = fakeSettingsSurface({ global: { team: { lead: "gavin" } } });
+		const base = fakeSettingsSurface({ global: { team: { teammates: ["gavin"] } } });
 		const refusing: SettingsSurface = { ...base.surface, setValue: async () => false };
 		const { component } = buildPanel({ items: [], section: "settings", settings: refusing });
 
-		focusPanel(component, "Lead");
+		focusPanel(component, "Teammates");
 		component.handleInput("\r");
 		component.handleInput("9");
 		component.handleInput("\r");
@@ -178,28 +177,28 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("inserts at the caret and refuses characters past the limit", () => {
-		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { lead: "gav" } } });
+		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { board: { wip: { plan: 1 } } } });
 
-		focusPanel(component, "Lead");
+		focusPanel(component, "Plan limit");
 		component.handleInput("\r");
 		component.handleInput("\u001b[D");
-		component.handleInput("3");
-		expect(component.render(80).join("\n")).toContain("ga3▏v");
+		component.handleInput("2");
+		expect(component.render(80).join("\n")).toContain("2▏1");
 
+		// The buffer stops at the row's own limit — two digits, the loader's own cap — so the
+		// editor cannot hold a value the loader would slice.
 		component.handleInput("\u0015");
-		for (let step = 0; step < 50; step += 1) component.handleInput("9");
+		for (let step = 0; step < 10; step += 1) component.handleInput("9");
 		const text = component.render(80).join("\n");
-		// The buffer stops at the label's own limit, so the editor cannot hold a value the
-		// loader would slice.
-		expect(text).toContain("9".repeat(MAX_LABEL) + "▏");
-		expect(text).not.toContain("9".repeat(MAX_LABEL + 1));
+		expect(text).toContain("99▏");
+		expect(text).not.toContain("999");
 	});
 
 	test("strips bracketed-paste markers from a pasted value", async () => {
-		const settings = fakeSettingsSurface({ global: { team: { lead: "gavin" } } });
+		const settings = fakeSettingsSurface({ global: { team: { teammates: ["gavin"] } } });
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
-		focusPanel(component, "Lead");
+		focusPanel(component, "Teammates");
 		component.handleInput("\r");
 		component.handleInput("\u0015");
 		component.handleInput("\x1b[200~a.b\x1b[201~");
@@ -211,6 +210,6 @@ describe("PanelComponent text editing", () => {
 		component.handleInput("\r");
 		await settle();
 		await settle();
-		expect(settings.changes).toContain("project:team.lead=a.b");
+		expect(settings.changes).toContain("project:team.teammates=a.b");
 	});
 });

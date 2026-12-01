@@ -223,7 +223,6 @@ async function sendNotice(
 	unsent: (card: Card, reason: string) => string,
 ): Promise<{ delivered: string[]; failed: DeliveryFailure[] } | { result: CallResult }> {
 	const composed = composeNotice(notice, card, {
-		lead: call.store.config().lead,
 		...(address === "*" ? {} : { to: address }),
 		...(note === undefined ? {} : { note }),
 	});

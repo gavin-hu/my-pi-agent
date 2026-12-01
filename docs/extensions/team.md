@@ -10,7 +10,7 @@ project's [`memory`](memory.md) store.
 
 The board's Team tab is the same round as a page: three columns that count themselves and scroll as
 one. **AGENTS** gives each session a card named by its record's name (`gavin`, `sam`) and titled with the
-bus's own word for it, the lead pinned first — a monogram, its state and age, `lead`/`you` chips, its missions.
+bus's own word for it, the lead pinned first — a monogram, its state and age, a `lead` chip, its missions.
 **NEEDS YOU** is the seat's queue over `blocked`, `execute`, `plan` and `backlog`, counting only what the
 seat can finish: `approval`, `untold`, `gone`, `untouched`; folded at five, with `The board · N open`
 counting the lanes and a large pool reduced to one line and a door. **ACTIVITY** draws unread mail as a
@@ -40,7 +40,7 @@ Two sessions, one repository. In the first:
 /lead
 ```
 
-It joins as the lead and takes the seat; in the second, `card take` refuses until the session
+It takes the seat and joins the team; in the second, `card take` refuses until the session
 joins, and names the door. From the lead:
 
 ```text
@@ -72,7 +72,7 @@ card, and a rename is one row: the record moves, and every line follows it. A qu
 the lead; one held by a session with no record is not. `/team <label>` answers for one member by name or record
 label alike, and two records under one name are refused there, naming both ids.
 
-**Joining.** `/lead` puts a session on the team as the lead (`team.lead`) and takes the seat; `/board` is the page
+**Joining.** `/lead` puts a session on the team and takes the seat; `/board` is the page
 alone and joins nobody — its line names `/team join`, or the seat, when the session has no record. `/team join
 <label>` takes a name, a bare join the first free `team.teammates` one or the name the session already wears, and a
 session the list cannot name is drawn by the tail of its id, which addresses nothing: a session with no name is
@@ -116,12 +116,11 @@ their verbs are the board's, where `board read` and `card show` still read and e
 - An offer is advice: a card handed to `*` can stay offered indefinitely, counted unassigned until its contract is
   signed, when it becomes `ready`; one set aside first is never offered, so `card unshelve` it, or take it.
 - Ownership does not claim paths: the peer still claims the files it edits through `session`.
-- The lead's name is the seat's, not a person's: it reaches whichever session `/lead` puts in the seat.
+- The seat is not a name: it reaches whichever session `/lead` puts in it.
 
 ## Settings
 
-The team is `bytefly.json`'s `team` section — `team.lead`, whose signature the two gates take, and
-`team.teammates`, the names a bare join draws from, five by default
+The team is `bytefly.json`'s `team` section — `team.teammates`, the names a bare join draws from, five by default
 ([configuration](../configuration-reference.md#team--the-projects-own-team)).
 Toggle `team` in `/bytefly` to switch it off; `board` and `card` alone still move cards.
 

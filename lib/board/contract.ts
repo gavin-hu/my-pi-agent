@@ -28,10 +28,6 @@
 import { overLimit, sanitizeLine } from "../format.ts";
 import type { Card, FieldError, Landing } from "./card.ts";
 
-/** The lead's team name: the label a signature has to carry, and the identity a card file records. */
-
-export type Lead = string;
-
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
 import { type Delegation, isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
 
@@ -44,42 +40,11 @@ export interface Actor {
 	 *
 	 * The seat is lead mode (`lib/mode-state.ts`), and `who()` is where it is composed, because
 	 * that is the one place a session's own answer is built and the one place holding the context a
-	 * mode read needs. It is a *fact*, not a permission: `leadAuthority` (`lead.ts`) is what reads
-	 * it, for the two doors a lead has without holding the card — `mayMove`'s `plan → execute` and
-	 * `mayTakeBack`'s reclaim — and the sign gates do not, because a sign is the person's act.
+	 * mode read needs. It is the *authority* the two lead doors read — `mayMove`'s `plan → execute`
+	 * and `mayTakeBack`'s reclaim, and `presentGate`'s second presenter — and the sign gates do not,
+	 * because a sign is the person's act or a session's under a granted pen.
 	 */
 	seat?: boolean;
-}
-
-/**
- * The seat: the name the page serves as, and the actor it is shown as.
- *
- * A page outlives the session that opened it — a `/resume`, a rename, or a fresh session
- * taking the page over would otherwise change who the page says it is. So the page is a *seat*
- * rather than a session: one name for its whole life, one id derived from it, and the same
- * identity however many sessions have served it.
- *
- * That name is `team.lead` — the lead's team name, read by `config.ts` — so a page's identity and
- * the role's are one word. What makes a session the lead is the lease (`seat-lease.ts`), never a page:
- * the page is a view, served under this name and granting nothing (#1065).
- *
- * The page writes nothing, so the id decides no ownership: it is what the page's own roster and the
- * `you` chip are read against, and it keeps a page's reads the same across a handover. The label is a
- * role's — one per page, whatever session serves it — and an id is a session's; the board's tools
- * write as the session, which is why a card records the id and a page records the name.
- */
-
-/** The prefix of a page's actor id, so one is never mistaken for a session id. */
-export const SEAT_ID_PREFIX = "board:";
-
-/**
- * The actor a page reads as: the lead's name, and an id derived from it.
- *
- * The name arrives already normalized: `team.lead` passes `normalizeLabel` on its way out of
- * `config.ts`, so this only derives the id — one rule for a label, in one place.
- */
-export function pageActor(lead: Lead): Actor {
-	return { id: `${SEAT_ID_PREFIX}${lead.toLowerCase()}`, label: lead };
 }
 
 /**
@@ -434,32 +399,16 @@ export function isContract(value: unknown): value is Contract {
 
 // --- The two gates, as words -------------------------------------------------
 
-/**
- * The lead as a sentence names it: the team's word, or the key that would name one — never an
- * empty parenthesis, which reads as a bug rather than as a setting to fix.
- */
-export function leadName(lead: Lead): string {
-	return lead === "" ? "`team.lead`" : lead;
-}
-
-/**
- * How a session asks the lead for a sign: a message, which waits in the inbox and starts no turn.
- * With no lead named there is nobody to ask, so the sentence names the setting.
- */
-export function askLead(lead: Lead): string {
-	return lead === "" ? "set `team.lead` in `bytefly.json`" : `ask ${lead} with \`session send\``;
-}
-
 /** The words one sign is refused with, wherever the refusal is written. */
 export interface SignWords {
 	/** What a session with no pen of its own is told: the keyboard, and the word that lends it one. */
-	readonly notSigner: (id: string, actor: Pick<Actor, "label">, lead: Lead) => string;
+	readonly notSigner: (id: string, actor: Pick<Actor, "label">) => string;
 	/** What a holder that cannot sign is told. */
 	readonly holder: string;
-	/** What a holder that carries the lead's label has to do first. */
+	/** What a holder that carries a lent pen has to do first. */
 	readonly release: string;
-	/** What the move gate says when nobody has signed: the way out, naming the lead. */
-	readonly missing: (id: string, lead: Lead) => string;
+	/** What the move gate says when nobody has signed: the way out, naming the keyboard. */
+	readonly missing: (id: string) => string;
 	/** What the card's owner reads when the sign lands: who signed, and the move it unlocked. */
 	readonly signed: (card: Pick<Card, "id" | "title" | "review">, by: string) => string;
 }
@@ -498,23 +447,23 @@ export const TELL_FIELDS: Record<NoticeField, ToldField> = {
 
 export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	approve: {
-		notSigner: (id, actor, lead) =>
-			`#${id}'s contract is a person's to sign: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
+		notSigner: (id, actor) =>
+			`#${id}'s contract is a person's to sign: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen.`,
 		holder: "Its contract is signed by somebody who does not hold it.",
 		release: "Release the card before signing it: the pen is not also the holder's.",
-		missing: (id, lead) =>
-			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and ${lead === "" ? "the person" : lead} signs with \`/board sign ${id}\`.`,
+		missing: (id) =>
+			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and \`/board sign ${id}\` signs it at the keyboard.`,
 		signed: (card, by) =>
 			`Signature: #${card.id} "${card.title}" — its contract is approved by ${by}.\n` +
 			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs a person's \`review\`.`,
 	},
 	review: {
-		notSigner: (id, actor, lead) =>
-			`#${id} is a person's to spot-check: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen. The sign records ${lead === "" ? "the person" : lead}.`,
+		notSigner: (id, actor) =>
+			`#${id} is a person's to spot-check: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen.`,
 		holder: "A card is spot-checked by somebody who does not hold it.",
 		release: "Release the card before spot-checking it: the pen is not also the holder's.",
-		missing: (id, lead) =>
-			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and ${lead === "" ? "the person" : lead} signs with \`/board sign ${id}\`.`,
+		missing: (id) =>
+			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and \`/board sign ${id}\` signs it at the keyboard.`,
 		// Two signs, two announcements: a spot-check opens the last move, while one made by
 		// instruction is already the close, so telling its owner that `done` is open would send it
 		// after a move its card made before the sign existed.
@@ -528,7 +477,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 			}
 			return (
 				`Signature: #${card.id} "${card.title}" — spot-checked by ${by}.\n` +
-				`Next: the lead merges the branch and pushes; then \`done\` is open — board action "move" with lane "done", and it records the merge that carried this review.`
+				`Next: the seat merges the branch and pushes; then \`done\` is open — board action "move" with lane "done", and it records the merge that carried this review.`
 			);
 		},
 	},

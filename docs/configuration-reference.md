@@ -60,7 +60,7 @@ repository root rather than the active working directory.
 | Extension | Section | Covers |
 |---|---|---|
 | [`board`](extensions/board.md) | `board` | WIP limits for `plan` and `execute`. |
-| [`board`](extensions/board.md) | `team` | The team a project names: the lead whose signature the two gates take, and its names. |
+| [`board`](extensions/board.md) | `team` | The team a project names: the names a bare join draws from. |
 | [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `doctor`, `chrome` | Cost rates/currency/peak schedule, OS notifications, diagnostics settings, and the transcript rail glyph. |
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
@@ -104,21 +104,20 @@ can raise its own numbers and keep everything else.
 
 ## `team` — the project's own team
 
-Who signs a card's two gates, and who the footer names. The section has a default — one lead and
-five names — so a repository that says nothing has a signer and a name to draw; a file states the
-team it wants instead, whole, and one that states nobody draws no chip and lets only the person at
-the keyboard sign. `lead` is a name and not a role: only a session called `gavin` signs where no
-file names a lead. `/bytefly settings` edits both under `Team`. The section is read once, when the
+Who the footer names, and who a bare join draws from. The section has a default — five names — so a
+repository that says nothing has a name to draw; a file states the team it wants instead, whole, and
+one that states nobody draws no chip. Who signs is the seat, not a name: a session holding the board's
+seat presents a card, and the person at the keyboard writes the signature.
+`/bytefly settings` edits the list under `Team`. The section is read once, when the
 board's store opens.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
-| `lead` | string | `"gavin"` | a name, at most 40 characters; empty is no lead | The name the page serves as and whose signature approves a contract and spot-checks the work: `/board` makes the serving session that name, so it can sign, and never while holding the card. `/board sign` writes as the person `you`, which is what a one-session repository uses, and is the only door while no lead is named. `/board` refuses to serve a page for a project that states none. |
-| `teammates` | string[] | `["gavin","tom","jack","mike","sam"]` | names, each at most 40 characters, at most 20 of them | Who is on the team. The footer draws a session's name only when it is one of these, so a stated empty list draws no chip. A name is kept as written, once, and a file that states more than the ceiling keeps the first twenty. A typed `/team join <label>` takes just that name and never writes the file; a bare `/team join` takes the first name here that no session wears and none of them is the `lead`'s, and when every name is worn it takes none — the session is drawn by the tail of its id until somebody names it. The name itself lives on the session's own bus record. |
+| `teammates` | string[] | `["gavin","tom","jack","mike","sam"]` | names, each at most 40 characters, at most 20 of them | Who is on the team. The footer draws a session's name only when it is one of these, so a stated empty list draws no chip. A name is kept as written, once, and a file that states more than the ceiling keeps the first twenty. A typed `/team join <label>` takes just that name and never writes the file; a bare `/team join` takes the first name here that no session wears, and when every name is worn it takes none — the session is drawn by the tail of its id until somebody names it. The name itself lives on the session's own bus record. |
 
 The project document's section is normalized over the global one key by key, so a file may state
-only the key it changes. `migrate:config` moves a `board.lead` and `board.teammates` written before
-this section existed into it.
+only the key it changes. `migrate:config` retires the `team.lead` and `board.lead` spellings a file
+written before this section existed may still carry, and moves `board.teammates` into it.
 
 ## `price` — cost calculation
 

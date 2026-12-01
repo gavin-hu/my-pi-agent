@@ -355,7 +355,6 @@ describe("the name a card's owner shows", () => {
 
 	test("reaches the page's snapshot, which is where the roster and the cards meet", () => {
 		const view = buildView({
-			me: { id: "s-lead", label: "billing-lead" },
 			cards: [claimed("1")],
 			now: NOW,
 			bytes: 0,

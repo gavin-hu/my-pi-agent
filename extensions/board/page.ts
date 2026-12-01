@@ -20,7 +20,6 @@ import { messageOf } from "../../lib/errors.ts";
 import { type MountSource, mintToken } from "../../lib/http/index.ts";
 import type { IdleReason } from "../../lib/http/sink.ts";
 import { isRemoteTurn } from "../../lib/interaction.ts";
-import { sameWord } from "../../lib/session/who.ts";
 import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
 import {
 	BOARD_BASE,
@@ -33,10 +32,9 @@ import {
 	settlePointer,
 	urlOf,
 } from "../../lib/workflow/page-pointer.ts";
-import { type Actor, pageActor } from "../../lib/board/contract.ts";
+import { type BoardStore } from "../../lib/workflow/door.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
-import { type BoardStore } from "../../lib/workflow/door.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
 import { BOARD_CLIENT_JS } from "./view/client.ts";
@@ -71,8 +69,6 @@ export interface BoardPageStatus {
 	 * not, and `/board stop` may drop it.
 	 */
 	stale?: boolean;
-	/** The name the page serves as: a seat, not the session that opened it. */
-	seat?: string;
 	port?: number;
 	url?: string;
 	/** The repository's name, so `status` says which board the page is. */
@@ -90,8 +86,8 @@ export interface BoardPageStatus {
  * page* is a third answer a `running: false` could not express.
  */
 export type PageStart =
-	| { kind: "served"; seat: string; port: number; url: string; repo: string; where: string }
-	| { kind: "attached"; seat: string; port: number; url: string; repo: string; where: string }
+	| { kind: "served"; port: number; url: string; repo: string; where: string }
+	| { kind: "attached"; port: number; url: string; repo: string; where: string }
 	| { kind: "failed"; reason: string };
 
 /** Test seams and the one place a caller may redirect the browser. */
@@ -142,7 +138,7 @@ export interface BoardPage {
 }
 
 export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): BoardPage {
-	let running: { server: BoardServer; store: BoardStore; token: string; seat: Actor } | undefined;
+	let running: { server: BoardServer; store: BoardStore; token: string } | undefined;
 	/** The page another session serves, when this session opened that one instead. */
 	let attachedTo: PagePointer | undefined;
 	const storeOf = async (ctx: ExtensionContext): Promise<BoardStore> => runtime.store(ctx.cwd);
@@ -215,45 +211,15 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		} catch (error) {
 			return failed(error);
 		}
-		// The page is a name, not a session: one name and one id for its whole life, so a card a
-		// browser claimed is still the page's after the session that served it ends. That name is the
-		// board's lead, which is who the page writes as — and holding the seat is a separate fact, a
-		// lease `/lead` takes, so serving a page under the name grants nothing. A project that names no
-		// lead has no name to serve as, so the start is refused before a listener exists rather than
-		// serving as nobody.
-		const lead = store.config().lead;
-		if (lead === "") return failed(new Error("no lead is named — set `team.lead` in bytefly.json, then `/board`"));
-		const seat = pageActor(lead);
-		/**
-		 * The name a note's seat answers to now, from the roster row its id names.
-		 *
-		 * A note spells its seat as a word it wrote, and a page from before #1065 wrote the bus's address
-		 * there — so a viewer that printed the note's word and its session's name in one sentence read
-		 * `board: my-pi-agent serving … · team: gavin`. Since #1099 the name is on the record, so one
-		 * roster read answers it; a seat the bus no longer holds keeps the note's word, which still names
-		 * the page.
-		 */
-		const seatWord = async (pointer: PagePointer): Promise<string> => {
-			const { teammateOf } = await import("../../lib/team/teammate.ts");
-			const rows = await runtime.roster(ctx.cwd).catch(() => undefined);
-			// By id when the note carries one, else by the word it wrote: a note from before ids spells the
-			// seat as an address, and the row the bus holds for it is the row that answers.
-			const row =
-				pointer.seat.id === undefined
-					? rows?.find((entry) => sameWord(entry.label, pointer.seat.label))
-					: rows?.find((entry) => entry.id === pointer.seat.id);
-			return teammateOf(row?.details)?.name ?? pointer.seat.label;
-		};
-		/** Watch the page another session serves: its note is the URL, its seat the name. */
+		// The page is a view: it names no session and grants nothing, so a page outlives whichever
+		// session serves it and a closed tab costs no role. The seat is a lease `/lead` takes, and the
+		// page reads it with the cards rather than wearing it.
+		/** Watch the page another session serves: its note is the URL. */
 		const attach = async (pointer: PagePointer): Promise<PageStart> => {
-			const seat = await seatWord(pointer);
-			// The pointer in hand keeps the note's token and port; only its seat is replaced by the name
-			// that seat answers to, so `status` and `stop` read one vocabulary from one place.
-			attachedTo = { ...pointer, seat: { ...pointer.seat, label: seat } };
+			attachedTo = pointer;
 			openPage(urlOf(pointer));
 			return {
 				kind: "attached",
-				seat,
 				port: pointer.port,
 				url: urlOf(pointer),
 				repo: store.name(),
@@ -265,7 +231,6 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		const existing = await readPointer(store.dir);
 		if (existing !== undefined && (await probePage(existing, deps.probe))) return await attach(existing);
 		attachedTo = undefined;
-		const actor = () => seat;
 		const now = () => runtime.now();
 		// Minted here rather than by the server: the note this session leaves has to carry it,
 		// and that is what a second session reads to attach instead of serving its own page.
@@ -286,7 +251,6 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			// its record since #1099, so the frame reads no directory for one.
 			const snapshot = createSnapshot({
 				store,
-				actor,
 				now,
 				bus: () => runtime.bus(ctx.cwd),
 				host: () => runtime.host(),
@@ -322,20 +286,14 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			// throw between the mount and the note — `settlePointer` writes beside the cards — would
 			// otherwise leave /board mounted, its port bound and its ticker pushing for the rest of
 			// the session, with every later `/board` refused as already served.
-			const page = { server, store, token, seat };
+			const page = { server, store, token };
 			running = page;
-			// The note and the seat: written last, on the port the server actually bound, and only if no
-			// other session got there first: the loser of that race attaches to the page that
-			// won rather than serving a second page nobody can find. A note that answers
-			// nobody is taken over, so a page that died between its note and its server does not
-			// hold the name forever, and a note this build cannot read is named rather than
-			// blamed on a session that does not exist.
-			const note: PagePointer = {
-				port: server.port,
-				token,
-				seat: { id: seat.id, label: seat.label },
-				startedAt: runtime.now(),
-			};
+			// The note: written last, on the port the server actually bound, and only if no other session
+			// got there first: the loser of that race attaches to the page that won rather than serving a
+			// second page nobody can find. A note that answers nobody is taken over, so a page that died
+			// between its note and its server does not hold the port forever, and a note this build cannot
+			// read is named rather than blamed on a session that does not exist.
+			const note: PagePointer = { port: server.port, token, startedAt: runtime.now() };
 			const outcome = await settlePointer(store.dir, note, deps.probe);
 			if (outcome.kind === "attached") {
 				// This session serves nothing after all: the close is the one every door uses, and its
@@ -346,7 +304,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			if (outcome.kind === "written" && outcome.took !== undefined) {
 				const dead = outcome.took;
 				ctx.ui.notify(
-					`board: ${dead.seat.label} on :${dead.port} does not answer — open ${urlOf(dead)} · took its note over`,
+					`board: a page on :${dead.port} does not answer — open ${urlOf(dead)} · took its note over`,
 					"info",
 				);
 			}
@@ -355,7 +313,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				const path = join(store.dir, PAGE_FILE);
 				const reason =
 					outcome.kind === "stale"
-						? `${path} names ${outcome.pointer.seat.label} on :${outcome.pointer.port}, and nothing answers — remove it to serve this board`
+						? `${path} names a page on :${outcome.pointer.port}, and nothing answers — remove it to serve this board`
 						: outcome.kind === "busy"
 							? `${path} kept changing hands — run /board again`
 							: `${path} is there and cannot be read — remove it to serve this board`;
@@ -366,7 +324,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			return describe(page);
 		} catch (error) {
 			// Nothing to close when the store or the mount failed; the page itself when the note did,
-			// so the prefix is free and the seat is nobody's for the next `/board`.
+			// so the prefix is free and the page is nobody's for the next `/board`.
 			await closeRunning();
 			return failed(error);
 		}
@@ -383,9 +341,8 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		);
 	};
 
-	const describe = (state: { server: BoardServer; store: BoardStore; seat: Actor }): PageStart => ({
+	const describe = (state: { server: BoardServer; store: BoardStore }): PageStart => ({
 		kind: "served",
-		seat: state.seat.label,
 		port: state.server.port,
 		url: state.server.url,
 		repo: state.store.name(),
@@ -404,7 +361,6 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		if (running !== undefined) {
 			return {
 				running: true,
-				seat: running.seat.label,
 				port: running.server.port,
 				url: running.server.url,
 				repo: running.store.name(),
@@ -418,7 +374,6 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			running: false,
 			attached: true,
 			...(answers ? {} : { stale: true }),
-			seat: attachedTo.seat.label,
 			port: attachedTo.port,
 			url: urlOf(attachedTo),
 		};

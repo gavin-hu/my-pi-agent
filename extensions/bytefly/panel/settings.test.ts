@@ -37,10 +37,9 @@ describe("settings catalogue", () => {
 			"board.wip.plan",
 			"board.wip.execute",
 			"board.wip.perOwner",
-			"team.lead",
 			"team.teammates",
 		]);
-		expect(SETTING_ROWS.length).toBeLessThanOrEqual(16);
+		expect(SETTING_ROWS.length).toBeLessThanOrEqual(15);
 		expect(new Set(SETTING_ROWS.map((entry) => entry.id)).size).toBe(SETTING_ROWS.length);
 	});
 
@@ -64,7 +63,6 @@ describe("settings catalogue", () => {
 			"Board",
 			"Board",
 			"Team",
-			"Team",
 		]);
 	});
 
@@ -73,7 +71,7 @@ describe("settings catalogue", () => {
 
 		expect(settingViews(settingsSnapshot(), "global").map((entry) => entry.id)).toEqual(ids);
 		expect(settingViews(settingsSnapshot(), "project").map((entry) => entry.id)).toEqual(ids);
-		expect(ids).toHaveLength(16);
+		expect(ids).toHaveLength(15);
 	});
 
 	test("names every row and describes it", () => {
@@ -106,7 +104,6 @@ describe("settings catalogue", () => {
 			["board.wip.plan", "3", "3", "default"],
 			["board.wip.execute", "5", "5", "default"],
 			["board.wip.perOwner", "1", "1", "default"],
-			["team.lead", "gavin", "gavin", "default"],
 			["team.teammates", "gavin,tom,jack,mike,sam", "gavin, tom, jack, mike, sam", "default"],
 		]);
 
