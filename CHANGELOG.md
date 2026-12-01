@@ -50,6 +50,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `test`: lib/core/ splits into value, files, text and copy, and the budget pays (#1126)
+
 - `test`: lib/ is split into core/ and host/, both rungs gated (#1125)
 
 - `board`: the lead is the seat, not a configured name (#1121)

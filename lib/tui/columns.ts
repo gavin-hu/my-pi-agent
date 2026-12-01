@@ -10,7 +10,7 @@
  */
 
 import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine, sanitizeUntrustedLine } from "../core/format.ts";
+import { sanitizeLine, sanitizeUntrustedLine } from "../core/text.ts";
 
 /** The columns a label gets before it stops reading as a label. */
 export const LABEL_WIDTH = 48;

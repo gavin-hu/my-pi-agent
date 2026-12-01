@@ -14,12 +14,11 @@ import { stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
-import { sanitizeLine } from "../../lib/core/format.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import { reuseText } from "../../lib/tui/chrome.ts";
 import { elapsedSuffix, reuseCallText, startToolProgress, syncElapsedTimer } from "../../lib/tui/tool.ts";
 import { isFormatEnabled, loadConfig } from "./config.ts";
-import { withDeadline } from "./deadline.ts";
 import type { FormatExtractor } from "./extract/file.ts";
 import { detectFormat, supportedExtensions, unsupportedHint, type FormatId } from "./formats.ts";
 import { formatPage } from "./paging.ts";
@@ -104,6 +103,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 			const extractor = deps.extractors?.[format.id] ?? format.extract;
 			const timeoutMs = deps.timeoutMs ?? config.extractTimeoutMs;
 			startToolProgress(onUpdate);
+			const { withDeadline } = await import("./deadline.ts");
 			const text = await withDeadline(() => extractor({ path: abs, signal }), {
 				timeoutMs,
 				signal,

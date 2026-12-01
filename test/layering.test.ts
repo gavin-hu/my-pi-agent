@@ -362,7 +362,7 @@ describe("the dependency layers", () => {
 		]);
 		// A suite may name the host, the platform may name Pi, and the platform may reach the floor.
 		expect(
-			piOffenders([{ file: "lib/core/json.test.ts", line: 13, specifier: "@earendil-works/pi-coding-agent" }]),
+			piOffenders([{ file: "lib/core/files.test.ts", line: 13, specifier: "@earendil-works/pi-coding-agent" }]),
 		).toEqual([]);
 		expect(
 			piOffenders([{ file: "lib/host/config.ts", line: 31, specifier: "@earendil-works/pi-coding-agent" }]),

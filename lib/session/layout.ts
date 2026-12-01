@@ -14,7 +14,7 @@
 
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { JSON_SUFFIX } from "../core/json.ts";
+import { JSON_SUFFIX } from "../core/files.ts";
 
 /** The bus directory under the agent dir, `session-bus`. */
 export const BUS_DIR_NAME = "session-bus";

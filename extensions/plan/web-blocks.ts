@@ -11,7 +11,7 @@
  * bundle; the declaration emits nothing.
  */
 
-import { pageSource } from "../../lib/core/format.ts";
+import { pageSource } from "../../lib/core/text.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 
 /** The island's view of one block, as far as navigation needs it. */

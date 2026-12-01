@@ -13,7 +13,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
 import { clip } from "../../../lib/tui/columns.ts";
 import { SEPARATORS } from "../../../lib/tui/glyphs.ts";

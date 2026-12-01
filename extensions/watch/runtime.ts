@@ -8,16 +8,16 @@
  * kills every running command.
  */
 
+import { createChildSupervisor, KILL_GRACE_MS } from "../../lib/host/child.ts";
 import { closeSync, openSync, readSync, type Stats, statSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { LineSplitter } from "../../lib/core/lines.ts";
 import type { KillTreeFn, SpawnFn, SpawnedProcess } from "../../lib/host/spawn.ts";
-import { createChildSupervisor, KILL_GRACE_MS } from "../../lib/host/child.ts";
 import { DEFAULT_CONFIG, loadConfig, type WatchConfig } from "./config.ts";
 import { createRetention, type Retention } from "./logs.ts";
-import { sanitizeUntrustedLine } from "../../lib/core/format.ts";
+import { sanitizeUntrustedLine } from "../../lib/core/text.ts";
 import { defaultInterval } from "../../lib/core/timer.ts";
 import { compileRegex } from "./pattern.ts";
 import { sourceLabel } from "./format.ts";
@@ -517,7 +517,7 @@ export function createWatchRuntime(options: WatchRuntimeOptions = {}): WatchRunt
 		ui.paint();
 	};
 
-	const load = (ctx: ExtensionContext): void => {
+	const load = async (ctx: ExtensionContext): Promise<void> => {
 		disposed = false;
 		stopClock();
 		for (const w of watches.values()) {
@@ -529,7 +529,7 @@ export function createWatchRuntime(options: WatchRuntimeOptions = {}): WatchRunt
 		}
 		watches.clear();
 		counter = 0;
-		config = fixedConfig ?? loadConfig(ctx.cwd);
+		config = fixedConfig ?? (await loadConfig(ctx.cwd));
 		ui.attach(ctx);
 		ui.paint();
 	};

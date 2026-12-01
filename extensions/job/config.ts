@@ -6,8 +6,7 @@
  * documents are ignored, and every value is clamped to a safe range.
  */
 
-import { clampInteger, cleanString } from "../../lib/core/json.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
+import { clampInteger, cleanString } from "../../lib/core/value.ts";
 
 export interface JobsConfig {
 	/** Track jobs at all. Default: true. */
@@ -75,6 +74,7 @@ export function normalizeConfig(raw: Record<string, unknown> | undefined, base: 
 }
 
 /** Load the effective config for a working directory. */
-export function loadConfig(cwd: string): JobsConfig {
+export async function loadConfig(cwd: string): Promise<JobsConfig> {
+	const { loadConfigSection } = await import("../../lib/host/config.ts");
 	return loadConfigSection(cwd, "job", DEFAULT_CONFIG, normalizeConfig);
 }

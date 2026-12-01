@@ -19,7 +19,7 @@
 import { basename, resolve } from "node:path";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../lib/core/format.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
 import { mayEnterFrom, PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import type { RolePolicy } from "../../lib/host/policy.ts";

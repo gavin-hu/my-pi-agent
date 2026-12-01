@@ -54,9 +54,9 @@ describe("job config", () => {
 	});
 
 	test("loadConfig returns the defaults when no section is configured", async () => {
-		await withAgentDir(() => {
+		await withAgentDir(async () => {
 			const cwd = temps.track(tempDir("pi-jobs-config-"));
-			expect(loadConfig(cwd)).toEqual(DEFAULT_CONFIG);
+			expect(await loadConfig(cwd)).toEqual(DEFAULT_CONFIG);
 		});
 	});
 
@@ -74,7 +74,7 @@ describe("job config", () => {
 				JSON.stringify({ job: { maxJobs: 7, showStatus: false } }),
 				"utf-8",
 			);
-			const config = loadConfig(cwd);
+			const config = await loadConfig(cwd);
 			expect(config.maxJobs).toBe(7);
 			expect(config.wakeOnFinish).toBe(true);
 			expect(config.showStatus).toBe(false);

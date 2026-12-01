@@ -19,7 +19,7 @@
  *   read again at click time; a block with a composer open is not a selection to quote.
  */
 
-import { pageSource } from "../../lib/core/format.ts";
+import { pageSource } from "../../lib/core/text.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 import type { ReviewRole } from "./types.ts";
 
