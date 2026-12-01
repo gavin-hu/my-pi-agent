@@ -9,10 +9,11 @@
  *
  * **Two questions, deliberately apart.** This table answers *which grant admits a call* — a review
  * lands on the board and a shell lands in a process, so the seat's grants admit the first and judge
- * the second. Whether a call can have changed a working tree is a different question, and it is
- * `isBoardWork`/`isSubagentWork` plus rewind's snapshot policy: `board`'s `review` runs a command in
- * the tree it names and is still `board` class, because the seat's grant is what admits it. Folding
- * the two would make the table answer a question its rows cannot hold.
+ * the second. Whether a call can have changed a working tree is a different question, answered by
+ * `isWork` over these classes plus `isBoardWork`/`isSubagentWork` for the two calls a result refines.
+ * It reads the table rather than adding a column to it: `board`'s `review` runs a command in the tree
+ * it names and is still `board` class, because the seat's grant is what admits it, so a row cannot
+ * hold the answer. Folding the two would make the table claim something its rows cannot say.
  *
  * **The gap.** A tool with no row is refused by name, never admitted by default: a permission
  * decision cannot rest on a name nobody classified. Plan mode may still admit one through its
@@ -243,6 +244,49 @@ export function isBoardWork(call: unknown): boolean {
 export function isSubagentWork(call: unknown): boolean {
 	if (typeof call !== "object" || call === null) return false;
 	return (call as { readOnly?: unknown }).readOnly === false;
+}
+
+/**
+ * The classes whose call can have changed a working tree: a writer, and a process started in one.
+ *
+ * `tree` is `write`, `edit`, `worktree` and the `subagent` tool, whose child is judged by the mode
+ * its result publishes; `process` is the shells, `job` and `watch`, where the command may already
+ * have run. Every other class lands somewhere else: `none` reads, `session` writes the plan file or
+ * the agent directory, `board` writes the board's records, `remote` reaches a third party.
+ */
+const TREE_WORK_CLASSES: ReadonlySet<EffectClass> = new Set(["tree", "process"]);
+
+/**
+ * Whether a finished call counts as work on the working tree — the question a lagging list asks, as
+ * opposed to which grant admits the call.
+ *
+ * The classes answer it for every tool but the two a *result* has to refine, so this reads them
+ * first: a board card write is the agent directory while `review` and `land` run in a tree, and a
+ * `subagent` child is work only in its writing mode. That is what {@link isBoardWork} and
+ * {@link isSubagentWork} are for, and why the tree question is not a column this table's rows could
+ * hold.
+ *
+ * A tool with no row is the gap, and the bias is a missed reminder rather than a spent request: it
+ * counts only when its registration declares `readOnlyHint: false`. The nudge used to keep its own
+ * name lists beside this table, which drifted — three tools its comment called work declared no hint
+ * and counted as nothing — so the question lives here, where the names already are.
+ */
+export function isWork(toolName: string, annotations?: ToolAnnotations, details?: unknown): boolean {
+	if (toolName === BOARD_TOOL) return isBoardWork(details);
+	if (toolName === SUBAGENT_TOOL) return isSubagentWork(details);
+	const kind = classOfTool(toolName);
+	return kind === undefined ? annotations?.readOnlyHint === false : TREE_WORK_CLASSES.has(kind);
+}
+
+/**
+ * Whether a finished call can have written a *file*, rather than merely started something that may
+ * have read one. The difference is the `process` class: `bash`, `powershell`, `job` and `watch` are
+ * work, and none of them can be told from `rg` by its name, so a run that only started processes is
+ * investigation until something else writes.
+ */
+export function isFileWrite(toolName: string, annotations?: ToolAnnotations, details?: unknown): boolean {
+	if (classOfTool(toolName) === "process") return false;
+	return isWork(toolName, annotations, details);
 }
 
 /** How a tool would be treated in a role: kept active, or hidden. */

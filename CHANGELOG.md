@@ -40,6 +40,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `todo`: the work table is policy's, not the nudge's (#1113)
+
 - `goal`: the record is one entry, and the phase has one owner (#1107)
 
 - `session-bus`: the three unsplit floor modules, priced against the entry graph (#1106)

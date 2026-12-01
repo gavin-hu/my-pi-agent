@@ -171,6 +171,19 @@ describe("lag reminder integration", () => {
 		expect(await emitFirst(pi, "agent_before_settle", settle, ctx)).toBeDefined();
 	});
 
+	test("does remind for a call that moves the checkout or starts a command, though it declares no hint", async () => {
+		// The three surfaces the nudge used to miss by name: `worktree`, `job` and `watch` declare no
+		// `readOnlyHint`, so a name list plus the hint counted them as nothing — a `worktree enter`
+		// moving the checkout could not raise the reminder. Each call gets its own session, because the
+		// reminder is capped at one per user turn.
+		for (const toolName of ["worktree", "job", "watch"]) {
+			const { pi, ctx } = await started([resultEntry([pending("one")])]);
+			pi.allTools = [{ name: toolName }];
+			await emit(pi, "tool_execution_end", { type: "tool_execution_end", toolName }, ctx);
+			expect(await emitFirst(pi, "agent_before_settle", settle, ctx), toolName).toBeDefined();
+		}
+	});
+
 	test("three read-only children with no list ask for nothing, and three writing children still ask", async () => {
 		// The reported defect: three delegated explorations counted as three file writes, so the
 		// empty-list rule asked for a list nobody had started. The writing run is the other half —
