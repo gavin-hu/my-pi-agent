@@ -233,6 +233,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"plan-files",
 		"retention",
 		"prune",
+		"store-actions",
 		"steps",
 		"steps-source",
 		"todos",

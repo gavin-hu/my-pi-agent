@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `plan`: /plans takes no words, and the store keeps no board fact (#1110)
+
 - `board`: /lead takes and drops the seat (#1122)
 
 - `plan`: an item remembers the step it came from (#1112)
