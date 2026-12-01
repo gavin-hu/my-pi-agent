@@ -11,7 +11,7 @@
 
 import { readFileSync } from "node:fs";
 import { boardCard } from "./fixtures/board.ts";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import { landCard } from "../../lib/workflow/land.ts";
 import { verbSources } from "../../lib/workflow/land-verb.ts";
 import type { RunGit } from "../../lib/git/runner.ts";

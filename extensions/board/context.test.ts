@@ -17,7 +17,7 @@ import {
 	SESSION_CLAIM_REQUEST,
 	type SessionClaimRequest,
 } from "../../lib/session/client.ts";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import { boardHarness, cardFile, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";

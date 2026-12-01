@@ -29,7 +29,7 @@ import {
 	absentFromBranch,
 	unprovedLanding,
 } from "./landing.ts";
-import { workStartedAt } from "./lanes.ts";
+import { workStartedAt } from "../board/lanes.ts";
 import {
 	BASE,
 	BASE_AT,

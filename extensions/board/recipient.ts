@@ -33,8 +33,8 @@ import {
 	peerOf,
 	peerRowOf,
 } from "../../lib/session/roster.ts";
-import type { CardOwner } from "../../lib/workflow/card.ts";
-import type { Lead } from "../../lib/workflow/contract.ts";
+import type { CardOwner } from "../../lib/board/card.ts";
+import type { Lead } from "../../lib/board/contract.ts";
 import type { SeatHolder } from "../../lib/workflow/seat-lease.ts";
 
 /** One addressee: what to send to, what to call it, and whether it is listening. */

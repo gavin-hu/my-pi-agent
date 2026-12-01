@@ -14,7 +14,7 @@
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { textResult } from "../../lib/tool-result.ts";
 import { planIsGone } from "../../lib/workflow/artifact.ts";
-import { cardArg, cardRef, holds, matchesQuery } from "../../lib/workflow/card.ts";
+import { cardArg, cardRef, holds, matchesQuery } from "../../lib/board/card.ts";
 import { indexOf } from "../../lib/workflow/links.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { formatRound, withLiveOwner } from "../../lib/workflow/round-text.ts";

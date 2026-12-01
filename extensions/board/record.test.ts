@@ -10,7 +10,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { formatRound } from "../../lib/workflow/round-text.ts";

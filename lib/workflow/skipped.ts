@@ -12,7 +12,7 @@
  */
 
 import { plural } from "../format.ts";
-import type { Skip } from "./read.ts";
+import type { Skip } from "../board/read.ts";
 
 /** The files this build refused, named with the reason, or nothing when it read them all. */
 export function skippedText(skipped: readonly Skip[]): string {

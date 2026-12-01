@@ -30,7 +30,7 @@ import type { HostIdentity } from "../session/hosts.ts";
 import type { SessionRecord } from "../session/record.ts";
 import { presenceOf, type RosterSession, readRoster, readTeam, sessionRow, type TeamRead } from "../session/roster.ts";
 import { shortId } from "../session/who.ts";
-import { type Card, normalizeCardId } from "./card.ts";
+import { type Card, normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
 import type { Actor } from "./rules.ts";

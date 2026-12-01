@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ACTIVITY_KINDS, ACTIVITY_LABEL, ACTIVITY_LABEL_JS, ACTIVITY_LIMIT, activityOf } from "./activity.ts";
-import type { Card } from "./card.ts";
+import type { Card } from "../board/card.ts";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
 
 const NOW = 1_000_000;

@@ -21,7 +21,7 @@ import {
 	verifying,
 } from "../../test/helpers/fixtures/board-rules.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
-import { type Card } from "./card.ts";
+import { type Card } from "../board/card.ts";
 import { currentReview, signStale } from "./signs.ts";
 
 /** A card this suite signs, so a case names only the fields the sign reads. */

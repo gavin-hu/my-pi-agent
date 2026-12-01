@@ -17,8 +17,8 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card, owesHandoff } from "../../lib/workflow/card.ts";
-import type { Lead, NoticeField } from "../../lib/workflow/contract.ts";
+import { type Card, owesHandoff } from "../../lib/board/card.ts";
+import type { Lead, NoticeField } from "../../lib/board/contract.ts";
 import { notToldLine } from "../../lib/workflow/lead.ts";
 import { owesAnnouncement } from "../../lib/workflow/signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "../../lib/workflow/notice.ts";

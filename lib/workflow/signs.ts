@@ -20,9 +20,18 @@ import { pageSource } from "../format.ts";
 import { normalizeLabel, sameWord } from "../session/who.ts";
 import type { SessionPresence } from "../session/roster.ts";
 import { artifactRefusal } from "./artifact.ts";
-import { type Card, type CardOwner, cardRef, holds, laneSince, MAX_NOTES, normalizeNote, owesHandoff } from "./card.ts";
+import {
+	type Card,
+	type CardOwner,
+	cardRef,
+	holds,
+	laneSince,
+	MAX_NOTES,
+	normalizeNote,
+	owesHandoff,
+} from "../board/card.ts";
 import type { BoardConfig } from "./config.ts";
-import { LANE_RULES } from "./lanes.ts";
+import { LANE_RULES } from "../board/lanes.ts";
 import {
 	contractApproved,
 	type Contract,
@@ -33,7 +42,7 @@ import {
 	TELL_FIELDS,
 	type Sign as SignRecord,
 	type Verification,
-} from "./contract.ts";
+} from "../board/contract.ts";
 import type { Actor, CardOp, Prepared } from "./rules.ts";
 
 /**
@@ -121,7 +130,7 @@ export function isLead(actor: Pick<Actor, "label">, lead: Lead): boolean {
 
 /** The two signs a card carries. */
 export type Sign = "approve" | "review";
-export type { NoticeField } from "./contract.ts";
+export type { NoticeField } from "../board/contract.ts";
 
 /**
  * The spot-check this execution made, whether or not the card has since outgrown it.

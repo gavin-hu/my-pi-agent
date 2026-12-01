@@ -18,7 +18,7 @@
  */
 
 import { ageWords, pageSource } from "../format.ts";
-import { type Card, laneSince } from "./card.ts";
+import { type Card, laneSince } from "../board/card.ts";
 import { currentReview, signStale } from "./signs.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */

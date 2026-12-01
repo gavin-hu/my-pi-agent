@@ -24,7 +24,7 @@ The one-line index of the same modules is the `workflow/` block of [`../README.m
 The shape one card file holds, the caps a write is held to, and the parser that decides
 whether a file on disk is still a card. `CARD_VERSION` with `SUPPORTED_VERSIONS` and
 `ENDED_VERSION` say which builds wrote what; `Card`, `CardOwner`, `CardNote`,
-`CardBlock` (from [`lanes.ts`](./lanes.ts)), `CardShelved`, `CardTransition`,
+`CardBlock` (from [`lanes.ts`](../board/lanes.ts)), `CardShelved`, `CardTransition`,
 `CardLanded`, and the `EndedCard` a finished card becomes
 are the record, and `MAX_TITLE` / `MAX_PATHS` / `MAX_PATH` / `MAX_PLAN` / `MAX_NOTE` /
 `MAX_NOTES` / `MAX_LOG` / `MAX_DEPENDS` are its caps. Ownership, priority
@@ -45,7 +45,7 @@ same record or none.
 `isShelved` as its guard. It stays in this module beside `offeredAt`, the other fact a pool
 card can carry, because a shelf is a decision about the pool rather than a place a card can
 be — no lane owns it — and it arrived here because the block's record left for
-[`lanes.ts`](./lanes.ts) when this module reached its line bar. `at` keeps its moment when a
+[`lanes.ts`](../board/lanes.ts) when this module reached its line bar. `at` keeps its moment when a
 repeat `shelve` fixes the reason, and a passed `until` is a sentence the card's own line
 prints rather than a move, because nothing on this board wakes a card.
 
@@ -99,7 +99,7 @@ person reads), `BLOCKERS` / `BlockerKind`, the `MAX_BLOCKED` cap, `normalizeBloc
 `move`'s two parameters (`blocker`, `blockedBy`), `blockFields`, the fields that move writes,
 and `isBlock`, the guard `isCard` applies. A block is what entering this lane records, and
 this table is one every entry holding a card already pays — which is why the record moved
-here rather than into a module of its own when [`card.ts`](./card.ts) reached its line bar.
+here rather than into a module of its own when [`card.ts`](../board/card.ts) reached its line bar.
 
 ### contract.ts
 

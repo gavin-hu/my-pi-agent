@@ -23,9 +23,9 @@ import {
 	reviewed,
 	stepOf,
 } from "../../test/helpers/fixtures/board-rules.ts";
-import { type CardShelved, isCard, isShelved, normalizeShelfNote } from "./card.ts";
-import { MAX_BLOCKED } from "./lanes.ts";
-import { sortForLane } from "./read.ts";
+import { type CardShelved, isCard, isShelved, normalizeShelfNote } from "../board/card.ts";
+import { MAX_BLOCKED } from "../board/lanes.ts";
+import { sortForLane } from "../board/read.ts";
 
 const SHELF: CardShelved = { at: 5_000, by: "tom", note: "waiting on pi 1.7 to publish" };
 

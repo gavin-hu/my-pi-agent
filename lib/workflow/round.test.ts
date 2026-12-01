@@ -8,8 +8,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
-import { type Card, laneSince } from "./card.ts";
-import { LANES } from "./lanes.ts";
+import { type Card, laneSince } from "../board/card.ts";
+import { LANES } from "../board/lanes.ts";
 import { buildRound, gateOf, UNWRITTEN_MS } from "./round.ts";
 
 const NOW = 1_000_000;

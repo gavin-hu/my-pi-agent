@@ -5,7 +5,7 @@
  * the seam a case answers stops matching the seam the rule calls.
  */
 
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MutateResult } from "../../lib/workflow/store.ts";
 import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/session/client.ts";

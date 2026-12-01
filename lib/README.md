@@ -61,13 +61,13 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`screen-session.ts`](./screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock screen — rails suppressed for its lifetime, an optional repaint tick through an injected `RepeatTimer`, and one teardown — handing the mount the host's `tui`, `theme`, `requestRender`, `close`, and `viewportRows`. Shared by `/jobs`, `/watch`, and `/memory`, whose rails window and timer window were the same one. |
 | [`serve-config.ts`](./serve-config.ts) | The `serve` section of the shared `bytefly.json`, owned here because three extensions answer it: `ServeConfig` (`port`, where `0` takes the project's own; `autoOpen`), `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`'s clamp and boolean, `loadServeConfig`. |
 | [`workflow/`](./workflow/) | The shared feature board — the record, its lifecycle, the store, and the shapes every surface renders — whose per-module reasoning is its own doc: [`workflow/README.md`](./workflow/README.md). |
-| [`workflow/card.ts`](./workflow/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's own spelling — `canonicalCardId`, `normalizeCardId`, `cardRef`, and `cardArg` / `cardRefOf`, a tool's `card` argument read once — `isOwner`, priority, `matchesQuery`, `stateAt` (the write a signature speaks for) and `laneSince`. |
-| [`workflow/ended.ts`](./workflow/ended.ts) | A finished card: `EndedCard`, `isEndedCard`. |
-| [`workflow/kind.ts`](./workflow/kind.ts) | What kind of work a card is and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, and `breakingOf`, which reads an absent marker as not breaking. |
-| [`workflow/read.ts`](./workflow/read.ts) | Reading the pile: `readCard`, `scanPile`. |
+| [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's own spelling — `canonicalCardId`, `normalizeCardId`, `cardRef`, and `cardArg` / `cardRefOf`, a tool's `card` argument read once — `isOwner`, priority, `matchesQuery`, `stateAt` (the write a signature speaks for) and `laneSince`. |
+| [`board/ended.ts`](./board/ended.ts) | A finished card: `EndedCard`, `isEndedCard`. |
+| [`board/kind.ts`](./board/kind.ts) | What kind of work a card is and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, and `breakingOf`, which reads an absent marker as not breaking. |
+| [`board/read.ts`](./board/read.ts) | Reading the pile: `readCard`, `scanPile`. |
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
-| [`workflow/lanes.ts`](./workflow/lanes.ts) | The lanes and their moves: `LANES`, `LANE_RULES`, `TRANSITIONS`, `contractRoute`, `move`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`, `isCard`. |
-| [`workflow/contract.ts`](./workflow/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
+| [`board/lanes.ts`](./board/lanes.ts) | The lanes and their moves: `LANES`, `LANE_RULES`, `TRANSITIONS`, `contractRoute`, `move`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`, `isCard`. |
+| [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, the sign an edit drops, and the merge a review became. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
 | [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal; the numbers themselves are `workflow/config.ts`'s. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
@@ -76,10 +76,10 @@ every edge, so the tree stays a ladder rather than one flat namespace.
 | [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive` — the sentence a card in the archive answers a write with, asked before any step runs — and the one write that bumps the revision. |
 | [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `unshelve`, `note`, `approve`, `review`, `drop`. |
 | [`workflow/actions.ts`](./workflow/actions.ts) | The action list, which of them only read it, and which of them can change a working tree — the tables the tool, the read-only policy and the todo nudge share. |
-| [`workflow/store.ts`](./workflow/store.ts) | The backend and the only writer: the card files, the id allocator, `mutate`'s locked re-check, and the archive pile, over the pile `workflow/read.ts` reads. |
+| [`workflow/store.ts`](./workflow/store.ts) | The backend and the only writer: the card files, the id allocator, `mutate`'s locked re-check, and the archive pile, over the pile `board/read.ts` reads. |
 | [`store-paths.ts`](./store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
-| [`workflow/ids.ts`](./workflow/ids.ts) | Card numbering: `nextCardId`, `NEXT_ID_FILE`. |
-| [`workflow/lock.ts`](./workflow/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
+| [`board/ids.ts`](./board/ids.ts) | Card numbering: `nextCardId`, `NEXT_ID_FILE`. |
+| [`board/lock.ts`](./board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
 | [`workflow/config.ts`](./workflow/config.ts) | The `board` section of `bytefly.json`, read once and handed to `applyOp` whole. |
 | [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: one store per directory, its row's name and seat, and `cross`, the lane crossing every write reports. |
 | [`workflow/proven-remove.ts`](./workflow/proven-remove.ts) | Removing a file only when proved: `removeIfProven`. |

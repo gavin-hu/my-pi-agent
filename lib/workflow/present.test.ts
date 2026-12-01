@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card } from "./card.ts";
+import { type Card } from "../board/card.ts";
 import { answered, grantFor, liveRequest, requestRefusal, signOfLane } from "./signs.ts";
 import {
 	applyOp,

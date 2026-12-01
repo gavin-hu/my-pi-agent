@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync, statSync, utimesSync, writeFileS
 import { basename, dirname, join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { type Card, signatureOf } from "./card.ts";
+import { type Card, signatureOf } from "../board/card.ts";
 import { type Actor, createCard } from "./rules.ts";
 import { advance, permissiveStore } from "../../test/helpers/board-flow.ts";
 import { createStore, openBoard } from "./store.ts";

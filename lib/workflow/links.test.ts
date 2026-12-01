@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_DEPENDS, type Card } from "./card.ts";
+import { MAX_DEPENDS, type Card } from "../board/card.ts";
 import {
 	blockersOf,
 	cardRefs,

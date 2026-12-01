@@ -16,7 +16,7 @@
  * write as the session, which is why a card records the id and a page records the name.
  */
 
-import type { Lead } from "./contract.ts";
+import type { Lead } from "../board/contract.ts";
 import type { Actor } from "./rules.ts";
 
 /** The prefix of a page's actor id, so one is never mistaken for a session id. */

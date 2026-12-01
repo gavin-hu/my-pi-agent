@@ -24,7 +24,7 @@ import { hasErrorCode, messageOf } from "../errors.ts";
 import { ensurePrivateDir, FILE_MODE } from "../json.ts";
 import { labelKey } from "../session/who.ts";
 import { asTeamNames, TEAM_VERSION, teamFile, type TeamNames } from "../team/retirement.ts";
-import { type BoardLock, lockBoard } from "./lock.ts";
+import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { renameInto } from "./store.ts";
 
 /** What a read found: no record at all, one this build understands, or one it cannot use. */

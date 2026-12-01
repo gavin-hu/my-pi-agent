@@ -23,7 +23,7 @@ import { type SignedVerb, signedVerb, staleVerb } from "./land-verb.ts";
 import { headingFor, insertBullet } from "./changelog.ts";
 import { landBullet, landScopeProblem, landSubject } from "./land-subject.ts";
 import type { RunGit } from "../git/runner.ts";
-import type { Card } from "./card.ts";
+import type { Card } from "../board/card.ts";
 import { type DeclaredSuite, declaredSuites, suiteFileOf } from "./suite-declarations.ts";
 
 /** The branch a landing writes. Fixed: the record's landing is resolved against it too. */
