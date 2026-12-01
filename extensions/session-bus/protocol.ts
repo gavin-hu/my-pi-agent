@@ -6,9 +6,8 @@
  */
 
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "../../lib/core/copy.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
-import { memberOf } from "../../lib/core/value.ts";
+import { EMPTY_PATH, outsideRepository, overLimit, sanitizeLine, tooManyPaths } from "../../lib/core/format.ts";
+import { memberOf } from "../../lib/core/json.ts";
 import {
 	askNamed,
 	type BusMessage,

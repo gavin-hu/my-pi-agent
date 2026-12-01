@@ -12,7 +12,7 @@
 
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-agent";
-import { readJson } from "../../../lib/core/files.ts";
+import { readJson } from "../../../lib/core/json.ts";
 import {
 	configSection,
 	configValueAt,

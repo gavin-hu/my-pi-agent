@@ -14,7 +14,7 @@ import type { WechatClient } from "./client.ts";
 import type { ChatItem } from "../conversation/turn.ts";
 import type { PeerLanguage } from "../text/format.ts";
 import { messageOf } from "../../../lib/core/errors.ts";
-import { formatSize } from "../../../lib/core/text.ts";
+import { formatSize } from "../../../lib/core/format.ts";
 import {
 	decodeMediaKey,
 	decryptEcb,

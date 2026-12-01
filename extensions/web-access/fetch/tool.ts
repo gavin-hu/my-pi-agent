@@ -10,7 +10,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatTokens } from "../../../lib/core/text.ts";
+import { formatTokens } from "../../../lib/core/format.ts";
 import { WEB_FETCH_TOOL } from "../../../lib/host/tool-names.ts";
 import { reuseText } from "../../../lib/tui/chrome.ts";
 import {

@@ -20,7 +20,7 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { sanitizeLine } from "../../lib/core/format.ts";
 import { formatReleased, formatStillOn, type LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { LeaveAnswer, TakeAnswer } from "./runtime.ts";
 

@@ -8,7 +8,7 @@
  * so the reader is not told about a draft they then have to hunt for.
  */
 
-import { pageSource } from "../../lib/core/render.ts";
+import { pageSource } from "../../lib/core/format.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 
 /**

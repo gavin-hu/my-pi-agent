@@ -20,7 +20,7 @@ import {
 import { escapeHtml } from "../../../lib/core/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "./chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../files/files.ts";
-import { formatSize } from "../../../lib/core/text.ts";
+import { formatSize } from "../../../lib/core/format.ts";
 import { lastSegment } from "../../../lib/core/path.ts";
 import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";

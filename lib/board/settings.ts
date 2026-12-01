@@ -10,7 +10,7 @@
  * that composite, because a screen that declared its own default would drift from the loader's.
  */
 
-import { asRecord, clampInteger } from "../core/value.ts";
+import { asRecord, clampInteger } from "../core/json.ts";
 import { loadConfigSection } from "../host/config.ts";
 import { labelKey, normalizeLabel } from "../session/who.ts";
 

@@ -16,7 +16,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { cardArg } from "../board/card.ts";
 import { messageOf } from "../core/errors.ts";
-import { listOf } from "../core/text.ts";
+import { listOf } from "../core/format.ts";
 import { busLoaded } from "../session/client.ts";
 import { textResult } from "../host/tool-result.ts";
 import { CARD_VERBS, type CardAction } from "./actions.ts";

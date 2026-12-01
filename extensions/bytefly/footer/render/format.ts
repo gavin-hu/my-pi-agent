@@ -7,7 +7,7 @@
 
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
-import { shortenPath } from "../../../../lib/core/render.ts";
+import { shortenPath } from "../../../../lib/core/format.ts";
 import { gaugeRole } from "../../../../lib/tui/gauge.ts";
 import type { TuiRole } from "../../../../lib/tui/tokens.ts";
 import { CONFIG } from "../config.ts";

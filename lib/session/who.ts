@@ -17,8 +17,7 @@
  * `format.ts` and nothing else.
  */
 
-import { pageSource } from "../core/render.ts";
-import { sanitizeLine } from "../core/text.ts";
+import { pageSource, sanitizeLine } from "../core/format.ts";
 
 /** Longest label, in characters, that a session may be addressed by. */
 export const MAX_LABEL = 40;

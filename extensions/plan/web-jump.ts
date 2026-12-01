@@ -12,7 +12,7 @@
  * scroll pass reads that pane's position, and a second scroll would hand it the wrong section.
  */
 
-import { pageSource } from "../../lib/core/render.ts";
+import { pageSource } from "../../lib/core/format.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 
 /** The block a jump names, focused without scrolling the pane it was scrolled into. */

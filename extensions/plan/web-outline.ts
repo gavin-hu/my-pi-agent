@@ -15,7 +15,7 @@
  * without a DOM lib; the annotations are erased before the source is spliced.
  */
 
-import { pageSource } from "../../lib/core/render.ts";
+import { pageSource } from "../../lib/core/format.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 
 /** One entry of the page's `outline` island: a heading, its line, and whether it moved. */

@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { settle } from "../../../test/helpers/process.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { pickerOver } from "../../../test/helpers/fixtures/memory.ts";
-import { overLimit } from "../../../lib/core/copy.ts";
+import { overLimit } from "../../../lib/core/format.ts";
 
 describe("MemoryPickerComponent notices", () => {
 	test("a merge whose pair vanished says so, and keeps the focus", async () => {

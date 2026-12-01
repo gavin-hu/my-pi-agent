@@ -11,7 +11,7 @@
  * them, so it reads through getters and reports changes through the callbacks it is given.
  */
 
-import { pageSource } from "../../lib/core/render.ts";
+import { pageSource } from "../../lib/core/format.ts";
 
 /** What a settlement reads of the page, and the changes it reports. */
 export interface SettleDeps {

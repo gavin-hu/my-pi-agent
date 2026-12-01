@@ -14,8 +14,17 @@ import { CONFIG_DIR_NAME, type ToolAnnotations } from "@earendil-works/pi-coding
 import { scratchDir, useEnv, withAgentDir, withEnv } from "../test/helpers/env.ts";
 import { makeTempTracker } from "../test/helpers/git.ts";
 import { canCreateSymlinks } from "../test/helpers/platform.ts";
-import { readJson, readJsonResult } from "./core/files.ts";
-import { asBoolean, asRecord, clampInteger, clampNumber, cleanString, optionalString, stringList } from "./core/value.ts";
+import {
+	asBoolean,
+	asRecord,
+	clampInteger,
+	clampNumber,
+	cleanString,
+	optionalString,
+	readJson,
+	readJsonResult,
+	stringList,
+} from "./core/json.ts";
 import {
 	configSection,
 	configValueAt,

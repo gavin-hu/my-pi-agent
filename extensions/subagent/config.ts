@@ -6,7 +6,7 @@
  * many background children may run at once — never an agent's prompt or tools.
  */
 
-import { clampInteger } from "../../lib/core/value.ts";
+import { clampInteger } from "../../lib/core/json.ts";
 import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface SubagentConfig {

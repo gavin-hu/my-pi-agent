@@ -12,7 +12,7 @@
 
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { JSON_SUFFIX } from "../core/files.ts";
+import { JSON_SUFFIX } from "../core/json.ts";
 
 /**
  * How long a temp file may live before this sweep takes it.

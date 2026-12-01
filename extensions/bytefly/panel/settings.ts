@@ -44,7 +44,7 @@ import {
 import type { CurrencyCode } from "../footer/price/types.ts";
 import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../notify/config.ts";
 import type { Settings, WriteScope } from "../picker/types.ts";
-import { overLimit } from "../../../lib/core/copy.ts";
+import { overLimit } from "../../../lib/core/format.ts";
 
 /** Where a preference is stored. */
 type SettingSource = "app" | "bytefly";

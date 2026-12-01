@@ -6,7 +6,7 @@
  * notes are markdown, not JSON — only recall behavior is configured here.
  */
 
-import { clampInteger } from "../../lib/core/value.ts";
+import { clampInteger } from "../../lib/core/json.ts";
 import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface MemoryConfig {

@@ -13,7 +13,7 @@
 import { randomBytes } from "node:crypto";
 import { hostname } from "node:os";
 import { join } from "node:path";
-import { JSON_SUFFIX, listJson, publishNew, readJsonAs } from "../core/files.ts";
+import { JSON_SUFFIX, listJson, publishNew, readJsonAs } from "../core/json.ts";
 import { busPaths } from "./layout.ts";
 
 /** The machine-local directory that must never replicate: the board's write lock, and this identity. */

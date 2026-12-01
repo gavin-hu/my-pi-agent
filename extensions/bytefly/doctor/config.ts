@@ -9,7 +9,7 @@
  * so it must not depend on parsing cleanly itself.
  */
 
-import { clampInteger } from "../../../lib/core/value.ts";
+import { clampInteger } from "../../../lib/core/json.ts";
 import { loadConfigSection } from "../../../lib/host/config.ts";
 
 /** How long a single probe may take before it counts as unusable. */

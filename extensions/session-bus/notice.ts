@@ -6,7 +6,7 @@
  * they reach either audience.
  */
 
-import { clipText, plural, sanitizeLine } from "../../lib/core/text.ts";
+import { clipText, plural, sanitizeLine } from "../../lib/core/format.ts";
 import { burstText, noticeMessage, type NoticeItem, type NoticeMessage } from "../../lib/host/notice.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { HANDOFF_PREVIEW, messageMeta, messagePaths, metaField } from "./format.ts";

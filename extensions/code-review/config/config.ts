@@ -8,7 +8,7 @@
  */
 
 import { loadConfigSection } from "../../../lib/host/config.ts";
-import { clampInteger, cleanString } from "../../../lib/core/value.ts";
+import { clampInteger, cleanString } from "../../../lib/core/json.ts";
 
 export interface ReviewConfig {
 	/** The ref a `base` review compares against; `""` detects one. */

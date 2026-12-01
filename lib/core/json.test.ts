@@ -8,11 +8,20 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { basename, dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "../../test/helpers/env.ts";
-import { dropIfEmpty, listJson, publishNew, readJsonAs, tempPathFor, writeJsonAtomic, writeJsonFile, writeTextAtomic } from "./files.ts";
-import { memberOf } from "./value.ts";
+import {
+	tempPathFor,
+	writeJsonFile,
+	writeTextAtomic,
+	memberOf,
+	dropIfEmpty,
+	listJson,
+	publishNew,
+	readJsonAs,
+	writeJsonAtomic,
+} from "./json.ts";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { writeConfigFile } from "../host/config.ts";
-import { DIR_MODE, FILE_MODE } from "./files.ts";
+import { DIR_MODE, FILE_MODE } from "./json.ts";
 
 describe("writeTextAtomic", () => {
 	function newPath(): string {

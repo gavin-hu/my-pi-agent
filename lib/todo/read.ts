@@ -21,8 +21,7 @@
  * Value-only: no module state, no host access.
  */
 
-import { overLimit } from "../core/copy.ts";
-import { sanitizeLine } from "../core/text.ts";
+import { overLimit, sanitizeLine } from "../core/format.ts";
 import { itemKey, MAX_CONTENT, MAX_TODOS, planStepOf, readStatus, TODO_STATUSES, type TodoItem } from "./item.ts";
 
 /** One way a list can fail to be a list. */

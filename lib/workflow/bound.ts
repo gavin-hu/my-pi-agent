@@ -9,7 +9,7 @@
  * wrong kind of quiet.
  */
 
-import { parseAge } from "../core/text.ts";
+import { parseAge } from "../core/format.ts";
 
 /** A bound as a caller wrote it, and its width: the sweep's limit, and the width a shelf turns into a moment. */
 export interface SweepBound {

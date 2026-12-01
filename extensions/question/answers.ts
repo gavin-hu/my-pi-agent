@@ -2,7 +2,7 @@
  * Answer normalization and model-facing formatting (pure).
  */
 
-import { lineOf, sanitizeLine } from "../../lib/core/text.ts";
+import { lineOf, sanitizeLine } from "../../lib/core/format.ts";
 import type { Answer, AskResult, Question, Selection } from "./types.ts";
 
 export const CANCELLED_TEXT = "User cancelled the question.";

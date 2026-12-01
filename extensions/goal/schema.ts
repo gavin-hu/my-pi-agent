@@ -9,8 +9,7 @@
  */
 
 import { Type, type Static } from "typebox";
-import { overLimit } from "../../lib/core/copy.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { overLimit, sanitizeLine } from "../../lib/core/format.ts";
 import { type Goal, MAX_OBJECTIVE, resolveGoal } from "../../lib/goal/record.ts";
 
 export { MAX_OBJECTIVE } from "../../lib/goal/record.ts";

@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { overLimit } from "../../../lib/core/copy.ts";
+import { overLimit } from "../../../lib/core/format.ts";
 import { DEFAULT_FETCH_CONFIG } from "./config.ts";
 import { MAX_HEADERS, MAX_HEADER_VALUE, resolveRequest } from "./schema.ts";
 
