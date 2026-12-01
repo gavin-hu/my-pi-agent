@@ -55,7 +55,7 @@ recipient — `key` folds a resend into the waiting copy, `replyTo` names the me
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
 block the sender, and its own id rides the envelope as the ask's `key`; a `handoff` owes the card it
-assigns as `about`, and a `replyTo` belongs only to a `message` and must name an ask this inbox holds.
+assigns as `about`, and a `replyTo` belongs only to a `message` and must name an ask this inbox holds or one a `read` showed it.
 A broadcast is one file per recipient sharing one message id: `to "*"`, which is refused unless `kind` is `event`.
 
 **Mail is told, not taken.** The Team tab removes nothing and marks nothing told — only `session read` advances the count — and a row's state comes from its recipient's id, not its label.
