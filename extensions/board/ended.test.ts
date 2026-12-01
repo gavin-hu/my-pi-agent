@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { shortId } from "../../lib/session/who.ts";
-import { ensureHostIdentity } from "../../lib/session/files.ts";
+import { ensureHostIdentity } from "../../lib/session/hosts.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { boardTool, cardFile } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";

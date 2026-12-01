@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, readdir, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { storedName } from "../../lib/session/files.ts";
+import { storedName } from "../../lib/session/layout.ts";
 import { busMessage, busStoreFixture, sessionRecord, stampArrival, untoldOf } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createBusStore } from "./store.ts";

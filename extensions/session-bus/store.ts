@@ -18,16 +18,8 @@ import {
 	replaceJson,
 	writeJsonAtomic,
 } from "../../lib/json.ts";
-import {
-	busPaths,
-	claimsWithLiveLabels,
-	type HostIdentity,
-	type HostRecord,
-	parseClaimRecord,
-	parseSessionRecord,
-	readHosts,
-	storedName,
-} from "../../lib/session/files.ts";
+import { busPaths, storedName } from "../../lib/session/layout.ts";
+import { type HostIdentity, type HostRecord } from "../../lib/session/hosts.ts";
 import { type BusMessage, holdsMessage } from "../../lib/session/mail.ts";
 import type { MailStore } from "./mail-store.ts";
 import { claimsConflict, keepsOverlap } from "./overlap.ts";
@@ -211,6 +203,17 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	const claimFile = paths.claimOf;
 
 	/**
+	 * The record's shapes and its parsers, loaded where a read needs them.
+	 *
+	 * Deferred rather than imported: this entry's registration graph counts modules, and a record's
+	 * shape is a fact about a document a caller has to read anyway. Every use is inside an async body.
+	 */
+	const recordTypes = () => import("../../lib/session/record.ts");
+
+	/** Which machine wrote a record, loaded where a prune or a beat needs it. */
+	const hostTypes = () => import("../../lib/session/hosts.ts");
+
+	/**
 	 * One message file in one inbox, created where it is not there yet.
 	 *
 	 * A local function rather than a method, because two entries of the store write through
@@ -236,10 +239,12 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 
 	/** The same walk, kept whole: the records and the names the guard refused. */
 	async function readSessionFiles(): Promise<ReadDocuments<SessionRecord>> {
+		const { parseSessionRecord } = await recordTypes();
 		return readDocuments(sessionsDir, parseSessionRecord);
 	}
 
 	async function readClaims(): Promise<ClaimRecord[]> {
+		const { parseClaimRecord } = await recordTypes();
 		return (await readDocuments(claimsDir, parseClaimRecord)).records.sort((a, b) => a.path.localeCompare(b.path));
 	}
 
@@ -248,7 +253,9 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	 * one captured at claim time is the fallback for an owner no record names.
 	 */
 	async function liveConflicts(conflicts: readonly ClaimConflict[]): Promise<ClaimConflict[]> {
-		return conflicts.length === 0 ? [] : claimsWithLiveLabels(conflicts, await readSessions());
+		if (conflicts.length === 0) return [];
+		const { claimsWithLiveLabels } = await recordTypes();
+		return claimsWithLiveLabels(conflicts, await readSessions());
 	}
 
 	async function claimOne(
@@ -263,6 +270,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		// afterwards: the link is the exclusive create, so no reader can observe a
 		// half-written claim and mistake it for a crashed owner's.
 		if (await publishNew(file, claim)) return { claim, created: true };
+		const { parseClaimRecord } = await recordTypes();
 		const existing = readDocument(file, parseClaimRecord);
 		if (existing) {
 			return existing.owner === owner
@@ -278,6 +286,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 
 	async function releaseOne(path: string, owner: string): Promise<boolean> {
 		const file = claimFile(path);
+		const { parseClaimRecord } = await recordTypes();
 		const existing = readDocument(file, parseClaimRecord);
 		if (!existing || existing.owner !== owner) return false;
 		await rm(file, { force: true });
@@ -313,6 +322,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		const notHeld: string[] = [];
 		for (const path of paths) {
 			const file = claimFile(path);
+			const { parseClaimRecord } = await recordTypes();
 			const existing = readDocument(file, parseClaimRecord);
 			if (!existing || existing.owner !== from) {
 				notHeld.push(path);
@@ -448,7 +458,10 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 
 		sessions: readSessions,
 
-		session: async (id) => readDocument(sessionFile(id), parseSessionRecord),
+		session: async (id) => {
+			const { parseSessionRecord } = await recordTypes();
+			return readDocument(sessionFile(id), parseSessionRecord);
+		},
 
 		async removeSession(id) {
 			await rm(sessionFile(id), { force: true });
@@ -505,7 +518,10 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 
 		claims: readClaims,
 
-		hosts: () => readHosts(dir),
+		hosts: async () => {
+			const { readHosts } = await hostTypes();
+			return readHosts(dir);
+		},
 
 		async writeHost(identity, at) {
 			const record: HostRecord = { host: identity.id, name: identity.name, lastSeen: at };
@@ -556,6 +572,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			}
 			// A claim lapses on the owner's record only where that record is *here*; another machine's
 			// is judged by that machine's heartbeat, because a local pid says nothing about it.
+			const { readHosts } = await hostTypes();
 			const beats = new Map((await readHosts(dir)).map((entry) => [entry.host, entry.lastSeen]));
 			for (const claim of await readClaims()) {
 				if (claimHolds(claim, live, beats, at, sessionTtlMs)) continue;

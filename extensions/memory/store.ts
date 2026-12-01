@@ -151,7 +151,7 @@ export async function busLabelFor(
 	const [{ repoKeyFor }, { readRoster }, { BUS_DIR_NAME }] = await Promise.all([
 		import("../../lib/repo-key.ts"),
 		import("../../lib/session/roster.ts"),
-		import("../../lib/session/files.ts"),
+		import("../../lib/session/layout.ts"),
 	]);
 	const dir = join(getAgentDir(), BUS_DIR_NAME, (await repoKeyFor(pi, cwd)).key);
 	return (await readRoster(dir))?.find((entry) => entry.id === sessionId)?.label;

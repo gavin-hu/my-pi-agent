@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSy
 import { join } from "node:path";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { INBOX_DIR_NAME, storedName } from "./files.ts";
+import { INBOX_DIR_NAME, storedName } from "./layout.ts";
 import {
 	type BusMessage,
 	isBusMessage,

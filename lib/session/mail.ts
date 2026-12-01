@@ -178,8 +178,8 @@ export interface Arrival {
  * entry's registration graph. Every use is inside an async body — the one exception, `idOfFile`,
  * moved to its only caller — so both are loaded here instead, once per process.
  */
-async function sessionFiles(): Promise<typeof import("./files.ts")> {
-	return import("./files.ts");
+async function sessionLayout(): Promise<typeof import("./layout.ts")> {
+	return import("./layout.ts");
 }
 
 /** The document layer: one file listed, one parsed. Deferred for the reason above. */
@@ -270,7 +270,7 @@ export async function listMessages(dir: string): Promise<string[]> {
 
 /** The inbox directories under one repository's bus, hashed as the bus names them. */
 async function inboxDirs(busDir: string): Promise<string[]> {
-	const { busPaths } = await sessionFiles();
+	const { busPaths } = await sessionLayout();
 	try {
 		const entries = await readdir(busPaths(busDir).inbox, { withFileTypes: true });
 		return entries
@@ -339,7 +339,7 @@ export interface MailLedger {
  */
 export async function readMailLedger(busDir: string, records: readonly MailRecord[]): Promise<MailLedger> {
 	const { readJsonAs } = await docFiles();
-	const { storedName } = await sessionFiles();
+	const { storedName } = await sessionLayout();
 	const held = new Map(records.map((record) => [storedName(record.id), record]));
 	const byId = new Map<string, WaitingMail>();
 	const inboxes: InboxMail[] = [];
@@ -517,4 +517,32 @@ export function unreadableText(files: readonly string[]): string {
 	const named = files.slice(0, 3).join(", ");
 	const rest = files.length > 3 ? ` and ${files.length - 3} more` : "";
 	return `Mail this build cannot read: ${named}${rest} — left on disk, cleared by the TTL.`;
+}
+
+/**
+ * The watch a session asked for, in one word.
+ *
+ * `off` is a door's `listen: false` and is never turned back on by another door; absent is a record
+ * written before this field existed. A start adopts it, so a restart restores what the user asked
+ * for instead of the mode the next join happens to spell.
+ */
+export type WatchMode = "off" | "on" | "wake";
+
+/** The watch field's own guard, for the word a record states beside the pair a peer reads. */
+export function isWatchMode(value: unknown): value is WatchMode {
+	return value === "off" || value === "on" || value === "wake";
+}
+
+/**
+ * The listening field, read only when it is the shape the bus writes.
+ *
+ * A malformed field is not a reason to hide a teammate: the row still draws, and the only thing
+ * lost is the claim that mail will reach it. Here rather than in a reader because
+ * `lib/session-tool.ts` reads the same field over a tool result rather than over a file — one
+ * reader for one shape.
+ */
+export function watchingOf(value: unknown): { armed: boolean; wake: boolean } | undefined {
+	if (typeof value !== "object" || value === null) return undefined;
+	const { armed, wake } = value as Record<string, unknown>;
+	return typeof armed === "boolean" && typeof wake === "boolean" ? { armed, wake } : undefined;
 }

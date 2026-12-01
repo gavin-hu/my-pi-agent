@@ -16,7 +16,7 @@ import { readdir, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { createBusStore } from "../../extensions/session-bus/store.ts";
 import type { BusMessage, SessionRecord } from "../../extensions/session-bus/types.ts";
-import { INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "../../lib/session/files.ts";
+import { INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "../../lib/session/layout.ts";
 import { readMailLedger, untoldIn } from "../../lib/session/mail.ts";
 import { tempDir } from "./env.ts";
 import type { TempTracker } from "./git.ts";

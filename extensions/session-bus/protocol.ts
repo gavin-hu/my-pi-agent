@@ -54,10 +54,10 @@ export const MAX_LIMIT = 50;
  */
 export const MESSAGE_TTL_MS = 24 * 60 * 60_000;
 
-import type { SessionMode } from "../../lib/session/files.ts";
+import type { SessionMode } from "../../lib/session/record.ts";
 
 /**
- * The mode a record says its session was started in. `lib/session/files.ts` owns the word, because
+ * The mode a record says its session was started in. `lib/session/layout.ts` owns the word, because
  * the record's shape and the guard that accepts it live together there; re-exported so this
  * extension keeps importing its protocol's vocabulary from its protocol.
  */

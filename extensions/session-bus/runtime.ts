@@ -7,7 +7,8 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, SessionStartEvent } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { realPathOfNearest } from "../../lib/path.ts";
-import { BUS_DIR_NAME, ensureHostIdentity, type HostIdentity } from "../../lib/session/files.ts";
+import { BUS_DIR_NAME } from "../../lib/session/layout.ts";
+import type { HostIdentity } from "../../lib/session/hosts.ts";
 import { messageId } from "../../lib/session/mail.ts";
 import {
 	peerRowOf,
@@ -132,7 +133,11 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			if (dir === undefined) throw new Error("the session bus could not resolve its directory");
 			const repo = options.repo ?? located?.repo;
 			// This machine's identity, made on first use: the host every record and claim names.
-			identity = options.host ?? (options.dir === undefined ? await ensureHostIdentity(agentDir) : undefined);
+			identity =
+				options.host ??
+				(options.dir === undefined
+					? await (await import("../../lib/session/hosts.ts")).ensureHostIdentity(agentDir)
+					: undefined);
 			host = identity?.id;
 			store = options.store ?? createBusStore(host === undefined ? { dir } : { dir, host });
 			await store.ensure();
