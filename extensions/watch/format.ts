@@ -3,7 +3,7 @@
  *
  * No host APIs and no theme logic beyond `Theme` colour helpers: these turn
  * watcher state and matched lines into short, terminal-safe strings for the
- * status chip, the `/watch` screen, the transcript, and the model.
+ * status chip, the `/watchers` screen, the transcript, and the model.
  *
  * File and command output is untrusted, so every line that reaches a widget or
  * the model goes through `sanitizeUntrustedLine` from `lib/format.ts` at the
@@ -169,7 +169,7 @@ export function statusWord(watch: WatchRecord): string {
 /** Order watchers for display: running first, then by most recent start. */
 export const compareWatches = byRunningFirst<WatchRecord>((watch) => watch.status === "running");
 
-/** One-line watcher summary shared by model output and the `/watch` screen. */
+/** One-line watcher summary shared by model output and the `/watchers` screen. */
 function watchSummary(watch: WatchRecord, now: number): string {
 	const parts = [watch.id, statusWord(watch), `${watch.matchCount} match${watch.matchCount === 1 ? "" : "es"}`];
 	if (watch.status === "running" && watch.pid) parts.push(`pid ${watch.pid}`);
@@ -267,7 +267,7 @@ export function formatWatchOutcomeLine(watch: WatchRecord, theme: Theme, now = D
 	);
 }
 
-/** Unstyled, sanitized detail lines for the `/watch` focus pane. */
+/** Unstyled, sanitized detail lines for the `/watchers` focus pane. */
 export function formatWatchDetail(watch: WatchRecord, now = Date.now()): string[] {
 	const age = Math.max(0, (watch.endedAt ?? now) - watch.startedAt);
 	return [

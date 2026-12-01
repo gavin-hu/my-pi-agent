@@ -71,14 +71,14 @@ Watch the dev server's output for ERROR or Traceback.
 
 A file watcher follows a log from its end, a command watcher streams the command's
 merged output, and both take an exclude list and `caseSensitive: true` when the
-pattern needs it. Then `/watch` lists them, one row each with its match count:
+pattern needs it. Then `/watchers` lists them, one row each with its match count:
 
 ```text
-/watch
+/watchers
 ```
 
 `Enter` on a row opens its matches — the focused row is where the line count and
-the pattern are — and `/watch matches <id>` prints them, while `/watch logs <id>`
+the pattern are — and `/watchers matches <id>` prints them, while `/watchers logs <id>`
 shows the raw tail when a pattern matched nothing. A watcher added with a wake
 raises one turn as soon as the agent is idle, carrying every match that landed;
 with `notify` on, that turn also leaves a desktop notification.

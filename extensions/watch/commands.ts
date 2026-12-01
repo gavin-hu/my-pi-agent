@@ -1,10 +1,10 @@
 /**
  * Slash commands for the watch extension.
  *
- * A bare `/watch` opens an interactive list (select, view matches, stop, clear)
- * in the TUI and prints a text summary everywhere else. `/watch list`,
- * `/watch matches <id>`, `/watch logs <id>`, `/watch stop <id>`, and
- * `/watch clear [all]` work in every mode without opening a screen.
+ * A bare `/watchers` opens an interactive list (select, view matches, stop, clear)
+ * in the TUI and prints a text summary everywhere else. `/watchers list`,
+ * `/watchers matches <id>`, `/watchers logs <id>`, `/watchers stop <id>`, and
+ * `/watchers clear [all]` work in every mode without opening a screen.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -23,7 +23,7 @@ const SUBCOMMANDS = [
 ];
 
 export function registerCommands(pi: ExtensionAPI, runtime: WatchRuntime): void {
-	pi.registerCommand("watch", {
+	pi.registerCommand("watchers", {
 		description: "Show and manage watchers",
 		getArgumentCompletions: (prefix) => {
 			const [action = "", argument, ...rest] = prefix.trimStart().split(/\s+/);
@@ -48,7 +48,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: WatchRuntime): void 
 
 			if (sub === "matches" || sub === "logs") {
 				if (!id) {
-					ctx.ui.notify(`/watch ${sub} <id>`, "warning");
+					ctx.ui.notify(`/watchers ${sub} <id>`, "warning");
 					return;
 				}
 				const result = sub === "matches" ? runtime.matches(id) : runtime.logs(id);
@@ -62,7 +62,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: WatchRuntime): void 
 
 			if (sub === "stop") {
 				if (!id) {
-					ctx.ui.notify("/watch stop <id>", "warning");
+					ctx.ui.notify("/watchers stop <id>", "warning");
 					return;
 				}
 				const stopped = runtime.stop(id);

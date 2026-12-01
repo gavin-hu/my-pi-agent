@@ -1,5 +1,5 @@
 /**
- * The `/watch` screen: a dismissible list with a focused detail pane and a
+ * The `/watchers` screen: a dismissible list with a focused detail pane and a
  * matches view, drawn as a `DockListScreen`.
  *
  * It reads live state through injected closures and tracks the selection by id
@@ -9,7 +9,7 @@
  * the watch vocabulary: the rows, the focus block, the counts, the hints, and
  * what the verbs do. Matched lines arrive already sanitized by the runtime.
  *
- * Full-screen surfaces live under `view/` and load on first use: the `/watch`
+ * Full-screen surfaces live under `view/` and load on first use: the `/watchers`
  * command imports this module behind its TUI branch, so registration never
  * pays for it.
  */
@@ -29,7 +29,7 @@ export interface WatchListCallbacks {
 	clear(): void;
 }
 
-/** Dismissible `/watch` screen: a selectable list with a focus pane and a matches view. */
+/** Dismissible `/watchers` screen: a selectable list with a focus pane and a matches view. */
 export class WatchListComponent extends DockListScreen<WatchRecord> {
 	constructor(
 		private readonly watches: () => WatchRecord[],
@@ -41,8 +41,8 @@ export class WatchListComponent extends DockListScreen<WatchRecord> {
 	) {
 		super({
 			theme,
-			title: "Watch",
-			detailTitle: "Watch Matches",
+			title: "Watchers",
+			detailTitle: "Watcher Matches",
 			emptyList: "No watchers.",
 			emptyDetail: "No matches yet.",
 			requestRender,
