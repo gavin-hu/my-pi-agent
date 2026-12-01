@@ -16,13 +16,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Card } from "../../lib/board/card.ts";
 import { bench, claimedWithContract, seal, type Session } from "../../test/helpers/board-signs.ts";
-import { boardHarness } from "../../test/helpers/board.ts";
+import { toolsFactory } from "../../test/helpers/board-tools.ts";
 import { makeClock } from "../../test/helpers/clock.ts";
-import type { FakeCtxOptions } from "../../test/helpers/context.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { execP, gitOk as git, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
-import { registerTools } from "./tools.ts";
-import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -30,53 +27,34 @@ afterAll(() => temps.flush());
 /** A fixed origin past any real commit, so a card's `execute` can be newer than its merge. */
 const AFTER_THE_MERGE = 4_000_000_000_000;
 
-const NOW = 100_000;
+/** Both tools over a board this case owns: `call` is the collection, `callCard` one card by id. */
+const harness = toolsFactory(temps.track);
 
-/** The registered tool and the call it answers, over a board this case owns. */
-function harness(options: FakeCtxOptions = {}) {
-	const board = boardHarness({ lead: "reviewer", now: NOW, track: temps.track, ...options });
-	// A contract names a command, so a spot-check would run one: this answers without a process.
-	registerTools(board.fake.pi, board.runtime, {
-		verify: async () => ({ exit: 0, output: "", killed: false }),
-	});
-	const tool = board.fake.pi.tools.get("board");
-	if (!tool) throw new Error("the board tool was not registered");
-	return {
-		/** Run one action. */
-		async call(args: Record<string, unknown>) {
-			return (await tool.execute("call-1", args, undefined, undefined, board.ctx)) as {
-				content: Array<{ text: string }>;
-				details: BoardDetails;
-			};
-		},
-	};
-}
-
-/** A card in `blocked`, which is where a move that is not a close can land. */
-async function blocked(call: ReturnType<typeof harness>["call"]): Promise<void> {
-	await call({ action: "add", title: "One" });
-	await call({ action: "claim", card: "1" });
+/** A card in `plan`, which is where a move that is not a close can start from. */
+async function blocked(tools: ReturnType<typeof harness>): Promise<void> {
+	await tools.call({ action: "add", title: "One" });
+	await tools.callCard({ action: "take", id: "1" });
 }
 
 describe("the landed argument", () => {
 	test("is a sha, not a word", async () => {
-		const { call } = harness();
-		await blocked(call);
-		const refused = await call({ action: "move", card: "1", lane: "blocked", blocker: "decision", landed: "main" });
+		const tools = harness();
+		await blocked(tools);
+		const refused = await tools.callCard({ action: "move", id: "1", lane: "blocked", blocker: "decision", landed: "main" });
 		expect(resultText(refused)).toContain("seven to forty hexadecimal characters");
 	});
 
 	test("answers a close, and has nothing to say about a move to another lane", async () => {
-		const { call } = harness();
-		await blocked(call);
-		const refused = await call({ action: "move", card: "1", lane: "blocked", blocker: "decision", landed: "86cb16e" });
+		const tools = harness();
+		await blocked(tools);
+		const refused = await tools.callCard({ action: "move", id: "1", lane: "blocked", blocker: "decision", landed: "86cb16e" });
 		expect(resultText(refused)).toContain("a landing closes a card; it has nothing to say about a move to blocked.");
 	});
 
 	test("is a field only `move` reads, so another action carrying it is refused by name", async () => {
-		const { call } = harness();
-		await blocked(call);
-		const refused = await call({ action: "release", card: "1", landed: "86cb16e" });
+		const tools = harness();
+		await blocked(tools);
+		const refused = await tools.callCard({ action: "release", id: "1", landed: "86cb16e" });
 		expect(resultText(refused)).toContain("release does not act on landed");
 	});
 });
@@ -164,9 +142,9 @@ describe("a card landed with no spot-check", () => {
 
 	test("takes a merge the card names, when one commit on the chain carries it", async () => {
 		const { session, merge } = await unspotted("merge(board): one landed by hand (#1)", { past: true });
-		const closed = await session.call({
+		const closed = await session.callCard({
 			action: "move",
-			card: "1",
+			id: "1",
 			lane: "done",
 			landed: merge.slice(0, 7),
 			override: "merged by hand at once",
@@ -176,9 +154,9 @@ describe("a card landed with no spot-check", () => {
 
 	test("refuses a named sha the chain does not hold, in its own words", async () => {
 		const { session } = await unspotted("merge(board): one landed by hand (#1)", { past: true });
-		const refused = await session.call({
+		const refused = await session.callCard({
 			action: "move",
-			card: "1",
+			id: "1",
 			lane: "done",
 			landed: "00ff00ff",
 			override: "why not",
