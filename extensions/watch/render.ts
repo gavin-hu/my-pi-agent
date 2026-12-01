@@ -1,9 +1,9 @@
 /**
  * The `WatchResult` transcript block: the `watch` tool's list-or-matches result.
  *
- * It wraps the shared `TailResult` kit over the `/watch`-style row rail, so the
+ * It wraps the shared `TailResult` kit over the `/watchers`-style row rail, so the
  * tool's `renderResult` stays a few lines and every row is drawn by `watchRow`
- * in `format.ts`. The `/watch` screen draws the same rows through that helper;
+ * in `format.ts`. The `/watchers` screen draws the same rows through that helper;
  * this module is on the registration path, and the screen is not.
  */
 
@@ -33,7 +33,7 @@ function watchTail(input: WatchResultInput): TailResultInput<WatchRecord> {
 
 /**
  * Transcript result block for the `watch` tool: the shared tail block over the
- * `/watch`-style row rail or the themed matched-line tail. Reused across renders.
+ * `/watchers`-style row rail or the themed matched-line tail. Reused across renders.
  */
 export class WatchResult implements Component {
 	private readonly view: TailResult<WatchRecord>;

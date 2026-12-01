@@ -4,7 +4,7 @@
 pattern, and keeps the matches. You can be told at the next turn, woken when a
 match lands, or get an OS notification — instead of polling a log by hand.
 
-<img src="../../assets/screens/watch.png" alt="The /watch screen: a Watch title rule with a running and match summary, a selected file watcher and a finished command watcher, the focused watcher's path and pattern with its line and match counts, and the key hints" width="1680" height="436">
+<img src="../../assets/screens/watch.png" alt="The /watchers screen: a Watchers title rule with a running and match summary, a selected file watcher and a finished command watcher, the focused watcher's path and pattern with its line and match counts, and the key hints" width="1680" height="436">
 
 - **Files or commands**: a file is followed from its end, a command's merged
   output is streamed.
@@ -21,11 +21,11 @@ match lands, or get an OS notification — instead of polling a log by hand.
 | Watch a log for errors | ask: "watch server.log for ERROR and tell me" |
 | Watch a command's output | ask for a watcher on the command |
 | Be woken by a match | ask for a wake, or set `wakeOnMatch` |
-| Read the matches | `/watch matches <id>` |
-| Read the raw tail | `/watch logs <id>` where a pattern matched nothing |
-| See every watcher | `/watch` — the screen, or the list outside the TUI |
-| Stop one | `/watch stop <id>`, or `x` on the screen |
-| Remove stopped ones | `/watch clear` |
+| Read the matches | `/watchers matches <id>` |
+| Read the raw tail | `/watchers logs <id>` where a pattern matched nothing |
+| See every watcher | `/watchers` — the screen, or the list outside the TUI |
+| Stop one | `/watchers stop <id>`, or `x` on the screen |
+| Remove stopped ones | `/watchers clear` |
 
 ## Try it
 
@@ -33,7 +33,7 @@ match lands, or get an OS notification — instead of polling a log by hand.
 Watch the dev server's output for ERROR or Traceback.
 ```
 
-Then, in a later turn, the matched lines are there. `/watch` lists each watcher
+Then, in a later turn, the matched lines are there. `/watchers` lists each watcher
 with its match count, and `Enter` opens its matches.
 [Run long work in the background](../tutorials/first-background.md) walks a job
 and the watcher that reads its log.
@@ -49,8 +49,8 @@ and a pattern with a bare slash, which no print produced, is kept as the express
 as. `status` names `wake` on its own line rather than inside the pattern, so a copied pattern
 never carries it back in.
 
-**Commands.** `/watch` (screen or list), `/watch list`, `/watch matches <id>`,
-`/watch logs <id>`, `/watch stop <id>`, `/watch clear [all]`. A bare `clear` drops the
+**Commands.** `/watchers` (screen or list), `/watchers list`, `/watchers matches <id>`,
+`/watchers logs <id>`, `/watchers stop <id>`, `/watchers clear [all]`. A bare `clear` drops the
 stopped watchers and names the ones still running with the `all:true` that stops
 them, rather than answering as if the table were empty. On the screen:
 `j`/`k` move, `g`/`G` jump to the ends, `Enter`/`l` opens matches, `x`/`K` stops

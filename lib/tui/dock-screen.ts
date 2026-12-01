@@ -2,7 +2,7 @@
  * The two-mode docked list screen: a selectable list with a focus pane, and a
  * scrollable detail pane over one row.
  *
- * Every live list in this package has the same body: `/jobs`, `/watch`, the
+ * Every live list in this package has the same body: `/jobs`, `/watchers`, the
  * agent board, and a check result all draw a title rule, a summary line, rows
  * under an id-anchored cursor, an optional focus block, a range note, and a
  * footer that shows either the key hints, a pending y/N confirmation, or one
@@ -99,7 +99,7 @@ export interface DockListScreenOptions {
  * One docked list screen. Subclass it and implement the vocabulary hooks; the
  * frame, the keys, the confirm layer, and the pane lifecycle are shared.
  *
- * `/jobs`, `/watch`, `/sessions`, `/agents`, and `/worktree` are the subclasses. The optional
+ * `/jobs`, `/watchers`, `/sessions`, `/agents`, and `/worktree` are the subclasses. The optional
  * members are for a screen that needs more than the basic shape, and default to
  * the behavior a plain list wants: no pollable pane (`detailById`), a pane whose
  * lines are fixed at open (`liveDetail`), and no verb inside the pane
