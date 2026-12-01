@@ -137,6 +137,28 @@ describe("a spot-check whose contract names a command", () => {
 		expect(resultText(refused)).toContain("did not finish within 10 minutes");
 	});
 
+	test("a root that is not there is refused, and nothing runs in it", async () => {
+		// The wrong directory the card was filed for: a branch name where the worktree's own directory
+		// belongs. That spawn went nowhere, and its `-1` was read as the command's exit — so the refusal
+		// is the tree's, and it lands before any process exists.
+		const run = runner();
+		const who = bench({ verify: run });
+		await running(who, VERIFY);
+		const refused = await who.lead.callCard({
+			action: "present",
+			id: "1",
+			root: ".pi/worktrees/worktree-1110-plans-bare-screen",
+		});
+		expect(refused.isError).toBe(true);
+		const text = resultText(refused);
+		expect(text).toContain("worktree-1110-plans-bare-screen");
+		expect(text).toContain("is not there");
+		expect(text).toContain("`root`");
+		// Nothing was spawned and no exit code is claimed: a root naming no directory is not a red check.
+		expect(run.ran).toEqual([]);
+		expect(text).not.toContain("exited -1");
+	});
+
 	test("the run is what done reads: a state write after it refuses the close", async () => {
 		const who = bench({ verify: runner() });
 		await running(who, VERIFY);
