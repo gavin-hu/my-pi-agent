@@ -30,7 +30,7 @@ import {
 	TAB_TITLE_JS,
 	THEME_TOGGLE_JS,
 } from "../../../lib/web/index.ts";
-import { HISTORY_LINE_JS, HISTORY_OWNER_JS, RAN_CLAUSE_JS } from "../../../lib/workflow/round-text.ts";
+import { RAN_CLAUSE_JS } from "../../../lib/workflow/round-text.ts";
 import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";
 import { unreadableText } from "../../../lib/session/mail.ts";
 import { skippedText } from "../../../lib/workflow/skipped.ts";
@@ -101,8 +101,8 @@ ${renderJs({
 	reasonTones: REASON_TONE_JS,
 	runtime: CLIENT_RUNTIME_JS,
 })}
-${rosterJs({ historyOwner: HISTORY_OWNER_JS, sameWord: SAME_WHO_JS, labelKey: LABEL_KEY_JS, unreadable: pageSource(unreadableText) })}
-${fleetJs({ historyLine: HISTORY_LINE_JS })}
+${rosterJs({ sameWord: SAME_WHO_JS, labelKey: LABEL_KEY_JS, unreadable: pageSource(unreadableText) })}
+${fleetJs()}
 ${activeJs({ decisionLabels: DECISION_LABEL_JS, sameWord: SAME_WHO_JS, labelKey: LABEL_KEY_JS })}
 ${feedJs({ labels: ACTIVITY_LABEL_JS })}
 ${teamJs()}

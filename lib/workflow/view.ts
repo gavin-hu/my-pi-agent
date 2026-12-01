@@ -17,7 +17,7 @@
 import { homedir } from "node:os";
 import type { HostRecord } from "../session/hosts.ts";
 import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../session/roster.ts";
-import type { WaitingPage, WaitingRecipient } from "../session/ledger.ts";
+import type { WaitingMail, WaitingPage, WaitingRecipient } from "../session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, signatureOf } from "../board/card.ts";
 import { priorityOf, type Priority } from "../board/mark.ts";
@@ -28,7 +28,7 @@ import { limitOf } from "./limits.ts";
 import { DEFAULT_WIP, type WipLimits } from "../board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
-import { withLiveOwner } from "./round-text.ts";
+import { noRecordOf, withLiveOwner } from "./round-text.ts";
 import { contractRoute, LANE_RULES, laneIndex } from "./transitions.ts";
 import { buildRound, type RoundSummary } from "./round.ts";
 import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../team/tab.ts";
@@ -89,12 +89,30 @@ export interface ViewRecipient extends WaitingRecipient {
 	state?: SessionPresence;
 }
 
-/** One message waiting on the bus, with each recipient's state resolved. */
+/** One message the pane draws, with each recipient's state resolved and what it owes said plainly. */
 export interface ViewWaiting extends Omit<WaitingPage["messages"][number], "to"> {
 	to: ViewRecipient[];
+	owed: MailDebt;
 }
 
-/** The waiting queue as the page draws it: the oldest rows, and what the cap left out. */
+/**
+ * What a message owes the person reading the pane — or `read`, which is the absence of a debt.
+ *
+ * `nobody` is a debt of its own: mail every reader has left is no longer anyone's to answer, so the
+ * row is a clearing job. `read` is not a debt at all and the pane drops it, but the value stays
+ * distinct so a test can ask why a row went.
+ */
+export type MailDebt = "answer" | "start" | "nobody" | "read";
+
+/**
+ * The most debts one page draws: past six, a pane is a backlog with its own card.
+ *
+ * The bus has no cap — it keeps every message until its TTL — so the number lives here, with the
+ * surface that spends it, and the page says what its cap left out.
+ */
+export const WAITING_LIMIT = 6;
+
+/** The debts the page draws, oldest first, and what the cap left out. */
 export interface ViewWaitingPage {
 	messages: ViewWaiting[];
 	dropped: number;
@@ -361,23 +379,34 @@ export function buildView(input: ViewInput): BoardView {
 		input.roster === undefined
 			? undefined
 			: teammatesOf(input.roster, input.seat, input.now, machineNames(input.hosts));
-	// The states a waiting row wears come from the same roster the agent cards are drawn from,
-	// so a handoff to a dead session cannot look like one to a live peer. Resolved by the
-	// recipient's id, not its name: an inbox outlives its record, and the name it was addressed
-	// by may since have been taken by a session the mail does not belong to.
-	const waiting = {
-		...(input.waiting ?? { messages: [], dropped: 0 }),
-	};
-	const messages = waiting.messages.map((message) => ({
-		...message,
-		to: message.to.map((recipient) => {
+	// A debt is decided once, here: the ledger cannot see a record's state and the page cannot see the
+	// cards, while this is the one pass holding both. The states a row wears come from the same roster
+	// the agent cards are drawn from, so a handoff to a dead session cannot look like one to a live
+	// peer — resolved by the recipient's id, not its name, because an inbox outlives its record and the
+	// name it was addressed by may since have been taken by a session the mail does not belong to.
+	const since = new Map(input.cards.map((card) => [card.id, laneSince(card)]));
+	const debts = (input.waiting?.messages ?? []).flatMap((message) => {
+		const to = message.to.map((recipient) => {
 			const state = presenceOf(input.roster, recipient, input.now);
 			return state === undefined ? recipient : { ...recipient, state };
-		}),
-	}));
+		});
+		const owed = owedOf(message, to, since, input.waiting?.replies);
+		return owed === "read" ? [] : [{ ...message, to, owed }];
+	});
+	const drawn = debts.slice(0, WAITING_LIMIT);
+	const dropped = debts.length - drawn.length;
+	const refused = input.waiting?.refused ?? [];
 	// Before the signature, because one of its facts is the rollup's: `untouched` is the one
 	// membership the clock decides, and a frame that is never pushed leaves the queue short.
-	const round = buildRound(cards, input.now);
+	const built = buildRound(cards, input.now);
+	// The one place absence is decided: the ledger holds no records and a painter holds no roster, so
+	// the fact rides the group and every surface reads it rather than walking the roster again.
+	const round = {
+		...built,
+		owners: built.owners.map((group) =>
+			group.cards.length === 0 && noRecordOf(group, input.roster) ? { ...group, absent: true as const } : group,
+		),
+	};
 	return {
 		lanes,
 		total: cards.length,
@@ -385,9 +414,9 @@ export function buildView(input: ViewInput): BoardView {
 		...(teammates === undefined ? {} : { teammates }),
 		...(machines.length === 0 ? {} : { machines }),
 		waiting: {
-			messages,
-			dropped: waiting.dropped,
-			...(waiting.refused === undefined || waiting.refused.length === 0 ? {} : { refused: waiting.refused }),
+			messages: drawn,
+			dropped,
+			...(refused.length === 0 ? {} : { refused }),
 		},
 		activity: activityOf(cards),
 		bytes: input.bytes,
@@ -403,9 +432,9 @@ export function buildView(input: ViewInput): BoardView {
 			// A message landing, or one being read, moves no card: the queue is the tab's other half
 			// and has to be able to push a frame of its own. The ids carry the order; the recipients ride
 			// along because a broadcast that reaches one more mailbox keeps every id and draws one name more.
-			`|waiting:${messages
-				.map((message) => `${message.id}@${message.to.map((recipient) => recipient.id).join("+")}`)
-				.join(",")}/${String(waiting.dropped)}${refusedSuffix(waiting.refused)}` +
+			`|waiting:${drawn
+				.map((message) => `${message.id}/${message.owed}@${message.to.map((recipient) => recipient.id).join("+")}`)
+				.join(",")}/${String(dropped)}${refusedSuffix(refused)}` +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +
@@ -423,6 +452,41 @@ export function buildView(input: ViewInput): BoardView {
 }
 
 /**
+ * What one message owes the person reading the pane, or `read` when nothing is owed.
+ *
+ * `nobody` leads: mail every reader has left is no longer anyone's to answer, so the row is a
+ * clearing job before it is a debt of content. Then the two kinds that assign work — an `ask` no
+ * reply names, and a `handoff` whose card has not moved since it landed. Everything else was
+ * delivered and read: it is news, and news is the Agents card's `N mail`, not a row here.
+ *
+ * A reply names an ask by the ask's own id or by the `key` its asker minted, so both are asked. A
+ * handoff whose card the board no longer holds was archived, which is a card that finished.
+ */
+function owedOf(
+	message: WaitingMail,
+	to: readonly ViewRecipient[],
+	since: ReadonlyMap<string, number | undefined>,
+	replies: ReadonlySet<string> | undefined,
+): MailDebt {
+	// `nobody` needs a known answer for every recipient: a machine with no roster has recorded nobody,
+	// which is a question rather than an absence, so its rows are judged by what they are instead.
+	const answeredFor = to.every((recipient) => recipient.state !== undefined);
+	const nobody =
+		to.length > 0 && answeredFor && to.every((recipient) => recipient.state === "gone" || recipient.state === "absent");
+	if (nobody) return "nobody";
+	if (message.kind === "ask") {
+		const answered =
+			replies?.has(message.id) === true || (message.key !== undefined && replies?.has(message.key) === true);
+		return answered ? "read" : "answer";
+	}
+	if (message.kind === "handoff") {
+		const moved = message.about === undefined ? undefined : since.get(message.about);
+		return moved !== undefined && moved > message.at ? "read" : "start";
+	}
+	return "read";
+}
+
+/**
  * The view as the page receives it: the rollup's groups named by card id rather than repeated.
  *
  * The lanes are the card set — {@link buildView} puts every card in exactly one of them — so a rollup
@@ -437,6 +501,7 @@ export function boardWire(view: BoardView): BoardWire {
 			owners: view.round.owners.map((group) => ({
 				...(group.id === undefined ? {} : { id: group.id }),
 				label: group.label,
+				...(group.absent === undefined ? {} : { absent: group.absent }),
 				cards: ids(group.cards),
 				done: ids(group.done),
 			})),

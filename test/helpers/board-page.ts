@@ -158,7 +158,7 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 						const name = names?.get(row.label) ?? (row.details === undefined ? row.label : undefined);
 						return name === undefined ? row : { ...row, name };
 					});
-		const queue = team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), dropped: 0 });
+		const queue = team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), replies: new Set<string>() });
 		// The seat, as the Team tab marks it: the lease's live holder, read the way the page reads it.
 		const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
 		const lease = await readSeat(store.dir).catch(() => undefined);

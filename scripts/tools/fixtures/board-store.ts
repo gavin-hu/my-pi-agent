@@ -341,13 +341,14 @@ export function fixtureRoster(now: number): RosterSession[] {
 }
 
 /**
- * The mail a capture shows waiting: one handoff nobody has read, and one broadcast, so the
- * Activity column is photographed with both shapes of a queue row — a single recipient with
- * its state dot, and a message waiting on three.
+ * The mail a capture shows waiting: one row per clause the pane draws, in the reader's own order.
+ *
+ * A debt is somebody's to answer, so the rows are addressed to the fixture's own sessions — `ops-relay`
+ * is the one the roster calls gone, and mail waiting on it alone is nobody's to read. `billing-core`
+ * keeps cards and no record at all, which is the Agents column's other new row: work whose owner the
+ * bus cannot answer for.
  */
 export function fixtureWaiting(now: number): WaitingMail[] {
-	// In the reader's own order — oldest first, the item waiting longest at the top — so the
-	// picture shows the queue the page draws rather than a list sorted for the eye.
 	return [
 		{
 			id: "m-2",
@@ -355,11 +356,9 @@ export function fixtureWaiting(now: number): WaitingMail[] {
 			fromLabel: "ops-helper",
 			kind: "event",
 			to: [
-				{ id: LEAD.id, label: LEAD.label },
-				// The id `fixtureRoster`'s own `ops-relay` row carries, so the captured row keeps
-				// wearing the gone state the picture was made to show.
+				// The id `fixtureRoster`'s own `ops-relay` row carries, so the captured row wears the
+				// absence the picture was made to show.
 				{ id: "s-gone", label: "ops-relay" },
-				{ id: OTHER.id, label: OTHER.label },
 			],
 			text: "the gateway is back; the cards parked on it can move",
 			at: now - 12 * 60_000,
@@ -369,9 +368,19 @@ export function fixtureWaiting(now: number): WaitingMail[] {
 			from: "s-lead",
 			fromLabel: LEAD.label,
 			kind: "handoff",
-			to: [{ id: CORE.id, label: CORE.label }],
+			to: [{ id: "s-helper", label: "ops-helper" }],
 			text: "take the contract review on #4 while I am in the webhook drift card",
 			at: now - 4 * 60_000,
+		},
+		{
+			id: "m-3",
+			from: "s-lead",
+			fromLabel: LEAD.label,
+			kind: "ask",
+			key: "a1b2c3d",
+			to: [{ id: "s-other", label: OTHER.label }],
+			text: "does the review land as one commit or two?",
+			at: now - 2 * 60_000,
 		},
 	];
 }
