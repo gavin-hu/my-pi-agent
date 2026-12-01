@@ -24,7 +24,7 @@ ships, and the lane is the record of which one is owed.
 | Say what kind of work it is | `type` on `add`: `feature`, `bug`, `refactor`, `docs`, `test`, or `chore`; `breaking: true` flags a change a user must act on |
 | Read the seat's state whole | `board state` — the four lines of the lead's turn block unfitted: standing, owed, decide, and more |
 | Take the seat | `board seat take`, `board seat hand to kate`, `board seat drop`; a live holder needs `steal: true` |
-| Let the seat work | `board seat work` holds one card gated as a peer; `board seat unwork` parks that card and narrows the tools again |
+| Let the seat work | `board seat work` holds one card gated as a peer, and takes a free seat to do it; `unwork` parks that card and narrows the tools again; `steal: true` displaces a live holder |
 | Sweep finished work | `board archive` — every finished card nothing open waits on; `olderThan: "30d"` bounds it |
 | Open the page | `/board` — Board and Team tabs, live; `--team` opens it on the Team tab |
 | Sign a card | `/board sign 4` — the one signature the card's lane owes, typed at a keyboard |

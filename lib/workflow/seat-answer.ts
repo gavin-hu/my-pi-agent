@@ -180,11 +180,14 @@ async function grantAnswer(call: SeatCall, parts: GrantParts): Promise<SeatAnswe
 	// A grant is a permission, not a renewal: asking for what the record already says costs no write.
 	if (work && held) return { ok: true, text: `seat: \`work\` already granted · ${namer(holder.id)}` };
 	const answer = work
-		? await takeSeat({ ...board, now, holder, work: true })
+		? await takeSeat({ ...board, now, holder, work: true, steal: call.steal === true })
 		: await setWorkSeat({ ...board, now, holder, work: false });
 	if (!answer.ok) {
+		// `work` is a take, so `steal` is the door it shares with `take`: a session already working a
+		// card has no other way to the seat it must hold to land that card, and its refusal names
+		// itself rather than the verb its own card has just closed.
 		return work
-			? { ok: false, error: takeRefusedLine(answer.refusal, namer, now) }
+			? { ok: false, error: takeRefusedLine(answer.refusal, namer, now, "board seat work") }
 			: { ok: false, error: refusedLine(answer.refusal, namer, now) };
 	}
 	const lease = answer.lease as SeatLease;
