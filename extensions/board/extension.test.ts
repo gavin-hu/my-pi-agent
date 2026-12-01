@@ -93,12 +93,12 @@ const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 describe("the board extension", () => {
-	test("registers one tool and the two commands, and starts nothing", async () => {
+	test("registers the two tools and the two commands, and starts nothing", async () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
-			expect([...fake.tools.keys()]).toEqual(["board", "git"]);
+			expect([...fake.tools.keys()]).toEqual(["board", "card", "git"]);
 			// Two doors onto one surface: the page, and the mode. Neither starts a server or a store.
 			expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
 			expect(calls).toEqual([]);

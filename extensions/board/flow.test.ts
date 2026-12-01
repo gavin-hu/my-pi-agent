@@ -75,9 +75,9 @@ describe("the whole flow, two sessions", () => {
 		);
 
 		const plan = await peer.plan("the-plan.md");
-		const contracted = await peer.call({
+		const contracted = await peer.callCard({
 			action: "contract",
-			card: "1",
+			id: "1",
 			path: plan,
 			goal: "An order is stored once",
 			acceptance: "A retry leaves one order",

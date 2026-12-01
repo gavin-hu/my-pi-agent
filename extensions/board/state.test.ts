@@ -167,7 +167,7 @@ describe("the state action", () => {
 		const state = await call({ action: "state" });
 		expect(state.isError).toBe(true);
 		expect(state.content[0]?.text).toContain("reading the bus roster: the bus refused");
-		const list = await call({ action: "list" });
+		const list = await call({ action: "read" });
 		expect(list.isError).toBeUndefined();
 		expect(list.content[0]?.text).toContain("One");
 	});
