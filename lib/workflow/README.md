@@ -443,6 +443,25 @@ round word for the same watch; `teamStatus` prefers the live
 record too, and prints no team once the bus no longer holds the session, because a name no
 peer resolves is worse than no name at all.
 
+### team-name.ts
+
+The take: which name a session answers to, decided before any record is written. The seat's word
+(`team.lead`, taken over any other wearer), the name this session already wears while no older live
+claim answers to it too, the name a person typed, or the first name the project's list leaves free —
+and a refusal in the words the door prints. `Wearer` is one live record's claim and `wearerOf` settles
+two claims on one name by the record's start time and then its id, so a `--take`, a sync client or two
+panes drawing one name still leave exactly one session holding it, and the loser re-takes at its next
+register. `freeNames` reads the same three sets the draw does, so a join's printed pool cannot offer a
+name a take would refuse.
+
+### team-retired.ts
+
+The names a person retired, as board state: `<board>/team.json`, beside `seat.json`, holding a reason,
+a person to ask and the moment. It is the one name that outlives the sessions that wore it, because it
+is a decision rather than a session fact. `retireName` and `liftName` are one locked write each, and
+both refuse a record this build cannot read — debris is never repaired into "nothing is retired". What
+is *worn* is handed in: whether a retired name is still in use is the roster's answer, not this file's.
+
 ### seat.ts
 
 The seat a page is served as: `SEAT_ID_PREFIX` (`board:`) and `pageActor`, the actor a page
