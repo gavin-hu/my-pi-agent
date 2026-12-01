@@ -22,7 +22,7 @@ import {
 	readMemoryFile,
 	sameStamp,
 } from "./store.ts";
-import { overLimit } from "../../lib/core/format.ts";
+import { overLimit } from "../../lib/core/copy.ts";
 
 /** Whether this host can create symlinks (unprivileged Windows cannot). */
 function probeSymlinks(): boolean {

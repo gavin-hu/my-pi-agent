@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { pathRef } from "../../../lib/core/format.ts";
+import { pathRef } from "../../../lib/core/text.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import {
 	BAD_TOKEN,

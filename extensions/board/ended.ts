@@ -21,7 +21,7 @@ import { holds } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
 import { laneFacts } from "../../lib/workflow/view.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
-import { listOf } from "../../lib/core/format.ts";
+import { listOf } from "../../lib/core/text.ts";
 import { presenceOf } from "../../lib/session/roster.ts";
 
 /** What a sweep needs of the session, so a suite drives it without a bus. */

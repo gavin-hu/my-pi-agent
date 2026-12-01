@@ -24,8 +24,8 @@ import {
 	unlinkSync,
 	type WriteStream,
 } from "node:fs";
-import { sanitizeUntrustedText } from "../../lib/core/format.ts";
-import { FILE_MODE } from "../../lib/core/json.ts";
+import { sanitizeUntrustedText } from "../../lib/core/text.ts";
+import { FILE_MODE } from "../../lib/core/files.ts";
 import type { LineSplitter } from "../../lib/core/lines.ts";
 import { tailLines } from "./format.ts";
 import type { Job, JobRecord } from "./types.ts";

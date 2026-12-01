@@ -24,7 +24,7 @@
 
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
-import { stripControlChars } from "./format.ts";
+import { stripControlChars } from "./text.ts";
 
 /** The separators a path may arrive with, taken from `node:path` rather than typed. */
 const SEPARATORS = [win32.sep, posix.sep] as const;

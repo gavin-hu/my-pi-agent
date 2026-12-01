@@ -25,7 +25,8 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import { overLimit, sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
+import { overLimit } from "../../../lib/core/copy.ts";
 import { ConfirmState } from "../../../lib/tui/confirm.ts";
 import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
 import { dockListFrame, editorTheme, screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";

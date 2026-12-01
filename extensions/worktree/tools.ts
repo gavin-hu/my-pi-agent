@@ -12,7 +12,7 @@ import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { basename, relative } from "node:path";
 import { Type } from "typebox";
 import { messageOf } from "../../lib/core/errors.ts";
-import { shortenPath } from "../../lib/core/format.ts";
+import { shortenPath } from "../../lib/core/text.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { inlineRow } from "../../lib/tui/columns.ts";

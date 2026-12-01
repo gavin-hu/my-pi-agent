@@ -19,7 +19,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { attempt } from "../../lib/core/errors.ts";
-import { plural } from "../../lib/core/format.ts";
+import { plural } from "../../lib/core/text.ts";
 import { ROLES } from "../../lib/host/policy.ts";
 import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { type Card, holds } from "../../lib/board/card.ts";

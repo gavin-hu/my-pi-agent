@@ -15,7 +15,7 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { readJsonResult } from "../lib/core/json.ts";
+import { readJsonResult } from "../lib/core/files.ts";
 import { SHARED_CONFIG_FILE, writeConfigFile } from "../lib/host/config.ts";
 
 /** Top-level bytefly keys that now live under `price`. */

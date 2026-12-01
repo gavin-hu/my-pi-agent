@@ -11,7 +11,7 @@
 import { CONFIG_DIR_NAME, getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { WebSearchProviderEvent } from "../../../lib/host/events.ts";
 import { PRICE_VERIFIED_AT } from "../footer/price/config.ts";
-import { readJsonResult } from "../../../lib/core/json.ts";
+import { readJsonResult } from "../../../lib/core/files.ts";
 import { extensionDisabledReason } from "../../../lib/host/env.ts";
 import {
 	hardRequirementExtensions,
