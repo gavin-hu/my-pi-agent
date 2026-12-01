@@ -35,7 +35,6 @@ import {
 	unaskedReply,
 } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
-import { claimPathMessage, resolveClaimPaths } from "./resolve.ts";
 import { type BusStore, createBusStore, releaseClaimed } from "./store.ts";
 import type { InboxPeek, LapsedClaims, MailScope, SessionRecord, SessionStatus } from "./types.ts";
 
@@ -332,7 +331,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		return await currentRecord();
 	}
 
-	function storedPaths(me: SessionRecord, raw: unknown): string[] {
+	async function storedPaths(me: SessionRecord, raw: unknown): Promise<string[]> {
+		const { claimPathMessage, resolveClaimPaths } = await import("./resolve.ts");
 		const normalized = normalizePaths(me.repoRoot, me.cwd, raw);
 		if ("error" in normalized) throw new Error(normalized.error);
 		const keyed = resolveClaimPaths(me.repoRoot, normalized.paths);
@@ -529,7 +529,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			const resolved = resolveRecipients(rows, input.to, me.id);
 			if ("error" in resolved) throw new Error(resolved.error);
 			let paths: string[] | undefined;
-			if (input.paths !== undefined) paths = storedPaths(me, input.paths);
+			if (input.paths !== undefined) paths = await storedPaths(me, input.paths);
 			const id = messageId(now());
 			// One file per inbox, so the peers written before a failure keep the message: the store
 			// answers with both lists and the caller decides what a partial delivery means.
@@ -576,12 +576,12 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 
 		async claim(rawPaths) {
 			const me = await memberRecord();
-			return requireStore().claimAll(storedPaths(me, rawPaths), me.id, me.label, now());
+			return requireStore().claimAll(await storedPaths(me, rawPaths), me.id, me.label, now());
 		},
 
 		async release(rawPaths) {
 			const me = await memberRecord();
-			return releaseClaimed(storedPaths(me, rawPaths), (path) => requireStore().release(path, me.id));
+			return releaseClaimed(await storedPaths(me, rawPaths), (path) => requireStore().release(path, me.id));
 		},
 	};
 }

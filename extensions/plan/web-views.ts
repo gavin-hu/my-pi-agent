@@ -13,7 +13,7 @@
  * never hovers it.
  */
 
-import { pageSource } from "../../lib/core/format.ts";
+import { pageSource } from "../../lib/core/text.ts";
 
 /** What a segment answers: the attributes the switch writes, and whether it can be pressed. */
 interface Segment {

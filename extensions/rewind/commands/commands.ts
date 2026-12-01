@@ -8,7 +8,6 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { withRailsSuppressed } from "../../../lib/host/rails.ts";
 import { formatRewindListText, formatRewindRow } from "../text/format.ts";
 import type { RewindRuntime } from "../state/runtime.ts";
 import { buildRewindPoints, type RewindPoint } from "../state/timeline.ts";
@@ -59,6 +58,7 @@ async function openRewind(pi: ExtensionAPI, runtime: RewindRuntime, ctx: Extensi
 		return;
 	}
 
+	const { withRailsSuppressed } = await import("../../../lib/host/rails.ts");
 	const point = await withRailsSuppressed(pi, () => choosePoint(ctx, points));
 	if (!point) return;
 	// The rewind run loads on the verb that needs it: the listing above and

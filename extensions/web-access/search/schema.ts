@@ -9,7 +9,7 @@ import { Type, type Static } from "typebox";
 import { StringEnum } from "../../../lib/host/tool-schema.ts";
 import { MAX_RESULTS, type WebSearchConfig } from "./config.ts";
 import { SEARCH_PROVIDER_NAMES, type SearchRequest } from "./types.ts";
-import { overLimit } from "../../../lib/core/format.ts";
+import { overLimit } from "../../../lib/core/copy.ts";
 
 const MAX_QUERY_LENGTH = 400;
 

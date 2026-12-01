@@ -30,7 +30,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type BusAnswer, requestOverBus } from "../host/bus-request.ts";
 import { messageOf } from "../core/errors.ts";
-import { sanitizeLine } from "../core/format.ts";
+import { sanitizeLine } from "../core/text.ts";
 import type { MessageKind } from "./mail.ts";
 import type { SessionDetails } from "./details.ts";
 import type { SessionRecord } from "./record.ts";

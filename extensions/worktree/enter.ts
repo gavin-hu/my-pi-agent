@@ -34,7 +34,6 @@ import {
 	worktreeLock,
 	worktreePath,
 } from "./git.ts";
-import { copyIncludes, includePatterns } from "./include.ts";
 import { upsertRecord, registryFileFor } from "./registry.ts";
 import {
 	applyWorktreeEnv,
@@ -251,6 +250,7 @@ export async function enterWorktree(
 
 	let copiedIncludes: string[] = [];
 	if (!existed) {
+		const { copyIncludes, includePatterns } = await import("./include.ts");
 		copiedIncludes = await copyIncludes(pi, root, target, includePatterns(root, config.include), config.dir);
 		await maybeIgnoreWorktreeDir(pi, ctx, root, config);
 	}

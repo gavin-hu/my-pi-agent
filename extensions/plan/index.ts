@@ -23,7 +23,7 @@ import { answerOn } from "../../lib/host/bus-request.ts";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { requestMount, type MountSource } from "../../lib/http/mount.ts";
 import { assertDeferredPresent } from "../../lib/core/lazy.ts";
-import { sanitizeLine } from "../../lib/core/format.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
 import { isPursued, type Goal } from "../../lib/goal/record.ts";
 import {
 	READ_ONLY_SUMMARY,

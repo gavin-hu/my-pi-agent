@@ -18,7 +18,7 @@ import {
 	type ExtensionCommandContext,
 	type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/format.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { supportsCustomUI } from "../../../lib/host/interaction.ts";
 import type { Bridge } from "../bridge.ts";
 import type { WechatClient } from "../transport/client.ts";
@@ -31,7 +31,6 @@ import { messageOf } from "../../../lib/core/errors.ts";
 import { bridgeRemedy } from "../text/remedy.ts";
 import { peerLabel } from "../text/format.ts";
 import { defaultSleep } from "../timer.ts";
-import { qrLines } from "../../../lib/qr.ts";
 import { statusLine, statusView, type StatusView } from "../text/status.ts";
 import type { BotCredentials } from "../types.ts";
 
@@ -309,6 +308,7 @@ async function runLogin(ctx: ExtensionContext, deps: CommandDeps): Promise<void>
 	// registration load neither.
 	const { waitForLogin } = await import("./login.ts");
 	const { LoginScreenComponent } = await import("../view/login-screen.ts");
+	const { qrLines } = await import("../../../lib/qr.ts");
 	const state: LoginViewState = { status: "wait", lines: await qrLines(qr.imgContent), url: qr.imgContent };
 	const result = await ctx.ui.custom<LoginOutcome | undefined>((tui, theme, _keybindings, done) => {
 		const controller = new AbortController();

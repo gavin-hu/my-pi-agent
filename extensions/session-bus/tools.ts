@@ -17,7 +17,6 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/session/mail.ts";
 import { notDeliveredLine, sendOutcome } from "../../lib/session/client.ts";
-import { errorResult, textResult } from "../../lib/host/tool-result.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
@@ -147,6 +146,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+			const { errorResult, textResult } = await import("../../lib/host/tool-result.ts");
 			const args = params as SessionArgs;
 			const action = normalizeAction(args.action);
 			if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);

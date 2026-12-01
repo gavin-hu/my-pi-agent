@@ -96,7 +96,7 @@ becomes `(0, _sessionLabel.sameLabel)(a, b)` — so a body written in one module
 reached the page calling a module nothing holds: `_sessionLabel is not defined`, on the first paint,
 with every static check green, because `bun`'s transpiler leaves the call site alone.
 
-`pageSource` ([`../core/format.ts`](../core/format.ts)) writes the member back to the name it exports, in both
+`pageSource` ([`../core/text.ts`](../core/text.ts)) writes the member back to the name it exports, in both
 forms a body can use, so a spliced body may call a helper the page also holds whatever module declares
 it — which is what the class table and the Markdown renderer already assumed. A default import it
 refuses rather than splicing a page that throws: the local name it stood for is gone, and a body that

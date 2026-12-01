@@ -16,7 +16,7 @@
  * one body each (`WEB_BAND_JS`) and a case can drive them with a fake one.
  */
 
-import { pageSource } from "../../lib/core/format.ts";
+import { pageSource } from "../../lib/core/text.ts";
 
 /** The little of a node this module writes to, so a case can hand it a fake. */
 export interface BandNode {

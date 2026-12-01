@@ -11,7 +11,7 @@ import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef, cardRefOf } from "../../lib/board/card.ts";
 import { LANE_WORDS } from "../../lib/workflow/tone.ts";
-import { plural, sanitizeLine } from "../../lib/core/format.ts";
+import { plural, sanitizeLine } from "../../lib/core/text.ts";
 import { type RoundTally as BoardTally, roundTally } from "../../lib/workflow/round-text.ts";
 import { DECISION_TONE, type DecisionKind } from "../../lib/workflow/tone.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";

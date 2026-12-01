@@ -12,8 +12,8 @@
 
 import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { readJsonAs } from "../core/json.ts";
-import { sanitizeLine } from "../core/format.ts";
+import { readJsonAs } from "../core/files.ts";
+import { sanitizeLine } from "../core/text.ts";
 import { busPaths, storedName } from "./layout.ts";
 import { type BusMessage, isBusMessage, type MessageKind, listArrivals } from "./mail.ts";
 

@@ -6,7 +6,7 @@
  * bullet lines, and every other line is preserved on write, so the files stay
  * human-editable. Reads are size-capped and refuse a symlinked path; writes are
  * read-modify-write under the host's file-mutation queue and land through the one
- * atomic write in `lib/json.ts`, whose temp name is per process and per write.
+ * atomic write in `lib/core/files.ts`, whose temp name is per process and per write.
  */
 
 import { appendFileSync, existsSync, lstatSync, readFileSync, statSync } from "node:fs";
@@ -17,9 +17,9 @@ import {
 	type ExtensionAPI,
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../lib/core/format.ts";
-import { FILE_MODE, ensurePrivateDir, tightenMode } from "../../lib/core/json.ts";
-import { writeTextAtomic } from "../../lib/core/json.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
+import { ensurePrivateDir, FILE_MODE, tightenMode } from "../../lib/core/files.ts";
+import { writeTextAtomic } from "../../lib/core/files.ts";
 import { bytes } from "./format.ts";
 import { noteLabel, type MemoryNote, type NoteStamp } from "./types.ts";
 

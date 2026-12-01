@@ -14,7 +14,9 @@
  * Value-only: no I/O, no state.
  */
 
-import { EMPTY_PATH, outsideRepository, overLimit, pageSource, sanitizeLine, tooManyPaths } from "../core/format.ts";
+import { pageSource, sanitizeLine } from "../core/text.ts";
+
+import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "../core/copy.ts";
 import { type Contract, isContract, isHandoff, type Handoff } from "./contract.ts";
 import { isSign, type SignRecord } from "./sign.ts";
 import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";
@@ -255,8 +257,7 @@ export function normalizeTitle(raw: unknown): { title: string } | FieldError {
 }
 
 /**
- * The path hints as stored: deduplicated, posix-separated, and inside the
- * repository.
+ * The path hints as stored: deduplicated, posix-separated, and inside the repository.
  *
  * A hint is not a claim, so it is never resolved against the filesystem — but an
  * absolute path or one that climbs out of the repository would read as a claim on
@@ -291,8 +292,7 @@ export function dependsOf(card: Pick<Card, "dependsOn">): readonly string[] {
 }
 
 /**
- * When the card entered the lane it is in now, or `undefined` when its history does not
- * say.
+ * When the card entered the lane it is in now, or `undefined` when its history is silent.
  *
  * Two ways to know nothing: a card written before the log existed, and one whose entry
  * for the current lane has dropped off the front of a full log. Both read the same to a

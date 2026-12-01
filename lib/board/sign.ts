@@ -16,7 +16,7 @@
  * that refuses one (`workflow/lead.ts`) are above it and say their own sentences.
  */
 
-import { pageSource } from "../core/format.ts";
+import { pageSource } from "../core/text.ts";
 import type { Card } from "./card.ts";
 import { laneSince } from "./card.ts";
 import type { Actor, Verification } from "./contract.ts";

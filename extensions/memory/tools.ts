@@ -11,7 +11,6 @@
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { callLine, detailsOrLine } from "../../lib/tui/tool.ts";
-import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { messageOf } from "./errors.ts";
 import { formatCallText, formatResultText, scopeLabel } from "./format.ts";
@@ -56,7 +55,8 @@ function toStructuredContent(details: MemoryDetails): Record<string, JsonValue> 
  * Build the tool result for one call. A rejected call carries the unchanged
  * notes and is marked `isError`; nothing was written.
  */
-function memoryResult(details: MemoryDetails, error?: string) {
+async function memoryResult(details: MemoryDetails, error?: string) {
+	const { failedResult, textResult } = await import("../../lib/host/tool-result.ts");
 	const full: MemoryDetails = error === undefined ? details : { ...details, error };
 	const text = formatResultText(full, true);
 	const structuredContent = toStructuredContent(full);
@@ -97,7 +97,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 				action = normalizeAction(args.action);
 				scope = normalizeScope(args.scope);
 			} catch (error) {
-				return memoryResult(
+				return await memoryResult(
 					{ action: "list", scope: "project", ...labelled(runtime), changed: false },
 					messageOf(error),
 				);
@@ -107,12 +107,12 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 			const { strayField } = await import("../../lib/host/stray-fields.ts");
 			const stray = strayField(action, args, ACTION_FIELDS);
 			if (stray !== undefined) {
-				return memoryResult({ action, scope, ...labelled(runtime), changed: false }, stray);
+				return await memoryResult({ action, scope, ...labelled(runtime), changed: false }, stray);
 			}
 
 			try {
 				if (action === "list") {
-					return memoryResult({ action, scope, ...labelled(runtime), changed: false });
+					return await memoryResult({ action, scope, ...labelled(runtime), changed: false });
 				}
 				if (action === "merge") {
 					const first = normalizeNoteSelector(args.first, "first");
@@ -121,24 +121,24 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 					if (first === second) {
 						// The store's transform would answer false for a note merged with itself, and
 						// the message would claim two notes were missing. Refuse it as what it is.
-						return memoryResult(
+						return await memoryResult(
 							{ action, scope, ...labelled(runtime), changed: false, entry: first, second },
 							`A merge needs two different notes; "${first}" was named twice.`,
 						);
 					}
 					const changed = await runtime.merge(scope, first, second, merged);
 					if (!changed) {
-						return memoryResult(
+						return await memoryResult(
 							{ action, scope, ...labelled(runtime), changed: false, entry: first, to: merged, second },
 							`No ${scopeLabel(scope)} memory notes match both "${first}" and "${second}".`,
 						);
 					}
-					return memoryResult({ action, scope, ...labelled(runtime), changed, entry: first, to: merged, second });
+					return await memoryResult({ action, scope, ...labelled(runtime), changed, entry: first, to: merged, second });
 				}
 				const text = action === "add" ? normalizeEntryText(args.text) : normalizeNoteSelector(args.text);
 				if (action === "add") {
 					const result = await runtime.add(scope, text);
-					return memoryResult({
+					return await memoryResult({
 						action,
 						scope,
 						...labelled(runtime),
@@ -154,7 +154,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 					// other scope or lack it entirely.
 					const notes = labelled(runtime);
 					if (text === to && notes[scope].includes(text)) {
-						return memoryResult({ action, scope, ...notes, changed: false, entry: text, to });
+						return await memoryResult({ action, scope, ...notes, changed: false, entry: text, to });
 					}
 					const changed = await runtime.update(scope, text, to);
 					if (!changed) {
@@ -162,23 +162,23 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 						// reaches here is real: name the other scope when that is why it missed.
 						const other: MemoryScope = scope === "project" ? "global" : "project";
 						const elsewhere = notes[other].includes(text) ? ` (it is in ${scopeLabel(other)} memory)` : "";
-						return memoryResult(
+						return await memoryResult(
 							{ action, scope, ...notes, changed: false, entry: text, to },
 							`No ${scopeLabel(scope)} memory note matches: ${text}${elsewhere}`,
 						);
 					}
-					return memoryResult({ action, scope, ...labelled(runtime), changed, entry: text, to });
+					return await memoryResult({ action, scope, ...labelled(runtime), changed, entry: text, to });
 				}
 				const changed = await runtime.forget(scope, text);
 				if (!changed) {
-					return memoryResult(
+					return await memoryResult(
 						{ action, scope, ...labelled(runtime), changed: false, entry: text },
 						`No ${scopeLabel(scope)} memory note matches: ${text}`,
 					);
 				}
-				return memoryResult({ action, scope, ...labelled(runtime), changed, entry: text });
+				return await memoryResult({ action, scope, ...labelled(runtime), changed, entry: text });
 			} catch (error) {
-				return memoryResult({ action, scope, ...labelled(runtime), changed: false }, messageOf(error));
+				return await memoryResult({ action, scope, ...labelled(runtime), changed: false }, messageOf(error));
 			}
 		},
 

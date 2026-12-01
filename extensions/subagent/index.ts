@@ -15,6 +15,7 @@
  * Load with:  pi --extension ./extensions/subagent
  */
 
+import { createBackgroundSurface } from "./surface.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { failedResult, textResult } from "../../lib/host/tool-result.ts";
@@ -26,7 +27,6 @@ import {
 	formatAgentList,
 	formatAgentNames,
 } from "./agents.ts";
-import { createBackgroundSurface } from "./surface.ts";
 import { loadSubagentConfig, type SubagentConfig } from "./config.ts";
 import { runChainMode, runParallelMode, runSingleMode, type ModeContext } from "./orchestrate.ts";
 import { renderSubagentCall, renderSubagentResult } from "./render.ts";
