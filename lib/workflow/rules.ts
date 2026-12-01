@@ -212,19 +212,19 @@ function prepare(
 		case "contract":
 			return contractOp(card, op, actor, board);
 		case "approve":
-			return approve(card, op, actor, now, board, config);
+			return approve(card, op, actor, now, board);
 		case "review":
-			return review(card, actor, now, config, op.text, op.override, op.ownerLabel);
+			return review(card, actor, now, op.text, op.override, op.ownerLabel);
 		case "present":
-			return present(card, op, actor, now, config);
+			return present(card, op, actor, now);
 		case "lend":
 			return lend(card, op, actor, now);
 		case "edit":
 			return edit(card, op, actor, board);
 		case "reclaim":
-			return reclaim(card, actor, config, op.holder, op.swept);
+			return reclaim(card, actor, op.holder, op.swept);
 		case "announced":
-			return announced(card, op, actor, config, now);
+			return announced(card, op, actor, now);
 		case "offer":
 			return offer(card, now, board, config.wip, op.ownerLabel);
 		case "shelve":

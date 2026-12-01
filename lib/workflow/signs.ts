@@ -13,20 +13,17 @@
 import { artifactRefusal } from "./artifact.ts";
 import { type Card, holds, MAX_NOTES, normalizeNote } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import type { BoardConfig } from "./config.ts";
 import { LANE_RULES } from "./transitions.ts";
 import {
 	contractApproved,
 	type Contract,
 	isVerification,
-	type Lead,
 	missingContractFields,
 	TELL_FIELDS,
 } from "../board/contract.ts";
 import {
 	currentReview,
 	type Delegation,
-	isLead,
 	isPerson,
 	signedAs,
 	type SignKind,
@@ -76,9 +73,9 @@ export function signNote(
  * A fresh stamp owes one. A repeat owes one only while the record says the first never landed:
  * that is the only way a failed send is ever re-sent, and a sign already heard owes nothing.
  */
-export function owesAnnouncement(card: Card, sign: SignKind, actor: Actor, lead: Lead): boolean {
+export function owesAnnouncement(card: Card, sign: SignKind, actor: Actor): boolean {
 	const record = signRecord(card, sign);
-	return record === undefined || !signedAs(record, actor, lead) || record.told === undefined;
+	return record === undefined || !signedAs(record, actor) || record.told === undefined;
 }
 
 /**
@@ -87,20 +84,14 @@ export function owesAnnouncement(card: Card, sign: SignKind, actor: Actor, lead:
  * For a sign the signer's own operation: `signedAs` is the gate. For a handoff there is no
  * signature — the door that wrote the owner announces it — so only the record's absence gates it.
  */
-export function announced(
-	card: Card,
-	op: Extract<CardOp, { kind: "announced" }>,
-	actor: Actor,
-	config: BoardConfig,
-	now: number,
-): Prepared {
+export function announced(card: Card, op: Extract<CardOp, { kind: "announced" }>, actor: Actor, now: number): Prepared {
 	const told = TELL_FIELDS[op.notice];
 	// A sign is its own signer's to announce; a handoff has no signature, and only its absence gates.
 	if (op.notice !== "assign") {
 		const record = signRecord(card, op.notice);
 		const named = op.notice === "approve" ? "approval" : "spot-check";
 		if (record === undefined) return { error: `${cardRef(card.id)} has no ${named} to announce.` };
-		if (!signedAs(record, actor, config.lead)) {
+		if (!signedAs(record, actor)) {
 			return {
 				error: `${cardRef(card.id)}'s ${named} is ${record.by}'s to announce, and this session is ${actor.label}.`,
 			};
@@ -225,13 +216,7 @@ export function lend(card: Card, op: Extract<CardOp, { kind: "lend" }>, actor: A
  * the request lives on, then the account it carries — because a refusal worth reading names the first
  * thing wrong rather than the last.
  */
-export function presentGate(
-	card: Card,
-	sign: "approve" | "review",
-	actor: Actor,
-	config: BoardConfig,
-	note?: unknown,
-): string | undefined {
+export function presentGate(card: Card, sign: "approve" | "review", actor: Actor, note?: unknown): string | undefined {
 	const ref = cardRef(card.id);
 	// The word decides which lane owes it, and says so in the sentence its own step would give: a
 	// review asked for in `plan` is not an approval that lost its plan proof.
@@ -244,8 +229,8 @@ export function presentGate(
 		if (LANE_RULES[card.lane].terminal) return `${ref} is done; it cannot be reviewed.`;
 		if (card.lane !== "execute") return `${ref} is in ${card.lane}; finished work is spot-checked in execute.`;
 	}
-	if (!holds(card, actor) && !isLead(actor, config.lead)) {
-		return `${ref} is presented by its holder or the lead, and this session is ${actor.label}.`;
+	if (!holds(card, actor) && actor.seat !== true) {
+		return `${ref} is presented by its holder or the seat, and this session is ${actor.label}.`;
 	}
 	const contract = card.contract;
 	if (sign === "approve") {
@@ -276,14 +261,8 @@ export function presentGate(
  * The gate is {@link presentGate}; this adds the two things only a caller can hand in — the plan an
  * approval covers, and the run a review keeps — and writes both onto the contract the sign will read.
  */
-export function present(
-	card: Card,
-	op: Extract<CardOp, { kind: "present" }>,
-	actor: Actor,
-	now: number,
-	config: BoardConfig,
-): Prepared {
-	const refused = presentGate(card, op.sign, actor, config, op.text);
+export function present(card: Card, op: Extract<CardOp, { kind: "present" }>, actor: Actor, now: number): Prepared {
+	const refused = presentGate(card, op.sign, actor, op.text);
 	if (refused !== undefined) return { error: refused };
 	const ref = cardRef(card.id);
 	const contract = card.contract as Contract;

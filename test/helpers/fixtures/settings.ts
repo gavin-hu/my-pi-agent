@@ -93,7 +93,7 @@ export function fakeSettingsSurface(
 			if (!view?.config) return false;
 			const document = scope === "global" ? state.global : state.project;
 			const section = (document[view.config.section] ?? {}) as Record<string, unknown>;
-			document[view.config.section] = withLeaf(section, view.config.path, raw);
+			document[view.config.section] = withLeaf(section, view.config.path, storedValue(view, raw));
 			dirty = true;
 			changes.push(`${scope}:${id}=${raw}`);
 			return true;

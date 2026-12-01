@@ -70,9 +70,9 @@ export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now">;
  * The names a take may choose from, read from this repository in one pass.
  *
  * The three sets the rule compares, gathered where both extensions can ask for them: the live records
- * that wear a name, the project's stated list with the seat's own name, and the names a person retired.
- * Both doors that name a session read it here — `/team join` and the seat's own rename — because a take
- * fed two different lists is a take that offers a name the other door refuses.
+ * that wear a name, the project's stated list, and the names a person retired. `/team join` is the door
+ * that names a session, because a take fed two different lists is a take that offers a name the other
+ * door refuses.
  *
  * `ownRoster` names this machine, and this is the one place it matters for a name: a name dies with its
  * row, so a read that cannot judge a local pid counts a crashed session among the wearers and refuses the
@@ -83,7 +83,7 @@ export async function namePool(
 	session: Pick<BoardSession, "ownRoster" | "store" | "now">,
 	cwd: string,
 	mine: string | undefined,
-): Promise<Omit<NamePool, "id" | "seat" | "wanted" | "take">> {
+): Promise<Omit<NamePool, "id" | "wanted" | "take">> {
 	const store = await session.store(cwd);
 	// The one upgrade the old store needed, run before the names are read: every door that names a
 	// session comes through here, so a retired label cannot be offered in the turn before it lands and
@@ -98,7 +98,6 @@ export async function namePool(
 		...(mine === undefined ? {} : { mine }),
 		worn: wornOf(rows, session.now()),
 		teammates: config.teammates,
-		lead: config.lead,
 		retired,
 	};
 }

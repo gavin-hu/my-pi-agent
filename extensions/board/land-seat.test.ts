@@ -52,7 +52,7 @@ function leased(id: string, leaseUntil = NOW + 30 * 60_000): SeatRead {
 /** The two fakes the door is handed: the board it reads, and the lease as the store holds it. */
 function door(seat: LandSeat, card: Card | undefined = SIGNED) {
 	const runtime = {
-		store: async (): Promise<LandStore> => ({ read: async () => card, config: () => ({ lead: "gavin" }) }),
+		store: async (): Promise<LandStore> => ({ read: async () => card }),
 	};
 	return { runtime, seat: async () => seat };
 }

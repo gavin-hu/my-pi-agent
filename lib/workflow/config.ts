@@ -5,10 +5,10 @@
  * Each section's own reader is the floor's (`board/settings.ts`) — the shape, the default and the
  * clamp a value is read into — and this module is the composition: both are read when the store
  * opens, because a board that asked the file on every write would spend a stat to answer a question
- * nobody changed. The team has a default rather than a vocabulary: one lead and five names, so a
- * repository that states nothing has a signer and a name to draw, while a file's own answer — `[]`
- * included — replaces it whole. The arithmetic of a limit stays in `limits.ts`, the signer rule in
- * `lead.ts`, and the label rules in `session-address.ts`; this module is the pair.
+ * nobody changed. The team has a default rather than a vocabulary: five names, so a repository that
+ * states nothing has a name to draw, while a file's own answer — `[]` included — replaces it whole.
+ * The arithmetic of a limit stays in `limits.ts`, the seat rule in `lead.ts`, and the label rules in
+ * `session/who.ts`; this module is the pair.
  *
  * `extensions/bytefly` reads the floor's two sections instead, so `/bytefly settings` shows what the
  * loader keeps rather than a declared copy of the default.

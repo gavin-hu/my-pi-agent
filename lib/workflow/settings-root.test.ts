@@ -30,7 +30,7 @@ describe("the settings a worktree session reads", () => {
 		mkdirSync(join(checkout, ".pi"), { recursive: true });
 		writeFileSync(
 			join(checkout, ".pi", "bytefly.json"),
-			JSON.stringify({ board: { wip: { plan: 5, perOwner: 2 } }, team: { lead: "api-lead" } }),
+			JSON.stringify({ board: { wip: { plan: 5, perOwner: 2 } }, team: { teammates: ["api-lead"] } }),
 		);
 		// git answers from the session's tree: the worktree is its own toplevel, and the common
 		// directory is the checkout's `.git` — whose parent is where the settings live.
@@ -44,6 +44,6 @@ describe("the settings a worktree session reads", () => {
 		const store = await withEnv({ [ENV_ROOT]: worktree }, () => openBoard(pi, worktree, { agentDir }));
 		// The numbers are the checkout's, not `DEFAULT_WIP`'s, and the team is the one it names.
 		expect(store.config().wip).toMatchObject({ plan: 5, perOwner: 2, execute: 5 });
-		expect(store.config().lead).toBe("api-lead");
+		expect(store.config().teammates).toEqual(["api-lead"]);
 	});
 });

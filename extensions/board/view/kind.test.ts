@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { type BoardBrowser, BOARD_CHROME as CHROME, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
 import { type Doc, type ElementLike } from "../../../test/helpers/board-dom.ts";
-import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CSS } from "./styles.ts";
@@ -41,7 +41,6 @@ describe("the kind on the card face", () => {
 describe.skipIf(CHROME === undefined)("the kind on the served page", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/kind" },

@@ -3,7 +3,7 @@
  *
  * A page is one loopback server owned by one session's process, so nothing about it is
  * discoverable without a note left where the repository's state already lives. That note
- * is `<board>/page.json`: the port, the seat serving it, and the token the page reads by.
+ * is `<board>/page.json`: the port, the token the page reads by, and when it started.
  * The page cannot change a card, so the note carries nothing a reader could misuse.
  *
  * Two rules make the file safe to trust:
@@ -62,13 +62,11 @@ export const SNAPSHOT_PATH = "/api/board";
  */
 const PROBE_MS = 1_500;
 
-/** The port, the seat, and the credential the page reads by. */
+/** The port and the credential the page reads by. */
 export interface PagePointer {
 	port: number;
 	/** The page's one token: every read, and nothing else to authorise. */
 	token: string;
-	/** The seat the page is read as. */
-	seat: { id?: string; label: string };
 	/** When the page started, so a reader can tell a fresh note from a stale one. */
 	startedAt: number;
 }
@@ -305,21 +303,12 @@ export async function probePage(
 /** A parsed file as a pointer, or undefined when it is not one this build can trust. */
 function asPointer(value: unknown): PagePointer | undefined {
 	if (typeof value !== "object" || value === null) return undefined;
-	const { port, seat, startedAt } = value as Record<string, unknown>;
+	const { port, startedAt } = value as Record<string, unknown>;
 	// A note written by the build with two tokens carries `viewToken`; it is this page's
 	// only credential now, so an upgrade reads it instead of refusing to serve its own note.
 	const { token = (value as { viewToken?: unknown }).viewToken } = value as { token?: unknown };
 	if (typeof port !== "number" || !Number.isInteger(port) || port <= 0 || port > 65_535) return undefined;
 	if (typeof token !== "string" || token === "") return undefined;
 	if (typeof startedAt !== "number") return undefined;
-	if (typeof seat !== "object" || seat === null) return undefined;
-	const { id, label } = seat as Record<string, unknown>;
-	if (typeof label !== "string" || label === "") return undefined;
-	if (id !== undefined && typeof id !== "string") return undefined;
-	return {
-		port,
-		token,
-		seat: id === undefined ? { label } : { id, label },
-		startedAt,
-	};
+	return { port, token, startedAt };
 }

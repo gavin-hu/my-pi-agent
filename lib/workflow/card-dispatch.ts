@@ -216,7 +216,6 @@ async function releaseFrom(call: CardCall, raw: string, from: string): Promise<C
 			return await deliverNotice({
 				kind: "reclaim",
 				card: previous,
-				lead: call.store.config().lead,
 				by: call.me.label,
 				ctx: call.ctx,
 				deliver: call.deps.notify ?? (await import("../session/client.ts")).createDeliver(call.pi),
@@ -282,7 +281,6 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 		return await deliverNotice({
 			kind: "ready",
 			card,
-			lead: call.store.config().lead,
 			ctx: call.ctx,
 			deliver: call.deps.notify ?? (await import("../session/client.ts")).createDeliver(call.pi),
 			audience: { roster: () => call.runtime.roster(call.ctx.cwd), now: () => call.runtime.now() },

@@ -77,8 +77,6 @@ interface CaseDeps extends LeadDeps {
 	seatPath: string;
 	/** Every notice the runtime sent, as `to: text`. */
 	told: string[];
-	/** Every name the runtime asked the bus for, in order. */
-	renamed: Array<string | undefined>;
 	/** The board, so a peer's lease can be written around the runtime. */
 	seatAt(holder: SeatHolder, now: number): Promise<void>;
 	/** Move the clock this case's store answers with. */
@@ -92,21 +90,15 @@ function caseDeps(options: { active?: string[]; pinnedSubagent?: boolean; branch
 	const dir = join(ROOT, `board-${n}`);
 	const lockDir = join(ROOT, `presence-${n}`);
 	const told: string[] = [];
-	const renamed: Array<string | undefined> = [];
 	const clock = { now: NOW };
 	const deps: CaseDeps = {
 		board: async () => {
 			if (options.broken === true) throw new Error("no store here");
-			// The project's lead, which the runtime takes as the name its seat writes as.
-			return { dir, lockDir, lead: "gavin" };
+			return { dir, lockDir };
 		},
 		holder: async () => GAVIN,
 		// No record answers here, so the word is the id's tail — and these ids spell their tails as their words.
 		rows: async () => [],
-		name: async (_ctx, to) => {
-			renamed.push(to);
-			return {};
-		},
 		// The team's two halves are seams here: `seat.test.ts` drives the factory's own join and leave,
 		// and this suite is the lease. `absent` is what a leave answers for a session the bus never had.
 		join: async () => undefined,
@@ -119,7 +111,6 @@ function caseDeps(options: { active?: string[]; pinnedSubagent?: boolean; branch
 		dir,
 		seatPath: join(dir, "seat.json"),
 		told,
-		renamed,
 		seatAt: async (holder, now) => {
 			const taken = await takeSeat({ dir, lockDir, now, holder });
 			if (!taken.ok) throw new Error(taken.refusal.kind);
@@ -163,11 +154,10 @@ describe("lead runtime — the lease", () => {
 		expect((entry?.data as { enabled?: unknown }).enabled).toBe(true);
 		expect((entry?.data as { removed?: unknown }).removed).toEqual(["write"]);
 		// No ticket rides the entry any more: a name lives on the session's record, so there is nothing for the
-		// branch to hand back (#1099). Nor is there a join to restore: this fixture's bus seam answered that the
-		// session was already on the team.
+		// branch to hand back (#1099), and the take renames nothing. Nor is there a join to restore: this
+		// fixture's bus seam answered that the session was already on the team.
 		expect((entry?.data as { as?: unknown }).as).toBeUndefined();
 		expect((entry?.data as { joined?: unknown }).joined).toBeUndefined();
-		expect(deps.renamed).toEqual(["gavin"]);
 		expect((await readSeat(deps.dir)).kind).toBe("lease");
 		expect(deps.told).toEqual([]);
 	});

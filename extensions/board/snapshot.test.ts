@@ -56,7 +56,6 @@ async function page(roster?: RosterSession[]) {
 	const clock = { at: NOW };
 	const snapshot = createSnapshot({
 		store: watched,
-		actor: () => ME,
 		now: () => clock.at,
 		bus: async () => ({
 			roster,

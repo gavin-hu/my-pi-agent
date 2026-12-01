@@ -13,7 +13,7 @@ import { type Card, holds } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Landing } from "../board/card.ts";
 import { normalizeInstruction } from "../board/contract.ts";
-import { isLead, isPerson } from "../board/sign.ts";
+import { isPerson } from "../board/sign.ts";
 import type { Lane } from "../board/lane.ts";
 import type { LandingShape, LandingVerdict } from "./answer.ts";
 
@@ -381,8 +381,7 @@ export function landingFor(
 export function declarationFor(options: {
 	card: Card;
 	raw: unknown;
-	actor: { id?: string; label: string };
-	lead: string;
+	actor: { id?: string; label: string; seat?: boolean };
 	target: Lane;
 }): { error: string } | { sha: string } | undefined {
 	const { card, actor } = options;
@@ -393,10 +392,10 @@ export function declarationFor(options: {
 			error: `${cardRef(card.id)} takes a commit sha as \`landed\` — seven to forty hexadecimal characters, not "${raw}".`,
 		};
 	}
-	const allowed = holds(card, actor) || isLead(actor, options.lead) || isPerson(actor);
+	const allowed = holds(card, actor) || actor.seat === true || isPerson(actor);
 	if (!allowed) {
 		return {
-			error: `${cardRef(card.id)} lands a card by the holder, the lead or the person; this session is ${actor.label}.`,
+			error: `${cardRef(card.id)} lands a card by the holder, the seat or the person; this session is ${actor.label}.`,
 		};
 	}
 	if (options.target !== "done") {
@@ -419,8 +418,7 @@ export function declarationFor(options: {
 export function instructionFor(options: {
 	card: Card;
 	raw: unknown;
-	actor: { id?: string; label: string };
-	lead: string;
+	actor: { id?: string; label: string; seat?: boolean };
 	target: Lane;
 	verdict?: LandingVerdict;
 }): { error: string } | { text: string } | undefined {
@@ -428,10 +426,10 @@ export function instructionFor(options: {
 	if (options.raw === undefined) return undefined;
 	const asked = normalizeInstruction(options.raw);
 	if ("error" in asked) return { error: asked.error };
-	const allowed = holds(card, actor) || isLead(actor, options.lead) || isPerson(actor);
+	const allowed = holds(card, actor) || actor.seat === true || isPerson(actor);
 	if (!allowed) {
 		return {
-			error: `${cardRef(card.id)} is closed by instruction by the holder, the lead or the person; this session is ${actor.label}.`,
+			error: `${cardRef(card.id)} is closed by instruction by the holder, the seat or the person; this session is ${actor.label}.`,
 		};
 	}
 	if (options.target !== "done") {

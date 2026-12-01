@@ -35,7 +35,6 @@ function frame(
 	host: string | undefined = HERE,
 ): ReturnType<typeof buildView> {
 	return buildView({
-		me: ME,
 		cards: [],
 		now: NOW,
 		bytes: 0,
@@ -56,16 +55,15 @@ describe("a machine's sessions", () => {
 		expect(view.machines).toEqual([{ name: "studio", seen: NOW - SESSION_TTL_MS - 1, state: "quiet" }]);
 	});
 
-	test("says which machine a teammate is on, and does not call it this seat", () => {
-		// Two machines can hold one label, so a foreign row with this seat's name is still not this
-		// seat: `you` is a fact about where a record was written, not only what it is called.
+	test("says which machine a teammate is on", () => {
+		// Two machines can hold one label, so the row says where it is rather than reading as this one.
 		const view = frame(
 			[session({ foreign: true, host: STUDIO, label: ME.label }), session({ id: "s-other", label: "billing-web" })],
 			[machine("studio"), machine("here")],
 		);
 		const foreign = view.teammates?.find((mate) => mate.label === ME.label);
 		expect(foreign?.machine).toBe("studio");
-		expect(foreign?.you).toBe(false);
+		expect(foreign?.lead).toBeUndefined();
 		// This machine's own rows say nothing about a machine, because there is nothing to say.
 		expect(view.teammates?.find((mate) => mate.label === "billing-web")?.machine).toBeUndefined();
 	});

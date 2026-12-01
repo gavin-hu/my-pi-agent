@@ -242,7 +242,7 @@ const runStop: Runner = async (door, ctx) => {
 	// A page another session serves is that session's to stop, and saying whose it is is the answer.
 	if (status.attached === true) {
 		return say(ctx, {
-			text: `board: nothing to stop here — ${status.seat} serves this repository on :${status.port}`,
+			text: `board: nothing to stop here — this repository is served on :${status.port}`,
 			tone: "info",
 		});
 	}
@@ -335,8 +335,8 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
 	say(ctx, {
 		text:
 			started.kind === "attached"
-				? `board: ${started.seat} is serving this repository on :${started.port} — viewing · open ${started.url}${clause}`
-				: `board: ${started.seat} serving ${started.repo} on :${started.port} · open ${started.url}${clause}`,
+				? `board: this repository is served on :${started.port} — viewing · open ${started.url}${clause}`
+				: `board: serving ${started.repo} on :${started.port} · open ${started.url}${clause}`,
 		tone: "info",
 	});
 }
@@ -349,9 +349,9 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
  * a stale note survived was the one that named a page this call had just proved dead.
  */
 function dropLine(dropped: StaleDrop, status: BoardPageStatus): string {
-	if (dropped === "live") return `board: nothing to stop here — ${status.seat} is answering on :${status.port}`;
-	if (dropped === "dropped") return `board: dropped ${status.seat}'s note for :${status.port} — it answered nobody`;
-	return `board: nothing to stop here — ${status.seat}'s note for :${status.port} is already gone`;
+	if (dropped === "live") return `board: nothing to stop here — a page is answering on :${status.port}`;
+	if (dropped === "dropped") return `board: dropped the page's note for :${status.port} — it answered nobody`;
+	return `board: nothing to stop here — the page's note for :${status.port} is already gone`;
 }
 
 /**

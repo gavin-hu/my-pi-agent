@@ -35,17 +35,14 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 	if (id === undefined) return { text: "board: sign needs a card id — e.g. /board sign 4", tone: "info" };
 	let result: MutateResult;
 	let store: BoardStore;
-	let lead: string;
 	let sign: SignKind;
 	// The pen is the person's and nobody else's: a `/` word is a keystroke, which is the one fact this
 	// system can read as attendance, so a session typing this line signs as the person it cannot be.
 	const actor = personActor();
 	try {
 		// The gate is the record's, and it is read in the one order that costs nothing first: the store
-		// names the lead, a whole board is not read for one card, and the plan is proved only for the word
-		// that covers one.
+		// names the card, and the plan is proved only for the word that covers one.
 		store = await door.session.store(ctx.cwd);
-		lead = store.config().lead;
 		const card = await store.read(id);
 		if (card === undefined) return { text: `board: ${cardRef(id)} is not on this board`, tone: "info" };
 		sign = signWord(card);
@@ -76,9 +73,9 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 	// What ran is the one fact a person at a keyboard cannot see in the card: the sign's own words,
 	// in the one sentence the tool's card and the page's dialog print.
 	const evidence = ranClause(result.card.review?.verified) + landedClause(result.card.landed);
-	// The name the sign records: the lead's own, because that is the name a card file can give somebody
-	// who has no session, and the person's own label only where the board names no lead to lend.
-	const by = signMark(actor, lead).by;
+	// The word the sign records: the person's own, because that is the one author a card file can name
+	// without a session.
+	const by = signMark(actor).by;
 	const text = result.changed
 		? `board: ${cardRef(id)} ${noun} signed by ${by}${how}${evidence}`
 		: `board: ${cardRef(id)}'s ${noun} is already signed by ${by}${how}${evidence}`;
@@ -94,7 +91,6 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 		store,
 		card: result.card,
 		kind: result.notice,
-		lead,
 		by,
 		actor,
 		ctx,

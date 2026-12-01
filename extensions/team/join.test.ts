@@ -30,9 +30,9 @@ function project(cwd: string, document: unknown): void {
 	writeFileSync(join(cwd, ".pi", "bytefly.json"), typeof document === "string" ? document : JSON.stringify(document));
 }
 
-/** A project whose team is `teammates`, signed by `lead` when the case needs one. */
-function teamProject(cwd: string, teammates: readonly string[], lead?: string): void {
-	project(cwd, { team: { ...(lead === undefined ? {} : { lead }), teammates } });
+/** A project whose team is `teammates`. */
+function teamProject(cwd: string, teammates: readonly string[]): void {
+	project(cwd, { team: { teammates } });
 }
 
 describe("/team join", () => {
@@ -103,9 +103,9 @@ describe("/team join", () => {
 			const command = joinCommand(board, team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
-			// `gavin` is the lead's name and a session may not take it, so the first free name of the
-			// default list is the one drawn — and it goes on the record like any other.
-			expect(inputs).toEqual([{ wake: true, details: named("tom") }]);
+			// The default list is a vocabulary and nothing is reserved now, so the first name it lists is the
+			// one drawn — and it goes on the record like any other.
+			expect(inputs).toEqual([{ wake: true, details: named("gavin") }]);
 			expect(notifications.at(-1)).toContain("Team name from `team.teammates` — `/team join <label>` picks another.");
 			expect(existsSync(join(board.cwd, ".pi", "bytefly.json"))).toBe(false);
 		});
@@ -155,27 +155,27 @@ describe("/team join", () => {
 	test("a bare join takes the first name the team lists that nobody wears", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			// A name the project signs with is not a name a session may take, and a name another record
-			// wears is its own: `sam` is the first one this join can have.
-			teamProject(board.cwd, ["gavin", "tom", "sam"], "gavin");
+			// A name another live record wears is its own, and no name is reserved for the seat: `gavin` is
+			// the first one this join can have.
+			teamProject(board.cwd, ["gavin", "tom", "sam"]);
 			await heldNames(board, ["tom"], NOW);
 			const command = joinCommand(board, fakeTeam(board).team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
-			expect(await heldNamesOnBus(board)).toEqual(["sam", "tom"]);
-			expect(notifications.at(-1)).toContain("team: on the team as sam, listening.");
+			expect(await heldNamesOnBus(board)).toEqual(["gavin", "tom"]);
+			expect(notifications.at(-1)).toContain("team: on the team as gavin, listening.");
 		});
 	});
 
-	test("the line offers only names a take would accept: nothing worn, retired or the lead's", async () => {
+	test("the line offers only names a take would accept: nothing worn or retired", async () => {
 		await withAgentDir(async () => {
 			const board = boardHarness({ now: NOW, project: false, track: temps.track });
-			teamProject(board.cwd, ["gavin", "tom", "sam", "ada"], "gavin");
-			await heldNames(board, ["tom"], NOW);
+			teamProject(board.cwd, ["gavin", "tom", "sam", "ada"]);
+			await heldNames(board, ["gavin", "tom"], NOW);
 			const command = joinCommand(board, fakeTeam(board).team);
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
-			// `sam` was taken by this join, `tom` is somebody's and `gavin` is the seat's, so the pool is one.
+			// `gavin` and `tom` are somebody else"s, and this join took `sam`, so the pool is one.
 			expect(notifications.at(-1)).toContain("teammate · free: ada · 0 unread · `/team leave` to leave.");
 		});
 	});

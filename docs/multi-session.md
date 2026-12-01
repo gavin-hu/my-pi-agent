@@ -65,7 +65,7 @@ requests   board, team ───► lib/session/client.ts
    presents them with `card present 4`; a card reaches `execute` only when a
    person signs that ask with `/board sign 4`, and `/board lend 4 15m` can lend
    the presenter the pen for one signature. The write that makes the contract whole
-   tells the lead in its inbox, and the presentation is what the person signs, so the
+   tells the seat in its inbox, and the presentation is what the person signs, so the
    queue is a wake-up rather than a poll — a board join asks for `wake`.
 5. **Claim the files before editing.** A claim is the card's: `card move <id> lane: "execute"`
    claims the `paths` it names. The bus takes a batch all or nothing, and the board asks again
@@ -81,8 +81,8 @@ requests   board, team ───► lib/session/client.ts
    a one-line `[SESSION BUS]` waiting notice, so the read is prompted by the transcript
    rather than by the person; a board join asks for `wake`, so the turn starts on
    its own.
-7. **Land, then close.** The lead's `/board sign 4` is the second signature,
-   taken in the card's tree; the lead lands it with `card land 4` — or merges `--no-ff` by
+7. **Land, then close.** The person's `/board sign 4` is the second signature,
+   taken in the card's tree; the seat lands it with `card land 4` — or merges `--no-ff` by
    hand and pushes — then the holder moves the card to `done` with `card move 4 lane: "done"`,
    which records the merge.
 
@@ -103,7 +103,7 @@ record carries the name, the mail, the watch, the claims and the card across the
 | Thing | Held by | Ends when |
 |---|---|---|
 | a card | one session, by its id | released, reclaimed, or closed |
-| the two signatures | the lead, never a session holding the card | written on the card |
+| the two signatures | the person at the keyboard, never a session holding the card | written on the card |
 | a path claim | one session | released, or that session ends — and, for a claim from another machine, when that machine's heartbeat stops |
 | a label | one session — the standing it joined | its heartbeat stops and ten minutes pass, or the next join takes it with `--take` |
 | a retired label | a person, editing `<board>/team.json` | the same person, editing the same file |
@@ -175,7 +175,7 @@ reason, rather than parsed.
 
 ## Turning it on, and off
 
-`/lead` joins the leading session, and `session status` reads the bus without
+`/lead` puts the leading session in the seat, and `session status` reads the bus without
 joining it. To stop coordinating, toggle `session-bus` in `/bytefly`: the team goes,
 and the cards stay workable without it. What that costs, and what the other
 extensions cost while they run, is [A minimal install](./minimal-install.md).

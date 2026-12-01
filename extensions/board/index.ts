@@ -141,7 +141,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const leadDeps: LeadDeps = {
 		board: async (cwd) => {
 			const store = await session.store(cwd);
-			return { dir: store.dir, lockDir: store.lockDir(), lead: store.config().lead };
+			return { dir: store.dir, lockDir: store.lockDir() };
 		},
 		holder: async (ctx) => {
 			// The id, and nothing else: a lease records the identity a rename cannot move, and every line that
@@ -155,35 +155,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		rows: async (ctx) => {
 			const { namedRows } = await import("../../lib/team/teammate.ts");
 			return namedRows((await session.roster(ctx.cwd)) ?? []);
-		},
-		// The seat's word is the record's: naming it is one details write, the same one `/team join` makes,
-		// and nothing has to be kept back — a name lives on the session, so standing down asks for a fresh
-		// one instead of restoring a saved ticket. `undefined` is that stand-down: a bare take, which keeps
-		// whatever this session wears unless the seat's own name is all it has.
-		name: async (ctx, to) => {
-			// A board with no bus has no record to name (#1099): the seat still holds, and its word is the tail
-			// of its id — which is the state `lead-command.ts` already refuses to sign in.
-			if (!busLoaded(pi)) return {};
-			const { namePool } = await import("../../lib/workflow/join.ts");
-			const { takeName } = await import("../../lib/team/name.ts");
-			const { teamPatch } = await import("../../lib/team/teammate.ts");
-			const me = await session.who(ctx, ctx.cwd);
-			const pool = await namePool(session, ctx.cwd, me.name);
-			const answer = takeName({
-				...pool,
-				id: me.id,
-				...(to === undefined ? {} : { wanted: to }),
-			});
-			if (answer.kind === "refused") return { refused: answer.error };
-			// Nothing to write when the take answered with the name the record already carries: the seat
-			// re-asserts its word on every turn, and a record rewritten every turn is a file a sync client
-			// fights over. `unnamed` is the other direction — a session with no name to wear.
-			const wanted = answer.kind === "take" || answer.kind === "kept" ? answer.name : undefined;
-			if (wanted === me.name) return {};
-			const written = await team.register(ctx, { wake: true, details: teamPatch(wanted) });
-			if (!written.ok) return { refused: written.error };
-			const displaced = answer.kind === "take" ? answer.displaced?.id : undefined;
-			return displaced === undefined ? {} : { displaced };
 		},
 		// The team, the other way (#1067): a session reachable by nobody is not a lead. Asked from the roster
 		// rather than thrown every turn, because a record whose watch the person disarmed is their setting and

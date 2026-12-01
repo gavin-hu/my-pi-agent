@@ -4,8 +4,8 @@
  * The first gate is the lead's, so this is the only message in the round that travels towards a
  * signature. What these cases pin is the moment it is owed — a write that changed something and
  * left a whole, unsigned contract — and the states it must stay quiet in: a repeated call, a
- * contract already signed, a board that names no lead, and a lead neither a record nor a seat
- * answers. A failed send is a line on the result and never the write, which is the same rule a
+ * contract already signed, and a board whose seat nobody holds. A failed send is a line on the
+ * result and never the write, which is the same rule a
  * sign's message keeps.
  *
  * It is its own suite because `tools.test.ts` is named at its height in
@@ -48,8 +48,11 @@ const ADDRESS = "my-pi-agent-51d173";
  * A notice reports the address of the record it sent to, so a lead a case means to reach holds one:
  * the team's name is not one the bus resolves.
  */
-async function busLead(who: { lead: Session }): Promise<void> {
-	await onBus(who.lead, { id: LEAD_ID, label: LEAD });
+async function busLead(who: { lead: Session }, id = LEAD_ID): Promise<void> {
+	await onBus(who.lead, { id, label: LEAD });
+	// The lease is what makes a session the lead now: the notice is addressed to its holder, not to a name.
+	const store = await who.lead.board.runtime.store(who.lead.board.ctx.cwd);
+	await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id } });
 }
 
 /**
@@ -85,7 +88,7 @@ describe("a contract that became approvable", () => {
 		// The record's id is what the bus is addressed with; the name is what the sentence calls it.
 		expect(sent[0]?.to).toBe(LEAD_ID);
 		expect(sent[0]?.text).toContain('Contract ready: #1 "One"');
-		expect(sent[0]?.text).toContain(`the lead (${LEAD}) approves`);
+		expect(sent[0]?.text).toContain(`present it with board action "approve"`);
 		expect(sent[0]?.text).toContain("`/board sign 1`");
 		expect(resultText(done)).toContain(`told ${LEAD}`);
 		// The transcript block reads the same clause without the body's continuation indent.
@@ -113,7 +116,7 @@ describe("a contract that became approvable", () => {
 		await busLead(who);
 		const plan = await halfContract(who);
 		await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
-		await who.lead.callCard({ action: "present", id: "1" });
+		await who.peer.callCard({ action: "present", id: "1" });
 		expect((await who.peer.callCard({ action: "show", id: "1" })).details.card?.contract?.request).toBeDefined();
 		sent.length = 0;
 
@@ -128,14 +131,14 @@ describe("a contract that became approvable", () => {
 		expect(sent[0]?.text).toContain("Contract ready");
 	});
 
-	test("says nothing on a board that names no lead", async () => {
+	test("sends nothing while nobody holds the seat, which is not a message lost", async () => {
 		const sent: Sent[] = [];
-		const who = bench({ notify: signBus({ sent }) }, { lead: "" });
+		const who = bench({ notify: signBus({ sent }) });
 		const plan = await halfContract(who);
 		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(done.isError).toBeFalsy();
-		// Nothing can sign it as a session, so there is no gate to announce: the person's door is
-		// the only one, and the card's own state is what says it is open.
+		// The `ready` notice is the seat's: a board nobody holds has nobody to address, and the card's
+		// own state is what says its gate is open.
 		expect(sent).toHaveLength(0);
 		expect(done.details.told).toBeUndefined();
 	});
@@ -157,6 +160,7 @@ describe("a contract that became approvable", () => {
 		const who = bench({ notify: signBus({ sent, delivered: LEAD }) });
 		// The lead renamed itself: the record holds the label, so the id it answers by now is what
 		// the message must be addressed with. Its watch is off, which the result has to say.
+		await busLead(who, "s-new");
 		await onBus(who.lead, { id: "s-new", label: LEAD, watching: { armed: false, wake: false } });
 		const plan = await halfContract(who);
 		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
@@ -178,21 +182,5 @@ describe("a contract that became approvable", () => {
 		expect(sent[0]?.to).toBe(ADDRESS);
 		expect(resultText(done)).toContain(`told ${ADDRESS}`);
 		expect(done.details.told).toBe(`told ${ADDRESS}`);
-	});
-
-	test("says nobody could be told when neither a record nor a seat names the lead", async () => {
-		const sent: Sent[] = [];
-		const who = bench({ notify: signBus({ sent, delivered: LEAD }) });
-		const plan = await halfContract(who);
-
-		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
-		expect(done.isError).toBeFalsy();
-		// Never the bare name: the bus refuses one as an address, so the board says what it knows and
-		// the contract it came after is the durable half either way.
-		expect(sent).toHaveLength(0);
-		const clause = "was not told (no live session answers to that name, and no session holds the seat)";
-		expect(resultText(done)).toContain(clause);
-		expect(done.details.told).toContain(clause);
-		expect(done.details.card?.contract?.verify).toBe(VERIFY);
 	});
 });

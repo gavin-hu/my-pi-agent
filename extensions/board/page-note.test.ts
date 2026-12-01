@@ -9,13 +9,9 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { ProbeFetch } from "../../lib/workflow/page-pointer.ts";
-import { readPointer } from "../../lib/workflow/page-pointer.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
-import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
@@ -65,35 +61,5 @@ describe("a note the serving session took with it", () => {
 		// than calling the page it just proved dead "answering", and nothing calls it watching after.
 		expect(await viewer.dropStale(viewing.ctx)).toBe("gone");
 		expect(await viewer.status()).toEqual({ running: false });
-	});
-
-	test("names the seat a note spells as an address by the name its record carries", async () => {
-		// A note from before #1065 wrote the bus's address into its seat, and the status line then printed
-		// `board: my-pi-agent serving … · team: gavin` — two vocabularies in one sentence. Since #1099 the
-		// name is on the session's record, so one roster read speaks it.
-		const agentDir = temps.track(tempDir("pi-agent-"));
-		const cwd = temps.track(tempDir("pi-repo-"));
-		const board = boardHarness({ cwd, agentDir, now: NOW, track: temps.track, sessionId: "s-viewer" });
-		const store = await board.runtime.store(cwd);
-		await store.ensure();
-		writeFileSync(
-			join(store.dir, "page.json"),
-			JSON.stringify({ port: 4812, token: "note", seat: { label: "my-pi-agent" }, startedAt: NOW }),
-		);
-		// The record the note's seat is: filed under the address the note wrote, and named since #1099.
-		writeBusRecord(await board.runtime.busDir(cwd), {
-			id: "s-gavin",
-			label: "my-pi-agent",
-			lastSeen: NOW,
-			details: { team: { name: "gavin" } },
-		});
-		const viewer = pageFor(board, async () => ({ ok: true }));
-
-		const start = await viewer.start(board.ctx);
-		expect(start.kind === "attached" ? start.seat : start.kind).toBe("gavin");
-		// The note and the URL it answers are the note's own; only the word this page prints changed.
-		expect(await viewer.status()).toMatchObject({ attached: true, seat: "gavin", port: 4812 });
-		// The note is another session's, so it keeps the word it wrote: this is a reading, not a write.
-		expect((await readPointer(store.dir))?.seat.label).toBe("my-pi-agent");
 	});
 });

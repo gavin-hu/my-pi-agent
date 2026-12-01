@@ -43,7 +43,7 @@ function seatBranch(options: { joined?: true } = {}): unknown[] {
 
 /** A board with the bus loaded, one lease this session took, and a leave that records when it ran. */
 async function dropFixture() {
-	const harness = boardHarness({ track: temps.track, clock: () => NOW, lead: "team-lead" });
+	const harness = boardHarness({ track: temps.track, clock: () => NOW, teammates: ["team-lead"] });
 	// The tool a loaded bus is: `busLoaded` reads the registered names, not the active set.
 	harness.fake.pi.registerTool({ name: "session" });
 	/** Whether a lease was still on disk when the leave ran: the seat must go first. */

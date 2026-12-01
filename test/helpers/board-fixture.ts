@@ -15,6 +15,7 @@ import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import { personActor } from "../../lib/board/sign.ts";
 import { advance } from "./board-flow.ts";
+import { takeSeat } from "../../lib/workflow/seat-lease.ts";
 
 /** The two sessions the fixture's cards belong to. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };
@@ -35,6 +36,12 @@ export const PLANNED_PLAN =
  * already declare that way, so one fixture answers both kinds the queue files.
  */
 export const ORPHAN: Actor = { id: "s-gone", label: "ops-gone" };
+
+/** Take the seat for one id on a store, so a page marks that row the lead and a failure is loud. */
+export async function seatFor(store: { dir: string; lockDir(): string }, id: string, now: number): Promise<void> {
+	const seated = await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now, holder: { id } });
+	if (!seated.ok) throw new Error(seated.refusal.kind);
+}
 
 /** The board, seeded. */
 export async function seedWorkingBoard(store: BoardStore, now: number): Promise<void> {

@@ -17,7 +17,7 @@ import {
 	type BoardBrowser,
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
-import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
@@ -32,7 +32,6 @@ const openPage = (): Promise<Page> => board.reuse();
 describe.skipIf(CHROME === undefined)("the card dialog's values", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
-			lead: LEAD.label,
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/values" },

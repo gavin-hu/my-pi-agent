@@ -125,21 +125,21 @@ describe("the landing a close may name", () => {
 	const card = closingCard(CORE);
 	const holder = CORE;
 	const asked = (over: Partial<Parameters<typeof declarationFor>[0]> = {}) =>
-		declarationFor({ card, raw: "86cb16e", actor: holder, lead: LEAD.label, target: "done", ...over });
+		declarationFor({ card, raw: "86cb16e", actor: holder, target: "done", ...over });
 	/** The sentence a refusal carries, or `""` when the door opened. */
 	const refusal = (over: Partial<Parameters<typeof declarationFor>[0]> = {}): string => {
 		const answer = asked(over);
 		return answer === undefined || "sha" in answer ? "" : answer.error;
 	};
 
-	test("takes a sha from the holder, the lead, or the person", () => {
+	test("takes a sha from the holder, the seat, or the person", () => {
 		expect(asked()).toEqual({ sha: "86cb16e" });
 		expect(asked({ actor: LEAD })).toEqual({ sha: "86cb16e" });
 	});
 
 	test("refuses a session that neither holds the card nor signs for it", () => {
 		expect(refusal({ actor: OTHER })).toBe(
-			`#${card.id} lands a card by the holder, the lead or the person; this session is billing-other.`,
+			`#${card.id} lands a card by the holder, the seat or the person; this session is billing-other.`,
 		);
 	});
 
@@ -231,7 +231,7 @@ describe("a card whose merge the chain declares", () => {
 	test("answers a reason for the order, and refuses one for a name that failed", () => {
 		const card = closingCard(CORE);
 		const closed = (verdict?: LandingVerdict) =>
-			instructionFor({ card, raw: "merged by hand", actor: CORE, lead: LEAD.label, target: "done", verdict });
+			instructionFor({ card, raw: "merged by hand", actor: CORE, target: "done", verdict });
 		// The order is a shape the instruction closes; a name that failed is not, so its own sentence stands.
 		expect(closed(landedVerdict(handMerged, ID))).toEqual({ text: "merged by hand" });
 		expect(closed({ refusal: declaredUnnamed("main", PLAIN, 0, ID), shape: "declared" })).toEqual({

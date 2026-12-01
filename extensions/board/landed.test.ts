@@ -103,7 +103,7 @@ async function unspotted(subject: string, options: { past?: true } = {}): Promis
 		},
 	);
 	await claimedWithContract(board);
-	await board.lead.callCard({ action: "present", id: "1" });
+	await board.peer.callCard({ action: "present", id: "1" });
 	await seal(board.peer);
 	await board.peer.callCard({ action: "move", id: "1", lane: "execute" });
 	return { session: board.peer, merge };

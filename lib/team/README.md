@@ -25,10 +25,10 @@ writes — one owner per fact, so the bus stores the envelope and never learns a
 
 ### name.ts
 
-The take: which name a session answers to, decided before any record is written. The seat's word
-(`team.lead`, taken over any other wearer), the name this session already wears while no older live
-claim answers to it too, the name a person typed, or the first name the project's list leaves free —
-and a refusal in the words the door prints. `Wearer` is one live record's claim and `wearerOf` settles
+The take: which name a session answers to, decided before any record is written. The name this session
+already wears while no older live claim answers to it too, the name a person typed, or the first name
+the project's list leaves free — and a refusal in the words the door prints. `Wearer` is one live
+record's claim and `wearerOf` settles
 two claims on one name by the record's start time and then its id, so a `--take`, a sync client or two
 panes drawing one name still leave exactly one session holding it, and the loser re-takes at its next
 register. `freeNames` reads the same three sets the draw does, so a join's printed pool cannot offer a
@@ -48,6 +48,6 @@ The Team tab's rows, split out of `view.ts` when the frame's owner rows had to c
 their label (#925): that file is named at the module bar and may only fall, and who is here, what to
 call them and when a repaint is owed is a behaviour of its own. `teammatesOf` turns a `TeammateRow`
 into a `ViewTeammate` — the team's `name` from the slot the caller read, the bus's `label` beside it,
-the state `rosterStateOf` answers, and the `you`/`lead` marks compared as the team's word — and
+the state `rosterStateOf` answers, and the `lead` mark compared against the lease's holder id — and
 `rosterSignature` is the part of a frame's signature that moves when a teammate joins, goes quiet or
 is owed a letter. `refusedSuffix` is the fragment it shares with the queue's half of the signature.

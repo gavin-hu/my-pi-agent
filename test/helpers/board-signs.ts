@@ -72,8 +72,8 @@ export interface BenchOptions {
 	clock?: () => number;
 	/** A store the case wraps, so a write that cannot land can be a fixture rather than a mock. */
 	wrapStore?: (store: BoardStore) => BoardStore;
-	/** The lead the project names, when the case is a project that names none. */
-	lead?: string;
+	/** The names the project states as its team. */
+	teammates?: readonly string[];
 }
 
 /** One repository, its agent directory, and the two sessions that act on one board. */
@@ -89,7 +89,7 @@ export function bench(deps: BoardDeps = {}, options: BenchOptions = {}): { lead:
 			...(options.exec === undefined ? {} : { exec: options.exec }),
 			...(options.clock === undefined ? {} : { clock: options.clock }),
 			...(options.wrapStore === undefined ? {} : { wrapStore: options.wrapStore }),
-			...(options.lead === undefined ? {} : { lead: options.lead }),
+			...(options.teammates === undefined ? {} : { teammates: options.teammates }),
 		}),
 		peer: signSession({
 			cwd,
@@ -99,7 +99,7 @@ export function bench(deps: BoardDeps = {}, options: BenchOptions = {}): { lead:
 			...(options.exec === undefined ? {} : { exec: options.exec }),
 			...(options.clock === undefined ? {} : { clock: options.clock }),
 			...(options.wrapStore === undefined ? {} : { wrapStore: options.wrapStore }),
-			...(options.lead === undefined ? {} : { lead: options.lead }),
+			...(options.teammates === undefined ? {} : { teammates: options.teammates }),
 		}),
 	};
 }
@@ -114,11 +114,11 @@ export function signSession(options: {
 	clock?: () => number;
 	/** A store the case wraps — a record that cannot be written is one of these. */
 	wrapStore?: (store: BoardStore) => BoardStore;
-	/** The lead the project names, when the case is a project that names none. */
-	lead?: string;
+	/** The names the project states as its team. */
+	teammates?: readonly string[];
 }) {
-	const { deps, clock, wrapStore, lead, ...rest } = options;
-	const board = boardHarness({ ...rest, lead: lead ?? LEAD, now: NOW, ...(clock === undefined ? {} : { clock }) });
+	const { deps, clock, wrapStore, ...rest } = options;
+	const board = boardHarness({ ...rest, now: NOW, ...(clock === undefined ? {} : { clock }) });
 	const runtime =
 		wrapStore === undefined
 			? board.runtime

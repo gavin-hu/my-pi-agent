@@ -225,7 +225,7 @@ describe("heldCards", () => {
 describe("the factory's turn", () => {
 	test("injects one line before the first turn, and not a second while it holds", async () => {
 		await withEnv(ENABLED, async () => {
-			const harness = boardHarness({ now: NOW, lead: LEAD, track: temps.track });
+			const harness = boardHarness({ now: NOW, track: temps.track });
 			const bus = claims();
 			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), claims: bus });
 			const { call, callCard } = toolsOf(harness);
@@ -254,7 +254,7 @@ describe("the factory's turn", () => {
 			// A real board, because the seat's line reads the cards and the roster.
 			const harness = boardHarness({
 				now: NOW,
-				lead: LEAD,
+				teammates: [LEAD],
 				track: temps.track,
 				branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
 			});
@@ -273,7 +273,7 @@ describe("the factory's turn", () => {
 
 	test("re-claims a resumed session's paths by request, because a turn start has no nested call", async () => {
 		await withEnv(ENABLED, async () => {
-			const harness = boardHarness({ now: NOW, lead: LEAD, track: temps.track });
+			const harness = boardHarness({ now: NOW, track: temps.track });
 			// The bus is loaded, as it is in a session that has one; what it is asked for is recorded
 			// here rather than written, because this case is about the transport.
 			harness.fake.pi.registerTool({ name: "session" });
@@ -314,7 +314,7 @@ describe("the factory's turn", () => {
 
 	test("says the one path it could not take, on the line the resumed session reads", async () => {
 		await withEnv(ENABLED, async () => {
-			const harness = boardHarness({ now: NOW, lead: LEAD, track: temps.track });
+			const harness = boardHarness({ now: NOW, track: temps.track });
 			board(harness.fake.pi, {
 				session: harness.runtime,
 				page: pageWithNoRecording(),
@@ -343,7 +343,7 @@ describe("the factory's turn", () => {
 
 	test("reads again after a tree jump, which rebuilds the branch behind the line", async () => {
 		await withEnv(ENABLED, async () => {
-			const harness = boardHarness({ now: NOW, lead: LEAD, track: temps.track });
+			const harness = boardHarness({ now: NOW, track: temps.track });
 			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), claims: claims() });
 			const { call, callCard } = toolsOf(harness);
 			await call({ action: "add", title: "One", paths: [] });
@@ -361,7 +361,7 @@ describe("the factory's turn", () => {
 
 	test("reads again after a compaction, which replaces the history behind the line", async () => {
 		await withEnv(ENABLED, async () => {
-			const harness = boardHarness({ now: NOW, lead: LEAD, track: temps.track });
+			const harness = boardHarness({ now: NOW, track: temps.track });
 			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), claims: claims() });
 			const { call, callCard } = toolsOf(harness);
 			await call({ action: "add", title: "One", paths: [] });

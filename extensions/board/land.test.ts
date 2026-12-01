@@ -276,7 +276,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		read: SeatRead = leased("gavin"),
 	): { runtime: { store: () => Promise<LandStore> }; seat: () => Promise<LandSeat> } {
 		return {
-			runtime: { store: async () => ({ read: async () => card, config: () => ({ lead: "gavin" }) }) },
+			runtime: { store: async () => ({ read: async () => card }) },
 			seat: async () => ({ read, now: 0, namer }),
 		};
 	}
