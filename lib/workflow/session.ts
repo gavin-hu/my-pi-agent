@@ -385,8 +385,11 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// lead at both without it (#825, #1065). Deferred and cached in this closure, so a session
 			// with no seat pays one load of a small pure module and nothing after that.
 			const { lastModeState } = await (modeState ??= import("../host/mode-state.ts"));
-			const holdsSeat = lastModeState(ctx.sessionManager.getBranch()).mode === "lead";
-			const seat: SeatStanding | undefined = holdsSeat ? "held" : undefined;
+			const mode = lastModeState(ctx.sessionManager.getBranch());
+			// One conversion from the mode to the standing the gates read: a lead branch is the seat, and
+			// the grant on that entry is what makes it a working seat rather than a coordination one.
+			const seat: SeatStanding | undefined =
+				mode.mode === "lead" ? (mode.work === true ? "working" : "held") : undefined;
 			// The record is this session's name and its id: two rows can be its own — the one its id
 			// names, and the one this process served before a `/new` replaced the transcript, because a
 			// reset keeps the record (#915). The id's row wins, so a session that did not just reset is

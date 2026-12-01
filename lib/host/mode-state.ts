@@ -29,7 +29,7 @@ export const PLAN_MODE_ENTRY_TYPE = "plan-mode";
 /** Custom-entry type lead mode persists; the board's lead runtime is its only writer. */
 export const LEAD_MODE_ENTRY_TYPE = "lead-mode";
 
-/** The mode the branch is in, the tools it hid, and the team record lead mode made. */
+/** The mode the branch is in, the tools it hid, the team record lead mode made, and its work grant. */
 export interface ModeState {
 	/** The mode in force. */
 	mode: SessionMode;
@@ -37,6 +37,14 @@ export interface ModeState {
 	removed?: string[];
 	/** Whether lead mode's own join created this session's team record, so standing down gives it back. */
 	joined?: true;
+	/**
+	 * Whether the seat's holder may work a card — the lease's `work` grant, mirrored.
+	 *
+	 * The lease is the authority (`workflow/seat-lease.ts`); this is its view on the branch, so the
+	 * pure gates that read an {@link Actor}-shaped seat can answer without a file. A build that does
+	 * not know the grant dropped the field and stays coordination-only, which is the safe reading.
+	 */
+	work?: true;
 }
 
 /** Whether `value` is one of {@link SESSION_MODES}. */
@@ -49,6 +57,7 @@ interface LastEntry {
 	enabled: boolean;
 	removed?: string[];
 	joined?: true;
+	work?: true;
 	as?: string;
 }
 
@@ -60,7 +69,7 @@ function lastEntry(entries: readonly unknown[], entryType: string): LastEntry | 
 		const entry = raw as { type?: unknown; customType?: unknown; data?: unknown };
 		if (entry.type !== "custom" || entry.customType !== entryType) continue;
 		if (!entry.data || typeof entry.data !== "object") continue;
-		const data = entry.data as { enabled?: unknown; removed?: unknown; joined?: unknown };
+		const data = entry.data as { enabled?: unknown; removed?: unknown; joined?: unknown; work?: unknown };
 		if (typeof data.enabled !== "boolean") continue;
 		const removed = Array.isArray(data.removed)
 			? data.removed.filter((name): name is string => typeof name === "string")
@@ -69,6 +78,9 @@ function lastEntry(entries: readonly unknown[], entryType: string): LastEntry | 
 			enabled: data.enabled,
 			...(removed === undefined ? {} : { removed }),
 			...(data.joined === true ? { joined: true as const } : {}),
+			// The grant is a permission, so only an explicit `true` reads as one: a string, a number
+			// or a missing field is a seat that may not work, which is the reading no write can widen.
+			...(data.work === true ? { work: true as const } : {}),
 		};
 	}
 	return found;
@@ -93,11 +105,13 @@ export function lastModeState(entries: readonly unknown[]): ModeState {
 				? { mode: "lead" as const, entry: lead }
 				: undefined;
 	if (found === undefined) return { mode: "auto" };
-	const { removed, joined } = found.entry;
+	const { removed, joined, work } = found.entry;
 	return {
 		mode: found.mode,
 		...(removed === undefined ? {} : { removed }),
 		...(joined === undefined ? {} : { joined }),
+		// The grant describes a seat, so a planning branch carries none: its entry is not the lead's.
+		...(found.mode === "lead" && work === true ? { work: true as const } : {}),
 	};
 }
 
