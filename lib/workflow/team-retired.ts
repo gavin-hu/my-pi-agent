@@ -25,7 +25,7 @@ import { ensurePrivateDir, FILE_MODE } from "../json.ts";
 import { labelKey } from "../session/who.ts";
 import { asTeamNames, TEAM_VERSION, teamFile, type TeamNames } from "../team/retirement.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
-import { renameInto } from "./store.ts";
+import { renameInto } from "../board/write.ts";
 
 /** What a read found: no record at all, one this build understands, or one it cannot use. */
 export type TeamNamesRead =

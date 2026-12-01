@@ -15,7 +15,8 @@ import { gonePlans } from "../../lib/workflow/artifact.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { Skip } from "../../lib/board/read.ts";
 import { type Actor } from "../../lib/workflow/rules.ts";
-import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
+import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
+import { type BoardStore } from "../../lib/workflow/store.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "../../lib/workflow/view.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */

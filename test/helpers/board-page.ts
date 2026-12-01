@@ -23,7 +23,8 @@ import { readTeam } from "../../lib/session/roster.ts";
 import { BOARD_BASE, type PagePointer, readPointer } from "../../lib/workflow/page-pointer.ts";
 import { pageActor } from "../../lib/workflow/seat.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
-import { type BoardStore, CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
+import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
+import { type BoardStore } from "../../lib/workflow/store.ts";
 import { type BoardWire, boardWire, buildView } from "../../lib/workflow/view.ts";
 import { testMountSource } from "./serve.ts";
 

@@ -14,7 +14,7 @@ import type { MountSource, MountSpec } from "../../lib/http/index.ts";
 import type { ArmTimer, RepeatTimer } from "../../lib/timer.ts";
 import { PAGE_FILE, type PagePointer, type ProbeFetch, readPointer } from "../../lib/workflow/page-pointer.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
-import { CARDS_DIR_NAME } from "../../lib/workflow/store.ts";
+import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
 import { type BusRecord, writeBusRecord } from "../../test/helpers/bus.ts";
