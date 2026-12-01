@@ -290,3 +290,6 @@ export function isPresentedRun(details: unknown): boolean {
 	if (typeof details !== "object" || details === null) return false;
 	return (details as { sign?: unknown }).sign === "review";
 }
+
+/** Any verb either tool publishes: what a refusal and a result carry, whichever surface asked. */
+export type AnyVerb = BoardAction | CardAction;

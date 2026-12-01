@@ -25,14 +25,15 @@ import {
 	TailResult,
 } from "../../lib/tui/tool.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { paint } from "../../lib/tui/tokens.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
-import { BOARD_TOOL } from "../../lib/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../../lib/tool-names.ts";
 import type { RoundSummary } from "../../lib/workflow/round.ts";
-import { type BoardAction, normalizeBoardAction } from "../../lib/workflow/actions.ts";
+import { type BoardAction, type CardAction, normalizeBoardAction, normalizeCardAction } from "../../lib/workflow/actions.ts";
 import type { ArchiveOutcome, BoardDetails } from "../../lib/workflow/answer.ts";
-import { BoardParams } from "../../lib/workflow/params.ts";
+import { BoardParams, CardParams } from "../../lib/workflow/params.ts";
 
 /** One section of the listing, drawn as the session that asked for it. */
 function section(label: string | undefined, cards: readonly Card[], rowLine: TailRowLine<Card>): TailSection<Card> {
@@ -127,7 +128,7 @@ function roundCards(round: RoundSummary): readonly Card[] {
  * names, so it has no rows.
  */
 export function resultInput(details: BoardDetails): TailResultInput<Card> | undefined {
-	if (details.action !== "list") return undefined;
+	if (details.action !== "read" && details.action !== "show") return undefined;
 	// Only a read narrowed to this session's own cards marks them, and it marks them with
 	// the rule the filter used: the rows and the filter agree about what "mine" means.
 	const rowLine = boardRowLineFor(details.mine === true ? details.me : undefined);
@@ -266,22 +267,45 @@ function cardLine(theme: Theme, card: Card): string {
 }
 
 function callSubject(action: BoardAction, args: Record<string, unknown>): string {
-	const card = cardRefOf(args.card);
 	if (action === "add") {
 		const title = typeof args.title === "string" ? args.title.trim() : "";
 		return title === "" ? "add" : `add ${title}`;
 	}
-	if (action === "list") {
-		const parts = ["list"];
+	if (action === "read") {
+		const parts = ["read"];
 		if (args.round === true) parts.push("round");
+		if (args.archived === true) parts.push("archive");
 		if (typeof args.lane === "string") parts.push(args.lane);
 		if (typeof args.query === "string" && args.query.trim() !== "") parts.push(`"${args.query.trim()}"`);
-		if (card !== "") parts.push(card);
+		if (args.mine === true) parts.push("mine");
 		return parts.join(" ");
 	}
+	if (action === "archive") {
+		return typeof args.olderThan === "string" ? `archive ${args.olderThan}` : "archive";
+	}
+	if (action === "seat") {
+		const verb = typeof args.verb === "string" ? args.verb : "take";
+		const to = typeof args.to === "string" && args.to.trim() !== "" ? ` ${args.to.trim()}` : "";
+		return `seat ${verb}${to}`;
+	}
+	return action;
+}
+
+/**
+ * The card's call line: the verb, the card, and the one field that says what the call was about.
+ *
+ * A lane, a peer, or the holder a release names — each is the detail that distinguishes two calls of the
+ * same verb, so it rides the subject rather than being left to the expanded block.
+ */
+function cardSubject(action: CardAction, args: Record<string, unknown>): string {
+	const card = cardRefOf(args.id);
 	if (card === "") return action;
-	const lane = typeof args.lane === "string" ? ` ${args.lane}` : "";
-	return `${action} ${card}${lane}`;
+	if (action === "move" && typeof args.lane === "string") return `${action} ${card} ${args.lane}`;
+	if (action === "hand" && typeof args.to === "string" && args.to.trim() !== "")
+		return `${action} ${card} ${SEPARATORS.arrow}${args.to.trim()}`;
+	if (action === "release" && typeof args.from === "string" && args.from.trim() !== "")
+		return `${action} ${card} from ${args.from.trim()}`;
+	return `${action} ${card}`;
 }
 
 /** The two transcript hooks the board's tool registers, typed from the definition they belong to. */
@@ -289,28 +313,51 @@ type BoardRenderers = Required<
 	Pick<ToolDefinition<typeof BoardParams, BoardDetails, Card>, "renderCall" | "renderResult">
 >;
 
+/** The card's, on the same terms. */
+type CardRenderers = Required<
+	Pick<ToolDefinition<typeof CardParams, BoardDetails, Card>, "renderCall" | "renderResult">
+>;
+
 export const renderBoardCall: BoardRenderers["renderCall"] = (args, theme, context) => {
-	const action = normalizeBoardAction(args.action) ?? "list";
+	const action = normalizeBoardAction(args.action) ?? "read";
 	return callLine(theme, context.lastComponent, BOARD_TOOL, callSubject(action, args as Record<string, unknown>));
 };
 
-export const renderBoardResult: BoardRenderers["renderResult"] = (result, options, theme, context) => {
-	const text = reuseText(context?.lastComponent);
+export const renderCardCall: CardRenderers["renderCall"] = (args, theme, context) => {
+	const action = normalizeCardAction(args.action) ?? "show";
+	return callLine(theme, context.lastComponent, CARD_TOOL, cardSubject(action, args as Record<string, unknown>));
+};
+
+export const renderBoardResult: BoardRenderers["renderResult"] = (result, options, theme, context) =>
+	resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });
+
+export const renderCardResult: CardRenderers["renderResult"] = (result, options, theme, context) =>
+	resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });
+
+/** What both tools' results draw, so the two surfaces cannot answer one result two ways. */
+function resultBlock(input: {
+	result: AgentToolResult<BoardDetails>;
+	expanded: boolean;
+	theme: Theme;
+	last: unknown;
+}) {
+	const { result, expanded, theme } = input;
+	const text = reuseText(input.last);
 	const details = toolDetails<BoardDetails>(result.details);
-	const outcome = detailsOrLine(theme, result, options.expanded, details);
+	const outcome = detailsOrLine(theme, result, expanded, details);
 	if ("line" in outcome) {
 		text.setText(outcome.line);
 		return text;
 	}
-	// A `list` is the one action with rows, so a collapsed block is the line that counts
-	// them: the rows are what expanding adds, not a second copy of the line's answer.
-	const input = options.expanded ? resultInput(outcome.details) : undefined;
-	if (!input) {
+	// A read is the one verb with rows, so a collapsed block is the line that counts them: the rows
+	// are what expanding adds, not a second copy of the line's answer.
+	const rows = expanded ? resultInput(outcome.details) : undefined;
+	if (!rows) {
 		text.setText(collapsedLine(theme, outcome.details));
 		return text;
 	}
-	const previous = context?.lastComponent;
-	const view = isTailResult<Card>(previous) ? previous : new TailResult<Card>(input, theme);
-	view.setInput(input, theme);
+	const previous = input.last;
+	const view = isTailResult<Card>(previous) ? previous : new TailResult<Card>(rows, theme);
+	view.setInput(rows, theme);
 	return view;
-};
+}
