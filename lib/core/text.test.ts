@@ -45,9 +45,9 @@ function transpiled(source: string): (...args: never[]) => unknown {
 
 describe("pageSource", () => {
 	test("writes a namespace call back to the helper's own name", () => {
-		// The reported crash, whole: the board's history rule arrived at the page calling
-		// `_sessionLabel.sameWord`, a module nothing splices into the bundle.
-		const body = transpiled(`function isHistoryOwner(label, roster) {
+		// The reported crash, whole: a spliced body arrived at the page calling `_sessionLabel.sameWord`,
+		// a module nothing splices into the bundle.
+		const body = transpiled(`function answersFor(label, roster) {
 			for (const session of roster) if ((0, _sessionLabel.sameWord)(session.label, label)) return false;
 			return true;
 		}`);
@@ -56,7 +56,7 @@ describe("pageSource", () => {
 		expect(source).not.toContain("_sessionLabel");
 		// What the page runs: the same comparison, beside the helper the fragment splices.
 		const page = new Function(
-			`${source}\nfunction sameWord(a, b) { return a.toLowerCase() === b.toLowerCase(); }\nreturn isHistoryOwner;`,
+			`${source}\nfunction sameWord(a, b) { return a.toLowerCase() === b.toLowerCase(); }\nreturn answersFor;`,
 		)() as (label: string, roster: { label: string }[]) => boolean;
 		expect(page("Team", [{ label: "team" }])).toBe(false);
 		expect(page("Team", [{ label: "bob" }])).toBe(true);

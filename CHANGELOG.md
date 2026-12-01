@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+
 - `board`: one tool per noun — `board`, `card`, `session` — and the `team` tool is gone (#1120)
 
 - `plan`: /plans takes no words, and the store keeps no board fact (#1110)

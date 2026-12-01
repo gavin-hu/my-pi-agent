@@ -1,10 +1,10 @@
 /**
  * What the Team tab's two mail numbers count, over a real bus.
  *
- * The Agents column counts one thing per card and the Waiting pane counts another, and both are
- * printed as "mail" — so a case here drives the shipped page over mail files rather than over the
- * rows a stub hands it. A stub cannot disagree with itself: only the files can show a card saying
- * two while the queue draws one, or a queue naming a recipient the card does not count.
+ * The Agents column counts each session's untold files and the Waiting pane counts the debts another
+ * session still owes — two nouns, so a case here drives the shipped page over mail files rather than
+ * over rows a stub hands it. A stub cannot show that a delivered event stays news while an unanswered
+ * ask becomes a row, and only the files can.
  *
  * The seats: the bus's records name the page's lead, so the column's first card is the page.
  *
@@ -122,16 +122,17 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 	}, CASE_MS);
 
 	test(
-		"puts every waiting message on its recipient's card and draws it once in the queue",
+		"counts every untold file on its card and draws only what is owed in the queue",
 		async () => {
 			const page = await board.reuse();
 			// Each card counts what waits for it: the broadcast copy plus, for the handoff's recipient, one more.
 			expect(await cardMail(page, LEAD.label)).toBe(1);
 			expect(await cardMail(page, CORE.label)).toBe(2);
 			expect(await cardMail(page, PEER.label)).toBe(1);
-			// The queue is one row per message, so the broadcast is drawn once and names its three readers.
-			expect(await headCount(page, "#board-team [data-pane=waiting] .bf-section__cap")).toBe("2");
-			expect(await waitingTo(page)).toEqual(["all (3)", CORE.label]);
+			// The broadcast was delivered to three readers who still answer, so it is news and no row;
+			// the handoff is a debt, and it names the one session that owes it.
+			expect(await headCount(page, "#board-team [data-pane=waiting] .bf-section__cap")).toBe("1");
+			expect(await waitingTo(page)).toEqual([CORE.label]);
 		},
 		CASE_MS,
 	);
@@ -173,13 +174,38 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 	test(
 		"names the inbox's owner rather than the label the file carries",
 		async () => {
-			// An inbox belongs to one session id, and the roster counts its files for that session; a
-			// queue that believed the file's own `toLabel` would name somebody the card does not count,
-			// so one message would read as waiting for a session that is holding nothing.
-			await landMessage(bus, message({ id: "m-drift", to: idOf(CORE), toLabel: PEER.label }), clock.now() - 10_000);
+			// An inbox belongs to one session id, and a row is resolved by the recipient's id; a pane that
+			// believed the file's own `toLabel` would name somebody the card does not count, so one debt
+			// would read as waiting for a session holding nothing.
+			await landMessage(
+				bus,
+				message({ id: "m-drift", kind: "ask", key: "drift", to: idOf(CORE), toLabel: PEER.label }),
+				clock.now() - 10_000,
+			);
 			const page = await board.reuse();
 			expect(await waitingTo(page)).toContain(CORE.label);
 			expect(await waitingTo(page)).not.toContain(PEER.label);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"settles a debt when a reply names the ask, by its key or by its id",
+		async () => {
+			// The bus's own rule, drawn: an answer names the ask it answers, so the row leaves the pane
+			// without anybody deleting a file — the file stays, and it is news on the recipient's card.
+			const asked = message({ id: "m-ask", kind: "ask", key: "ask-key", to: idOf(CORE), toLabel: CORE.label });
+			await landMessage(bus, asked, clock.now() - 20_000);
+			const before = await board.reuse();
+			expect(await waitingTo(before)).toContain(CORE.label);
+			const head = await headCount(before, "#board-team [data-pane=waiting] .bf-section__cap");
+			await landMessage(
+				bus,
+				message({ id: "m-reply", to: idOf(CORE), toLabel: CORE.label, replyTo: "ask-key" }),
+				clock.now() - 5_000,
+			);
+			const after = await board.reuse();
+			expect(Number(await headCount(after, "#board-team [data-pane=waiting] .bf-section__cap"))).toBe(Number(head) - 1);
 		},
 		CASE_MS,
 	);

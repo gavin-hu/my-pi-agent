@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { WAITING_LIMIT } from "../../../lib/session/ledger.ts";
+import { WAITING_LIMIT } from "../../../lib/workflow/view.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
 import { buildView } from "../../../lib/workflow/view.ts";
 import { ownRules, boardDocument as pageOf } from "../../../test/helpers/board-document.ts";
@@ -74,48 +74,58 @@ describe("the snapshot the mission control reads", () => {
 		]);
 	});
 
-	test("carries the waiting mail, each recipient resolved against the same roster", () => {
+	test("carries the debts, each recipient resolved against the same roster", () => {
+		const core = { id: "s-core", label: "billing-core" };
+		const old = { id: "s-old", label: "ops-helper" };
+		const mail = (id: string, kind: "handoff" | "event" | "ask", to: Array<{ id: string; label: string }>) => ({
+			id,
+			from: "s-lead",
+			fromLabel: "team-lead",
+			kind,
+			to,
+			text: "take it",
+			at: NOW,
+		});
 		const waiting = [
-			{
-				id: "m-1",
-				from: "s-lead",
-				fromLabel: "team-lead",
-				kind: "handoff" as const,
-				to: [{ id: "s-core", label: "billing-core" }],
-				text: "take it",
-				at: NOW - 60_000,
-			},
-			{
-				id: "m-2",
-				from: "s-lead",
-				fromLabel: "team-lead",
-				kind: "event" as const,
-				to: [
-					{ id: "s-core", label: "billing-core" },
-					{ id: "s-old", label: "ops-helper" },
-				],
-				text: "all",
-				at: NOW - 30_000,
-			},
+			mail("m-1", "handoff", [core]),
+			mail("m-2", "event", [core, old]),
+			mail("m-3", "ask", [core, old]),
 		];
 		const roster = [
-			{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 2 },
-			{ id: "s-old", label: "ops-helper", mode: "tui", lastSeen: NOW - 20 * 60_000, mail: 1 },
+			{ ...core, mode: "tui", lastSeen: NOW, mail: 2 },
+			{ ...old, mode: "tui", lastSeen: NOW - 20 * 60_000, mail: 1 },
 		];
-		const queue = view({ waiting: { messages: waiting, dropped: 0 }, roster });
-		expect(queue.waiting.messages.map((message) => message.id)).toEqual(["m-1", "m-2"]);
+		const queue = view({ waiting: { messages: waiting, replies: new Set<string>() }, roster });
+		// The event was delivered to readers who still answer: news, not a debt, so no row.
+		expect(queue.waiting.messages.map((message) => [message.id, message.owed])).toEqual([
+			["m-1", "start"],
+			["m-3", "answer"],
+		]);
 		expect(queue.waiting.messages[0]?.to).toEqual([{ id: "s-core", label: "billing-core", state: "live" }]);
-		// The recipient nothing answers for is the one a lead has to act on, and it says so.
+		// A quiet reader still holds its mail, so the row keeps that state and stays owed.
 		expect(queue.waiting.messages[1]?.to).toEqual([
 			{ id: "s-core", label: "billing-core", state: "live" },
 			{ id: "s-old", label: "ops-helper", state: "quiet" },
 		]);
-		// No bus here is not "gone": the state is left out and the row still draws.
-		expect(view({ waiting: { messages: waiting, dropped: 0 } }).waiting.messages[0]?.to).toEqual([
-			{ id: "s-core", label: "billing-core" },
-		]);
-		// What the cap left out travels with the rows, so the rail can say how deep the queue is.
-		expect(view({ waiting: { messages: waiting, dropped: 14 } }).waiting.dropped).toBe(14);
+	});
+
+	test("counts the debts its cap left out, and calls mail nobody answers for nobody's", () => {
+		// A handoff to an id the roster does not know is nobody's to take, so the row is a clearing job.
+		const pruned = [{ id: "s-pruned", label: "ops-helper" }];
+		const debts = Array.from({ length: 9 }, (_, index) => ({
+			id: `m-${String(index)}`,
+			from: "s-lead",
+			fromLabel: "team-lead",
+			kind: "handoff" as const,
+			to: pruned,
+			text: "take it",
+			at: NOW - index,
+		}));
+		const roster = [{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 }];
+		const capped = view({ waiting: { messages: debts, replies: new Set<string>() }, roster });
+		expect(capped.waiting.messages).toHaveLength(WAITING_LIMIT);
+		expect(capped.waiting.dropped).toBe(9 - WAITING_LIMIT);
+		expect(capped.waiting.messages[0]?.owed).toBe("nobody");
 	});
 
 	test("a recipient's id decides its state, so a label a later session took does not answer for it", () => {
@@ -131,38 +141,36 @@ describe("the snapshot the mission control reads", () => {
 			at: NOW,
 		};
 		const reused = view({
-			waiting: { messages: [orphan], dropped: 0 },
+			waiting: { messages: [orphan], replies: new Set<string>() },
 			roster: [{ id: "s-new", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 }],
 		});
 		expect(reused.waiting.messages[0]?.to).toEqual([{ id: "s-gone", label: "billing-core", state: "absent" }]);
 		// The id that does have a record still answers, so the fix is the lookup and not a silence.
 		const held = view({
-			waiting: { messages: [{ ...orphan, to: [{ id: "s-new", label: "billing-core" }] }], dropped: 0 },
+			waiting: { messages: [{ ...orphan, to: [{ id: "s-new", label: "billing-core" }] }], replies: new Set<string>() },
 			roster: [{ id: "s-new", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 1 }],
 		});
 		expect(held.waiting.messages[0]?.to).toEqual([{ id: "s-new", label: "billing-core", state: "live" }]);
 	});
 
-	test("a message landing or being read moves the frame, because no card did", () => {
-		const mail = {
-			messages: [
-				{
-					id: "m-1",
-					from: "s",
-					fromLabel: "s",
-					kind: "message" as const,
-					to: [{ id: "s-me", label: "me" }],
-					text: "hi",
-					at: NOW,
-				},
-			],
-			dropped: 0,
+	test("a debt landing or being answered moves the frame, because no card did", () => {
+		const handoff = {
+			id: "m-1",
+			from: "s",
+			fromLabel: "s",
+			kind: "handoff" as const,
+			to: [{ id: "s-me", label: "me" }],
+			text: "take it",
+			at: NOW,
 		};
-		const none = view();
+		const ask = { ...handoff, id: "m-2", kind: "ask" as const, key: "a1", text: "which lane?" };
+		const roster = [{ id: "s-me", label: "me", mode: "tui", lastSeen: NOW, mail: 0 }];
+		const none = view({ roster });
 		expect(none.waiting).toEqual({ messages: [], dropped: 0 });
-		expect(view({ waiting: mail }).sig).not.toBe(none.sig);
-		// Reading one of a queue of fifteen moves the frame too: the count is part of the signature.
-		expect(view({ waiting: { ...mail, dropped: 1 } }).sig).not.toBe(view({ waiting: mail }).sig);
+		expect(view({ waiting: { messages: [handoff], replies: new Set<string>() }, roster }).sig).not.toBe(none.sig);
+		// A reply naming the ask settles it, so the row leaves and the frame moves back.
+		expect(view({ waiting: { messages: [ask], replies: new Set<string>() }, roster }).sig).not.toBe(none.sig);
+		expect(view({ waiting: { messages: [ask], replies: new Set(["a1"]) }, roster }).sig).toBe(none.sig);
 	});
 
 	test("reads the recent rail off the cards it already drew, capped and counted", () => {
@@ -270,7 +278,7 @@ describe("the mission control's contracts", () => {
 
 	test("says an empty lane, an empty pane, and an empty board in words", () => {
 		expect(BOARD_CLIENT_JS).toContain('section.appendChild(el("p", "bf-lane__empty", lane.empty))');
-		expect(BOARD_CLIENT_JS).toContain('"no mail is waiting"');
+		expect(BOARD_CLIENT_JS).toContain('"nothing is owed"');
 		expect(BOARD_CLIENT_JS).toContain('"nothing has happened yet"');
 		// One sentence for the tab, with the columns folded away, when there is nothing at all.
 		expect(BOARD_CLIENT_JS).toContain("nothing here yet: no cards, no teammates and no mail");
@@ -285,8 +293,9 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain('node.appendChild(document.createTextNode("all (" + to.length + ")"))');
 		// The worst state among the recipients is the one the row wears, and its name is on the hover.
 		expect(BOARD_CLIENT_JS).toContain("STATE_RANK[state] &lt; STATE_RANK[worst]".replace("&lt;", "<"));
-		// The kind is a chip with its word in it, and no glyph: the paper is the only mark left.
-		expect(BOARD_CLIENT_JS).toContain('chipNode({ label: message.kind, tone: "muted" })');
+		// The row says what is owed, in the clause the kind used to spell: one question per row.
+		expect(BOARD_CLIENT_JS).toContain('chipNode({ label: DEBT_WORD[message.owed] || message.owed, tone: "muted" })');
+		expect(BOARD_CLIENT_JS).toContain('nobody: "nobody to read"');
 		// A rail row's kind is a word too, and a move names the lane it went to.
 		expect(BOARD_CLIENT_JS).toContain("ACTIVITY_LABEL[event.kind]");
 		expect(BOARD_CLIENT_JS).toContain('label.replace("{lane}"');

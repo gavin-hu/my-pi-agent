@@ -11,7 +11,6 @@
 import { describe, expect, test } from "bun:test";
 import { AGE_WORDS_JS } from "../../../lib/core/text.ts";
 import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
-import { HISTORY_OWNER_JS } from "../../../lib/workflow/round-text.ts";
 import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";
 import { duplicateFunctions, missingBundleBodies } from "../../../test/helpers/bundle.ts";
 import { BOARD_CLIENT_JS, boardClientJs } from "./client.ts";
@@ -29,16 +28,23 @@ function bundle(secondBody: string | undefined): string {
 }
 
 describe("the fragments' bodies", () => {
-	test("carries the one label comparison the history row calls, and the key its maps are written under", () => {
-		// `isHistoryOwner` crosses as source and compares two labels through `sameWord`, and both the
-		// roster and active fragments key their maps with `labelKey`. A fragment has no import graph, so
-		// every body either calls has to reach the string — the failure is a `ReferenceError` on the
-		// first paint with every static check green, which is why both halves are asserted here.
-		expect(HISTORY_OWNER_JS).toContain("sameWord(");
+	test("carries the label comparison the roster row makes, and the key its maps are written under", () => {
+		// `board.rosterOf` compares a card's owner against a row through `sameWord`, and both the roster
+		// and active fragments key their maps with `labelKey`. A fragment has no import graph, so every
+		// body either calls has to reach the string — the failure is a `ReferenceError` on the first
+		// paint with every static check green, which is why both halves are asserted here.
 		expect(BOARD_CLIENT_JS).toContain("function sameWord(");
 		expect(BOARD_CLIENT_JS).toContain(SAME_WHO_JS);
 		expect(BOARD_CLIENT_JS).toContain("function labelKey(");
 		expect(BOARD_CLIENT_JS).toContain(LABEL_KEY_JS);
+	});
+
+	test("carries no fold and no history row, because the column draws neither", () => {
+		// The row that stated every label the bus had no record of is gone with the rule that grew it:
+		// a fold the fragment cannot find is a `ReferenceError` at the first paint.
+		expect(BOARD_CLIENT_JS).not.toContain("board.foldAt.roster");
+		expect(BOARD_CLIENT_JS).not.toContain("team-history");
+		expect(BOARD_CLIENT_JS).not.toContain("historyLine(");
 	});
 
 	test("carries the sentence for mail it cannot read, because two fragments print it", () => {

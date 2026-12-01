@@ -2,9 +2,9 @@
  * The mail a board counts: what was written, what was told, and what nobody holds.
  *
  * The mailbox is [`mail.ts`](./mail.ts)'s — one message, its guard, the order a queue is read in.
- * This module answers the other question: given the records and one bus directory, how much mail is
- * waiting on whom, which ids a reader has not been told about, and which files belong to no record
- * at all. A board reads it every second, so the answer is a value, never a write.
+ * This module answers the other question: given the records and one bus directory, every message on
+ * it, which ids a reader has not been told about, which asks a reply already names, and which files
+ * belong to no record at all. A board reads it every second, so the answer is a value, never a write.
  *
  * The direction is one way: `mail.ts` holds the message and the inbox walk, and this module reads
  * them. Value-only beyond the one read, and the clock is the caller's.
@@ -17,15 +17,21 @@ import { sanitizeLine } from "../core/text.ts";
 import { busPaths, storedName } from "./layout.ts";
 import { type BusMessage, isBusMessage, type MessageKind, listArrivals } from "./mail.ts";
 
-/** The most mail one page draws: past six, a queue is a backlog with its own card. */
-export const WAITING_LIMIT = 6;
-
-/** One page of the waiting queue, and how much of the queue is past it. */
+/**
+ * The mail on one bus, as one read found it: the rows oldest first, the asks a reply already names,
+ * and the files this build cannot parse.
+ *
+ * No cap here: the bus keeps every message until its TTL or a person ends it, so the page a surface
+ * draws — and the limit it spends — belong to that surface.
+ */
 export interface WaitingPage {
-	/** Oldest first, at most the reader's limit. */
+	/** Oldest first, uncapped: the order is when a message landed, never a sender's clock. */
 	messages: WaitingMail[];
-	/** How many more the bus holds: a queue read to the bottom says so rather than looking quiet. */
-	dropped: number;
+	/**
+	 * Every `replyTo` on the bus, by the value a reply carries: an ask's own id, or the `key` its
+	 * asker minted. An ask is answered when this names either, which is the one fact a debt needs.
+	 */
+	replies: ReadonlySet<string>;
 	/**
 	 * Message files the queue cannot draw, because this build cannot parse them.
 	 *
@@ -57,6 +63,10 @@ export interface WaitingMail {
 	from: string;
 	fromLabel: string;
 	kind: MessageKind;
+	/** The key its sender minted, which a reply may name in place of this message's id. */
+	key?: string;
+	/** The card a handoff assigns, so a board can tell whether that card has moved. */
+	about?: string;
 	/**
 	 * The recipients it is waiting for, in the order the files were read.
 	 *
@@ -102,8 +112,10 @@ export interface InboxMail {
 export interface MailLedger {
 	/** Every inbox the bus holds, in the order their directories sort. */
 	inboxes: InboxMail[];
-	/** Every message waiting anywhere, folded by id, oldest first, uncapped. */
+	/** Every message on the bus, folded by id, oldest first, uncapped. */
 	messages: WaitingMail[];
+	/** Every `replyTo` any file on the bus carries: what says an ask has been answered. */
+	replies: ReadonlySet<string>;
 	/** What the inboxes a record holds add up to: the one number a row, a chip or a count draws. */
 	untold: number;
 }
@@ -128,6 +140,7 @@ export interface MailLedger {
 export async function readMailLedger(busDir: string, records: readonly MailRecord[]): Promise<MailLedger> {
 	const held = new Map(records.map((record) => [storedName(record.id), record]));
 	const byId = new Map<string, WaitingMail>();
+	const replies = new Set<string>();
 	const inboxes: InboxMail[] = [];
 	let untold = 0;
 	for (const dir of await inboxDirs(busDir)) {
@@ -158,6 +171,7 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 				inbox.id = recipient.id;
 				inbox.label = recipient.label;
 			}
+			if (message.replyTo !== undefined) replies.add(message.replyTo);
 			if (!inbox.told.has(message.id)) inbox.untold += 1;
 			inbox.mail.push({ message, at });
 			const seen = byId.get(message.id);
@@ -167,6 +181,8 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 					from: message.from,
 					fromLabel: message.fromLabel,
 					kind: message.kind,
+					...(message.key === undefined ? {} : { key: message.key }),
+					...(message.about === undefined ? {} : { about: message.about }),
 					to: [recipient],
 					text: message.text,
 					at,
@@ -185,7 +201,7 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 	// Oldest first: the front of a queue is the item waiting longest, and the id settles a tie
 	// that one filesystem tick produced.
 	const messages = [...byId.values()].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
-	return { inboxes, messages, untold };
+	return { inboxes, messages, replies, untold };
 }
 
 /** How much mail one session's inbox holds that its record has not been told about. */
@@ -194,19 +210,20 @@ export function untoldIn(ledger: MailLedger, id: string): number {
 }
 
 /**
- * One page of a ledger's queue: the oldest `limit` of it, and how many that left behind.
+ * The bus's page: every message it holds, oldest first, and what a reader needs to judge a debt.
  *
- * A broadcast lands as one file per recipient, so the files that share an id are one
- * message waiting on several people and are drawn once, with every recipient it waits for —
- * folded by session id, because the name it was addressed by may have been taken since.
- * The age is the first copy's: the moment the message became somebody's to read.
+ * A broadcast lands as one file per recipient, so the files that share an id are one message and are
+ * drawn once, with every recipient it waits for — folded by session id, because the name it was
+ * addressed by may have been taken since. The age is the first copy's.
+ *
+ * The cap a surface draws is that surface's: this answers what the bus holds, so a reader that wants
+ * fewer slices it and counts what it left out.
  */
-export function pageOf(ledger: MailLedger, limit = WAITING_LIMIT): WaitingPage {
-	const messages = ledger.messages.slice(0, Math.max(0, limit));
+export function mailOf(ledger: MailLedger): WaitingPage {
 	const refused = refusedOf(ledger);
 	// Absent rather than empty, the idiom every optional fact here follows: a reader that draws
 	// nothing for "no refused files" cannot draw a line about them either.
-	return { messages, dropped: ledger.messages.length - messages.length, ...(refused.length === 0 ? {} : { refused }) };
+	return { messages: ledger.messages, replies: ledger.replies, ...(refused.length === 0 ? {} : { refused }) };
 }
 
 /** The files one session's inbox holds that this build cannot read. */
