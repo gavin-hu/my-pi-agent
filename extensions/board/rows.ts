@@ -14,11 +14,11 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { type Card, cardRef, DEFAULT_PRIORITY, holds, priorityOf } from "../../lib/workflow/card.ts";
+import { type Card, cardRef, DEFAULT_PRIORITY, holds, priorityOf } from "../../lib/board/card.ts";
 import { gateOf } from "../../lib/workflow/round.ts";
 import { isUntold } from "../../lib/workflow/signs.ts";
 import { DECISION_TONE, GATE_WORD } from "../../lib/workflow/tone.ts";
-import { LANE_RULES } from "../../lib/workflow/lanes.ts";
+import { LANE_RULES } from "../../lib/board/lanes.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";
 import { type BoardTone, REASON_TONE } from "../../lib/workflow/tone.ts";
 import { sanitizeLine } from "../../lib/format.ts";

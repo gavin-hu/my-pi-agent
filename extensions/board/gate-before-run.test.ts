@@ -31,7 +31,7 @@ import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { VerifyRun } from "../../lib/workflow/verify.ts";
-import { MAX_NOTE } from "../../lib/workflow/card.ts";
+import { MAX_NOTE } from "../../lib/board/card.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

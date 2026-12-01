@@ -9,9 +9,9 @@ import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
 import { shortenPath } from "../format.ts";
-import type { Card } from "./card.ts";
+import type { Card } from "../board/card.ts";
 import { gonePlans, planForContract, planForExecute, planIsGone, proved } from "./artifact.ts";
-import { contractRoute } from "./lanes.ts";
+import { contractRoute } from "../board/lanes.ts";
 
 const ROOT = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-board-artifact-")));
 const STORE = join(ROOT, "plans", "abc123");

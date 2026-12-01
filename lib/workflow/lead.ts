@@ -15,7 +15,7 @@
 
 import { sameWord } from "../session/who.ts";
 import type { SessionPresence } from "../session/roster.ts";
-import { type Card, cardRef, holds, normalizeNote } from "./card.ts";
+import { type Card, cardRef, holds, normalizeNote } from "../board/card.ts";
 import type { BoardConfig } from "./config.ts";
 import {
 	askLead,
@@ -25,8 +25,8 @@ import {
 	normalizeInstruction,
 	SIGN_WORDS,
 	type Verification,
-} from "./contract.ts";
-import { contractRoute, LANE_RULES, type Lane } from "./lanes.ts";
+} from "../board/contract.ts";
+import { contractRoute, LANE_RULES, type Lane } from "../board/lanes.ts";
 import type { Actor, Prepared } from "./rules.ts";
 import {
 	currentReview,

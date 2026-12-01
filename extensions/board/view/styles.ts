@@ -10,7 +10,7 @@
  * with rows under it, and the only box on the page is the record in its dialog.
  */
 
-import { LANE_RULES, LANES, type LaneRole } from "../../../lib/workflow/lanes.ts";
+import { LANE_RULES, LANES, type LaneRole } from "../../../lib/board/lanes.ts";
 import { BOARD_TONES } from "../../../lib/workflow/tone.ts";
 import { pageSheet } from "../../../lib/web/index.ts";
 

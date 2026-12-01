@@ -17,7 +17,7 @@ import { isAbsolute, join } from "node:path";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/env.ts";
 import { LEAD_MODE_ENTRY_TYPE, PLAN_MODE_ENTRY_TYPE } from "../../lib/mode-state.ts";
 import { JOB_TOOL, WATCH_TOOL } from "../../lib/tool-names.ts";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
@@ -74,7 +74,7 @@ describe("a session with no card in flight", () => {
 
 	test("is judged by nothing else: readers and the board's own verbs pass", () => {
 		const held = [planned()];
-		expect(gate(held, "read", { path: "lib/workflow/card.ts" })).toBeUndefined();
+		expect(gate(held, "read", { path: "lib/board/card.ts" })).toBeUndefined();
 		expect(gate(held, "grep", { pattern: "lane" })).toBeUndefined();
 		expect(gate(held, "board", { action: "move", card: "928", lane: "execute" })).toBeUndefined();
 		expect(gate(held, "session", { action: "claim", paths: "a.ts" })).toBeUndefined();
@@ -193,7 +193,7 @@ describe("an execute card is the boundary", () => {
 	});
 
 	test("a card that names no paths scopes nothing", () => {
-		expect(gate([inExecute({ paths: [] })], "write", { path: "lib/workflow/card.ts" })).toBeUndefined();
+		expect(gate([inExecute({ paths: [] })], "write", { path: "lib/board/card.ts" })).toBeUndefined();
 	});
 
 	test("refuses a path outside the worktree, where no hint can reach", () => {

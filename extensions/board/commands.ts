@@ -14,8 +14,8 @@
 
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ArtifactProof } from "../../lib/workflow/artifact.ts";
-import { cardRef, normalizeCardId, type Card } from "../../lib/workflow/card.ts";
-import type { Lead } from "../../lib/workflow/contract.ts";
+import { cardRef, normalizeCardId, type Card } from "../../lib/board/card.ts";
+import type { Lead } from "../../lib/board/contract.ts";
 import { isLead, personActor, type Sign, signMark } from "../../lib/workflow/signs.ts";
 import type { Actor, CardOp } from "../../lib/workflow/rules.ts";
 import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";

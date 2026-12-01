@@ -24,7 +24,7 @@ import {
 import { landCardDoor } from "./land-action.ts";
 import type { LandSeat, LandStore } from "./land-action.ts";
 import { SEAT_VERSION, type SeatHolder, type SeatRead } from "../../lib/workflow/seat-lease.ts";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import { type LandRow, parseNumstat } from "../../lib/workflow/land.ts";
 import { landScope, landSubject } from "../../lib/workflow/land-subject.ts";
 

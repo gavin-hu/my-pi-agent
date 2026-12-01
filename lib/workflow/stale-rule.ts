@@ -30,7 +30,7 @@ import { verbFingerprint as digestOf } from "./land-verb.ts";
  * The files whose text *is* the board's judgement.
  *
  * `landing.ts` decides a close and the chain it reads, `steps.ts` a plan's progress, `rules.ts` every
- * operation's preconditions, and `lanes.ts` which moves exist at all — so a guard holding fewer of
+ * operation's preconditions, and `board/lanes.ts` which moves exist at all — so a guard holding fewer of
  * them would pass a stale rule. `signs.ts` and `seat-lease.ts` are out on purpose: they decide who may
  * ask, and a stale close is about the chain rather than the asker.
  */
@@ -38,7 +38,7 @@ export const RULE_SOURCES: readonly string[] = [
 	fileURLToPath(new URL("./landing.ts", import.meta.url)),
 	fileURLToPath(new URL("./steps.ts", import.meta.url)),
 	fileURLToPath(new URL("./rules.ts", import.meta.url)),
-	fileURLToPath(new URL("./lanes.ts", import.meta.url)),
+	fileURLToPath(new URL("../board/lanes.ts", import.meta.url)),
 	// Last, and here at all because this file spells the list: a tree that changes only this one —
 	// weakening `staleRule` itself — would otherwise be invisible to the comparison it runs.
 	fileURLToPath(import.meta.url),

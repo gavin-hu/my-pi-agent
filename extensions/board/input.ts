@@ -12,8 +12,8 @@ import {
 	normalizePathHints,
 	normalizePriority,
 	normalizeTitle,
-} from "../../lib/workflow/card.ts";
-import { normalizeBreaking, normalizeType } from "../../lib/workflow/kind.ts";
+} from "../../lib/board/card.ts";
+import { normalizeBreaking, normalizeType } from "../../lib/board/kind.ts";
 import type { CreateInput } from "../../lib/workflow/store.ts";
 
 /** The first note, or nothing when the body carries none. */

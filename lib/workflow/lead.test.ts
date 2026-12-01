@@ -21,9 +21,9 @@ import {
 	VERIFY,
 	verifying,
 } from "../../test/helpers/fixtures/board-rules.ts";
-import { type Card } from "./card.ts";
+import { type Card } from "../board/card.ts";
 import { type BoardConfig, boardConfig } from "./config.ts";
-import { askLead, type Lead, leadName } from "./contract.ts";
+import { askLead, type Lead, leadName } from "../board/contract.ts";
 import { landedBeforeExecute } from "./landing.ts";
 import {
 	failedSpotCheck,

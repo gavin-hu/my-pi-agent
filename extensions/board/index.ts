@@ -25,7 +25,7 @@ import {
 	type Unregister,
 } from "../../lib/session/client.ts";
 import { BOARD_TOOL, PLAN_TOOL, SESSION_TOOL, TEAM_TOOL } from "../../lib/tool-names.ts";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";

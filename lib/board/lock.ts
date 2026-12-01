@@ -44,7 +44,7 @@ import { FILE_MODE, ensurePrivateDir } from "../json.ts";
  * registration path is what `test/dependencies.test.ts` holds every entry to, and the module cache
  * makes the ask after the first one free.
  */
-const provenance = () => import("./proven-remove.ts");
+const provenance = () => import("../workflow/proven-remove.ts");
 
 /** How long one acquisition waits for a live holder before answering nothing. */
 export const LOCK_WAIT_MS = 100;

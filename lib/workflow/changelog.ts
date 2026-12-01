@@ -15,7 +15,7 @@
  * (`Bun`) is lowercased with the imperatives.
  */
 
-import type { CardType } from "./kind.ts";
+import type { CardType } from "../board/kind.ts";
 
 /** Keep a Changelog's subsections, in the order the file must hold them. */
 export const CHANGELOG_SECTIONS = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"] as const;

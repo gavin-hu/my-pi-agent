@@ -13,7 +13,7 @@
  */
 
 import { textResult } from "../../lib/tool-result.ts";
-import { type Card, cardArg, cardRef, laneSince } from "../../lib/workflow/card.ts";
+import { type Card, cardArg, cardRef, laneSince } from "../../lib/board/card.ts";
 import { archivableOf } from "../../lib/workflow/round.ts";
 import { parseAge, plural } from "../../lib/format.ts";
 import type { Actor } from "../../lib/workflow/rules.ts";

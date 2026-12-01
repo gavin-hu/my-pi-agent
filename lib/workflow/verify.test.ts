@@ -14,8 +14,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createChildSupervisor } from "../child.ts";
 import type { SpawnedProcess, SpawnFn } from "../spawn.ts";
-import type { Card } from "./card.ts";
-import type { Verification } from "./contract.ts";
+import type { Card } from "../board/card.ts";
+import type { Verification } from "../board/contract.ts";
 import {
 	defaultVerifyRun,
 	MAX_VERIFY_OUTPUT,

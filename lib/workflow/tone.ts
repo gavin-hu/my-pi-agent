@@ -29,7 +29,7 @@
  * Value-only: no I/O, no clock, no card.
  */
 
-import type { LaneRole } from "./lanes.ts";
+import type { LaneRole } from "../board/lanes.ts";
 import type { ReasonKind } from "./reason.ts";
 
 /**

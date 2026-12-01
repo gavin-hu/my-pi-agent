@@ -27,9 +27,9 @@ import {
 	type LandingVerdict,
 	resolveLanding,
 } from "../../lib/workflow/landing.ts";
-import { type Lane, workStartedAt } from "../../lib/workflow/lanes.ts";
+import { type Lane, workStartedAt } from "../../lib/board/lanes.ts";
 
-import { normalizeCardId } from "../../lib/workflow/card.ts";
+import { normalizeCardId } from "../../lib/board/card.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { BoardStore } from "../../lib/workflow/store.ts";
 

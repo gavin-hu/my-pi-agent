@@ -28,23 +28,7 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { posixPath } from "./helpers/files.ts";
 import { importEdges, resolveFile } from "./helpers/graph.ts";
-import {
-	dirsOf,
-	extensionsDir,
-	filesIn,
-	libDir,
-	relative,
-	repo,
-	sourceFiles,
-	testDir,
-	textOf,
-} from "./helpers/scan.ts";
-
-/**
- * The old domain directory name, assembled so this file's own text does not match the scan
- * that proves the name is gone from everywhere else.
- */
-const OLD_DOMAIN = ["lib", "board"].join("/");
+import { dirsOf, extensionsDir, filesIn, libDir, relative, repo, sourceFiles, textOf } from "./helpers/scan.ts";
 
 interface Edge {
 	/** The importing file, relative to the repository. */
@@ -229,21 +213,10 @@ describe("the dependency layers", () => {
 		expect(offenders("board", ["extensions/team/", "extensions/session-bus/"])).toEqual([]);
 	});
 
-	test("the old domain name is gone from every source and page but the changelog", () => {
-		// The changelog is history: its bullets describe the tree as it was, and rewriting them
-		// would make an old entry cite a path that did not exist when it landed.
-		const files = [
-			...filesIn(libDir),
-			...filesIn(extensionsDir),
-			...filesIn(testDir),
-			...filesIn(join(repo, "docs")),
-			join(repo, "AGENTS.md"),
-			join(repo, "CONTRIBUTING.md"),
-			join(repo, "README.md"),
-		].filter((file) => file.endsWith(".ts") || file.endsWith(".md"));
-		const stale = files.filter((file) => textOf(file).includes(OLD_DOMAIN)).map(relative);
-		expect(stale).toEqual([]);
-	});
+	// The rule that forbade the spelling `lib/board` was the rename of #1089 proved finished, not a
+	// layering invariant: `lib/team/` and `lib/session/` already carry surface names, and #1102 puts
+	// the record's floor back under `lib/board/` on purpose. What replaced it is the ladder above,
+	// which says which directory may reach which — a name proves nothing about a direction.
 
 	test("a served prefix is spelled only by the page that claims it", () => {
 		// Two pages answer on the session's one origin, and each prefix is mounted only while its

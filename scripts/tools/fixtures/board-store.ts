@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Card } from "../../../lib/workflow/card.ts";
+import type { Card } from "../../../lib/board/card.ts";
 import { planForContract } from "../../../lib/workflow/artifact.ts";
 import { provedPlan } from "../../../extensions/board/proof.ts";
 import { boardConfig, type BoardConfig } from "../../../lib/workflow/config.ts";

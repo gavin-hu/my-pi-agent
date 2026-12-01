@@ -19,10 +19,10 @@ import { busLoaded, createDeliver, type Deliver } from "../../lib/session/client
 import { strayField } from "../../lib/stray-fields.ts";
 import { textResult } from "../../lib/tool-result.ts";
 import { planForContract } from "../../lib/workflow/artifact.ts";
-import { type Card, cardArg, normalizeCardId } from "../../lib/workflow/card.ts";
-import type { Verification } from "../../lib/workflow/contract.ts";
+import { type Card, cardArg, normalizeCardId } from "../../lib/board/card.ts";
+import type { Verification } from "../../lib/board/contract.ts";
 import type { LandingVerdict } from "../../lib/workflow/landing.ts";
-import { type Lane, movableLanes } from "../../lib/workflow/lanes.ts";
+import { type Lane, movableLanes } from "../../lib/board/lanes.ts";
 import { ranClause } from "../../lib/workflow/round-text.ts";
 import type { CardOp } from "../../lib/workflow/rules.ts";
 import { actorOf, type BoardSession, wordOf } from "../../lib/workflow/session.ts";

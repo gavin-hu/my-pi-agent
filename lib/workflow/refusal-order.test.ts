@@ -29,9 +29,9 @@ import {
 	refusal,
 	written,
 } from "../../test/helpers/fixtures/board-rules.ts";
-import { MAX_NOTE } from "./card.ts";
-import { MAX_CONTRACT } from "./contract.ts";
-import { MAX_BLOCKED } from "./lanes.ts";
+import { MAX_NOTE } from "../board/card.ts";
+import { MAX_CONTRACT } from "../board/contract.ts";
+import { MAX_BLOCKED } from "../board/lanes.ts";
 import { reviewGate } from "./lead.ts";
 
 describe("a review's note", () => {

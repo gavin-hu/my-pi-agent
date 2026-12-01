@@ -9,21 +9,13 @@
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
-import { BLOCKERS, MAX_BLOCKED } from "../../lib/workflow/lanes.ts";
-import {
-	MAX_DEPENDS,
-	MAX_NOTE,
-	MAX_PATH,
-	MAX_PATHS,
-	MAX_PLAN,
-	MAX_TITLE,
-	PRIORITIES,
-} from "../../lib/workflow/card.ts";
-import { CARD_TYPES } from "../../lib/workflow/kind.ts";
-import { MAX_CONTRACT } from "../../lib/workflow/contract.ts";
+import { BLOCKERS, MAX_BLOCKED } from "../../lib/board/lanes.ts";
+import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE, PRIORITIES } from "../../lib/board/card.ts";
+import { CARD_TYPES } from "../../lib/board/kind.ts";
+import { MAX_CONTRACT } from "../../lib/board/contract.ts";
 import { listOf } from "../../lib/format.ts";
 import { StringEnum } from "../../lib/tool-schema.ts";
-import { LANES, movableLanes } from "../../lib/workflow/lanes.ts";
+import { LANES, movableLanes } from "../../lib/board/lanes.ts";
 import { BOARD_ACTIONS } from "./types.ts";
 
 export const BoardParams = Type.Object({

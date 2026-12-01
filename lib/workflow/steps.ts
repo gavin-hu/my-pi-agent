@@ -30,7 +30,7 @@ import {
 	normalizeShelfNote,
 	normalizeTitle,
 	priorityOf,
-} from "./card.ts";
+} from "../board/card.ts";
 import { type BoardConfig } from "./config.ts";
 import {
 	CONTRACT_LINES,
@@ -39,14 +39,14 @@ import {
 	mergedContract,
 	missingContractFields,
 	normalizeContractField,
-} from "./contract.ts";
+} from "../board/contract.ts";
 import type { LandingVerdict } from "./landing.ts";
-import { breakingOf, normalizeBreaking, normalizeType } from "./kind.ts";
-import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "./lanes.ts";
+import { breakingOf, normalizeBreaking, normalizeType } from "../board/kind.ts";
+import { blockFields, LANE_RULES, type Lane, type Requirement, targetsFrom, transitionOf } from "../board/lanes.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
 import { answered, appendNote, owesAnnouncement, penMark, requestRefusal, signedAs, signNote } from "./signs.ts";
 import { ownerRefusal, type WipLimits, wipRefusal } from "./limits.ts";
-import { owesHandoff } from "./card.ts";
+import { owesHandoff } from "../board/card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
 import type { Actor, CardOp, Prepared } from "./rules.ts";
 

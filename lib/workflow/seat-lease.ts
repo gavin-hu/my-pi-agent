@@ -36,7 +36,7 @@ import { join } from "node:path";
 import { hasErrorCode, messageOf } from "../errors.ts";
 import { FILE_MODE, ensurePrivateDir } from "../json.ts";
 import { sameWho } from "../session/who.ts";
-import { type BoardLock, lockBoard } from "./lock.ts";
+import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { renameInto } from "./store.ts";
 import { notToldLine } from "./lead.ts";
 import { removeIfProven } from "./proven-remove.ts";

@@ -11,7 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Card } from "../../lib/workflow/card.ts";
+import type { Card } from "../../lib/board/card.ts";
 import { landingGate, landingVerdict } from "../../lib/workflow/landing.ts";
 import { landCard } from "../../lib/workflow/land.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";

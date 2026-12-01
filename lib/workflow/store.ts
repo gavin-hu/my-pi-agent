@@ -36,13 +36,13 @@ import { hasErrorCode, messageOf } from "../errors.ts";
 import { shortenPath } from "../format.ts";
 
 import { FILE_MODE, ensurePrivateDir } from "../json.ts";
-import { type Card, cardRef, type Priority } from "./card.ts";
-import type { EndedCard } from "./ended.ts";
+import { type Card, cardRef, type Priority } from "../board/card.ts";
+import type { EndedCard } from "../board/ended.ts";
 import type { NoticeKind } from "./notice.ts";
-import type { CardType } from "./kind.ts";
-import { CARD_FILE, readCardFile, readdirSafe, type Skip, scanPile } from "./read.ts";
+import type { CardType } from "../board/kind.ts";
+import { CARD_FILE, readCardFile, readdirSafe, type Skip, scanPile } from "../board/read.ts";
 import { indexOf } from "./links.ts";
-import { lockBoard } from "./lock.ts";
+import { lockBoard } from "../board/lock.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
 import { type Actor, applyOp, type CardOp, createCard } from "./rules.ts";
 
@@ -326,7 +326,7 @@ export function createStore(
 		await ensure();
 		// The counter's module loads with the first add rather than with the extension: the entry
 		// budgets in `test/dependencies.test.ts` may only fall, so a board that never adds pays nothing.
-		const { nextCardId } = await import("./ids.ts");
+		const { nextCardId } = await import("../board/ids.ts");
 		let lastError: unknown;
 		for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
 			const id = await nextCardId(dir, cardsDir, endedDir, archiveDir);
@@ -497,7 +497,7 @@ async function writeEnded(endedDir: string, card: Card, actor: Actor, now: numbe
 	ensurePrivateDir(endedDir);
 	// The tombstone's own module loads with the drop that writes one: a board that never drops a card
 	// pays nothing for it, and the record's version is not a second literal here to drift.
-	const { ENDED_VERSION } = await import("./ended.ts");
+	const { ENDED_VERSION } = await import("../board/ended.ts");
 	const ended: EndedCard = {
 		v: ENDED_VERSION,
 		id: card.id,

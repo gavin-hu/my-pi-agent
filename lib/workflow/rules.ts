@@ -30,16 +30,24 @@
  */
 
 import type { ArtifactProof } from "./artifact.ts";
-import type { CardBlock } from "./lanes.ts";
+import type { CardBlock } from "../board/lanes.ts";
 import type { LandingVerdict } from "./landing.ts";
-import { type Card, CARD_VERSION, type CardOwner, cardRef, DEFAULT_PRIORITY, MAX_LOG, type Priority } from "./card.ts";
-import type { CardType } from "./kind.ts";
+import {
+	type Card,
+	CARD_VERSION,
+	type CardOwner,
+	cardRef,
+	DEFAULT_PRIORITY,
+	MAX_LOG,
+	type Priority,
+} from "../board/card.ts";
+import type { CardType } from "../board/kind.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
-import type { Lane } from "./lanes.ts";
+import type { Lane } from "../board/lanes.ts";
 import type { BoardIndex } from "./links.ts";
 import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 
-import type { NoticeField } from "./contract.ts";
+import type { NoticeField } from "../board/contract.ts";
 import { announced, delegate, type HolderFact, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";

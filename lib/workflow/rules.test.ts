@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card, CARD_VERSION, MAX_LOG, MAX_NOTES, holds } from "./card.ts";
+import { type Card, CARD_VERSION, MAX_LOG, MAX_NOTES, holds } from "../board/card.ts";
 import { boardConfig, type BoardConfig } from "./config.ts";
 import { createCard } from "./rules.ts";
 import {

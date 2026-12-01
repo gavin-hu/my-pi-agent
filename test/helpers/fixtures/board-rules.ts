@@ -10,9 +10,9 @@
  * same gate a session does; `card.ts`'s own record is `test/helpers/fixtures/board.ts`.
  */
 
-import type { Card } from "../../../lib/workflow/card.ts";
+import type { Card } from "../../../lib/board/card.ts";
 import { boardConfig, type BoardConfig } from "../../../lib/workflow/config.ts";
-import type { Contract } from "../../../lib/workflow/contract.ts";
+import type { Contract } from "../../../lib/board/contract.ts";
 import type { LandingCommit, LandingProof, LandingVerdict } from "../../../lib/workflow/landing.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/workflow/limits.ts";
 import { indexOf } from "../../../lib/workflow/links.ts";

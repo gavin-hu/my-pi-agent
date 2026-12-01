@@ -28,14 +28,14 @@
 import { overLimit, sanitizeLine } from "../format.ts";
 import type { Card } from "./card.ts";
 import type { Landing } from "./card.ts";
-import type { Actor } from "./rules.ts";
+import type { Actor } from "../workflow/rules.ts";
 
 /** The lead's team name: the label a signature has to carry, and the identity a card file records. */
 export type Lead = string;
 
 // The ask and the grant are `signs.ts`'s, because a presentation is; this module validates the record
-export type { Delegation, SignRequest } from "./signs.ts";
-import { type Delegation, isSignRequest, type SignRequest } from "./signs.ts";
+export type { Delegation, SignRequest } from "../workflow/signs.ts";
+import { type Delegation, isSignRequest, type SignRequest } from "../workflow/signs.ts";
 
 /**
  * The keys every contract file states, in the order a reader names them.

@@ -11,7 +11,7 @@
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
 import { shortenPath } from "../../../lib/format.ts";
-import type { Card } from "../../../lib/workflow/card.ts";
+import type { Card } from "../../../lib/board/card.ts";
 import { buildRound } from "../../../lib/workflow/round.ts";
 import { plansDirFor } from "../../../lib/plans/paths.ts";
 import type { BoardDetails } from "../../../extensions/board/types.ts";

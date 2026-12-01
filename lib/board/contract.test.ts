@@ -21,7 +21,7 @@ import {
 	normalizeContractField,
 	normalizeInstruction,
 } from "./contract.ts";
-import { isSignRequest } from "./signs.ts";
+import { isSignRequest } from "../workflow/signs.ts";
 import {
 	accepted,
 	applyOp,
