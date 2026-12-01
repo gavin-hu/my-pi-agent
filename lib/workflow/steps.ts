@@ -15,7 +15,8 @@
  */
 
 import { listOf } from "../format.ts";
-import { type ArtifactProof, artifactRefusal, planCollision, proved } from "./artifact.ts";
+import { artifactRefusal, planCollision, proved } from "./artifact.ts";
+import type { ArtifactProof } from "./answer.ts";
 import {
 	type Card,
 	type CardOwner,
@@ -39,7 +40,7 @@ import {
 	missingContractFields,
 	normalizeContractField,
 } from "../board/contract.ts";
-import type { LandingVerdict } from "./landing.ts";
+import type { LandingVerdict } from "./answer.ts";
 import { blockFields, type Lane } from "../board/lane.ts";
 import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
@@ -49,7 +50,7 @@ import { ownerRefusal, wipRefusal } from "./limits.ts";
 import type { WipLimits } from "../board/settings.ts";
 import { owesHandoff } from "../board/card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
-import { CardOp, Prepared } from "./rules.ts";
+import type { CardOp, Prepared } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 
 /** Pull a backlog card into `plan`: the one door into the work. */

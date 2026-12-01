@@ -10,9 +10,8 @@
  * records when the message was settled (`SignRecord.told`) and a repeat sign owes it again while absent.
  */
 
-import type { SessionPresence } from "../session/roster.ts";
 import { artifactRefusal } from "./artifact.ts";
-import { type Card, type CardOwner, holds, MAX_NOTES, normalizeNote, owesHandoff } from "../board/card.ts";
+import { type Card, holds, MAX_NOTES, normalizeNote, owesHandoff } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { BoardConfig } from "./config.ts";
 import { LANE_RULES } from "./transitions.ts";
@@ -35,21 +34,8 @@ import {
 	type SignRequest,
 	signStale,
 } from "../board/sign.ts";
-import { CardOp, Prepared } from "./rules.ts";
+import type { CardOp, Prepared } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
-
-/**
- * What the caller found out about the session holding a card, bound to the owner it is about.
- *
- * The binding is the point: a fact about one session must not take another session's card, so a
- * fact computed for an owner the lock no longer reads is no fact at all.
- */
-export interface HolderFact {
-	/** The owner the state was computed for. */
-	owner: CardOwner;
-	/** What the bus said about it; `quiet` and `gone` are the two that let a peer take the card. */
-	state: SessionPresence;
-}
 
 /**
  * A card's notes after one more, with {@link MAX_NOTES} kept and the rest counted: one body for the two

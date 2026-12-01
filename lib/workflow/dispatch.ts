@@ -24,13 +24,13 @@ import { ACTION_FIELDS, BOARD_ACTIONS, normalizeBoardAction } from "./actions.ts
 import { type BoardDetails, refusal } from "./answer.ts";
 import { planForContract } from "./artifact.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
-import type { LandingVerdict } from "./landing.ts";
+import type { LandingVerdict } from "./answer.ts";
 import type { BoardArgs } from "./params.ts";
 import { ranClause } from "./round-text.ts";
 import { CLAIM_NEXT, formatCard } from "./row.ts";
-import type { CardOp } from "./rules.ts";
+import type { CardOp } from "./answer.ts";
 import { actorOf, type BoardSession, wordOf } from "./session.ts";
-import type { VerifyRun } from "./verify.ts";
+import type { VerifyRun } from "./answer.ts";
 
 /**
  * The run a spot-check records, loaded at the first one: a board that never signs a card pays nothing

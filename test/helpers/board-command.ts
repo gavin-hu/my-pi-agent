@@ -28,7 +28,7 @@ import { makeTempTracker } from "./git.ts";
 const PERSON = personActor();
 
 import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/board/page.ts";
-import type { VerifyRun } from "../../lib/workflow/verify.ts";
+import type { VerifyRun } from "../../lib/workflow/answer.ts";
 
 /** A page that records every call and answers with a fixed status. */
 export function fakeBoardPage(): { page: BoardPage; calls: string[] } {

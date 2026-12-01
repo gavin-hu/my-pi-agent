@@ -18,7 +18,7 @@ import { provedPlan } from "../../../lib/workflow/proof.ts";
 import { boardConfig, type BoardConfig } from "../../../lib/workflow/config.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/board/settings.ts";
 import { personActor } from "../../../lib/board/sign.ts";
-import { CardOp } from "../../../lib/workflow/rules.ts";
+import type { CardOp } from "../../../lib/workflow/answer.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import type { WaitingMail } from "../../../lib/session/ledger.ts";

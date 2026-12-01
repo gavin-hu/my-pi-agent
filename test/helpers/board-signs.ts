@@ -15,7 +15,7 @@ import { shortId } from "../../lib/session/who.ts";
 import type { Deliver, SendInput } from "../../lib/session/client.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
-import type { VerifyOutcome, VerifyRun } from "../../lib/workflow/verify.ts";
+import type { VerifyOutcome, VerifyRun } from "../../lib/workflow/answer.ts";
 import { boardHarness } from "./board.ts";
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";

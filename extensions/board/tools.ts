@@ -15,7 +15,7 @@ import type { Deliver } from "../../lib/session/client.ts";
 import { BOARD_TOOL, GIT_TOOL, GIT_VERBS } from "../../lib/tool-names.ts";
 import { StringEnum } from "../../lib/tool-schema.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
-import type { VerifyRun } from "../../lib/workflow/verify.ts";
+import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { BOARD_ACTION_DOCS, BOARD_ACTIONS } from "../../lib/workflow/actions.ts";
 import { type BoardArgs, BoardParams } from "../../lib/workflow/params.ts";
 import { renderBoardCall, renderBoardResult } from "./render.ts";

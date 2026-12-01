@@ -24,7 +24,7 @@ import type { ToolFailure } from "../../lib/tool-result.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { NoticeField } from "../../lib/board/contract.ts";
 import { composeNotice, type NoticeContext, type NoticeKind, NOTICES } from "../../lib/workflow/notice.ts";
-import { CardOp } from "../../lib/workflow/rules.ts";
+import type { CardOp } from "../../lib/workflow/answer.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import type { BoardStore, MutateResult } from "../../lib/workflow/door.ts";
 import type { TeamDetails } from "./types.ts";

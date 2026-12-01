@@ -18,15 +18,9 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../errors.ts";
-import { type ArtifactProof, planForExecute } from "./artifact.ts";
-import {
-	type LandingCommit,
-	landedVerdict,
-	landingVerdict,
-	type LandingProof,
-	type LandingVerdict,
-	resolveLanding,
-} from "./landing.ts";
+import { planForExecute } from "./artifact.ts";
+import type { ArtifactProof, LandingVerdict } from "./answer.ts";
+import { type LandingCommit, landedVerdict, landingVerdict, type LandingProof, resolveLanding } from "./landing.ts";
 import type { Lane } from "../board/lane.ts";
 import { workStartedAt } from "./transitions.ts";
 

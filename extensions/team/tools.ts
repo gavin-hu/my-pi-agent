@@ -54,11 +54,10 @@ import {
 import { type Card, type CardOwner } from "../../lib/board/card.ts";
 import { cardArg, cardRef, cardRefOf } from "../../lib/board/card.ts";
 import type { TeamState } from "../../lib/workflow/join.ts";
-import { indexOf } from "../../lib/workflow/links.ts";
-import { mayOp } from "../../lib/workflow/rules.ts";
+
 import type { Actor } from "../../lib/board/contract.ts";
 import { actorOf, type BoardSession, type SessionName, wordOf } from "../../lib/workflow/session.ts";
-import type { BoardStore } from "../../lib/workflow/door.ts";
+import { type BoardStore, refusalFor } from "../../lib/workflow/door.ts";
 import { askId, askText, DEFAULT_QUESTION, type ReplyRoute } from "./dispatch.ts";
 import {
 	formatAsk,
@@ -291,9 +290,9 @@ export function registerTools(pi: ExtensionAPI, session: BoardSession, deps: Tea
 /**
  * `assign`: check the preconditions, record the owner, then send the handoff.
  *
- * The preconditions are checked with `mayOp`, the same decision the store's `applyOp` will
- * make — and with the store's own limits, so a configured WIP cap is the one the precheck
- * sees — so an assignment the rules would refuse never sends a message at all. The join comes
+ * The preconditions are checked through the store's own `refusalFor`, the same decision its
+ * `mutate` will make — and with the store's own limits, so a configured WIP cap is the one the
+ * precheck sees — so an assignment the rules would refuse never sends a message at all. The join comes
  * before the message, and is the last precondition: the handoff names this session as the one
  * the peer asks for its two gates, so a session the bus will not hold would send a peer to a
  * reply that is refused. A refused join therefore sends nothing, and the card is untouched.
@@ -332,9 +331,9 @@ async function assignCard(
 	if (named.teamRefusal !== undefined) return teamRefusal("assign", named.teamRefusal, card);
 	const target = named.owner ?? actorFor(reached, to);
 	// The board, not just the card: a card that waits on unfinished work, or a `plan` lane
-	// with no room, is refused here, so a handoff for it is never sent. `mayOp` is the
-	// store's own check without the write, and the board's settings are the store's, not a default.
-	const refused = mayOp(card, { kind: "assign", to: target }, me, indexOf(await store.list()), store.config());
+	// with no room, is refused here, so a handoff for it is never sent. The door's `refusalFor`
+	// is the store's own check without the write, and the settings it asks with are the store's.
+	const refused = await refusalFor(store, card, { kind: "assign", to: target }, me);
 	if (refused !== undefined) return teamRefusal("assign", refused, card);
 	// After the rule and before the message: a teamRefusal above still enlists nobody, and this one
 	// has to be answered before anything reaches the peer.
@@ -413,7 +412,7 @@ async function offerCard(
 	// The board, not just the card: a card that waits on unfinished work, one somebody
 	// holds, or a `plan` lane with no room is refused here, so a broadcast for it is never
 	// sent. This is the offer's own rule, asked without the write.
-	const refused = mayOp(card, { kind: "offer" }, me, indexOf(await store.list()), store.config());
+	const refused = await refusalFor(store, card, { kind: "offer" }, me);
 	if (refused !== undefined) return teamRefusal("offer", refused, card);
 
 	// State first, as `assign`: the moment is recorded before the broadcast, and a broadcast that

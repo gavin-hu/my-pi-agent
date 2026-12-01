@@ -29,10 +29,11 @@ import {
 } from "../board/contract.ts";
 import type { Lane } from "../board/lane.ts";
 import { contractRoute, LANE_RULES } from "./transitions.ts";
-import { Prepared } from "./rules.ts";
+import type { Prepared } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 import { currentReview, isLead, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
-import { type HolderFact, answered, grantFor, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
+import type { HolderFact } from "./answer.ts";
+import { answered, grantFor, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**
  * Why `actor` may not sign `card`, or `undefined` when it may.

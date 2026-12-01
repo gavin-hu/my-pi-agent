@@ -166,16 +166,17 @@ the numbers to `applyOp` whole so `rules.ts` stays pure.
 ### artifact.ts
 
 Whether a path is a plan of this repository, which is the one thing the board asks of the
-plan store. `PlanArtifact` is the record the fact is about — the plan's name inside the store,
-so another host joins it to its own store — and `ArtifactCheck` is that record or the sentence
-refusing it: one fact for the state machine to order. `planForContract` requires a `.md` this
+plan store. `PlanArtifact` (stated in `answer.ts`, with the rest of the surface's contract) is the
+record the fact is about — the plan's name inside the store, so another host joins it to its own
+store — and `ArtifactCheck` is that record or the sentence refusing it: one fact for the state
+machine to order. `planForContract` requires a `.md` this
 repository's store holds whose file is there, and answers the name a card keeps;
 `planForExecute` requires the recorded plan to still be there, answers the record the card holds
 verbatim (a name, or the absolute path an older card stored), and names `contractRoute` as the
 way out. The path rules come from [`../plans/paths.ts`](../plans/paths.ts), so the board and the
 plan tool cannot disagree about what a plan path is; the board still never reads a plan.
 
-`ArtifactProof` is why the fact is a question as often as an answer: a door proves a plan before
+`ArtifactProof`, in `answer.ts` beside it, is why the fact is a question as often as an answer: a door proves a plan before
 `store.mutate` takes the board's lock, so a fact taken there is a fact about a moment the write
 has left. `proved` takes the deferred answer where the rule asks for it — inside the locked pass —
 and a caller that already holds one may hand the fact itself. `planIsGone` and `gonePlans` are the
@@ -185,11 +186,23 @@ before it is a file to `stat` — the page passes the session's memoized `planDi
 
 ## The lifecycle
 
+### answer.ts
+
+The contract a surface and a rule meet in, and the only module either has to read for it:
+`CardOp` is the op a surface hands in — the named mutations, with the plan proof, landing verdict
+and holder fact each may carry — `Prepared` is what a rule answers with, and the four shapes they
+name (`ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`) are stated here so a door and
+the rule that reads its answer share one definition. `BoardDetails`, `ArchiveOutcome` and
+`refusal` are the result's state and its refusal sentence, which the renderer and the tool read
+from this module too.
+
 ### rules.ts
 
 The card lifecycle as a pure function of the card, the operation, who asked, the clock, the
-other cards, and the board's limits. `Actor`, `CardOp`, and `createCard` define the inputs;
-`mayOp` is the same decision without the write, which is what `team` asks before it sends a
+other cards, and the board's limits. `Actor` and `createCard` define the inputs, `CardOp` (stated
+in `answer.ts`) is the operation;
+`mayOp` is the same decision without the write, which is what `team` asks through the store's
+`refusalFor` before it sends a
 handoff — a dry run is a question, not a mutation performed as a fake session; and `applyOp`
 is one switch over the card *and* the board index, so a lane change cannot be reachable from
 one surface and refused from another.
@@ -295,6 +308,9 @@ this lane a slot, would this link close a loop, does anything wait on the card b
 the files it refused (`Skip`), and the bytes they occupy, so a page's frame reads the board
 once; `list` and `skipped` are its two halves, and `list` orders a lane by priority then id.
 
+Two read questions a surface asks the store rather than a rule: `refusalFor` is `mayOp` with the
+store's own board and settings, which is how `team` checks a handoff before it sends one, and
+`plansGone` is the plan-gone stat over a frame's cards, resolving the store the session names.
 `archive` renames a finished card's file into the `archive/` pile beside the cards without
 rewriting it, so `read` finds a card in either pile while `list` still reads the board alone —
 and only the board's pile is writable: `mutate` hands `applyOp` the place it found the card
@@ -390,7 +406,7 @@ is a sentence, and a conflict is neither.
 
 The acceptance command a contract may name, and the one run a spot-check records. The board
 executes nothing of its own: `verifySpotCheck(card, cwd, run, now, tree)` reads the contract's
-`verify` line, runs it through the `VerifyRun` seam, and answers either the record
+`verify` line, runs it through `answer.ts`'s `VerifyRun` seam, and answers either the record
 (`{ cmd, exit, at, root, branch, checkout, sha }`) or the sentence that stops the sign — so the
 tool's `review` and the person's `/board review` word a red command the same way, from one body.
 `runVerification` is the production seam: a shell in the card's directory, its merged output

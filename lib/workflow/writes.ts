@@ -15,9 +15,9 @@ import { type BoardDetails, refusal } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
 import type { BoardArgs } from "./params.ts";
 import { formatCard, formatDropped } from "./row.ts";
-import type { CardOp } from "./rules.ts";
+import type { CardOp } from "./answer.ts";
 import type { BoardSession } from "./session.ts";
-import type { HolderFact } from "./signs.ts";
+import type { HolderFact } from "./answer.ts";
 
 /**
  * The `reclaim` op, with the one fact its gate reads: what the bus says about the card's holder.

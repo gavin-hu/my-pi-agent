@@ -43,8 +43,10 @@ import { cardRef } from "../board/card.ts";
 import { type CardType, type Priority } from "../board/mark.ts";
 import type { Skip } from "../board/mark.ts";
 import { indexOf } from "./links.ts";
+import { gonePlans } from "./artifact.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
-import { applyOp, type CardOp, createCard } from "./rules.ts";
+import { applyOp, createCard, mayOp } from "./rules.ts";
+import type { CardOp } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 import type { NoticeKind } from "./notice.ts";
 
@@ -467,4 +469,30 @@ async function revisionOnDisk(dir: string, id: string): Promise<number | undefin
 	const { fileNameFor } = await import("../board/path.ts");
 	const read = await (await import("../board/pile.ts")).readCardFile(dir, fileNameFor(id));
 	return "card" in read ? read.card.rev : undefined;
+}
+
+/**
+ * Why `op` would be refused for `actor` on this board, or `undefined` when it would be allowed.
+ *
+ * The decision {@link BoardStore.mutate} makes without the write, asked against this store's own
+ * board and settings so a caller cannot ask with a different one: `team` asks it before it sends a
+ * handoff, so a card the rules would refuse never sends a message. A refusal here is that refusal
+ * there — one rule, asked twice — and `mayOp` names it.
+ */
+export async function refusalFor(store: BoardStore, card: Card, op: CardOp, actor: Actor): Promise<string | undefined> {
+	return mayOp(card, op, actor, indexOf(await store.list()), store.config());
+}
+
+/**
+ * The cards whose recorded plan is gone, in the store `planDir` resolves: one stat per card in a lane
+ * a plan gate is asked from.
+ *
+ * A page's frame asks this once, and the stat is `artifact.ts`'s rule: a surface that resolved a plan
+ * name against its own working directory would call every named plan gone.
+ */
+export async function plansGone(
+	planDir: () => Promise<string>,
+	cards: readonly Pick<Card, "id" | "lane" | "planPath">[],
+): Promise<Set<string>> {
+	return gonePlans(await planDir(), cards);
 }
