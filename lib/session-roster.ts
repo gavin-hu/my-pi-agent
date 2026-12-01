@@ -551,9 +551,8 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
  * which files are sessions is the point of them sharing this walk.
  */
 async function readRecords(dir: string): Promise<RecordedSession[] | undefined> {
-	const { SESSIONS_DIR_NAME, parseSessionRecord, readDocuments, seenOf, watchingOf } = await import(
-		"./session-files.ts"
-	);
+	const { SESSIONS_DIR_NAME, parseSessionRecord, seenOf, watchingOf } = await import("./session-files.ts");
+	const { readDocuments } = await import("./json-doc.ts");
 	const { records, missing } = await readDocuments(join(dir, SESSIONS_DIR_NAME), parseSessionRecord);
 	if (missing) return undefined;
 	return records.map((record) => {
