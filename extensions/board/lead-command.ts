@@ -60,15 +60,15 @@ export async function runLead(call: LeadCall, args: string): Promise<LeadAnswer>
 		.split(/\s+/)
 		.filter(Boolean)
 		.map((word) => word.toLowerCase());
-	if (words.length === 0) return take(call);
-	if (words.length === 1 && words[0] === DROP) return drop(call);
+	if (words.length === 0) return runTake(call);
+	if (words.length === 1 && words[0] === DROP) return runDrop(call);
 	// The first word this door does not take: a typo is answered with both verbs, never with silence.
 	const unknown = words.find((word) => word !== DROP) ?? (words[0] as string);
 	return { text: `lead: "${sanitizeLine(unknown)}" is not a word this door takes — try ${USAGE}`, tone: "warning" };
 }
 
 /** Bare `/lead`: the three things a take can answer, each in the tone it is news in. */
-async function take(call: LeadCall): Promise<LeadAnswer> {
+async function runTake(call: LeadCall): Promise<LeadAnswer> {
 	const answer = await call.door.take(call.ctx);
 	if (answer.kind === "refused") return { text: answer.text, tone: "warning" };
 	// A renewal is not a mode coming on: it is the mode already on, saying so for another term.
@@ -77,7 +77,7 @@ async function take(call: LeadCall): Promise<LeadAnswer> {
 }
 
 /** `/lead drop`: the seat always goes back; what the roster did is the clause after it. */
-async function drop(call: LeadCall): Promise<LeadAnswer> {
+async function runDrop(call: LeadCall): Promise<LeadAnswer> {
 	const answer = await call.door.drop(call.ctx);
 	// Nothing was held, so nothing moved: this door is the way in, and the refusal says which word.
 	if (!answer.was) return { text: "lead: no seat of yours — `/lead` takes it.", tone: "warning" };

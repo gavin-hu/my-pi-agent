@@ -110,9 +110,9 @@ the same question before they read a card or send anything; with no bus loaded n
 **Leaving.** `/team leave` is the inverse: the record goes, and the name with it — it lived on that row — the claims
 it holds are released, the watch stops and the bar stops drawing the name. Two facts hold it back, each with the door
 that frees it: a card this session holds (`board release 935`), which with no record a peer could never take back,
-and the seat (`/lead`), which the next sign would put back on the bus. `/lead` is also the way out
-when the seat is what still holds it — the toggle gives the seat back and leaves in one word, and `team seat drop`
-is the narrower door for a lead who stays a teammate. Joining again either way puts the session back under the same
+and the seat (`/lead drop`), which the next sign would put back on the bus. `/lead drop` is also the way out
+when the seat is what still holds it: it gives the seat back and puts the roster back as the mode found it, so a
+teammate stays one and a session the mode recruited leaves the team. Joining again either way puts the session back under the same
 id, with a name it takes afresh; delivered mail stays until the board discards it or the TTL ends it.
 
 **Plan mode.** Neither `team` nor `session` is read-only, so plan mode refuses both by name; `board list` still reads, and assign waits for the approval.

@@ -13,11 +13,7 @@ import { LEAD_GUIDANCE } from "./runtime.ts";
 
 describe("the seat's refusal", () => {
 	test("reads the same in the gate ladder as in the mode table, for every action it names", () => {
-		for (const action of [
-			"taking a card",
-			"opening `execute` on a card this session holds",
-			"changing worktrees",
-		]) {
+		for (const action of ["taking a card", "opening `execute` on a card this session holds", "changing worktrees"]) {
 			expect(seatCannot(action)).toBe(modeRefusal("lead", action));
 		}
 	});
