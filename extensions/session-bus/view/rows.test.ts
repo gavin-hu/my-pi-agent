@@ -15,10 +15,6 @@ import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { busBoard, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import { sessionDetailBlock, sessionRowLine, sessionRows, summaryCells } from "../rows.ts";
 
-function expectBounded(lines: string[], width: number): void {
-	for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
-}
-
 describe("session rows", () => {
 	test("this session leads, peers follow by label, each with its claims", () => {
 		const rows = sessionRows(busBoard());
@@ -40,7 +36,9 @@ describe("session rows", () => {
 		const peerLine = sessionRowLine(peer, fakeTheme, 80);
 		expect(peerLine).toContain("3 unread");
 		expect(peerLine).toContain("2 claims");
-		expectBounded([sessionRowLine(self, fakeTheme, 40), sessionRowLine(peer, fakeTheme, 40)], 40);
+		for (const line of [sessionRowLine(self, fakeTheme, 40), sessionRowLine(peer, fakeTheme, 40)]) {
+			expect(visibleWidth(line)).toBeLessThanOrEqual(40);
+		}
 	});
 
 	test("neutralizes a peer label with an escape sequence or a newline", () => {
