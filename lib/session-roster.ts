@@ -30,9 +30,10 @@
  */
 
 import { join } from "node:path";
-import type { WaitingPage } from "./session-mail.ts";
 import { sameLabel } from "./session-address.ts";
+import type { SessionDetails } from "./session-details.ts";
 import type { HostRecord } from "./session-files.ts";
+import type { WaitingPage } from "./session-mail.ts";
 import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "./spawn.ts";
 
 /** How long a record's heartbeat stays believable: the rule the bus prunes by. */
@@ -43,6 +44,15 @@ export interface RosterSession {
 	id: string;
 	label: string;
 	mode: string;
+	/**
+	 * When the session first registered, which is the one clock a claim on a name is settled by.
+	 *
+	 * Two live records can wear one name — a sync client, or two panes taking it in one instant — and
+	 * then the older claim keeps it and the younger re-takes (`team-name.ts`). The record's own start
+	 * time is that fact. Absent only on a row a caller composed by hand, and the rule then reads it as
+	 * the oldest claim rather than guessing from a heartbeat.
+	 */
+	startedAt?: number;
 	/** When the session last proved it was alive. */
 	lastSeen: number;
 	/**
@@ -91,6 +101,14 @@ export interface RosterSession {
 	 * written before the field existed, so a reader never claims a peer will be reached.
 	 */
 	watching?: { armed: boolean; wake: boolean };
+	/**
+	 * The extensions' half of the record, as the bus stored it — opaque here.
+	 *
+	 * A row carries it because the owner of each key is the only reader: the team reads its own name off
+	 * it (`session-teammate.ts`) and every other surface learns the word from that module, so this
+	 * reader stores the block and never asks what a key means (#1098, #1099).
+	 */
+	details?: SessionDetails;
 }
 
 /** What a record's heartbeat and its process say together. */
@@ -438,6 +456,7 @@ interface RecordedSession {
 	id: string;
 	label: string;
 	mode: string;
+	startedAt?: number;
 	lastSeen: number;
 	/** The message ids its cursor names, which is what its inbox count subtracts. */
 	told: string[];
@@ -447,6 +466,8 @@ interface RecordedSession {
 	watching?: { armed: boolean; wake: boolean };
 	/** The machine the record named, when it named one. */
 	host?: string;
+	/** The extensions' block, carried and never interpreted. */
+	details?: SessionDetails;
 }
 
 /** The bus as the page draws it: who is on it, what is waiting on it, and the machines behind both. */
@@ -555,6 +576,7 @@ async function readRecords(dir: string): Promise<RecordedSession[] | undefined> 
 			id: record.id,
 			label: record.label,
 			mode: record.mode,
+			startedAt: record.startedAt,
 			lastSeen: record.lastSeen,
 			told: seenOf(record.seenMail) ?? [],
 			...(pid === undefined ? {} : { pid }),
@@ -562,6 +584,7 @@ async function readRecords(dir: string): Promise<RecordedSession[] | undefined> 
 			...(typeof record.turnAt === "number" && Number.isFinite(record.turnAt) ? { turnAt: record.turnAt } : {}),
 			...(watching === undefined ? {} : { watching }),
 			...(record.host === undefined || record.host === "" ? {} : { host: record.host }),
+			...(record.details === undefined ? {} : { details: record.details }),
 		};
 	});
 }
@@ -572,6 +595,7 @@ function rosterRow(record: RecordedSession, mail: number, refused: readonly stri
 		id: record.id,
 		label: record.label,
 		mode: record.mode,
+		startedAt: record.startedAt,
 		lastSeen: record.lastSeen,
 		mail,
 		...(record.host === undefined ? {} : { host: record.host }),
@@ -581,5 +605,6 @@ function rosterRow(record: RecordedSession, mail: number, refused: readonly stri
 		...(record.startToken === undefined ? {} : { startToken: record.startToken }),
 		...(record.turnAt === undefined ? {} : { turnAt: record.turnAt }),
 		...(record.watching === undefined ? {} : { watching: record.watching }),
+		...(record.details === undefined ? {} : { details: record.details }),
 	};
 }
