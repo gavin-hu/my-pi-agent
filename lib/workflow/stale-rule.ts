@@ -19,8 +19,9 @@
  * list is changing a file the comparison already reads.
  *
  * The digest is `land-verb.ts`'s, re-exported as {@link digestOf}: one body, two lists. And this file
- * is loaded by `store.ts` on the write path rather than at registration — `board`'s static graph is
- * at its budget, and a guard nothing needs before the first write belongs there.
+ * is loaded by `door.ts` at a write and by `board`'s `session_start`, both with `import()` rather than
+ * at registration — `board`'s static graph is at its budget, and the start is where the baseline has
+ * to be taken for {@link staleRule}'s sentence to mean what it says.
  */
 
 import { fileURLToPath } from "node:url";

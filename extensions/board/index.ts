@@ -39,6 +39,12 @@ export interface BoardDeps {
 	 * a suite that hands in `session` of its own carries the seam there instead.
 	 */
 	claims?: Claims;
+	/**
+	 * Test seam: the digest of the board's rule files as they are on disk now, which is `createStore`'s
+	 * `fingerprint` option read where a turn asks it. A case that stands where a tree moved passes one;
+	 * the product never does.
+	 */
+	fingerprint?: () => string | undefined;
 }
 
 /**
@@ -67,6 +73,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 */
 	let contextModule: Promise<typeof import("./context.ts")> | undefined;
 	let endedModule: Promise<typeof import("./ended.ts")> | undefined;
+	/** The rules' own clause about a moved tree, loaded on first use, and whether this session has heard it. */
+	let staleModule: Promise<typeof import("./stale-note.ts")> | undefined;
+	let staleTold = false;
 	// The shared retention rule, on the same terms: the `context` handler is where it is used.
 	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
 	const page =
@@ -374,7 +383,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		sessionId = next;
 		read = false;
 		toldNotice = undefined;
+		staleTold = false;
 		heldNow = undefined;
+		// The rules' baseline is taken here rather than at the first write, which is where the guard used to
+		// load: a tree that moves after that write is refused, and one that moved before it is accepted
+		// whole, so the sentence the guard prints would be a promise the process never kept (#1172).
+		// Deferred, so the entry's static graph and its budget do not move.
+		await (staleModule ??= import("./stale-note.ts")).then((note) => note.prime());
 		// A session starts on whatever the record says, which for most sessions is no seat at all: the
 		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
 		// without waiting for a turn (#1133 — nothing on the branch can be a stale copy of this).
@@ -389,6 +404,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	pi.on("session_tree", async (_event, ctx) => {
 		read = false;
 		toldNotice = undefined;
+		staleTold = false;
 		heldNow = undefined;
 		// The tree landed on another branch, which may or may not hold the seat: the same gate, so a jump
 		// onto a seat branch from a process that never seated still narrows and draws the chip.
@@ -401,6 +417,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	pi.on("session_compact", () => {
 		read = false;
 		toldNotice = undefined;
+		staleTold = false;
 	});
 
 	// What a session is told about its own cards, once, before its first turn: which they are, and
@@ -454,7 +471,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// reconcile above has just derived it, so this is the same answer the set was built from.
 		const notice = leadRuntime?.narrowed();
 		const told = notice === undefined ? undefined : JSON.stringify(notice);
-		if (read && told === toldNotice) return undefined;
+		// The guard's own answer, asked before the line is skipped: a tree that moved under this process is
+		// the one thing a turn with no other news still has to say, and the turn it moved is the turn worth
+		// spending it on (#1172). Once, because the refusal is what a session that keeps working meets next.
+		const stale = staleTold
+			? undefined
+			: await (staleModule ??= import("./stale-note.ts")).then((note) => note.staleNote(deps.fingerprint));
+		if (read && told === toldNotice && stale === undefined) return undefined;
 		const context = await (contextModule ??= import("./context.ts"));
 		// The sweep writes first, because a card it hands back this turn is one this session holds:
 		// reading the held list before it names the write in a note and leaves the card itself out of
@@ -477,14 +500,16 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 				: await import("../../lib/workflow/claims.ts").then((claims) =>
 						claims.reclaimHeld(deps.claims ?? claims.busClaims(pi), ctx, held),
 					);
-		// In the order the writes happened: the sweep, then the re-claim.
-		const notes = [swept, reclaimed].filter((note): note is string => note !== undefined);
+		// The clause first, then the writes in the order they happened: the sweep, then the re-claim.
+		const notes = [stale, swept, reclaimed].filter((note): note is string => note !== undefined);
 		const line = context.buildBoardContext(held, notes, notice);
 		const content = [away === undefined ? undefined : `seat: ${away}`, line]
 			.filter((part): part is string => part !== undefined)
 			.join("\n");
 		if (content === "") return undefined;
 		toldNotice = told;
+		// Only now: a turn that could not read the board has said nothing, and the next one still owes this.
+		if (stale !== undefined) staleTold = true;
 		return { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
 	});
 

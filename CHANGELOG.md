@@ -132,6 +132,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: the stale-rules guard speaks at the first write, so a session can work twenty turns on moved rules (#1172)
+
 - `board`: the turn line names `defaultTools`, and an invented door is a red suite (#1171)
 
 - `board`: a landing that dies before the card write leaves a card only an instruction can close (#1161)

@@ -473,6 +473,30 @@ async function revisionOnDisk(dir: string, id: string): Promise<number | undefin
 }
 
 /**
+ * The rules' guard, asked as a question rather than met as a refusal.
+ *
+ * {@link BoardStore.mutate} applies the guard behind `applyOp`, which is right for a write and late
+ * for the session that spends twenty turns designing against rules that already moved (#1172). This
+ * is the same body asked directly, so the clause a turn start carries and the sentence a write
+ * refuses with cannot disagree. `seam` is `createStore`'s `fingerprint` option, threaded here for the
+ * reason a suite threads it there: the digest is the one fact about a rule file nobody fakes.
+ */
+export function staleRuleOn(seam?: () => string | undefined): Promise<string | undefined> {
+	return import("./stale-rule.ts").then((guard) => guard.staleRule(seam));
+}
+
+/**
+ * Load the guard now, so the rules this process holds are the ones on disk at this moment.
+ *
+ * The baseline is taken as `stale-rule.ts` evaluates, so *when* it is first imported is the whole
+ * fact: a session that starts by loading it holds the rule it started with, where one that waits for
+ * its first write holds whatever the tree had become by then.
+ */
+export function primeRuleGuard(): Promise<unknown> {
+	return import("./stale-rule.ts");
+}
+
+/**
  * Why `op` would be refused for `actor` on this board, or `undefined` when it would be allowed.
  *
  * The decision {@link BoardStore.mutate} makes without the write, asked against this store's own

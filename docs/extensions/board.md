@@ -10,7 +10,7 @@ ships, and the lane is the record of which one is owed.
 
 - **One board per repository**, one page: the first `/board` serves it, every other session opens it.
 - **The page is a view**: it follows the files, and nothing is claimed, moved, or signed from a browser.
-- **The lane is the record**: told once which cards are its own and what each owes, and again after a `/tree` or a `/compact`.
+- **The lane is the record**: told once which cards are its own and what each owes, and again after a `/tree` or a `/compact`; and told, once, when the board's own rule files moved under the process — the restart a write would refuse with, said at the turn instead, so it is a decision rather than a discovery.
 - **Steps stay out of it** — they live in the owner's plan and `todo`.
 
 ## What you can do
