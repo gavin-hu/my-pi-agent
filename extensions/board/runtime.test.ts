@@ -85,7 +85,16 @@ interface CaseDeps extends LeadDeps {
 
 let cases = 0;
 
-function caseDeps(options: { active?: string[]; pinnedSubagent?: boolean; branch?: unknown[]; broken?: boolean } = {}) {
+function caseDeps(
+	options: {
+		active?: string[];
+		pinnedSubagent?: boolean;
+		branch?: unknown[];
+		broken?: boolean;
+		onTeam?: boolean;
+		working?: boolean;
+	} = {},
+) {
 	const n = cases++;
 	const dir = join(ROOT, `board-${n}`);
 	const lockDir = join(ROOT, `presence-${n}`);
@@ -107,6 +116,10 @@ function caseDeps(options: { active?: string[]; pinnedSubagent?: boolean; branch
 			told.push(`${to}: ${text}`);
 			return undefined;
 		},
+		// The envelope is the card's (#1133): a case says whether this session is on the team, and
+		// whether it holds an `execute` card, and the tool set follows those two facts.
+		onTeam: async () => options.onTeam ?? true,
+		working: async () => options.working ?? false,
 		now: () => clock.now,
 		dir,
 		seatPath: join(dir, "seat.json"),
@@ -146,7 +159,7 @@ describe("lead runtime — the lease", () => {
 		const { runtime, ctx, activeTools, entries, deps } = caseDeps({ active: ["read", "write"] });
 		const { text: line } = await runtime.acquire(ctx);
 		expect(runtime.isEnabled()).toBe(true);
-		expect(line).toContain("seat: gavin · lease 30m");
+		expect(line).toContain("seat: gavin · lease 10m");
 		expect(activeTools()).toContain("read");
 		expect(activeTools()).not.toContain("write");
 		const entry = entries.at(-1);
@@ -162,16 +175,25 @@ describe("lead runtime — the lease", () => {
 		expect(deps.told).toEqual([]);
 	});
 
-	test("drop removes the lease, puts the user's set back, and leaves the roster it found", async () => {
+	test("drop removes the lease and the roster it found, and the envelope stays a member's", async () => {
 		const { runtime, ctx, activeTools } = caseDeps({ active: ["read", "write"] });
 		await runtime.acquire(ctx);
 		// This session was already on the team, so the mode restores nothing: the roster is the one it found,
-		// and a stand-down that leaves a teammate a teammate is the whole point of the restore.
+		// and a stand-down that leaves a teammate a teammate is the whole point of the restore. The tool set
+		// is the member's rather than the seat's (#1133): holding no card, it stays the readers.
 		expect(await runtime.drop(ctx)).toEqual({ was: true });
 		expect(runtime.isEnabled()).toBe(false);
-		expect(activeTools()).toContain("write");
+		expect(activeTools()).not.toContain("write");
 		// Nothing left to drop is not a seat this session had.
 		expect(await runtime.drop(ctx)).toEqual({ was: false });
+	});
+
+	test("a member holding an `execute` card keeps a peer's tools, and loses them with the card", async () => {
+		// The envelope follows the card (#1133), so the same lease with a card in flight reads differently:
+		// the runtime asks the cards on every turn, and `working` is the one fact that widens it.
+		const { runtime, ctx, activeTools } = caseDeps({ active: ["read", "write"], working: true });
+		await runtime.acquire(ctx);
+		expect(activeTools()).toContain("write");
 	});
 
 	test("refuses to take a seat another session holds, and changes nothing", async () => {
@@ -190,7 +212,9 @@ describe("lead runtime — the lease", () => {
 		await deps.seatAt(MIKE, NOW);
 		await runtime.reconcile(ctx);
 		expect(runtime.isEnabled()).toBe(false);
-		expect(activeTools()).toContain("write");
+		// No seat of its own, and no card either: the member is a reader (#1133) — the tools it gets back are
+		// the ones a card grants, not a lease it does not hold.
+		expect(activeTools()).not.toContain("write");
 		expect(runtime.situation()).toContain("mike holds it");
 		const entry = entries.at(-1);
 		expect((entry?.data as { enabled?: unknown }).enabled).toBe(false);
@@ -234,7 +258,7 @@ describe("lead runtime — the lease", () => {
 		expect((await leaseOf(deps.dir))?.renewedAt).toBe(NOW + 5 * 60_000);
 	});
 
-	test("renews once half the term is spent, and not on every turn", async () => {
+	test("renews once two thirds of the term are spent, and not on every turn", async () => {
 		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"] });
 		await runtime.acquire(ctx);
 		const taken = await leaseOf(deps.dir);

@@ -119,7 +119,7 @@ describe("the words a refusal is printed with", () => {
 
 	test("name the holder the record carries, never a word stored beside it", () => {
 		expect(holderText(lease, namer, NOW)).toContain("gavin holds it");
-		expect(holderText(lease, namer, NOW)).toContain("30m left");
+		expect(holderText(lease, namer, NOW)).toContain("10m left");
 		expect(holderText(lease, namer, NOW + LEASE_MS + 2 * 60_000)).toContain("gavin held it, lapsed 2m ago");
 	});
 

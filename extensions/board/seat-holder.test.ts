@@ -57,6 +57,8 @@ async function seatCase(options: { record?: string; peer?: string; bus?: boolean
 		join: async () => undefined,
 		leave: async () => ({ kind: "absent" }),
 		notify: async () => undefined,
+		onTeam: async () => true,
+		working: async () => false,
 		now: () => clock.now,
 	};
 	const runtime = createLeadRuntime(harness.fake.pi, deps);
@@ -81,7 +83,7 @@ describe("the word a take prints", () => {
 
 		// The take writes the lease and nothing else: the word a reader gets is the roster's row for
 		// this id, so no write had to invent one.
-		expect(text).toContain("seat: tom · lease 30m");
+		expect(text).toContain("seat: tom · lease 10m");
 		expect((await made.lease())?.holder).toEqual({ id: ME });
 	});
 
@@ -181,7 +183,7 @@ describe("a board with no bus", () => {
 		const { text } = await made.runtime.acquire(made.ctx);
 
 		// A solo board still seats a lead: the word is the one `shortId` states, and no write invented one.
-		expect(text).toContain(`seat: ${shortId(ME)} · lease 30m`);
+		expect(text).toContain(`seat: ${shortId(ME)} · lease 10m`);
 		expect(text).not.toContain("gavin");
 	});
 });

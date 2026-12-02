@@ -13,7 +13,7 @@
  * - `reconcile` is the door every turn, `/tree` and `/resume` come through. It reads the store and
  *   writes the branch entry (`lead-mode`) to match, so the entry is this session's *view* of the
  *   seat and `holdsSeat` still answers every synchronous door. A session that holds the lease
- *   renews it once half the term is spent, which is the heartbeat that keeps a working lead seated
+ *   renews it once two thirds of the term are spent, which is the heartbeat that keeps a working lead seated
  *   and lets a dead one's seat fall free. It also puts a seated session back on the team when the
  *   bus has no record of it, which is the half a `/resume` would otherwise lose.
  * - A lease this build cannot read, or somebody else's, is **no seat**: the tool set comes back and
@@ -132,8 +132,25 @@ export interface LeadDeps {
 	join(ctx: ExtensionContext): Promise<TeamState | undefined>;
 	/** Get this session off the team: the bus's record, the claims it held and the slot it stood in. */
 	leave(ctx: ExtensionContext): Promise<LeaveFacts>;
-	/** The one notice a displacement owes: a reason when it did not land, `undefined` when it did. */
+	/**
+	 * The one notice a displacement owes: a reason when it did not land, `undefined` when it did.
+	 */
 	notify(ctx: ExtensionContext, to: string, text: string): Promise<string | undefined>;
+	/**
+	 * Whether this session holds a card in `execute` — the one thing that widens the envelope (#1133).
+	 *
+	 * The envelope used to follow the seat's standing: `held` narrowed, `working` restored. It follows
+	 * the card now, because the seat no longer says who may write — a session writing inside the paths
+	 * it claimed is the whole permission, and one holding nothing but a seat is a coordinator.
+	 */
+	working(ctx: ExtensionContext): Promise<boolean>;
+	/**
+	 * Whether this session is on the board's team: whose envelope this is.
+	 *
+	 * A board with no bus, or a session that never joined, is somebody's own work list — the project's
+	 * person editing with a board open is not a worker to leash. The envelope is the team's rule.
+	 */
+	onTeam(ctx: ExtensionContext): Promise<boolean>;
 	/** The session's clock, so a suite owns the lease's term. */
 	now(): number;
 }
@@ -188,6 +205,12 @@ export interface LeadRuntime {
 	refusal(toolName: string, input: unknown): Promise<string | undefined>;
 }
 
+/** What one turn's envelope is: whether the tools narrow (#1133). */
+export interface Envelope {
+	/** Whether the session holds the readers this turn, because it holds no `execute` card. */
+	narrow: boolean;
+}
+
 export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime {
 	const policy: RolePolicy = createRolePolicy(ROLES.seat, { guidance: LEAD_GUIDANCE });
 	const tools = createToolSetFilter(pi, policy, MODE_TOOLS);
@@ -196,7 +219,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	 * does not, and `undefined` is a session without the seat.
 	 */
 	let standing: SeatStanding | undefined;
-	/** Whether the filter is engaged now, which is the standing being `held` and the tools moved for it. */
+	/** Whether the envelope is engaged now, which is its `narrow` and the tools moved for it. */
 	let narrowed = false;
 	// Tools this leave has to put back; a branch carries the list it hid, so a resumed
 	// seat restores the user's set rather than the mode's own.
@@ -218,6 +241,19 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	const namerOf = async (ctx: ExtensionContext): Promise<SeatNamer> => {
 		const rows = await deps.rows(ctx).catch(() => []);
 		return (id) => wordFor(id, rows);
+	};
+
+	/**
+	 * The envelope for this turn, read from the session's cards rather than from the seat (#1133).
+	 *
+	 * A session on the team with no `execute` card holds the readers; one holding an `execute` card
+	 * keeps a peer's tools, and the card's claimed paths are what bound it. A session off the team is
+	 * nobody's worker — a board open beside somebody's own editing does not leash them.
+	 */
+	const envelopeOf = async (ctx: ExtensionContext): Promise<Envelope> => {
+		const member = await deps.onTeam(ctx).catch(() => false);
+		if (!member) return { narrow: false };
+		return { narrow: !(await deps.working(ctx).catch(() => false)) };
 	};
 
 	const setStatus = (ctx: ExtensionContext): void => {
@@ -242,17 +278,17 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	 * and a reconcile that left that entry alone would let `holdsSeat` speak for a seat the store
 	 * has taken away.
 	 *
-	 * The grant rides the same door. `held` narrows the tool set; `working` restores it, because a seat
-	 * that may hold a card needs the tools a peer has — the card's lanes are what gate it. The chip, the
-	 * renewal and the lead doors are the seat's, not the narrowing's.
+	 * The grant rides the same door. A session holding an `execute` card keeps a peer's tools; one that
+	 * holds nothing — the seat's holder included — keeps the readers. The chip, the renewal and the lead
+	 * doors are the seat's, not the narrowing's.
 	 */
-	const apply = (
+	const apply = async (
 		next: SeatStanding | undefined,
 		ctx: ExtensionContext,
 		options: { reAdd?: boolean; joined?: boolean } = {},
-	): void => {
+	): Promise<void> => {
 		const branch = lastModeState(ctx.sessionManager.getBranch());
-		const narrow = next === "held";
+		const { narrow } = await envelopeOf(ctx);
 		if (narrow && !narrowed) {
 			// A branch that already holds the seat carries the set it hid; a fresh acquisition hides
 			// the one that is there now, which is the user's own.
@@ -366,11 +402,11 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// already held is the teammate this mode found, and one it recruited is its to give back.
 			const made = joined !== undefined;
 			// `/lead` takes the coordination seat: a grant is asked for at the `board seat work` verb.
-			apply("held", ctx, { joined: made });
+			await apply("held", ctx, { joined: made });
 			const answer = await takeSeat({ ...board, now, holder });
 			const namer = await namerOf(ctx);
 			if (!answer.ok) {
-				apply(undefined, ctx, { reAdd: true });
+				await apply(undefined, ctx, { reAdd: true });
 				return { kind: "refused", text: `seat: ${takeRefusedLine(answer.refusal, namer, now)}` };
 			}
 			aside = undefined;
@@ -387,7 +423,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			const joined = lastModeState(ctx.sessionManager.getBranch()).joined === true;
 			const found = await seatOr(ctx);
 			if ("error" in found) {
-				apply(undefined, ctx);
+				await apply(undefined, ctx);
 				return { was: false };
 			}
 			const { board, holder, read } = found.seat;
@@ -398,7 +434,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// A refusal leaves the record where it is, but this session is still not the seat: the
 			// mode follows this session, and the record is the next holder's business.
 			aside = read.kind === "lease" && !mine ? holderText(read.lease, await namerOf(ctx), deps.now()) : undefined;
-			apply(undefined, ctx, { reAdd: true });
+			await apply(undefined, ctx, { reAdd: true });
 			// The seat always goes back — it is what the mode is — and the roster follows only as far as this
 			// mode put it there: a session the bus already held is the teammate the mode found, so a drop leaves
 			// it one. A card that refuses the leave is a clause with the seat already down, which is the one
@@ -413,13 +449,13 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// the lease waits — leaving plan re-arms the same record on the next turn.
 			if (branch.mode === "plan") {
 				aside = undefined;
-				apply(undefined, ctx);
+				await apply(undefined, ctx);
 				return;
 			}
 			const found = await seatOr(ctx);
 			if ("error" in found) {
 				aside = `the board could not be read (${found.error}), so no session holds the seat`;
-				apply(undefined, ctx);
+				await apply(undefined, ctx);
 				return;
 			}
 			const { board, holder, read } = found.seat;
@@ -449,7 +485,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				const joined = await deps.join(ctx);
 				if (joined !== undefined && "error" in joined) aside = `the seat's team record did not land (${joined.error})`;
 			}
-			apply(next, ctx);
+			await apply(next, ctx);
 		},
 		refusal: async (toolName, input) => {
 			// A working seat is not narrowed: it holds a peer's tools, and the card's own gates are what
