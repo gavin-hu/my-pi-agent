@@ -8,10 +8,14 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { busPaths } from "../../lib/session/layout.ts";
+import { listMessages } from "../../lib/session/mail.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { joinBusSession as joins, busToolSession as session } from "../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { idOfFile } from "./mail-store.ts";
+import { createBusStore } from "./store.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -99,7 +103,9 @@ describe("an inbox read", () => {
 		// messages, so a burst of long ones costs one call each rather than twenty slivers.
 		expect(text.length).toBeLessThan(5_000);
 		expect(text).toContain(`0 ${body}`);
-		expect(text).toContain(`… ${20 - 1} more in the inbox — run \`read\` again.`);
+		expect(text).toContain(
+			`… ${20 - 1} more in the inbox — run \`read\` again with \`after: "${first.details.after}".`,
+		);
 		// The details are what the rows render from, so they keep every body the text had to fold.
 		expect(first.details.messages).toHaveLength(20);
 		expect(first.details.messages[0]?.text).toContain(body);
@@ -131,7 +137,9 @@ describe("an inbox read", () => {
 		// The default limit is the whole page a burst of twenty arrives as; the tail counts the mail
 		// past the *text's* own ceiling, which is where the twenty did not fit.
 		expect(shown).toBe(20);
-		expect(first.content[0]?.text).toContain(`… ${60 - 20} more in the inbox — run \`read\` again.`);
+		expect(first.content[0]?.text).toContain(
+			`… ${60 - 20} more in the inbox — run \`read\` again with \`after: "${first.details.after}".`,
+		);
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
@@ -148,12 +156,175 @@ describe("an inbox read", () => {
 
 		const first = await backend.tool.execute("call", { action: "read", limit: 2 }, undefined, undefined, backend.ctx);
 		expect(first.details.messages).toHaveLength(2);
-		expect(first.content[0]?.text).toContain("… 3 more in the inbox — run `read` again.");
+		expect(first.content[0]?.text).toContain(
+			`… 3 more in the inbox — run \`read\` again with \`after: "${first.details.after}".`,
+		);
 
 		// A bounded read names what it left, and the next read — unbounded — shows all five, because nothing
 		// was consumed: five files, five rows.
 		const again = await backend.tool.execute("call", { action: "read" }, undefined, undefined, backend.ctx);
 		expect(again.details.messages).toHaveLength(5);
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("a busy inbox is read to the end by following its own advice", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		for (let index = 0; index < 60; index += 1) {
+			await frontend.bus.send({ to: "backend", text: `message ${index}` });
+		}
+		// The inbox's own arrival order, which is the page's order: mtime, the name breaking a tie.
+		const me = (await backend.bus.status()).me.id;
+		const arrival = (await listMessages(busPaths(dir).inboxOf(me))).map(idOfFile);
+		expect(arrival).toHaveLength(60);
+
+		const pages: Array<{ ids: string[]; after?: string; text: string }> = [];
+		let after: string | undefined;
+		for (;;) {
+			const read = await backend.tool.execute(
+				"call",
+				after === undefined ? { action: "read" } : { action: "read", after },
+				undefined,
+				undefined,
+				backend.ctx,
+			);
+			expect(read.isError).toBeFalsy();
+			const text: string = read.content[0]?.text ?? "";
+			pages.push({
+				ids: read.details.messages.map((mail: { id: string }) => mail.id),
+				after: read.details.after,
+				text,
+			});
+			// The walk is driven by the tail, so a page that repeated itself would never end: ten calls is
+			// already more than the six a 60-message inbox takes at the default limit.
+			expect(pages.length).toBeLessThanOrEqual(10);
+			after = read.details.after;
+			if (!text.includes("more in the inbox")) break;
+		}
+
+		// More than one page, every id exactly once, in the order the mail arrived — nothing skipped,
+		// nothing shown twice, and no id the inbox does not hold.
+		expect(pages.length).toBeGreaterThan(1);
+		const seen = pages.flatMap((page) => page.ids);
+		expect(seen).toEqual(arrival);
+		expect(new Set(seen).size).toBe(seen.length);
+		for (const [index, page] of pages.slice(0, -1).entries()) {
+			const left = pages.slice(index + 1).flatMap((rest) => rest.ids);
+			// The cursor is the last row printed, and the tail's number is exactly what the calls after it
+			// reach: 40, then 20, then nothing.
+			expect(page.after).toBe(page.ids.at(-1));
+			expect(page.text).toContain(
+				`… ${left.length} more in the inbox — run \`read\` again with \`after: "${page.after}".`,
+			);
+		}
+		// The last page names no way on, because there is none.
+		expect(pages.at(-1)?.after).toBeUndefined();
+		expect(pages.at(-1)?.text).not.toContain("more in the inbox");
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("a page the byte budget cuts names the row it stopped at", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		await frontend.bus.send({ to: "backend", text: `first ${"x".repeat(3_990)}` });
+		await frontend.bus.send({ to: "backend", text: "second" });
+		await frontend.bus.send({ to: "backend", text: "third" });
+
+		const me = (await backend.bus.status()).me.id;
+		const held = (await listMessages(busPaths(dir).inboxOf(me))).map(idOfFile);
+		const first = await backend.tool.execute("call", { action: "read" }, undefined, undefined, backend.ctx);
+		const [head, second, third] = first.details.messages.map((mail: { id: string }) => mail.id);
+		// The limit took all three, and the budget cut the text to the first: the two rows it held back
+		// are what the tail promises, so the cursor names the row it printed rather than the last one it
+		// loaded.
+		expect(first.details.messages).toHaveLength(3);
+		const headText: string = first.content[0]?.text ?? "";
+		expect(headText).toContain("first ");
+		expect(headText).not.toContain("second");
+		expect(first.details.after).toBe(head);
+		expect(headText).toContain(`… 2 more in the inbox — run \`read\` again with \`after: "${head}".`);
+
+		const next = await backend.tool.execute(
+			"call",
+			{ action: "read", after: first.details.after },
+			undefined,
+			undefined,
+			backend.ctx,
+		);
+		// The number the tail promised is the page the next call returns, and nothing between the two
+		// pages is lost: the row the cursor named was the last one printed, so the page after it starts
+		// at the row behind it.
+		const rest = next.details.messages.map((mail: { id: string }) => mail.id);
+		expect(rest).toEqual([second, third]);
+		expect(rest).toHaveLength(2);
+		expect([head, ...rest]).toEqual(held);
+		expect(new Set([head, ...rest]).size).toBe(held.length);
+		expect(next.content[0]?.text).not.toContain("more in the inbox");
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("an after the inbox no longer holds is refused, and marks nothing told", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		await frontend.bus.send({ to: "backend", text: "one" });
+		await frontend.bus.send({ to: "backend", text: "two" });
+
+		const first = await backend.tool.execute("call", { action: "read", limit: 1 }, undefined, undefined, backend.ctx);
+		const cursor = first.details.after;
+		expect(cursor).toBe(first.details.messages[0]?.id);
+		const store = createBusStore({ dir });
+		const me = (await backend.bus.status()).me.id;
+		expect((await store.session(me))?.seenMail).toEqual([cursor]);
+
+		// The file the cursor names goes — a person's `x` does — and the page after it is gone with it.
+		await backend.bus.discard([cursor]);
+		const refused = await backend.tool.execute(
+			"call",
+			{ action: "read", after: cursor },
+			undefined,
+			undefined,
+			backend.ctx,
+		);
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0]?.text).toContain(
+			`the inbox no longer holds ${cursor}, so there is no page after it — run \`read\` without \`after\` for the front`,
+		);
+		// Nothing was marked told on the way to the refusal: the cursor the session had is the one it keeps.
+		expect((await store.session(me))?.seenMail).toEqual([cursor]);
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("a malformed after is refused rather than taken as the front", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		await frontend.bus.send({ to: "backend", text: "one" });
+
+		const refused = await backend.tool.execute(
+			"call",
+			{ action: "read", after: "../not a message" },
+			undefined,
+			undefined,
+			backend.ctx,
+		);
+		// A cursor read as absent would show the front again, which is the page the caller already has.
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0]?.text).toContain('after "../not a message" is not a message id');
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
