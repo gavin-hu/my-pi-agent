@@ -103,7 +103,9 @@ hold while you comment — the draft, `Esc`, the sections switch — are in
 still look at the repository's git status and history; a write, an edit, and a shell
 redirect are refused. Reads are not confined — the readers reach whatever the process
 can, as the Limits below say — and a worktree's `guard.blockReadEscapes` is where
-that changes. A delegated agent runs with writing forced off.
+that changes. A delegated agent runs with writing forced off. The mode is one record in a stack
+(`lib/host/policy.ts`): its `allows` is the tool set kept, its `check` is the gate, and the lines the
+model reads are its clauses, rendered once.
 
 ## Limits
 

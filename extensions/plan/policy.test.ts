@@ -8,8 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { ROLES } from "../../lib/host/policy.ts";
-import { createPlanPolicy, PLAN_ALLOWED_TOOLS } from "./policy.ts";
+import { createPlanPolicy, PLAN_ALLOWED_TOOLS, planMode } from "./policy.ts";
 
 /** A schema that enumerates its properties and names no path, so a tool's own hint can open its door. */
 const PATH_FREE = { properties: {} };
@@ -41,7 +40,8 @@ describe("plan policy", () => {
 		const policy = createPlanPolicy(piWith([]));
 		expect(PLAN_ALLOWED_TOOLS).toContain("subagent");
 		// Judged per call rather than admitted by class, so no reader list carries it.
-		expect(ROLES.planning.judged).toContain("subagent");
+		const judges = planMode(piWith([])).judges?.flatMap((judge) => judge.tools) ?? [];
+		expect(judges).toContain("subagent");
 		expect(policy.check("subagent")).toBeUndefined();
 		expect(policy.classify("subagent")).toBe("read-only");
 	});
