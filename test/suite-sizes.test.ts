@@ -103,7 +103,7 @@ const LONG_SUITES: Record<string, number> = {
 	"test/layering.test.ts": 518,
 	"test/dependencies.test.ts": 630,
 	"test/release.test.ts": 633,
-	"test/settings-coverage.test.ts": 490,
+	"test/settings-coverage.test.ts": 500,
 	"test/shared-helpers.test.ts": 628,
 	"test/site-docs.test.ts": 808,
 	"test/theme.test.ts": 560,

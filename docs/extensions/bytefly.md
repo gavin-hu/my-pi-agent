@@ -98,14 +98,14 @@ cached in `~/.pi/agent/bytefly/update.json`. `PI_OFFLINE` skips it, and nothing 
 
 ## Settings
 
-The screen is the catalogue: the fifteen descriptors in screen order. Those are the
-preferences a session changes: fifteen preferences across five headings — Setup,
-Notifications, Session, Board, Team — plus the thirteen `bytefly.json` rows it
-can write. All fifteen are listed in either scope: the three personal-file rows,
+The screen is the catalogue: the sixteen descriptors in screen order. Those are the
+preferences a session changes: sixteen preferences across five headings — Setup,
+Notifications, Session, Board, Team — plus the fourteen `bytefly.json` rows it
+can write. All sixteen are listed in either scope: the three personal-file rows,
 **Startup screen** and **Theme** in Pi's `settings.json`, **Currency** in the
 personal `bytefly.json`, are read when the session starts and land on reload, so
-Project draws them disabled and tagged `· Global`. The list is capped at fifteen rows so the screen fits a 30-row
-terminal, and the scope line reads `bytefly: Settings · Project · 15 settings`.
+Project draws them disabled and tagged `· Global`. The list is capped at sixteen rows so the screen fits a 30-row
+terminal, and the scope line reads `bytefly: Settings · Project · 16 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.

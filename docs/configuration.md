@@ -140,7 +140,7 @@ the file for the scope you want, and the next session reads it.
 | change document read limits | [`file-read`](./configuration-reference.md#file-read--document-and-spreadsheet-extraction) |
 | raise the board's WIP limits or say who is on the team | **Plan limit**, **Execute limit**, **Teammates** in `/bytefly settings`, or [`board`](./configuration-reference.md#board--the-shared-feature-board) and [`team`](./configuration-reference.md#team--the-projects-own-team) |
 
-`/bytefly settings` is a shortlist of the preferences a session changes — fifteen
+`/bytefly settings` is a shortlist of the preferences a session changes — sixteen
 rows across five headings (Setup, Notifications, Session, Board, and Team), named in
 bold above. Everything else — the tuning numbers, the
 cosmetic labels, and the settings Pi's own `/settings` owns — is the file or Pi's
