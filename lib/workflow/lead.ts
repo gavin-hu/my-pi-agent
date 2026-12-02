@@ -76,10 +76,10 @@ function leadAuthority(actor: Actor): boolean {
 /**
  * Why the seat may not take a card, or `undefined` when there is nothing to stop.
  *
- * The seat narrows the tool set and refuses `edit`, so a card it claimed is work it structurally
- * cannot do — and four eyes are the point: the session that approves a contract must not be the one
- * that works it. The work grant that used to open this (`SeatLease.work`) is gone (#1133): a seat
- * that wants a card gives the seat back and takes one as a peer.
+ * Four eyes are the point, and this is the only thing that says so now that the seat narrows
+ * nothing (#1173): the session that approves a contract must not be the one that works it. A lead
+ * that wants a card gives the seat back and takes one as a peer — the same answer #1133 gave, and the
+ * work grant that once opened this (`SeatLease.work`) stays gone.
  */
 export function seatTakes(actor: Actor): string | undefined {
 	return leadAuthority(actor) ? seatCannot("taking a card") : undefined;

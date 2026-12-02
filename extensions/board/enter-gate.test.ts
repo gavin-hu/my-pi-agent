@@ -93,7 +93,9 @@ describe("the handler", () => {
 		const root = temps.track(tempDir("pi-enter-gate-"));
 		for (const tool of MOVING_TOOLS) {
 			for (const input of [{}, { action: "claim" }, { command: "git status" }]) {
-				expect(gateRefusal(held, { tool, input }, { root, pinSubagent: () => undefined })).toBeUndefined();
+				expect(
+					gateRefusal(held, { tool, input }, { root, pinSubagent: () => undefined, leashed: false }),
+				).toBeUndefined();
 			}
 		}
 	});
