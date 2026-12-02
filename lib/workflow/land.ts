@@ -18,13 +18,13 @@
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Card } from "../board/card.ts";
 import { messageOf } from "../core/errors.ts";
+import type { RunGit } from "../git/runner.ts";
 import { changelogPlan } from "./changelog-plan.ts";
 import { type Call, firstLine, short } from "./git-call.ts";
-import { signedVerb, staleVerb } from "./land-verb.ts";
 import { landScopeProblem, landSubject } from "./land-subject.ts";
-import type { RunGit } from "../git/runner.ts";
-import type { Card } from "../board/card.ts";
+import { signedVerb, staleVerb } from "./land-verb.ts";
 import { type DeclaredSuite, declaredSuites, suiteFileOf } from "./suite-declarations.ts";
 
 /** The branch a landing writes. Fixed: the record's landing is resolved against it too. */
@@ -86,6 +86,15 @@ export interface LandOptions {
 	 * verb to the exact text it wrote.
 	 */
 	write?: (path: string, text: string) => void;
+	/**
+	 * The card's own record of the tree this landing was handed, or the sentence refusing it.
+	 *
+	 * Called once every read-only refusal above has passed and immediately before the merge, because
+	 * that position is the whole of the guarantee: a process that dies after the push must leave the
+	 * reviewed commit on the card, and there is no later moment when that tree is still the tip to
+	 * record. A refusal here stops the landing with nothing merged — so no undo is owed.
+	 */
+	record?: () => Promise<string | undefined>;
 }
 
 /** One numstat row, as the proof reports it. */
@@ -211,6 +220,11 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	// act on, and a stale process must not mask one.
 	const stale = staleVerb(options.fingerprint);
 	if (stale !== undefined) return { error: stale };
+
+	// The card's record of the tree it was handed, before the merge that can outlive this process: the
+	// last read-only refusal is behind it, and everything after is git's own work, with an undo.
+	const recorded = options.record === undefined ? undefined : await options.record();
+	if (recorded !== undefined) return { error: recorded };
 
 	const subject = landSubject(card);
 	// A landing that writes the bullet leaves the merge uncommitted, so the line is in the commit that

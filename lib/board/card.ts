@@ -14,13 +14,12 @@
  * Value-only: no I/O, no state.
  */
 
-import { pageSource, sanitizeLine } from "../core/text.ts";
-
 import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "../core/copy.ts";
-import { type Contract, isContract, isHandoff, type Handoff } from "./contract.ts";
-import { isSign, type SignRecord } from "./sign.ts";
-import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";
+import { pageSource, sanitizeLine } from "../core/text.ts";
+import { type CardLanding, type Contract, type Handoff, isCardLanding, isContract, isHandoff } from "./contract.ts";
 import { type CardBlock, isBlock, LANES, type Lane, MAX_BLOCKED, OWNERLESS_LANES } from "./lane.ts";
+import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";
+import { isSign, type SignRecord } from "./sign.ts";
 /** The schema version this build writes. A file with another value is refused, never migrated in place. */
 export const CARD_VERSION = 2;
 
@@ -154,6 +153,8 @@ export interface Card {
 	review?: SignRecord;
 	/** The merge the reviewed commit became; absent when the card closed by instruction. */
 	landed?: { sha: string; at: number };
+	/** The reviewed tree a landing was handed, written before the merge that may not survive it (#1161). */
+	landing?: CardLanding;
 	/**
 	 * What the card is blocked on, while it is in `blocked`.
 	 *
@@ -454,6 +455,7 @@ export function isCard(value: unknown): value is Card {
 	if (card.review !== undefined && !isSign(card.review)) return false;
 	// A read has already dropped a landing it cannot resolve, so this is the shape a write produces.
 	if (card.landed !== undefined && !isLanding(card.landed)) return false;
+	if (card.landing !== undefined && !isCardLanding(card.landing)) return false;
 	if (card.blocked !== undefined && !isBlock(card.blocked)) return false;
 	if (card.shelved !== undefined && !isShelved(card.shelved)) return false;
 	if (card.offeredAt !== undefined && !Number.isInteger(card.offeredAt)) return false;
@@ -563,12 +565,9 @@ export function isEndedCard(value: unknown): value is EndedCard {
 }
 
 /**
- * A card's id as a caller spells it.
- *
- * Pure string rules, and here rather than beside the allocator because every surface pays for the
- * spelling: a second module for them is a module on the board entry's graph, which may only fall.
+ * A card's id as a caller spells it: pure string rules, here because every surface pays, and without
+ * the file name's padding — the record carries `4`, its file is `0004.json`.
  */
-/** A card id without the file name's padding: the record carries `4`, its file is `0004.json`. */
 export function canonicalCardId(id: string): string {
 	return id.replace(/^0+(?=\d)/, "");
 }

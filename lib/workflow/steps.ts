@@ -14,13 +14,11 @@
  * without changing the record — `archive` moves the file, and that is the store's write.
  */
 
-import { listOf } from "../core/text.ts";
-import { artifactRefusal, planCollision, proved } from "./artifact.ts";
-import type { ArtifactProof } from "./answer.ts";
 import {
 	type Card,
 	type CardOwner,
 	type CardShelved,
+	cardRef,
 	dependsOf,
 	holds,
 	normalizeNote,
@@ -29,10 +27,7 @@ import {
 	normalizeShelfNote,
 	normalizeTitle,
 } from "../board/card.ts";
-import { cardRef } from "../board/card.ts";
-import { breakingOf, normalizeBreaking, normalizePriority, normalizeType, priorityOf } from "../board/mark.ts";
-import { type BoardConfig } from "./config.ts";
-import type { BoardAuthority } from "../board/settings.ts";
+import type { Actor } from "../board/contract.ts";
 import {
 	CONTRACT_LINES,
 	type ContractField,
@@ -41,17 +36,19 @@ import {
 	missingContractFields,
 	normalizeContractField,
 } from "../board/contract.ts";
-import type { LandingVerdict } from "./answer.ts";
 import { blockFields, type Lane } from "../board/lane.ts";
-import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
+import { breakingOf, normalizeBreaking, normalizePriority, normalizeType, priorityOf } from "../board/mark.ts";
+import type { BoardAuthority, WipLimits } from "../board/settings.ts";
+import { isPerson, laneReview, penMark, signedAs } from "../board/sign.ts";
+import { listOf } from "../core/text.ts";
+import type { ArtifactProof, CardOp, LandingVerdict, Prepared } from "./answer.ts";
+import { artifactRefusal, planCollision, proved } from "./artifact.ts";
+import { type BoardConfig } from "./config.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spotCheckRefusal } from "./lead.ts";
-import { isPerson, penMark, signedAs } from "../board/sign.ts";
-import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
-import type { WipLimits } from "../board/settings.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
-import type { CardOp, Prepared } from "./answer.ts";
-import type { Actor } from "../board/contract.ts";
+import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
+import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
 
 /**
  * The pool facts an answer clears: an offer, the peer it named, and the shelf.
@@ -169,6 +166,22 @@ function landedSha(verdict: LandingVerdict | undefined): string | undefined {
 }
 
 /**
+ * Record the reviewed tree a landing was handed, before the merge it may not survive (#1161).
+ *
+ * The order is the point: a landing writes git and can die inside it, so the commit its close needs
+ * afterwards is on the card before the merge. The preconditions are the door's own, asked again under
+ * the lock — `execute`, and a spot-check for this execution, because the record is evidence that a
+ * presentation stood behind the tree. A repeat writes nothing: a refused merge is retried.
+ */
+export function recordLanding(card: Card, op: Extract<CardOp, { kind: "landing" }>, now: number): Prepared {
+	if (card.lane !== "execute")
+		return { error: `${cardRef(card.id)} is in ${card.lane}; a landing runs in \`execute\`.` };
+	if (laneReview(card) === undefined) return { error: missingSign(card, "review") };
+	if (card.landing?.sha === op.sha && card.landing.branch === op.branch) return { changed: false, fields: null };
+	return { changed: true, fields: { landing: { sha: op.sha, branch: op.branch, at: now } } };
+}
+
+/**
  * Enter a pulled lane, if it has room.
  *
  * One place for the two lanes a card is pulled into, so the limit is asked once and the
@@ -213,6 +226,10 @@ export function unmet(
 		case "approval":
 			return card.contract?.approved === undefined ? missingSign(card, "approve") : undefined;
 		case "review":
+			// A landing the chain resolved from the card's own record answers the spot-check too (#1161):
+			// only the seat's door writes that record, and it refuses without a current review, while `main`
+			// carrying the tree leaves none to take — the loop that closed `#1156` and `#1159` by instruction.
+			if (card.landing !== undefined && landing !== undefined && "landing" in landing) return undefined;
 			// A card whose chain declares its merge answers the missing sign with the landing door: the one
 			// sentence a reader can act on is the one that names the merge and `override` (#1070).
 			if (landing !== undefined && "shape" in landing && landing.shape === "landed") return undefined;

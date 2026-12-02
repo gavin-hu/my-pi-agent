@@ -17,16 +17,15 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../core/errors.ts";
-import { planForExecute } from "./artifact.ts";
-import type { ArtifactProof, LandingVerdict } from "./answer.ts";
-import { type LandingCommit, landedVerdict, landingVerdict, type LandingProof, resolveLanding } from "./landing.ts";
-import type { Lane } from "../board/lane.ts";
-import { workStartedAt } from "./transitions.ts";
-
 import { normalizeCardId } from "../board/card.ts";
-import type { BoardSession } from "./session.ts";
+import type { Lane } from "../board/lane.ts";
+import { messageOf } from "../core/errors.ts";
+import type { ArtifactProof, LandingVerdict } from "./answer.ts";
+import { planForExecute } from "./artifact.ts";
 import type { BoardStore } from "./door.ts";
+import { type LandingCommit, type LandingProof, landedVerdict, landingVerdict, resolveLanding } from "./landing.ts";
+import type { BoardSession } from "./session.ts";
+import { workStartedAt } from "./transitions.ts";
 
 /**
  * What `store.mutate` should be told about the plan a card records, or `undefined` when it
@@ -85,7 +84,10 @@ export async function landedChain(
 	const id = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = id === undefined ? undefined : await store.read(id);
 	if (id === undefined || card === undefined) return undefined;
-	const reviewed = card.review?.verified?.sha;
+	// The commit a landing was handed, and the sign it was handed with: a landing records the reviewed
+	// tree before it merges (#1161), so the chain can still be read for a card whose sign a later write
+	// withdrew or dropped — there is no tree left to take another one on once `main` carries it.
+	const reviewed = card.review?.verified?.sha ?? card.landing?.sha;
 	// The git readers and their runner load here rather than at registration: a board that never
 	// closes a card pays nothing for them, and the entry's static graph stays where it was.
 	const { defaultBranch, firstParentChainOrThrow, carriedBy, resolvedByMerge } = await import("../git/read.ts");
@@ -169,7 +171,7 @@ export async function moveProofs(
 	const proof = await landedChain(store, rawCard, pi, declared);
 	const id = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = id === undefined ? undefined : await store.read(id);
-	const reviewed = card?.review?.verified?.sha;
+	const reviewed = card?.review?.verified?.sha ?? card?.landing?.sha;
 	// A close this caller cannot read a card for hands no verdict at all, which the gate refuses as
 	// unchecked. `none` is only ever "nothing to prove": a branch with nothing on it, or a card whose
 	// chain declares no merge — `landedVerdict`'s answer, not this function's.
