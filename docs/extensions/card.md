@@ -96,7 +96,7 @@ finished card, refused while another open card still records it as a dependency.
 or a `done` card, or one this session holds, refused while another card waits on it — and it is also the only way
 to remove an archived card, since nothing un-archives.
 
-**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff`, pushes, and tells the holder it is theirs to close, naming the sha `done` resolves against. Its subject is derived, never supplied — the extension the paths name, else the title's `scope:` prefix, else the
+**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff`, pushes, and tells the holder it is theirs to close, naming the sha `done` resolves against. Before the merge it records the tree it was handed on the card — `landing`, the reviewed commit and the branch it was read on — so a landing whose process dies after the push still closes by the merge the chain declares, with no `override`. Its subject is derived, never supplied — the extension the paths name, else the title's `scope:` prefix, else the
 first path's area, else `board` — and the changelog bullet is the landing's: the same scope and the card's title,
 under the heading its `type` earns. A card the window already names gets no second line: the landing writes nothing
 and says `already stated`. A branch that edits `CHANGELOG.md` is refused while the tree carries the verb on disk — bar

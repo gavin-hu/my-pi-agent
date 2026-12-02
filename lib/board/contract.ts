@@ -25,8 +25,8 @@
  * `card.contract`.
  */
 
-import { sanitizeLine } from "../core/text.ts";
 import { overLimit } from "../core/copy.ts";
+import { sanitizeLine } from "../core/text.ts";
 import type { Card, FieldError, Landing } from "./card.ts";
 
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
@@ -318,6 +318,34 @@ function isSizeGatesOutcome(value: unknown): boolean {
 	const gates = value as Record<string, unknown>;
 	if (gates.ran !== undefined) return gates.ran === true && gates.skipped === undefined;
 	return typeof gates.skipped === "string" && gates.skipped !== "";
+}
+
+/**
+ * The reviewed tree a landing was handed, recorded on the card before the merge it may not survive.
+ *
+ * `landed` names the merge that carried the work, and it cannot be written before that merge exists.
+ * This is the other half, and the one a dead process must not take with it: the commit the seat's
+ * landing was handed and the branch the spot-check read it on, so a close with no sign left can still
+ * resolve the merge the chain declares. `sha` is the reviewed commit, never a merge (#1161).
+ */
+export interface CardLanding {
+	/** The reviewed commit: the tree the presentation's run proved. */
+	sha: string;
+	/** The branch that tree was checked out on, as the presentation recorded it. */
+	branch: string;
+	/** When the landing took the record, on the board's clock. */
+	at: number;
+}
+
+/** Whether `value` is a landing record: a commit, the branch it was read on, and a whole moment. */
+export function isCardLanding(value: unknown): value is CardLanding {
+	if (typeof value !== "object" || value === null) return false;
+	const record = value as Record<string, unknown>;
+	if (typeof record.sha !== "string" || !/^[0-9a-f]{7,40}$/.test(record.sha)) return false;
+	if (typeof record.branch !== "string" || record.branch.trim() === "" || record.branch.includes("\n")) {
+		return false;
+	}
+	return typeof record.at === "number" && Number.isInteger(record.at);
 }
 
 /** A string a record carries, or nothing: absent is fine, empty and non-text are not. */

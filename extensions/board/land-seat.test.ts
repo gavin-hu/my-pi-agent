@@ -9,6 +9,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/board/card.ts";
+import type { LandSeat, LandStore } from "../../lib/workflow/land-door.ts";
+import { landCardDoor } from "../../lib/workflow/land-door.ts";
 import {
 	LEASE_MS,
 	SEAT_VERSION,
@@ -19,10 +21,8 @@ import {
 import { signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
-import { cleanLanding, fakeGit, REVIEWED } from "../../test/helpers/land-git.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { landCardDoor } from "../../lib/workflow/land-door.ts";
-import type { LandSeat, LandStore } from "../../lib/workflow/land-door.ts";
+import { cleanLanding, fakeGit, REVIEWED } from "../../test/helpers/land-git.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -57,8 +57,16 @@ function leased(id: string, leaseUntil = NOW + LEASE_MS): SeatRead {
 
 /** The two fakes the door is handed: the board it reads, and the lease as the store holds it. */
 function door(seat: LandSeat, card: Card | undefined = SIGNED) {
+	// The record a landing writes is one mutate: this fake answers it with the card it read, which is
+	// the shape `land`'s door acts on and all a seat case needs to know about the write.
 	const runtime = {
-		store: async (): Promise<LandStore> => ({ read: async () => card }),
+		store: async (): Promise<LandStore> => ({
+			read: async () => card,
+			mutate: async () =>
+				card === undefined
+					? { ok: false, error: "no card" }
+					: { ok: true, card, changed: true, dropped: false, archived: false },
+		}),
 	};
 	return { runtime, seat: async () => seat };
 }

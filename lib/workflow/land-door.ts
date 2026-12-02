@@ -13,14 +13,17 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../host/env.ts";
-import { createExecRunner } from "../git/runner.ts";
-import { type Deliver, createDeliver } from "../session/client.ts";
-import { cardRef, normalizeCardId } from "../board/card.ts";
 import type { Card } from "../board/card.ts";
-import { missingSign } from "./lead.ts";
-import { type LandRow, landCard } from "./land.ts";
+import { cardRef, normalizeCardId } from "../board/card.ts";
 import type { Actor } from "../board/contract.ts";
+import { currentReview } from "../board/sign.ts";
+import { createExecRunner } from "../git/runner.ts";
+import { resolveEffectiveCwd } from "../host/env.ts";
+import { createDeliver, type Deliver } from "../session/client.ts";
+import type { CardOp } from "./answer.ts";
+import type { MutateResult } from "./door.ts";
+import { type LandRow, landCard } from "./land.ts";
+import { missingSign } from "./lead.ts";
 import {
 	holderText,
 	NO_ID_REFUSAL,
@@ -32,11 +35,14 @@ import {
 	seatHolderOf,
 	seatState,
 } from "./seat-lease.ts";
-import { currentReview } from "../board/sign.ts";
 
-/** The store the door reads: what it asks of a board, and nothing more, so a suite can answer it. */
+/**
+ * The store the door asks: the card it reads, and the one write a landing makes — the record of the
+ * tree it was handed, which has to land before the merge. A suite answers with the board's own store.
+ */
 export interface LandStore {
 	read(id: string): Promise<Card | undefined>;
+	mutate(id: string, op: CardOp, actor: Actor, now: number): Promise<MutateResult>;
 }
 
 /**
@@ -125,7 +131,8 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	// hold the seat at all, which is one sentence rather than a lease nobody can be addressed at.
 	const holder = seatHolderOf(me);
 	if (holder === undefined) return { kind: "refused", error: `land needs a seat: ${NO_ID_REFUSAL}` };
-	const refused = seatRefusal(await options.seat(), holder, me);
+	const seated = await options.seat();
+	const refused = seatRefusal(seated, holder, me);
 	if (refused !== undefined) return { kind: "refused", error: refused };
 	const id = normalizeCardId(raw ?? "");
 	if (id === undefined) {
@@ -151,18 +158,40 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 			card,
 		};
 	}
+	/** The card the landing's own record wrote, when it wrote one. */
+	let adopted: Card | undefined;
+	// The two facts the landing is handed, read once: the record the seam writes and the branch `land`
+	// proves are the same tree, and a closure cannot narrow a field it reads later.
+	const reviewed = { sha: evidence.sha, branch: evidence.branch };
 	const answer = await landCard({
 		card,
 		cwd: resolveEffectiveCwd(ctx.cwd),
-		reviewed: { sha: evidence.sha, branch: evidence.branch },
+		reviewed,
 		run: createExecRunner(pi),
+		// The one board write a landing makes, and `landCard` places it immediately before the merge: a
+		// process that dies after the push leaves the reviewed commit on the card, so the close still
+		// resolves the merge the chain declares instead of asking for an instruction (#1161).
+		record: async () => {
+			const written = await store.mutate(
+				card.id,
+				{ kind: "landing", sha: reviewed.sha, branch: reviewed.branch },
+				me,
+				seated.now,
+			);
+			if (!written.ok) return written.error;
+			adopted = written.card;
+			return undefined;
+		},
 		...(options.write === undefined ? {} : { write: options.write }),
 	});
 	if ("error" in answer) return { kind: "refused", error: answer.error, card };
+	// The card the record wrote, when it did: the answer draws the revision the landing left, not the one
+	// it read before it merged.
+	const held = adopted ?? card;
 	const told = await tellHolder({
 		pi,
 		ctx,
-		card,
+		card: held,
 		merged: answer.merge,
 		...(options.notify === undefined ? {} : { notify: options.notify }),
 	});
@@ -173,7 +202,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	return {
 		kind: "landed",
 		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)} · pushed ${answer.pushed}${told}${stated}`,
-		card,
+		card: held,
 	};
 }
 
