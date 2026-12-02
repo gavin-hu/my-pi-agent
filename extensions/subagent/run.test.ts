@@ -13,15 +13,15 @@ import {
 	parseJsonLine,
 	truncateOutput,
 } from "./stream.ts";
-import type { SingleResult, SubagentDetails } from "./types.ts";
-import { assistantMessage, makeFakeSpawn } from "../../test/helpers/fixtures/subagent.ts";
+import type { RunRecord, SingleResult, SubagentDetails } from "./types.ts";
+import { assistantMessage, detailsOf, makeFakeSpawn } from "../../test/helpers/fixtures/subagent.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
-const makeDetails = (results: SingleResult[]): SubagentDetails => ({ mode: "single", results });
+const makeDetails = (results: SingleResult[]): SubagentDetails => detailsOf("single", results);
 
 /** A zeroed result for the pure stream helpers. */
 function emptyResult(): SingleResult {
@@ -253,7 +253,7 @@ describe("runSingleAgent", () => {
 	});
 
 	test("marks the result as running while the process is in flight", async () => {
-		const seen: SingleResult[] = [];
+		const seen: (RunRecord | undefined)[] = [];
 		const { spawn, children } = makeFakeSpawn((child) => {
 			child.line({ type: "message_end", message: assistantMessage("working") });
 		});
@@ -261,11 +261,11 @@ describe("runSingleAgent", () => {
 		const promise = runSingleAgent(
 			options({
 				spawn,
-				onUpdate: (partial) => seen.push(partial.details?.results[0] as SingleResult),
+				onUpdate: (partial) => seen.push(partial.details?.results[0]),
 			}),
 		);
 		await waitFor(() => seen.length > 0);
-		expect(seen[0].exitCode).toBe(-1);
+		expect(seen[0]?.exitCode).toBe(-1);
 
 		children[0].close(0);
 		await promise;

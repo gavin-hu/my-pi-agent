@@ -31,11 +31,15 @@ import {
 } from "../../lib/host/tool-names.ts";
 
 /**
- * Tools that stay available while planning: structured readers (documents
- * included), the trackers, the git-only `bash`, and the known web/question
- * readers. They are also the tools the path backstop does not second-guess.
+ * Tools that may stay active while planning. Two of them are here so they are not filtered out
+ * without being readers: the `tool_call` guard narrows each before it runs. `subagent` is forced
+ * read-only per call, and the board's `board` and `card` admit only their read verb — `read` and
+ * `show` — because a model planning work should be able to read the board it is about to move cards
+ * on, and the hint cannot say that because the same tool writes. `powershell` is deliberately
+ * absent — it is default-denied like any other shell, and the two tools no list carries — the git
+ * reader and the doctor — are admitted by their `none` class instead.
  */
-export const PLAN_SAFE_TOOLS = [
+export const PLAN_ALLOWED_TOOLS = [
 	...WORKSPACE_READERS,
 	TODO_TOOL,
 	GOAL_TOOL,
@@ -43,18 +47,10 @@ export const PLAN_SAFE_TOOLS = [
 	QUESTION_TOOL,
 	WEB_SEARCH_TOOL,
 	WEB_FETCH_TOOL,
+	SUBAGENT_TOOL,
+	BOARD_TOOL,
+	CARD_TOOL,
 ];
-
-/**
- * Tools that may stay active while planning. Two of them are here so they are not
- * filtered out, without being in {@link PLAN_SAFE_TOOLS}: the `tool_call` guard
- * narrows each before the path backstop would see it. `subagent` is forced
- * read-only per call, and the board's `board` and `card` admit only their read verb —
- * `read` and `show` — a model planning work should be able to read the board it is
- * about to move cards on, and the hint cannot say that because the same tool writes.
- * `powershell` is deliberately absent — it is default-denied like any other shell.
- */
-export const PLAN_ALLOWED_TOOLS = [...PLAN_SAFE_TOOLS, SUBAGENT_TOOL, BOARD_TOOL, CARD_TOOL];
 /**
  * Tools always blocked while planning, even when annotated read-only. The `plan`
  * tool is not one of them: plan mode keeps it active in both modes, because its
@@ -73,13 +69,14 @@ export const BASH_BLOCKED_GUIDANCE =
  * Build plan mode's policy: readers and the trackers are admitted by class, the shells are blocked
  * whatever they claim, and any other tool must carry the MCP `readOnlyHint` to pass — the annotation
  * door this mode keeps because it is a read-only *tool* gate, while the seat's role admission takes
- * no testimony. `deny` wins over a hint, so an annotated `write` is still refused.
+ * no testimony. The door reads the schema with the hint, so a hint cannot admit a tool whose
+ * parameters take a file path. `deny` wins over a hint, so an annotated `write` is still refused.
  */
 export function createPlanPolicy(pi: ExtensionAPI): RolePolicy {
 	return createRolePolicy(
 		{ ...ROLES.planning, deny: [...(ROLES.planning.deny ?? []), ...ALWAYS_BLOCKED_TOOLS] },
 		{
-			annotations: (name) => pi.getAllTools().find((tool) => tool.name === name)?.annotations,
+			tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
 			guidance: BLOCKED_GUIDANCE,
 		},
 	);

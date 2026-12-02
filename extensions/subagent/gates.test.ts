@@ -20,7 +20,7 @@ import { EGRESS_TOOLS, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
 import { BUILTIN_AGENTS, type AgentConfig } from "./agents.ts";
 import { buildAgentArgs, READ_ONLY_TOOLS, readOnlyTools } from "./invocation.ts";
 import { CHILD_ENV, CHILD_REFUSAL, runSingleAgent } from "./run.ts";
-import { makeFakeSpawn } from "../../test/helpers/fixtures/subagent.ts";
+import { detailsOf, makeFakeSpawn } from "../../test/helpers/fixtures/subagent.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 
 const worker = BUILTIN_AGENTS.find((agent) => agent.name === "worker")!;
@@ -87,7 +87,7 @@ describe("a writing child", () => {
 				agentName: inherited.name,
 				agents: [inherited],
 				task: "delegate this again",
-				makeDetails: (results) => ({ mode: "single", results }),
+				makeDetails: (results) => detailsOf("single", results),
 				spawn,
 			});
 			expect(result.exitCode).toBe(1);
