@@ -23,7 +23,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
-import { boardHarness } from "../../test/helpers/board.ts";
+import { boardHarness, envelopeEntry } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -32,7 +32,6 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { named } from "../../test/helpers/team-names.ts";
 import board from "./index.ts";
-import { ENVELOPE_ENTRY_TYPE } from "./envelope-entry.ts";
 import { envelopeLine } from "./envelope-line.ts";
 import { createToolSetNarrowings, type Narrowing } from "../../lib/host/tool-set.ts";
 import { createLeadRuntime, LEAD_ALLOWED_TOOLS, type LeadDeps, type WorkAnswer } from "./runtime.ts";
@@ -185,11 +184,6 @@ function runtimeWith(work: LeadDeps["work"], options: { active?: string[]; branc
 	};
 }
 
-/** The entry the runtime writes: a custom entry carrying the names the envelope hid. */
-function entry(hidden: string[]) {
-	return { type: "custom", customType: ENVELOPE_ENTRY_TYPE, data: { hidden } };
-}
-
 describe("what would widen the set", () => {
 	test("names the card this session should move, from the read that decided", async () => {
 		const { ctx, runtime } = runtimeWith(async () => ({ holding: false, widen: { kind: "move", id: "1157" } }));
@@ -286,7 +280,7 @@ describe("the memory a process does not take with it", () => {
 		// process that narrowed it is gone. The entry is the only memory left, and the card is held.
 		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: true }), {
 			active: ["read", "grep"],
-			branch: [entry(["bash", "write", "edit"])],
+			branch: [envelopeEntry(["bash", "write", "edit"])],
 		});
 		await runtime.reconcile(ctx);
 
@@ -311,7 +305,7 @@ describe("the memory a process does not take with it", () => {
 		// Process A: a member holding no `execute` card, which hides the shell and writes the list down.
 		const first = runtimeWith(async () => ({ holding: false }));
 		await first.runtime.reconcile(first.ctx);
-		const written = first.fake.appended.filter((one) => one.customType === ENVELOPE_ENTRY_TYPE);
+		const written = first.fake.appended.filter((one) => one.customType === "board-envelope");
 		expect(written).toHaveLength(1);
 		expect((written[0]?.data as { hidden: string[] }).hidden).toEqual(expect.arrayContaining(["bash", "write"]));
 
@@ -333,7 +327,7 @@ describe("the memory a process does not take with it", () => {
 		let held = false;
 		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: held }), {
 			active: ["read", "grep"],
-			branch: [entry(["bash", "write", "edit"])],
+			branch: [envelopeEntry(["bash", "write", "edit"])],
 		});
 		await runtime.reconcile(ctx);
 		createToolSetNarrowings(fake.pi).reset();
