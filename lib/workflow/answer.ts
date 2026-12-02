@@ -11,16 +11,15 @@
  */
 
 import { type Card, type CardOwner, owesHandoff } from "../board/card.ts";
-import { signRecord } from "../board/sign.ts";
+import type { Actor, NoticeField } from "../board/contract.ts";
 import type { Lane } from "../board/lane.ts";
-import type { NoticeField } from "../board/contract.ts";
-import type { SessionPresence } from "../session/roster.ts";
-import type { DeliveryFailure } from "../session/client.ts";
+import { signRecord } from "../board/sign.ts";
 import { toolError } from "../host/tool-result.ts";
+import type { DeliveryFailure } from "../session/client.ts";
+import type { SessionPresence } from "../session/roster.ts";
 import type { AnyVerb } from "./actions.ts";
 import type { NoticeKind } from "./notice.ts";
 import type { RoundSummary } from "./round.ts";
-import type { Actor } from "../board/contract.ts";
 
 /**
  * The name the bus shows for a holder's session id, when the caller could read it.
@@ -165,6 +164,15 @@ export type CardOp =
 	 */
 	| { kind: "archive" }
 	| ({ kind: "drop" } & HolderLabel)
+	/**
+	 * Record the reviewed tree a landing was handed, before the merge that may not survive it.
+	 *
+	 * The one board write a landing makes, and it is a record rather than a result: `sha` is the commit
+	 * the spot-check proved, `branch` the branch it was read on. Written by `land`'s door through the
+	 * seam `land.ts` runs immediately before `merge`, so the close can resolve the merge from the chain
+	 * when the process that pushed never writes again (#1161). Not a tool action.
+	 */
+	| { kind: "landing"; sha: string; branch: string }
 	/**
 	 * Record that a sign's message to the owner was settled: the bus took it, or there was nobody
 	 * to tell. Written by the door that sent it, after it sent — a sign nobody heard leaves this

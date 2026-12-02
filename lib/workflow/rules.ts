@@ -29,22 +29,32 @@
  * state the other operations never produce.
  */
 
+import { CARD_VERSION, type Card, cardRef, MAX_LOG } from "../board/card.ts";
 import type { Actor } from "../board/contract.ts";
-import type { CardBlock } from "../board/lane.ts";
+import type { CardBlock, Lane } from "../board/lane.ts";
+import { type CardType, DEFAULT_PRIORITY, type Priority } from "../board/mark.ts";
 import type { CardOp, Prepared } from "./answer.ts";
-import { type Card, CARD_VERSION, MAX_LOG } from "../board/card.ts";
-import { cardRef } from "../board/card.ts";
-import { DEFAULT_PRIORITY, type CardType, type Priority } from "../board/mark.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
-import type { Lane } from "../board/lane.ts";
-import type { BoardIndex } from "./links.ts";
-import { archive, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 import { decide } from "./decide.ts";
-
-import { announced, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
+import type { BoardIndex } from "./links.ts";
 import type { NoticeKind } from "./notice.ts";
-import { approve, contractOp } from "./steps.ts";
+import { announced, present } from "./signs.ts";
+import {
+	approve,
+	archive,
+	claim,
+	contractOp,
+	drop,
+	edit,
+	move,
+	note,
+	offer,
+	recordLanding,
+	release,
+	shelve,
+	unshelve,
+} from "./steps.ts";
 
 /**
  * The pile the card was read from: the board, or the archive beside it.
@@ -61,7 +71,10 @@ export type Place = "board" | "archive";
  * A card-shaped field is one no run could see: `title` names the card, `paths` its hints, `priority`
  * how urgent it is, `dependsOn` what it waits for — and a note is a message about the card. The
  * contract's command reads a tree, so none of them can change what a spot-check or an approval
- * covered. Everything else is state: a lane, a contract, a sign, an owner, a block, a landing.
+ * covered. Everything else is state: a lane, a contract, a sign, an owner, a block, a landed merge.
+ *
+ * `landing` is here for the opposite reason: it holds the sign a landing consumed, so a write that
+ * records it must not make that sign stale — a refused merge is retried through the same door.
  *
  * `type` is deliberately absent: it chooses the CHANGELOG section `land` writes, so an edit to it
  * keeps the write stale exactly as a lane move does. `breaking` is a marker the bullet draws, and it is
@@ -74,6 +87,7 @@ const BOOKKEEPING_FIELDS: ReadonlySet<string> = new Set([
 	"paths",
 	"priority",
 	"dependsOn",
+	"landing",
 ]);
 
 /**
@@ -224,6 +238,8 @@ function prepare(
 			return reclaim(card, actor, op.holder, op.swept);
 		case "announced":
 			return announced(card, op, actor, now);
+		case "landing":
+			return recordLanding(card, op, now);
 		case "offer":
 			return offer(card, now, board, config.wip, op.ownerLabel, op.to);
 		case "shelve":

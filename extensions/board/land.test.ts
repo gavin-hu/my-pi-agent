@@ -8,7 +8,13 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { signBus, type Sent } from "../../test/helpers/board-signs.ts";
+import type { Card } from "../../lib/board/card.ts";
+import { shortId } from "../../lib/session/who.ts";
+import { type LandRow, parseNumstat } from "../../lib/workflow/land.ts";
+import type { LandSeat, LandStore } from "../../lib/workflow/land-door.ts";
+import { landCardDoor } from "../../lib/workflow/land-door.ts";
+import { SEAT_VERSION, type SeatNamer, type SeatRead } from "../../lib/workflow/seat-lease.ts";
+import { type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import {
@@ -23,12 +29,6 @@ import {
 	MERGE,
 	REVIEWED,
 } from "../../test/helpers/land-git.ts";
-import { landCardDoor } from "../../lib/workflow/land-door.ts";
-import type { LandSeat, LandStore } from "../../lib/workflow/land-door.ts";
-import { shortId } from "../../lib/session/who.ts";
-import { SEAT_VERSION, type SeatNamer, type SeatRead } from "../../lib/workflow/seat-lease.ts";
-import type { Card } from "../../lib/board/card.ts";
-import { type LandRow, parseNumstat } from "../../lib/workflow/land.ts";
 
 describe("landCard — every refusal, and what it leaves behind", () => {
 	test("refuses a fetch it could not make, before anything is read", async () => {
@@ -151,7 +151,16 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		read: SeatRead = leased("gavin"),
 	): { runtime: { store: () => Promise<LandStore> }; seat: () => Promise<LandSeat> } {
 		return {
-			runtime: { store: async () => ({ read: async () => card }) },
+			// The landing's one board write: a case about the seat reads the answer, not the record.
+			runtime: {
+				store: async () => ({
+					read: async () => card,
+					mutate: async () =>
+						card === undefined
+							? { ok: false, error: "no card" }
+							: { ok: true, card, changed: true, dropped: false, archived: false },
+				}),
+			},
 			seat: async () => ({ read, now: 0, namer }),
 		};
 	}
