@@ -21,9 +21,11 @@ import {
 	executing,
 	finished,
 	grantTo,
+	LEAD,
 	NOW,
 	OTHER,
 	PERSON,
+	PERSON_BOARD,
 	presentedApproval,
 	presentedReview,
 	provedFor,
@@ -157,9 +159,20 @@ describe("approve", () => {
 		);
 	});
 
+	test("a seat signs on an unattended board, and is told the setting on a person's", () => {
+		// The `board.authority` setting is the whole difference, and it is the same word the sign
+		// records: `lead` is the board that runs unattended, `person` the one that waits for a keyboard.
+		const card = written();
+		expect(refusal(applyOp(card, approveOf(card), LEAD, NOW, boardOf(card), PERSON_BOARD))).toContain(
+			"board.authority",
+		);
+		const signed = stepOf(presentedApproval(card), approveOf(card), LEAD);
+		expect(signed.contract?.approved?.by).toBe(LEAD.label);
+	});
+
 	test("refuses a peer, and the person signs as `the person`, never the pronoun", () => {
 		const card = written();
-		expect(refusal(applyOp(card, approveOf(card), OTHER, NOW, boardOf(card)))).toContain("is a person's to sign");
+		expect(refusal(applyOp(card, approveOf(card), OTHER, NOW, boardOf(card)))).toContain("the pen is the person's");
 		const personal = stepOf(presentedApproval(card), approveOf(card), PERSON);
 		expect(personal.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
 		expect(personal.contract?.approved?.by).not.toBe(PERSON_LABEL);
@@ -196,7 +209,7 @@ describe("approve", () => {
 		// A session wearing the person's word has no pen at all: the gate names the two ways a hand
 		// gets one, and asking is the first.
 		const named = { id: "s-named", label: PERSON_SIGN };
-		expect(refusal(applyOp(next, approveOf(next), named, NOW, boardOf(next)))).toContain("is a person's to sign");
+		expect(refusal(applyOp(next, approveOf(next), named, NOW, boardOf(next)))).toContain("the pen is the person's");
 	});
 
 	test("records the note the signer wrote, in the same write", () => {
@@ -258,9 +271,7 @@ describe("review", () => {
 		const card = executing();
 		const held = refusal(applyOp(card, { kind: "review" }, CORE, NOW, boardOf(card)));
 		expect(held).toContain("spot-checked by somebody who does not hold it");
-		expect(refusal(applyOp(card, { kind: "review" }, OTHER, NOW, boardOf(card)))).toContain(
-			"is a person's to spot-check",
-		);
+		expect(refusal(applyOp(card, { kind: "review" }, OTHER, NOW, boardOf(card)))).toContain("the pen is the person's");
 		const own = approved(DROPPED);
 		const running = stepOf(own, { kind: "move", lane: "execute", artifact: provedFor(own) }, DROPPED);
 		expect(refusal(applyOp(running, { kind: "review" }, DROPPED, NOW, boardOf(running)))).toBe(

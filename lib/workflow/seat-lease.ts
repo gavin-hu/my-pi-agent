@@ -52,6 +52,7 @@ import { ensurePrivateDir, FILE_MODE } from "../core/files.ts";
 import { sameWho } from "../session/who.ts";
 import { cardRef, holds } from "../board/card.ts";
 import type { Actor, SeatStanding } from "../board/contract.ts";
+import type { BoardAuthority } from "../board/settings.ts";
 import type { BoardStore } from "./door.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { removeIfProven, renameInto } from "../board/write.ts";
@@ -506,4 +507,26 @@ export async function seatTakeRefusal(input: { store: BoardStore; me: Actor }): 
 	const working = (await input.store.list()).find((card) => card.lane === "execute" && holds(card, input.me));
 	if (working === undefined) return undefined;
 	return `the seat cannot \`edit\`, and ${cardRef(working.id)} execute is yours — \`card release ${working.id}\` frees it before taking the seat.`;
+}
+
+/**
+ * Renew an unattended board's office before a call spends its pen.
+ *
+ * A turn is one stretch of work and the term is ten minutes, so a session that signs and lands at the
+ * end of a long turn would otherwise be spending a lease that lapsed while it worked — and a lapsed
+ * lease is one another `/lead` may take (`takeRefusal` lets an expired record go). The renewal is the
+ * pen's own heartbeat, and it is only the unattended board's: on a `person` board the lead does not
+ * act, so there is nothing to keep alive. Costless when the term is fresh — a read and no write.
+ */
+export async function renewForPen(
+	file: SeatFile & { holder: SeatHolder | undefined; authority: BoardAuthority },
+): Promise<void> {
+	if (file.authority !== "lead" || file.holder === undefined) return;
+	const read = await readSeat(file.dir).catch(() => undefined);
+	if (read?.kind !== "lease" || !sameSeat(read.lease.holder, file.holder)) return;
+	// The same threshold the turn's reconcile uses, so a call at the top of a term moves nothing.
+	if (read.lease.leaseUntil - file.now >= RENEW_AFTER_MS) return;
+	// A refusal is the store's answer and not this call's business: the gate has already decided
+	// whether the pen may be spent, and a heartbeat that could refuse the call would be a second gate.
+	await renewSeat({ dir: file.dir, lockDir: file.lockDir, now: file.now, holder: file.holder }).catch(() => undefined);
 }

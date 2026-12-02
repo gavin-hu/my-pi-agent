@@ -22,21 +22,51 @@ import type { Lane } from "../board/lane.ts";
 import { contractRoute, LANE_RULES } from "./transitions.ts";
 import { type Prepared, seatCannot } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
+import type { BoardAuthority } from "../board/settings.ts";
 import { currentReview, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
 import type { HolderFact } from "./answer.ts";
 import { answered, grantFor, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**
+ * Why `actor` may not spend the pen, or `undefined` when it may.
+ *
+ * The pen is the board's one judgement — a sign, a land, a stop, a decision — and two hands hold it:
+ * the person at a keyboard, always, and the session that holds the seat when `board.authority` is
+ * `lead`, which is the board that runs unattended (#1133). One function rather than four, because a
+ * gate that answered differently at `sign` than at `land` would be four rules wearing one name.
+ *
+ * A peer never spends it, and neither does a lead on a `person` board: the sentence names the
+ * setting and the keyboard, because the remedy is one of those two and the reader is a session that
+ * cannot type.
+ */
+export function penRefusal(actor: Actor, authority: BoardAuthority): string | undefined {
+	if (isPerson(actor)) return undefined;
+	if (leadAuthority(actor) && authority === "lead") return undefined;
+	if (leadAuthority(actor)) {
+		return `the pen is the person's: \`board.authority\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`;
+	}
+	return `the pen is the person's, or the lead's on a board whose \`board.authority\` is \`lead\`; this session is ${actor.label}.`;
+}
+
+/**
  * Why `actor` may not sign `card`, or `undefined` when it may.
  *
- * The holder is the caller's own check: this asks only whether the actor is the person or spends a
- * grant, because a keyboard is the one hand the gate accepts and a lent pen is the one session it
- * admits. A seat does not sign: the leadership it carries is the round, and the signature is the
- * human judgement that round exists to ask for.
+ * The pen first ({@link penRefusal}), then the lent grant that stands in for the person for one card
+ * and one word. The holder is the caller's own check: this asks who may sign, never whether this
+ * card is theirs to.
  */
-export function signRefusal(card: Card, actor: Actor, sign: SignKind, now: number): string | undefined {
-	if (isPerson(actor) || grantFor(card, actor, sign, now) !== undefined) return undefined;
-	return SIGN_WORDS[sign].notSigner(card.id, actor);
+export function signRefusal(
+	card: Card,
+	actor: Actor,
+	sign: SignKind,
+	now: number,
+	authority: BoardAuthority = "person",
+): string | undefined {
+	const pen = penRefusal(actor, authority);
+	if (pen === undefined) return undefined;
+	// A lent pen is the one session a person's word admits, and it answers a card rather than a board.
+	if (grantFor(card, actor, sign, now) !== undefined) return undefined;
+	return pen;
 }
 
 /**
@@ -98,10 +128,11 @@ export function mayMove(
 	target: Lane,
 	holder?: HolderFact,
 	ownerLabel?: string,
+	authority: BoardAuthority = "person",
 ): string | undefined {
 	// The brake's two halves, ahead of the holder's own claim on the card: a park recorded by somebody
 	// other than the holder is lifted by that somebody alone, and the pen may park what it does not hold.
-	const pen = leadAuthority(actor) || isPerson(actor);
+	const pen = penRefusal(actor, authority) === undefined;
 	if (card.lane === "blocked" && card.blocked?.by !== undefined && card.blocked.by !== actor.label && !pen) {
 		return `${cardRef(card.id)} was parked by ${card.blocked.by}, and only that session or the person resumes it.`;
 	}
@@ -237,6 +268,7 @@ export function reviewGate(
 	override?: unknown,
 	note?: unknown,
 	ownerLabel?: string,
+	authority: BoardAuthority = "person",
 ): { instruction?: string } | { error: string } {
 	const instruction = override === undefined ? undefined : normalizeInstruction(override);
 	if (instruction !== undefined && "error" in instruction) return { error: instruction.error };
@@ -249,7 +281,7 @@ export function reviewGate(
 		return { error: `${cardRef(card.id)} is in ${card.lane}; an override signs a card that is already done.` };
 	}
 	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal(card, actor, "review", now)}` };
-	const wrongSigner = signRefusal(card, actor, "review", now);
+	const wrongSigner = signRefusal(card, actor, "review", now, authority);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and
@@ -277,9 +309,10 @@ export function review(
 	text?: unknown,
 	override?: unknown,
 	ownerLabel?: string,
+	authority: BoardAuthority = "person",
 ): Prepared {
 	// `reviewGate` is asked again under the lock: a door cannot record a sign it skipped.
-	const gate = reviewGate(card, actor, now, override, text, ownerLabel);
+	const gate = reviewGate(card, actor, now, override, text, ownerLabel, authority);
 	if ("error" in gate) return { error: gate.error };
 	const instruction = gate.instruction;
 	// A sign answers a presentation, and an override is the one pen that does not need one: it is a

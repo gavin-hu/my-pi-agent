@@ -46,7 +46,17 @@ export const NOW = 2_000;
  * The board's settings: the lanes hold the default numbers, and the per-session cap is out of the
  * way — a suite about another rule seeds many cards under one owner.
  */
-export const CONFIG: BoardConfig = boardConfig({ wip: { ...DEFAULT_WIP, perOwner: MAX_WIP } });
+/**
+ * This suite's board: the limits wide enough to hold the cases, and an unattended pen.
+ *
+ * `authority: "lead"` because the cases seed a card through a *session* — signing, landing, deciding —
+ * and a suite that had to type a person's `/board sign` for every fixture would be testing the
+ * keyboard, not the rule. A case about who may spend the pen states its own authority instead.
+ */
+export const CONFIG: BoardConfig = boardConfig({
+	wip: { ...DEFAULT_WIP, perOwner: MAX_WIP },
+	authority: "lead",
+});
 
 /**
  * The pen the person lent one session for one word: a card carrying the delegation a person's
@@ -89,6 +99,15 @@ export function applyOp(
 ): OpResult {
 	return apply(card, op, actor, now, index, config);
 }
+
+/**
+ * The same board with the pen where it is by default: the person's.
+ *
+ * A case about a lent pen or a refused signer states this rather than the wide {@link CONFIG}, because
+ * an unattended board grants its lead the pen and a case that meant "only a grant admits this" would
+ * pass for the wrong reason.
+ */
+export const PERSON_BOARD: BoardConfig = { ...CONFIG, authority: "person" };
 
 /** The same decision without the write, with the same settings. */
 export function mayOp(card: Card, op: Parameters<typeof dryRun>[1], actor: Actor, index: Board, config = CONFIG) {

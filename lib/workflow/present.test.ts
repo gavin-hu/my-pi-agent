@@ -24,6 +24,7 @@ import {
 	LEAD,
 	NOW,
 	OTHER,
+	PERSON_BOARD,
 	provedFor,
 	refusal,
 	reviewed,
@@ -219,11 +220,11 @@ describe("a delegation", () => {
 		expect(signed.contract?.approved?.person).toBeUndefined();
 		// Spent once: the grant goes with the sign, so a second signature needs a second lend.
 		expect(signed.contract?.delegation).toBeUndefined();
-		expect(refusal(applyOp(signed, approveOf(signed), OTHER, NOW + 1, boardOf(signed)))).toContain(
-			"is a person's to sign",
+		expect(refusal(applyOp(signed, approveOf(signed), OTHER, NOW + 1, boardOf(signed), PERSON_BOARD))).toContain(
+			"the pen is the person's",
 		);
-		expect(refusal(applyOp(signed, approveOf(signed), LEAD, NOW + 1, boardOf(signed)))).toContain(
-			"is a person's to sign",
+		expect(refusal(applyOp(signed, approveOf(signed), LEAD, NOW + 1, boardOf(signed), PERSON_BOARD))).toContain(
+			"the pen is the person's",
 		);
 	});
 
@@ -232,10 +233,12 @@ describe("a delegation", () => {
 		// The holder is refused by the holder rule whichever grant it had; the proof that the grant
 		// expired is the *step's* own answer for a session that would otherwise pass.
 		expect(grantFor(lent, LEAD, "approve", NOW + 60_000)).toBeUndefined();
-		expect(refusal(applyOp(lent, approveOf(lent), LEAD, NOW + 60_000, boardOf(lent)))).toContain(
-			"is a person's to sign",
+		expect(refusal(applyOp(lent, approveOf(lent), LEAD, NOW + 60_000, boardOf(lent), PERSON_BOARD))).toContain(
+			"the pen is the person's",
 		);
-		expect(refusal(applyOp(lent, approveOf(lent), OTHER, NOW, boardOf(lent)))).toContain("is a person's to sign");
+		expect(refusal(applyOp(lent, approveOf(lent), OTHER, NOW, boardOf(lent), PERSON_BOARD))).toContain(
+			"the pen is the person's",
+		);
 	});
 
 	test("is the person's to grant, is bounded, and needs an ask to lend a pen for", () => {

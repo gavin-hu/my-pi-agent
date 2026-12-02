@@ -44,6 +44,14 @@ export interface BoardHarnessOptions {
 	/** Pi's title for it; omitted, the session id, so two sessions on one board are still two words. */
 	sessionName?: string;
 	/**
+	 * Who answers this board's pen, written to the project document.
+	 *
+	 * `lead` by default, because a fixture seats a session in order to make it act — sign, land, decide —
+	 * and the real default (`person`) would refuse every one of those. A case about the person's pen
+	 * states `person` and reads the refusal.
+	 */
+	authority?: "person" | "lead";
+	/**
 	 * The names the fixture states as its team, written to `<cwd>/.pi/bytefly.json`.
 	 *
 	 * A suite that takes a name goes through the whole read path — the file, `readTeamConfig`, the
@@ -131,7 +139,9 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 			join(cwd, CONFIG_DIR_NAME, SHARED_CONFIG_FILE),
 			JSON.stringify({
 				team: { teammates: options.teammates ?? [mine] },
-				board: { wip: { perOwner: MAX_WIP } },
+				// An unattended board by default, because a fixture seats a session to make it *act*: the
+				// person's pen is the real default and a case about it says so (#1133).
+				board: { wip: { perOwner: MAX_WIP }, authority: options.authority ?? "lead" },
 				...(options.serve === undefined ? {} : { serve: options.serve }),
 			}),
 		);

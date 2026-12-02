@@ -32,6 +32,7 @@ import {
 import { cardRef } from "../board/card.ts";
 import { breakingOf, normalizeBreaking, normalizePriority, normalizeType, priorityOf } from "../board/mark.ts";
 import { type BoardConfig } from "./config.ts";
+import type { BoardAuthority } from "../board/settings.ts";
 import {
 	CONTRACT_LINES,
 	type ContractField,
@@ -108,7 +109,7 @@ export function move(
 	if (card.owner === undefined) {
 		return { error: `${cardRef(card.id)} is unclaimed; claim it before moving it to ${target}.` };
 	}
-	const denied = mayMove(card, actor, target, op.holder, op.ownerLabel);
+	const denied = mayMove(card, actor, target, op.holder, op.ownerLabel, config.authority);
 	if (denied !== undefined) return { error: denied };
 	if (target === "backlog") {
 		return { error: `${cardRef(card.id)} cannot be moved to backlog; release it instead.` };
@@ -352,12 +353,13 @@ export function approve(
 	actor: Actor,
 	now: number,
 	board: BoardIndex,
+	authority: BoardAuthority = "person",
 ): Prepared {
 	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; its contract is closed.` };
 	if (card.lane !== "plan") return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
 	if (holds(card, actor))
 		return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal(card, actor, "approve", now)}` };
-	const wrongSigner = signRefusal(card, actor, "approve", now);
+	const wrongSigner = signRefusal(card, actor, "approve", now, authority);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The ask is owed while the gate is open. A sign that is already there is this signer's own, and a
 	// repeat of it is the retry its message needs rather than a second signature: refusing it would
