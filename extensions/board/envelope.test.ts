@@ -28,7 +28,8 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { named } from "../../test/helpers/team-names.ts";
 import board from "./index.ts";
 import { createToolSetNarrowings, type Narrowing } from "../../lib/host/tool-set.ts";
-import { createLeadRuntime, type LeadDeps } from "./runtime.ts";
+import { createLeadRuntime, LEAD_ALLOWED_TOOLS, type LeadDeps, type WorkAnswer } from "./runtime.ts";
+import { shortId } from "../../lib/session/who.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -157,23 +158,89 @@ describe("the envelope a card write re-derives", () => {
 	});
 });
 
-describe("a card read that fails", () => {
-	/** One runtime over seams a case names: the store is a temp directory, the card read is the answer. */
-	function runtimeWith(work: LeadDeps["work"]) {
-		const dir = temps.track(tempDir("pi-envelope-"));
-		const fake = createFakePi({ active: ["read", "bash", "write", "edit"] });
-		const deps: LeadDeps = {
-			board: async () => ({ dir, lockDir: join(dir, "presence") }),
-			holder: async () => ({ id: "s-one" }),
-			rows: async () => [],
-			notify: async () => undefined,
-			onTeam: async () => true,
-			work,
-			now: () => NOW,
-		};
-		return { fake, ctx: fakeCtx({ sessionId: "s-one" }).ctx, runtime: createLeadRuntime(fake.pi, deps) };
-	}
+/** One runtime over seams a case names: the store is a temp directory, the card read is the answer. */
+function runtimeWith(work: LeadDeps["work"], active: string[] = ["read", "bash", "write", "edit"]) {
+	const dir = temps.track(tempDir("pi-envelope-"));
+	const fake = createFakePi({ active });
+	const deps: LeadDeps = {
+		board: async () => ({ dir, lockDir: join(dir, "presence") }),
+		holder: async () => ({ id: "s-one" }),
+		rows: async () => [],
+		notify: async () => undefined,
+		onTeam: async () => true,
+		work,
+		now: () => NOW,
+	};
+	return { fake, ctx: fakeCtx({ sessionId: "s-one" }).ctx, runtime: createLeadRuntime(fake.pi, deps) };
+}
 
+describe("what would widen the set", () => {
+	test("names the card this session should move, from the read that decided", async () => {
+		const { ctx, runtime } = runtimeWith(async () => ({ holding: false, widen: { kind: "move", id: "1157" } }));
+		await runtime.reconcile(ctx);
+		expect(runtime.narrowed()).toEqual({ kind: "move", id: "1157" });
+	});
+
+	test("prints a peer's owner as the word the roster carries, not the id it records", async () => {
+		const owner = "01a23616-427d-7280-8aba-b63f79c32164";
+		const { ctx, runtime } = runtimeWith(async () => ({
+			holding: false,
+			widen: { kind: "release", id: "1152", owner },
+		}));
+		await runtime.reconcile(ctx);
+		expect(runtime.narrowed()).toEqual({ kind: "release", id: "1152", owner: shortId(owner) });
+	});
+
+	test("keeps the last answer when the read raises, because no answer is no change", async () => {
+		let next: () => Promise<WorkAnswer> = async () => ({ holding: false, widen: { kind: "take" } });
+		const { ctx, runtime } = runtimeWith(() => next());
+		await runtime.reconcile(ctx);
+		next = async () => {
+			throw new Error("the bus is gone");
+		};
+		await runtime.reconcile(ctx);
+		expect(runtime.narrowed()).toEqual({ kind: "take" });
+	});
+
+	test("is nothing while the set is wide", async () => {
+		const { ctx, runtime } = runtimeWith(async () => ({ holding: true }));
+		await runtime.reconcile(ctx);
+		expect(runtime.narrowed()).toBeUndefined();
+	});
+
+	test("hides exactly the policy's refusals, so the line explains every missing verb", async () => {
+		// The classes the seat's grants do not cover, the three it denies by name, and a name the table
+		// has never heard of: every one of them is `Tool <name> not found` while the set is narrowed, and
+		// every one of them comes back from the same write the line names.
+		const names = [
+			"read",
+			"bash",
+			"powershell",
+			"job",
+			"watch",
+			"write",
+			"edit",
+			"worktree",
+			"subagent",
+			"send_wechat",
+			"memory",
+			"code_review",
+			"board",
+			"card",
+			"session",
+			"mystery",
+		];
+		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: false }), names);
+		await runtime.reconcile(ctx);
+		const kept = fake.pi.getActiveTools();
+		for (const name of names) expect([name, kept.includes(name)]).toEqual([name, LEAD_ALLOWED_TOOLS.includes(name)]);
+		// The one `tree` verb the policy judges rather than hides, and the mode's own reader.
+		expect(kept).toContain("subagent");
+		expect(kept).toContain("plan");
+	});
+});
+
+describe("a card read that fails", () => {
 	test("leaves the set where it was, because a read that raised is not a session holding nothing", async () => {
 		const { fake, ctx, runtime } = runtimeWith(async () => {
 			throw new Error("the bus is gone");
