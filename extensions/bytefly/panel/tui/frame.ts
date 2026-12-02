@@ -21,7 +21,7 @@ import {
 	type ViewportRowsSource,
 } from "../../../../lib/tui/chrome.ts";
 import { formatRange, type ListCursor } from "../../../../lib/tui/cursor.ts";
-import { BODY_INDENT, clip, fitCells, splitRow } from "../../../../lib/tui/fit.ts";
+import { BODY_INDENT, cells, clip } from "../../../../lib/tui/fit.ts";
 import { SEPARATORS } from "../../../../lib/tui/glyphs.ts";
 import { emptyState } from "../../../../lib/tui/rows.ts";
 import { titleRule } from "../../../../lib/tui/rules.ts";
@@ -85,14 +85,14 @@ export function tabsLine(
 		...(chips.length > 0 ? [`  ${chips.map((chip) => paint(theme, chip.color, chip.text)).join(separator)}`] : []),
 	].join("");
 	const right = options.scope === undefined ? "" : paint(theme, "meta", `writes ${options.scope}`);
-	return clip(splitRow(left, right, width), width);
+	return clip(cells([left, right], width, { align: "edges" }), width);
 }
 
 /** One section's counts as whole segments, so a narrow screen drops a count and marks it. */
 export function countsLine(theme: Theme, width: number, segments: readonly SummarySegment[]): string {
 	const separator = paint(theme, "faint", SEPARATORS.item);
 	const styled = segments.map((segment) => paint(theme, segment.color, segment.text));
-	return fitCells(styled, Math.max(1, width - 2), separator, paint(theme, "faint", "…"));
+	return cells(styled, Math.max(1, width - 2), { align: "drop", separator, overflow: paint(theme, "faint", "…") });
 }
 
 /** One group heading: its label, and how many rows sit under it. */

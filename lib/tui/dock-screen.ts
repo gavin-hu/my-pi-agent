@@ -24,7 +24,7 @@ import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { detailBlockRows, dockListFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./chrome.ts";
 import { ConfirmState } from "./confirm.ts";
 import { fitRows, formatRange, IdCursor, isCloseKey, navIntent, wheelDelta } from "./cursor.ts";
-import { BODY_INDENT, clip, fitCells } from "./fit.ts";
+import { BODY_INDENT, cells, clip } from "./fit.ts";
 import { SEPARATORS } from "./glyphs.ts";
 import { LinePane } from "./line-pane.ts";
 import { emptyState } from "./rows.ts";
@@ -372,7 +372,10 @@ export abstract class DockListScreen<T> implements Component {
 	private summary(rows: readonly T[], width: number): string {
 		const separator = paint(this.theme, "meta", SEPARATORS.item);
 		const dropped = paint(this.theme, "meta", "…");
-		return clip(`  ${fitCells(this.summaryCells(rows), Math.max(1, width - 2), separator, dropped)}`, width);
+		return clip(
+			`  ${cells(this.summaryCells(rows), Math.max(1, width - 2), { align: "drop", separator, overflow: dropped })}`,
+			width,
+		);
 	}
 
 	render(width: number): string[] {

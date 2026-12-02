@@ -101,66 +101,89 @@ export function padTo(text: string, width: number): string {
 }
 
 /**
- * Left/right justify on one line: the left cell sits at the margin, the right
- * cell at the edge, and at least `minGap` columns separate them.
- *
- * The right cell is the anchor — it is clipped only after the left cell has
- * been clipped away — so a value at the end of a line (a model name, a metric)
- * survives a tight terminal instead of vanishing. An empty right cell means a
- * plain left-aligned line with no trailing spaces.
+ * Where a row's cells land on one line, and what separates them.
  */
-export function splitRow(left: string, right: string, width: number, minGap = 1): string {
-	const w = usableWidth(width);
-	if (!right) return clip(left, w);
-	const gap = Math.max(0, Math.floor(minGap));
-	const rightCell = clip(right, w);
-	const rightWidth = visibleWidth(rightCell);
-	const leftBudget = w - rightWidth - gap;
-	if (leftBudget <= 0) return rightCell;
-	return padTo(clip(left, leftBudget), w - rightWidth) + rightCell;
+export interface CellsOptions {
+	/**
+	 * Columns that must separate two cells. Default 1 for `edges`, 2 for `pair`; `drop`
+	 * spends `separator` instead.
+	 */
+	gap?: number;
+	/**
+	 * `edges` — the first run at the margin, the last cell at the edge: a label on the left
+	 * and a value on the right.
+	 * `pair` — the cells read as one pair on the left, the line ending after the last.
+	 * `drop` — as many whole cells as fit, the rest dropped and the loss marked.
+	 * Default `edges`.
+	 */
+	align?: "edges" | "pair" | "drop";
+	/** What joins a `drop` row's cells, and the middle run of either other mode. Default a space. */
+	separator?: string;
+	/** The mark a `drop` row leaves when a cell was dropped. Default `…`. */
+	overflow?: string;
 }
 
 /**
- * Left cell, then a gap, then the right cell, with the result ending after the
- * right cell instead of filling the width.
+ * One row of cells on one line, in the mode its caller chose.
  *
- * The sibling of {@link splitRow}: a label and its value read as one pair on a
- * wide terminal instead of sitting at opposite edges, while a tight line still
- * keeps the value — the left cell is clipped to make room, and the gap shrinks
- * in whole columns before the right cell loses anything.
+ * The three modes were three functions (`splitRow`, `inlineRow`, `fitCells`) whose bodies
+ * were one operation with one policy changed: build the run, give the last cell its columns,
+ * and let the rest have what is left. Naming the policy at the call rather than in the
+ * function name is what lets a reader see that a summary row and a label/value row are the
+ * same arithmetic — and it is where a fourth mode would arrive, instead of a fourth copy.
+ *
+ * `edges` anchors the last cell at the margin edge — it is clipped only after the run before
+ * it has been clipped away, so a value at the end of a line (a model name, a metric) survives
+ * a tight terminal instead of vanishing; an empty last cell means no trailing padding.
+ * `pair` keeps the cells together on the left, so a tight line still keeps the value and the
+ * gap shrinks in whole columns before the value loses anything. `drop` keeps whole cells
+ * only, marking what it dropped with `overflow` and reserving that mark's columns first.
+ *
+ * A run of more than two cells joins the middle ones with `separator` in the first two modes,
+ * which is the same rule `drop` applies to all of them.
  */
-export function inlineRow(left: string, right: string, width: number, gap = 2): string {
+export function cells(items: readonly string[], width: number, options: CellsOptions = {}): string {
+	const { align = "edges", separator = " ", overflow = "…" } = options;
+	if (align === "drop") return dropCells(items, width, separator, overflow);
+	if (items.length <= 1) return clip(items[0] ?? "", width);
+
+	const run = items.slice(0, -1).join(separator);
+	const last = items[items.length - 1] ?? "";
 	const w = usableWidth(width);
-	if (!right) return clip(left, w);
-	const space = Math.max(0, Math.floor(gap));
-	const rightCell = clip(right, w);
-	const rightWidth = visibleWidth(rightCell);
-	const leftBudget = w - rightWidth - space;
-	if (leftBudget <= 0) return rightCell;
-	const leftCell = clip(left, leftBudget);
-	const separator = " ".repeat(Math.max(0, Math.min(space, w - visibleWidth(leftCell) - rightWidth)));
-	return `${leftCell}${separator}${rightCell}`;
+	if (!last) return clip(run, w);
+
+	const gap = Math.max(0, Math.floor(options.gap ?? (align === "pair" ? 2 : 1)));
+	const lastCell = clip(last, w);
+	const lastWidth = visibleWidth(lastCell);
+	const runBudget = w - lastWidth - gap;
+	if (runBudget <= 0) return lastCell;
+
+	const runCell = clip(run, runBudget);
+	if (align === "pair") {
+		const between = " ".repeat(Math.max(0, Math.min(gap, w - visibleWidth(runCell) - lastWidth)));
+		return `${runCell}${between}${lastCell}`;
+	}
+	return padTo(runCell, w - lastWidth) + lastCell;
 }
 
 /**
- * Join as many whole cells as fit, dropping trailing cells rather than
- * clipping one in half. The first cell is always kept, so an over-wide line
- * degrades to a clipped first cell instead of an empty one.
+ * Join as many whole cells as fit, dropping trailing cells rather than clipping one in half.
+ * The first cell is always kept, so an over-wide line degrades to a clipped first cell instead
+ * of an empty one.
  *
- * A dropped cell is marked: the line ends with `overflow`, reserved before the
- * prefix is fitted, so a narrow line reads as a summary that lost a cell rather
- * than as the whole one. The separator before the mark is spent only when it
- * costs no cell — a three-column ` · ` would otherwise drop a cell to say it
- * dropped one, so the mark then sits against the last cell that fits. Pass a
- * themed `overflow` to keep the mark in the same role as the separator.
+ * A dropped cell is marked: the line ends with `overflow`, reserved before the prefix is
+ * fitted, so a narrow line reads as a summary that lost a cell rather than as the whole one.
+ * The separator before the mark is spent only when it costs no cell — a three-column ` · `
+ * would otherwise drop a cell to say it dropped one, so the mark then sits against the last
+ * cell that fits. Pass a themed `overflow` to keep the mark in the same role as the separator.
  */
-export function fitCells(cells: readonly string[], width: number, separator = " ", overflow = "…"): string {
+function dropCells(items: readonly string[], width: number, separator: string, overflow: string): string {
 	const w = usableWidth(width);
 	const markWidth = visibleWidth(overflow);
-	const tight = fitPrefix(cells, w - markWidth, separator);
-	if (tight.length === cells.length) return clip(tight.join(separator), w);
+	const tight = fitPrefix(items, w - markWidth, separator);
+	if (tight.length === items.length) return clip(tight.join(separator), w);
 	const spent = w - markWidth - visibleWidth(separator);
-	const spaced = fitPrefix(cells, spent, separator);
+	const spaced = fitPrefix(items, spent, separator);
 	const punctuate = spaced.length === tight.length && visibleWidth(spaced[0]) <= spent;
 	const head = (punctuate ? spaced : tight).join(separator);
 	// The first cell keeps its place even when the mark cannot sit beside it: its own
@@ -170,9 +193,9 @@ export function fitCells(cells: readonly string[], width: number, separator = " 
 }
 
 /** The longest leading run of whole cells that fits `width`, the first always kept. */
-function fitPrefix(cells: readonly string[], width: number, separator: string): string[] {
+function fitPrefix(items: readonly string[], width: number, separator: string): string[] {
 	const kept: string[] = [];
-	for (const cell of cells) {
+	for (const cell of items) {
 		const candidate = [...kept, cell].join(separator);
 		if (kept.length > 0 && visibleWidth(candidate) > width) break;
 		kept.push(cell);
@@ -185,15 +208,15 @@ function fitPrefix(cells: readonly string[], width: number, separator: string): 
  *
  * Cells are never split: one that would not fit moves to the next line, and one
  * wider than the whole width is clipped. Use this for a row of independent
- * tokens (tabs, tags) where `fitCells`' single-line drop would lose one; unlike
- * {@link fitCells} it may return several lines, and always returns one.
+ * tokens (tabs, tags) where `cells`' single-line drop would lose one; unlike
+ * {@link cells} it may return several lines, and always returns one.
  */
-export function flowCells(cells: readonly string[], width: number): string[] {
+export function flowCells(items: readonly string[], width: number): string[] {
 	const w = usableWidth(width);
 	const lines: string[] = [];
 	let current = "";
 	let currentWidth = 0;
-	for (const cell of cells) {
+	for (const cell of items) {
 		let text = cell;
 		let cellWidth = visibleWidth(cell);
 		if (cellWidth > w) {

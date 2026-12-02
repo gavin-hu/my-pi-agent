@@ -1,23 +1,12 @@
 /**
- * Fitting text to columns: justify two cells, fit whole cells onto one line, pad,
- * and clip. Every helper here is judged by columns, never by literal padding.
+ * Fitting text to columns: one row of cells in each of its three modes, whole cells onto
+ * one line, pad, and clip. Every helper here is judged by columns, never by literal padding.
  */
 
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { columnOf, SAMPLES, WIDTHS } from "../../test/helpers/columns.ts";
-import {
-	clip,
-	clipLabel,
-	clipMiddle,
-	fitCells,
-	flowCells,
-	inlineRow,
-	LABEL_WIDTH,
-	labelLine,
-	padTo,
-	splitRow,
-} from "./fit.ts";
+import { cells, clip, clipLabel, clipMiddle, flowCells, LABEL_WIDTH, labelLine, padTo } from "./fit.ts";
 
 describe("clip", () => {
 	test("keeps text that fits and marks a cut with an ellipsis", () => {
@@ -102,65 +91,77 @@ describe("clipLabel", () => {
 	});
 });
 
-describe("splitRow", () => {
-	test("pushes the right cell to the edge with a gap before it", () => {
-		const line = splitRow("ab", "yz", 10);
+describe("cells: edges", () => {
+	test("pushes the last cell to the edge with a gap before it", () => {
+		const line = cells(["ab", "yz"], 10);
 		expect(line.startsWith("ab")).toBe(true);
 		expect(line.endsWith("yz")).toBe(true);
 		expect(columnOf(line, "yz")).toBe(8);
 		expect(visibleWidth(line)).toBe(10);
 	});
 
-	test("clips the left cell before the right anchor", () => {
-		const line = splitRow("a-very-long-left-cell", "right", 12);
+	test("clips the run before the last anchor", () => {
+		const line = cells(["a-very-long-left-cell", "right"], 12);
 		expect(line.endsWith("right")).toBe(true);
 		expect(visibleWidth(line)).toBe(12);
 	});
 
-	test("keeps the right anchor when only it fits", () => {
-		expect(stripTerminalSequences(splitRow("left", "a-long-right-anchor", 8))).toBe("a-long-…");
+	test("keeps the last anchor when only it fits", () => {
+		expect(stripTerminalSequences(cells(["left", "a-long-right-anchor"], 8))).toBe("a-long-…");
 	});
 
-	test("an empty right cell means no trailing padding", () => {
-		expect(splitRow("left", "", 10)).toBe("left");
-		expect(visibleWidth(splitRow("left", "", 10))).toBe(4);
+	test("an empty last cell means no trailing padding", () => {
+		expect(cells(["left", ""], 10)).toBe("left");
+		expect(visibleWidth(cells(["left", ""], 10))).toBe(4);
+	});
+
+	test("joins a middle run with the separator", () => {
+		const line = cells(["a", "b", "c"], 10);
+		expect(line.startsWith("a b")).toBe(true);
+		expect(line.endsWith("c")).toBe(true);
+		expect(visibleWidth(line)).toBe(10);
+	});
+
+	test("a single cell is left where it is", () => {
+		expect(cells(["only"], 10)).toBe("only");
+		expect(cells([], 10)).toBe("");
 	});
 
 	test("every result fits the width", () => {
 		for (const width of WIDTHS) {
 			for (const sample of SAMPLES) {
-				expect(visibleWidth(splitRow(sample, "yz", width))).toBeLessThanOrEqual(width);
+				expect(visibleWidth(cells([sample, "yz"], width))).toBeLessThanOrEqual(width);
 			}
 		}
 	});
 });
 
-describe("inlineRow", () => {
+describe("cells: pair", () => {
 	test("keeps the two cells together with the gap between", () => {
-		const line = inlineRow("ab", "yz", 10);
+		const line = cells(["ab", "yz"], 10, { align: "pair" });
 		expect(line.startsWith("ab")).toBe(true);
 		expect(line.endsWith("yz")).toBe(true);
 		expect(columnOf(line, "yz")).toBe(4);
 	});
 
-	test("clips the left cell before the right cell loses anything", () => {
-		const line = inlineRow("a-very-long-left-cell", "right", 12);
+	test("clips the run before the last cell loses anything", () => {
+		const line = cells(["a-very-long-left-cell", "right"], 12, { align: "pair" });
 		expect(stripTerminalSequences(line).endsWith("right")).toBe(true);
 		expect(stripTerminalSequences(line)).toContain("…");
 		expect(visibleWidth(line)).toBeLessThanOrEqual(12);
 	});
 
 	test("keeps the value when only it fits", () => {
-		expect(stripTerminalSequences(inlineRow("label", "value", 4))).toBe("val…");
-		expect(stripTerminalSequences(inlineRow("label", "yz", 2))).toBe("yz");
+		expect(stripTerminalSequences(cells(["label", "value"], 4, { align: "pair" }))).toBe("val…");
+		expect(stripTerminalSequences(cells(["label", "yz"], 2, { align: "pair" }))).toBe("yz");
 	});
 
-	test("an empty right cell means no gap and no padding", () => {
-		expect(inlineRow("left", "", 10)).toBe("left");
+	test("an empty last cell means no gap and no padding", () => {
+		expect(cells(["left", ""], 10, { align: "pair" })).toBe("left");
 	});
 
 	test("does not pad the line to the width", () => {
-		const line = inlineRow("ab", "yz", 40);
+		const line = cells(["ab", "yz"], 40, { align: "pair" });
 		expect(line).toBe("ab  yz");
 		expect(visibleWidth(line)).toBeLessThan(40);
 	});
@@ -168,7 +169,7 @@ describe("inlineRow", () => {
 	test("every result fits the width", () => {
 		for (const width of WIDTHS) {
 			for (const sample of SAMPLES) {
-				expect(visibleWidth(inlineRow(sample, "yz", width))).toBeLessThanOrEqual(width);
+				expect(visibleWidth(cells([sample, "yz"], width, { align: "pair" }))).toBeLessThanOrEqual(width);
 			}
 		}
 	});
@@ -203,42 +204,48 @@ describe("flowCells", () => {
 	});
 });
 
-describe("fitCells", () => {
+describe("cells: drop", () => {
 	test("drops trailing cells whole instead of clipping one", () => {
-		expect(fitCells(["alpha", "beta"], 20)).toBe("alpha beta");
+		expect(cells(["alpha", "beta"], 20, { align: "drop" })).toBe("alpha beta");
 	});
 
 	test("marks a dropped cell with the overflow cell, priced into the width", () => {
-		expect(fitCells(["alpha", "beta", "gamma"], 11)).toBe("alpha beta…");
-		expect(visibleWidth(fitCells(["alpha", "beta", "gamma"], 11))).toBe(11);
+		expect(cells(["alpha", "beta", "gamma"], 11, { align: "drop" })).toBe("alpha beta…");
+		expect(visibleWidth(cells(["alpha", "beta", "gamma"], 11, { align: "drop" }))).toBe(11);
 	});
 
 	test("spends a separator before the mark only when it costs no cell", () => {
 		// ` · ` is three columns: at 13 it would drop "beta", at 16 it costs nothing.
-		expect(fitCells(["alpha", "beta", "gamma"], 13, " \u00b7 ")).toBe("alpha \u00b7 beta…");
-		expect(fitCells(["alpha", "beta", "gamma"], 16, " \u00b7 ")).toBe("alpha \u00b7 beta \u00b7 …");
+		expect(cells(["alpha", "beta", "gamma"], 13, { align: "drop", separator: " \u00b7 " })).toBe("alpha \u00b7 beta…");
+		expect(cells(["alpha", "beta", "gamma"], 16, { align: "drop", separator: " \u00b7 " })).toBe(
+			"alpha \u00b7 beta \u00b7 …",
+		);
 	});
 
 	test("keeps the first cell even when it alone overflows", () => {
-		expect(stripTerminalSequences(fitCells(["a-very-long-first-cell"], 8))).toBe("a-very-…");
+		expect(stripTerminalSequences(cells(["a-very-long-first-cell"], 8, { align: "drop" }))).toBe("a-very-…");
 	});
 
 	test("clips the first cell rather than the mark when no room is left for both", () => {
-		expect(fitCells(["alpha", "beta"], 5)).toBe("alpha");
+		expect(cells(["alpha", "beta"], 5, { align: "drop" })).toBe("alpha");
 	});
 
 	test("honours a custom separator", () => {
-		expect(fitCells(["alpha", "beta"], 9, " \u00b7 ")).toBe("alpha \u00b7 …");
+		expect(cells(["alpha", "beta"], 9, { align: "drop", separator: " \u00b7 " })).toBe("alpha \u00b7 …");
 	});
 
 	test("takes a themed overflow cell, counting its columns by what is visible", () => {
 		const mark = "\u001b[2m…\u001b[22m";
-		expect(stripTerminalSequences(fitCells(["alpha", "beta"], 7, " ", mark))).toBe("alpha …");
+		expect(stripTerminalSequences(cells(["alpha", "beta"], 7, { align: "drop", separator: " ", overflow: mark }))).toBe(
+			"alpha …",
+		);
 	});
 
 	test("every result fits the width", () => {
 		for (const width of WIDTHS) {
-			expect(visibleWidth(fitCells(["alpha", "beta", "gamma", "delta"], width, " | "))).toBeLessThanOrEqual(width);
+			expect(
+				visibleWidth(cells(["alpha", "beta", "gamma", "delta"], width, { align: "drop", separator: " | " })),
+			).toBeLessThanOrEqual(width);
 		}
 	});
 });

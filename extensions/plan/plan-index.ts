@@ -295,7 +295,7 @@ export class PlanIndexComponent implements Component {
 		const trailing = `${stepsText(summary)} · ${relativeAge(summary.modified, now)}`;
 		return listRow(this.options.theme, width, {
 			selected,
-			// The label takes the row: `splitRow` already reserves the trailing meta, and a fixed
+			// The label takes the row: `cells` already reserves the trailing meta, and a fixed
 			// cap cut a long title while half a wide terminal sat empty.
 			label: sanitizeLine(summary.title),
 			labelRole: selected ? "accent" : "label",
