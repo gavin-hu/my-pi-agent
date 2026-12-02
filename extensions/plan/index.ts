@@ -21,7 +21,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "../../lib/host/bus-request.ts";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { requestMount, type MountSource } from "../../lib/http/mount.ts";
+import type { MountSource } from "../../lib/http/mount.ts";
 import { assertDeferredPresent } from "../../lib/core/lazy.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { isPursued, type Goal } from "../../lib/goal/record.ts";
@@ -119,7 +119,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	/** The session this review serves as; its prefix lands on that session's one server. */
 	let sessionId = "";
 	const web = createLazyPlanWebReview(runtime.plans, {
-		mount: deps.mount ?? ((spec) => requestMount(pi, spec)),
+		// Reached when a review starts, never at registration: a session that never opens a
+		// page pays nothing for the server it would have asked for.
+		mount: deps.mount ?? ((spec) => import("../../lib/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
 		session: () => sessionId,
 	});
 

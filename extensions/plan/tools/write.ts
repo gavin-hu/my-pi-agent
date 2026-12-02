@@ -24,6 +24,27 @@ export interface WritePlanArgs {
 	plan_path?: string;
 }
 
+/**
+ * The plan as the store keeps it: the block the caller wrote, or one derived from the
+ * headings a caller still writes.
+ *
+ * Dual-write, and temporary: while `write` takes a whole markdown document, a plan
+ * with no block gets one derived from its own `Goal`, `Verification` and `Rejected`
+ * bullets, so every file on disk has a promise the readers can move onto. Both imports
+ * are deferred because this path is what the refactor deletes; once `write` takes the
+ * promise fields, nothing loads `derive.ts` and `record.ts` is reached from the reader.
+ */
+async function withBlock(content: string): Promise<string> {
+	const { parseRecord, RECORD_VERSION } = await import("../record.ts");
+	if (parseRecord(content).ok) return content;
+	const { derivePromises } = await import("../derive.ts");
+	const { renderRecord } = await import("../record-write.ts");
+	return renderRecord(
+		{ plan: RECORD_VERSION, ...derivePromises(content), revision: 1, deviations: [], comments: [] },
+		content,
+	);
+}
+
 export async function executeWrite(
 	pi: ExtensionAPI,
 	runtime: PlanRuntime,
@@ -51,7 +72,7 @@ export async function executeWrite(
 		);
 	}
 	try {
-		const file = await runtime.plans.write(ctx.cwd, { title, content, planPath: args.plan_path });
+		const file = await runtime.plans.write(ctx.cwd, { title, content: await withBlock(content), planPath: args.plan_path });
 		runtime.setLastPlan(ctx, file.path);
 		// A store an older version kept in the checkout was moved in by this
 		// write; say so once, where the user is looking.

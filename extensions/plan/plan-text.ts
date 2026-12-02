@@ -21,6 +21,7 @@
 import { createHash } from "node:crypto";
 import { stripControlChars } from "../../lib/core/text.ts";
 import { displayFeedback, stripFeedback } from "./feedback.ts";
+import { parseRecord } from "./record.ts";
 import { extractSections, sectionKeys, type PlanSection } from "./sections.ts";
 import { planBlocks } from "./blocks.ts";
 
@@ -106,9 +107,21 @@ export function pageRevision(content: string): string {
 	return planDigest(reviewText(content));
 }
 
-/** One digest per heading section, in document order, for a persisted baseline. */
+/**
+ * The plan's body: what a person reads, without the promise block above it.
+ *
+ * The block is bookkeeping — a revision, a digest, comments YAML had to carry — and a
+ * review compares the words. A section digest over the block would report every plan as
+ * changed the first time its block was rewritten.
+ */
+export function planBody(content: string): string {
+	const read = parseRecord(content);
+	return read.ok ? read.body : content;
+}
+
+/** One digest per heading section of the body, in document order, for a persisted baseline. */
 export function sectionDigests(content: string): SectionDigest[] {
-	return extractSections(reviewText(content)).map((section) => ({
+	return extractSections(planBody(reviewText(content))).map((section) => ({
 		title: section.title,
 		digest: digestOf(section.text),
 		// Blank blocks are separators, not content: a plan that gained a blank line has not

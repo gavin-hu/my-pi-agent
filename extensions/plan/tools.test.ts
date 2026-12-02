@@ -18,6 +18,7 @@ import { PLAN_CONSENT_SHORT } from "../../lib/host/mode-entry.ts";
 import { remoteCtx } from "../../test/helpers/remote-ui.ts";
 import type { PlanAnnotation } from "./feedback.ts";
 import { sectionDigests } from "./plan-text.ts";
+import { parseRecord } from "./record.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { PLAN_REVIEW_TIMEOUT_MS } from "./review.ts";
 import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "./runtime.ts";
@@ -77,6 +78,18 @@ function setup(web?: PlanWebReview, options: { allTools?: unknown[]; exec?: Fake
 		write: boundPlanAction(plan, "write"),
 		setSteps: boundPlanAction(plan, "steps"),
 	};
+}
+
+/**
+ * A plan's body: what the file says under the promise block `write` puts on it.
+ *
+ * The block is bookkeeping a reader never edits by hand, so an assertion about the
+ * plan's words reads the body; a file with no block (written straight to disk) is its
+ * own body.
+ */
+function bodyOf(path: string): string {
+	const read = parseRecord(readFileSync(path, "utf-8"));
+	return read.ok ? read.body : readFileSync(path, "utf-8");
 }
 
 /** A branch carrying one successful todo tool result. */
@@ -247,6 +260,40 @@ describe("plan write", () => {
 		expect(plan.promptGuidelines.join("\n")).toContain("keep every section heading");
 	});
 
+	test("puts a promise block on a plan written as markdown, and keeps the body", async () => {
+		const { enter, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const content = "# Title\n\n## Goal\nThe outcome.\n\n## Steps\n- [ ] one\n\n## Verification\n```bash\nbun test x\n```\n";
+
+		const result = await callTool(write, { title: "Block", content }, ctx);
+		const details = result.details as { path: string };
+		const stored = readFileSync(details.path, "utf-8");
+		const read = parseRecord(stored);
+
+		expect(stored.startsWith("---\n")).toBe(true);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.record.outcome).toBe("The outcome.");
+		expect(read.record.checks).toEqual([{ claim: "bun test x", run: "bun test x" }]);
+		expect(read.record.revision).toBe(1);
+		expect(read.body.trimEnd()).toBe(content.trimEnd());
+	});
+
+	test("a second write of a plan that already has a block leaves one block", async () => {
+		const { enter, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+
+		const first = await callTool(write, { title: "Block", content: "## Goal\nOne.\n" }, ctx);
+		const path = (first.details as { path: string }).path;
+		await callTool(write, { title: "Block", content: readFileSync(path, "utf-8"), plan_path: path }, ctx);
+
+		const stored = readFileSync(path, "utf-8");
+		expect(stored.match(/^---$/gm)?.length).toBe(2);
+		expect(parseRecord(stored).ok).toBe(true);
+	});
+
 	test("writes the plan file, remembers it, and repaints the footer", async () => {
 		const { enter, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
@@ -256,7 +303,7 @@ describe("plan write", () => {
 		const details = result.details as { path: string; relativePath: string; bytes: number };
 
 		expect(existsSync(details.path)).toBe(true);
-		expect(readFileSync(details.path, "utf-8")).toBe("# Plan\n1. Do it");
+		expect(bodyOf(details.path)).toBe("# Plan\n1. Do it");
 		expect(details.path).toStartWith(planDir(root));
 		expect(details.relativePath).toBe(shortenPath(details.path));
 		expect(details.bytes).toBeGreaterThan(0);
@@ -286,7 +333,7 @@ describe("plan write", () => {
 		const full = planWithSteps(MAX_STEPS);
 
 		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, full);
-		expect(readFileSync(planPath, "utf-8")).toBe(full);
+		expect(bodyOf(planPath)).toBe(full);
 
 		await approvePlan(exit, planPath, root);
 		expect(runtime.isEnabled()).toBe(false);
@@ -307,7 +354,7 @@ describe("plan write", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain(`at most ${MAX_STEPS}`);
-		expect(readFileSync(planPath, "utf-8")).toBe(original);
+		expect(bodyOf(planPath)).toBe(original);
 	});
 
 	test("notes a step that will be shortened in the todo list, and stays quiet otherwise", async () => {
@@ -1170,7 +1217,7 @@ describe("plan steps", () => {
 		expect(details.done).toBe(2);
 		expect(details.total).toBe(3);
 		expect(result.content[0].text).toContain("Steps 1, 3 completed (2/3 done)");
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One\n2. Two\n3. [x] Three");
+		expect(bodyOf(planPath)).toBe("1. [x] One\n2. Two\n3. [x] Three");
 	});
 
 	test("reopens a step and drops its DONE marker", async () => {
@@ -1189,7 +1236,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBeUndefined();
 		expect(details.done).toBe(0);
-		expect(readFileSync(planPath, "utf-8")).toBe("- [ ] First\n- Second");
+		expect(bodyOf(planPath)).toBe("- [ ] First\n- Second");
 	});
 
 	test("refuses a stale expected text and leaves the file unchanged", async () => {
@@ -1207,7 +1254,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain('Step 2 no longer reads "Wire it"');
-		expect(readFileSync(planPath, "utf-8")).toBe("1. One\n2. Two");
+		expect(bodyOf(planPath)).toBe("1. One\n2. Two");
 	});
 
 	test("accepts an expected text that matches after normalization", async () => {
@@ -1224,7 +1271,7 @@ describe("plan steps", () => {
 		);
 
 		expect(result.isError).toBeUndefined();
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One\n2. Two");
+		expect(bodyOf(planPath)).toBe("1. [x] One\n2. Two");
 	});
 
 	test("ticks the todo item approval seeded from the same step", async () => {
@@ -1256,7 +1303,7 @@ describe("plan steps", () => {
 			],
 		});
 		expect(result.content[0].text).toContain("; 1 todo item updated");
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One\n2. Two");
+		expect(bodyOf(planPath)).toBe("1. [x] One\n2. Two");
 	});
 
 	test("writes nothing when the matching item is already in that state", async () => {
@@ -1293,7 +1340,7 @@ describe("plan steps", () => {
 
 		expect(toolCalls).toHaveLength(0);
 		expect(result.content[0].text).toContain("; 1 step has no matching todo item");
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One");
+		expect(bodyOf(planPath)).toBe("1. [x] One");
 	});
 
 	test("reports a failed todo write without turning the written plan into an error", async () => {
@@ -1316,7 +1363,7 @@ describe("plan steps", () => {
 		expect(result.isError).toBeUndefined();
 		expect(result.content[0].text).toContain("could not update 1 todo item in the todo list");
 		expect(result.content[0].text).toContain("at most 50 todos are allowed");
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One");
+		expect(bodyOf(planPath)).toBe("1. [x] One");
 	});
 
 	test("refuses when any step is out of range and leaves the file unchanged", async () => {
@@ -1340,7 +1387,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain("out of range");
-		expect(readFileSync(planPath, "utf-8")).toBe("- One");
+		expect(bodyOf(planPath)).toBe("- One");
 	});
 
 	test("refuses a plan outside the plans directory", async () => {
@@ -1374,7 +1421,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(runtime.isEnabled()).toBe(true);
-		expect(readFileSync(planPath, "utf-8")).toBe("- One");
+		expect(bodyOf(planPath)).toBe("- One");
 	});
 
 	test("renders the completion state", () => {
