@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `docs`: the landing clause states what the door accepts now (#1129)
+
 - `docs`: lib/tui/README.md names the wrong suite for the design page's tables (#1135)
 
 - `test`: the changelog plan is proven through its own seam (#1160)
