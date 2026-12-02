@@ -17,7 +17,7 @@ import type { TakeAnswer } from "./runtime.ts";
 const GONE = { kind: "gone" as const, name: "gavin", released: ["lib/workflow/leave.ts"] };
 
 /** What a take answers when the seat was free and this session was already a teammate. */
-const TAKEN: TakeAnswer = { kind: "taken", text: "seat: tom · lease 30m · writes refused until `/lead drop`" };
+const TAKEN: TakeAnswer = { kind: "taken", text: "seat: tom · lease 10m · writes refused until `/lead drop`" };
 
 /**
  * The seat's door as `/lead` needs it: two verbs, each answering with what it did.
@@ -55,16 +55,16 @@ describe("the /lead door", () => {
 
 		expect(door.calls).toEqual(["take"]);
 		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe("lead mode on · seat: tom · lease 30m · writes refused until `/lead drop`");
+		expect(answer.text).toBe("lead mode on · seat: tom · lease 10m · writes refused until `/lead drop`");
 	});
 
 	test("a renewal is the seat's own line, without a mode coming on", async () => {
 		const { answer } = await call("", {
-			take: { kind: "renewed", text: "seat renewed · tom · 30m left" },
+			take: { kind: "renewed", text: "seat renewed · tom · 10m left" },
 		});
 
 		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe("seat renewed · tom · 30m left");
+		expect(answer.text).toBe("seat renewed · tom · 10m left");
 	});
 
 	test("a refused take is the door's sentence, in the warning tone", async () => {

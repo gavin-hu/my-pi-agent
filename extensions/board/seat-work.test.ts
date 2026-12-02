@@ -30,6 +30,8 @@ const ACTIVE = ["read", "edit", "write", "bash", "git", "board", "card", "sessio
  */
 function tools() {
 	const harness = boardTools({ track: temps.track, active: ACTIVE });
+	/** Whether this session holds an `execute` card: the one fact the envelope reads (#1133). */
+	const facts = { working: false };
 	const runtime: LeadRuntime = createLeadRuntime(harness.fake.pi, {
 		board: async (cwd) => {
 			const store = await harness.runtime.store(cwd);
@@ -40,6 +42,8 @@ function tools() {
 		join: async () => undefined,
 		leave: async () => ({ kind: "absent" }),
 		notify: async () => "no bus in this fixture",
+		onTeam: async () => true,
+		working: async () => facts.working,
 		now: () => NOW,
 	});
 	/**
@@ -60,7 +64,7 @@ function tools() {
 		sync();
 		return answer;
 	};
-	return { harness, runtime, seat, sync };
+	return { harness, runtime, seat, sync, facts };
 }
 
 /** The lease a harness's board holds, as the record carries it. */
@@ -159,33 +163,36 @@ describe("board seat work", () => {
 });
 
 describe("the grant's tool set", () => {
-	test("narrows a held seat and not a working one, and narrows again when the grant goes", async () => {
-		const { harness, runtime, seat, sync } = tools();
+	test("narrows a member with no card, and widens on a card rather than on a grant", async () => {
+		const { harness, runtime, seat, sync, facts } = tools();
 		await seat("take");
 		// The coordination seat: the shell is hidden and the call is refused by name.
 		expect(harness.fake.pi.getActiveTools()).not.toContain("bash");
 		expect(await runtime.refusal("bash", { command: "ls" })).toContain("Lead mode holds the seat");
 
-		// The grant is the lease's, and the next reconcile is where the mode reads it.
+		// The grant is a lease fact and no longer widens anything (#1133): the tools follow the card.
 		const store = await harness.runtime.store(harness.ctx.cwd);
 		const holder = { id: "s-lead" };
 		await setWorkSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder, work: true });
 		await runtime.reconcile(harness.ctx);
 		sync();
+		expect(harness.fake.pi.getActiveTools()).not.toContain("bash");
+
+		// A card in `execute` is the permission: the same lease, and now a peer's tools.
+		facts.working = true;
+		await runtime.reconcile(harness.ctx);
+		sync();
 		expect(harness.fake.pi.getActiveTools()).toContain("bash");
 		expect(harness.fake.pi.getActiveTools()).toContain("edit");
-		expect(await runtime.refusal("bash", { command: "ls" })).toBeUndefined();
-		expect(lastModeState(harness.ctx.sessionManager.getBranch())).toMatchObject({ mode: "lead", work: true });
 
-		// Withdrawn: the same tools come back off, and the entry says so with it.
-		await setWorkSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder, work: false });
+		// The card leaves, and the tools go with it.
+		facts.working = false;
 		await runtime.reconcile(harness.ctx);
 		sync();
 		expect(harness.fake.pi.getActiveTools()).not.toContain("bash");
-		expect(lastModeState(harness.ctx.sessionManager.getBranch()).work).toBeUndefined();
 	});
 
-	test("a resumed branch carries the grant, so the tools stay a peer's", async () => {
+	test("a resumed branch's grant widens nothing, because the envelope reads the cards", async () => {
 		const { harness, runtime } = tools();
 		const store = await harness.runtime.store(harness.ctx.cwd);
 		const taken = await takeSeat({
@@ -203,8 +210,7 @@ describe("the grant's tool set", () => {
 		});
 		await runtime.reconcile(harness.ctx);
 		expect(runtime.isEnabled()).toBe(true);
-		expect(harness.fake.pi.getActiveTools()).toContain("edit");
-		expect(await runtime.refusal("edit", {})).toBeUndefined();
+		expect(harness.fake.pi.getActiveTools()).not.toContain("edit");
 	});
 });
 

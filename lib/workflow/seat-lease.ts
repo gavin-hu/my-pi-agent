@@ -62,11 +62,17 @@ export const SEAT_FILE = "seat.json";
 /** The shape this build writes, so a reader can tell its own record from a later build's. */
 export const SEAT_VERSION = 2;
 
-/** How long one acquisition lasts without a renewal: the seat's whole liveness rule. */
-export const LEASE_MS = 30 * 60_000;
+/**
+ * How long one acquisition lasts without a renewal: the seat's whole liveness rule.
+ *
+ * Ten minutes, not thirty (#1133): the office is required, so a lead that died is a board nobody can
+ * sign or land on, and the term is how long that lasts. A working lead renews at a third of it left,
+ * which is far more often than a turn takes.
+ */
+export const LEASE_MS = 10 * 60_000;
 
-/** When a holder renews: half the term, so a session that is working never lapses. */
-export const RENEW_AFTER_MS = LEASE_MS / 2;
+/** When a holder renews: two thirds spent, so a session that is working never lapses mid-turn. */
+export const RENEW_AFTER_MS = LEASE_MS / 3;
 
 /**
  * The one sentence a host that reports no id is refused with.

@@ -66,7 +66,7 @@ already has, so a card blocked from `execute` resumes there and one blocked from
 card it does not hold — that is its brake, `blocker "decision"` with the reason — and a card parked by somebody other
 than its holder resumes only for that session or the person.
 
-**Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). `release` gives it back to `backlog` and
+**Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, the tool set follows the card (#1133): a session holds the readers until one of its cards reaches `execute`, and the tools a card needs arrive there, bounded by the paths it claimed. `release` gives it back to `backlog` and
 frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims
 until that session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
 from an owner whose record says quiet or gone, with the card's previous state described in the notice it sends.

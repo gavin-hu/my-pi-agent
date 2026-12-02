@@ -175,6 +175,20 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });
 			return sent.ok ? undefined : sent.error;
 		},
+		// Whether this session holds an `execute` card: the one fact that widens the envelope (#1133).
+		// The same read the write gate makes, so a turn cannot be widened by a card the gate cannot see.
+		working: async (ctx) => {
+			const store = await session.store(ctx.cwd);
+			const me = actorOf(await session.who(ctx, ctx.cwd));
+			return (await store.list()).some((card) => card.lane === "execute" && holds(card, me));
+		},
+		// Whose envelope this is: a session the bus holds a record of. A board with no bus, or a
+		// session that never joined, is somebody's own work list and is not narrowed.
+		onTeam: async (ctx) => {
+			if (!busLoaded(pi)) return false;
+			const { onTeam } = await import("../../lib/workflow/join.ts");
+			return onTeam(session, ctx);
+		},
 		now: () => session.now(),
 	};
 	/**
@@ -373,7 +387,12 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// unset and the branch still naming the seat, so testing whether it is loaded would leave the
 		// chip, the entry and the tool set to the next turn. Nothing loads for a branch that never
 		// named the seat, which is what keeps a session that never seats from opening a store.
-		await seatHeld(ctx);
+		//
+		// A team member's start asks the runtime whatever the branch says (#1133): the envelope is the
+		// cards', and a reload that arrived holding none of the tools a card grants would be a turn the
+		// model spends asking for them back.
+		const member = await leadDeps.onTeam(ctx).catch(() => false);
+		await seatHeld(ctx, member);
 		// Then the tool list, from the same record the round reads, so a resumed process offers what
 		// the bus says rather than what the last process wrote.
 		await offerTools(ctx);
@@ -407,7 +426,12 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// The seat's line is paid every turn, because the round moves and the hatch has to be
 		// in front of the model before it meets a refusal. It replaces the once-per-session
 		// line rather than stacking with it: one `board-context` message is kept.
-		const holding = await seatHeld(ctx, seatChanged);
+		// The envelope is every team session's, not the seat's (#1133): a member holding nothing is a
+		// reader, one holding an `execute` card is a peer. So a member's turn runs the runtime even with
+		// no seat on the branch — `seatHeld`'s forced read is that reconcile — and a session off the
+		// team keeps its own tools, a board open beside somebody's own editing being no leash.
+		const member = await leadDeps.onTeam(ctx).catch(() => false);
+		const holding = member ? await seatHeld(ctx, true) : await seatHeld(ctx, seatChanged);
 		seatChanged = false;
 		// The store's one word about a seat this session does not hold: who has it, or why the record
 		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next

@@ -9,7 +9,13 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/board/card.ts";
-import { SEAT_VERSION, type SeatHolder, type SeatNamer, type SeatRead } from "../../lib/workflow/seat-lease.ts";
+import {
+	LEASE_MS,
+	SEAT_VERSION,
+	type SeatHolder,
+	type SeatNamer,
+	type SeatRead,
+} from "../../lib/workflow/seat-lease.ts";
 import { signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
@@ -45,7 +51,7 @@ const SIGNED: Card = boardCard("856", {
 const namer: SeatNamer = (id) => (id === "s-tom" ? "tom" : id === "s-jack" ? "jack" : id.slice(-6));
 
 /** A record that names `id`, live until `leaseUntil`. */
-function leased(id: string, leaseUntil = NOW + 30 * 60_000): SeatRead {
+function leased(id: string, leaseUntil = NOW + LEASE_MS): SeatRead {
 	return { kind: "lease", lease: { v: SEAT_VERSION, holder: { id }, acquiredAt: 0, renewedAt: 0, leaseUntil } };
 }
 
@@ -132,7 +138,7 @@ describe("the seat a landing asks for", () => {
 			card: "856",
 		});
 		const said = answer.kind === "refused" ? answer.error : "";
-		expect(said).toContain("jack holds it, 30m left");
+		expect(said).toContain("jack holds it, 10m left");
 		expect(said).toContain("this session is tom");
 	});
 

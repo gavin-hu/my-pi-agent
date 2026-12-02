@@ -67,6 +67,8 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		// The notice itself is proved in `extensions/team/seat.test.ts`, where a bus is a seam; here
 		// the line says whether it landed, which is the fact a reader acts on.
 		notify: async () => "no bus in this fixture",
+		onTeam: async () => true,
+		working: async () => false,
 		now: () => clock.now,
 	});
 	return {
@@ -163,16 +165,20 @@ describe("the seat and the offer", () => {
 		return harness.fake.pi.getActiveTools();
 	}
 
-	test("a lead on no team gets the seat's narrowing and not the board tool", async () => {
+	test("a lead on no team is nobody's worker, so the envelope does not reach it", async () => {
+		// The envelope is the team's (#1133): a board beside somebody's own work is not a leash, and the
+		// seat is a lease that narrows nothing here — the tools a card grants are the ones that move.
 		const active = await factory(false);
-		expect(active).toContain("plan");
 		expect(active).not.toContain("board");
+		// `plan` is a tool the filter activates, so its absence is the envelope not having run at all.
+		expect(active).not.toContain("plan");
 	});
 
-	test("a lead on the team keeps both, because the sync runs after the seat's reach", async () => {
+	test("a member holds the readers until a card says otherwise, and the board arrives with the team", async () => {
 		const active = await factory(true);
-		expect(active).toContain("plan");
 		expect(active).toContain("board");
+		expect(active).toContain("plan");
+		expect(active).not.toContain("bash");
 	});
 });
 
@@ -342,8 +348,18 @@ describe("a session that starts on its branch's seat", () => {
 			now: NOW,
 			branch: SEAT,
 		});
-		if (peer === undefined) await takeSeatFor(harness);
-		else {
+		if (peer === undefined) {
+			await takeSeatFor(harness);
+			// A lead is a member (#1133): the envelope reads the team as well as the cards, so the record
+			// a real `/lead` writes is what a reloaded process finds waiting for it.
+			harness.fake.pi.registerTool({ name: "session" });
+			writeJoinedRecord(await harness.runtime.busDir(harness.cwd), {
+				id: harness.ctx.sessionManager.getSessionId(),
+				label: "team-lead",
+				lastSeen: NOW,
+				details: named("team-lead"),
+			});
+		} else {
 			const store = await harness.runtime.store(harness.cwd);
 			await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: peer });
 		}
