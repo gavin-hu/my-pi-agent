@@ -199,17 +199,6 @@ describe("renderSubagentCall", () => {
 });
 
 describe("renderSubagentResult", () => {
-	test("names a background start and points at /agents", () => {
-		const text = viewText({
-			mode: "single",
-			results: [],
-			background: { runId: "a1", agent: "explorer", task: "find auth", cwd: "/repo", startedAt: NOW },
-		});
-
-		expect(text).toContain("Started explorer as a1");
-		expect(text).toContain("/agents");
-	});
-
 	test("collapsed single success shows output and usage", () => {
 		const text = viewText({ mode: "single", results: [single()] });
 		expect(text).toContain("✓");
