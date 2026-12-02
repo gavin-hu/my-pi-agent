@@ -20,7 +20,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Text, truncateToWidth, visibleWidth, type EditorTheme, type OverlayOptions } from "@earendil-works/pi-tui";
 import { SEPARATORS } from "./glyphs.ts";
 import { BODY_INDENT } from "./fit.ts";
-import { plainRule } from "./rules.ts";
+import { plainRule, titleRule } from "./rules.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
 /**
@@ -163,15 +163,160 @@ export function detailBlockRows(detail: readonly string[] | undefined, blank = t
  * screen replaces.
  */
 export function dockListFrame(frame: DockListFrame): string[] {
-	const lines: string[] = [frame.header];
-	if (frame.summary !== undefined) lines.push(frame.summary, "");
-	lines.push(...frame.body);
-	if (frame.range !== undefined) lines.push(frame.range);
-	if (frame.detail !== undefined && frame.detail.length > 0) {
-		if (frame.detailBlank !== false) lines.push("");
-		lines.push(...frame.detail);
+	return placeSections({
+		theme: frame.theme,
+		width: frame.width,
+		header: frame.header,
+		summary: frame.summary,
+		body: frame.body,
+		range: frame.range,
+		detail: frame.detail,
+		detailBlank: frame.detailBlank,
+		hint: frame.hint,
+	});
+}
+
+/** The rows a frame spends besides its body, as the sections a screen will place. */
+export interface FrameSections {
+	/** Draw a summary line under the title, and the blank after it. Two rows. */
+	summary?: boolean;
+	/**
+	 * Rows the screen places itself between the title rule and the body — a gauge, a budget
+	 * line, the blank under them. The frame cannot see them, so the screen counts them.
+	 */
+	lead?: number;
+	/** The detail block's lines. Its separating blank is counted beside them. */
+	detail?: number;
+	/** Draw the blank above the detail block. Default true. */
+	detailBlank?: boolean;
+}
+
+/** The rows every frame spends at the top: the title rule. */
+export const FRAME_TITLE_ROWS = 1;
+
+/** The rows every frame spends at the bottom: a blank, the hint row, and the closing rule. */
+export const FRAME_FOOTER_ROWS = 3;
+
+/**
+ * The rows a frame spends around its body.
+ *
+ * This is the number every list screen used to keep for itself — six constants in six files,
+ * holding 5, 6 or 7 for the same frame — and the reason they drifted is that the count lived
+ * where the rows were placed by hand rather than beside the placement. It counts only what the
+ * frame itself draws plus the `lead` a screen declares; the range row is not here, because it
+ * appears only when the list scrolls, and {@link frameRows} adds it for exactly that case.
+ */
+export function frameCost(sections: FrameSections = {}): number {
+	const summary = sections.summary === true ? 2 : 0;
+	const lead = Math.max(0, Math.floor(sections.lead ?? 0));
+	const lines = Math.max(0, Math.floor(sections.detail ?? 0));
+	const detail = lines === 0 ? 0 : lines + (sections.detailBlank === false ? 0 : 1);
+	return FRAME_TITLE_ROWS + summary + lead + detail + FRAME_FOOTER_ROWS;
+}
+
+/**
+ * The body rows a frame leaves: the viewport minus the frame's cost, one fewer when the list is
+ * longer than the body (the range row the screen prints then has a row of its own).
+ *
+ * `fallback` is the body a screen shows when the terminal height is unknown, and it stays the
+ * screen's decision: a panel that lists jobs and one that lists a plan's sections disagree about
+ * how tall they are by default, and neither is the kit's to guess.
+ */
+export function frameRows(
+	sections: FrameSections,
+	source: ViewportRowsSource | undefined,
+	itemCount: number,
+	fallback: number,
+): number {
+	const cost = frameCost(sections);
+	let visible = viewportRows(source, { chrome: cost, fallback });
+	if (itemCount > visible) visible = viewportRows(source, { chrome: cost + 1, fallback });
+	return visible;
+}
+
+/** What {@link screenFrame} draws: the sections a docked screen has, and the height it may fill. */
+export interface ScreenFrame {
+	theme: Theme;
+	width: number;
+	/** The terminal rows the screen may fill; absent means the body is placed as it is given. */
+	height?: number;
+	/** The screen's name, drawn as the opening rule's title. */
+	title: string;
+	summary?: string;
+	/** Rows the screen places itself under the title rule, before the body. */
+	lead?: readonly string[];
+	body: string[];
+	range?: string;
+	detail?: string[];
+	detailBlank?: boolean;
+	hint: string;
+}
+
+/** A placed frame, and the body rows it left for the caller's own cursor. */
+export interface FrameResult {
+	lines: string[];
+	bodyRows: number;
+}
+
+/**
+ * One docked screen, drawn in the order every docked screen draws: the title rule, an optional summary
+ * and its blank, whatever the screen places itself, the body, an optional range row, an optional
+ * detail block after its own blank, and the footer. Spacing has one author, so a screen cannot
+ * disagree with the frame about how many rows it has left.
+ */
+export function screenFrame(input: ScreenFrame): FrameResult {
+	const cost = frameCost({
+		summary: input.summary !== undefined,
+		lead: input.lead?.length ?? 0,
+		detail: input.detail?.length ?? 0,
+		detailBlank: input.detailBlank,
+	});
+	const bodyRows = input.height === undefined ? input.body.length : Math.max(1, input.height - cost);
+	const body = input.height === undefined ? input.body : input.body.slice(0, bodyRows);
+	const lines = placeSections({
+		theme: input.theme,
+		width: input.width,
+		header: titleRule(input.theme, input.width, input.title),
+		summary: input.summary,
+		lead: input.lead,
+		body,
+		range: input.range,
+		detail: input.detail,
+		detailBlank: input.detailBlank,
+		hint: input.hint,
+	});
+	return { lines, bodyRows };
+}
+
+/** The rows a frame places, in the order every docked screen draws them. */
+interface FrameRows {
+	theme: Theme;
+	width: number;
+	header: string;
+	summary?: string;
+	lead?: readonly string[];
+	body: readonly string[];
+	range?: string;
+	detail?: readonly string[];
+	detailBlank?: boolean;
+	hint: string;
+}
+
+/**
+ * One placement body behind both the frame and the older `dockListFrame` entry point: the blank
+ * after a summary, the blank above a detail block, and the closing footer live here once, so the
+ * two cannot disagree about the spacing while the call sites migrate.
+ */
+function placeSections(input: FrameRows): string[] {
+	const lines: string[] = [input.header];
+	if (input.summary !== undefined) lines.push(input.summary, "");
+	lines.push(...(input.lead ?? []), ...input.body);
+	if (input.range !== undefined) lines.push(input.range);
+	if (input.detail !== undefined && input.detail.length > 0) {
+		if (input.detailBlank !== false) lines.push("");
+		lines.push(...input.detail);
 	}
-	lines.push(...screenFooter(frame.theme, frame.width, frame.hint));
+	lines.push(...screenFooter(input.theme, input.width, input.hint));
 	return lines;
 }
 

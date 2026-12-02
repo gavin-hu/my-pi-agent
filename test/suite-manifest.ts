@@ -526,6 +526,7 @@ export const LIB_SUITES: readonly string[] = [
 	"todo/read",
 	"todo/replay",
 	"tui/fit",
+	"tui/frame",
 	"tui/design-page",
 	"tui/glyphs",
 	"tui/identity-lines",
