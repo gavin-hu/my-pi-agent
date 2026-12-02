@@ -27,6 +27,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { named } from "../../test/helpers/team-names.ts";
 import board from "./index.ts";
+import { createToolSetNarrowings, type Narrowing } from "../../lib/host/tool-set.ts";
 import { createLeadRuntime, type LeadDeps } from "./runtime.ts";
 
 const temps = makeTempTracker();
@@ -119,6 +120,39 @@ describe("the envelope a card write re-derives", () => {
 
 			expect(active()).not.toContain("bash");
 			expect(active()).not.toContain("write");
+		});
+	});
+
+	test("a plan mode engaged beside it keeps its own hides, and only its leave gives them back", async () => {
+		// Bugs (a) and (b) on #1154, from the door that used to cause them: a member planning a card has
+		// both modes engaged, so one leave must not widen past the other.
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "" }, async () => {
+			const { harness, store, me, active } = await member();
+			const narrowings = createToolSetNarrowings(harness.fake.pi);
+			const plan: Narrowing = {
+				owner: "plan",
+				policy: { isAllowed: (name) => ["read", "grep", "find", "ls", "todo", "board", "card"].includes(name) },
+				tools: ["plan"],
+			};
+			narrowings.engage(plan);
+			await fire(harness.fake, "before_agent_start", {}, harness.ctx);
+			expect(active()).not.toContain("bash");
+
+			// Plan mode leaves with the envelope still on: the shell stays hidden (bug (a) had it back).
+			narrowings.disengage("plan");
+			expect(active()).not.toContain("bash");
+
+			// The card reaches `execute`, so the envelope's own answer changes and it stands aside — and
+			// nothing hides the shell any more (bug (b) had it hidden past this point).
+			const card = await store.create({ title: "A card in flight", paths: ["extensions/board"] }, me, NOW);
+			const planDir = await harness.runtime.planDir(harness.cwd);
+			mkdirSync(planDir, { recursive: true });
+			const planPath = join(planDir, `${card.id}.md`);
+			writeFileSync(planPath, "# Plan\n");
+			await advance(store, card.id, "execute", { owner: me, planPath }, NOW);
+			await fire(harness.fake, "tool_execution_end", cardDone("move"), harness.ctx);
+
+			expect(active()).toContain("bash");
 		});
 	});
 });

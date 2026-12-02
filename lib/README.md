@@ -68,7 +68,7 @@ one flat namespace.
 | [`host/tool-names.ts`](./host/tool-names.ts) | Tool names two extensions must agree on, so a rename breaks the build. |
 | [`host/tool-result.ts`](./host/tool-result.ts) | Tool results and their details: `textResult`, `details`, `structuredContent`, `failedResult`, `isError`, `toolError`, `errorResult`, `toolResultDetails`. |
 | [`host/tool-schema.ts`](./host/tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
-| [`host/tool-set.ts`](./host/tool-set.ts) | The active tool set: `createToolSetFilter`, `getActiveTools`, `setActiveTools`, and the capture/enter/leave handlers. |
+| [`host/tool-set.ts`](./host/tool-set.ts) | The active tool set and the modes narrowing it: `createToolSetNarrowings`, `Narrowing`, `ToolSetNarrowings`, `ToolSetHost`. |
 | [`host/usage.ts`](./host/usage.ts) | Usage counters: `USAGE_COUNTERS`, `UsageCounter`, `UsageCounts`, `zeroUsage`. |
 | [`qr.ts`](./qr.ts) | The QR seam shared by `wechat`'s login and `plan`'s review link: `qrMatrix`, `qrLines`, `qrSvg`. |
 | [`diff/`](./diff/) | The change vocabulary a diff page reads, in four modules: [`diff/modes.ts`](./diff/modes.ts), [`diff/parse.ts`](./diff/parse.ts), [`diff/status.ts`](./diff/status.ts), [`diff/render.ts`](./diff/render.ts), [`core/highlight.ts`](./core/highlight.ts) |

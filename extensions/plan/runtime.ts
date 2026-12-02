@@ -25,7 +25,7 @@ import { realPathOfNearest } from "../../lib/core/path.ts";
 import type { RolePolicy } from "../../lib/host/policy.ts";
 import { toolResultDetails } from "../../lib/host/tool-result.ts";
 import { PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/host/tool-names.ts";
-import { createToolSetFilter } from "../../lib/host/tool-set.ts";
+import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
 import { sameSections, sectionDigests, type SectionDigest } from "./plan-text.ts";
@@ -80,6 +80,9 @@ const STATUS_NAME_LENGTH = 28;
  * way to write the plan and the way out.
  */
 const MODE_TOOLS = [PLAN_TOOL];
+
+/** The name plan mode's narrowing answers to in the host's registry. */
+const PLAN_OWNER = "plan";
 
 export interface PlanRuntime {
 	/** Whether plan mode is currently on. */
@@ -171,7 +174,8 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 		if (entry.customType === STATE_TYPE) {
 			const data = entry.data as { enabled?: unknown; removed?: unknown } | null | undefined;
 			if (typeof data?.enabled !== "boolean") continue;
-			// Branch data is untrusted; keep only string tool names.
+			// Branch data is untrusted; keep only string tool names. The list is the registry's memory
+			// written down, so a process that never saw the branch can adopt it (#1154).
 			const removed = Array.isArray(data.removed)
 				? data.removed.filter((name): name is string => typeof name === "string")
 				: undefined;
@@ -220,13 +224,10 @@ export function createPlanRuntime(
 	const reviewedPlans = new Map<string, SectionDigest[]>();
 	/** The steps each approval appended, so the next approval can replace its own leftovers. */
 	const seededPlans = new Map<string, string[]>();
-	// Tools plan mode deactivated, so disabling restores exactly those and does
-	// not re-activate a tool another extension intentionally hid. The tools it had
-	// to *activate* are `createToolSetFilter`'s own memory.
-	let removedForPlan: string[] = [];
-
 	const plans = createPlanStore(pi);
-	const tools = createToolSetFilter(pi, policy, MODE_TOOLS);
+	// What plan mode hides is the registry's, and only names it hid itself come back: a list kept here
+	// would be a second memory of a set that has one owner (#1154).
+	const tools = createToolSetNarrowings(pi);
 
 	/**
 	 * Whether `toolName` is plan's own registration, matched by the entry path the
@@ -244,18 +245,10 @@ export function createPlanRuntime(
 		);
 	};
 
-	/**
-	 * Apply the enabled mode to the active set. `addHidden` re-adds the tools a
-	 * user disable hid; a branch restore passes false, because the host has
-	 * already put the target branch's base tools back.
-	 */
-	const applyMode = (addHidden: boolean): void => {
-		if (enabled) {
-			tools.enter();
-			return;
-		}
-		tools.leave(removedForPlan, { reAdd: addHidden });
-		removedForPlan = [];
+	/** Apply the enabled mode to the active set: one engagement, decided by the registry. */
+	const applyMode = (): void => {
+		if (enabled) tools.engage({ owner: PLAN_OWNER, policy, tools: MODE_TOOLS });
+		else tools.disengage(PLAN_OWNER);
 	};
 
 	const statusText = (): string =>
@@ -269,15 +262,18 @@ export function createPlanRuntime(
 
 	const setEnabled = (next: boolean, ctx: ExtensionContext | undefined, persist: boolean): void => {
 		const changed = next !== enabled;
-		// Capture what we hide only when entering plan mode from a non-plan set.
-		// A redundant enable (for example a `session_tree` restore while already
-		// enabled) must not recompute this from the already-filtered active set, or
-		// disabling would lose them.
-		if (changed && next) removedForPlan = tools.capture();
+		// A redundant enable — a `session_tree` restore while already on — engages again under the same
+		// owner and the registry re-derives, so nothing here has to remember what was hidden.
 		enabled = next;
-		applyMode(!next);
+		applyMode();
 		if (persist && changed) {
-			pi.appendEntry(STATE_TYPE, (next ? { enabled, removed: removedForPlan } : { enabled }) satisfies PlanModeEntry);
+			// The list the registry hid for this mode, written down: a branch the process never saw is
+			// the one thing a derive cannot recover, so this is the registry's memory serialised, not a
+			// second one (#1154).
+			pi.appendEntry(STATE_TYPE, {
+				enabled,
+				...(next ? { removed: tools.hidden(PLAN_OWNER) } : {}),
+			} satisfies PlanModeEntry);
 		}
 		if (ctx) setStatus(ctx);
 	};
@@ -321,15 +317,12 @@ export function createPlanRuntime(
 			// choice (including a later disable) wins over the launch flag.
 			const fromFlag = persisted === undefined && pi.getFlag("plan") === true;
 			const next = fromFlag || persisted?.enabled === true;
-			// A branch carries the tools it hid, so adopt them for a later disable;
-			// a fresh `--plan` captures the current set instead.
-			if (next && persisted?.removed !== undefined) removedForPlan = [...persisted.removed];
-			else if (next) removedForPlan = tools.capture();
-			else removedForPlan = [];
+			// The host has already put the target branch's declared tools back, and the entry carries the
+			// list that branch hid — so the registry adopts that memory and derives from both, rather than
+			// re-adding a list of its own on top (#1154).
+			tools.reset(next ? persisted?.removed : []);
 			enabled = next;
-			// Never re-add hidden tools on restore: the host has already restored the
-			// target branch's base set, and only a user disable should undo our hide.
-			applyMode(false);
+			applyMode();
 			if (ctx) setStatus(ctx);
 		},
 		plans,
