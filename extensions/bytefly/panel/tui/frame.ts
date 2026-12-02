@@ -15,7 +15,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../../lib/core/text.ts";
 import {
 	detailBlockRows,
-	dockListFrame,
+	placeSections,
 	screenHint,
 	type ScreenHint,
 	type ViewportRowsSource,
@@ -192,7 +192,7 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	let noteShown = note !== undefined;
 	const budgetFor = (): number => {
 		if (total === undefined) return Math.max(MIN_BODY_ROWS, input.tallest);
-		return total - FRAME_ROWS - detailBlockRows(wide ? [] : detail) - (noteShown ? 1 : 0);
+		return total - FRAME_ROWS - detailBlockRows(wide ? 0 : detail.length) - (noteShown ? 1 : 0);
 	};
 	if (budgetFor() < MIN_BODY_ROWS && !wide) detail = [];
 	if (budgetFor() < MIN_BODY_ROWS && noteShown) noteShown = false;
@@ -219,7 +219,7 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	while (body.length < target) body.push("");
 
 	const side = input.side === undefined ? undefined : input.side(target);
-	const lines = dockListFrame({
+	const lines = placeSections({
 		theme,
 		width,
 		header: input.header,
