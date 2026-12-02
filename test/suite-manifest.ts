@@ -414,6 +414,7 @@ export const LIB_SUITES: readonly string[] = [
 	"workflow/join-record",
 	"board/mark",
 	"workflow/land-verb",
+	"workflow/land-subject",
 	"workflow/landing",
 	"workflow/landing-order",
 	"workflow/landing-declared",
