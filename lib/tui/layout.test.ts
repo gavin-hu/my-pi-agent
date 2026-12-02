@@ -1,25 +1,17 @@
 /**
  * Layout: the docked-list frame, the transcript indent, and the rule grammar.
  * Every helper here is judged by columns and section order, never by literal
- * padding. The width arithmetic it draws with is `columns.test.ts`.
+ * padding. The width arithmetic it draws with is `fit.test.ts`.
  */
 
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { columnOf, WIDTHS } from "../../test/helpers/columns.ts";
 import { coloringTheme, fakeTheme, innerOf } from "../../test/helpers/fakes.ts";
-import {
-	detailBlockRows,
-	dockListFrame,
-	editorTheme,
-	FULL_SCREEN_OVERLAY,
-	reuseText,
-	screenFooter,
-	screenHint,
-	toolDetails,
-	viewportRows,
-} from "./chrome.ts";
-import { BODY_INDENT, bodyLines, indentBlockLines, indentedLines } from "./indent.ts";
+import { bodyLines, FULL_SCREEN_OVERLAY, screenFooter, screenHint, screenFrame, viewportRows } from "./frame.ts";
+import { editorTheme } from "./tokens.ts";
+import { reuseText, toolDetails } from "./tool.ts";
+import { BODY_INDENT, indentBlockLines } from "./fit.ts";
 import { centeredRule, plainRule, RULE_GLYPH, titleRule } from "./rules.ts";
 
 /** The visible text of a placed line, ignoring its indent. */
@@ -102,63 +94,51 @@ describe("screenHint", () => {
 	});
 });
 
-describe("dockListFrame", () => {
-	const frame = { theme: fakeTheme, width: 80 };
+describe("screenFrame", () => {
+	const frame = { theme: fakeTheme, width: 80, title: "Jobs" };
 	const rule = plainRule(fakeTheme, 80);
 
-	test("assembles the header, summary, body, and hint with the shared blanks", () => {
-		const lines = dockListFrame({ ...frame, header: "Jobs", summary: "1 job", body: ["a", "b"], hint: "Esc close" });
-		expect(lines).toEqual(["Jobs", "1 job", "", "a", "b", "", "Esc close", rule]);
+	test("assembles the summary, body and hint with the shared blanks under its title rule", () => {
+		const lines = screenFrame({ ...frame, summary: "1 job", body: ["a", "b"], hint: "Esc close" }).lines;
+		// The first line is the opening rule the frame draws from `title`, so the sections below it
+		// are what this suite judges.
+		expect(lines.slice(1)).toEqual(["1 job", "", "a", "b", "", "Esc close", rule]);
 	});
 
 	test("omits the summary and its blank line when absent", () => {
-		const lines = dockListFrame({ ...frame, header: "Jobs", body: ["a"], hint: "Esc" });
-		expect(lines).toEqual(["Jobs", "a", "", "Esc", rule]);
+		const lines = screenFrame({ ...frame, body: ["a"], hint: "Esc" }).lines;
+		expect(lines.slice(1)).toEqual(["a", "", "Esc", rule]);
 	});
 
 	test("places the range after the body and the detail after the range", () => {
-		const lines = dockListFrame({
-			...frame,
-			header: "Jobs",
-			body: ["a"],
-			range: "1/2",
-			detail: ["detail"],
-			hint: "Esc",
-		});
-		expect(lines).toEqual(["Jobs", "a", "1/2", "", "detail", "", "Esc", rule]);
+		const lines = screenFrame({ ...frame, body: ["a"], range: "1/2", detail: ["detail"], hint: "Esc" }).lines;
+		expect(lines.slice(1)).toEqual(["a", "1/2", "", "detail", "", "Esc", rule]);
 	});
 
 	test("adds no blank line for an empty detail block", () => {
-		const lines = dockListFrame({ ...frame, header: "Jobs", body: ["a"], detail: [], hint: "Esc" });
-		expect(lines).toEqual(["Jobs", "a", "", "Esc", rule]);
+		const lines = screenFrame({ ...frame, body: ["a"], detail: [], hint: "Esc" }).lines;
+		expect(lines.slice(1)).toEqual(["a", "", "Esc", rule]);
 	});
 
 	test("drops the separator rather than the block when the caller asks", () => {
-		const lines = dockListFrame({
-			...frame,
-			header: "Jobs",
-			body: ["a"],
-			detail: ["detail"],
-			detailBlank: false,
-			hint: "Esc",
-		});
-		expect(lines).toEqual(["Jobs", "a", "detail", "", "Esc", rule]);
+		const lines = screenFrame({ ...frame, body: ["a"], detail: ["detail"], detailBlank: false, hint: "Esc" }).lines;
+		expect(lines.slice(1)).toEqual(["a", "detail", "", "Esc", rule]);
 	});
 
 	test("closes with the muted rule, as Pi's built-in screens do", () => {
-		const lines = dockListFrame({ theme: coloringTheme, width: 4, header: "Jobs", body: ["a"], hint: "Esc" });
+		const lines = screenFrame({ theme: coloringTheme, width: 4, title: "Jobs", body: ["a"], hint: "Esc" }).lines;
 		expect(lines.at(-1)).toBe("[borderMuted]────");
 	});
 
-	test("keeps the caller's header and the hint inside the width", () => {
+	test("draws its own title rule and keeps the hint inside the width", () => {
 		for (const width of [1, 8, 20, 80]) {
-			const lines = dockListFrame({
+			const lines = screenFrame({
 				theme: fakeTheme,
 				width,
-				header: titleRule(fakeTheme, width, "Extensions"),
+				title: "Extensions",
 				body: [],
 				hint: screenHint(fakeTheme, width, ["Esc close"]),
-			});
+			}).lines;
 
 			expect(visibleWidth(lines[0] ?? "")).toBe(Math.max(1, width));
 			expect(visibleWidth(lines.at(-2) ?? "")).toBeLessThanOrEqual(width);
@@ -180,19 +160,6 @@ describe("screenFooter", () => {
 		for (const width of [0, -5]) {
 			expect(visibleWidth(screenFooter(fakeTheme, width, "Esc").at(-1) ?? "")).toBe(1);
 		}
-	});
-});
-
-describe("detailBlockRows", () => {
-	test("counts the block's lines plus the blank line above them", () => {
-		expect(detailBlockRows(undefined)).toBe(0);
-		expect(detailBlockRows([])).toBe(0);
-		expect(detailBlockRows(["a"])).toBe(2);
-		expect(detailBlockRows(["a", "b"])).toBe(3);
-	});
-
-	test("drops the blank from the count when the caller drops the separator", () => {
-		expect(detailBlockRows(["a"], false)).toBe(1);
 	});
 });
 
@@ -454,48 +421,6 @@ describe("bodyLines", () => {
 			4,
 		);
 		expect(seen).toBe(1);
-	});
-});
-
-describe("indentedLines", () => {
-	test("renders the inner at the reduced width", () => {
-		let seen = 0;
-		indentedLines(
-			innerOf(["x"], (width) => {
-				seen = width;
-			}),
-			20,
-			{ indent: 3 },
-		);
-		expect(seen).toBe(17);
-	});
-
-	test("indents the inner's lines", () => {
-		const lines = indentedLines(innerOf(["a", "b"]), 40, { indent: BODY_INDENT });
-		expect(lines.map(visibleText)).toEqual(["a", "b"]);
-		expect(lines.map((line) => columnOf(line, visibleText(line)))).toEqual([BODY_INDENT, BODY_INDENT]);
-	});
-
-	test("renders nothing for an absent inner", () => {
-		expect(indentedLines(undefined, 40, { indent: BODY_INDENT })).toEqual([]);
-	});
-
-	test("renders the inner at the width the rail leaves", () => {
-		let seen = 0;
-		indentedLines(
-			innerOf(["x"], (width) => {
-				seen = width;
-			}),
-			20,
-			{ indent: BODY_INDENT, rail: "╎" },
-		);
-		expect(seen).toBe(18);
-	});
-
-	test("rails the inner's lines", () => {
-		const lines = indentedLines(innerOf(["a", "b"]), 40, { indent: BODY_INDENT, rail: "╎" });
-		expect(lines.every((line) => line.startsWith("╎"))).toBe(true);
-		expect(lines.map((line) => line.replace("╎", "").trim())).toEqual(["a", "b"]);
 	});
 });
 

@@ -5,7 +5,7 @@
  * every render (`entries()` refreshes from disk first) and asks for a repaint
  * after an action settles, so an external edit or a mutation is reflected
  * without the component owning any authoritative state. Navigation and scroll
- * math come from `lib/tui/cursor.ts` and the screen chrome from `lib/tui/chrome.ts`;
+ * math come from `lib/tui/cursor.ts` and the screen chrome from `lib/tui/frame.ts`;
  * the inline note editor is the shared `Editor` from `@earendil-works/pi-tui`.
  *
  * `m` marks one note as a merge source and `m` on a second note in the same
@@ -28,11 +28,11 @@ import {
 import { sanitizeLine } from "../../../lib/core/text.ts";
 import { overLimit } from "../../../lib/core/copy.ts";
 import { ConfirmState } from "../../../lib/tui/confirm.ts";
-import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
-import { dockListFrame, editorTheme, screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
-import { clip } from "../../../lib/tui/columns.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
+import { editorTheme } from "../../../lib/tui/tokens.ts";
+import { clip } from "../../../lib/tui/fit.ts";
 import { emptyState, listRow } from "../../../lib/tui/rows.ts";
-import { titleRule } from "../../../lib/tui/rules.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { messageOf } from "../errors.ts";
 import { mutationNotice, scopeLabel, type MemoryEntries } from "../format.ts";
@@ -43,9 +43,6 @@ import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
-
-/** Fixed rows around the list: header, summary, blank, blank, hint, closing rule. */
-const CHROME = 6;
 
 /** Which scopes the list shows. */
 export type MemoryFilter = "all" | MemoryScope;
@@ -481,14 +478,14 @@ export class MemoryPickerComponent implements Component {
 					: `New ${scope} note`;
 		const body: string[] = [];
 		for (const line of this.editor.render(Math.max(1, width - 2))) body.push(`${pad}${line}`);
-		return dockListFrame({
+		return screenFrame({
 			theme: this.theme,
 			width,
-			header: titleRule(this.theme, width, `Memory · ${verb} ${scope}`),
+			title: `Memory · ${verb} ${scope}`,
 			summary: clip(`  ${paint(this.theme, "meta", summary)}`, width),
 			body,
 			hint: screenHint(this.theme, width, ["Enter save", "Esc cancel"]),
-		});
+		}).lines;
 	}
 
 	render(width: number): string[] {
@@ -497,7 +494,7 @@ export class MemoryPickerComponent implements Component {
 		if (this.mode !== "list") return this.renderEditor(w);
 
 		const notes = this.notes();
-		this.cursor.visible = fitRows(this.viewportRowsSource, notes.length, CHROME, SCREEN_DEFAULT_ROWS);
+		this.cursor.visible = frameRows({ summary: true }, this.viewportRowsSource, notes.length, SCREEN_DEFAULT_ROWS);
 		this.focusIndexNow(this.focusIndex(notes), notes);
 
 		const body: string[] = [];
@@ -533,16 +530,16 @@ export class MemoryPickerComponent implements Component {
 							"g/G",
 						]);
 
-		return dockListFrame({
+		return screenFrame({
 			theme: this.theme,
 			width: w,
-			header: titleRule(this.theme, w, "Memory"),
+			title: "Memory",
 			summary: this.summary(w),
 			body,
 			range: this.cursor.clipped(notes.length)
 				? formatRange(this.theme, w, { ...this.cursor.window(notes.length), total: notes.length })
 				: undefined,
 			hint,
-		});
+		}).lines;
 	}
 }

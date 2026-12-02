@@ -13,7 +13,7 @@ import { basename } from "node:path";
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import {
 	callLine,

@@ -24,7 +24,7 @@ import {
 	type TailRowLine,
 	TailResult,
 } from "../../lib/tui/tool.ts";
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { paint } from "../../lib/tui/tokens.ts";
 import { boardRowLineFor } from "./rows.ts";

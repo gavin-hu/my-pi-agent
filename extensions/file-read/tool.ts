@@ -16,7 +16,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
-import { reuseText } from "../../lib/tui/chrome.ts";
+import { reuseText } from "../../lib/tui/tool.ts";
 import { elapsedSuffix, reuseCallText, startToolProgress, syncElapsedTimer } from "../../lib/tui/tool.ts";
 import { isFormatEnabled, loadConfig } from "./config.ts";
 import type { FormatExtractor } from "./extract/file.ts";

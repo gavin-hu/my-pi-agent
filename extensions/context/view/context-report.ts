@@ -16,19 +16,18 @@ import type { CompactionResult, Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/core/errors.ts";
 import { formatTokens } from "../../../lib/core/text.ts";
-import { screenFooter, screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { ConfirmState } from "../../../lib/tui/confirm.ts";
-import { clampScroll, fitRows, formatRange, isCloseKey, navigateScroll } from "../../../lib/tui/cursor.ts";
+import { clampScroll, formatRange, isCloseKey, navigateScroll } from "../../../lib/tui/cursor.ts";
 import { gaugeBar, gaugeRole } from "../../../lib/tui/gauge.ts";
-import { BODY_INDENT } from "../../../lib/tui/indent.ts";
-import { titleRule } from "../../../lib/tui/rules.ts";
+import { BODY_INDENT } from "../../../lib/tui/fit.ts";
 import { paint, type TuiRole } from "../../../lib/tui/tokens.ts";
 import { formatBudget, formatCompaction, formatDrift } from "../format.ts";
 import type { ContextBucket, ContextReport } from "../types.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 
-/** Fixed rows around the scrollable body: title, gauge, budget, blank, blank, footer, closing rule. */
-const CHROME_ROWS = 7;
+/** Rows this screen places itself, above the body: its gauge, its budget line, and the blank under them. */
+const LEAD_ROWS = 3;
 
 /** Cells in the composition bar. */
 const BUCKET_BLOCKS = 8;
@@ -265,22 +264,22 @@ export class ContextComponent implements Component {
 	render(width: number): string[] {
 		const w = Math.max(1, width);
 		this.body = this.buildBody(w);
-		this.visible = fitRows(this.options.viewportRowsSource, this.body.length, CHROME_ROWS, DEFAULT_BODY_ROWS);
+		this.visible = frameRows({ lead: LEAD_ROWS }, this.options.viewportRowsSource, this.body.length, DEFAULT_BODY_ROWS);
 		this.scroll = clampScroll(this.scroll, this.body.length, this.visible);
 
 		const end = Math.min(this.body.length, this.scroll + this.visible);
-		const lines = [
-			titleRule(this.theme, w, "Context"),
-			this.gaugeLine(w),
-			truncateToWidth(`  ${paint(this.theme, "meta", formatBudget(this.report))}`, w),
-			"",
-			...this.body.slice(this.scroll, end),
-		];
-		if (this.body.length > this.visible) {
-			lines.push(formatRange(this.theme, w, { start: this.scroll, end, total: this.body.length }));
-		}
-		lines.push(...screenFooter(this.theme, w, this.footerLine(w)));
-		return lines.map((line) => truncateToWidth(line, w));
+		return screenFrame({
+			theme: this.theme,
+			width: w,
+			title: "Context",
+			lead: [this.gaugeLine(w), truncateToWidth(`  ${paint(this.theme, "meta", formatBudget(this.report))}`, w), ""],
+			body: this.body.slice(this.scroll, end),
+			range:
+				this.body.length > this.visible
+					? formatRange(this.theme, w, { start: this.scroll, end, total: this.body.length })
+					: undefined,
+			hint: this.footerLine(w),
+		}).lines.map((line) => truncateToWidth(line, w));
 	}
 
 	handleInput(data: string): void {

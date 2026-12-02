@@ -12,8 +12,8 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { formatDuration } from "../../../lib/core/text.ts";
-import { screenFooter, screenHint, type ScreenHint } from "../../../lib/tui/chrome.ts";
-import { clip } from "../../../lib/tui/columns.ts";
+import { screenFooter, screenHint, type ScreenHint } from "../../../lib/tui/frame.ts";
+import { clip } from "../../../lib/tui/fit.ts";
 import { isCloseKey } from "../../../lib/tui/cursor.ts";
 import { SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { keyValueRow } from "../../../lib/tui/rows.ts";
@@ -66,11 +66,11 @@ export const PANEL_KEYS: readonly PanelKey[] = [
 ];
 
 /** Label column width in the screen body. */
-const LABEL_WIDTH = 11;
+const LABEL_COLUMN = 11;
 
 /** One body row: a `meta` label column and a value in `valueRole`. */
 function row(theme: Theme, width: number, label: string, value: string, valueRole: TuiRole = "label"): string {
-	return keyValueRow(theme, width, { label, value, labelWidth: LABEL_WIDTH, labelRole: "meta", valueRole });
+	return keyValueRow(theme, width, { label, value, labelWidth: LABEL_COLUMN, labelRole: "meta", valueRole });
 }
 
 /** The connection word, uncolored; {@link row} paints it. */

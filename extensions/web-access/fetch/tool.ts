@@ -13,7 +13,7 @@ import { createPageCache, type PageCache } from "./cache.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatTokens } from "../../../lib/core/text.ts";
 import { WEB_FETCH_TOOL } from "../../../lib/host/tool-names.ts";
-import { reuseText } from "../../../lib/tui/chrome.ts";
+import { reuseText } from "../../../lib/tui/tool.ts";
 import {
 	errorLine,
 	elapsedSuffix,

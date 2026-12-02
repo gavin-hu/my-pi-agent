@@ -16,9 +16,10 @@ import {
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../lib/core/text.ts";
-import { flowCells } from "../../../lib/tui/columns.ts";
+import { flowCells } from "../../../lib/tui/fit.ts";
 import { clampScroll, formatRange, keepVisible, selectionMarker, wheelDelta } from "../../../lib/tui/cursor.ts";
-import { editorTheme, screenHint, type ScreenHint } from "../../../lib/tui/chrome.ts";
+import { screenHint, type ScreenHint } from "../../../lib/tui/frame.ts";
+import { editorTheme } from "../../../lib/tui/tokens.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import { checkbox } from "../../../lib/tui/rows.ts";
 import { plainRule, titleRule } from "../../../lib/tui/rules.ts";

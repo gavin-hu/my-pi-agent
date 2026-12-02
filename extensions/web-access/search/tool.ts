@@ -12,7 +12,7 @@ import { WEB_SEARCH_PROVIDER_CHANNEL } from "../../../lib/host/events.ts";
 import { WEB_SEARCH_TOOL } from "../../../lib/host/tool-names.ts";
 import { loadSearchConfig } from "../config.ts";
 import { oneLine } from "../transcript.ts";
-import { reuseText } from "../../../lib/tui/chrome.ts";
+import { reuseText } from "../../../lib/tui/tool.ts";
 import {
 	elapsedSuffix,
 	reuseLines,

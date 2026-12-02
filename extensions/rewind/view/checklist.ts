@@ -14,17 +14,14 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { detailBlockRows, dockListFrame, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
-import { clip } from "../../../lib/tui/columns.ts";
-import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
+import { frameRows, screenFrame, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
+import { clip } from "../../../lib/tui/fit.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
 import { emptyState } from "../../../lib/tui/rows.ts";
-import { titleRule } from "../../../lib/tui/rules.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 
 /** Rows the checklist shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ITEMS = 12;
-/** Header, summary, blanks, and footer rows around the list. */
-const SCREEN_CHROME_ROWS = 6;
 
 export interface ChecklistOptions {
 	/** The header rule's label. */
@@ -74,10 +71,6 @@ export abstract class ChecklistScreen<T> implements Component {
 	/** The keys `a` selects; defaults to every row. */
 	protected selectableKeys(): readonly string[] {
 		return this.rows().map((row) => this.keyOf(row));
-	}
-	/** Rows the detail block costs, for the visible-row count. */
-	protected detailRows(detail: readonly string[]): number {
-		return detailBlockRows(detail);
 	}
 	/** A verb other than navigation, toggle, all, none, and enter. */
 	protected verb?(data: string): void;
@@ -148,23 +141,22 @@ export abstract class ChecklistScreen<T> implements Component {
 	render(width: number): string[] {
 		this.seed();
 		const w = Math.max(1, width);
-		const header = titleRule(this.theme, w, this.options.title);
 		const rows = this.rows();
 		if (rows.length === 0 && this.options.emptyLabel !== undefined) {
-			return dockListFrame({
+			return screenFrame({
 				theme: this.theme,
 				width: w,
-				header,
+				title: this.options.title,
 				body: emptyState(this.theme, w, { label: this.options.emptyLabel }),
 				hint: this.hint(w),
-			});
+			}).lines;
 		}
 
 		const detail = this.detailLines(w);
-		this.cursor.visible = fitRows(
+		this.cursor.visible = frameRows(
+			{ summary: true, detail: detail.length },
 			this.options.viewportRows,
 			rows.length,
-			SCREEN_CHROME_ROWS + this.detailRows(detail),
 			SCREEN_DEFAULT_ITEMS,
 		);
 		const { start, end } = this.cursor.window(rows.length);
@@ -173,10 +165,10 @@ export abstract class ChecklistScreen<T> implements Component {
 			body.push(this.rowLine(rows[index], w, index === this.cursor.selected));
 		}
 
-		return dockListFrame({
+		return screenFrame({
 			theme: this.theme,
 			width: w,
-			header,
+			title: this.options.title,
 			summary: clip(`  ${paint(this.theme, "meta", this.summaryText())}`, w),
 			body,
 			range: this.cursor.clipped(rows.length)
@@ -184,7 +176,7 @@ export abstract class ChecklistScreen<T> implements Component {
 				: undefined,
 			detail: detail.length > 0 ? detail : undefined,
 			hint: this.hint(w),
-		});
+		}).lines;
 	}
 
 	/** Fill the selection on the first interaction, after the subclass is built. */
