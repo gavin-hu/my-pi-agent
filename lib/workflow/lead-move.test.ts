@@ -25,25 +25,34 @@ import {
 	provedFor,
 	ready,
 	refusal,
+	stepOf,
 	reviewed,
 	written,
 } from "../../test/helpers/fixtures/board-rules.ts";
 
 describe("the lead's move", () => {
-	/** The transition itself: an approved contract, a lead that does not hold the card. */
-	test("opens `execute` on a card it does not hold, and leaves the owner alone", () => {
+	/**
+	 * The sign is the gate, and the holder walks it (#1133).
+	 *
+	 * The pen used to open `execute` on a card it did not hold — the lane its approval had unlocked — and
+	 * that was a second door into the one lane every other rule protects: the sign decides, and the
+	 * session that holds the card is the one that takes it through.
+	 */
+	test("opens no lane on a card it does not hold: the sign is the gate, and the holder walks it", () => {
 		const card = approved();
-		const opened = accepted(
-			applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, LEAD, NOW, boardOf(card)),
+		expect(
+			refusal(applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, LEAD, NOW, boardOf(card))),
+		).toContain("moving it stays the holder's");
+		// The holder, with the same approval behind it, opens it — the sign was the whole of the gate.
+		const walked = accepted(
+			applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, CORE, NOW, boardOf(card)),
 		);
-		expect(opened.card.lane).toBe("execute");
-		expect(opened.card.owner).toEqual(card.owner);
+		expect(walked.card.lane).toBe("execute");
 	});
 
-	test("is refused every other verb, with a sentence that names the door it does have", () => {
+	test("is refused every verb on a card it does not hold, and parks", () => {
 		const card = executing();
-		// Re-planning somebody else's card is still theirs: the pen opens `execute` and parks, and
-		// nothing else it does not hold.
+		// Re-planning somebody else's card is still theirs: the pen parks, and nothing else it does not hold.
 		expect(refusal(applyOp(card, { kind: "move", lane: "plan" }, LEAD, NOW, boardOf(card)))).toBe(
 			"#4 is held by billing-core. The seat opens `execute` by approving the contract; moving it stays the holder's.",
 		);
@@ -169,18 +178,18 @@ describe("the lead's move", () => {
 		expect(refusal(applyOp(unlabelled, replan, LEAD, NOW, boardOf(unlabelled)))).toContain("is held by s-core.");
 	});
 
-	test("the seat opens `execute`, though its label is not the lead's", () => {
-		// #825, the other door of the same defect: `mayMove` compared the label in its power check
-		// *and* in the sentence it chose, so a session holding the seat read `plan → execute` as
-		// somebody else's card. The case above is the control: the same actor without the seat hears
-		// "Only its owner can move it." and is not let through.
+	test("the seat hears the seat's sentence, and the name on it does not decide", () => {
+		// #825's rule, kept after the arm it was about left: a session holding the seat is a lead whatever
+		// its label says, so it hears the seat's sentence rather than "Only its owner can move it."
 		const card = approved();
 		const seat = { ...OTHER, seat: "held" as const };
-		const opened = accepted(
-			applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, seat, NOW, boardOf(card)),
-		);
-		expect(opened.card.lane).toBe("execute");
-		expect(opened.card.owner).toEqual(card.owner);
+		expect(
+			refusal(applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, seat, NOW, boardOf(card))),
+		).toContain("The seat opens `execute` by approving the contract");
+		// The same actor without the seat hears the peer's sentence, which is the control.
+		expect(
+			refusal(applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, OTHER, NOW, boardOf(card))),
+		).toContain("Only its owner can move it.");
 	});
 
 	test("closes a signed card whose holder the bus has lost, and only then", () => {
@@ -215,13 +224,16 @@ describe("the lead's move", () => {
 	test("still answers the gates: no approval, and no room, refuse the lead like anybody", () => {
 		const unapproved = written();
 		const opening = { kind: "move", lane: "execute", artifact: provedFor(unapproved) } as const;
-		expect(refusal(applyOp(unapproved, opening, LEAD, NOW, boardOf(unapproved)))).toContain("not approved yet");
-		// One card in `execute` and a limit of one: the lead's move is the second card.
+		expect(refusal(applyOp(unapproved, opening, CORE, NOW, boardOf(unapproved)))).toContain("not approved yet");
+		// One card in `execute` and a limit of one: `waiting` is the second card, and its owner is the one
+		// that walks the sign — the lane's limits answer a holder exactly as they answer the pen.
 		const narrow: BoardConfig = boardConfig({ wip: { perOwner: 1, plan: 3, execute: 1 }, authority: "lead" });
-		const holding = executing(ready("8", CORE));
+		const holding = ready("8", OTHER);
+		const taken = stepOf(holding, { kind: "move", lane: "execute", artifact: provedFor(holding) }, OTHER);
+
 		const waiting = approved();
 		const move = { kind: "move", lane: "execute", artifact: provedFor(waiting) } as const;
-		expect(refusal(applyOp(waiting, move, LEAD, NOW, boardOf(holding, waiting), narrow))).toContain(
+		expect(refusal(applyOp(waiting, move, CORE, NOW, boardOf(taken, waiting), narrow))).toContain(
 			"cannot enter execute",
 		);
 	});
