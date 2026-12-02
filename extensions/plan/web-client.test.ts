@@ -4,6 +4,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { clientFunction, linkFor } from "../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";
@@ -325,5 +327,54 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).toContain('"review-changed"');
 		expect(REVIEW_CLIENT_JS).toContain("Changed since your last review");
 		expect(REVIEW_CLIENT_JS).toContain("item.changed");
+	});
+});
+
+/**
+ * The modules that build a page: every `web-*.ts` beside this suite that declares a fragment.
+ *
+ * A sibling that only *serves* the bundle — `web-router.ts` hands `REVIEW_CLIENT_JS` to the browser —
+ * is a consumer rather than a builder, so it is not one of these.
+ */
+function builders(): { name: string; text: string }[] {
+	return readdirSync(import.meta.dir)
+		.filter((file) => /^web-.*\.ts$/.test(file) && !file.endsWith(".test.ts"))
+		.map((file) => ({ name: file, text: readFileSync(join(import.meta.dir, file), "utf-8") }))
+		.filter(({ text }) => /export const [A-Z][A-Z0-9_]*_JS =/.test(text));
+}
+
+/** The `*_JS` fragments a builder imports from a sibling and never interpolates, sorted. */
+function uninterpolated(text: string): string[] {
+	const names = [...text.matchAll(/import\s*\{([^}]*)\}\s*from\s*"\.\/web-[\w-]+\.ts";/g)].flatMap((match) =>
+		(match[1] ?? "")
+			.split(",")
+			.map((name) => name.trim())
+			.filter((name) => /^[A-Z][A-Z0-9_]*_JS$/.test(name)),
+	);
+	return [...new Set(names)].filter((name) => !text.includes(`\${${name}}`)).sort();
+}
+
+describe("the page's fragments", () => {
+	test("interpolates every sibling fragment a builder imports", () => {
+		// #1136 split the root three ways: state, composition, boot. A fragment imported and not
+		// spliced is half a page served, and the bundle still parses — `new Function` sees valid
+		// JavaScript and the page dies on its first draw, where no suite here looks. The scan beside
+		// the page holds the functions a bundle *calls*; this holds the whole module, statements and all.
+		expect(
+			builders().flatMap(({ name, text }) => uninterpolated(text).map((fragment) => `${name}: ${fragment}`)),
+			"interpolate the fragment into the template, or drop the import",
+		).toEqual([]);
+	});
+
+	test("the scan reports a fragment a builder imports and never interpolates", () => {
+		// A case that has never failed is a case nobody knows holds: the same scan over a fixture
+		// names the two it leaves out, and leaves the spliced one and the non-fragment alone.
+		const fixture = [
+			'import { SPLICED_JS } from "./web-a.ts";',
+			'import { LEFT_OUT_JS, ALSO_OUT_JS } from "./web-b.ts";',
+			'import { NOT_A_FRAGMENT } from "./web-c.ts";',
+			"export const X_JS = `${SPLICED_JS}`;",
+		].join("\n");
+		expect(uninterpolated(fixture)).toEqual(["ALSO_OUT_JS", "LEFT_OUT_JS"]);
 	});
 });
