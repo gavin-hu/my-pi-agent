@@ -150,6 +150,13 @@ describe("buildLeadContext", () => {
 		expect(text).toContain("OWED: 2 unread · approve #12 · review #9 · untold #3.");
 	});
 
+	test("leads with the debt the seat can end, in place of the count of what nobody read", () => {
+		const text = buildLeadContext({ ...EMPTY, mail: 2, overdue: { count: 1, age: "2h" }, approve: ["#12"] });
+		// One clause, never two: an unanswered ask outranks the volume it arrived in.
+		expect(text).toContain("OWED: 1 overdue (2h) · approve #12.");
+		expect(text).not.toContain("unread");
+	});
+
 	test("counts the approvals it could not name, on the line that carries the rest", () => {
 		const twelve = Array.from({ length: 12 }, (_, index) => `#${100 + index}`);
 		const text = buildLeadContext({ ...EMPTY, approve: twelve });
@@ -262,6 +269,31 @@ describe("leadFacts", () => {
 		expect(facts.mail).toBe(2);
 		// The seat's own row is not a peer: it is the seat.
 		expect(facts.peers).toEqual(["tom"]);
+	});
+
+	test("words a row's overdue asks as a fact, so the line never has to read a clock", async () => {
+		const { ctx } = fakeCtx({ sessionId: "s-seat", cwd: "/repo" });
+		const facts = factsOf(
+			await leadFacts(
+				sessionOf(
+					[],
+					[
+						{
+							id: "s-seat",
+							label: "gavin",
+							mode: "tui",
+							lastSeen: NOW,
+							mail: 3,
+							overdue: { count: 1, age: "2h" },
+						},
+					],
+				),
+				ctx,
+			),
+		);
+		// The age is worded where the roster is read: the clause prints what it was handed.
+		expect(facts.overdue).toEqual({ count: 1, age: "2h" });
+		expect(buildLeadContext(facts)).toContain("OWED: 1 overdue (2h)");
 	});
 
 	test("a board and a bus it cannot read are no line rather than a failed turn", async () => {

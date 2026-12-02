@@ -18,6 +18,7 @@ import { homedir } from "node:os";
 import type { HostRecord } from "../session/hosts.ts";
 import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../session/roster.ts";
 import type { WaitingMail, WaitingPage, WaitingRecipient } from "../session/ledger.ts";
+import { answered } from "../session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, signatureOf } from "../board/card.ts";
 import { priorityOf, type Priority } from "../board/mark.ts";
@@ -474,11 +475,7 @@ function owedOf(
 	const nobody =
 		to.length > 0 && answeredFor && to.every((recipient) => recipient.state === "gone" || recipient.state === "absent");
 	if (nobody) return "nobody";
-	if (message.kind === "ask") {
-		const answered =
-			replies?.has(message.id) === true || (message.key !== undefined && replies?.has(message.key) === true);
-		return answered ? "read" : "answer";
-	}
+	if (message.kind === "ask") return answered(message, replies) ? "read" : "answer";
 	if (message.kind === "handoff") {
 		const moved = message.about === undefined ? undefined : since.get(message.about);
 		return moved !== undefined && moved > message.at ? "read" : "start";
