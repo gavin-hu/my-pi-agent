@@ -32,7 +32,10 @@ describe("the promise a built page carries", () => {
 			{
 				plan: 1,
 				outcome: "A store past its bound is reaped.",
-				checks: [{ claim: "the 20 removed are named", run: "bun test prune.test.ts" }, { claim: "nothing else changes" }],
+				checks: [
+					{ claim: "the 20 removed are named", run: "bun test prune.test.ts" },
+					{ claim: "nothing else changes" },
+				],
 				not_doing: ["not changing the default"],
 				alternatives: [],
 				revision: 1,

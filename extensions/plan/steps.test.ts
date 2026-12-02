@@ -208,9 +208,15 @@ describe("step extraction — the Steps section", () => {
 
 describe("step summary and text match", () => {
 	test("counts past the cap and counts steps whose text will be shortened", () => {
-		const plan = ["## Steps", ...Array.from({ length: MAX_STEPS + 3 }, (_, index) => `${index + 1}. step ${index}`)].join("\n");
+		const plan = [
+			"## Steps",
+			...Array.from({ length: MAX_STEPS + 3 }, (_, index) => `${index + 1}. step ${index}`),
+		].join("\n");
 		expect(planStepSummary(plan)).toEqual({ total: MAX_STEPS + 3, elided: 0 });
-		expect(planStepSummary(`## Steps\n1. ${"x".repeat(MAX_STEP_LENGTH + 1)}\n2. Short`)).toEqual({ total: 2, elided: 1 });
+		expect(planStepSummary(`## Steps\n1. ${"x".repeat(MAX_STEP_LENGTH + 1)}\n2. Short`)).toEqual({
+			total: 2,
+			elided: 1,
+		});
 	});
 
 	test("scopes the count to the Steps section", () => {
@@ -267,7 +273,9 @@ describe("step status edits", () => {
 	});
 
 	test("adds a checkbox to a plain list item and returns it to pending", () => {
-		expect(setStepStatuses(stepsOf("- Do the thing"), [{ step: 1, status: "completed" }])).toBe(stepsOf("- [x] Do the thing"));
+		expect(setStepStatuses(stepsOf("- Do the thing"), [{ step: 1, status: "completed" }])).toBe(
+			stepsOf("- [x] Do the thing"),
+		);
 		expect(setStepStatuses(stepsOf("- [x] Done"), [{ step: 1, status: "pending" }])).toBe(stepsOf("- [ ] Done"));
 	});
 
@@ -301,8 +309,12 @@ describe("step status edits", () => {
 		const plan = stepsOf("1. Same", "2. same", "3. Other");
 		expect(extractPlanSteps(plan)).toEqual([pending("Same"), pending("same"), pending("Other")]);
 		// The second occurrence has its own number now, and ticking it leaves the first alone.
-		expect(setStepStatuses(plan, [{ step: 2, status: "completed" }])).toBe(stepsOf("1. Same", "2. [x] same", "3. Other"));
-		expect(setStepStatuses(plan, [{ step: 3, status: "completed" }])).toBe(stepsOf("1. Same", "2. same", "3. [x] Other"));
+		expect(setStepStatuses(plan, [{ step: 2, status: "completed" }])).toBe(
+			stepsOf("1. Same", "2. [x] same", "3. Other"),
+		);
+		expect(setStepStatuses(plan, [{ step: 3, status: "completed" }])).toBe(
+			stepsOf("1. Same", "2. same", "3. [x] Other"),
+		);
 	});
 
 	test("keeps a wrapped step's continuation when the checkbox changes", () => {
@@ -338,7 +350,9 @@ describe("the cap counts items, not distinct texts", () => {
 	test("a repeated step is its own item, so 51 items are 51 steps", () => {
 		// A 60-bullet section of 11 repeats used to be counted as 49, and the repeats were
 		// untracked; `write` and `exit` refuse on this number.
-		const repeated = ["## Steps", ...Array.from({ length: MAX_STEPS + 1 }, (_, i) => `${i + 1}. step ${i % 30}`)].join("\n");
+		const repeated = ["## Steps", ...Array.from({ length: MAX_STEPS + 1 }, (_, i) => `${i + 1}. step ${i % 30}`)].join(
+			"\n",
+		);
 		expect(planStepSummary(repeated).total).toBe(MAX_STEPS + 1);
 		expect(extractPlanSteps(repeated)).toHaveLength(MAX_STEPS);
 	});

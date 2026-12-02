@@ -269,7 +269,8 @@ describe("plan write", () => {
 		const { enter, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
-		const content = "# Title\n\n## Goal\nThe outcome.\n\n## Steps\n- [ ] one\n\n## Verification\n```bash\nbun test x\n```\n";
+		const content =
+			"# Title\n\n## Goal\nThe outcome.\n\n## Steps\n- [ ] one\n\n## Verification\n```bash\nbun test x\n```\n";
 
 		const result = await callTool(write, { title: "Block", content }, ctx);
 		const details = result.details as { path: string };
@@ -299,7 +300,10 @@ describe("plan write", () => {
 				title: "Fields",
 				content,
 				outcome: "A store past its bound is reaped in one pass.",
-				checks: [{ claim: "a store of 120 prints the 20 removed", run: "bun test prune.test.ts" }, { claim: "nothing else changes" }],
+				checks: [
+					{ claim: "a store of 120 prints the 20 removed", run: "bun test prune.test.ts" },
+					{ claim: "nothing else changes" },
+				],
 				not_doing: ["not changing the default"],
 				alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }],
 			},
@@ -483,7 +487,11 @@ describe("a plan approved twice", () => {
 		const ctx = planCtx({ cwd: root }).ctx;
 		const planPath = await savePlan(write, ctx, "# Plan\n\n## Steps\n\n- [ ] Wire the limiter");
 		// The reader's own item words the step the same way, so the approval claims nothing.
-		const once = planCtx({ select: "approve", branch: todoBranch([{ content: "Wire the limiter", status: "pending" }]), cwd: root });
+		const once = planCtx({
+			select: "approve",
+			branch: todoBranch([{ content: "Wire the limiter", status: "pending" }]),
+			cwd: root,
+		});
 		await callTool(exit, { plan_path: planPath }, once.ctx);
 		expect(runtime.seeded(planPath)).toEqual([]);
 
@@ -491,7 +499,15 @@ describe("a plan approved twice", () => {
 		// nothing is seeded. A re-plan of the steps is what `write` is for, and the todo list keeps
 		// the items the approval made.
 		await enterPlan(enter, runtime, root);
-		await callTool(write, { title: "Test plan", content: "# Plan\n\n## Steps\n\n- [ ] Wire the limiter into the router", plan_path: planPath }, ctx);
+		await callTool(
+			write,
+			{
+				title: "Test plan",
+				content: "# Plan\n\n## Steps\n\n- [ ] Wire the limiter into the router",
+				plan_path: planPath,
+			},
+			ctx,
+		);
 		const { ctx: again, toolCalls, confirms } = planCtx({ cwd: root });
 		const closed = await callTool(exit, { plan_path: planPath }, again);
 
@@ -999,7 +1015,11 @@ describe("plan exit", () => {
 		const { web, starts } = webThatApproves(annotations);
 		const { enter, exit, write, runtime, root, activeTools } = setup(web);
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Read the parser\n2. Update tests"));
+		const planPath = await savePlan(
+			write,
+			planCtx({ cwd: root }).ctx,
+			withSteps("1. Read the parser\n2. Update tests"),
+		);
 
 		const { ctx, toolCalls } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -1143,7 +1163,10 @@ describe("plan exit", () => {
 
 	describe("the session goal", () => {
 		/** Approve `content` through the dialog path with the given fake ctx options. */
-		async function approve(content: string, options: { branch?: unknown[]; executeError?: string; outcome?: string } = {}) {
+		async function approve(
+			content: string,
+			options: { branch?: unknown[]; executeError?: string; outcome?: string } = {},
+		) {
 			const { enter, exit, write, runtime, root } = setup();
 			await enterPlan(enter, runtime, root);
 			const { ctx: writing } = planCtx({ cwd: root });

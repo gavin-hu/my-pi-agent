@@ -91,7 +91,9 @@ async function compose(
 		revision: base === undefined ? 1 : base.revision + 1,
 		// A refinement keeps the approval only while the promise it covers is unchanged: the
 		// digest is what says so, so a step-only edit keeps it and a changed promise loses it.
-		...(base?.approved === undefined || base.approved.promises !== promisesHash(next) ? {} : { approved: base.approved }),
+		...(base?.approved === undefined || base.approved.promises !== promisesHash(next)
+			? {}
+			: { approved: base.approved }),
 		deviations: base?.deviations ?? [],
 		comments: base?.comments ?? [],
 	};
@@ -115,9 +117,7 @@ export async function executeWrite(
 	// A refinement may patch one promise field and leave the body as it is; a first write
 	// has nothing to copy a body from.
 	const previous =
-		args.plan_path === undefined
-			? undefined
-			: (await runtime.plans.read(ctx.cwd, args.plan_path))?.content;
+		args.plan_path === undefined ? undefined : (await runtime.plans.read(ctx.cwd, args.plan_path))?.content;
 	if (content.trim() === "" && previous === undefined) {
 		return planRefusal("write", "`write` needs content: the plan's body — `## Steps` and `## Context`.");
 	}

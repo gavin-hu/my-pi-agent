@@ -8,14 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { closeRead, closeWith } from "./close.ts";
-import {
-	bands,
-	parseRecord,
-	PROMISE_HASH_LENGTH,
-	promisesHash,
-	type PlanRecord,
-	RECORD_VERSION,
-} from "./record.ts";
+import { bands, parseRecord, PROMISE_HASH_LENGTH, promisesHash, type PlanRecord, RECORD_VERSION } from "./record.ts";
 import { renderBlock, renderRecord } from "./record-write.ts";
 
 const RECORD: PlanRecord = {
@@ -139,7 +132,17 @@ describe("what the block refuses", () => {
 	});
 
 	test("a check with no claim is refused at the item's line", () => {
-		const block = ["---", "plan: 1", "outcome: x", "checks:", "  - run: bun test", "not_doing:", "  - y", "revision: 1", "---"].join("\n");
+		const block = [
+			"---",
+			"plan: 1",
+			"outcome: x",
+			"checks:",
+			"  - run: bun test",
+			"not_doing:",
+			"  - y",
+			"revision: 1",
+			"---",
+		].join("\n");
 		const result = read(block);
 		expect(result.ok).toBe(false);
 		if (result.ok) return;
@@ -148,7 +151,17 @@ describe("what the block refuses", () => {
 	});
 
 	test("an empty list item is refused rather than read as nothing", () => {
-		const block = ["---", "plan: 1", "outcome: x", "checks:", "  - claim: c", "not_doing:", "  - ", "revision: 1", "---"].join("\n");
+		const block = [
+			"---",
+			"plan: 1",
+			"outcome: x",
+			"checks:",
+			"  - claim: c",
+			"not_doing:",
+			"  - ",
+			"revision: 1",
+			"---",
+		].join("\n");
 		const result = read(block);
 		expect(result.ok).toBe(false);
 		if (result.ok) return;
@@ -156,14 +169,21 @@ describe("what the block refuses", () => {
 	});
 
 	test("a scalar where a list belongs is refused", () => {
-		const result = read(renderBlock(RECORD).replace("not_doing:\n  - not changing keep's default", "not_doing: not changing keep's default"));
+		const result = read(
+			renderBlock(RECORD).replace(
+				"not_doing:\n  - not changing keep's default",
+				"not_doing: not changing keep's default",
+			),
+		);
 		expect(result.ok).toBe(false);
 		if (result.ok) return;
 		expect(result.error.field).toBe("not_doing");
 	});
 
 	test("a quoted value that is never closed is refused", () => {
-		const result = read(renderBlock(RECORD).replace("outcome: A plan store past 100 plans is reaped in one pass.", 'outcome: "unclosed'));
+		const result = read(
+			renderBlock(RECORD).replace("outcome: A plan store past 100 plans is reaped in one pass.", 'outcome: "unclosed'),
+		);
 		expect(result.ok).toBe(false);
 		if (result.ok) return;
 		expect(result.error.field).toBe("outcome");
@@ -211,7 +231,10 @@ describe("the promise digest", () => {
 	test("changes when anything a person agreed to changes", () => {
 		const renamed: PlanRecord = { ...RECORD, outcome: "Something else entirely." };
 		const widened: PlanRecord = { ...RECORD, not_doing: [...RECORD.not_doing, "and another"] };
-		const loosened: PlanRecord = { ...RECORD, checks: [{ claim: "a store of 120 prints the 20 removed" }, RECORD.checks[1]!] };
+		const loosened: PlanRecord = {
+			...RECORD,
+			checks: [{ claim: "a store of 120 prints the 20 removed" }, RECORD.checks[1]!],
+		};
 		expect(promisesHash(renamed)).not.toBe(promisesHash(RECORD));
 		expect(promisesHash(widened)).not.toBe(promisesHash(RECORD));
 		expect(promisesHash(loosened)).not.toBe(promisesHash(RECORD));
