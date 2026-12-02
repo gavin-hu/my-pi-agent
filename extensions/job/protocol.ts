@@ -80,19 +80,44 @@ export type JobEvent =
 
 export type JobFrame = JobRequest | JobReply | JobEvent;
 
+/** A line this build does not accept, and what a peer can still make of it. */
+export interface FrameRefusal {
+	kind: "refusal";
+	/** The sentence saying why, worded so a caller can print it or carry it to the model. */
+	refusal: string;
+	/** The seq the frame named, when it named a usable one, so the caller can settle that call. */
+	seq: number | undefined;
+	/**
+	 * True for the handshake alone: the frame's `v` is not one this build speaks, so nothing after
+	 * it can be read, and a connection that got one closes.
+	 */
+	fatal: boolean;
+}
+
 /** What one line decoded to: a frame this build understands, or the sentence saying why not. */
 export type DecodedFrame =
 	| { kind: "request"; request: JobRequest }
 	| { kind: "reply"; reply: JobReply }
 	| { kind: "event"; event: JobEvent }
-	| { kind: "refusal"; refusal: string };
+	| FrameRefusal;
 
 /** One frame as a line a socket can carry. */
 export function encodeFrame(frame: JobFrame): string {
 	return `${JSON.stringify(frame)}\n`;
 }
 
-const refusalFrame = (refusal: string): DecodedFrame => ({ kind: "refusal", refusal });
+const refusalFrame = (refusal: string, seq?: number, fatal = false): FrameRefusal => ({
+	kind: "refusal",
+	refusal,
+	seq,
+	fatal,
+});
+
+/** Refuse one request, naming the seq it asked under. */
+const requestRefusal =
+	(seq: number) =>
+	(refusal: string): FrameRefusal =>
+		refusalFrame(refusal, seq);
 const isText = (value: unknown): value is string => typeof value === "string";
 const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0;
@@ -123,10 +148,11 @@ function badField<T>(name: string, field: Field<T>, expected: string): string | 
 
 /** `{"v":1,"seq":2,"op":"status","id":"j1"}` and its siblings. */
 function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame {
+	const refuse = requestRefusal(seq);
 	switch (frame.op) {
 		case "start": {
 			const command = frame.command;
-			if (!isText(command) || command.trim() === "") return refusalFrame("start needs a command");
+			if (!isText(command) || command.trim() === "") return refuse("start needs a command");
 			const cwd = fieldOf(frame, "cwd", isText);
 			const label = fieldOf(frame, "label", isText);
 			const wake = fieldOf(frame, "wake", isFlag);
@@ -140,7 +166,7 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 				badField("start's detached", detached, "a boolean") ??
 				badField("start's stdin", stdin, "a boolean") ??
 				badField("start's timeoutMs", timeoutMs, "a positive integer");
-			if (wrong !== undefined) return refusalFrame(wrong);
+			if (wrong !== undefined) return refuse(wrong);
 			return {
 				kind: "request",
 				request: {
@@ -160,20 +186,20 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 		case "list":
 			return { kind: "request", request: { v: PROTOCOL_VERSION, seq, op: "list" } };
 		case "status":
-			if (!isText(frame.id) || frame.id === "") return refusalFrame("status needs a job id");
+			if (!isText(frame.id) || frame.id === "") return refuse("status needs a job id");
 			return { kind: "request", request: { v: PROTOCOL_VERSION, seq, op: "status", id: frame.id } };
 		case "logs": {
-			if (!isText(frame.id) || frame.id === "") return refusalFrame("logs needs a job id");
+			if (!isText(frame.id) || frame.id === "") return refuse("logs needs a job id");
 			const lines = fieldOf(frame, "lines", isCount);
 			const wrong = badField("logs' lines", lines, "a positive integer");
-			if (wrong !== undefined) return refusalFrame(wrong);
+			if (wrong !== undefined) return refuse(wrong);
 			return {
 				kind: "request",
 				request: { v: PROTOCOL_VERSION, seq, op: "logs", id: frame.id, lines: valueOf(lines) },
 			};
 		}
 		case "send": {
-			if (!isText(frame.id) || frame.id === "") return refusalFrame("send needs a job id");
+			if (!isText(frame.id) || frame.id === "") return refuse("send needs a job id");
 			const input = fieldOf(frame, "input", isText);
 			const newline = fieldOf(frame, "newline", isFlag);
 			const eof = fieldOf(frame, "eof", isFlag);
@@ -181,7 +207,7 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 				badField("send's input", input, "a string") ??
 				badField("send's newline", newline, "a boolean") ??
 				badField("send's eof", eof, "a boolean");
-			if (wrong !== undefined) return refusalFrame(wrong);
+			if (wrong !== undefined) return refuse(wrong);
 			return {
 				kind: "request",
 				request: {
@@ -196,10 +222,10 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 			};
 		}
 		case "kill": {
-			if (!isText(frame.id) || frame.id === "") return refusalFrame("kill needs a job id");
+			if (!isText(frame.id) || frame.id === "") return refuse("kill needs a job id");
 			const signal = asKillSignal(frame.signal);
 			if (frame.signal !== undefined && signal === undefined) {
-				return refusalFrame("kill's signal must be SIGTERM, SIGKILL or SIGINT");
+				return refuse("kill's signal must be SIGTERM, SIGKILL or SIGINT");
 			}
 			return {
 				kind: "request",
@@ -210,7 +236,7 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 			const id = fieldOf(frame, "id", isText);
 			const all = fieldOf(frame, "all", isFlag);
 			const wrong = badField("clear's id", id, "a string") ?? badField("clear's all", all, "a boolean");
-			if (wrong !== undefined) return refusalFrame(wrong);
+			if (wrong !== undefined) return refuse(wrong);
 			return {
 				kind: "request",
 				request: { v: PROTOCOL_VERSION, seq, op: "clear", id: valueOf(id), all: valueOf(all) },
@@ -218,17 +244,17 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 		}
 		case "markReported": {
 			const ids = frame.ids;
-			if (!Array.isArray(ids) || !ids.every(isText)) return refusalFrame("markReported needs a list of job ids");
+			if (!Array.isArray(ids) || !ids.every(isText)) return refuse("markReported needs a list of job ids");
 			return { kind: "request", request: { v: PROTOCOL_VERSION, seq, op: "markReported", ids } };
 		}
 		case "subscribe":
-			if (!isText(frame.sessionId) || frame.sessionId === "") return refusalFrame("subscribe needs a session id");
+			if (!isText(frame.sessionId) || frame.sessionId === "") return refuse("subscribe needs a session id");
 			return {
 				kind: "request",
 				request: { v: PROTOCOL_VERSION, seq, op: "subscribe", sessionId: frame.sessionId },
 			};
 		default:
-			return refusalFrame(`unknown op ${JSON.stringify(frame.op)}; expected one of ${JOB_OPS.join(", ")}`);
+			return refuse(`unknown op ${JSON.stringify(frame.op)}; expected one of ${JOB_OPS.join(", ")}`);
 	}
 }
 
@@ -243,7 +269,7 @@ function parseReply(frame: Record<string, unknown>, seq: number): DecodedFrame {
 	if (frame.ok === true) {
 		return { kind: "reply", reply: { v: PROTOCOL_VERSION, seq, ok: true, result: frame.result } };
 	}
-	if (!isText(frame.refusal) || frame.refusal === "") return refusalFrame("a refused reply needs a sentence");
+	if (!isText(frame.refusal) || frame.refusal === "") return refusalFrame("a refused reply needs a sentence", seq);
 	return { kind: "reply", reply: { v: PROTOCOL_VERSION, seq, ok: false, refusal: frame.refusal } };
 }
 
@@ -269,6 +295,11 @@ function parseEvent(frame: Record<string, unknown>): DecodedFrame {
 	return refusalFrame(`unknown event ${JSON.stringify(frame.event)}; expected replay or settled`);
 }
 
+/** The seq a frame named, when it named one this build can quote back. */
+function usableSeq(frame: Record<string, unknown>): number | undefined {
+	return isSeq(frame.seq) ? frame.seq : undefined;
+}
+
 /** One line as a frame, or the sentence saying why it is not one. Never throws. */
 export function decodeFrame(line: string): DecodedFrame {
 	const text = line.trim();
@@ -283,7 +314,7 @@ export function decodeFrame(line: string): DecodedFrame {
 	if (!isObject(parsed)) return refusalFrame("a frame must be a JSON object");
 	if (parsed.v !== PROTOCOL_VERSION) {
 		const seen = typeof parsed.v === "number" ? `version ${parsed.v}` : "no version";
-		return refusalFrame(`got ${seen}; this build speaks protocol version ${PROTOCOL_VERSION}`);
+		return refusalFrame(`got ${seen}; this build speaks protocol version ${PROTOCOL_VERSION}`, usableSeq(parsed), true);
 	}
 	if (typeof parsed.op === "string") {
 		if (!isSeq(parsed.seq)) return refusalFrame("a request needs a non-negative integer seq");
@@ -294,7 +325,7 @@ export function decodeFrame(line: string): DecodedFrame {
 		if (!isSeq(parsed.seq)) return refusalFrame("a reply needs a non-negative integer seq");
 		return parseReply(parsed, parsed.seq);
 	}
-	return refusalFrame("a frame needs an op, an event, or an ok");
+	return refusalFrame("a frame needs an op, an event, or an ok", usableSeq(parsed));
 }
 
 /** Reassemble newline-delimited frames from whatever chunks a socket hands over. */
