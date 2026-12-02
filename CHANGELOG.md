@@ -52,6 +52,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `plan`: plan artifact: a promise block the model and the person both read (#1134)
+
+- `tui`: the frame owns its height, so no screen keeps chrome arithmetic (#1137)
+
 - `plan`: the review page's client splits so the promise bands can be drawn (#1136)
 
 - `test`: lib/core/ splits into value, files, text and copy, and the budget pays (#1126)

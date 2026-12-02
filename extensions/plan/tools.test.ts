@@ -18,6 +18,7 @@ import { PLAN_CONSENT_SHORT } from "../../lib/host/mode-entry.ts";
 import { remoteCtx } from "../../test/helpers/remote-ui.ts";
 import type { PlanAnnotation } from "./feedback.ts";
 import { sectionDigests } from "./plan-text.ts";
+import { parseRecord } from "./record.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { PLAN_REVIEW_TIMEOUT_MS } from "./review.ts";
 import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "./runtime.ts";
@@ -77,6 +78,23 @@ function setup(web?: PlanWebReview, options: { allTools?: unknown[]; exec?: Fake
 		write: boundPlanAction(plan, "write"),
 		setSteps: boundPlanAction(plan, "steps"),
 	};
+}
+
+/**
+ * A plan's body: what the file says under the promise block `write` puts on it.
+ *
+ * The block is bookkeeping a reader never edits by hand, so an assertion about the
+ * plan's words reads the body; a file with no block (written straight to disk) is its
+ * own body.
+ */
+function bodyOf(path: string): string {
+	const read = parseRecord(readFileSync(path, "utf-8"));
+	return read.ok ? read.body : readFileSync(path, "utf-8");
+}
+
+/** A plan whose steps are the list under its `Steps` heading — the only list approval reads. */
+function withSteps(content: string): string {
+	return ["## Steps", content].join("\n");
 }
 
 /** A branch carrying one successful todo tool result. */
@@ -234,17 +252,122 @@ describe("plan write", () => {
 		expect(result.content[0].text).toContain("Not in plan mode");
 	});
 
-	test("names the droppable headings and how steps are counted", () => {
+	test("names the promise's four fields and where the body's steps come from", () => {
 		const { plan } = setup();
-		expect(plan.description).toContain("a guide, not a form");
-		expect(plan.description).toContain("drop Context, Approach, Visual, or Risks");
-		expect(plan.description).toContain("the shallowest list anywhere becomes the steps");
-		expect(plan.description).toContain("before and after in one fence each");
+		expect(plan.description).toContain("a promise block over a markdown body");
+		expect(plan.description).toContain("`outcome`");
+		expect(plan.description).toContain("`checks`");
+		expect(plan.description).toContain("no `## Steps` heading has no steps to approve");
 	});
 
 	test("asks a refinement to keep its section headings", () => {
 		const { plan } = setup();
 		expect(plan.promptGuidelines.join("\n")).toContain("keep every section heading");
+	});
+
+	test("puts a promise block on a plan written as markdown, and keeps the body", async () => {
+		const { enter, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const content =
+			"# Title\n\n## Goal\nThe outcome.\n\n## Steps\n- [ ] one\n\n## Verification\n```bash\nbun test x\n```\n";
+
+		const result = await callTool(write, { title: "Block", content }, ctx);
+		const details = result.details as { path: string };
+		const stored = readFileSync(details.path, "utf-8");
+		const read = parseRecord(stored);
+
+		expect(stored.startsWith("---\n")).toBe(true);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		// No promise fields were passed, so nothing is read out of the body: the outcome is the
+		// document's own title and the checks are the person's to add.
+		expect(read.record.outcome).toBe("Title");
+		expect(read.record.checks).toEqual([]);
+		expect(read.record.revision).toBe(1);
+		expect(read.body.trimEnd()).toBe(content.trimEnd());
+	});
+
+	test("takes the promise as fields, and keeps the body as written", async () => {
+		const { enter, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const content = "# Title\n\n## Steps\n- [ ] one\n\n## Context\nwhy\n";
+
+		const result = await callTool(
+			write,
+			{
+				title: "Fields",
+				content,
+				outcome: "A store past its bound is reaped in one pass.",
+				checks: [
+					{ claim: "a store of 120 prints the 20 removed", run: "bun test prune.test.ts" },
+					{ claim: "nothing else changes" },
+				],
+				not_doing: ["not changing the default"],
+				alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }],
+			},
+			ctx,
+		);
+		const stored = readFileSync((result.details as { path: string }).path, "utf-8");
+		const read = parseRecord(stored);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.record.outcome).toBe("A store past its bound is reaped in one pass.");
+		expect(read.record.checks).toEqual([
+			{ claim: "a store of 120 prints the 20 removed", run: "bun test prune.test.ts" },
+			{ claim: "nothing else changes" },
+		]);
+		expect(read.record.not_doing).toEqual(["not changing the default"]);
+		expect(read.record.alternatives).toEqual([
+			{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" },
+		]);
+		expect(read.body.trimEnd()).toBe(content.trimEnd());
+	});
+
+	test("a refinement patches one promise field and keeps the rest", async () => {
+		const { enter, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const first = await callTool(
+			write,
+			{
+				title: "Patch",
+				content: "## Steps\n- [ ] one",
+				outcome: "First outcome.",
+				checks: [{ claim: "a claim" }],
+				not_doing: ["one exclusion"],
+			},
+			ctx,
+		);
+		const path = (first.details as { path: string }).path;
+
+		// Only the outcome changes: the body, the checks and the exclusions are the ones the
+		// file already held, and the revision moves.
+		await callTool(write, { title: "Patch", outcome: "Second outcome.", plan_path: path }, ctx);
+
+		const read = parseRecord(readFileSync(path, "utf-8"));
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.record.outcome).toBe("Second outcome.");
+		expect(read.record.checks).toEqual([{ claim: "a claim" }]);
+		expect(read.record.not_doing).toEqual(["one exclusion"]);
+		expect(read.record.revision).toBe(2);
+		expect(read.body.trimEnd()).toBe("## Steps\n- [ ] one");
+	});
+
+	test("a second write of a plan that already has a block leaves one block", async () => {
+		const { enter, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+
+		const first = await callTool(write, { title: "Block", content: "## Goal\nOne.\n" }, ctx);
+		const path = (first.details as { path: string }).path;
+		await callTool(write, { title: "Block", content: readFileSync(path, "utf-8"), plan_path: path }, ctx);
+
+		const stored = readFileSync(path, "utf-8");
+		expect(stored.match(/^---$/gm)?.length).toBe(2);
+		expect(parseRecord(stored).ok).toBe(true);
 	});
 
 	test("writes the plan file, remembers it, and repaints the footer", async () => {
@@ -256,7 +379,7 @@ describe("plan write", () => {
 		const details = result.details as { path: string; relativePath: string; bytes: number };
 
 		expect(existsSync(details.path)).toBe(true);
-		expect(readFileSync(details.path, "utf-8")).toBe("# Plan\n1. Do it");
+		expect(bodyOf(details.path)).toBe("# Plan\n1. Do it");
 		expect(details.path).toStartWith(planDir(root));
 		expect(details.relativePath).toBe(shortenPath(details.path));
 		expect(details.bytes).toBeGreaterThan(0);
@@ -286,7 +409,7 @@ describe("plan write", () => {
 		const full = planWithSteps(MAX_STEPS);
 
 		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, full);
-		expect(readFileSync(planPath, "utf-8")).toBe(full);
+		expect(bodyOf(planPath)).toBe(full);
 
 		await approvePlan(exit, planPath, root);
 		expect(runtime.isEnabled()).toBe(false);
@@ -307,7 +430,7 @@ describe("plan write", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain(`at most ${MAX_STEPS}`);
-		expect(readFileSync(planPath, "utf-8")).toBe(original);
+		expect(bodyOf(planPath)).toBe(original);
 	});
 
 	test("notes a step that will be shortened in the todo list, and stays quiet otherwise", async () => {
@@ -358,55 +481,40 @@ describe("plan write", () => {
 });
 
 describe("a plan approved twice", () => {
-	test("replaces its own leftovers and leaves the reader's own item alone", async () => {
+	test("closes an approved plan rather than approving it a second time", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
 		const ctx = planCtx({ cwd: root }).ctx;
-		const before = "# Plan\n\n## Steps\n\n- [ ] Wire the limiter\n\n## Verification\n\n- [ ] bun test";
-		const planPath = await savePlan(write, ctx, before);
-		// The reader's own item words the step the same way; claiming it here is what deleted it.
-		const mine = [{ content: "Wire the limiter", status: "pending" }];
-		const once = planCtx({ select: "approve", branch: todoBranch(mine), cwd: root });
-		await callTool(exit, { plan_path: planPath }, once.ctx);
-		expect(runtime.seeded(planPath)).toEqual(["Verify: bun test"]);
-		await enterPlan(enter, runtime, root);
-		const after =
-			"# Plan\n\n## Steps\n\n- [ ] Wire the limiter into the router\n\n## Verification\n\n- [ ] bun run check";
-		await callTool(write, { title: "Test plan", content: after, plan_path: planPath }, ctx);
-		const left = [...mine, { content: "Verify: bun test", status: "pending" }];
-		const { ctx: again, toolCalls } = planCtx({ select: "approve", branch: todoBranch(left), cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, again);
-		expect(toolCalls[0]?.args).toMatchObject({
-			todos: [
-				{ content: "Wire the limiter", status: "pending" },
-				{ content: "Wire the limiter into the router", status: "pending" },
-				{ content: "Verify: bun run check", status: "pending" },
-			],
+		const planPath = await savePlan(write, ctx, "# Plan\n\n## Steps\n\n- [ ] Wire the limiter");
+		// The reader's own item words the step the same way, so the approval claims nothing.
+		const once = planCtx({
+			select: "approve",
+			branch: todoBranch([{ content: "Wire the limiter", status: "pending" }]),
+			cwd: root,
 		});
-		expect(result.content[0].text).toContain("1 stale item from the earlier approval replaced");
-	});
+		await callTool(exit, { plan_path: planPath }, once.ctx);
+		expect(runtime.seeded(planPath)).toEqual([]);
 
-	test("warns that a refined plan's todo items are stale, at the write", async () => {
-		const { enter, write, runtime, root } = setup();
+		// A second exit is the close: the promise stands, so there is nothing to approve again and
+		// nothing is seeded. A re-plan of the steps is what `write` is for, and the todo list keeps
+		// the items the approval made.
 		await enterPlan(enter, runtime, root);
-		const ctx = planCtx({ cwd: root }).ctx;
-		const planPath = await savePlan(write, ctx, "# Plan\n\n## Steps\n\n- [ ] one");
-		// Not seeded: refining a plan nobody approved says nothing about the todo list.
-		const first = await callTool(
+		await callTool(
 			write,
-			{ title: "Again", content: "# Plan\n\n## Steps\n\n- [ ] two", plan_path: planPath },
+			{
+				title: "Test plan",
+				content: "# Plan\n\n## Steps\n\n- [ ] Wire the limiter into the router",
+				plan_path: planPath,
+			},
 			ctx,
 		);
-		expect(first.content[0].text).not.toContain("approved before");
+		const { ctx: again, toolCalls, confirms } = planCtx({ cwd: root });
+		const closed = await callTool(exit, { plan_path: planPath }, again);
 
-		runtime.markSeeded(planPath, ["one"]);
-		const second = await callTool(
-			write,
-			{ title: "Again", content: "# Plan\n\n## Steps\n\n- [ ] three", plan_path: planPath },
-			ctx,
-		);
-		expect(second.content[0].text).toContain("This plan was approved before");
-		expect(second.content[0].text).toContain("approving it again replaces the steps that changed");
+		expect(toolCalls).toEqual([]);
+		expect(confirms[0]?.title).toContain("all 0 checks proven");
+		expect((closed.details as { closed?: boolean }).closed).toBe(true);
+		expect(closed.content[0]?.text).toContain("All 0 checks are marked proven.");
 	});
 });
 
@@ -452,7 +560,7 @@ describe("plan exit", () => {
 	test("reports an error without a UI", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx } = planCtx({ hasUI: false, cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -484,7 +592,7 @@ describe("plan exit", () => {
 	test("keeps planning when the user chooses that option", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx } = planCtx({ select: "keep", cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -497,7 +605,7 @@ describe("plan exit", () => {
 		// Nothing is not a decision: leaving plan mode restores write access, so it takes an answer.
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx } = planCtx({ select: undefined, cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -510,7 +618,7 @@ describe("plan exit", () => {
 	test("leaves plan mode through the Exit review option, reporting it once", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx, notices } = planCtx({ select: "cancel", cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -557,7 +665,7 @@ describe("plan exit", () => {
 	test("approves, restores write access, and seeds the todo list from the file", async () => {
 		const { enter, exit, write, runtime, activeTools, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const plan = ["Plan:", "1. Read the parser", "2. Add a tokenizer", "3. Update tests"].join("\n");
+		const plan = ["Plan:", "", "## Steps", "1. Read the parser", "2. Add a tokenizer", "3. Update tests"].join("\n");
 		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, plan);
 
 		// Accept the goal offer: the approval records the goal, which is what this
@@ -583,63 +691,6 @@ describe("plan exit", () => {
 		expect(result.content[0].text).toContain("source of truth");
 		expect(result.content[0].text).toContain("1. [ ] Read the parser");
 		expect(result.content[0].text).toContain("`plan` action `steps`");
-	});
-
-	test("carries the Verification section as the last todo item", async () => {
-		const { enter, exit, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const plan = [
-			"# Plan",
-			"## Steps",
-			"- [ ] Add the cache",
-			"- [ ] Wire it",
-			"## Verification",
-			"- `bun run check` passes",
-			"- approve and merge",
-		].join("\n");
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, plan);
-
-		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
-
-		expect(toolCalls[0]?.args).toMatchObject({
-			todos: [
-				{ content: "Add the cache", status: "pending" },
-				{ content: "Wire it", status: "pending" },
-				{ content: "Verify: bun run check passes; approve and merge", status: "pending" },
-			],
-		});
-		expect(result.content[0].text).toContain("The plan's verification section is the last todo item");
-		// The verification item is not a plan step, so step numbers still line up.
-		expect(result.content[0].text).toContain("Merged 2 of 2 plan steps");
-	});
-
-	test("adds no verification item to a plan with no Steps heading", async () => {
-		const { enter, exit, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		// Without a `Steps` heading the shallowest list is the plan (the older rule),
-		// so the verification bullets are already steps and a summary would duplicate
-		// them.
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Plan\n\n## Verification\n- run the suite");
-
-		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
-		await callTool(exit, { plan_path: planPath }, ctx);
-
-		expect(toolCalls[0]?.args).toMatchObject({ todos: [{ content: "run the suite", status: "pending" }] });
-	});
-
-	test("names a verification item the full list could not take", async () => {
-		const { enter, exit, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const plan = ["# Plan", "## Steps", "- [ ] Add the cache", "## Verification", "- run the suite"].join("\n");
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, plan);
-		// A branch whose todo list is already at its cap keeps the verification out.
-		const full = Array.from({ length: 50 }, (_, index) => ({ content: `existing ${index}`, status: "pending" }));
-		const { ctx } = planCtx({ select: "approve", branch: todoBranch(full), cwd: root });
-
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
-
-		expect(result.content[0].text).toContain("did not fit in the full todo list");
 	});
 
 	test("seeds only the Steps section, not prose bullets", async () => {
@@ -761,7 +812,7 @@ describe("plan exit", () => {
 	test("accepts a plan_path named relative to the store", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx } = planCtx({ select: "approve", cwd: root });
 		const result = await callTool(exit, { plan_path: basename(planPath) }, ctx);
@@ -771,7 +822,7 @@ describe("plan exit", () => {
 	test("accepts a plan_path spelled the way the tool displays it", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx } = planCtx({ select: "approve", cwd: root });
 		const result = await callTool(exit, { plan_path: shortenPath(planPath) }, ctx);
@@ -781,7 +832,7 @@ describe("plan exit", () => {
 	test("approves even when the todo tool is unavailable", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Only step");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Only step"));
 
 		const { ctx, setExecuteError } = planCtx({ select: "approve", cwd: root });
 		setExecuteError(true);
@@ -792,7 +843,7 @@ describe("plan exit", () => {
 	test("reports why the todo seed failed instead of calling the tool unavailable", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Only step");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Only step"));
 
 		const { ctx } = planCtx({
 			select: "approve",
@@ -814,7 +865,7 @@ describe("plan exit", () => {
 	test("returns the user's refinement and stays in plan mode", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Use a generator");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Use a generator"));
 
 		const { ctx } = planCtx({ select: "revise", editor: "Use a hand-written lexer instead.", cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -827,7 +878,7 @@ describe("plan exit", () => {
 	test("an answer the options do not name keeps planning instead of becoming feedback", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Use a generator");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Use a generator"));
 
 		const { ctx } = planCtx({ select: "1. make step 2 smaller", cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -839,7 +890,7 @@ describe("plan exit", () => {
 	test("an empty review keeps planning without approving", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Use a generator");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Use a generator"));
 
 		const { ctx } = planCtx({ select: "   ", cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -851,7 +902,7 @@ describe("plan exit", () => {
 	test("uses the review screen in TUI mode", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "approve" }, cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -862,7 +913,7 @@ describe("plan exit", () => {
 	test("carries an inline TUI refinement through", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Use a generator");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Use a generator"));
 
 		const { ctx } = planCtx({
 			mode: "tui",
@@ -880,7 +931,7 @@ describe("plan exit", () => {
 		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "make it concrete" }];
 		const { enter, exit, write, runtime, root } = setup(webThatSaves(annotations));
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "- one");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- one"));
 
 		const { ctx, notifications } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -916,12 +967,59 @@ describe("plan exit", () => {
 		expect(starts[0].baseline).not.toEqual(sectionDigests("## Goal\nNew body\n## Steps\n- [ ] One"));
 	});
 
+	test("writes the approval into the plan, and a steps-only refinement keeps it", async () => {
+		const { enter, exit, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const ctx = planCtx({ cwd: root }).ctx;
+		const planPath = await savePlan(write, ctx, "## Steps\n- [ ] One");
+
+		const { ctx: review } = planCtx({ select: "approve", cwd: root });
+		await callTool(exit, { plan_path: planPath }, review);
+
+		const approved = parseRecord(readFileSync(planPath, "utf-8"));
+		expect(approved.ok).toBe(true);
+		if (!approved.ok) return;
+		expect(approved.record.approved?.promises).toHaveLength(7);
+		expect(approved.record.approved?.at).toMatch(/^\d{4}-/);
+
+		// A refinement that moves only the steps keeps the stamp: re-planning is not re-approving.
+		await enterPlan(enter, runtime, root);
+		await callTool(write, { title: "Test plan", content: "## Steps\n- [ ] One\n- [ ] Two", plan_path: planPath }, ctx);
+		const replanned = parseRecord(readFileSync(planPath, "utf-8"));
+		expect(replanned.ok).toBe(true);
+		if (!replanned.ok) return;
+		expect(replanned.record.approved).toEqual(approved.record.approved);
+		expect(replanned.record.revision).toBe(approved.record.revision + 1);
+	});
+
+	test("drops the approval when a refinement changes the promise", async () => {
+		const { enter, exit, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const ctx = planCtx({ cwd: root }).ctx;
+		const planPath = await savePlan(write, ctx, "## Steps\n- [ ] One");
+		const { ctx: review } = planCtx({ select: "approve", cwd: root });
+		await callTool(exit, { plan_path: planPath }, review);
+
+		await enterPlan(enter, runtime, root);
+		await callTool(write, { title: "Test plan", outcome: "A different promise.", plan_path: planPath }, ctx);
+
+		const widened = parseRecord(readFileSync(planPath, "utf-8"));
+		expect(widened.ok).toBe(true);
+		if (!widened.ok) return;
+		expect(widened.record.approved).toBeUndefined();
+		expect(widened.record.outcome).toBe("A different promise.");
+	});
+
 	test("a browser approve leaves plan mode and seeds the todo list", async () => {
 		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "ship it" }];
 		const { web, starts } = webThatApproves(annotations);
 		const { enter, exit, write, runtime, root, activeTools } = setup(web);
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Read the parser\n2. Update tests");
+		const planPath = await savePlan(
+			write,
+			planCtx({ cwd: root }).ctx,
+			withSteps("1. Read the parser\n2. Update tests"),
+		);
 
 		const { ctx, toolCalls } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -941,7 +1039,7 @@ describe("plan exit", () => {
 		const { web, starts } = webThatApproves([]);
 		const { enter, exit, write, runtime, root } = setup(web);
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "- one");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- one"));
 
 		const controller = new AbortController();
 		controller.abort();
@@ -957,7 +1055,7 @@ describe("plan exit", () => {
 	test("a cancelled browser review returns to the review screen", async () => {
 		const { enter, exit, write, runtime, root } = setup(webThatCancels());
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "- one");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- one"));
 
 		const { ctx } = planCtx({ mode: "tui", cwd: root });
 		let calls = 0;
@@ -972,7 +1070,7 @@ describe("plan exit", () => {
 	test("uses dialogs on a remote turn instead of the review screen", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx, customCalls, files, posted, selects, events, timeouts } = remoteCtx({ cwd: root, select: "approve" });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -992,7 +1090,7 @@ describe("plan exit", () => {
 	test("the digest names the plan title when the file has one", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n## Steps\n\n1. Do it");
 
 		const { ctx, posted } = remoteCtx({ cwd: root, select: "cancel" });
 		await callTool(exit, { plan_path: planPath }, ctx);
@@ -1002,7 +1100,7 @@ describe("plan exit", () => {
 	test("keeps planning when the keep option is chosen", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n## Steps\n\n1. Do it");
 
 		const { ctx, posted, files, editorCalls, timeouts } = remoteCtx({ cwd: root, select: "keep" });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -1017,7 +1115,7 @@ describe("plan exit", () => {
 	test("asks for the revision only after the revise option", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx, events } = remoteCtx({ cwd: root, select: "revise", editor: "make step 2 smaller" });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -1028,7 +1126,7 @@ describe("plan exit", () => {
 	test("falls back to the plan text when the file cannot be sent", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n## Steps\n\n1. Do it");
 
 		const { ctx, posted, events, setFileResult } = remoteCtx({ cwd: root, select: "approve" });
 		setFileResult(false);
@@ -1045,7 +1143,7 @@ describe("plan exit", () => {
 	test("mounts the review screen as a full-screen overlay", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx } = planCtx({ mode: "tui", cwd: root });
 		const seen: unknown[] = [];
@@ -1065,10 +1163,19 @@ describe("plan exit", () => {
 
 	describe("the session goal", () => {
 		/** Approve `content` through the dialog path with the given fake ctx options. */
-		async function approve(content: string, options: { branch?: unknown[]; executeError?: string } = {}) {
+		async function approve(
+			content: string,
+			options: { branch?: unknown[]; executeError?: string; outcome?: string } = {},
+		) {
 			const { enter, exit, write, runtime, root } = setup();
 			await enterPlan(enter, runtime, root);
-			const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, content);
+			const { ctx: writing } = planCtx({ cwd: root });
+			const saved = await callTool(
+				write,
+				{ title: "Test plan", content, ...(options.outcome === undefined ? {} : { outcome: options.outcome }) },
+				writing,
+			);
+			const planPath = (saved.details as { path: string }).path;
 			const fake = planCtx({
 				select: "approve",
 				branch: options.branch,
@@ -1102,9 +1209,12 @@ describe("plan exit", () => {
 		});
 
 		test("promotes a planning goal to the plan's own Goal, without asking", async () => {
-			const content = "# Add rate limiting\n\n## Goal\nProtect the public API\n\n## Steps\n- [ ] One";
+			// The outcome is a field now, so the goal is what the promise says rather than a
+			// heading a parser had to recognise.
+			const content = "# Add rate limiting\n\n## Steps\n- [ ] One";
 			const { confirms, toolCalls, result } = await approve(content, {
 				branch: [resultEntry({ objective: "protect the API", status: "planning" })],
+				outcome: "Protect the public API",
 			});
 
 			expect(confirms).toEqual([]);
@@ -1117,6 +1227,23 @@ describe("plan exit", () => {
 				),
 			).toBe(true);
 			expect(result.content[0].text).toContain("Set the session goal from the plan: Protect the public API.");
+		});
+
+		test("takes the outcome from the promise the write was given", async () => {
+			// Whatever the body says, the goal is the sentence the model promised: a heading is
+			// prose now, and nothing reads a meaning out of it.
+			const content = "# Add rate limiting\n\n## Steps\n- [ ] One";
+			const { toolCalls } = await approve(content, {
+				branch: [resultEntry({ objective: "protect the API", status: "planning" })],
+				outcome: "Protect the public API",
+			});
+
+			expect(
+				toolCalls.some(
+					(entry) =>
+						entry.name === "goal" && (entry.args as { objective: string }).objective === "Protect the public API",
+				),
+			).toBe(true);
 		});
 
 		test("reports a goal the goal tool refused", async () => {
@@ -1149,7 +1276,7 @@ describe("plan steps", () => {
 	test("ticks steps off in an approved plan and reports progress", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. One\n2. Two\n3. Three");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. One\n2. Two\n3. Three"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx } = planCtx({ cwd: root });
@@ -1170,13 +1297,13 @@ describe("plan steps", () => {
 		expect(details.done).toBe(2);
 		expect(details.total).toBe(3);
 		expect(result.content[0].text).toContain("Steps 1, 3 completed (2/3 done)");
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One\n2. Two\n3. [x] Three");
+		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One\n2. Two\n3. [x] Three");
 	});
 
 	test("reopens a step and drops its DONE marker", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "- First [DONE:1]\n- Second");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- First [DONE:1]\n- Second"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx } = planCtx({ cwd: root });
@@ -1189,13 +1316,13 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBeUndefined();
 		expect(details.done).toBe(0);
-		expect(readFileSync(planPath, "utf-8")).toBe("- [ ] First\n- Second");
+		expect(bodyOf(planPath)).toBe("## Steps\n- [ ] First\n- Second");
 	});
 
 	test("refuses a stale expected text and leaves the file unchanged", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. One\n2. Two");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. One\n2. Two"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx } = planCtx({ cwd: root });
@@ -1207,13 +1334,13 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain('Step 2 no longer reads "Wire it"');
-		expect(readFileSync(planPath, "utf-8")).toBe("1. One\n2. Two");
+		expect(bodyOf(planPath)).toBe("## Steps\n1. One\n2. Two");
 	});
 
 	test("accepts an expected text that matches after normalization", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. One\n2. Two");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. One\n2. Two"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx } = planCtx({ cwd: root });
@@ -1224,13 +1351,13 @@ describe("plan steps", () => {
 		);
 
 		expect(result.isError).toBeUndefined();
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One\n2. Two");
+		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One\n2. Two");
 	});
 
 	test("ticks the todo item approval seeded from the same step", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. One\n2. Two");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. One\n2. Two"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx, toolCalls } = planCtx({
@@ -1256,13 +1383,13 @@ describe("plan steps", () => {
 			],
 		});
 		expect(result.content[0].text).toContain("; 1 todo item updated");
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One\n2. Two");
+		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One\n2. Two");
 	});
 
 	test("writes nothing when the matching item is already in that state", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. One");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. One"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx, toolCalls } = planCtx({ cwd: root, branch: todoBranch([{ content: "One", status: "completed" }]) });
@@ -1281,7 +1408,7 @@ describe("plan steps", () => {
 	test("reports a step with no matching todo item instead of inventing one", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. One");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. One"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx, toolCalls } = planCtx({ cwd: root, branch: todoBranch([{ content: "Renamed", status: "pending" }]) });
@@ -1293,13 +1420,13 @@ describe("plan steps", () => {
 
 		expect(toolCalls).toHaveLength(0);
 		expect(result.content[0].text).toContain("; 1 step has no matching todo item");
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One");
+		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One");
 	});
 
 	test("reports a failed todo write without turning the written plan into an error", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "1. One");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. One"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx } = planCtx({
@@ -1316,13 +1443,13 @@ describe("plan steps", () => {
 		expect(result.isError).toBeUndefined();
 		expect(result.content[0].text).toContain("could not update 1 todo item in the todo list");
 		expect(result.content[0].text).toContain("at most 50 todos are allowed");
-		expect(readFileSync(planPath, "utf-8")).toBe("1. [x] One");
+		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One");
 	});
 
 	test("refuses when any step is out of range and leaves the file unchanged", async () => {
 		const { enter, exit, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "- One");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- One"));
 		await approvePlan(exit, planPath, root);
 
 		const { ctx } = planCtx({ cwd: root });
@@ -1340,7 +1467,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain("out of range");
-		expect(readFileSync(planPath, "utf-8")).toBe("- One");
+		expect(bodyOf(planPath)).toBe("## Steps\n- One");
 	});
 
 	test("refuses a plan outside the plans directory", async () => {
@@ -1363,7 +1490,7 @@ describe("plan steps", () => {
 	test("refuses while still in plan mode", async () => {
 		const { enter, write, setSteps, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "- One");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- One"));
 
 		const { ctx } = planCtx({ cwd: root });
 		const result = await callTool(
@@ -1374,7 +1501,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(runtime.isEnabled()).toBe(true);
-		expect(readFileSync(planPath, "utf-8")).toBe("- One");
+		expect(bodyOf(planPath)).toBe("## Steps\n- One");
 	});
 
 	test("renders the completion state", () => {
@@ -1402,7 +1529,7 @@ describe("plan steps", () => {
 describe("plan tool rendering", () => {
 	test("plan exit states the step count collapsed, and shows the plan once expanded", async () => {
 		const { exit } = setup();
-		const plan = ["# Plan", ...Array.from({ length: 20 }, (_, index) => `${index + 1}. step`)].join("\n");
+		const plan = ["# Plan", "## Steps", ...Array.from({ length: 20 }, (_, index) => `${index + 1}. step`)].join("\n");
 		const details = { action: "exit", approved: true, plan, planPath: "/x/plans/p.md", relativePath: ".pi/plans/p.md" };
 		// The review screen has just drawn the plan: the block names what the session is working
 		// through and says how to see the rest, rather than printing the plan again.

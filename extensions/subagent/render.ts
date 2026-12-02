@@ -20,11 +20,11 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { Container, Markdown, Spacer, Text, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import { formatDuration, sanitizeLine, shortenPath, stripControlChars } from "../../lib/core/text.ts";
 
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { messageText, rejectionLine, reuseCallText, syncElapsedTimer, toolCallTitle } from "../../lib/tui/tool.ts";
 import { ARROW, expandHint, GLYPH_SEQUENCES, GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { centeredRule } from "../../lib/tui/rules.ts";
-import { BODY_INDENT } from "../../lib/tui/indent.ts";
+import { BODY_INDENT } from "../../lib/tui/fit.ts";
 import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
 import { clip, formatToolCall, totalUsageLine, usageLine } from "./format.ts";
 import { COLLAPSED_ERROR_MAX, COLLAPSED_ITEM_COUNT, COLLAPSED_TEXT_LINES, type SubagentArgs } from "./schema.ts";

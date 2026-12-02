@@ -33,13 +33,8 @@ import {
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../lib/core/text.ts";
-import {
-	editorTheme,
-	screenHint,
-	viewportRows,
-	type ScreenHint,
-	type ViewportRowsSource,
-} from "../../lib/tui/chrome.ts";
+import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../lib/tui/frame.ts";
+import { editorTheme } from "../../lib/tui/tokens.ts";
 import { isCloseKey, isInterruptKey } from "../../lib/tui/cursor.ts";
 import { ConfirmState } from "../../lib/tui/confirm.ts";
 import { gaugeBar } from "../../lib/tui/gauge.ts";
@@ -49,7 +44,8 @@ import { emptyState, checkbox } from "../../lib/tui/rows.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { planTitle, type StoredPlan } from "./plans.ts";
 import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./plan-text.ts";
-import { extractSections } from "./sections.ts";
+import { bands, type BandLine, parseRecord, type PlanComment, type PlanPromise } from "./record.ts";
+import { extractSections } from "./headings.ts";
 import type { ApprovalEffects } from "./types.ts";
 
 /** What the user chose from the read/review screen. */
@@ -162,6 +158,57 @@ function markChanged(theme: Theme, rendered: string[], width: number): void {
 	rendered[0] = first.startsWith(" ") ? `${mark}${first.slice(1)}` : truncateToWidth(`${mark} ${first}`, width);
 }
 
+/**
+ * The promise, above the body: the outcome, then each check with its command, then what
+ * the plan excludes and what it rejected.
+ *
+ * The lines come from `record.bands()`, which the browser page draws too, so the two
+ * surfaces cannot word the promise differently; this function only chooses the glyphs and
+ * the width. A check with no command carries `?` because the person judges it at the
+ * close; one with a command carries `✓` even before it has run, since the command is what
+ * the plan promises to show.
+ */
+function promiseLines(
+	theme: Theme,
+	promise: PlanPromise,
+	width: number,
+	comments: readonly PlanComment[] = [],
+): string[] {
+	const lines: string[] = [];
+	const under = (kind: BandLine["kind"], index?: number): void => {
+		// A field note prints under the row it is about: the band is where the words were written, so
+		// a reviewer reads the question beside the claim rather than in a list at the bottom.
+		for (const comment of comments) {
+			if (comment.field !== kind || comment.index !== index) continue;
+			const mark = comment.resolved === true ? GLYPHS.check : GLYPHS.plan;
+			lines.push(
+				truncateToWidth(
+					`    ${paint(theme, "accent", `${mark} ${sanitizeLine(comment.author)}`)} ${paint(theme, "meta", sanitizeLine(comment.text))}`,
+					width,
+				),
+			);
+		}
+	};
+	for (const line of bands(promise)) {
+		if (line.kind === "outcome") {
+			lines.push(truncateToWidth(paint(theme, "label", sanitizeLine(line.text)), width));
+			under(line.kind, line.index);
+			continue;
+		}
+		if (line.kind === "run") {
+			lines.push(truncateToWidth(paint(theme, "meta", `    $ ${sanitizeLine(line.text)}`), width));
+			continue;
+		}
+		const mark = line.kind === "check" ? GLYPHS.check : "·";
+		const colour = line.kind === "check" ? "ok" : "meta";
+		lines.push(
+			truncateToWidth(`  ${paint(theme, colour, mark)} ${paint(theme, "label", sanitizeLine(line.text))}`, width),
+		);
+		under(line.kind, line.index);
+	}
+	return lines.length === 0 ? [] : [...lines, ""];
+}
+
 /** Scroll position below the body: a gauge, the percent, and the visible range. */
 function scrollRow(
 	theme: Theme,
@@ -250,6 +297,10 @@ export class PlanViewComponent implements Component {
 		const flags = changedFlags(this.options.baseline, reviewText(this.options.plan.content));
 		const changed = flags.length === chunks.length ? flags : chunks.map(() => false);
 		const lines: string[] = [];
+		// The promise first, so a reader meets what they are approving before the work: the
+		// section offsets start below it, which keeps the gauge and the jump entries honest.
+		const read = parseRecord(this.options.plan.content);
+		if (read.ok) lines.push(...promiseLines(this.theme, read.record, width, read.record.comments));
 		const sections: SectionOffset[] = [];
 		chunks.forEach((chunk, index) => {
 			const moved = changed[index] === true;

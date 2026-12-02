@@ -23,7 +23,7 @@
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { blockAt, contentBlockAt, hasClosingFence, planBlocks, type PlanBlock } from "./blocks.ts";
 import { compose, settlementLines } from "./feedback-write.ts";
-import { extractSections, sectionKeys } from "./sections.ts";
+import { extractSections, sectionKeys } from "./headings.ts";
 
 /** Marker that opens every stored feedback line. */
 export const REVIEW_MARKER = "[!REVIEW]";

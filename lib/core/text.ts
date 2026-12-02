@@ -204,7 +204,7 @@ export const PLURAL_JS = pageSource(plural);
 /**
  * A body bounded to `limit` characters, the ellipsis included, so the answer never exceeds what the
  * caller allowed — a cap is a cap, whether it is a 200-character preview or a 4,000-character
- * message. Counted in characters rather than terminal columns: `tui/columns.ts`'s `clip` measures
+ * message. Counted in characters rather than terminal columns: `tui/fit.ts`'s `clip` measures
  * columns, and every caller here bounds prose against a number of characters.
  */
 export function clipText(text: string, limit: number): string {

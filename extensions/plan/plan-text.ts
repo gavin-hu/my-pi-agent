@@ -21,7 +21,8 @@
 import { createHash } from "node:crypto";
 import { stripControlChars } from "../../lib/core/text.ts";
 import { displayFeedback, stripFeedback } from "./feedback.ts";
-import { extractSections, sectionKeys, type PlanSection } from "./sections.ts";
+import { parseRecord } from "./record.ts";
+import { extractSections, sectionKeys, type PlanSection } from "./headings.ts";
 import { planBlocks } from "./blocks.ts";
 
 /** Spaces a tab expands to; the terminal's own tab stops are not width-modelled. */
@@ -53,20 +54,21 @@ export function sanitizePlanText(text: string): string {
 }
 
 /**
- * The text a review *shows*: terminal-safe, with stored comments kept in place
- * as readable quotes, so a reviewer sees what a teammate wrote.
+ * The text a review *shows*: terminal-safe, with stored comments kept in place as
+ * readable quotes, so a reviewer sees what a teammate wrote — and without the promise
+ * block, which the surfaces draw as bands rather than as YAML.
  */
 export function planDisplayText(content: string): string {
-	return displayFeedback(sanitizePlanText(content));
+	return displayFeedback(planBody(sanitizePlanText(content)));
 }
 
 /**
- * The text a review compares: terminal-safe, with tabs expanded and stored
- * feedback removed. A review comment a browser wrote into the file is a note to
- * the model, not an edit, so it never reads as a changed section.
+ * The text a review compares: terminal-safe, with tabs expanded, stored feedback
+ * removed, and the promise block dropped, because the block is bookkeeping and a
+ * revision bump is not an edit to the plan's words.
  */
 export function reviewText(content: string): string {
-	return stripFeedback(sanitizePlanText(content));
+	return stripFeedback(planBody(sanitizePlanText(content)));
 }
 
 /** Digest one section's text; the heading line is part of it. */
@@ -106,7 +108,19 @@ export function pageRevision(content: string): string {
 	return planDigest(reviewText(content));
 }
 
-/** One digest per heading section, in document order, for a persisted baseline. */
+/**
+ * The plan's body: what a person reads, without the promise block above it.
+ *
+ * The block is bookkeeping — a revision, a digest, comments YAML had to carry — and a
+ * review compares the words. A section digest over the block would report every plan as
+ * changed the first time its block was rewritten.
+ */
+export function planBody(content: string): string {
+	const read = parseRecord(content);
+	return read.ok ? read.body : content;
+}
+
+/** One digest per heading section of the body, in document order, for a persisted baseline. */
 export function sectionDigests(content: string): SectionDigest[] {
 	return extractSections(reviewText(content)).map((section) => ({
 		title: section.title,

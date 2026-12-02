@@ -14,7 +14,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/core/text.ts";
-import { clip, clipLabel, LABEL_WIDTH } from "../../lib/tui/columns.ts";
+import { clip, label, LABEL_WIDTH } from "../../lib/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { byRunningFirst, statusRow, type StatusRow } from "../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
@@ -71,7 +71,7 @@ function statusWord(job: JobRecord): string {
 
 /** A job's label (falling back to its command) clipped to one safe display line. */
 export function shortLabel(job: JobRecord): string {
-	return clipLabel(job.label || job.command);
+	return label(job.label || job.command, { kind: "program" });
 }
 
 /** One row for the `/jobs` screen and its transcript mirror: selection marker,

@@ -61,7 +61,18 @@ describe("plan tool registration", () => {
 		expect(action.enum).toEqual([...PLAN_ACTIONS]);
 		// Every other field is optional and says which action reads it, so one schema
 		// covers five verbs without an `anyOf` a provider would have to cope with.
-		expect(Object.keys(schemas)).toEqual(["action", "title", "content", "plan_path", "updates"]);
+		// The promise's four fields sit beside the body, because a plan is a block over one.
+		expect(Object.keys(schemas)).toEqual([
+			"action",
+			"title",
+			"content",
+			"outcome",
+			"checks",
+			"not_doing",
+			"alternatives",
+			"plan_path",
+			"updates",
+		]);
 	});
 
 	test("is active in both modes: the plan-mode verbs live inside it", () => {
