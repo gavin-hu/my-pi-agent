@@ -114,13 +114,14 @@ const refusalFrame = (refusal: string, seq?: number, fatal = false): FrameRefusa
 });
 
 /** Refuse one request, naming the seq it asked under. */
-const requestRefusal =
+const refusalAt =
 	(seq: number) =>
 	(refusal: string): FrameRefusal =>
 		refusalFrame(refusal, seq);
 const isText = (value: unknown): value is string => typeof value === "string";
 const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
-const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0;
+const isPositiveCount = (value: unknown): value is number =>
+	typeof value === "number" && Number.isInteger(value) && value > 0;
 const isSeq = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
 /** `signal` read as one of the three the tool surface offers, or undefined for anything else. */
 const asKillSignal = (value: unknown): KillSignal | undefined => KILL_SIGNALS.find((signal) => signal === value);
@@ -148,7 +149,7 @@ function badField<T>(name: string, field: Field<T>, expected: string): string | 
 
 /** `{"v":1,"seq":2,"op":"status","id":"j1"}` and its siblings. */
 function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame {
-	const refuse = requestRefusal(seq);
+	const refuse = refusalAt(seq);
 	switch (frame.op) {
 		case "start": {
 			const command = frame.command;
@@ -158,7 +159,7 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 			const wake = fieldOf(frame, "wake", isFlag);
 			const detached = fieldOf(frame, "detached", isFlag);
 			const stdin = fieldOf(frame, "stdin", isFlag);
-			const timeoutMs = fieldOf(frame, "timeoutMs", isCount);
+			const timeoutMs = fieldOf(frame, "timeoutMs", isPositiveCount);
 			const wrong =
 				badField("start's cwd", cwd, "a string") ??
 				badField("start's label", label, "a string") ??
@@ -190,7 +191,7 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 			return { kind: "request", request: { v: PROTOCOL_VERSION, seq, op: "status", id: frame.id } };
 		case "logs": {
 			if (!isText(frame.id) || frame.id === "") return refuse("logs needs a job id");
-			const lines = fieldOf(frame, "lines", isCount);
+			const lines = fieldOf(frame, "lines", isPositiveCount);
 			const wrong = badField("logs' lines", lines, "a positive integer");
 			if (wrong !== undefined) return refuse(wrong);
 			return {

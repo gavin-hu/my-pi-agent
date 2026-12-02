@@ -4,6 +4,7 @@ import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
+import { jobFacts } from "../../../test/helpers/fixtures/job.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { type JobChild, makeJobSpawn, settle, waitFor } from "../../../test/helpers/process.ts";
 import { SOCKET_PATH_LIMIT, jobdPidPath, jobdSocketPath } from "../paths.ts";
@@ -99,24 +100,6 @@ function refusalOf(frame: DecodedFrame): string {
 	return reply.refusal;
 }
 
-function facts(overrides: Partial<JobFacts> = {}): JobFacts {
-	return {
-		id: "j1",
-		command: "sleep 99",
-		cwd: "/repo",
-		label: "sleep",
-		startedAt: 10,
-		pid: 4242,
-		startToken: null,
-		detached: false,
-		wake: false,
-		stdin: false,
-		sessionId: "session-a",
-		deadlineAt: null,
-		...overrides,
-	};
-}
-
 interface Harness {
 	dir: string;
 	store: JobRecords;
@@ -162,7 +145,7 @@ async function harness(limits: Partial<DaemonLimits> = {}): Promise<Harness> {
 /** A settled job written straight to the store, as a daemon that has since left would leave it. */
 async function seedSettled(store: JobRecords, overrides: Partial<JobFacts> = {}): Promise<string> {
 	const id = await store.reserve();
-	await store.writeMeta(facts({ ...overrides, id }));
+	await store.writeMeta(jobFacts({ ...overrides, id }));
 	await store.settle(id, { status: "exited", code: 0, signal: null, finishedAt: 20 });
 	return id;
 }
@@ -199,7 +182,7 @@ describe("job daemon", () => {
 		const told = await seedSettled(h.store, { startedAt: 20 });
 		await h.store.markReported(told, "session-a");
 		const running = await h.store.reserve();
-		await h.store.writeMeta(facts({ id: running, startedAt: 30 }));
+		await h.store.writeMeta(jobFacts({ id: running, startedAt: 30 }));
 
 		const client = await h.client();
 		client.send({ v: PROTOCOL_VERSION, seq: 1, op: "subscribe", sessionId: "session-a" });

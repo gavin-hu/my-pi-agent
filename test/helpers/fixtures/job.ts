@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JobsConfig } from "../../../extensions/job/config.ts";
 import { DEFAULT_CONFIG } from "../../../extensions/job/config.ts";
+import type { JobFacts } from "../../../extensions/job/daemon/records.ts";
 import { loadRegistries, REGISTRY_VERSION, saveRegistry } from "../../../extensions/job/registry.ts";
 import type { JobCall } from "../../../extensions/job/schema.ts";
 import type { Job, JobRecord } from "../../../extensions/job/types.ts";
@@ -233,6 +234,25 @@ export function makeJobToolSuite() {
 				tool.execute("t", params, undefined, undefined, ctx) as Promise<any>;
 			return { h, tool, call, ctx };
 		},
+	};
+}
+
+/** The facts `meta.json` holds, as the two daemon suites write them. */
+export function jobFacts(overrides: Partial<JobFacts> = {}): JobFacts {
+	return {
+		id: "j1",
+		command: "sleep 99",
+		cwd: "/repo",
+		label: "sleep",
+		startedAt: 10,
+		pid: 4242,
+		startToken: null,
+		detached: false,
+		wake: false,
+		stdin: false,
+		sessionId: "session-a",
+		deadlineAt: null,
+		...overrides,
 	};
 }
 
