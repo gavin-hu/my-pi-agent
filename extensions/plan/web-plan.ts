@@ -20,6 +20,7 @@
 import { pageSource } from "../../lib/core/text.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 import type { ComposerDeps } from "./web-composer.ts";
+import type { BandLine } from "./record.ts";
 import { blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 import type { SectionWatch } from "./web-outline.ts";
 
@@ -58,6 +59,11 @@ export interface PlanRenderDeps {
 	composer(): ComposerDeps;
 	/** The block's content, from the Markdown half. */
 	renderBlock(wrap: ClientNode, block: IslandBlock): void;
+	/**
+	 * The promise, as the bands drawn above the plan: the island's `bands()` lines, the same ones
+	 * the terminal review renders, so the two surfaces cannot word it differently.
+	 */
+	promise?(): readonly BandLine[];
 	/** The cards under one block, and the loose ones that lost their anchor. */
 	renderComments(scope: ClientNode, line: number, label: string): void;
 	renderCommentCards(scope: ClientNode, list: readonly unknown[]): void;
@@ -78,6 +84,35 @@ export interface PlanRenderDeps {
  * The client's own zero-argument entry is `renderAll()`: it builds the frame's deps and
  * hands them here, which is how the fragments keep calling a name that takes nothing.
  */
+/**
+ * The promise, as one band above the body: the outcome, each check with the command that would
+ * prove it, then what the plan excludes and what it rejected.
+ *
+ * A check with no command is marked `?` rather than `✓`, because a person judges it at the close;
+ * the words are `record.bands()`'s, so the terminal and the page say the same thing.
+ */
+export function promiseBand(lines: readonly BandLine[]): ClientNode {
+	const band = el("div", "bf-promise");
+	for (const line of lines) {
+		if (line.kind === "run") {
+			const run = el("div", "bf-promise__run");
+			run.textContent = `$ ${line.text}`;
+			band.appendChild(run);
+			continue;
+		}
+		const row = el("div", "bf-promise__row");
+		row.setAttribute("data-kind", line.kind);
+		const mark = el("span", "bf-promise__mark");
+		mark.textContent = line.kind === "check" ? "✓" : line.kind === "outcome" ? "" : "·";
+		const text = el("span", "bf-promise__text");
+		text.textContent = line.text;
+		row.appendChild(mark);
+		row.appendChild(text);
+		band.appendChild(row);
+	}
+	return band;
+}
+
 export function renderPlanFrame(
 	deps: PlanRenderDeps,
 	closePlan: () => void,
@@ -123,6 +158,11 @@ export function renderPlanFrame(
 		}
 		return false;
 	}
+	// The promise first: what the plan delivers, what would prove it, and what it leaves out. It is
+	// not a block, so it carries no comment anchor and no `data-line` — a reader meets it before the
+	// work, which is the order the decision is made in.
+	const promise = deps.promise?.() ?? [];
+	if (promise.length > 0) planEl.appendChild(promiseBand(promise));
 	for (let index = 0; index < blocks.length; index++) {
 		const block = blocks[index];
 		if (block === undefined || block.kind === "blank") continue;
@@ -223,4 +263,4 @@ export function renderPlanFrame(
 }
 
 /** The block renderer as source, for the client bundle. */
-export const WEB_PLAN_JS = pageSource(renderPlanFrame);
+export const WEB_PLAN_JS = [promiseBand, renderPlanFrame].map(pageSource).join("\n\n");

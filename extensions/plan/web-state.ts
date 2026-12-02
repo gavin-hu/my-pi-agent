@@ -51,6 +51,11 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   /** What the reader asked the plan to show: every block, the changed ones, or the annotated. */
   var view = "all";
   var outlineItems = {};
+  /** The island's promise bands, or none: the lines the frame draws above the plan. */
+  function promiseBands() {
+    return Array.isArray(data.promise) ? data.promise : [];
+  }
+
   /** The island's blocks, or none: one place the client reads them for navigation. */
   function blocks() {
     return Array.isArray(data.blocks) ? data.blocks : [];
