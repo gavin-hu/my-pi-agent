@@ -47,7 +47,7 @@ export interface RunOptions {
 	timeoutMs?: number;
 	/** Grace before a killed child is escalated to SIGKILL; a test seam, not a setting. */
 	escalationMs?: number;
-	/** Return an aborted result instead of throwing (used by background runs). */
+	/** Return an aborted result instead of throwing; the abort-path tests drive it as a seam. */
 	abortAsResult?: boolean;
 }
 

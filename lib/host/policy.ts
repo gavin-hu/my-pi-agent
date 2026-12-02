@@ -244,8 +244,8 @@ export function isBoardWork(verbs: Verbs<string>, call: unknown): boolean {
  *
  * The child's mode is the answer, and the tool publishes it: `makeDetails`
  * (`extensions/subagent/index.ts`) puts `readOnly: args.readOnly === true` into every result
- * it builds — a dispatched run, a refused call, and the background start, which spreads that
- * object. A `tool_execution_end` event carries no input, but it carries this, so the hint —
+ * it builds — a dispatched run and a refused call. A `tool_execution_end` event carries no
+ * input, but it carries this, so the hint —
  * `readOnlyHint: false`, because a writing child may do anything — never has to be guessed at.
  *
  * One answer serves two questions: a read-only child is investigation, the same as `rg`, while a
