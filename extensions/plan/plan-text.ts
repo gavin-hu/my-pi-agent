@@ -54,20 +54,21 @@ export function sanitizePlanText(text: string): string {
 }
 
 /**
- * The text a review *shows*: terminal-safe, with stored comments kept in place
- * as readable quotes, so a reviewer sees what a teammate wrote.
+ * The text a review *shows*: terminal-safe, with stored comments kept in place as
+ * readable quotes, so a reviewer sees what a teammate wrote — and without the promise
+ * block, which the surfaces draw as bands rather than as YAML.
  */
 export function planDisplayText(content: string): string {
-	return displayFeedback(sanitizePlanText(content));
+	return displayFeedback(planBody(sanitizePlanText(content)));
 }
 
 /**
- * The text a review compares: terminal-safe, with tabs expanded and stored
- * feedback removed. A review comment a browser wrote into the file is a note to
- * the model, not an edit, so it never reads as a changed section.
+ * The text a review compares: terminal-safe, with tabs expanded, stored feedback
+ * removed, and the promise block dropped, because the block is bookkeeping and a
+ * revision bump is not an edit to the plan's words.
  */
 export function reviewText(content: string): string {
-	return stripFeedback(sanitizePlanText(content));
+	return stripFeedback(planBody(sanitizePlanText(content)));
 }
 
 /** Digest one section's text; the heading line is part of it. */
@@ -121,7 +122,7 @@ export function planBody(content: string): string {
 
 /** One digest per heading section of the body, in document order, for a persisted baseline. */
 export function sectionDigests(content: string): SectionDigest[] {
-	return extractSections(planBody(reviewText(content))).map((section) => ({
+	return extractSections(reviewText(content)).map((section) => ({
 		title: section.title,
 		digest: digestOf(section.text),
 		// Blank blocks are separators, not content: a plan that gained a blank line has not
