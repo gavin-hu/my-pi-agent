@@ -19,10 +19,10 @@ import { MAX_CONTRACT } from "../board/contract.ts";
 import { MAX_LABEL } from "../session/who.ts";
 import { listOf } from "../core/text.ts";
 import { StringEnum } from "../host/tool-schema.ts";
-import { BOARD_ACTIONS, CARD_ACTIONS, SEAT_VERBS } from "./actions.ts";
+import { BOARD_ACTIONS, CARD_ACTIONS } from "./actions.ts";
 import { movableLanes } from "./transitions.ts";
 
-/** The `board` parameters: the collection, and the seat that signs and lands. */
+/** The `board` parameters: the collection. */
 export const BoardParams = Type.Object({
 	action: StringEnum(BOARD_ACTIONS, {
 		// The verbs and their meanings live in the tool description, built from `BOARD_VERBS.docs`; this
@@ -66,15 +66,6 @@ export const BoardParams = Type.Object({
 		StringEnum(CARD_TYPES, { description: "`add`: what the card changes about the package; absent draws nothing." }),
 	),
 	breaking: Type.Optional(Type.Boolean({ description: "`add`: an existing user must change something." })),
-	verb: Type.Optional(
-		StringEnum(SEAT_VERBS, { description: "`seat`: `take` (the default), `hand`, `drop`, `work` or `unwork`." }),
-	),
-	to: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description: "`seat hand`: the peer — a teammate's name or id, as `/team` lists them.",
-		}),
-	),
 	olderThan: Type.Optional(
 		Type.String({
 			description: "`archive`: only cards finished at least this long ago (`30d`, `12h`, `90m`); absent sweeps all.",
