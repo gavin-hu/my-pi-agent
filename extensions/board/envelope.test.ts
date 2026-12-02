@@ -159,7 +159,7 @@ describe("the envelope a card write re-derives", () => {
 
 describe("a card read that fails", () => {
 	/** One runtime over seams a case names: the store is a temp directory, the card read is the answer. */
-	function runtimeWith(working: LeadDeps["working"]) {
+	function runtimeWith(work: LeadDeps["work"]) {
 		const dir = temps.track(tempDir("pi-envelope-"));
 		const fake = createFakePi({ active: ["read", "bash", "write", "edit"] });
 		const deps: LeadDeps = {
@@ -168,7 +168,7 @@ describe("a card read that fails", () => {
 			rows: async () => [],
 			notify: async () => undefined,
 			onTeam: async () => true,
-			working,
+			work,
 			now: () => NOW,
 		};
 		return { fake, ctx: fakeCtx({ sessionId: "s-one" }).ctx, runtime: createLeadRuntime(fake.pi, deps) };
@@ -188,7 +188,7 @@ describe("a card read that fails", () => {
 	});
 
 	test("narrows when the same seam answers that no card is held, so the case is about the failure", async () => {
-		const { fake, ctx, runtime } = runtimeWith(async () => false);
+		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: false }));
 		await runtime.reconcile(ctx);
 
 		expect(fake.pi.getActiveTools()).not.toContain("bash");

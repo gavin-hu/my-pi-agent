@@ -56,7 +56,7 @@ async function seatCase(options: { record?: string; peer?: string; bus?: boolean
 		rows: async (ctx) => (options.bus === false ? [] : namedRows((await harness.runtime.roster(ctx.cwd)) ?? [])),
 		notify: async () => undefined,
 		onTeam: async () => true,
-		working: async () => false,
+		work: async () => ({ holding: false }),
 		now: () => clock.now,
 	};
 	const runtime = createLeadRuntime(harness.fake.pi, deps);

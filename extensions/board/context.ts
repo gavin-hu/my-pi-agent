@@ -31,6 +31,7 @@ import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";
 import type { BoardAuthority } from "../../lib/board/settings.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { namedRows, wordFor } from "../../lib/team/teammate.ts";
+import { envelopeLine, MAX_ENVELOPE_CHARS, type EnvelopeNotice } from "./envelope-line.ts";
 
 /** The marker the model reads, and the custom type the session stores. */
 export const BOARD_CONTEXT_MARKER = "[BOARD]";
@@ -94,12 +95,26 @@ export async function heldCards(
  * cut off mid-sentence by the message's ceiling. `notes` are the things a turn start has to say
  * — a path it could not take, the cards it released — one bullet each inside the same ceiling,
  * so one sentence cannot push the line past it.
+ *
+ * `notice` is the envelope's own sentence (#1157): why the tool set is short, and the one write
+ * that widens it. It goes above the bullets and is paid for out of them, so the ceiling does not
+ * move; a session holding nothing gets it alone, because that is the case the line exists for.
  */
-export function buildBoardContext(held: readonly Card[], notes: readonly string[] = []): string | undefined {
-	// Nothing held and nothing swept is no message at all; a sweep with nothing of its own to report
-	// still says what it released, and there is no headline to count zero cards under.
-	if (held.length === 0) return notes.length === 0 ? undefined : releasedLine(notes);
+export function buildBoardContext(
+	held: readonly Card[],
+	notes: readonly string[] = [],
+	notice?: EnvelopeNotice,
+): string | undefined {
+	const narrowed = notice === undefined ? undefined : fitLine(envelopeLine(notice), MAX_ENVELOPE_CHARS);
+	// Nothing held and nothing swept is no message at all — unless the set is narrowed, which is the one
+	// thing a session holding nothing still has to hear.
+	if (held.length === 0) {
+		if (notes.length === 0) return narrowed === undefined ? undefined : `${BOARD_CONTEXT_MARKER} ${narrowed}`;
+		if (narrowed === undefined) return releasedLine(notes);
+		return [`${BOARD_CONTEXT_MARKER} ${narrowed}`, ...notes.map((note) => `- ${fitLine(note)}`)].join("\n");
+	}
 	const lines = [`${BOARD_CONTEXT_MARKER} ${plural(held.length, "card")} ${held.length === 1 ? "is" : "are"} yours:`];
+	if (narrowed !== undefined) lines.push(narrowed);
 	const tail = notes.map((note) => `\n- ${fitLine(note)}`).join("");
 	let shown = 0;
 	for (const card of held.slice(0, MAX_CONTEXT_CARDS)) {
