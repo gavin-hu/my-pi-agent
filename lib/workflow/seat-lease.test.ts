@@ -135,7 +135,7 @@ describe("the words a refusal is printed with", () => {
 	test("name the door that displaces a live holder, never `/lead`, which takes no flags", () => {
 		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("gavin holds it");
 		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("gavin is told");
-		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("team seat take steal: true");
+		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("`/lead steal` takes it over");
 		expect(takeRefusedLine({ kind: "unreadable", why: "bad json" }, namer, NOW)).toContain("replaces it");
 		expect(takeRefusedLine({ kind: "none" }, namer, NOW)).toBe("there is no seat on this board.");
 	});
@@ -170,7 +170,8 @@ describe("taking the seat", () => {
 		expect(refused.refusal.kind).toBe("live");
 		const line = takeRefusedLine(refused.refusal, namer, NOW);
 		expect(line).toContain("gavin holds it");
-		expect(line).toContain("steal: true");
+		// The door it names is a word a person types, not an argument a model could pass (#1133).
+		expect(line).toContain("`/lead steal`");
 		expect(onDisk(file)).toEqual(before);
 	});
 

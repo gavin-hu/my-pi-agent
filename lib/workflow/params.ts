@@ -75,7 +75,6 @@ export const BoardParams = Type.Object({
 			description: "`seat hand`: the peer — a teammate's name or id, as `/team` lists them.",
 		}),
 	),
-	steal: Type.Optional(Type.Boolean({ description: "`seat take`: displace a live holder, who is told." })),
 	olderThan: Type.Optional(
 		Type.String({
 			description: "`archive`: only cards finished at least this long ago (`30d`, `12h`, `90m`); absent sweeps all.",

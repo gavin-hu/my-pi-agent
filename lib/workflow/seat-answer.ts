@@ -69,8 +69,6 @@ export interface SeatCall {
 	verb: unknown;
 	/** The peer a `hand` names. */
 	to: unknown;
-	/** Whether a `take` may displace a live holder. */
-	steal: unknown;
 }
 
 /** Take, hand or drop the seat, and answer the line a reader acts on. */
@@ -107,7 +105,9 @@ export async function seatAnswer(call: SeatCall): Promise<SeatAnswer> {
 		// back first (#1133 — the grant that used to open this is gone).
 		const busy = await seatTakeRefusal({ store: call.store, me: call.me });
 		if (busy !== undefined) return { ok: false, error: busy };
-		const answer = await takeSeat({ ...board, now, holder, steal: call.steal === true });
+		// No `steal` from a tool: a live holder is displaced by the person's own word (`/lead steal`), and
+		// a model that could displace one would be handing itself the pen (#1133).
+		const answer = await takeSeat({ ...board, now, holder });
 		if (!answer.ok) return { ok: false, error: takeRefusedLine(answer.refusal, namer, now) };
 		announce();
 		// `takeSeat` answers with the record it wrote; a take that wrote none was refused above.

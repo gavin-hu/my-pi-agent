@@ -33,7 +33,7 @@
  *
  * The verbs answer why they wrote nothing as data — a {@link SeatRefusal} — and {@link refusalLine}
  * is the one body that words it. What a door adds after it is the door's own: that `team seat take
- * steal: true` displaces a live holder is a fact about the way out, not about the seat.
+ * `/lead steal` displaces a live holder is a fact about the way out, not about the seat.
  *
  * What this deliberately is not: a permission system. The lease says who acts as the lead; what a
  * lead may call is the runtime's closed tool set, and what a lead may decide is the card's gates.
@@ -250,9 +250,9 @@ export function renewedLine(lease: SeatLease, namer: SeatNamer, now: number): st
 /**
  * The one sentence a refusal is worded as: the fact, with no advice after it.
  *
- * The advice is the answering door's — `take steal: true` displaces a live holder at the two takes,
- * `team seat take` replaces debris at every door, and a landing adds what it was trying to do — so
- * a caller appends its own and the fact cannot drift between them.
+ * The advice is the answering door's — a live holder is displaced by `/lead steal`, which only a
+ * person can type, and a landing adds what it was trying to do — so a caller appends its own and the
+ * fact cannot drift between them.
  */
 export function refusalLine(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
 	switch (refusal.kind) {
@@ -273,16 +273,16 @@ export function refusalLine(refusal: SeatRefusal, namer: SeatNamer, now: number)
 /**
  * The sentence a take answers a refusal with: the fact, then the one door that gets past it.
  *
- * A take is the only verb that can displace a live holder or replace debris, and every door that
- * takes the seat says the same thing after the fact. So the advice is one body beside the fact it
- * follows, with the door a parameter. Only the landing's verdict, which answers with its own frame,
- * words its own.
+ * `steal` is a word only a person types (#1133), so the advice names `/lead steal` and not the
+ * argument a tool used to carry: a model told to pass `steal: true` would be told to do what it may
+ * not, and the refusal is where that rule is read. Only the landing's verdict, which answers with its
+ * own frame, words its own.
  */
-export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: number, door = "team seat take"): string {
+export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
 	const fact = refusalLine(refusal, namer, now);
 	if (refusal.kind === "live")
-		return `${fact} — \`${door} steal: true\` takes it over, and ${namer(refusal.lease.holder.id)} is told.`;
-	if (refusal.kind === "unreadable") return `${fact} — \`${door} steal: true\` replaces it.`;
+		return `${fact} — \`/lead steal\` takes it over, and ${namer(refusal.lease.holder.id)} is told.`;
+	if (refusal.kind === "unreadable") return `${fact} — \`/lead steal\` replaces it.`;
 	return `${fact}.`;
 }
 

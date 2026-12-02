@@ -171,7 +171,7 @@ describe("a version-1 record", () => {
 		expect(made.runtime.situation()).toContain("cannot be read");
 		const { kind, text } = await made.runtime.acquire(made.ctx);
 		expect(kind).toBe("refused");
-		expect(text).toContain("team seat take steal: true");
+		expect(text).toContain("`/lead steal` replaces it");
 	});
 });
 

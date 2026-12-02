@@ -113,14 +113,14 @@ export const BOARD_VERBS: Verbs<BoardAction> = {
 			"awaiting approval, awaiting review, untold, requested, blocked, untouched, done, archivable",
 		state: "prints the seat's line unfitted: standing, owed, decide, more",
 		add: "creates a `backlog` card",
-		seat: "takes the seat, hands it on, drops it, or grants `work` for one card — `unwork` takes it back",
+		seat: "hands the seat on or drops it — a take is `/lead`'s, and a live holder is displaced by the person alone",
 		archive: "sets finished cards aside — never one an open card waits on — and `olderThan` bounds the sweep",
 	},
 	fields: {
 		read: ["lane", "mine", "query", "round", "archived"],
 		state: [],
 		add: ["title", "paths", "type", "breaking", "priority", "note"],
-		seat: ["verb", "to", "steal"],
+		seat: ["verb", "to"],
 		archive: ["olderThan"],
 	},
 };

@@ -168,9 +168,9 @@ export interface LeadRuntime {
 	/**
 	 * Take the lease for a session the bus holds — or renew the one it has — and narrow the tool set
 	 * with it. A lease the session already holds is renewed rather than taken, and another session's
-	 * is refused: a live lead is displaced by the person, not by a door.
+	 * is refused unless the person typed `steal`: no model may displace a live lead (#1133).
 	 */
-	acquire(ctx: ExtensionContext): Promise<TakeAnswer>;
+	acquire(ctx: ExtensionContext, options?: { steal?: boolean }): Promise<TakeAnswer>;
 	/**
 	 * Give the seat back: the record first, then the tools. Nothing about the membership moves — that
 	 * is `/team join`'s and `/team leave`'s, and a drop that did it was two jobs in one door.
@@ -304,7 +304,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	return {
 		isEnabled: () => seated,
 		situation: () => aside,
-		acquire: async (ctx) => {
+		acquire: async (ctx, options = {}) => {
 			const found = await seatOr(ctx);
 			if ("error" in found) {
 				return { kind: "refused", text: `seat: the board could not be read (${found.error}).` };
@@ -331,7 +331,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			}
 			// The record first, the tools after it: a take that is refused must not have narrowed a
 			// session that then holds nothing.
-			const answer = await takeSeat({ ...board, now, holder });
+			const answer = await takeSeat({ ...board, now, holder, steal: options.steal === true });
 			const namer = await namerOf(ctx);
 			if (!answer.ok) {
 				await apply(false, ctx);
