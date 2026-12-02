@@ -228,11 +228,18 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	 * A session on the team with no `execute` card holds the readers; one holding an `execute` card
 	 * keeps a peer's tools, and the card's claimed paths are what bound it. A session off the team is
 	 * nobody's worker — a board open beside somebody's own editing does not leash them.
+	 *
+	 * `undefined` is a read that raised, and it is not "holds no card": the direction is the gate's
+	 * own — a board that cannot be read gates nothing — because the narrow is the half that costs the
+	 * work, and a session leashed by a card nobody could read is a worker with no `bash` (#1151).
 	 */
-	const envelopeOf = async (ctx: ExtensionContext): Promise<Envelope> => {
-		const member = await deps.onTeam(ctx).catch(() => false);
-		if (!member) return { narrow: false };
-		return { narrow: !(await deps.working(ctx).catch(() => false)) };
+	const envelopeOf = async (ctx: ExtensionContext): Promise<Envelope | undefined> => {
+		try {
+			if (!(await deps.onTeam(ctx))) return { narrow: false };
+			return { narrow: !(await deps.working(ctx)) };
+		} catch {
+			return undefined;
+		}
 	};
 
 	const setStatus = (ctx: ExtensionContext): void => {
@@ -248,16 +255,20 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	 * entry is gone: a view of the seat is a second answer to a question the store already answers.
 	 */
 	const apply = async (next: boolean, ctx: ExtensionContext): Promise<void> => {
-		const { narrow } = await envelopeOf(ctx);
-		if (narrow && !narrowed) {
-			// The set this hold hides is the one that is there now, which is the user's own.
-			removed = tools.capture();
-			tools.enter();
-			narrowed = true;
-		} else if (!narrow && narrowed) {
-			tools.leave(removed, { reAdd: true });
-			if (!next) removed = [];
-			narrowed = false;
+		// No answer is no change: a set this session cannot justify narrowing stays as it is, and the
+		// next turn or the next card write asks again.
+		const envelope = await envelopeOf(ctx);
+		if (envelope !== undefined) {
+			if (envelope.narrow && !narrowed) {
+				// The set this hold hides is the one that is there now, which is the user's own.
+				removed = tools.capture();
+				tools.enter();
+				narrowed = true;
+			} else if (!envelope.narrow && narrowed) {
+				tools.leave(removed, { reAdd: true });
+				if (!next) removed = [];
+				narrowed = false;
+			}
 		}
 		seated = next;
 		setStatus(ctx);
