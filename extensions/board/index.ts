@@ -463,6 +463,27 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		return reason === undefined ? undefined : { block: true, reason };
 	});
 
+	/**
+	 * A card write can move the lane the envelope is keyed on, and the widening cannot wait for the
+	 * next call: `setActiveTools` from a pre-hook reaches only the request after it, and a tool that
+	 * request never declared is answered "not found" with `tool_call` skipped — so the call that
+	 * would ask for the widen is the one the missing tool cannot make (#1151). Deriving here, once
+	 * the write has landed and before the next request is built, is what puts `bash` back in the set
+	 * the model is offered. The `board` tool is not asked: `add` and `archive` never move a lane.
+	 */
+	pi.on("tool_execution_end", async (event, ctx) => {
+		if (event.toolName !== CARD_TOOL || event.isError) return;
+		const action = (event.result as { details?: { action?: unknown } } | undefined)?.details?.action;
+		// The table decides what a write is, loaded here rather than at the top: this entry pays for its
+		// static graph, and only a finished card call needs the answer.
+		const { CARD_VERBS, isReadAction } = await import("../../lib/workflow/actions.ts");
+		if (isReadAction(CARD_VERBS, action)) return;
+		// The gate's cached read is the set from before the write — the rule `MOVING_TOOLS` states for a
+		// call that moves it — and the envelope is re-derived through the door every other hook uses.
+		heldNow = undefined;
+		await lead(ctx);
+	});
+
 	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep only
 	// the newest and the transcript cannot stack them.
 	pi.on("context", async (event) => {

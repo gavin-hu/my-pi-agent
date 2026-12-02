@@ -342,8 +342,7 @@ Read once per session, on the frame; a call that arrives first reads it lazily.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
-| `timeoutMs` | integer | `600000` | `0`–`3600000` | Wall-clock limit for one child run; `0` disables it. A run past it is killed and fails with `Timed out after …`. |
-| `backgroundMax` | integer | `4` | `1`–`8` | Background children allowed to run at once. |
+| `timeoutMs` | integer | `300000` | `0`–`3600000` | Wall-clock limit for one child run; `0` disables it. A run past it is killed and fails with `Timed out after …`. |
 
 ## `serve` — the session's page server
 

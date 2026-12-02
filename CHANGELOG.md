@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `subagent`: background runs and /agents are removed, and the live-child pool owns every child (#1147)
+
 - `plan`: plan artifact: a promise block the model and the person both read (#1134)
 
 - `tui`: the frame owns its height, so no screen keeps chrome arithmetic (#1137)
@@ -113,6 +115,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: an execute holder gets no shell, so a card cannot open its own worktree (#1151)
 
 - `board`: a landing accepts a changelog link the move left behind (#1128)
 
