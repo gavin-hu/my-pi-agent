@@ -20,11 +20,12 @@ import { expandHint, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { callLine, type ToolCallText, type WidthLine } from "../../../lib/tui/tool.ts";
 import { feedbackSummary } from "../feedback.ts";
-import { mergeSummary, overCap, stepsSourceNote, TICK_CALL, verificationNote } from "../format.ts";
+import { mergeSummary, overCap, TICK_CALL } from "../format.ts";
 import { sanitizePlanText, taskMarker } from "../plan-text.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
-import { extractPlanSteps, goalSection, MAX_STEPS, planStepSummary } from "../steps.ts";
+import { extractPlanSteps, MAX_STEPS, planStepSummary } from "../steps.ts";
+import { parseRecord } from "../record.ts";
 import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
 import type { PlanWebReview } from "../web.ts";
 import { firstTextLine } from "./nested.ts";
@@ -80,8 +81,8 @@ async function finalizeGoal(pi: ExtensionAPI, ctx: ExtensionToolContext, plan: S
 
 /** The plan's own objective: its `## Goal` section, else the `# heading`, else the slug. */
 function planObjective(plan: StoredPlan): string {
-	const stated = goalSection(plan.content);
-	if (stated) return sanitizeLine(stated);
+	const read = parseRecord(plan.content);
+	if (read.ok && read.record.outcome !== "") return sanitizeLine(read.record.outcome);
 	const heading = /^ {0,3}#\s+(.+)$/m.exec(plan.content)?.[1];
 	const title = heading === undefined ? "" : sanitizeLine(heading).trim();
 	return title || planTitle(basename(plan.path));
@@ -129,7 +130,7 @@ export async function executeExit(
 		// too, so approval never seeds a list it cannot hold in full. The refusal
 		// carries the file it read, so the block still shows what was not presented.
 		return failedResult(
-			`Error: ${overCap(total)}${stepsSourceNote(summary.hasStepsSection, total)} It was not presented for approval; call \`plan\` action \`write\` with plan_path to group the steps, then \`exit\` again.`,
+			`Error: ${overCap(total)} It was not presented for approval; call \`plan\` action \`write\` with plan_path to group the steps, then \`exit\` again.`,
 			{
 				action: "exit",
 				approved: false,
@@ -279,7 +280,6 @@ export async function executeExit(
 				: merged
 					? mergeSummary(merged, steps)
 					: ` Could not read the todo list. Record these steps with the todo tool before you start, and tick them off with ${TICK_CALL}.`;
-	const verification = verificationNote(merged);
 	const goalNote =
 		goal.action === undefined
 			? ""
@@ -295,7 +295,7 @@ export async function executeExit(
 		content: [
 			{
 				type: "text",
-				text: `Plan approved. Plan mode is off and write access is restored. The plan file ${decision.plan.relativePath} is the source of truth; follow its steps.${browserNote}${tail}${verification}${goalNote}${listing}`,
+				text: `Plan approved. Plan mode is off and write access is restored. The plan file ${decision.plan.relativePath} is the source of truth; follow its steps.${browserNote}${tail}${goalNote}${listing}`,
 			},
 		],
 		details: {

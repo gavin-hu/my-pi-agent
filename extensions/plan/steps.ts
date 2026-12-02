@@ -18,7 +18,7 @@
  * checkbox or a `[DONE:n]` marker sets the status.
  */
 
-import { extractSections, FENCE, HEADING, normalizeHeadingText } from "./sections.ts";
+import { FENCE, HEADING, normalizeHeadingText } from "./sections.ts";
 
 /** Most steps seeded from one plan. */
 export const MAX_STEPS = 50;
@@ -239,9 +239,9 @@ function topLevelItems(
 	cap: number = MAX_STEPS,
 	section: ReturnType<typeof stepsSection> = stepsSection(plan),
 ): PlanListItem[] {
-	const items = scanListItems(plan).filter(
-		(item) => section === undefined || (item.line > section.start && item.line < section.end),
-	);
+	if (section === undefined) return [];
+	const items = scanListItems(plan).filter((item) => item.line > section.start && item.line < section.end);
+
 	// The shallowest list is the plan; deeper items are nested notes.
 	let baseIndent = Number.POSITIVE_INFINITY;
 	for (const item of items) baseIndent = Math.min(baseIndent, item.indent);
@@ -266,42 +266,6 @@ export function elideStep(content: string): string {
 	return content.length > MAX_STEP_LENGTH ? `${content.slice(0, MAX_STEP_LENGTH - 1).trimEnd()}…` : content;
 }
 
-/** A list marker with an optional checkbox, at any indent. */
-const LIST_PREFIX = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?/;
-
-/**
- * The plan's `Verification` section as one trailing checklist item, or
- * `undefined` when the plan has none.
- *
- * The section is prose ("commands and checks") or a fenced block of them, and a
- * todo item is one line, so the fence lines are dropped, the rest is stripped of
- * list markers and inline emphasis, and the lines are joined with `; `, prefixed
- * with `Verify:` and elided like a long step. The item is deliberately *not* a
- * plan step: it is not in the `Steps` section, so it must not count against the
- * step cap or appear in the `steps` action's numbering.
- *
- * A plan with no `Steps` heading feeds its shallowest list as steps (the older
- * rule), so that list already covers the verification bullets; appending a
- * summary of them would duplicate them, and there is nothing to carry.
- */
-export function verificationItem(plan: string): PlanStep | undefined {
-	if (stepsSection(plan) === undefined) return undefined;
-	const section = extractSections(plan).find(
-		(candidate) => candidate.level > 0 && candidate.title.toLowerCase() === "verification",
-	);
-	if (!section) return undefined;
-	const items = section.text
-		.split("\n")
-		.slice(1)
-		// A fenced block is how the outline asks for commands; its fence lines are
-		// punctuation, not a check, so only the commands inside it are carried.
-		.filter((line) => !FENCE.test(line))
-		.map((line) => cleanLabel(line.replace(LIST_PREFIX, "")))
-		.filter(Boolean);
-	if (items.length === 0) return undefined;
-	return { content: elideStep(`Verify: ${items.join("; ")}`), status: "pending" };
-}
-
 /** Top-level steps from a plan, in order, as the file words them: the cap's view. */
 export function extractPlanSteps(plan: string): PlanStep[] {
 	return topLevelItems(plan).map((item) => ({ content: item.step.content, status: item.step.status }));
@@ -313,12 +277,6 @@ export interface PlanStepSummary {
 	total: number;
 	/** Items longer than {@link MAX_STEP_LENGTH}, whose text is elided in the todo list. */
 	elided: number;
-	/**
-	 * Whether the list is the plan's `Steps` section. False means it was read from the
-	 * whole document, where every shallowest-level bullet — a Context or a Risks bullet
-	 * included — is a step, and approval seeds it.
-	 */
-	hasStepsSection: boolean;
 }
 
 /** Uncapped step count, elision count, and the source those counts came from. */
@@ -328,7 +286,6 @@ export function planStepSummary(plan: string): PlanStepSummary {
 	return {
 		total: items.length,
 		elided: items.filter((item) => item.step.content.length > MAX_STEP_LENGTH).length,
-		hasStepsSection: section !== undefined,
 	};
 }
 
@@ -402,29 +359,4 @@ export function setStepStatuses(plan: string, updates: readonly StepEdit[]): str
 		lines[target.line] = `${" ".repeat(target.indent)}${target.lead}${checkbox} ${text}`;
 	}
 	return lines.join("\n");
-}
-
-/**
- * The plan's own objective: the first paragraph of its `## Goal` section, with
- * inline markdown and a leading list marker removed.
- *
- * Approval records this as the session goal, so the goal is what the plan says it
- * achieves rather than the file-name slug. `undefined` when the plan has no
- * `## Goal` section, so the caller can fall back to the title.
- */
-export function goalSection(plan: string): string | undefined {
-	const section = extractSections(plan).find(
-		(candidate) => candidate.level === 2 && normalizeHeadingText(candidate.title).toLowerCase() === "goal",
-	);
-	if (section === undefined) return undefined;
-	const paragraph: string[] = [];
-	for (const line of section.text.split("\n").slice(1)) {
-		if (!line.trim()) {
-			if (paragraph.length > 0) break;
-			continue;
-		}
-		paragraph.push(line);
-	}
-	const text = normalizeHeadingText(paragraph.join(" ").replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/, ""));
-	return text || undefined;
 }

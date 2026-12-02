@@ -52,7 +52,7 @@ export interface PlanReviewOptions {
 
 /** A review over `content`, recording the actions and refinements it closes with. */
 export function planReview(
-	content = "# Plan\n1. Read the parser\n2. Add a tokenizer",
+	content = "# Plan\n\n## Steps\n- [ ] Read the parser\n- [ ] Add a tokenizer",
 	options: PlanReviewOptions = {},
 ) {
 	const actions: PlanViewAction[] = [];
