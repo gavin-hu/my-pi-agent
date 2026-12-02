@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `plan`: the read-only hint cannot admit a tool whose schema takes a path (#1142)
+
 - `job`: a per-store daemon owns every job, and a session is a lease (#1150)
 
 - `subagent`: background runs and /agents are removed, and the live-child pool owns every child (#1147)
