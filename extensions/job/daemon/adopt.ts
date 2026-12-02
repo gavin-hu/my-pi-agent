@@ -10,8 +10,12 @@
  * A pid that is alive and still the job's is left alone: its child may outlive the daemon, and the
  * daemon that binds next is the one to settle it when it finally exits. Adoption never signals,
  * because a pid it cannot prove is the job's is not its to touch.
+ *
+ * That last case is why adoption repeats: a replacement daemon binds while the killed one's child
+ * still runs, so `createSettler` re-asks liveness every second and settles the row when it turns.
  */
 
+import type { ArmTimer } from "../../../lib/core/timer.ts";
 import type { LivenessFn, StartTokenFn } from "../../../lib/host/spawn.ts";
 import { statusPathFor } from "../paths.ts";
 import { readExitStatus } from "../status.ts";
@@ -122,4 +126,99 @@ export async function adoptRunning(options: AdoptOptions): Promise<string[]> {
 		if (row.exit !== null) settled.push(stored.facts.id);
 	}
 	return settled;
+}
+
+/** How long between settle ticks: a replacement daemon binds before the child it inherits is gone. */
+export const SETTLE_TICK_MS = 1000;
+
+/** The seams a settle tick reads: the store, the handles this daemon holds, the clock, and the timer. */
+export interface SettleSeams {
+	/** The adoption options, rebuilt each tick so liveness and the clock are read then. */
+	options(): AdoptOptions;
+	records: JobRecords;
+	/** Whether a live child is held here, whose own close event settles its row. */
+	holds(id: string): boolean;
+	/** An exit this tick wrote, once the store has it. */
+	settled(job: StoredJob): void;
+	/** Arm one tick; the returned function cancels it. */
+	arm: ArmTimer;
+	/** Settled jobs the store keeps before the oldest go. */
+	maxJobs: number;
+}
+
+/** The repeating adoption a daemon runs while a row it does not hold still reads `running`. */
+export interface Settler {
+	/** Arm the tick when the store holds an unsettled row; an armed tick is left running. */
+	watch(): Promise<void>;
+	/** Stop ticking: the daemon is closing. Idempotent. */
+	stop(): void;
+}
+
+/**
+ * Settle the rows this daemon has no child for, once a second, for as long as one still reads
+ * `running`.
+ *
+ * Binding after a crash is not the end of it: the replacement adopts the store before the killed
+ * daemon's child is gone, so `adoptRunning` leaves a live pid alone, and no close event exists
+ * here to end it. The tick is what makes that row settle — each pass re-reads liveness and the
+ * shell's status file, writes the exit, tells the readers, and prunes — and it stops on the first
+ * pass that finds nothing running, or when the daemon closes.
+ */
+export function createSettler(seams: SettleSeams): Settler {
+	let cancel: (() => void) | undefined;
+	let ticking = false;
+	let stopped = false;
+
+	/** One pass; answers whether a row here still has no exit. */
+	const pass = async (): Promise<boolean> => {
+		const rule = adoptRule(seams.options());
+		let running = false;
+		let wrote = false;
+		for (const stored of await seams.records.list()) {
+			if (stored.exit !== null) continue;
+			if (seams.holds(stored.facts.id)) {
+				running = true;
+				continue;
+			}
+			const row = await adoptRow(seams.records, stored, rule);
+			if (row.exit === null) running = true;
+			else {
+				wrote = true;
+				seams.settled(row);
+			}
+		}
+		if (wrote) await seams.records.prune(seams.maxJobs).catch(() => []);
+		return running;
+	};
+
+	const tick = async (): Promise<void> => {
+		cancel = undefined;
+		if (stopped) return;
+		ticking = true;
+		let running = false;
+		try {
+			running = await pass();
+		} finally {
+			ticking = false;
+		}
+		if (running && !stopped) cancel = seams.arm(SETTLE_TICK_MS, run);
+	};
+
+	const run = (): void => {
+		void tick().catch(() => undefined);
+	};
+
+	return {
+		watch: async () => {
+			if (stopped || cancel !== undefined || ticking) return;
+			const rows = await seams.records.list();
+			if (stopped || cancel !== undefined || ticking) return;
+			if (rows.some((row) => row.exit === null)) cancel = seams.arm(SETTLE_TICK_MS, run);
+		},
+		stop: () => {
+			stopped = true;
+			cancel?.();
+			cancel = undefined;
+		},
+	};
 }

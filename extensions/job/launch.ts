@@ -12,6 +12,7 @@
  * covers all three answers without installing anything.
  */
 
+import { spawn } from "node:child_process";
 import { accessSync, constants, existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
@@ -82,3 +83,26 @@ export function daemonLaunch(scriptPath: string, runtime: LaunchRuntime = defaul
 			"Install Bun from https://bun.sh, or start Pi with `bun`.",
 	};
 }
+
+/** A started process as the client holds it: something to detach, and the error a failed start reports. */
+export interface DaemonChild {
+	unref?(): void;
+	on(event: "error", listener: (error: Error) => void): unknown;
+}
+
+/** What starts the daemon's process: the command line, the directory it runs in, and its environment. */
+export type DaemonSpawn = (
+	command: string,
+	args: string[],
+	options: { cwd: string; env: NodeJS.ProcessEnv },
+) => DaemonChild;
+
+/**
+ * The real start: detached and silent, so the daemon outlives the session that asked for it.
+ *
+ * Its cwd must be there before it is called — a spawn into a missing directory fails at the
+ * syscall — which is why the client makes the store first. A suite stands in through
+ * `JobsClientOptions.spawnDaemon`.
+ */
+export const spawnDaemon: DaemonSpawn = (command, args, options) =>
+	spawn(command, args, { ...options, detached: true, stdio: "ignore" });

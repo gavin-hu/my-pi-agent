@@ -43,7 +43,7 @@ import {
 	encodeFrame,
 } from "../protocol.ts";
 import { claimAddress, type AddressOptions, type DaemonAddress } from "./address.ts";
-import { adoptHandler, adoptOptions, adoptRunning } from "./adopt.ts";
+import { adoptHandler, adoptOptions, adoptRunning, createSettler } from "./adopt.ts";
 import { importLegacy } from "./import.ts";
 import { openJobLog, type JobLog } from "./logs.ts";
 import { createProcesses, type Processes, type StartedProcess } from "./processes.ts";
@@ -82,10 +82,7 @@ export interface DaemonLimits {
 /** The fields a launcher may hand over through `LIMITS_ENV`, in the order the section states them. */
 const LIMIT_KEYS = ["maxRunning", "maxJobs", "maxLogBytes", "killGraceMs", "daemonIdleMs"] as const;
 
-/**
- * The limits a daemon runs with, from its launcher's JSON. Each field is read on its own: one that
- * is missing or unusable keeps `DAEMON_LIMITS`, so a partial envelope still starts a bounded daemon.
- */
+/** The limits from a launcher's JSON: a field that is missing or unusable keeps `DAEMON_LIMITS`. */
 export function limitsFromEnv(env: NodeJS.ProcessEnv): DaemonLimits {
 	const limits: DaemonLimits = { ...DAEMON_LIMITS };
 	const raw = env[LIMITS_ENV];
@@ -256,6 +253,15 @@ export function createDaemon(options: DaemonOptions): Daemon {
 	const adopt = () => adoptOptions(dir, seams.alive, seams.startToken, seams.now());
 	/** Settle one row no handle here can reap, and tell the store's readers when it settled. */
 	const settleUnheld = adoptHandler(adopt, records, (adopted) => announce(rowOf(adopted)));
+	/** Settle the rows no handle here closes, each second, while any row still reads `running`. */
+	const settler = createSettler({
+		options: adopt,
+		records,
+		holds: processes.holds,
+		settled: (adopted) => announce(rowOf(adopted)),
+		arm: seams.arm,
+		maxJobs: limits.maxJobs,
+	});
 	/** Arm the idle exit, or clear it: a job and a connection are each a reason to stay. */
 	const scheduleIdle = (): void => {
 		cancelIdle();
@@ -267,11 +273,8 @@ export function createDaemon(options: DaemonOptions): Daemon {
 	};
 
 	/**
-	 * Write a job's exit once its facts are on disk, then tell the store's readers.
-	 *
-	 * A child can close before the `meta.json` of the `start` that spawned it has landed, and the
-	 * store will not settle a job it has no facts for; keeping the exit until the start flushes it
-	 * is what makes that race a delay rather than a lost exit.
+	 * Write a job's exit once its facts are on disk, then tell the store's readers: a child can close
+	 * before the `meta.json` of the start that spawned it has landed, and the exit waits for it.
 	 */
 	const flushExit = async (id: string): Promise<void> => {
 		const exit = early.get(id);
@@ -572,6 +575,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		// The legacy store and the rows a crash left running are settled before the bind answers.
 		await importLegacy({ dir, records, alive: seams.alive, now: seams.now() });
 		await adoptRunning(adopt());
+		await settler.watch();
 		await address.open();
 		scheduleIdle();
 	};
@@ -580,6 +584,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		if (closed) return;
 		closed = true;
 		cancelIdle();
+		settler.stop();
 		for (const conn of connections) conn.socket.end();
 		connections.clear();
 		for (const log of logs.values()) log.close();

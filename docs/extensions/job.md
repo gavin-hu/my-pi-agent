@@ -63,9 +63,10 @@ running, failed, and peer jobs. One daemon owns the store and applies one policy
 any session may read, send to, kill or clear any job by id, though the screen tags
 a row another session started `peer` and keeps `d` and `x` on your own rows.
 
-**Exit codes.** The daemon holds each child, so its close event is the exit code,
-and nothing has to recover one later. A job whose daemon died before reaping it
-is the one ending no code records.
+**Exit codes.** The daemon holds each child, so its close event is the exit code.
+A job whose daemon died before reaping it is settled from the code its shell
+trapped beside it, and the daemon that takes the store over re-asks that pid every
+second until it turns, so a crash under a live child leaves no row reading `running`.
 
 **Where they live.** `~/.pi/agent/repos/<repo-id>/jobs/` — beside the board, so one
 repository's state is one directory — holds the daemon's `jobd.sock` and `jobd.pid`
