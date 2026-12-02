@@ -15,7 +15,6 @@
  * Load with:  pi --extension ./extensions/subagent
  */
 
-import { createBackgroundSurface } from "./surface.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { failedResult, textResult } from "../../lib/host/tool-result.ts";
@@ -28,12 +27,13 @@ import {
 	formatAgentNames,
 } from "./agents.ts";
 import { loadSubagentConfig, type SubagentConfig } from "./config.ts";
+import { createLiveChildren } from "./live.ts";
 import { runChainMode, runParallelMode, runSingleMode, type ModeContext } from "./orchestrate.ts";
 import { renderSubagentCall, renderSubagentResult } from "./render.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "../../lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
 import { runSingleAgent, type RunOptions } from "./run.ts";
-import { MAX_LIVE_CHILDREN, SubagentParams, resolveMode, type SubagentArgs } from "./schema.ts";
+import { SubagentParams, resolveMode, type SubagentArgs } from "./schema.ts";
 import type { DispatchDefaults, SingleResult, SubagentDetails } from "./types.ts";
 
 export const TOOL_NAME = "subagent";
@@ -49,7 +49,6 @@ const DESCRIPTION = [
 	"Delegate tasks to specialized subagents with isolated context windows.",
 	"Provide exactly one mode — single (`agent` + `task`), parallel (`tasks`), or chain (sequential, `{previous}` placeholder).",
 	"Each runs in its own process, inheriting the current model and thinking level.",
-	"A single run can start in the background (`background: true`) and is managed with `/agents`.",
 	`Built-in agents: ${AGENT_NAMES}.`,
 ].join(" ");
 
@@ -57,7 +56,6 @@ const GUIDELINES = [
 	"Use `subagent` for broad codebase exploration, parallel research, or isolated implementation work that would bloat the main context.",
 	"Prefer `explorer` first when another agent would otherwise re-read many files, then pass its output to `planner` or `worker`.",
 	"Run independent tasks with `tasks` (max 8, up to 4 at once); use `chain` only when each step needs the previous step's output.",
-	"Use `background: true` only for one long task you will collect from `/agents`.",
 	"Project-local agents are repository-controlled and load only when `agentScope` includes them; an untrusted project requires confirmation.",
 ];
 
@@ -76,14 +74,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 	// Read once per session; a call that arrives before `session_start` reads the
 	// same files lazily, so the two paths cannot disagree.
 	let settings: SubagentConfig | undefined;
-	/**
-	 * Children this session has in flight from tool calls, reserved by the call that plans
-	 * them. Sibling calls run in parallel and each caps only its own concurrency, so the
-	 * session's total is bounded here; `backgroundMax` counts the background board apart.
-	 * One per factory, never reset on a new transcript: the call's own `finally` releases
-	 * what it reserved, and a reset would release children that are still running.
-	 */
-	let inFlight = 0;
+	const live = createLiveChildren();
 
 	/** Read the config on the frame, as the call path does when it arrives first. */
 	const startSession = (ctx: ExtensionContext): void => {
@@ -121,17 +112,13 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 		return result;
 	};
 
-	// The background surface is registered here and built on first use: `/agents` has to exist
-	// in Pi's palette from load, while the runtime, the board and the chip are paid for only by
-	// a session that backgrounds a run.
-	const surface = createBackgroundSurface(pi);
-	surface.register();
-
 	pi.on("session_start", (_event, ctx) => {
-		surface.start(ctx);
 		startSession(ctx);
 	});
-	pi.on("session_shutdown", () => surface.shutdown());
+
+	// A child leads its own process group, so nothing else stops it holding the turn of a
+	// session that is gone: the pool is the one record of what to abort.
+	pi.on("session_shutdown", () => live.abortAll());
 
 	pi.registerTool({
 		name: TOOL_NAME,
@@ -205,75 +192,26 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 				}
 			}
 
-			if (args.background) {
-				if (mode !== "single") {
-					return failedResult("`background` supports single mode only.", makeDetails([]));
-				}
-				if (!agents.some((candidate) => candidate.name === args.agent)) {
-					return failedResult(
-						`Unknown agent: "${args.agent ?? ""}". Available agents: ${formatAgentList(agents)}`,
-						makeDetails([]),
-					);
-				}
-				const started = await surface.startRun(
-					{
-						agent: args.agent ?? "",
-						task: args.task ?? "",
-						cwd: args.cwd,
-						readOnly: args.readOnly,
-					},
-					ctx.sessionManager.getBranch(),
-					{
-						run,
-						agents,
-						defaults,
-						defaultCwd: root,
-						timeoutMs: config.timeoutMs,
-						backgroundMax: config.backgroundMax,
-					},
-					ctx,
-				);
-				if (!started.ok) {
-					return failedResult(started.error, makeDetails([]));
-				}
-				return textResult(
-					`Started ${started.run.agent} as ${started.run.id} in the background. Use /agents to inspect, collect, or cancel it.`,
-					{
-						...makeDetails([]),
-						background: {
-							runId: started.run.id,
-							agent: started.run.agent,
-							task: started.run.task,
-							cwd: started.run.cwd,
-							startedAt: started.run.startedAt,
-						},
-					} satisfies SubagentDetails,
-				);
-			}
+			// A call is refused whole rather than half-run, and it reserves what it *plans*:
+			// a batch of 8 holds all eight even though only MAX_CONCURRENCY of them run at
+			// once, so a second call waits instead of doubling the pool.
+			const planned = mode === "parallel" ? (args.tasks?.length ?? 1) : 1;
+			const refusal = live.plan(planned);
+			if (refusal) return failedResult(refusal, makeDetails([]));
 
+			const child = live.open(signal);
 			const context: ModeContext = {
 				run,
 				args,
 				defaults,
 				defaultCwd: root,
-				signal,
+				signal: child.signal,
 				onUpdate,
 				makeDetails,
 				agents,
 				timeoutMs: config.timeoutMs,
 			};
 
-			// A call is refused whole rather than half-run, and it reserves what it *plans*:
-			// a batch of 8 holds all eight even though only MAX_CONCURRENCY of them run at
-			// once, so a second call waits instead of doubling the pool.
-			const planned = mode === "parallel" ? (args.tasks?.length ?? 1) : 1;
-			if (inFlight + planned > MAX_LIVE_CHILDREN) {
-				return failedResult(
-					`Too many delegated children: ${inFlight} in flight, this call plans ${planned}, the session runs at most ${MAX_LIVE_CHILDREN}. Wait for one to finish.`,
-					makeDetails([]),
-				);
-			}
-			inFlight += planned;
 			try {
 				// `await` inside the `try`, not a bare `return`: a bare return would evaluate the
 				// promise, run the `finally` at once, and free slots the children still occupy.
@@ -281,7 +219,8 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 				if (mode === "parallel" && args.tasks) return await runParallelMode(context);
 				return await runSingleMode(context);
 			} finally {
-				inFlight -= planned;
+				child.close();
+				live.settle(planned);
 			}
 		},
 

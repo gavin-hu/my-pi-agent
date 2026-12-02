@@ -32,7 +32,7 @@ A block's shape is [`docs/design-system.md#reading-the-screen`](../../docs/desig
 what this module spends is its height. `COLLAPSED_ROWS` in `test/helpers/tool-block.ts`
 is the ledger, and `test/tool-rows.test.ts` enforces it: every package fixture's height at
 80 columns is a ceiling, and an entry that rises is a review decision rather than a gate's. It
-covers 44 blocks, and `subagent` is the tallest at 10.
+covers 43 blocks, and `subagent` is the tallest at 10.
 
 `plainRule` / `titleRule` draw the rule a block or a screen is framed with, and a
 renderer composes its body from the kit rather than printing rows of its own.
@@ -61,7 +61,7 @@ so a screen that ends on a blank removes the dock's bottom edge. A screen that
 lays out its own rows closes its block with `screenFooter(theme, width, hint)`;
 a screen whose row above the hint varies places `plainRule` itself.
 
-A list that **opens a pane over one row** — `/jobs`, `/watchers`, `/agents` —
+A list that **opens a pane over one row** — `/jobs`, `/watchers` —
 subclasses [`dock-screen.ts`](./dock-screen.ts) instead of
 re-assembling the frame. `DockListScreen` owns the two modes, the `IdCursor` and
 `LinePane`, the navigation and wheel keys, the y/N confirmation, the one-line

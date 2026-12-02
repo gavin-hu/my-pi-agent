@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `subagent`: background runs and /agents are removed, and the live-child pool owns every child (#1147)
+
 - `plan`: plan artifact: a promise block the model and the person both read (#1134)
 
 - `tui`: the frame owns its height, so no screen keeps chrome arithmetic (#1137)
