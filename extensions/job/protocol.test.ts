@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import type { JobRecord } from "./types.ts";
-import { JOB_OPS, PROTOCOL_VERSION, createFrameReader, decodeFrame, encodeFrame, type JobRequest } from "./protocol.ts";
+import {
+	JOB_OPS,
+	PROTOCOL_VERSION,
+	createFrameReader,
+	decodeFrame,
+	encodeFrame,
+	type JobEvent,
+	type JobRequest,
+} from "./protocol.ts";
 
 function record(overrides: Partial<JobRecord> = {}): JobRecord {
 	return {
@@ -87,9 +95,13 @@ describe("job protocol", () => {
 	});
 
 	test("the two pushes decode as events, not as answers", () => {
-		const replay = { v: PROTOCOL_VERSION, event: "replay", jobs: [record()] } as const;
+		const replay: JobEvent = { v: PROTOCOL_VERSION, event: "replay", jobs: [record()] };
 		expect(decodeFrame(encodeFrame(replay))).toEqual({ kind: "event", event: replay });
-		const settled = { v: PROTOCOL_VERSION, event: "settled", job: record({ status: "exited", exitCode: 0 }) } as const;
+		const settled: JobEvent = {
+			v: PROTOCOL_VERSION,
+			event: "settled",
+			job: record({ status: "exited", exitCode: 0 }),
+		};
 		expect(decodeFrame(encodeFrame(settled)).kind).toBe("event");
 	});
 
@@ -151,6 +163,23 @@ describe("job protocol", () => {
 		expect(
 			refusalOf(JSON.stringify({ v: PROTOCOL_VERSION, seq: 1, op: "start", command: "ls", timeoutMs: 0 })),
 		).toContain("start's timeoutMs");
+	});
+
+	test("a refusal quotes the seq it refused, and only the handshake is fatal", () => {
+		const refused = decodeFrame(JSON.stringify({ v: PROTOCOL_VERSION, seq: 7, op: "status" }));
+		expect(refused.kind).toBe("refusal");
+		if (refused.kind !== "refusal") return;
+		expect(refused.seq).toBe(7);
+		expect(refused.fatal).toBe(false);
+	});
+
+	test("a frame from another protocol version is fatal, and carries no seq it could quote", () => {
+		const wrong = decodeFrame(JSON.stringify({ v: 2, seq: 7, op: "list" }));
+		expect(wrong.kind === "refusal" && wrong.fatal).toBe(true);
+		expect(wrong.kind === "refusal" && wrong.seq).toBe(7);
+		const unreadable = decodeFrame("{not json");
+		expect(unreadable.kind === "refusal" && unreadable.fatal).toBe(false);
+		expect(unreadable.kind === "refusal" && unreadable.seq).toBeUndefined();
 	});
 
 	test("a frame carrying no op, no event and no ok is refused", () => {
