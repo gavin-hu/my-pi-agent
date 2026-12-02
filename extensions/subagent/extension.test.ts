@@ -11,13 +11,14 @@ import type { SingleResult } from "./types.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "../../lib/host/events.ts";
 import { tempDir, useEnv, withEnv } from "../../test/helpers/env.ts";
-import { fakeTheme, makeFakePi } from "../../test/helpers/fakes.ts";
+import { fakeTheme, emit, makeFakePi } from "../../test/helpers/fakes.ts";
 import {
 	assistantMessage,
 	fakeToolCtx,
 	headlessToolCtx,
 	projectToolCtx,
 	registerSubagentTool as register,
+	waitFor,
 } from "../../test/helpers/fixtures/subagent.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 
@@ -266,6 +267,53 @@ describe("subagent chain mode", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain("Chain stopped at step 1");
+	});
+});
+
+describe("a child in flight when the session ends", () => {
+	/**
+	 * A child that only ever settles by aborting, the way the real runner does: it records
+	 * the signal it was handed and rejects with the run's abort when that signal fires.
+	 */
+	function hangingChild() {
+		const signals: AbortSignal[] = [];
+		const runner = (options: RunOptions) => {
+			if (!options.signal) throw new Error("the call handed the run no signal");
+			signals.push(options.signal);
+			return new Promise<SingleResult>((_resolve, reject) => {
+				options.signal?.addEventListener("abort", () => reject(new Error("Subagent was aborted")), { once: true });
+			});
+		};
+		return { runner, signals };
+	}
+
+	test("is signalled by session_shutdown, and the call rejects as aborted", async () => {
+		const { runner, signals } = hangingChild();
+		const tool = register(runner);
+
+		const call = callTool(tool, { agent: "explorer", task: "t" }, fakeToolCtx());
+		await waitFor(() => signals.length === 1);
+		expect(signals[0].aborted, "nothing has aborted the child yet").toBe(false);
+
+		await emit(tool.pi, "session_shutdown", {}, fakeToolCtx());
+
+		expect(signals[0].aborted, "shutdown must abort the child the session started").toBe(true);
+		await expect(call).rejects.toThrow("Subagent was aborted");
+	});
+
+	test("mirrors the host's abort into the signal the run watches", async () => {
+		const { runner, signals } = hangingChild();
+		const tool = register(runner);
+		const caller = new AbortController();
+
+		const call = tool.execute("call-1", { agent: "explorer", task: "t" }, caller.signal, undefined, fakeToolCtx());
+		await waitFor(() => signals.length === 1);
+		expect(signals[0].aborted).toBe(false);
+
+		caller.abort();
+
+		expect(signals[0].aborted).toBe(true);
+		await expect(call).rejects.toThrow("Subagent was aborted");
 	});
 });
 
