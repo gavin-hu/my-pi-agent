@@ -68,17 +68,22 @@ describe("countedList", () => {
 
 describe("the standing line", () => {
 	/** One line of the seat's block, from the facts the turn read. */
-	const first = (standing: LeadFacts["standing"]): string =>
-		buildLeadContext({ ...EMPTY, standing }).split("\n")[0] ?? "";
+	const first = (standing: LeadFacts["standing"], authority: "person" | "lead" = "lead"): string =>
+		buildLeadContext({ ...EMPTY, authority, standing }).split("\n")[0] ?? "";
 
-	test("names the holder, the term left, and the grants the mode carries", () => {
-		const line = first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true });
+	test("names the holder, the term left, and the hand the pen is in", () => {
+		// The authority is the setting's word, and it is what a reader acts on: what the seat may *call* is
+		// the policy's and a refusal's, so it no longer rides this line (#1133).
+		const line = first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true }, "lead");
 		expect(line).toStartWith(LEAD_CONTEXT_MARKER);
 		expect(line).toContain("lead: gavin · 14m left");
-		// The grants are the mode's constant, so the line cannot advertise a surface the policy lost.
-		expect(line).toContain("grants none, session, board");
+		expect(line).toContain("pen: the lead");
 		// The charter is stated nowhere else, and a seat that reads only ids still has to know it.
 		expect(line).toContain("code is a card");
+		// The same line on a board whose setting is the person's: the hand is the one that differs.
+		expect(first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true }, "person")).toContain(
+			"pen: a person",
+		);
 	});
 
 	test("says who holds it when the record is not this session's", () => {

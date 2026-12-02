@@ -20,7 +20,6 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { attempt } from "../../lib/core/errors.ts";
 import { plural } from "../../lib/core/text.ts";
-import { ROLES } from "../../lib/host/policy.ts";
 import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { type Card, holds } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
@@ -354,7 +353,7 @@ function blockedWhy(card: Card): string {
  */
 export function buildLeadContext(facts: LeadFacts): string {
 	return [
-		standingLine(facts.standing),
+		standingLine(facts.standing, facts.authority),
 		owedLine(facts),
 		decideLine(facts.blocked, facts.authority),
 		moreLine(facts),
@@ -370,7 +369,7 @@ export function buildLeadContext(facts: LeadFacts): string {
  * halves of the line — a seat that may hold a card is not narrowed, and the card is then the leash.
  * The charter rides here because it is stated nowhere else.
  */
-function standingLine(standing: LeadStanding): string {
+function standingLine(standing: LeadStanding, authority: BoardAuthority): string {
 	// No seat is the one standing a reader must act on: the pen spends nobody's judgement, so nothing
 	// can be signed, landed or stopped until somebody takes it (#1133). The line says that instead of
 	// reciting what a seat would grant, because a lead that is not there grants nothing.
@@ -382,7 +381,10 @@ function standingLine(standing: LeadStanding): string {
 		standing.mine === false
 			? `lead: ${standing.holder} holds it, ${term(standing.left)}`
 			: `lead: ${standing.holder} · ${term(standing.left)}`;
-	return `${LEAD_CONTEXT_MARKER} ${seat} · grants ${ROLES.seat.grants.join(", ")} · present, dispatch, ticket; code is a card.`;
+	// The pen's hand is the setting's own word, and it is the one fact a reader acts on: the seat's grant
+	// list is what `/lead drop` and a refusal already say, so it pays for the clause (#1133).
+	const pen = authority === "lead" ? "pen: the lead" : "pen: a person";
+	return `${LEAD_CONTEXT_MARKER} ${seat} · ${pen} · present, dispatch, ticket; code is a card.`;
 }
 
 /** A lease term as a reader says it: the time left, or how long ago it lapsed. */
@@ -410,7 +412,7 @@ export function leadState(facts: LeadFacts): string {
 		if (ids.length > 0) owed.push(`${name} ${ids.join(", ")}`);
 	}
 	const sections = [
-		standingLine(facts.standing),
+		standingLine(facts.standing, facts.authority),
 		`OWED: ${owed.length === 0 ? "nothing to sign" : owed.join(" · ")}.`,
 		decideHeading(facts.blocked, facts.authority),
 		[
