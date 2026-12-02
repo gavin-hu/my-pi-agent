@@ -972,6 +972,49 @@ describe("plan exit", () => {
 		expect(starts[0].baseline).not.toEqual(sectionDigests("## Goal\nNew body\n## Steps\n- [ ] One"));
 	});
 
+	test("writes the approval into the plan, and a steps-only refinement keeps it", async () => {
+		const { enter, exit, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const ctx = planCtx({ cwd: root }).ctx;
+		const planPath = await savePlan(write, ctx, "## Steps\n- [ ] One");
+
+		const { ctx: review } = planCtx({ select: "approve", cwd: root });
+		await callTool(exit, { plan_path: planPath }, review);
+
+		const approved = parseRecord(readFileSync(planPath, "utf-8"));
+		expect(approved.ok).toBe(true);
+		if (!approved.ok) return;
+		expect(approved.record.approved?.promises).toHaveLength(7);
+		expect(approved.record.approved?.at).toMatch(/^\d{4}-/);
+
+		// A refinement that moves only the steps keeps the stamp: re-planning is not re-approving.
+		await enterPlan(enter, runtime, root);
+		await callTool(write, { title: "Test plan", content: "## Steps\n- [ ] One\n- [ ] Two", plan_path: planPath }, ctx);
+		const replanned = parseRecord(readFileSync(planPath, "utf-8"));
+		expect(replanned.ok).toBe(true);
+		if (!replanned.ok) return;
+		expect(replanned.record.approved).toEqual(approved.record.approved);
+		expect(replanned.record.revision).toBe(approved.record.revision + 1);
+	});
+
+	test("drops the approval when a refinement changes the promise", async () => {
+		const { enter, exit, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const ctx = planCtx({ cwd: root }).ctx;
+		const planPath = await savePlan(write, ctx, "## Steps\n- [ ] One");
+		const { ctx: review } = planCtx({ select: "approve", cwd: root });
+		await callTool(exit, { plan_path: planPath }, review);
+
+		await enterPlan(enter, runtime, root);
+		await callTool(write, { title: "Test plan", outcome: "A different promise.", plan_path: planPath }, ctx);
+
+		const widened = parseRecord(readFileSync(planPath, "utf-8"));
+		expect(widened.ok).toBe(true);
+		if (!widened.ok) return;
+		expect(widened.record.approved).toBeUndefined();
+		expect(widened.record.outcome).toBe("A different promise.");
+	});
+
 	test("a browser approve leaves plan mode and seeds the todo list", async () => {
 		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "ship it" }];
 		const { web, starts } = webThatApproves(annotations);

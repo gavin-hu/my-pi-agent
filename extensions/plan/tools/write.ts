@@ -64,19 +64,20 @@ async function compose(args: WritePlanArgs, content: string, previous: string | 
 
 	const { derivePromises } = await import("../derive.ts");
 	const promise = base ?? { ...derivePromises(body) };
-	const checks = args.checks ?? promise.checks;
-	const record = {
-		plan: RECORD_VERSION,
+	// The promise this write leaves behind, which is what the approval is compared to.
+	const next = {
 		outcome: word(args.outcome) ?? promise.outcome,
-		checks,
+		checks: args.checks ?? promise.checks,
 		not_doing: args.not_doing ?? promise.not_doing,
 		alternatives: args.alternatives ?? promise.alternatives,
+	};
+	const record = {
+		plan: RECORD_VERSION,
+		...next,
 		revision: base === undefined ? 1 : base.revision + 1,
-		// A refinement keeps the approval only while the promise it covers is unchanged; the
-		// digest is what says so, and step 6 words the difference.
-		...(base?.approved === undefined || base.approved.promises !== promisesHash({ ...promise, checks })
-			? {}
-			: { approved: base.approved }),
+		// A refinement keeps the approval only while the promise it covers is unchanged: the
+		// digest is what says so, so a step-only edit keeps it and a changed promise loses it.
+		...(base?.approved === undefined || base.approved.promises !== promisesHash(next) ? {} : { approved: base.approved }),
 		deviations: base?.deviations ?? [],
 		comments: base?.comments ?? [],
 	};
