@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: an unanswered ask reaches the lead's round line after a bound (#1095)
+
 - `board`: the lead is required, and the pen is its office (#1133)
 
 - `board`: a seat may hold one card under an explicit work grant (#1044)
