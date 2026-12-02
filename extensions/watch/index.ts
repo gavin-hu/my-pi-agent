@@ -18,7 +18,7 @@ import { sanitizeLine } from "../../lib/core/text.ts";
 import { burstText, noticeMessage, type NoticeMessage } from "../../lib/host/notice.ts";
 import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
 import { registerCommands } from "./commands.ts";
-import { clipLabel } from "../../lib/tui/fit.ts";
+import { label } from "../../lib/tui/fit.ts";
 import { formatPendingMatch } from "./format.ts";
 import { createWatchRuntime, type WatchRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
@@ -52,7 +52,7 @@ function watchNotice(matches: PendingMatch[]): NoticeMessage {
 			source: "watch",
 			title: `${count} watched line${count === 1 ? "" : "s"} matched`,
 			items: matches.slice(0, MAX_CONTEXT_MATCHES).map((match) => ({
-				label: `${match.watcherId} ${clipLabel(match.label)}`,
+				label: `${match.watcherId} ${label(match.label, { kind: "program" })}`,
 				detail: sanitizeLine(match.line),
 				severity: "warn",
 			})),

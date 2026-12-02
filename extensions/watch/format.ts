@@ -12,7 +12,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { boundedTail, sanitizeLine } from "../../lib/core/text.ts";
-import { clip, clipLabel, labelLine } from "../../lib/tui/fit.ts";
+import { clip, label } from "../../lib/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { byRunningFirst, statusRow, type StatusRow } from "../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
@@ -100,8 +100,8 @@ function escapeSlashes(body: string): string {
 
 /** What a watcher reads: a path or a command, clipped for display. */
 export function sourceLabel(watch: WatchRecord): string {
-	if (watch.source.kind === "file") return clipLabel(watch.source.path ?? "");
-	return clipLabel(`$ ${watch.source.command ?? ""}`);
+	if (watch.source.kind === "file") return label(watch.source.path ?? "", { kind: "program" });
+	return label(`$ ${watch.source.command ?? ""}`, { kind: "program" });
 }
 
 /** One watcher row: marker, status glyph, id, label, and a right-aligned count. */
@@ -123,7 +123,7 @@ export function watchRow(
 
 /** A watcher's label, falling back to its source. */
 export function shortLabel(watch: WatchRecord): string {
-	return clipLabel(watch.label || sourceLabel(watch));
+	return label(watch.label || sourceLabel(watch), { kind: "program" });
 }
 
 /** The design role a watcher status is drawn in. */
@@ -230,7 +230,7 @@ export function formatCallText(action: string, args: Record<string, unknown>, ar
 			const command = typeof args.command === "string" ? args.command.trim() : "";
 			const source = path ? path : command ? `$ ${command}` : "";
 			if (!source) return argsComplete ? "add" : "add …";
-			const preview = labelLine(source);
+			const preview = label(source);
 			const pattern = typeof args.pattern === "string" ? args.pattern.trim() : "";
 			return pattern ? `add ${preview} ${clip(sanitizeLine(pattern), 24)}` : `add ${preview}`;
 		}
@@ -280,5 +280,5 @@ export function formatWatchDetail(watch: WatchRecord, now = Date.now()): string[
 
 /** One injected-context line per pending match. */
 export function formatPendingMatch(match: PendingMatch): string {
-	return `${match.watcherId} (${clipLabel(match.label)}): ${sanitizeLine(match.line)}`;
+	return `${match.watcherId} (${label(match.label, { kind: "program" })}): ${sanitizeLine(match.line)}`;
 }
