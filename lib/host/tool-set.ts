@@ -71,6 +71,19 @@ export interface ToolSetNarrowings {
 	 */
 	reset(hidden?: readonly string[]): void;
 	/**
+	 * Adopt names a process that is gone hid, so the last `disengage` gives them back.
+	 *
+	 * The memory a branch entry carries, handed back to the registry that never saw it: only names the
+	 * live set does not show are kept, each once. Seeds and nothing more — the caller's next `engage`
+	 * or `disengage` derives, so the adoption and the rule that judges it land in one
+	 * `setActiveTools` rather than a widen followed by a re-narrow.
+	 *
+	 * The engaged modes are untouched, which is what a `reset` cannot say: a restore replaces the
+	 * whole list and forgets the verbs the registry activated, while an adoption is a claim about
+	 * names, made by the mode that hid them.
+	 */
+	adopt(names: readonly string[]): void;
+	/**
 	 * The names this mode's own rule hid, for a branch entry to carry.
 	 *
 	 * A mode's hides, not the registry's: another mode engaged beside it may refuse a name this one
@@ -147,6 +160,15 @@ export function createToolSetNarrowings(host: ToolSetHost): ToolSetNarrowings {
 		disengage: (owner) => {
 			registry.owners = registry.owners.filter((entry) => entry.owner !== owner);
 			derive();
+		},
+		adopt: (names) => {
+			// A name the host already shows needs no memory, and one this registry hid is already there: what
+			// is left is a hide no live process can see, which is the whole reason an entry exists.
+			const active = host.getActiveTools();
+			for (const name of names) {
+				if (active.includes(name) || registry.hidden.includes(name)) continue;
+				registry.hidden.push(name);
+			}
 		},
 		reset: (hidden = []) => {
 			// The host replayed a branch's tools, so nothing this registry moved is still its own: what the
