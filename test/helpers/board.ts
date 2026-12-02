@@ -92,6 +92,13 @@ export interface BoardHarnessOptions {
 	serve?: Record<string, unknown>;
 	/** Override `exec`, for a case whose directory is a real repository. */
 	exec?: FakePiOptions["exec"];
+	/**
+	 * The tools this session has active, for a case about a mode that narrows them.
+	 *
+	 * A mode is judged by what it leaves: the runtime's filter reads the active list, so a case about
+	 * a seat that works needs the tools a worker would have. Absent, the host has none.
+	 */
+	active?: FakePiOptions["active"];
 	/** Test seam: the bus a lane crossing writes to, so a suite records it without a bus. */
 	claims?: Claims;
 	/**
@@ -132,7 +139,10 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 	// No git answers by default, so the directory keys on itself: the fallback every
 	// non-repository session takes, and one less subprocess per case. A case that needs a
 	// repository (a move to done records its commit) passes `exec`.
-	const fake = createFakePi({ exec: options.exec ?? (async () => ({ stdout: "", stderr: "", code: 1 })) });
+	const fake = createFakePi({
+		exec: options.exec ?? (async () => ({ stdout: "", stderr: "", code: 1 })),
+		...(options.active === undefined ? {} : { active: options.active }),
+	});
 	const runtime = openBoardSession(fake.pi, {
 		now: options.clock ?? (() => now),
 		agentDir,

@@ -77,6 +77,20 @@ describe("lastModeState", () => {
 		expect(lastModeState([lead(true, ["edit", "write"])])).toEqual({ mode: "lead", removed: ["edit", "write"] });
 	});
 
+	test("reads the seat's work grant, and only from a lead entry that states an explicit true", () => {
+		const granted = { type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true, work: true } };
+		expect(lastModeState([granted])).toEqual({ mode: "lead", work: true });
+		// A permission reads only as `true`: a word, a number or a false is a seat that may not work.
+		for (const work of ["yes", 1, false, null]) {
+			expect(lastModeState([{ ...granted, data: { enabled: true, work } }])).toEqual({ mode: "lead" });
+		}
+		// The last entry wins, so a renewal that dropped the field takes the grant with it.
+		expect(lastModeState([granted, lead(true)])).toEqual({ mode: "lead" });
+		// A planning branch carries none: its entry is not the seat's.
+		const planning = { type: "custom", customType: PLAN_MODE_ENTRY_TYPE, data: { enabled: true, work: true } };
+		expect(lastModeState([lead(false), planning])).toEqual({ mode: "plan" });
+	});
+
 	test("does not read a lead entry as planning", () => {
 		expect(isPlanModeEnabled([lead(true)])).toBe(false);
 	});

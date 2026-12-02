@@ -96,7 +96,7 @@ describe("the seat a landing asks for", () => {
 			...door({ read: { kind: "none" }, now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
 			write: () => undefined,
-			me: { id: "s-tom", label: "tom", seat: true },
+			me: { id: "s-tom", label: "tom", seat: "held" },
 			card: "856",
 		});
 		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("there is no seat") });

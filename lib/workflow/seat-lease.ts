@@ -1,5 +1,5 @@
 /**
- * The seat's lease: the one record that says who is the lead, and for how long.
+ * The seat's lease: the one record that says who is the lead, for how long, and whether it may work.
  *
  * The seat used to be a property of the page — a branch entry reconciled against whether this
  * process serves one (`extensions/board/index.ts`) — so the role died with the browser tab and a
@@ -24,6 +24,10 @@
  *   rule `store.mutate` already holds for a card.
  * - **A hand is one write.** `handSeat` replaces the holder; there is no instant in which both
  *   names are the seat, so the giver cannot sign after it and the taker can.
+ * - **One permission.** `work` is the one thing on the record that is not the role: it says the
+ *   holder may hold a card (`setWorkSeat`, one write), an older build that does not know it keeps
+ *   the seat coordination-only, and a hand starts the next holder without it — the seat changes
+ *   hands, the permission is asked for again.
  * - **Fail closed.** A record this build cannot read is `unreadable`, which is *no seat* — the
  *   caller stands the mode down — and a take refuses to overwrite it without `steal`, so debris is
  *   a person's decision rather than a silent repair.
@@ -47,6 +51,7 @@ import { join } from "node:path";
 import { hasErrorCode, messageOf } from "../core/errors.ts";
 import { ensurePrivateDir, FILE_MODE } from "../core/files.ts";
 import { sameWho } from "../session/who.ts";
+import { cardRef } from "../board/card.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { removeIfProven, renameInto } from "../board/write.ts";
 import { notToldLine } from "./lead.ts";
@@ -98,6 +103,14 @@ export interface SeatLease {
 	renewedAt: number;
 	/** When it falls free without a renewal. */
 	leaseUntil: number;
+	/**
+	 * Whether this holder may work a card, which the seat's coordination set otherwise refuses.
+	 *
+	 * A grant, not a mode: a lease without it is the seat the round knows, and the holder asks for it
+	 * with a verb that writes this one field. It is deliberately not inherited by a `hand` — the seat
+	 * changes hands, the permission does not.
+	 */
+	work?: true;
 }
 
 /** What a read found: a lease, no record at all, or a file this build cannot use. */
@@ -175,6 +188,9 @@ export function asSeatLease(value: unknown): SeatLease | undefined {
 		acquiredAt: record.acquiredAt as number,
 		renewedAt: record.renewedAt as number,
 		leaseUntil: record.leaseUntil as number,
+		// Fail closed: a permission reads only as an explicit true, so a hand-edited word or a field a
+		// later build does not understand leaves the seat coordination-only.
+		...(record.work === true ? { work: true as const } : {}),
 	};
 }
 
@@ -223,10 +239,21 @@ export function termText(term: number): string {
 	return `${Math.max(1, Math.round(term / 60_000))}m`;
 }
 
-/** The line a take answers with: who holds it, the term, and the word that gives it back. */
+/** The line a take answers with: who holds it, the term, and what the seat may do. */
 export function seatLine(lease: SeatLease, namer: SeatNamer, now: number): string {
 	const word = namer(lease.holder.id);
-	return `seat: ${word} · lease ${termText(lease.leaseUntil - now)} · writes refused until \`/lead drop\``;
+	// The one clause that differs by the grant, because it is the one consequence a reader acts on:
+	// the coordination seat refuses writes, and the working seat is gated by its card instead.
+	const may = lease.work === true ? "one card, gated as a peer" : "writes refused until `/lead drop`";
+	return `seat: ${word} · lease ${termText(lease.leaseUntil - now)} · ${may}`;
+}
+
+/** The line a grant answers with, and a withdrawal: the seat's own words for what it may now do. */
+export function grantLine(lease: SeatLease, namer: SeatNamer, now: number, work: boolean): string {
+	const word = namer(lease.holder.id);
+	return work
+		? `seat: \`work\` granted · ${word} · lease ${termText(lease.leaseUntil - now)} left · one card, gated as a peer`
+		: `seat: \`work\` withdrawn · ${word} · lease ${termText(lease.leaseUntil - now)} left · writes refused until \`/lead drop\``;
 }
 
 /** The line a renewal answers with: the seat is still this session's, and for how long. */
@@ -258,19 +285,34 @@ export function refusalLine(refusal: SeatRefusal, namer: SeatNamer, now: number)
 }
 
 /**
+ * The sentence a session holding an `execute` card is told when it reaches for the seat without the grant.
+ *
+ * The seat it would take narrows the tools that card needs, and the stand-down that would give them
+ * back is the leave the card itself refuses (`leave.ts`) — so a take in that state strands the card,
+ * and the grant is the door out. Two doors ask (the mode's `/lead` and the board's `take`), so the
+ * words and the rule are one body here; which card is the caller's own read, because a card is the
+ * store's, not the lease's.
+ */
+export function workingRefusal(working: { id: string } | undefined): string | undefined {
+	if (working === undefined) return undefined;
+	return `the seat cannot \`edit\`: ${cardRef(working.id)} execute is yours — \`board seat work\` holds the seat and that card, or \`card release ${working.id}\` frees it.`;
+}
+
+/**
  * The sentence a take answers a refusal with: the fact, then the one door that gets past it.
  *
- * A take is the only verb that can displace a live holder or replace debris, and two of the three
- * doors that take the seat — `/lead` and `team seat take` — say the same thing after the fact, since
- * `/lead` takes no flags by design (#1122). So the advice is one body beside the fact it follows,
- * and only the landing's verdict, which answers with its own frame, words its own.
+ * A take is the only verb that can displace a live holder or replace debris, and every door that
+ * takes the seat — `/lead`, the board's `take`, and the `work` grant that takes it too — says the
+ * same thing after the fact, since `/lead` takes no flags by design (#1122). So the advice is one
+ * body beside the fact it follows, with the door a parameter: a session already working a card can
+ * only get past a live holder through `work`, so telling it `take` would name a door its own card
+ * has just closed. Only the landing's verdict, which answers with its own frame, words its own.
  */
-export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
+export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: number, door = "team seat take"): string {
 	const fact = refusalLine(refusal, namer, now);
-	if (refusal.kind === "live") {
-		return `${fact} — \`team seat take steal: true\` takes it over, and ${namer(refusal.lease.holder.id)} is told.`;
-	}
-	if (refusal.kind === "unreadable") return `${fact} — \`team seat take steal: true\` replaces it.`;
+	if (refusal.kind === "live")
+		return `${fact} — \`${door} steal: true\` takes it over, and ${namer(refusal.lease.holder.id)} is told.`;
+	if (refusal.kind === "unreadable") return `${fact} — \`${door} steal: true\` replaces it.`;
 	return `${fact}.`;
 }
 
@@ -323,15 +365,20 @@ export function holdRefusal(lease: SeatLease | undefined, holder: SeatHolder, no
 	return now >= lease.leaseUntil ? { kind: "expired", lease } : { kind: "live", lease };
 }
 
-/** The lease one holder takes at `now`, keeping the acquisition time of the holder it replaces. */
-function nextLease(holder: SeatHolder, now: number, previous: SeatLease | undefined): SeatLease {
-	const kept = previous !== undefined && sameSeat(previous.holder, holder);
+/** The lease one holder takes at `now`, keeping what the holder it replaces had that is its own. */
+function nextLease(holder: SeatHolder, now: number, previous: SeatLease | undefined, work?: boolean): SeatLease {
+	// What a renewal keeps and a hand does not: the record this holder already had. Two things ride
+	// with it — the acquisition time, which is this holder's, and the work grant, which is this
+	// holder's permission; `work` is the caller's own answer and wins when it is given.
+	const kept = previous !== undefined && sameSeat(previous.holder, holder) ? previous : undefined;
+	const grant = work ?? kept?.work === true;
 	return {
 		v: SEAT_VERSION,
 		holder,
-		acquiredAt: kept ? previous.acquiredAt : now,
+		acquiredAt: kept === undefined ? now : kept.acquiredAt,
 		renewedAt: now,
 		leaseUntil: now + LEASE_MS,
+		...(grant ? { work: true as const } : {}),
 	};
 }
 
@@ -357,7 +404,10 @@ export async function readSeat(dir: string): Promise<SeatRead> {
 }
 
 /** Take the seat for one holder, or say who holds it. */
-export async function takeSeat(file: SeatFile & { holder: SeatHolder; steal?: boolean }): Promise<SeatWrite> {
+/** Take the seat for one holder, or say who holds it. `work` asks for the grant in the same write. */
+export async function takeSeat(
+	file: SeatFile & { holder: SeatHolder; steal?: boolean; work?: boolean },
+): Promise<SeatWrite> {
 	return underLock(file, async (current) => {
 		const refusal = takeRefusal(current.kind === "lease" ? current.lease : undefined, file.holder, file.now);
 		if (refusal !== undefined && file.steal !== true) return { ok: false, refusal };
@@ -365,7 +415,7 @@ export async function takeSeat(file: SeatFile & { holder: SeatHolder; steal?: bo
 			return { ok: false, refusal: { kind: "unreadable", why: current.why } };
 		}
 		const previous = current.kind === "lease" ? current.lease : undefined;
-		const lease = nextLease(file.holder, file.now, previous);
+		const lease = nextLease(file.holder, file.now, previous, file.work);
 		const failed = await writeSeat(file, lease);
 		if (failed !== undefined) return { ok: false, refusal: failed };
 		const displaced = previous !== undefined && !sameSeat(previous.holder, file.holder) ? previous : undefined;
@@ -384,6 +434,23 @@ export async function renewSeat(file: SeatFile & { holder: SeatHolder }): Promis
 		const renewed = nextLease(file.holder, file.now, lease);
 		const failed = await writeSeat(file, renewed);
 		return failed === undefined ? { ok: true, lease: renewed } : { ok: false, refusal: failed };
+	});
+}
+
+/** Set this holder's work grant, in one write — the seat's permission to hold a card, or its withdrawal. */
+export async function setWorkSeat(file: SeatFile & { holder: SeatHolder; work: boolean }): Promise<SeatWrite> {
+	return underLock(file, async (current) => {
+		if (current.kind === "unreadable") return { ok: false, refusal: { kind: "unreadable", why: current.why } };
+		if (current.kind === "none") return { ok: false, refusal: { kind: "none" } };
+		const lease = current.lease;
+		const refusal = holdRefusal(lease, file.holder, file.now);
+		if (refusal !== undefined) return { ok: false, refusal };
+		// A grant is a permission rather than a renewal: a record that already says this is answered as it
+		// stands, so asking twice costs no write and moves no term.
+		if ((lease.work === true) === file.work) return { ok: true, lease };
+		const next = nextLease(file.holder, file.now, lease, file.work);
+		const failed = await writeSeat(file, next);
+		return failed === undefined ? { ok: true, lease: next } : { ok: false, refusal: failed };
 	});
 }
 

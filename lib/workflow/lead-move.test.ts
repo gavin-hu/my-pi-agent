@@ -87,7 +87,7 @@ describe("the lead's move", () => {
 		// somebody else's card. The case above is the control: the same actor without the seat hears
 		// "Only its owner can move it." and is not let through.
 		const card = approved();
-		const seat = { ...OTHER, seat: true };
+		const seat = { ...OTHER, seat: "held" as const };
 		const opened = accepted(
 			applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, seat, NOW, boardOf(card)),
 		);

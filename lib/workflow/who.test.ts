@@ -114,7 +114,7 @@ describe("who", () => {
 		const who = await runtime.who(ctx, "/repo/billing");
 		// One reader for one word: a card is owned by the name the record carries, and an unnamed session's
 		// card by the tail a reader can still match to a row.
-		expect(actorOf({ ...who, seat: true })).toEqual({ id: who.id, label: "tom", seat: true });
+		expect(actorOf({ ...who, seat: "held" })).toEqual({ id: who.id, label: "tom", seat: "held" });
 		expect(actorOf({ id: who.id as string })).toEqual({ id: who.id, label: "5430dc" });
 	});
 });
