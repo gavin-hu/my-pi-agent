@@ -32,14 +32,13 @@ import {
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
 } from "../../lib/host/mode-entry.ts";
-import { boardVerbsOf, isReadCall, pinReadOnlySubagent } from "../../lib/host/policy.ts";
-import { writeRefusal } from "../../lib/workflow/actions.ts";
-import { BASH_TOOL, QUESTION_TOOL, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
+import { stack } from "../../lib/host/policy.ts";
+import { QUESTION_TOOL } from "../../lib/host/tool-names.ts";
 import { clip } from "../../lib/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { registerPlansCommand } from "./plans-command.ts";
-import { createPlanPolicy, BASH_BLOCKED_GUIDANCE, BLOCKED_GUIDANCE } from "./policy.ts";
+import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import { createLazyPlanWebReview } from "./web-lazy.ts";
@@ -47,12 +46,8 @@ import { createLazyPlanWebReview } from "./web-lazy.ts";
 /** Marker embedded in the injected prompt and used to filter stale context. */
 export const PLAN_MODE_MARKER = "[PLAN MODE ACTIVE]";
 
-/**
- * How the read-only git guard words a refusal, kept as plan mode has always said
- * it. `lib/git/read-command.ts` is mode-neutral, so its sentences are the
- * caller's: byte-identical here, and lead mode passes its own.
- */
-const PLAN_PHRASING = { label: "plan mode", whileDoing: "while planning" };
+/** Every refusal of this mode opens with its name; the hatch and the reasons come from the record. */
+const REFUSAL_PREFIX = "Plan mode: ";
 
 /**
  * Longest goal text restated here. `goal` injects the full objective every turn
@@ -120,6 +115,12 @@ export interface PlanDeps {
 export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	if (!isExtensionEnabled("plan")) return;
 	const policy = createPlanPolicy(pi);
+	// The gate is the record: `stack` runs the mode's judges and appends the mode's hatch, so the
+	// call that is refused and the line the model reads come from one body. Built once, here, rather
+	// than per call — the tool lookup is the annotation door's, which reads the schema beside the hint.
+	const gate = stack([planRecord(pi)], {
+		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
+	});
 	const runtime = createPlanRuntime(pi, policy, { entryPath: extensionEntryPath() });
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
@@ -224,46 +225,22 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	});
 
 	/**
-	 * Why a tool call is blocked while planning, or undefined when it may
-	 * proceed. One layer: the policy (readers, `readOnlyHint` beside the tool's own schema, deny
-	 * list), which refuses a hinted tool whose parameters take a file path.
+	 * Why a tool call is blocked while planning, or undefined when it may proceed. One answer: the
+	 * record's `check` — the classes, the `readOnlyHint` door read beside the tool's own schema, and
+	 * the four judges the model's own prompt states.
 	 */
-	const blockedReason = async (toolName: string, input: unknown): Promise<string | undefined> => {
+	const blockedReason = (toolName: string, input: unknown): string | undefined => {
 		// Plan's own tool is the sanctioned exception: it is the mode's vocabulary —
 		// `write` saves the artifact, `exit` presents it, `cancel` restores access, and
 		// `enter` answers "already" — so its actions decide for themselves whether they
 		// apply, and each refuses outside its mode. The source-path check keeps a
 		// same-named tool from another extension from borrowing the exemption.
 		if (runtime.isOwnTool(toolName)) return undefined;
-		// `subagent` stays active, but only as read-only delegation. The pin is one body with the
-		// board's gate.
-		if (toolName === SUBAGENT_TOOL) {
-			const unpinned = pinReadOnlySubagent(pi, input);
-			if (unpinned !== undefined) return `Plan mode: ${unpinned} ${BLOCKED_GUIDANCE}`;
-			return undefined;
-		}
-		// The board's two tools stay active so planning can read what it is about to move:
-		// `board` for the collection, `card` for one card. The verb is the truth here, not the
-		// annotation: each tool writes, so `readOnlyHint` cannot say it, and every write verb is
-		// refused by name.
-		const verbs = boardVerbsOf(toolName);
-		if (verbs !== undefined) {
-			if (isReadCall(verbs, input)) return undefined;
-			return writeRefusal(verbs, (input as { action?: unknown } | undefined)?.action, BLOCKED_GUIDANCE);
-		}
-		const blocked = policy.check(toolName);
-		if (blocked) return `Plan mode: ${blocked.reason}`;
-		// `bash` is allowed by the policy so read-only git stays possible; this is
-		// what actually restricts it to chained read-only git commands. The judge is one
-		// body with the board's gate, so the grammar and the write-back stay in one place.
-		// The Windows shell (`powershell`) is not in the policy allow list, so it is
-		// blocked above, not here.
-		if (toolName === BASH_TOOL) {
-			const { readOnlyBashRefusal } = await import("../../lib/git/read-command.ts");
-			const reason = readOnlyBashRefusal(input, PLAN_PHRASING, BASH_BLOCKED_GUIDANCE);
-			if (reason !== undefined) return `Plan mode: ${reason}`;
-		}
-		return undefined;
+		const refusal = gate.check(toolName, input);
+		if (refusal === undefined) return undefined;
+		// The board's verbs word their whole line — mode and hatch included — so only a bare reason
+		// takes the prefix, and no refusal says the mode twice.
+		return refusal.reason.startsWith(REFUSAL_PREFIX) ? refusal.reason : `${REFUSAL_PREFIX}${refusal.reason}`;
 	};
 
 	// Block anything that is not read-only while planning. The active-set gating
@@ -272,7 +249,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// about when the extension loaded (MCP servers, future extensions).
 	pi.on("tool_call", async (event) => {
 		if (!runtime.isEnabled()) return undefined;
-		const reason = await blockedReason(event.toolName, event.input);
+		const reason = blockedReason(event.toolName, event.input);
 		return reason ? { block: true, reason } : undefined;
 	});
 
