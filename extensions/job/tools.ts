@@ -32,11 +32,9 @@ import {
 	shortLabel,
 	waitState,
 } from "./format.ts";
-import type { JobsRuntime } from "./runtime.ts";
 import { JobParams, normalizeCall, type JobArgs, type JobCall } from "./schema.ts";
-import { toRecord } from "./store.ts";
 import { jobTail, type JobResultInput } from "./render.ts";
-import type { JobDetails, JobRecord } from "./types.ts";
+import { toRecord, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
 
 export const TOOL_NAME = "job";
 
@@ -72,6 +70,8 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 			}
 
 			try {
+				// The cache `list`, `get` and `runningCount` read is primed by the session's load.
+				await runtime.ready();
 				switch (call.action) {
 					case "start": {
 						const job = await runtime.start(
@@ -112,7 +112,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 					}
 
 					case "logs": {
-						const result = runtime.logs(call.id, call.lines);
+						const result = await runtime.logs(call.id, call.lines);
 						if (!result) return errorResult("logs", `no job "${call.id}".`);
 						return textResult(result.text, {
 							action: "logs",
@@ -123,7 +123,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 					}
 
 					case "send": {
-						const result = runtime.send(call.id, {
+						const result = await runtime.send(call.id, {
 							input: call.input,
 							newline: call.newline,
 							eof: call.eof,
@@ -187,7 +187,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 					}
 
 					case "clear": {
-						const result = runtime.clear(call.id, call.all ?? false);
+						const result = await runtime.clear(call.id, call.all ?? false);
 						if (result.refused) return errorResult("clear", result.refused);
 						return textResult(
 							result.cleared === 0

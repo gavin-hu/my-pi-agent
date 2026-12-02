@@ -184,6 +184,8 @@ export const REVIEW_CSS = pageSheet(
 .bf-promise__row[data-kind="outcome"]{font-weight:var(--fw-semibold)}
 .bf-promise__row[data-kind="exclusion"],.bf-promise__row[data-kind="alternative"]{color:var(--muted);font-size:var(--fs-sm)}
 .bf-promise__mark{min-width:1ch;color:var(--success)}
+.bf-promise__label{margin-top:var(--space-2);color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
+.bf-promise__sub{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
 .bf-promise__row[data-kind="exclusion"] .bf-promise__mark,.bf-promise__row[data-kind="alternative"] .bf-promise__mark{color:var(--muted)}
 .bf-promise__text{overflow-wrap:break-word}
 .bf-promise__run{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}

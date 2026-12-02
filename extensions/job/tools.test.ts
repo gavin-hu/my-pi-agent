@@ -12,11 +12,11 @@ import {
 	tailLines,
 } from "./format.ts";
 import { fakeTheme as theme } from "../../test/helpers/fakes.ts";
-import { makeJobToolSuite, readLog, recordOf } from "../../test/helpers/fixtures/job.ts";
-import { waitFor } from "../../test/helpers/process.ts";
+import { makeFakeJobToolSuite } from "../../test/helpers/fixtures/job-runtime.ts";
+import { recordOf } from "../../test/helpers/fixtures/job.ts";
 import { MAX_WAIT_MS } from "./waiters.ts";
 
-const tools = makeJobToolSuite();
+const tools = makeFakeJobToolSuite();
 afterEach(() => tools.cleanup());
 
 // The tool fixture and the record shape are shared with the transcript suite, so the bodies live in
@@ -31,17 +31,6 @@ describe("job tool", () => {
 		expect(result.content[0].text).toContain("Started j1");
 		expect(result.details.action).toBe("start");
 		expect(result.details.job.id).toBe("j1");
-	});
-
-	test("returns the Windows detach refusal as a tool error", async () => {
-		const { call, h } = await setup({ isWindows: () => true });
-
-		const result = await call({ action: "start", command: "sleep 60", detached: true });
-
-		// The model reads the error, not a crash: it names every way out.
-		expect(result.content[0].text).toContain("cannot outlive the session on Windows");
-		expect(result.content[0].text).toContain("subagent");
-		expect(h.children).toHaveLength(0);
 	});
 
 	test("lists jobs", async () => {
@@ -64,11 +53,10 @@ describe("job tool", () => {
 	});
 
 	test("logs returns the sanitized tail", async () => {
-		const { h, call } = await setup();
+		const { runtime, call } = await setup();
 		await call({ action: "start", command: "sleep 1" });
-		h.children[0].write("\u001b[31mred\u001b[0m\nsecond\n");
-		await waitFor(() => h.runtime.get("j1")?.lastLine === "second");
-		await waitFor(() => readLog(h.runtime.get("j1")!.logPath).includes("second"));
+		runtime.write("j1", "\u001b[31mred\u001b[0m\nsecond\n");
+		expect(runtime.get("j1")?.lastLine).toBe("second");
 		const result = await call({ action: "logs", id: "j1", lines: 5 });
 		expect(result.content[0].text).toContain("second");
 		expect(result.content[0].text).not.toContain("\u001b");
@@ -79,20 +67,20 @@ describe("job tool", () => {
 	});
 
 	test("kill signals the process", async () => {
-		const { h, call } = await setup();
+		const { runtime, call } = await setup();
 		await call({ action: "start", command: "sleep 1" });
 		const result = await call({ action: "kill", id: "j1", signal: "SIGTERM" });
 		expect(result.details.signalled).toBe(true);
 		expect(result.details.signal).toBe("SIGTERM");
-		expect(h.kills[0].signal).toBe("SIGTERM");
+		expect(runtime.kills[0].signal).toBe("SIGTERM");
 	});
 
 	test("wait reports a timeout without killing the job", async () => {
-		const { h, call } = await setup();
+		const { runtime, call } = await setup();
 		await call({ action: "start", command: "sleep 1" });
 		const result = await call({ action: "wait", id: "j1", timeoutMs: 0 });
 		expect(result.details.timedOut).toBe(true);
-		expect(h.runtime.get("j1")?.status).toBe("running");
+		expect(runtime.get("j1")?.status).toBe("running");
 	});
 
 	test("a wait clamped to the cap says so in details, and an uncapped one omits the key", async () => {
@@ -103,11 +91,17 @@ describe("job tool", () => {
 		jest.useFakeTimers();
 		try {
 			const clamped = call({ action: "wait", id: "j1", timeoutMs: MAX_WAIT_MS + 1 });
+			// `execute` awaits the client's ready first; its own `await` and the execute's are two
+			// microtasks, so advancing before both would race a timer that does not exist yet.
+			await Promise.resolve();
+			await Promise.resolve();
 			jest.advanceTimersByTime(MAX_WAIT_MS);
 			expect((await clamped).details.capped).toEqual({ askedMs: MAX_WAIT_MS + 1, usedMs: MAX_WAIT_MS });
 
 			// Absent, not false: a model reading `capped: false` would think it was told something.
 			const plain = call({ action: "wait", id: "j1", timeoutMs: 10 });
+			await Promise.resolve();
+			await Promise.resolve();
 			jest.advanceTimersByTime(10);
 			expect("capped" in (await plain).details).toBe(false);
 		} finally {
@@ -130,9 +124,9 @@ describe("job tool", () => {
 	});
 
 	test("clear removes finished jobs", async () => {
-		const { h, call } = await setup();
+		const { runtime, call } = await setup();
 		await call({ action: "start", command: "sleep 1" });
-		h.children[0].close(0);
+		runtime.finish("j1", 0);
 		const result = await call({ action: "clear" });
 		expect(result.details.cleared).toBe(1);
 	});
@@ -168,23 +162,23 @@ describe("job tool", () => {
 	});
 
 	test("forwards wake, detached, and timeoutMs on start", async () => {
-		// Detaching exists on POSIX only, and Windows refuses it, so pin the host.
-		const { call } = await setup({ isWindows: () => false });
+		const { runtime, call } = await setup();
 		const result = await call({ action: "start", command: "sleep 1", wake: true, detached: true, timeoutMs: 5000 });
 		expect(result.details.job.wake).toBe(true);
 		expect(result.details.job.detached).toBe(true);
 		expect(result.details.job.id).toBe("j1");
+		expect(runtime.starts[0].timeoutMs).toBe(5000);
 	});
 
 	test("sends input to a job started with stdin", async () => {
-		const { h, call } = await setup();
+		const { runtime, call } = await setup();
 		await call({ action: "start", command: "cat", stdin: true });
 		const result = await call({ action: "send", id: "j1", input: "hello" });
 		expect(result.content[0].text).toContain("Sent 5 characters to j1");
 		expect(result.details.action).toBe("send");
 		expect(result.details.sent).toBe(5);
 		expect(result.details.stdinClosed).toBe(false);
-		expect(h.children[0].stdinSink?.text).toBe("hello\n");
+		expect(runtime.writes[0].text).toBe("hello\n");
 	});
 
 	test("send reports EOF and refuses a write after it", async () => {

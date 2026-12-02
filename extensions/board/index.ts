@@ -139,12 +139,35 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });
 			return sent.ok ? undefined : sent.error;
 		},
-		// Whether this session holds an `execute` card: the one fact that widens the envelope (#1133).
-		// The same read the write gate makes, so a turn cannot be widened by a card the gate cannot see.
-		working: async (ctx) => {
+		// Whether this session holds an `execute` card: the one fact that widens the envelope (#1133), and
+		// the write the turn line names when nothing does (#1157). The same read the write gate makes, so
+		// a turn cannot be widened by a card the gate cannot see.
+		work: async (ctx) => {
 			const store = await session.store(ctx.cwd);
 			const me = actorOf(await session.who(ctx, ctx.cwd));
-			return (await store.list()).some((card) => card.lane === "execute" && holds(card, me));
+			const cards = await store.list();
+			const mine = cards.filter((card) => holds(card, me));
+			if (mine.some((card) => card.lane === "execute")) return { holding: true };
+			// A card of this session's to move is the write that widens it, and it comes first: releasing a
+			// peer's card would leave this session exactly as narrow as it was, so naming that one here
+			// would be advice that does not work.
+			const movable = mine
+				.filter((card) => card.lane === "plan" || card.lane === "blocked")
+				.sort((left, right) => Number(left.id) - Number(right.id));
+			const [next] = movable;
+			if (next !== undefined) return { holding: false, widen: { kind: "move", id: next.id } };
+			// Nobody execute card this session may use: the card somebody else is executing is the trap the
+			// line exists for — it is in `execute` and still widens nothing here — and freeing it is the
+			// write that names its owner.
+			const executing = cards
+				.filter((card) => card.lane === "execute" && card.owner !== undefined)
+				.sort((left, right) => Number(left.id) - Number(right.id));
+			const [theirs] = executing;
+			const owner = theirs?.owner?.id;
+			if (theirs !== undefined && owner !== undefined) {
+				return { holding: false, widen: { kind: "release", id: theirs.id, owner } };
+			}
+			return { holding: false, widen: { kind: "take" } };
 		},
 		// Whose envelope this is: a session the bus holds a record of. A board with no bus, or a
 		// session that never joined, is somebody's own work list and is not narrowed.
@@ -249,6 +272,14 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/** Whether the first turn has read this session's cards, so later turns do not read them again. */
 	let read = false;
 	/**
+	 * The envelope notice this session was last told, as its own key.
+	 *
+	 * The card line is once a session; the set is not — it narrows and widens under a session as cards
+	 * move — so the notice is told when it appears or changes and costs nothing while it stands (#1157).
+	 * A branch jump or a compaction drops the line with the history it lived in, so both reset it.
+	 */
+	let toldNotice: string | undefined;
+	/**
 	 * The cards this session holds, as the write gate reads them: one scan for the part of a turn
 	 * that judges writes.
 	 *
@@ -342,6 +373,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		const next = ctx.sessionManager.getSessionId();
 		sessionId = next;
 		read = false;
+		toldNotice = undefined;
 		heldNow = undefined;
 		// A session starts on whatever the record says, which for most sessions is no seat at all: the
 		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
@@ -356,6 +388,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// behind is gone from the transcript: reading again is what puts it back, once.
 	pi.on("session_tree", async (_event, ctx) => {
 		read = false;
+		toldNotice = undefined;
 		heldNow = undefined;
 		// The tree landed on another branch, which may or may not hold the seat: the same gate, so a jump
 		// onto a seat branch from a process that never seated still narrows and draws the chip.
@@ -367,6 +400,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// with it — a compaction appends a record and leaves the seat the branch named in force.
 	pi.on("session_compact", () => {
 		read = false;
+		toldNotice = undefined;
 	});
 
 	// What a session is told about its own cards, once, before its first turn: which they are, and
@@ -416,7 +450,11 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const content = away === undefined ? door.doorContext() : `seat: ${away}\n${door.doorContext()}`;
 			return { message: { customType: door.BOARD_CONTEXT_TYPE, content, display: false } };
 		}
-		if (read) return undefined;
+		// The envelope's own sentence (#1157): why the set is short, and the write that widens it. The
+		// reconcile above has just derived it, so this is the same answer the set was built from.
+		const notice = leadRuntime?.narrowed();
+		const told = notice === undefined ? undefined : JSON.stringify(notice);
+		if (read && told === toldNotice) return undefined;
 		const context = await (contextModule ??= import("./context.ts"));
 		// The sweep writes first, because a card it hands back this turn is one this session holds:
 		// reading the held list before it names the write in a note and leaves the card itself out of
@@ -441,13 +479,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 					);
 		// In the order the writes happened: the sweep, then the re-claim.
 		const notes = [swept, reclaimed].filter((note): note is string => note !== undefined);
-		const line = context.buildBoardContext(held, notes);
+		const line = context.buildBoardContext(held, notes, notice);
 		const content = [away === undefined ? undefined : `seat: ${away}`, line]
 			.filter((part): part is string => part !== undefined)
 			.join("\n");
-		return content === ""
-			? undefined
-			: { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
+		if (content === "") return undefined;
+		toldNotice = told;
+		return { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
 	});
 
 	// The seat's gate, then the card's lane. The active set hides what the seat's policy does not
@@ -461,6 +499,27 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		if (seated !== undefined) return { block: true, reason: seated };
 		const reason = await laneRefusal(ctx, event.toolName, event.input);
 		return reason === undefined ? undefined : { block: true, reason };
+	});
+
+	/**
+	 * A card write can move the lane the envelope is keyed on, and the widening cannot wait for the
+	 * next call: `setActiveTools` from a pre-hook reaches only the request after it, and a tool that
+	 * request never declared is answered "not found" with `tool_call` skipped — so the call that
+	 * would ask for the widen is the one the missing tool cannot make (#1151). Deriving here, once
+	 * the write has landed and before the next request is built, is what puts `bash` back in the set
+	 * the model is offered. The `board` tool is not asked: `add` and `archive` never move a lane.
+	 */
+	pi.on("tool_execution_end", async (event, ctx) => {
+		if (event.toolName !== CARD_TOOL || event.isError) return;
+		const action = (event.result as { details?: { action?: unknown } } | undefined)?.details?.action;
+		// The table decides what a write is, loaded here rather than at the top: this entry pays for its
+		// static graph, and only a finished card call needs the answer.
+		const { CARD_VERBS, isReadAction } = await import("../../lib/workflow/actions.ts");
+		if (isReadAction(CARD_VERBS, action)) return;
+		// The gate's cached read is the set from before the write — the rule `MOVING_TOOLS` states for a
+		// call that moves it — and the envelope is re-derived through the door every other hook uses.
+		heldNow = undefined;
+		await lead(ctx);
 	});
 
 	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep only

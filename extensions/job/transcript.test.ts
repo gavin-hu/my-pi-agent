@@ -9,9 +9,10 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 import { fakeTheme as theme } from "../../test/helpers/fakes.ts";
-import { makeJobToolSuite, recordOf } from "../../test/helpers/fixtures/job.ts";
+import { makeFakeJobToolSuite } from "../../test/helpers/fixtures/job-runtime.ts";
+import { recordOf } from "../../test/helpers/fixtures/job.ts";
 
-const tools = makeJobToolSuite();
+const tools = makeFakeJobToolSuite();
 afterEach(() => tools.cleanup());
 
 const setup = tools.setup;

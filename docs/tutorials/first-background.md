@@ -37,8 +37,9 @@ outcome, and last line:
 | `Esc` | close the list |
 
 Clearing is not free: a result it had not reported to the model goes with it.
-A job another session started is shown tagged `peer`: its log opens, but it
-cannot be killed or cleared from here.
+A job another session started is tagged `peer`. Its log opens from here, and the
+screen keeps `d` and `x` on your own rows, but one daemon owns the store, so the
+model can kill, clear or feed any job by id.
 
 ## Be told, instead of asking
 
@@ -85,13 +86,12 @@ with `notify` on, that turn also leaves a desktop notification.
 
 ## Leave it behind
 
-A detached job survives the session on POSIX; Windows refuses the flag rather
-than pretending, and a job there may settle as `unknown`. Detached or not, one
-registry file per session, a marker per session, and one log per job live under
-`~/.pi/agent/jobs/<project>/`, which is why a job reattached after a restart
-still has its output — and its real exit code, recorded by a shell `EXIT` trap.
-A detached job writes its own log, with nothing to rotate it, so it grows until
-you clear it.
+A detached job keeps running when the session ends, on every platform. Jobs are
+not held by the session that started them: one daemon per repository owns them
+and holds their logs, under `~/.pi/agent/repos/<repo-id>/jobs/`, one directory per
+job — which is why a job a new session finds still has its output and its real
+exit code, the code the daemon reaped. A running job's log is trimmed at
+`maxLogBytes`, detached or not.
 
 ## Where to go next
 

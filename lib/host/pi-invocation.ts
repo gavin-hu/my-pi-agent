@@ -1,5 +1,5 @@
 /**
- * Resolving how to launch a nested `pi` process.
+ * Resolving how to launch a nested `pi` process, or a script packaged with this one.
  *
  * `subagent` uses this to run its children, and `doctor` probes it to report
  * whether delegation can work at all. It lives in `lib/` rather than in
@@ -68,4 +68,17 @@ export function getPiInvocation(args: string[], runtime: PiRuntime = currentRunt
 	if (script) return { command: runtime.execPath, args: [script, ...args] };
 	if (isGenericRuntime) return { command: "pi", args };
 	return { command: runtime.execPath, args };
+}
+
+/**
+ * Resolve how to run a script packaged with this one.
+ *
+ * A Bun process reuses its own interpreter; otherwise a bare `bun` is probed on PATH. A script
+ * that is not there comes back as itself, so the probe fails on the file rather than reporting a
+ * runtime that has nothing to run.
+ */
+export function getScriptInvocation(script: string, runtime: PiRuntime = currentRuntime()): PiInvocation {
+	if (!fs.existsSync(script)) return { command: script, args: [] };
+	if (runtime.bunVersion !== undefined) return { command: runtime.execPath, args: [script] };
+	return { command: "bun", args: ["--version"] };
 }

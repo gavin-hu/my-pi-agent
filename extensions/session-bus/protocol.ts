@@ -104,7 +104,7 @@ export function normalizeAction(raw: unknown): SessionAction | undefined {
 export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
 	status: [],
 	send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
-	read: ["limit"],
+	read: ["limit", "after"],
 };
 
 /** A message kind; `message` is the default, which is this protocol's fact rather than a lookup's. */
@@ -304,6 +304,31 @@ export function lapseNotice(paths: readonly string[]): string {
 export function normalizeLimit(raw: unknown): number {
 	if (typeof raw !== "number" || !Number.isFinite(raw)) return DEFAULT_LIMIT;
 	return Math.min(MAX_LIMIT, Math.max(1, Math.floor(raw)));
+}
+
+/**
+ * The longest a page's cursor may be, and what one may hold: a message id, or the word an inbox files
+ * it under — the alphabet a file name allows, so one pattern reads the wire and the disk alike.
+ *
+ * Exported because the schema publishes the bound; the pattern stays here, because a malformed cursor
+ * is refused with the sentence that says where a real one comes from, and the host's own refusal
+ * would only say what it is not.
+ */
+export const MAX_AFTER = 80;
+const AFTER_PATTERN = new RegExp(`^[A-Za-z0-9_-]{1,${MAX_AFTER}}$`);
+
+/**
+ * The id the last page ended on: a message id, or nothing for the front of the inbox.
+ *
+ * A cursor that cannot be a message id answers `undefined` like an absent one, and the caller
+ * refuses it instead of dropping it: an `after` read as absent would show the front of the inbox
+ * again, which is the page the caller already has, so the tail's own advice would spend another
+ * call learning nothing.
+ */
+export function normalizeAfter(raw: unknown): string | undefined {
+	if (typeof raw !== "string") return undefined;
+	const value = raw.trim();
+	return AFTER_PATTERN.test(value) ? value : undefined;
 }
 
 /**

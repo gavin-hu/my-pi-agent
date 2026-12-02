@@ -1,21 +1,18 @@
 /**
- * Per-extension runtime prerequisites: one place that says what each extension needs
- * in order to actually work, plus a pure probe over injected seams. `doctor` reports
- * on this table, and the extensions that own an external dependency format their error
- * text from the same entries, so a tool error and a `doctor` line cannot drift apart.
+ * Per-extension runtime prerequisites: one table that `doctor` reports on and that an
+ * extension formats its own error text from, plus a pure probe over injected seams.
  *
- * The table is data: no module state, no I/O, no host access. Everything a probe
- * needs (running a command, reading a file, loading an optional package, the platform,
- * the directories) arrives as a seam, the same way `RunGit` does in `lib/git/runner.ts`.
- * That keeps `probeExtension` testable with no process and `lib/` value-only.
+ * The table is data: no module state or I/O. A command, a file read, a module load, the
+ * platform and the directories arrive as seams, so `probeExtension` needs no process.
  */
 
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { type JsonReadResult } from "../core/files.ts";
 import { configSection, configValueAt, SHARED_CONFIG_FILE } from "./config.ts";
 import type { WebSearchProviderEvent } from "./events.ts";
 import { pdfGuidance } from "./pdf.ts";
-import { getPiInvocation, type PiInvocation } from "./pi-invocation.ts";
+import { getPiInvocation, getScriptInvocation, type PiInvocation } from "./pi-invocation.ts";
 /** How a check came out. Only `missing` is worth interrupting a session for. */
 export type FindingSeverity = "ok" | "missing" | "degraded" | "info";
 
@@ -55,6 +52,8 @@ export interface StateCheck {
 /** A runtime-resolved command, probed only when it is not the running process. */
 export interface InvocationCheck {
 	kind: "invocation";
+	/** A script packaged with this one, named relative to the package root, that the runtime must run. */
+	script?: string;
 	enables: string;
 	hint: string;
 }
@@ -72,11 +71,8 @@ export interface NotifyCheck {
 }
 
 /**
- * The resolved `web_search` provider, as `web-access` publishes it.
- *
- * The provider list, each provider's configuration test, and the `auto` rule live
- * in `web-access`, so the check reads a published summary rather than rebuilding
- * any of it here; the payload never carries the key itself.
+ * The resolved `web_search` provider, as `web-access` publishes it: the check reads
+ * that summary rather than rebuilding the provider list, and never sees the key.
  */
 export interface ProviderCheck {
 	kind: "provider";
@@ -85,13 +81,9 @@ export interface ProviderCheck {
 }
 
 /**
- * A config switch whose "off" value trades a safety net away.
- *
- * A prerequisite table can already say "this is missing"; this says "you turned
- * this protection off", which is the other way an extension ends up degraded
- * without anything being absent. The value is read from `bytefly.json` (global,
- * then project, project wins), so the check needs no extension to publish
- * anything — the switch is the whole fact.
+ * A config switch whose "off" value trades a safety net away: the other way an
+ * extension ends up degraded without anything being absent. The value is read from
+ * `bytefly.json` (global, then project), so the switch is the whole fact.
  */
 export interface SafetyCheck {
 	kind: "safety";
@@ -223,8 +215,16 @@ export const REQUIREMENTS: Readonly<Record<string, ExtensionRequirements>> = {
 		notes: ["Project-local agents require a trusted project."],
 	},
 	job: {
+		requires: [
+			{
+				kind: "invocation",
+				script: "extensions/job/daemon/main.ts",
+				enables: "starting a job, which its store's daemon owns",
+				hint: "install Bun from https://bun.sh, or start Pi with `bun` so the daemon has a runtime.",
+			},
+		],
 		notes: [
-			"Windows: a job cannot be detached (`detached: true` is refused and `job.detachedByDefault` is inert), and a job reported only after its process is gone stays `unknown` — there is no shell `EXIT` trap.",
+			"Windows: a job can detach, because the daemon holds it rather than the shell, and a job the daemon reaps reports its exit code; a job reattached after a daemon crash on a platform with no shell `EXIT` trap settles `unknown`.",
 			"`ps` is used for the pid-reuse guard and is POSIX-only.",
 		],
 	},
@@ -508,11 +508,8 @@ function safetyFindings(
 
 /**
  * Whole days between an ISO `YYYY-MM-DD` date and `now`, or undefined for a date
- * that does not parse or does not exist on the calendar.
- *
- * A date up to a day in the future reads as zero days old: a record made in a
- * timezone ahead of UTC is not a typo, and reporting it as missing would hide a
- * fresh record. Anything further ahead is a typo, so it is not a date.
+ * that does not parse or does not exist. Up to a day in the future reads as zero
+ * days old: a timezone ahead of UTC is not a typo.
  */
 export function ageInDays(date: string, now: number): number | undefined {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
@@ -625,7 +622,10 @@ async function runCheck(
 			];
 		}
 		case "invocation": {
-			const invocation = seams.invocation?.() ?? getPiInvocation(["--version"]);
+			const invocation =
+				check.script === undefined
+					? (seams.invocation?.() ?? getPiInvocation(["--version"]))
+					: getScriptInvocation(fileURLToPath(new URL(`../../${check.script}`, import.meta.url)));
 			// Reusing the running interpreter cannot fail: the process is running.
 			const code = invocation.command === process.execPath ? 0 : await probeCode(invocation, seams);
 			return [

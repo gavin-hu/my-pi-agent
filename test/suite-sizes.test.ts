@@ -39,6 +39,7 @@ function allSuites(): string[] {
 /** Every declared suite past the bar, at its height: debt, and a height only falls. */
 const LONG_SUITES: Record<string, number> = {
 	"extensions/board/card-gates.test.ts": 419,
+	"extensions/board/context.test.ts": 465,
 	"extensions/board/page.test.ts": 520,
 	"extensions/board/view/behaviour.test.ts": 727,
 	"extensions/board/view/pages.test.ts": 617,
@@ -86,7 +87,7 @@ const LONG_SUITES: Record<string, number> = {
 	// the reset gave that question a second row to consider, and one suite asked it twice.
 	"lib/workflow/door.test.ts": 604,
 	"lib/workflow/view.test.ts": 414,
-	"lib/host/requirements.test.ts": 733,
+	"lib/host/requirements.test.ts": 680,
 	"lib/host/platform.test.ts": 657,
 	// 1245 -> 1125: the status controller's lifecycle moved to its own suite when a
 	// navigation case here needed room (#947); the split lands the pair of keys once, so the

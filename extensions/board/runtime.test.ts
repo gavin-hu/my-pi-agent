@@ -116,7 +116,7 @@ function caseDeps(
 		// The envelope is the card's (#1133): a case says whether this session is on the team, and
 		// whether it holds an `execute` card, and the tool set follows those two facts.
 		onTeam: async () => options.onTeam ?? true,
-		working: async () => options.working ?? false,
+		work: async () => ({ holding: options.working ?? false }),
 		now: () => clock.now,
 		dir,
 		seatPath: join(dir, "seat.json"),
@@ -146,8 +146,19 @@ async function leaseOf(dir: string): Promise<SeatLease | undefined> {
 	return read.kind === "lease" ? read.lease : undefined;
 }
 
+/**
+ * The branch entries a case wrote that are about the seat.
+ *
+ * The envelope writes one entry of its own — the names it hid, for the next process to adopt (#1156)
+ * — so "the office is the record and nothing else" is asked of the rest: no seat entry a `/resume`
+ * could revive.
+ */
+function seatEntries(entries: readonly { customType: string }[]): unknown[] {
+	return entries.filter((one) => one.customType !== "board-envelope");
+}
+
 describe("lead runtime — the lease", () => {
-	test("acquire takes the lease, hides the code tools, and writes nothing to the branch", async () => {
+	test("acquire takes the lease, hides the code tools, and writes no seat to the branch", async () => {
 		const { runtime, ctx, activeTools, entries, deps } = caseDeps({ active: ["read", "write"] });
 		const { text: line } = await runtime.acquire(ctx);
 		expect(runtime.isEnabled()).toBe(true);
@@ -156,7 +167,7 @@ describe("lead runtime — the lease", () => {
 		expect(activeTools()).not.toContain("write");
 		// The office is the record and nothing else (#1133): a branch entry would be a second answer that a
 		// `/resume` could revive after the store took the seat away.
-		expect(entries).toEqual([]);
+		expect(seatEntries(entries)).toEqual([]);
 		expect((await readSeat(deps.dir)).kind).toBe("lease");
 		expect(deps.told).toEqual([]);
 	});
@@ -199,7 +210,7 @@ describe("lead runtime — the lease", () => {
 		// the ones a card grants, not a lease it does not hold.
 		expect(activeTools()).not.toContain("write");
 		expect(runtime.situation()).toContain("mike holds it");
-		expect(entries).toEqual([]);
+		expect(seatEntries(entries)).toEqual([]);
 	});
 
 	test("a lapsed lease this session still owns is renewed rather than lost", async () => {
@@ -264,7 +275,7 @@ describe("lead runtime — the lease", () => {
 		await runtime.reconcile(ctx);
 		expect(runtime.isEnabled()).toBe(false);
 		await runtime.reconcile(ctx);
-		expect(entries).toEqual([]);
+		expect(seatEntries(entries)).toEqual([]);
 	});
 });
 

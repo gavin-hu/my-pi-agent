@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `job`: a per-store daemon owns every job, and a session is a lease (#1150)
+
 - `subagent`: background runs and /agents are removed, and the live-child pool owns every child (#1147)
 
 - `plan`: plan artifact: a promise block the model and the person both read (#1134)
@@ -115,6 +117,20 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: a landing adds its bullet twice when the section already names it (#1159)
+
+- `board`: a narrowing survives the process that made it, and an `execute` holder with no `bash` is told `/tools` (#1156)
+
+- `board`: a narrowed session is told its set and the move that widens it (#1157)
+
+- `session-bus`: a read that cannot reach past the first page of a busy inbox (#1152)
+
+- `plan`: the review reads and draws the promise it approves (#1155)
+
+- `board`: plan mode and the envelope share one tool set (#1154)
+
+- `board`: an execute holder gets no shell, so a card cannot open its own worktree (#1151)
 
 - `board`: a landing accepts a changelog link the move left behind (#1128)
 
