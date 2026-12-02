@@ -7,7 +7,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { bands, parseRecord, PROMISE_HASH_LENGTH, promisesHash, type PlanRecord, RECORD_VERSION } from "./record.ts";
+import { closeRead, closeWith } from "./close.ts";
+import {
+	bands,
+	parseRecord,
+	PROMISE_HASH_LENGTH,
+	promisesHash,
+	type PlanRecord,
+	RECORD_VERSION,
+} from "./record.ts";
 import { renderBlock, renderRecord } from "./record-write.ts";
 import { derivePromises } from "./derive.ts";
 
@@ -209,6 +217,42 @@ describe("the promise digest", () => {
 		expect(promisesHash(widened)).not.toBe(promisesHash(RECORD));
 		expect(promisesHash(loosened)).not.toBe(promisesHash(RECORD));
 		expect(promisesHash(RECORD)).toHaveLength(PROMISE_HASH_LENGTH);
+	});
+});
+
+describe("the close", () => {
+	test("shows each check with its command, and counts the runnable ones", () => {
+		const read = closeRead(RECORD);
+		expect(read.lines.map((line) => line.kind)).toEqual(["check", "run", "check"]);
+		expect(read.runnable).toBe(1);
+	});
+
+	test("writes a missed check as a deviation that claims no step", () => {
+		const closed = closeWith(RECORD, ["enabled:false removes nothing"]);
+		const missed = closed.deviations.at(-1);
+
+		// Not step 0: a number there would enter the `steps` action's numbering.
+		expect(missed).toEqual({ did: "not proven: enabled:false removes nothing", because: "accepted at the close" });
+		expect(missed?.step).toBeUndefined();
+		// The step deviation the record already held is untouched.
+		expect(closed.deviations[0]?.step).toBe(2);
+	});
+
+	test("answers again replace the close's own notes, and nothing else", () => {
+		const first = closeWith(RECORD, ["a claim", "another claim"]);
+		const second = closeWith(first, ["another claim"]);
+		expect(second.deviations.filter((deviation) => deviation.step === undefined)).toEqual([
+			{ did: "not proven: another claim", because: "accepted at the close" },
+		]);
+		expect(second.deviations[0]?.step).toBe(2);
+	});
+
+	test("a record round-trips through the block with a step-less deviation", () => {
+		const closed = closeWith(RECORD, ["enabled:false removes nothing"]);
+		const readBack = read(renderBlock(closed));
+		expect(readBack.ok).toBe(true);
+		if (!readBack.ok) return;
+		expect(readBack.record.deviations).toEqual(closed.deviations);
 	});
 });
 
