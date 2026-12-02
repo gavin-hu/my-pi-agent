@@ -426,7 +426,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// session that never opens a page stops paying for the server it would have asked for.
 	plan: 54, // 54 <= 54
 	team: 54, // 54 <= 54 (#748)
-	job: 46, // lib/stray-fields.ts: this dispatch is synchronous, so the guard cannot defer (see #896)
+	job: 35, // 46 -> 35 (#1150): the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/core/files.ts` write left; the synchronous guard stays (#896).
 	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.
 	"session-bus": 42,
 	subagent: 34,
