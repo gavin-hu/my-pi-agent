@@ -19,8 +19,9 @@ import {
 	readFeedback,
 	type PlanAnnotation,
 } from "./feedback.ts";
-import { sanitizePlanText } from "./plan-text.ts";
+import { planBody, sanitizePlanText } from "./plan-text.ts";
 import { blockChangeMarks, changedSections, pageRevision, type SectionDigest } from "./plan-text.ts";
+import { bands, parseRecord, type BandLine } from "./record.ts";
 import { extractPlanSteps } from "./steps.ts";
 import { planTitle } from "./plans.ts";
 import type { ReviewCaller, ReviewRole } from "./types.ts";
@@ -60,6 +61,11 @@ export interface ReviewPageData {
 	annotations: PlanAnnotation[];
 	/** Section outline, in document order. */
 	outline: ReviewOutlineItem[];
+	/**
+	 * The promise, as the bands a reader judges before the work — the same lines the
+	 * terminal review draws, from `record.bands()`. Empty when the file has no block.
+	 */
+	promise: BandLine[];
 	/**
 	 * The plan's step progress, from the same `extractPlanSteps` the approval and
 	 * the `steps` action use: the `Steps` section when there is one, so the page
@@ -136,7 +142,9 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	// wrote: the page and the baseline must read the plan the same way, or every tabbed plan
 	// would come back marked as changed. Not stripped, because the comments have to survive
 	// for `readFeedback` to parse them.
-	const read = readFeedback(sanitizePlanText(input.content));
+	// The body, not the file: the promise block is the page's data — drawn as bands — and a
+	// reader never sees YAML in the plan they are reviewing.
+	const read = readFeedback(planBody(sanitizePlanText(input.content)));
 	const current = read.body;
 	const blocks = read.blocks;
 	// Per-section change marks, each carrying its own section: the same shape the
@@ -174,6 +182,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		const language = fenceLanguage(fenceInfo(block.lines[0] ?? ""));
 		if (language) code[String(block.start)] = highlightLines(codeBody(block), language);
 	}
+	const record = parseRecord(input.content);
 	return {
 		base: input.base,
 		// The document's own H1 reads better than the file-name slug, and the slug is
@@ -185,6 +194,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		...(blockMarks.compared ? { blockMarks: true } : {}),
 		annotations: read.annotations,
 		outline,
+		promise: record.ok ? bands(record.record) : [],
 		steps: {
 			done: stepList.filter((step) => step.status === "completed").length,
 			total: stepList.length,
