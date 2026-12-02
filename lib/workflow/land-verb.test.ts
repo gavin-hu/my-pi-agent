@@ -55,8 +55,9 @@ describe("the landing's order and its argv", () => {
 			"rev-parse",
 			"rev-parse",
 			"rev-parse",
-			// The tree's verb, five files, then the branch's changelog read against its fork: the reads a
+			// The tree's verb, six files, then the branch's changelog read against its fork: the reads a
 			// stale process must not let itself run past.
+			"show",
 			"show",
 			"show",
 			"show",
@@ -95,13 +96,15 @@ describe("the landing verb's fingerprint", () => {
 	test("is the files that decide a landing, and every one is what a refusal names", () => {
 		// One file is not the judgement: this one decides the merge, `suite-declarations.ts` decides what
 		// the merge may delete, `changelog.ts` decides the one line the landing writes, `land-subject.ts`
-		// spells it, and `land-verb.ts` spells this list — a guard missing that last one would let a tree
-		// weaken `signedVerb` itself and land unexamined.
+		// spells it, `changelog-plan.ts` decides which changelog the merge leaves, and `land-verb.ts`
+		// spells this list — a guard missing that last one would let a tree weaken `signedVerb` itself and
+		// land unexamined.
 		expect(VERB_SOURCES.map((path) => lastSegment(path))).toEqual([
 			"land.ts",
 			"suite-declarations.ts",
 			"changelog.ts",
 			"land-subject.ts",
+			"changelog-plan.ts",
 			"land-verb.ts",
 		]);
 		// The digest is over *every* read, built here from the files rather than taken from the constant: a
@@ -128,7 +131,8 @@ describe("the landing verb's fingerprint", () => {
 			"rev-parse",
 			"rev-parse",
 			"rev-parse",
-			// The tree's verb, five files — then the branch's changelog, read against its fork.
+			// The tree's verb, six files — then the branch's changelog, read against its fork.
+			"show",
 			"show",
 			"show",
 			"show",
