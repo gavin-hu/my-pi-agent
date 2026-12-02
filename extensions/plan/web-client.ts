@@ -7,11 +7,13 @@
  * the blocks and their navigation, the composer, the draft guard, the frame, the settlement,
  * the keymap, and the Markdown, chrome, comments, and collaboration halves.
  *
- * What is left here is the composition root, deliberately: the element handles, the state
- * the rules are handed, one adapter per rule that names it without arguments, the listeners
- * that attach them, the stream that keeps a tab's presence known, and the boot order.
- * None of it decides anything a test could disagree with — a rule that does belongs in a
- * module, where it can be typed and driven.
+ * The page itself is three parts, and this module is the middle one: `web-state.ts` holds what
+ * it reads before anyone acts — the island, the flags, the handles — and `web-boot.ts` holds
+ * what it attaches and the order it starts in — the dialogs, the listeners, the stream, the
+ * folds. What is left here is the composition root, deliberately: the order the fragments are
+ * spliced in, one adapter per rule that names it without arguments, the one repaint, and the
+ * settlement calls. None of it decides anything a test could disagree with — a rule that does
+ * belongs in a module, where it can be typed and driven.
  *
  * It renders the plan from the JSON data island using DOM text nodes only — plan and comment
  * text never becomes markup — with each block's comment threads indented beneath it, code
