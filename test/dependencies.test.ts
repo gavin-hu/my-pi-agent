@@ -259,10 +259,8 @@ function ruleOf(path: string): string {
 
 /**
  * The deferrals a rule cannot express, each with the sentence that says when it loads: the entry
- * modules are what Pi calls on every start, so a static import here is the regression — the feature
- * is registered, but its page, server, or screen is not needed until a command or a TUI branch asks
- * for it. A row here is an exception to `DEFERRED_BY_RULE`'s filing rule: a module that is not a
- * screen but still must not be paid at start.
+ * modules are what Pi calls on every start, so a static import here is the regression — the feature is
+ * registered, its page or screen needed only later. A row is why a non-screen is unpaid at start.
  */
 const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
