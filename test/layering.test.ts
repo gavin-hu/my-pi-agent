@@ -254,9 +254,8 @@ function floorAndPlatformEdges(): Edge[] {
  * The `lib/workflow/` modules an extension may import: the surface a tool or a page calls, rather
  * than a rule it would be re-deciding.
  *
- * Derived from the tree rather than imagined — `extensions/` names no other workflow module. Each
- * entry says what a surface needs it for; a module that is absent is a rule, and an extension
- * importing one is a defect the gate prints.
+ * Derived from the tree rather than imagined — `extensions/` names no other workflow module. Each entry
+ * says what a surface needs it for; an absent module is a rule, and importing one is a defect the gate prints.
  */
 const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "actions.ts", why: "the closed action list and the docs a tool registers" },
@@ -281,6 +280,7 @@ const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "seat-lease.ts", why: "the lease a page's driver holds" },
 	{ module: "session.ts", why: "the session a surface opens the board as" },
 	{ module: "skipped.ts", why: "the sentence for the cards a sweep refused" },
+	{ module: "stale-rule.ts", why: "the guard a turn start asks before a write" },
 	{ module: "team-retired.ts", why: "the retirement a standing reports" },
 	{ module: "tone.ts", why: "the tone table every renderer reads" },
 	{ module: "view.ts", why: "the wire the page and the tool both build" },
