@@ -2,11 +2,12 @@
  * The tool set the modes narrow, and the one rule that decides it.
  *
  * A mode used to own its own filter: it captured the tools it was about to hide, hid them, and
- * re-added that list on the way out. That works for one mode and fails for two — and two is the
- * ordinary state, because a team member planning a card has plan mode and the board's envelope
- * engaged at once. Each captured from whatever the other had left active, so leaving plan re-widened
- * a set the envelope had narrowed, disengaging the envelope resurrected tools plan mode still hid,
- * and either leave could drop a verb the other mode needed (#1154).
+ * re-added that list on the way out. That works for one mode and fails for two — and two was the
+ * ordinary state while the board narrowed a card-less member beside plan mode. Each captured from
+ * whatever the other had left active, so leaving plan re-widened a set the other had narrowed,
+ * disengaging one resurrected tools the other still hid, and either leave could drop a verb the other
+ * needed (#1154). Plan mode is the only client left (#1173); the rule is kept general because the
+ * *count* was never the bug, and a second durable mode would meet the same intersection.
  *
  * So there is one registry per host and one rule, and the set is derived from the live one:
  *
@@ -21,6 +22,12 @@
  * they did
  * instead of replaying a list captured before it. A derive that changes nothing writes nothing,
  * because `setActiveTools` re-declares the tool list to the model.
+ *
+ * Two rules keep it a filter rather than a memory, and they were written after a mode broke both:
+ * a narrowing must be a fact that outlives a turn (plan mode is still on after a reload), and an answer
+ * that changes as a side effect of a call refuses in `tool_call` instead (#1173). A hide can only be
+ * given back by the process that made it, or by the branch that recorded it, which is why the board no
+ * longer hides anything: a card's lane changes per call, so it is admission, not availability.
  *
  * The registry lives on the host, keyed by a name in the global symbol registry — the pattern
  * `openBoardSession` uses for its session — because Pi loads each extension with an isolated module
@@ -40,7 +47,7 @@ export interface Narrowing {
 	/**
 	 * The name this mode answers to, so a re-engage replaces its own entry and a disengage names it.
 	 *
-	 * Free-form, and each mode chooses its own word: `plan`, `board-envelope`.
+	 * Free-form, and each mode chooses its own word: `plan`.
 	 */
 	owner: string;
 	/** What the mode allows — a mode's own record answers it through `stack`'s `allows`. */
@@ -70,19 +77,6 @@ export interface ToolSetNarrowings {
 	 * stay, because the branch says which modes are on and each mode re-engages as its own restore asks.
 	 */
 	reset(hidden?: readonly string[]): void;
-	/**
-	 * Adopt names a process that is gone hid, so the last `disengage` gives them back.
-	 *
-	 * The memory a branch entry carries, handed back to the registry that never saw it: only names the
-	 * live set does not show are kept, each once. Seeds and nothing more — the caller's next `engage`
-	 * or `disengage` derives, so the adoption and the rule that judges it land in one
-	 * `setActiveTools` rather than a widen followed by a re-narrow.
-	 *
-	 * The engaged modes are untouched, which is what a `reset` cannot say: a restore replaces the
-	 * whole list and forgets the verbs the registry activated, while an adoption is a claim about
-	 * names, made by the mode that hid them.
-	 */
-	adopt(names: readonly string[]): void;
 	/**
 	 * The names this mode's own rule hid, for a branch entry to carry.
 	 *
@@ -160,15 +154,6 @@ export function createToolSetNarrowings(host: ToolSetHost): ToolSetNarrowings {
 		disengage: (owner) => {
 			registry.owners = registry.owners.filter((entry) => entry.owner !== owner);
 			derive();
-		},
-		adopt: (names) => {
-			// A name the host already shows needs no memory, and one this registry hid is already there: what
-			// is left is a hide no live process can see, which is the whole reason an entry exists.
-			const active = host.getActiveTools();
-			for (const name of names) {
-				if (active.includes(name) || registry.hidden.includes(name)) continue;
-				registry.hidden.push(name);
-			}
 		},
 		reset: (hidden = []) => {
 			// The host replayed a branch's tools, so nothing this registry moved is still its own: what the

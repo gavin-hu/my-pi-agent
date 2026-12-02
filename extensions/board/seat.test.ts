@@ -49,7 +49,7 @@ interface Seat {
 
 /** One session's runtime, wired to a harness's store the way `extensions/board/index.ts` wires it. */
 function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }): Seat {
-	const runtime = createLeadRuntime(harness.fake.pi, {
+	const runtime = createLeadRuntime({
 		board: async (cwd) => {
 			const store = await harness.runtime.store(cwd);
 			return { dir: store.dir, lockDir: store.lockDir() };
@@ -63,7 +63,6 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		// the line says whether it landed, which is the fact a reader acts on.
 		notify: async () => "no bus in this fixture",
 		onTeam: async () => true,
-		work: async () => ({ holding: false }),
 		now: () => clock.now,
 	});
 	return {
@@ -149,6 +148,8 @@ describe("the seat and the offer", () => {
 				details: named("team-lead"),
 			});
 		}
+		// A loadout the session already had, so "the surface arrives and nothing else leaves" is a case.
+		harness.fake.pi.setActiveTools(["read", "bash", "write"]);
 		board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording() });
 		// The host's start, which is where the extension takes its listener for the seat's channel.
 		for (const start of harness.fake.handlers.get("session_start") ?? []) await start({}, harness.ctx);
@@ -159,20 +160,20 @@ describe("the seat and the offer", () => {
 		return harness.fake.pi.getActiveTools();
 	}
 
-	test("a lead on no team is nobody's worker, so the envelope does not reach it", async () => {
-		// The envelope is the team's (#1133): a board beside somebody's own work is not a leash, and the
-		// seat is a lease that narrows nothing here — the tools a card grants are the ones that move.
+	test("a lead on no team is offered no coordination surface, and loses no other tool", async () => {
+		// Membership is what offers the surface (#1173): a board with no team record is somebody's own
+		// list, and the seat is a licence that removes nothing.
 		const active = await factory(false);
 		expect(active).not.toContain("board");
-		// `plan` is a tool the filter activates, so its absence is the envelope not having run at all.
-		expect(active).not.toContain("plan");
+		expect(active).toContain("bash");
 	});
 
-	test("a member holds the readers until a card says otherwise, and the board arrives with the team", async () => {
+	test("the board arrives with the team, and no other tool leaves", async () => {
+		// The one rule of the set: it grows by membership. Everything a session could already call is
+		// still there — the defect this replaced was a `bash` that vanished for a member.
 		const active = await factory(true);
-		expect(active).toContain("board");
-		expect(active).toContain("plan");
-		expect(active).not.toContain("bash");
+		for (const name of ["board", "card", "git"]) expect(active).toContain(name);
+		expect(active).toContain("bash");
 	});
 });
 
@@ -306,8 +307,8 @@ describe("a session that starts holding the office", () => {
 		const harness = boardHarness({ track: temps.track, clock: () => clock.now, now: NOW });
 		if (peer === undefined) {
 			await takeSeatFor(harness);
-			// A lead is a member (#1133): the envelope reads the team as well as the cards, so the record
-			// a real `/lead` writes is what a reloaded process finds waiting for it.
+			// A lead is a member (#1133): the seat is a role over one, so the record a real `/lead`
+			// writes is what a reloaded process finds waiting for it.
 			harness.fake.pi.registerTool({ name: "session" });
 			writeJoinedRecord(await harness.runtime.busDir(harness.cwd), {
 				id: harness.ctx.sessionManager.getSessionId(),
@@ -334,9 +335,10 @@ describe("a session that starts holding the office", () => {
 		await emit(harness, "session_start");
 
 		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
-		// The tools a reload re-activates go back with the same write that draws the chip.
-		expect(harness.fake.pi.getActiveTools()).not.toContain("job");
-		expect(harness.fake.pi.getActiveTools()).not.toContain("bash");
+		// A reload re-activates the loadout the host carried, and the seat takes none of it away: there is
+		// no narrow to strand, which is the whole of #1156 and #1171's short set (#1173).
+		expect(harness.fake.pi.getActiveTools()).toContain("job");
+		expect(harness.fake.pi.getActiveTools()).toContain("bash");
 	});
 
 	test("a tree jump to a fresh factory reads the store's seat again", async () => {

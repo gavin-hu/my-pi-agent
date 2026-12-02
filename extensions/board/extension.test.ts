@@ -130,14 +130,12 @@ describe("the board extension", () => {
 	});
 
 	/**
-	 * The seat's one reconcile, as the guard a tool call actually meets.
-	 *
-	 * Every case drives the real `tool_call` handler rather than `isEnabled()`: tonight's defect was
-	 * the two disagreeing, and a case written against the runtime alone would have passed while the
-	 * model was still refused. The branch is the double's own array, so a case can hold it still
-	 * across a write that never landed — which is the state the seat was found in.
+	 * The seat refuses nothing, as the guard a tool call actually meets (#1173). Every case drives the
+	 * real handler rather than `isEnabled()`: the defect this replaced was the two disagreeing, and a
+	 * seat that narrows nothing has to leave this handler silent for a call a hidden `bash` would have
+	 * lost.
 	 */
-	test("narrows the tools only while the seat is served here", async () => {
+	test("refuses nothing for the seat, and the card's lane is the only gate", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
@@ -147,19 +145,20 @@ describe("the board extension", () => {
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			if (guard === undefined) throw new Error("the factory registered no tool guard");
 
-			// No lease anywhere: no leash, and nothing to explain.
+			// No lease, and no card: the member is owed the write that gives it one — and the tool is
+			// still offered, which is the whole difference from the removal this replaced.
+			expect((await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx))?.reason).toContain("no card of yours is open");
+
+			// The lease taken: the seat is a licence, and it holds no card, so the same call runs.
+			await session.seat();
 			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toBeUndefined();
 
-			// The lease taken: the call is refused by the seat's policy, and the branch says nothing.
-			await session.seat();
-			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toMatchObject({ block: true });
-
-			// Planning wins over the lease: its guarantee is the stronger one, and the record waits.
+			// Planning is the mode that refuses, and it words its own sentence.
 			expect(await guard(CALL, fakeCtx({ branch: PLANNING, sessionId: MY_ID }).ctx)).toBeUndefined();
 		});
 	});
 
-	test("`/lead drop` drops the lease, so the next call writes with a peer's tools", async () => {
+	test("`/lead drop` gives the lease back and moves no tool", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
@@ -171,20 +170,21 @@ describe("the board extension", () => {
 			const command = fake.commands.get("lead");
 			if (guard === undefined || command === undefined) throw new Error("the factory registered no doors");
 
-			// Armed: this session holds the lease.
-			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toMatchObject({ block: true });
+			// Armed: this session holds the lease, and no call is refused for it — the seat holds no card,
+			// so the member's no-card sentence is the one it is spared.
+			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toBeUndefined();
 
 			// The seat's own door, typed in the session: the record goes, nothing is written to the
-			// branch, and the very next call is a peer's.
+			// branch, and the very next call is a member's — owed the card, not a hidden tool.
 			const made = fakeCtx({ sessionId: MY_ID });
 			await command.handler("drop", made.ctx);
 			expect(made.notifications.at(-1)).toContain("seat given back");
-			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toBeUndefined();
+			expect((await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx))?.reason).toContain("no card of yours is open");
 			expect(fake.entries).toEqual([]);
 		});
 	});
 
-	test("a page that closes itself leaves the lease — and the tools — alone", async () => {
+	test("a page that closes itself leaves the lease alone", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
@@ -196,12 +196,12 @@ describe("the board extension", () => {
 			const [turn] = fake.handlers.get("before_agent_start") ?? [];
 			if (guard === undefined || turn === undefined) throw new Error("the factory registered no doors");
 			const { ctx } = fakeCtx({ sessionId: MY_ID });
-			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, ctx)).toBeUndefined();
 
 			// The page closes itself (the idle grace) and nobody tells the session: the page is a view,
 			// so the turn still finds the seat where it was.
 			await turn({}, ctx);
-			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, ctx)).toBeUndefined();
 			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
 		});
 	});
@@ -219,13 +219,13 @@ describe("the board extension", () => {
 			if (guard === undefined || tree === undefined) throw new Error("the factory registered no doors");
 			const branch: unknown[] = [];
 			const { ctx } = fakeCtx({ branch, sessionId: MY_ID });
-			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, ctx)).toBeUndefined();
 
 			// The branch it lands on says nothing about the seat. The lease is the store's and the only
 			// read, so the seat stays with no write to repair.
 			branch.splice(0);
 			await tree({}, ctx);
-			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, ctx)).toBeUndefined();
 			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
 		});
 	});
@@ -243,13 +243,13 @@ describe("the board extension", () => {
 			const command = fake.commands.get("board");
 			if (guard === undefined || command === undefined) throw new Error("the factory registered no doors");
 			const { ctx, notifications } = fakeCtx({ sessionId: MY_ID });
-			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, ctx)).toBeUndefined();
 
 			await command.handler("stop", ctx);
 			expect(calls).toContain("stop");
 			expect(notifications.at(-1)).toBe("board: stopped");
 			// The page is the page: closing it is not the mode's move, and `/lead` is the door that is.
-			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, ctx)).toBeUndefined();
 		});
 	});
 
@@ -276,12 +276,12 @@ describe("the board extension", () => {
 			const command = fake.commands.get("board");
 			if (guard === undefined || command === undefined) throw new Error("the factory registered no doors");
 			const { ctx, notifications } = fakeCtx({ sessionId: MY_ID });
-			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, ctx)).toBeUndefined();
 
 			await command.handler("", ctx);
 			expect(notifications.at(-1)).toContain("viewing");
 			// The page is somebody else's; the seat is not, and nothing about it moved.
-			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, ctx)).toBeUndefined();
 		});
 	});
 

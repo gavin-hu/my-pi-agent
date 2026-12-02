@@ -39,7 +39,7 @@ function allSuites(): string[] {
 /** Every declared suite past the bar, at its height: debt, and a height only falls. */
 const LONG_SUITES: Record<string, number> = {
 	"extensions/board/card-gates.test.ts": 419,
-	"extensions/board/context.test.ts": 465,
+	"extensions/board/context.test.ts": 423,
 	"extensions/board/page.test.ts": 520,
 	"extensions/board/view/behaviour.test.ts": 727,
 	"extensions/board/view/pages.test.ts": 617,
@@ -121,14 +121,14 @@ const LONG_SUITES: Record<string, number> = {
  * The named suites' total, written down so only a split can move it.
  *
  * 43,485 was the ceiling for the declared suites; the seven root contracts named below it are
- * 4,274 more. The ledger measures 41,753 + 4,274 = 46,027 against the 46,361 below, and the
- * 334-line gap is history rather than permission — a split lowers the ceiling, and nothing raises
+ * 4,274 more. The ledger measures 41,711 + 4,274 = 45,985 against the 46,272 below, and the
+ * 287-line gap is history rather than permission — a split lowers the ceiling, and nothing raises
  * it again. `extensions/plan/commands.test.ts` left this table when its store's words moved to
  * `plans-command.test.ts`, which took 515 off it (#1105); it had come down 48 before that when its
  * runtime double moved to `test/helpers/plan-command.ts` (#862), and the `any` ban's pass took 124
  * more off it.
  */
-const LONG_SUITE_TOTAL = 46314;
+const LONG_SUITE_TOTAL = 46272;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 

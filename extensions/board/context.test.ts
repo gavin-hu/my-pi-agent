@@ -35,7 +35,6 @@ import {
 	MAX_CONTEXT_CARDS,
 	MAX_CONTEXT_CHARS,
 } from "./context.ts";
-import { MAX_ENVELOPE_CHARS } from "./envelope-line.ts";
 import board from "./index.ts";
 
 const temps = makeTempTracker();
@@ -179,42 +178,6 @@ describe("the line", () => {
 		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
 		expect(line.endsWith(`- ${notes[1]}`)).toBe(true);
 		expect(line.split("\n").filter((row) => row.startsWith("- #4:"))).toHaveLength(1);
-	});
-
-	test("says why the set is short, above the bullets it explains", () => {
-		const line = buildBoardContext([inLane("plan")], [], { kind: "move", id: "4" }) ?? "";
-		const rows = line.split("\n");
-		expect(rows[0]).toBe(`${BOARD_CONTEXT_MARKER} 1 card is yours:`);
-		expect(rows[1]).toBe("narrowed: no `execute` card of yours — `card move 4 lane: execute` widens it.");
-		expect(rows[2]?.startsWith("- #4 (plan)")).toBe(true);
-		// The notice is paid for out of the bullets, so the message's own ceiling does not move.
-		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
-	});
-
-	test("is the whole line for a session holding nothing", () => {
-		const line = buildBoardContext([], [], { kind: "take" }) ?? "";
-		expect(line.startsWith(`${BOARD_CONTEXT_MARKER} narrowed: `)).toBe(true);
-		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
-	});
-
-	test("keeps the sweep's sentence beside it, rather than behind it", () => {
-		const released = "released #4 from a session that stopped answering";
-		const line = buildBoardContext([], [released], { kind: "take" }) ?? "";
-		const rows = line.split("\n");
-		expect(rows).toHaveLength(2);
-		expect(rows[0]?.startsWith(`${BOARD_CONTEXT_MARKER} narrowed: `)).toBe(true);
-		expect(rows[1]).toBe(`- ${released}`);
-	});
-
-	test("fits a long owner word with an ellipsis rather than past the ceiling", () => {
-		const line = buildBoardContext([], [], { kind: "release", id: "12345", owner: "w".repeat(40) }) ?? "";
-		const sentence = line.slice(BOARD_CONTEXT_MARKER.length + 1);
-		expect(sentence.length).toBeLessThanOrEqual(MAX_ENVELOPE_CHARS);
-		expect(sentence.endsWith("…")).toBe(true);
-	});
-
-	test("is absent when the set is wide", () => {
-		expect(buildBoardContext([inLane("execute")])).not.toContain("narrowed");
 	});
 
 	test("is recognized by its custom type, and only that", () => {
@@ -379,7 +342,7 @@ describe("the factory's turn", () => {
 		});
 	});
 
-	test("tells a narrowed member the write that widens it, and stops once it has", async () => {
+	test("draws the card line once, and never repeats it for a lane that moved", async () => {
 		await withEnv(ENABLED, async () => {
 			const harness = boardHarness({ now: NOW, track: temps.track });
 			harness.fake.pi.registerTool({ name: "session" });
@@ -396,17 +359,12 @@ describe("the factory's turn", () => {
 			// A turn start gets an event context, with no `executeTool`, which is the shipped path.
 			const { executeTool: _executeTool, ...event } = harness.ctx as Record<string, unknown>;
 			const first = (await starters[0]?.({}, event)) as { message: { content: string } } | undefined;
-			expect(first?.message.content).toContain("`card move 1 lane: execute`");
-			// The set did not move, so the line is not paid twice.
+			// The line names the card and nothing else: the write that widens it is the gate's sentence,
+			// said when the call asks (#1173), not a second copy here.
+			expect(first?.message.content).toContain("#1 (plan)");
+			expect(first?.message.content).not.toContain("narrowed");
+			// The line is once a session, and a lane that moved under it is not news it re-reads.
 			expect(await starters[0]?.({}, event)).toBeUndefined();
-
-			// The write itself lifts it: the next line is the ordinary card line, with no notice.
-			const file = cardFile(harness.agentDir, "1");
-			const written = JSON.parse(readFileSync(file, "utf8")) as { rev: number };
-			writeFileSync(file, JSON.stringify({ ...written, lane: "execute", rev: written.rev + 1 }));
-			const wide = (await starters[0]?.({}, event)) as { message: { content: string } } | undefined;
-			expect(wide?.message.content).toContain("#1 (execute)");
-			expect(wide?.message.content).not.toContain("narrowed");
 		});
 	});
 

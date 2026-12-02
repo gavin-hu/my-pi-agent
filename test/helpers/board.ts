@@ -31,7 +31,6 @@ import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
 import { writeJoinedRecord } from "./bus.ts";
-import { ENVELOPE_ENTRY_TYPE } from "../../extensions/board/envelope-entry.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
 
 /** What a suite may vary about the board it is given. */
@@ -437,14 +436,4 @@ export async function signAsPerson(
 	const record = (await store.read(id))?.planPath;
 	const artifact = record === undefined ? {} : { artifact: { record } };
 	return store.mutate(id, { kind, ...(kind === "approve" ? artifact : {}) }, personActor(), at);
-}
-
-/**
- * The entry the envelope writes: a custom entry carrying the names it hid.
- *
- * One shape written by `runtime.ts` and read by `envelope-entry.ts`, so the two suites that state it —
- * the reader's, and the adoption of what a process that is gone wrote — spell it once (#1156).
- */
-export function envelopeEntry(hidden: readonly string[]): { type: string; customType: string; data: unknown } {
-	return { type: "custom", customType: ENVELOPE_ENTRY_TYPE, data: { hidden } };
 }
