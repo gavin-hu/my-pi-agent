@@ -11,6 +11,11 @@
  * The second half is a failure's direction: a read that raised is not "holds no card", because the
  * narrow is the half that costs the work — the same rule the write gate states, where a board that
  * cannot be read gates nothing.
+ *
+ * The last describe is #1156's: the narrowing itself does not survive the process that made it, so
+ * the names it hid ride a branch entry and the next process adopts them. A `/reload` restores the
+ * set the last turn declared — narrow — and a fresh registry that only gives back what it hid returns
+ * nothing, which leaves a card in `execute` without the shell that lane exists for.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -18,7 +23,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
-import { boardHarness } from "../../test/helpers/board.ts";
+import { boardHarness, envelopeEntry } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -27,6 +32,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { named } from "../../test/helpers/team-names.ts";
 import board from "./index.ts";
+import { envelopeLine } from "./envelope-line.ts";
 import { createToolSetNarrowings, type Narrowing } from "../../lib/host/tool-set.ts";
 import { createLeadRuntime, LEAD_ALLOWED_TOOLS, type LeadDeps, type WorkAnswer } from "./runtime.ts";
 import { shortId } from "../../lib/session/who.ts";
@@ -159,9 +165,9 @@ describe("the envelope a card write re-derives", () => {
 });
 
 /** One runtime over seams a case names: the store is a temp directory, the card read is the answer. */
-function runtimeWith(work: LeadDeps["work"], active: string[] = ["read", "bash", "write", "edit"]) {
+function runtimeWith(work: LeadDeps["work"], options: { active?: string[]; branch?: unknown[] } = {}) {
 	const dir = temps.track(tempDir("pi-envelope-"));
-	const fake = createFakePi({ active });
+	const fake = createFakePi({ active: options.active ?? ["read", "bash", "write", "edit"] });
 	const deps: LeadDeps = {
 		board: async () => ({ dir, lockDir: join(dir, "presence") }),
 		holder: async () => ({ id: "s-one" }),
@@ -171,7 +177,11 @@ function runtimeWith(work: LeadDeps["work"], active: string[] = ["read", "bash",
 		work,
 		now: () => NOW,
 	};
-	return { fake, ctx: fakeCtx({ sessionId: "s-one" }).ctx, runtime: createLeadRuntime(fake.pi, deps) };
+	return {
+		fake,
+		ctx: fakeCtx({ sessionId: "s-one", branch: options.branch ?? [] }).ctx,
+		runtime: createLeadRuntime(fake.pi, deps),
+	};
 }
 
 describe("what would widen the set", () => {
@@ -230,7 +240,7 @@ describe("what would widen the set", () => {
 			"session",
 			"mystery",
 		];
-		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: false }), names);
+		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: false }), { active: names });
 		await runtime.reconcile(ctx);
 		const kept = fake.pi.getActiveTools();
 		for (const name of names) expect([name, kept.includes(name)]).toEqual([name, LEAD_ALLOWED_TOOLS.includes(name)]);
@@ -261,5 +271,70 @@ describe("a card read that fails", () => {
 		expect(fake.pi.getActiveTools()).not.toContain("bash");
 		expect(fake.pi.getActiveTools()).not.toContain("write");
 		expect(fake.pi.getActiveTools()).toContain("plan");
+	});
+});
+
+describe("the memory a process does not take with it", () => {
+	test("a reload that restores a narrow set widens from the branch's entry", async () => {
+		// The state #1156 left a session in: the host replayed the set the last turn declared, and the
+		// process that narrowed it is gone. The entry is the only memory left, and the card is held.
+		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: true }), {
+			active: ["read", "grep"],
+			branch: [envelopeEntry(["bash", "write", "edit"])],
+		});
+		await runtime.reconcile(ctx);
+
+		expect(fake.pi.getActiveTools()).toContain("bash");
+		expect(fake.pi.getActiveTools()).toContain("write");
+		// The lane the card is in owes no write, so the line says nothing rather than naming one.
+		expect(runtime.narrowed()).toBeUndefined();
+	});
+
+	test("with no entry it widens nothing, and the line names the host's door", async () => {
+		// The memory is genuinely gone: nothing can be given back, so the session is told the one door
+		// that adds a tool no extension remembers hiding rather than being left with a silent miss.
+		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: true }), { active: ["read", "grep"] });
+		await runtime.reconcile(ctx);
+
+		expect(fake.pi.getActiveTools()).toEqual(["read", "grep"]);
+		expect(runtime.narrowed()).toEqual({ kind: "tools" });
+		expect(envelopeLine(runtime.narrowed() ?? { kind: "take" })).toContain("`/tools`");
+	});
+
+	test("the process that narrows writes what it hid, and the next one adopts it", async () => {
+		// Process A: a member holding no `execute` card, which hides the shell and writes the list down.
+		const first = runtimeWith(async () => ({ holding: false }));
+		await first.runtime.reconcile(first.ctx);
+		const written = first.fake.appended.filter((one) => one.customType === "board-envelope");
+		expect(written).toHaveLength(1);
+		expect((written[0]?.data as { hidden: string[] }).hidden).toEqual(expect.arrayContaining(["bash", "write"]));
+
+		// Process B: the host replays the narrow set, and takes the memory off the branch.
+		const second = runtimeWith(async () => ({ holding: true }), {
+			active: first.fake.pi.getActiveTools(),
+			branch: first.fake.entries,
+		});
+		await second.runtime.reconcile(second.ctx);
+
+		expect(second.fake.pi.getActiveTools()).toContain("bash");
+		expect(second.fake.pi.getActiveTools()).toContain("write");
+	});
+
+	test("another owner's restore does not take the memory with it", async () => {
+		// `plan`'s restore calls `reset`, which replaces the registry's whole hidden list. The entry is
+		// the source that survives it, so a session narrowed with nothing remembered adopts again — and
+		// the widening still works when the card reaches `execute`.
+		let held = false;
+		const { fake, ctx, runtime } = runtimeWith(async () => ({ holding: held }), {
+			active: ["read", "grep"],
+			branch: [envelopeEntry(["bash", "write", "edit"])],
+		});
+		await runtime.reconcile(ctx);
+		createToolSetNarrowings(fake.pi).reset();
+		await runtime.reconcile(ctx);
+
+		held = true;
+		await runtime.reconcile(ctx);
+		expect(fake.pi.getActiveTools()).toContain("bash");
 	});
 });

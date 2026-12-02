@@ -120,6 +120,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `board`: a landing adds its bullet twice when the section already names it (#1159)
 
+- `board`: a narrowing survives the process that made it, and an `execute` holder with no `bash` is told `/tools` (#1156)
+
 - `board`: a narrowed session is told its set and the move that widens it (#1157)
 
 - `session-bus`: a read that cannot reach past the first page of a busy inbox (#1152)
