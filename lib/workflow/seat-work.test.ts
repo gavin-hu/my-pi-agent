@@ -22,6 +22,7 @@ import {
 	SEAT_VERSION,
 	setWorkSeat,
 	takeSeat,
+	workingRefusal,
 } from "./seat-lease.ts";
 import {
 	accepted,
@@ -119,6 +120,16 @@ describe("the grant on the record", () => {
 		expect(again.ok && again.lease?.renewedAt).toBe(NOW);
 		const withdrawn = await setWorkSeat({ ...file, holder: HOLDER, work: false });
 		expect(withdrawn.ok && withdrawn.lease?.work).toBeUndefined();
+	});
+
+	test("words the take it refuses, and names the call that gets past a live holder", () => {
+		// The take-side sentence is the lease's, so its two arms are pinned here rather than only through
+		// the tool: nothing is a refusal until a card is actually held, and the door it names is the verb
+		// a session with that card can open.
+		expect(workingRefusal(undefined)).toBeUndefined();
+		expect(workingRefusal({ id: "12" })).toBe(
+			"the seat cannot `edit`: #12 execute is yours — `board seat work` holds the seat and that card, or `card release 12` frees it.",
+		);
 	});
 
 	test("is nobody's to set on a seat this session does not hold", async () => {
