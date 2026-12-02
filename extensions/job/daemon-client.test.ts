@@ -8,7 +8,9 @@
  * rather than a hand-written sequence of strings.
  */
 
+import { existsSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
+import { join } from "node:path";
 import { afterEach, describe, expect, test } from "bun:test";
 import { makeCtx, jobRecord } from "../../test/helpers/fixtures/job.ts";
 import { tempDir } from "../../test/helpers/env.ts";
@@ -16,6 +18,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { waitFor } from "../../test/helpers/process.ts";
 import { DEFAULT_CONFIG, type JobsConfig } from "./config.ts";
 import { createJobsClient } from "./daemon.ts";
+import type { DaemonChild } from "./launch.ts";
 import type { JobRecord } from "./types.ts";
 import { jobdSocketPath } from "./paths.ts";
 import {
@@ -131,6 +134,29 @@ function clientFor(dir: string) {
 	return createJobsClient({ config: { ...DEFAULT_CONFIG, registryDir: dir } satisfies JobsConfig, sessionId: "s1" });
 }
 
+interface FakeDaemon extends DaemonChild {
+	/** Report a start failure as a spawn does: on the listener, once the client has attached it. */
+	report(error: Error): void;
+}
+
+/** A daemon that never runs, so a suite can prove what the client did before it asked for one. */
+function fakeDaemon(): FakeDaemon {
+	let listener: ((error: Error) => void) | undefined;
+	return {
+		unref: () => {},
+		on: (_event, next) => {
+			listener = next;
+			return undefined;
+		},
+		report: (error) => {
+			queueMicrotask(() => {
+				if (listener === undefined) throw new Error("the client never listened for a spawn error");
+				listener(error);
+			});
+		},
+	};
+}
+
 describe("the job client", () => {
 	test("a subscribe replay fills the cache, and list returns it", async () => {
 		const stub = await startStub({ replay: [jobRecord({ sessionId: "s1" })] });
@@ -213,5 +239,44 @@ describe("the job client", () => {
 		await waitFor(() => stub.connections() === 0);
 
 		expect(stub.requests.length).toBe(asked);
+	});
+
+	test("a store that is not there yet is made before the daemon is spawned into it", async () => {
+		const parent = temps.track(tempDir("pi-job-client-fresh-"));
+		const store = join(parent, "jobs");
+		const atSpawn: Array<{ cwd: string; existed: boolean }> = [];
+		const client = createJobsClient({
+			config: { ...DEFAULT_CONFIG, registryDir: store },
+			sessionId: "s1",
+			spawnDaemon: (_command, _args, options) => {
+				atSpawn.push({ cwd: options.cwd, existed: existsSync(options.cwd) });
+				const child = fakeDaemon();
+				child.report(new Error("no daemon in this suite"));
+				return child;
+			},
+		});
+
+		await expect(client.load(makeCtx({ cwd: parent }).ctx)).rejects.toThrow("did not answer");
+
+		expect(atSpawn).toEqual([{ cwd: store, existed: true }]);
+		expect(existsSync(store)).toBe(true);
+	});
+
+	test("a spawn error is a sentence the caller reads, never an unhandled throw", async () => {
+		const parent = temps.track(tempDir("pi-job-client-spawn-"));
+		const store = join(parent, "jobs");
+		const client = createJobsClient({
+			config: { ...DEFAULT_CONFIG, registryDir: store },
+			sessionId: "s1",
+			spawnDaemon: () => {
+				const child = fakeDaemon();
+				child.report(new Error("spawn posix_spawn ENOENT"));
+				return child;
+			},
+		});
+
+		await expect(client.load(makeCtx({ cwd: parent }).ctx)).rejects.toThrow(
+			/did not answer at .*; spawn posix_spawn ENOENT/,
+		);
 	});
 });
