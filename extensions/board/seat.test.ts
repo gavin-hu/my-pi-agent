@@ -11,7 +11,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SEAT_CHANGED_CHANNEL } from "../../lib/host/events.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import {
 	LEASE_MS,
@@ -154,9 +153,8 @@ describe("the seat and the offer", () => {
 		// The host's start, which is where the extension takes its listener for the seat's channel.
 		for (const start of harness.fake.handlers.get("session_start") ?? []) await start({}, harness.ctx);
 		await takeSeatFor(harness);
-		// The record was written out of band, which is what `team seat` does: the extension is told,
-		// and the next turn reads the store instead of trusting a branch that never named it.
-		harness.fake.pi.events.emit(SEAT_CHANGED_CHANNEL, {});
+		// The record was written out of band (`/lead` in another pane): the next turn reads the store, because
+		// there is no branch to trust and no event to wait for (#1133).
 		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
 		return harness.fake.pi.getActiveTools();
 	}
@@ -270,7 +268,6 @@ describe("the seat and the team", () => {
 		const { harness, dir } = await teamFixture();
 		const store = await harness.runtime.store(harness.cwd);
 		await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: "s-peer" } });
-		harness.fake.pi.events.emit(SEAT_CHANGED_CHANNEL, {});
 		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
 
 		// The seat went to a peer: this session stands down, and the roster is not the seat's business.
@@ -289,7 +286,6 @@ describe("the seat and the team", () => {
 			now: NOW,
 			holder: seatHolderOf(await harness.runtime.who(harness.ctx as never, harness.cwd)) as { id: string },
 		});
-		harness.fake.pi.events.emit(SEAT_CHANGED_CHANNEL, {});
 		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
 
 		expect((await readSeat(await dir())).kind).toBe("lease");

@@ -87,7 +87,7 @@ one flat namespace.
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the block's record: `LANES`, `Lane`, `isLane`, `CardBlock`, `BLOCKERS`, `BlockerKind`, `MAX_BLOCKED`, `normalizeBlock`, `blockFields`, `isBlock`. |
 | [`workflow/transitions.ts`](./workflow/transitions.ts) | Lane changes and gates: `LANE_RULES`, `TRANSITIONS`, `REQUIREMENTS`, `Requirement`, `Transition`, `contractRoute`, `targetsFrom`, `movableLanes`, `laneIndex`, `transitionOf`, `workStartedAt`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises before execution: the three fields, the completeness gate, and the sign an edit drops. |
-| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `Delegation`/`isDelegation`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
+| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, and `laneReview`/`signStale`/`currentReview` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph over an index: blockers, readiness, dependents, cycles, and one stored edge per link. |
 | [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
@@ -112,7 +112,7 @@ one flat namespace.
 | [`workflow/params.ts`](./workflow/params.ts) | Both tools' typed arguments: `BoardParams`, `BoardArgs`, `CardParams`, `CardArgs`. |
 | [`workflow/proof.ts`](./workflow/proof.ts) | The plan's proof: `moveProofs`. |
 | [`workflow/recipient.ts`](./workflow/recipient.ts) | Who a notice is addressed to: `recipientOf`, `seatRecipient`, `Recipient`. |
-| [`workflow/seat-answer.ts`](./workflow/seat-answer.ts) | The seat, answered: `seatAnswer`. |
+| [`workflow/seat-answer.ts`](./workflow/seat-answer.ts) | Handing the seat to a peer: `handAnswer`. |
 | [`workflow/row.ts`](./workflow/row.ts) | A card as the transcript prints it: `formatCard`, `formatDropped`, `formatBoard`, `formatArchive`. |
 | [`workflow/writes.ts`](./workflow/writes.ts) | One write and the row it prints: `mutate`, `dropCard`, `reclaimOp`, `holderFact`. |
 | [`store-paths.ts`](./store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
@@ -127,7 +127,7 @@ one flat namespace.
 | [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, the writes, and `seatStanding` the live read `who()` dresses an actor with. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
-| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `lend`, `presentGate`, `present`. |
+| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `presentGate`, `present`. |
 | [`workflow/decide.ts`](./workflow/decide.ts) | The pen answering a parked card. |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or reclaim. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line and the edits a landing sets aside: `headingFor`, `insertBullet`, `referencesOf`, `linkMoves`, `CHANGELOG_SECTIONS`. |

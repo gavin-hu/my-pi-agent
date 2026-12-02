@@ -123,7 +123,7 @@ describe("the seat a landing asks for", () => {
 		// holder line, and the door it names is `team seat take`.
 		const said = lapsed.kind === "refused" ? lapsed.error : "";
 		expect(said).toContain("lapsed");
-		expect(said).toContain("`team seat take`");
+		expect(said).toContain("`/lead`");
 	});
 
 	test("refuses a live peer's lease by name and term", async () => {
