@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: a landing that dies before the card write leaves a card only an instruction can close (#1161)
+
 - `docs`: the landing clause states what the door accepts now (#1129)
 
 - `docs`: lib/tui/README.md names the wrong suite for the design page's tables (#1135)
