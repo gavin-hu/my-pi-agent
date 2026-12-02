@@ -21,24 +21,17 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { detailBlockRows, dockListFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./chrome.ts";
+import { frameRows, screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./chrome.ts";
 import { ConfirmState } from "./confirm.ts";
-import { fitRows, formatRange, IdCursor, isCloseKey, navIntent, wheelDelta } from "./cursor.ts";
+import { formatRange, IdCursor, isCloseKey, navIntent, wheelDelta } from "./cursor.ts";
 import { BODY_INDENT, cells, clip } from "./fit.ts";
 import { SEPARATORS } from "./glyphs.ts";
 import { LinePane } from "./line-pane.ts";
 import { emptyState } from "./rows.ts";
-import { titleRule } from "./rules.ts";
 import { paint } from "./tokens.ts";
 
 /** Rows the body shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
-
-/** Fixed rows around the list body: header, summary, blank, blank, hint, closing rule. */
-const LIST_CHROME_ROWS = 6;
-
-/** Fixed rows around a detail body: header, subtitle, blank, blank, hint, closing rule. */
-const DETAIL_CHROME_ROWS = 6;
 
 /** What a detail pane shows: its title, lines, and the one-line subtitle. */
 export interface DetailContents {
@@ -389,10 +382,10 @@ export abstract class DockListScreen<T> implements Component {
 		this.cursor.clamp(rows, id);
 		const focused = rows[this.cursor.indexOf(rows, id)];
 		const block = focused ? this.detailBlock(focused) : [];
-		this.cursor.visible = fitRows(
+		this.cursor.visible = frameRows(
+			{ summary: true, detail: block.length },
 			this.options.viewportRowsSource,
 			rows.length,
-			LIST_CHROME_ROWS + detailBlockRows(block),
 			SCREEN_DEFAULT_ROWS,
 		);
 		this.cursor.clamp(rows, id);
@@ -411,16 +404,16 @@ export abstract class DockListScreen<T> implements Component {
 			}
 		}
 
-		return dockListFrame({
+		return screenFrame({
 			theme: this.theme,
 			width: w,
-			header: titleRule(this.theme, w, this.headerLabel()),
+			title: this.headerLabel(),
 			summary: this.summary(rows, w),
 			body,
 			range,
 			detail: block.map((line) => clip(`  ${paint(this.theme, "meta", line)}`, w)),
 			hint: this.footer(w, this.listHints(rows, this.focusedRow)),
-		});
+		}).lines;
 	}
 
 	private renderDetail(w: number): string[] {
@@ -429,16 +422,19 @@ export abstract class DockListScreen<T> implements Component {
 		if (this.mode !== "detail") return this.renderList(w);
 		this.syncText(w);
 		const facts = this.detailFacts ? this.detailFacts(w) : [];
-		const visible = fitRows(
+		// `lead: facts.length` with the blank at the head of the body is the arithmetic this screen
+		// has always used, and it leaves the pane one row more than the frame draws when a row has
+		// facts. That is a bug with its own card (#1144); this one owns the counts, so it keeps the
+		// drawing and hands the repair over rather than changing a height inside a refactor.
+		const visible = frameRows(
+			{ summary: true, lead: facts.length },
 			this.options.viewportRowsSource,
 			this.pane.count,
-			DETAIL_CHROME_ROWS + facts.length,
 			SCREEN_DEFAULT_ROWS,
 		);
 		this.pane.fit(visible);
 
-		const body: string[] = [...facts];
-		if (body.length > 0) body.push("");
+		const body: string[] = facts.length > 0 ? [""] : [];
 		let range: string | undefined;
 		if (this.pane.count === 0) {
 			body.push(...emptyState(this.theme, w, { label: this.options.emptyDetail }));
@@ -450,15 +446,16 @@ export abstract class DockListScreen<T> implements Component {
 			}
 		}
 
-		return dockListFrame({
+		return screenFrame({
 			theme: this.theme,
 			width: w,
-			header: titleRule(this.theme, w, this.pane.title(this.options.detailTitle)),
+			title: this.pane.title(this.options.detailTitle),
 			summary: clip(`  ${paint(this.theme, "faint", this.pane.subtitleLine())}`, w),
+			lead: facts,
 			body,
 			range,
 			hint: this.footer(w, this.detailHints(this.detailRow)),
-		});
+		}).lines;
 	}
 
 	/**

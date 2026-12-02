@@ -95,7 +95,7 @@ export function screenHint(theme: Theme, width: number, hints: ScreenHint[], ind
 /**
  * The bottom of a screen: a blank row, its key-hint row, and the closing rule.
  *
- * {@link dockListFrame} ends a docked list screen with this, and a screen that
+ * A docked list screen ends with this, through {@link screenFrame}, and a screen that
  * lays out its own rows — `/context`, the WeChat login and control screens —
  * closes its block with it too, so no screen spells the three rows out alone. A
  * screen whose row above the hint varies (a scroll gauge or a blank) places its
@@ -103,77 +103,6 @@ export function screenHint(theme: Theme, width: number, hints: ScreenHint[], ind
  */
 export function screenFooter(theme: Theme, width: number, hint: string): string[] {
 	return ["", hint, plainRule(theme, width)];
-}
-
-/**
- * The sections of a docked list screen, assembled by {@link dockListFrame}.
- * `body`, `range`, and `detail` lines are built (and truncated) by the caller;
- * the frame only places them.
- */
-export interface DockListFrame {
-	/** The active theme, used for the closing rule. */
-	theme: Theme;
-	/** The screen width in columns, used for the closing rule. */
-	width: number;
-	/** The pre-rendered header line, usually `titleRule(theme, width, title)`. */
-	header: string;
-	/** A summary line under the header; a blank line follows it. */
-	summary?: string;
-	/** The list rows, or the screen's single empty-state line. */
-	body: string[];
-	/** A scroll-range row printed after the body. */
-	range?: string;
-	/**
-	 * Focused-row footnotes printed after a blank line, so they do not read as one
-	 * more row. Empty means no block and no blank line.
-	 */
-	detail?: string[];
-	/**
-	 * Draw the blank line above the detail block. Defaults to true. A caller that
-	 * has already shed every optional row on a short terminal passes false so the
-	 * block itself survives without its separator.
-	 */
-	detailBlank?: boolean;
-	/** The key-hint row. */
-	hint: string;
-}
-
-/**
- * The rows a detail block costs: its lines plus the blank line above it.
- *
- * Callers feed this to `fitRows` so the block cannot push the hint row off a
- * short terminal. It is the companion to {@link dockListFrame}, which places the
- * block; the two have to agree on when the block exists.
- */
-export function detailBlockRows(detail: readonly string[] | undefined, blank = true): number {
-	if (detail === undefined || detail.length === 0) return 0;
-	return detail.length + (blank ? 1 : 0);
-}
-
-/**
- * Assemble a docked list screen: the caller's header rule, an optional summary
- * and its blank line, the body, an optional range row, optional detail rows after
- * their own blank line, the key-hint row, and the closing rule.
- *
- * This is the convention every docked list screen shares — the bytefly panel,
- * `/jobs`, `/watchers`, `/todos`, `/memory`, and `/rewind`. The header line is built
- * by the caller (usually `titleRule`), so the frame never picks the *opening*
- * rule style; the closing rule is always the muted fill, matching the closing
- * rule Pi's built-in selectors draw and the bottom border of the editor slot the
- * screen replaces.
- */
-export function dockListFrame(frame: DockListFrame): string[] {
-	return placeSections({
-		theme: frame.theme,
-		width: frame.width,
-		header: frame.header,
-		summary: frame.summary,
-		body: frame.body,
-		range: frame.range,
-		detail: frame.detail,
-		detailBlank: frame.detailBlank,
-		hint: frame.hint,
-	});
 }
 
 /** The rows a frame spends besides its body, as the sections a screen will place. */
@@ -198,6 +127,18 @@ export const FRAME_TITLE_ROWS = 1;
 export const FRAME_FOOTER_ROWS = 3;
 
 /**
+ * The rows a detail block costs: its lines, plus the blank above them unless the caller drops that
+ * separator, and nothing at all for an empty block.
+ *
+ * Its own export rather than a corner of {@link frameCost}, because a screen with its own frame —
+ * bytefly's panel, which sheds rows on a short terminal — counts the block beside its own chrome.
+ */
+export function detailBlockRows(lines: number, blank = true): number {
+	if (lines <= 0) return 0;
+	return lines + (blank ? 1 : 0);
+}
+
+/**
  * The rows a frame spends around its body.
  *
  * This is the number every list screen used to keep for itself — six constants in six files,
@@ -210,7 +151,7 @@ export function frameCost(sections: FrameSections = {}): number {
 	const summary = sections.summary === true ? 2 : 0;
 	const lead = Math.max(0, Math.floor(sections.lead ?? 0));
 	const lines = Math.max(0, Math.floor(sections.detail ?? 0));
-	const detail = lines === 0 ? 0 : lines + (sections.detailBlank === false ? 0 : 1);
+	const detail = detailBlockRows(lines, sections.detailBlank !== false);
 	return FRAME_TITLE_ROWS + summary + lead + detail + FRAME_FOOTER_ROWS;
 }
 
@@ -288,10 +229,11 @@ export function screenFrame(input: ScreenFrame): FrameResult {
 	return { lines, bodyRows };
 }
 
-/** The rows a frame places, in the order every docked screen draws them. */
-interface FrameRows {
+/** A frame's sections, every line already built, in the order every docked screen draws them. */
+export interface PlacedSections {
 	theme: Theme;
 	width: number;
+	/** The opening line: a title rule from `screenFrame`, or a line the surface built itself. */
 	header: string;
 	summary?: string;
 	lead?: readonly string[];
@@ -303,11 +245,15 @@ interface FrameRows {
 }
 
 /**
- * One placement body behind both the frame and the older `dockListFrame` entry point: the blank
- * after a summary, the blank above a detail block, and the closing footer live here once, so the
- * two cannot disagree about the spacing while the call sites migrate.
+ * The order every docked screen draws its sections in, with the spacing it owns: the blank after a
+ * summary, the blank above a detail block, and the closing footer.
+ *
+ * This is the seam for a surface whose opening row is its own rather than a title rule — bytefly's
+ * panel composes its header from tabs and a scope — and which therefore counts its own height. A
+ * surface that has a title and a terminal height wants {@link screenFrame}, which is this plus the
+ * title rule and the body budget; either way the order and the blanks come from here.
  */
-function placeSections(input: FrameRows): string[] {
+export function placeSections(input: PlacedSections): string[] {
 	const lines: string[] = [input.header];
 	if (input.summary !== undefined) lines.push(input.summary, "");
 	lines.push(...(input.lead ?? []), ...input.body);

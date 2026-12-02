@@ -89,7 +89,7 @@ const LONG_SUITES: Record<string, number> = {
 	// navigation case here needed room (#947); the split lands the pair of keys once, so the
 	// entry falls rather than the number being raised.
 	"lib/tui/interaction.test.ts": 1125,
-	"lib/tui/layout.test.ts": 535,
+	"lib/tui/layout.test.ts": 509,
 	"lib/web/web.test.ts": 653,
 	"scripts/screenshots.test.ts": 683,
 	"extensions/wechat/bridge.test.ts": 1180,
