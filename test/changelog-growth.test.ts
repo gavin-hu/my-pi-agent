@@ -16,6 +16,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const repo = join(import.meta.dir, "..");
@@ -39,6 +40,72 @@ function changelogAt(rev: string): string | undefined {
 		return undefined;
 	}
 }
+
+/**
+ * The card ids the `[Unreleased]` window names twice, as `#123 at lines 7 and 9`.
+ *
+ * A landing writes one line per card, and the line ends with `(#123)`. The id is the identity, so a
+ * duplicate is exact rather than a judgement about prose: the mechanism check in `test/release.test.ts`
+ * reads eight shared words and one scope, which a retitled re-land does not repeat. A released
+ * window is history and is not compared.
+ */
+function repeatedCardIds(text: string): string[] {
+	const lines = text.split("\n");
+	const open = lines.findIndex((line) => /^## \[Unreleased\]\s*$/.test(line));
+	if (open === -1) return [];
+	const next = lines.findIndex((line, index) => index > open && /^## \[/.test(line));
+	const close = next === -1 ? lines.length : next;
+	const seen = new Map<string, number>();
+	const twice: string[] = [];
+	for (let index = open + 1; index < close; index += 1) {
+		const line = lines[index] ?? "";
+		if (!line.startsWith("- ")) continue;
+		const id = /\(#(\d+)\)\s*$/.exec(line)?.[1];
+		if (id === undefined) continue;
+		const first = seen.get(id);
+		if (first === undefined) seen.set(id, index + 1);
+		else twice.push(`#${id} at lines ${first} and ${index + 1}`);
+	}
+	return twice;
+}
+
+describe("a card named twice", () => {
+	test("is two bullets ending in one id, wherever in the open window they sit", () => {
+		const text = [
+			"# Clog",
+			"",
+			"## [Unreleased]",
+			"",
+			"### Added",
+			"",
+			"- a (#1)",
+			"",
+			"### Fixed",
+			"",
+			"- b (#1)",
+			"",
+		].join("\n");
+		expect(repeatedCardIds(text)).toEqual(["#1 at lines 7 and 11"]);
+	});
+
+	test("is not two cards, a mid-line mention, or a released window's line", () => {
+		const two = ["## [Unreleased]", "", "### Added", "", "- a (#1)", "", "- b (#2)", ""].join("\n");
+		expect(repeatedCardIds(two)).toEqual([]);
+		const mention = ["## [Unreleased]", "", "### Added", "", "- see (#1) for why", ""].join("\n");
+		expect(repeatedCardIds(mention)).toEqual([]);
+		const released = ["## [Unreleased]", "", "### Added", "", "- a (#1)", "", "## [0.31.0]", "", "- b (#1)", ""].join(
+			"\n",
+		);
+		expect(repeatedCardIds(released)).toEqual([]);
+	});
+
+	test("never names one card twice in this checkout's open window", () => {
+		expect(
+			repeatedCardIds(readFileSync(join(repo, "CHANGELOG.md"), "utf-8")),
+			"one card, one bullet: a landing that runs twice must leave one line, not two",
+		).toEqual([]);
+	});
+});
 
 describe("a shrinking changelog", () => {
 	test("is what an emptied file is, however the emptiness is spelled", () => {

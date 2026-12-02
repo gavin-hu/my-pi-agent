@@ -109,6 +109,8 @@ export type LandAnswer =
 			rows: LandRow[];
 			/** Where it was pushed, as `origin main`. */
 			pushed: string;
+			/** Whether the base already named this card, so the landing wrote no second bullet. */
+			stated?: boolean;
 	  }
 	| { error: string };
 
@@ -295,7 +297,13 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		};
 	}
 
-	return { merge, subject, rows, pushed: `${remote} ${branch}` };
+	return {
+		merge,
+		subject,
+		rows,
+		pushed: `${remote} ${branch}`,
+		...(changelog.stated ? { stated: true } : {}),
+	};
 }
 
 /** The suite a removed declaration left behind: its stem, and the file the merge still has for it. */

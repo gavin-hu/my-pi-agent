@@ -47,9 +47,18 @@ describe("the changelog a landing will leave", () => {
 	test("reads the three trees and returns the file, without a merge or a push", async () => {
 		const { call, calls } = seamFor(threeTrees(CHANGELOG));
 		const plan = await changelogPlan(call, BASE, REVIEWED, CARD, { kind: "same" }, "main");
-		expect(plan).toEqual({ bullet: BULLET, text: LANDED, write: true });
+		expect(plan).toEqual({ bullet: BULLET, text: LANDED, write: true, stated: false });
 		// The plan's blast radius is these four reads: main's tip is not the edit baseline, so the fork
 		// is asked for before the trees are.
+		expect(verbs(calls)).toEqual(["merge-base", "show", "show", "show"]);
+	});
+
+	test("a base that already carries the card's line writes nothing, and says so", async () => {
+		// A re-landing: `insertBullet` hands the file back unchanged, so the plan reports the no-op
+		// rather than a write that would add the same bullet twice.
+		const { call, calls } = seamFor(threeTrees(LANDED, LANDED));
+		const plan = await changelogPlan(call, BASE, REVIEWED, CARD, { kind: "same" }, "main");
+		expect(plan).toEqual({ bullet: BULLET, text: LANDED, write: false, stated: true });
 		expect(verbs(calls)).toEqual(["merge-base", "show", "show", "show"]);
 	});
 
@@ -81,7 +90,7 @@ describe("the bootstrap path", () => {
 			{ kind: "differs", paths: ["lib/workflow/land.ts"] },
 			"main",
 		);
-		expect(plan).toEqual({ bullet: BULLET, text: LANDED, write: false });
+		expect(plan).toEqual({ bullet: BULLET, text: LANDED, write: false, stated: false });
 	});
 
 	test("a tree carrying a different verb and no line is told the line, and the branch it holds", async () => {

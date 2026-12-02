@@ -30,6 +30,8 @@ export interface ChangelogPlan {
 	text: string;
 	/** Whether this verb writes that file, or the tree already carries it. */
 	write: boolean;
+	/** Whether the base already carried this card's line, so nothing was inserted. */
+	stated: boolean;
 }
 
 /**
@@ -101,7 +103,7 @@ export async function changelogPlan(
 			};
 		}
 		// `call` trims its answer, so the file is rebuilt with the newline every line of it ended on.
-		return { bullet, text: `${tree.out}\n`, write: false };
+		return { bullet, text: `${tree.out}\n`, write: false, stated: false };
 	}
 	if (withoutTargets(withoutReferences(forked.out)) !== withoutTargets(withoutReferences(tree.out))) {
 		return {
@@ -121,8 +123,11 @@ export async function changelogPlan(
 			error: `CHANGELOG.md has no \`## [Unreleased]\` window: a bullet is written there and nowhere else.`,
 		};
 	}
+	// A card already stated is a no-op for the line, but a link the move forced still has to be
+	// carried into the base, and a version cut still rides the branch's own copy.
+	const stated = written === rewritten;
 	// `call` trims its answer, so the file is rebuilt with the newline every line of it ended on.
-	return { bullet, text: `${written}\n`, write: true };
+	return { bullet, text: `${written}\n`, write: !stated || links.length > 0 || cut, stated };
 }
 
 /**
