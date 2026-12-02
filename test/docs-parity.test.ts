@@ -32,7 +32,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { LEAD_ALLOWED_TOOLS } from "../extensions/board/runtime.ts";
+import { MEMBER_TOOLS } from "../extensions/board/index.ts";
 
 const root = join(import.meta.dir, "..");
 const english = readFileSync(join(root, "README.md"), "utf-8");
@@ -227,25 +227,24 @@ describe("site front door parity", () => {
 });
 
 /**
- * The seat's tool rule, held to the constant rather than to memory.
+ * The coordination surface, held to the constant rather than to memory.
  *
- * The board page used to name five refused tools as if they were the set; `LEAD_ALLOWED_TOOLS` in
- * `extensions/board/runtime.ts` is what decides, and everything outside it is refused by a sentence
- * naming `/lead`. So the page states the rule and lists what the seat *keeps*, and these two
- * cases keep it honest: a name promoted into the allow-list fails until the page follows, and the
- * rule itself cannot be dropped without a red gate.
+ * The board used to hide what its seat's policy refused, and the page listed the names that survived.
+ * It hides nothing now (#1173): the four tools are offered with membership and the rest are never
+ * touched, so the page states that rule and these cases keep it honest — a name added to the surface
+ * fails until the page names it, and the rule itself cannot be dropped without a red gate.
  */
-describe("the seat's allow-list", () => {
+describe("the coordination surface", () => {
 	const page = readFileSync(join(root, "docs", "extensions", "board.md"), "utf-8");
 	/** The page wraps its lines, so a phrase is matched against a flattened copy. */
 	const flat = page.replace(/\s+/g, " ");
 
-	test("names every tool the seat keeps, so the guide is not a sample", () => {
-		const missing = LEAD_ALLOWED_TOOLS.filter((name) => !page.includes(`\`${name}\``));
-		expect(missing, "LEAD_ALLOWED_TOOLS holds a tool the board page does not name").toEqual([]);
+	test("names every tool the team offers, so the guide is not a sample", () => {
+		const missing = MEMBER_TOOLS.filter((name) => !page.includes(`\`${name}\``));
+		expect(missing, "MEMBER_TOOLS holds a tool the board page does not name").toEqual([]);
 	});
 
-	test("says every other tool is refused, so a tool added later needs no list", () => {
-		expect(flat, "the board page no longer states the seat's rule").toContain("every other tool is refused");
+	test("says the set is membership's, and that nothing else hides a tool", () => {
+		expect(flat, "the board page no longer states the surface's rule").toContain("nothing else hides a tool");
 	});
 });

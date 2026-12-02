@@ -13,6 +13,12 @@
  * unclaimed is gated by nothing, which is why the step before this table — whether there is a
  * card at all — is `enter-gate.ts`'s question and not a branch of this one.
  *
+ * That last sentence was written when a card-less member's tools were *removed* instead; they are
+ * not any more (#1173). The table answers the no-card state too, because it is the one state only
+ * a hide ever spoke for: a team member holding nothing is owed the two verbs that give it a card,
+ * and a seat or a solo board — `leashed` — is owed nothing. Nothing is hidden now, so nothing can
+ * go missing; the sentence is the whole of the narrow.
+ *
  * What this deliberately is not: a sandbox. A command under an `execute` card is judged by lane and
  * not by path, because a command's effect is not decidable — and that covers the tools that run one
  * as well as the shell, which is why `job` and `watch` are judged by the action they name; a session
@@ -89,6 +95,14 @@ export interface GateDeps {
 	 * `lib/policy.ts`, shared with plan mode; the gate does not spell the probe again.
 	 */
 	pinSubagent: (input: unknown) => string | undefined;
+	/**
+	 * Whether holding nothing is a state this session is owed a sentence about.
+	 *
+	 * A team member is: the two verbs that give it a card are the answer, and the round is the reason
+	 * its work waits. A board with no bus is somebody's own list, leashed by nothing; and the seat is
+	 * a licence — it can hold no card (`lead.ts`'s `seatTakes`) and is refused nothing here.
+	 */
+	leashed: boolean;
 }
 
 /**
@@ -99,10 +113,13 @@ export interface GateDeps {
  * all — and so is every tool this table does not judge — the board, session, team, plan, todo, and
  * goal verbs are how a card leaves its lane, and a refusal that trapped a session in one would be
  * a board nobody could use.
+ *
+ * The one exception is a leashed session holding nothing: it is the state a member is *in* before it
+ * takes a card, and the whole answer is the two verbs that end it.
  */
 export function gateRefusal(held: readonly Card[], call: GateCall, deps: GateDeps): string | undefined {
 	const live = held.filter((card) => card.lane !== "done");
-	if (live.length === 0) return undefined;
+	if (live.length === 0) return deps.leashed ? judged(NO_CARD, call, deps) : undefined;
 	const executing = live.filter((card) => card.lane === "execute");
 	if (executing.length > 0) {
 		const scoped = call.tool === WRITE_TOOL || call.tool === EDIT_TOOL;
@@ -112,16 +129,27 @@ export function gateRefusal(held: readonly Card[], call: GateCall, deps: GateDep
 	// session's to start yet. The whole set is named rather than one of them: `board.wip.perOwner`
 	// may be above one, and the gate cannot tell which card a call means, so a sentence about a
 	// chosen card would answer a call about a different one.
-	const cards = live;
-	if (call.tool === WRITE_TOOL || call.tool === EDIT_TOOL) return laneRefusal(cards, "a file write");
+	return judged(subjectOf(live), call, deps);
+}
+
+/**
+ * The table itself, for one state: which calls do work, and the sentence that says why not.
+ *
+ * Two states share it — a set of cards on their way to `execute`, and a member holding none — because
+ * the question a call asks is the same one, and two copies of this ladder would be two answers to it.
+ */
+function judged(subject: Subject, call: GateCall, deps: GateDeps): string | undefined {
+	if (call.tool === WRITE_TOOL || call.tool === EDIT_TOOL) return laneRefusal(subject, "a file write");
 	if (call.tool === SUBAGENT_TOOL) {
 		const unpinned = deps.pinSubagent(call.input);
-		return unpinned === undefined ? undefined : subagentRefusal(cards, unpinned);
+		return unpinned === undefined ? undefined : subagentRefusal(subject, unpinned);
 	}
-	if (call.tool === BASH_TOOL) return shellRefusal(cards, call.input);
-	if (call.tool === POWERSHELL_TOOL) return laneRefusal(cards, "a PowerShell command");
-	const judged = ACTION_JUDGED[call.tool];
-	if (judged !== undefined) return runsAction(call.input, judged) ? laneRefusal(cards, judged.what) : undefined;
+	if (call.tool === BASH_TOOL) return shellRefusal(subject, call.input);
+	if (call.tool === POWERSHELL_TOOL) return laneRefusal(subject, "a PowerShell command");
+	const actionJudged = ACTION_JUDGED[call.tool];
+	if (actionJudged !== undefined) {
+		return runsAction(call.input, actionJudged) ? laneRefusal(subject, actionJudged.what) : undefined;
+	}
 	return undefined;
 }
 
@@ -156,25 +184,22 @@ function scopeRefusal(executing: readonly Card[], input: unknown, root: string):
 }
 
 /** The refusal for a `bash` call the lane does not allow, or `undefined` when it is read-only git. */
-function shellRefusal(cards: readonly Card[], input: unknown): string | undefined {
+function shellRefusal(subject: Subject, input: unknown): string | undefined {
 	// The one body plan mode also runs: an empty command, the git grammar, and the approved command
 	// written back onto the call. Its sentence names no card, and a batch's door clause names none
-	// either, so the set is named here — one card is already named by the door that ends the sentence.
-	const subject = subjectOf(cards);
-	const state = cards.length === 1 ? "" : `${subject.state}. `;
-	const reason = readOnlyBashRefusal(input, BOARD_PHRASING, `${state}${subject.route} ${subject.exit}`);
+	// either, so the state is named here — one card is already named by the door that ends the sentence.
+	const state = subject.single ? "" : `${subject.state}. `;
+	const reason = readOnlyBashRefusal(input, subject.phrasing, `${state}${subject.route} ${subject.exit}`);
 	return reason === undefined ? undefined : `board: ${capitalized(reason)}`;
 }
 
 /** The refusal for a `subagent` the lane cannot pin read-only. */
-function subagentRefusal(cards: readonly Card[], unpinned: string): string {
-	const subject = subjectOf(cards);
+function subagentRefusal(subject: Subject, unpinned: string): string {
 	return `board: ${subject.state}; ${unpinned} ${subject.route} ${subject.exit}`;
 }
 
 /** The whole refusal for a call the cards' lane does not allow. */
-function laneRefusal(cards: readonly Card[], what: string): string {
-	const subject = subjectOf(cards);
+function laneRefusal(subject: Subject, what: string): string {
 	return `board: ${subject.state}; ${what} needs the card in execute. ${subject.route} ${subject.exit}`;
 }
 
@@ -194,7 +219,27 @@ interface Subject {
 	route: string;
 	/** The escape hatch. */
 	exit: string;
+	/** Whether one card is named, which the shell's grammar already says without a prefix. */
+	single: boolean;
+	/** The words the shell's read-only grammar prints while it refuses. */
+	phrasing: ModePhrasing;
 }
+
+/**
+ * The member holding nothing: where it stands, the two verbs that give it a card, and the door off
+ * the round.
+ *
+ * The one state a hide ever spoke for, asserted here instead. A set that removed the tools and a
+ * sentence that explained the removal were two answers to one question, and the sentence could never
+ * arrive: Pi answers a call to a tool outside the active set with "not found" before `tool_call`.
+ */
+const NO_CARD: Subject = {
+	state: "no card of yours is open",
+	route: "`card take <id>` then `card move <id> lane: execute` opens the work.",
+	exit: "Or `/team leave` to work without the round.",
+	single: false,
+	phrasing: { label: "board", whileDoing: "with no card in hand" },
+};
 
 /** The door a batch names, since there is no single card to move. */
 const MOVE_ASKS = "Move the one you are working with `card move <id> lane: execute`";
@@ -208,13 +253,21 @@ const RELEASE_ASKS = "Or `card release <id>` for the card you are not working.";
 function subjectOf(cards: readonly Card[]): Subject {
 	const only = cards.length === 1 ? cards[0] : undefined;
 	if (only !== undefined) {
-		return { state: `${cardRef(only.id)} is in ${only.lane}`, route: routeSentence(only), exit: exitSentence(only) };
+		return {
+			state: `${cardRef(only.id)} is in ${only.lane}`,
+			route: routeSentence(only),
+			exit: exitSentence(only),
+			single: true,
+			phrasing: BOARD_PHRASING,
+		};
 	}
 	const approved = cards.every((card) => card.contract?.approved !== undefined);
 	return {
 		state: laneClause(cards),
 		route: approved ? `${MOVE_ASKS}.` : `${MOVE_ASKS}; ${NEEDS_CONTRACT}.`,
 		exit: RELEASE_ASKS,
+		single: false,
+		phrasing: BOARD_PHRASING,
 	};
 }
 
