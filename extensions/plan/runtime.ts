@@ -22,7 +22,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
-import type { RolePolicy } from "../../lib/host/policy.ts";
+import type { Policy } from "../../lib/host/policy.ts";
 import { toolResultDetails } from "../../lib/host/tool-result.ts";
 import { PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/host/tool-names.ts";
 import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
@@ -213,7 +213,7 @@ function statusName(path: string): string {
 
 export function createPlanRuntime(
 	pi: ExtensionAPI,
-	policy: RolePolicy,
+	policy: Pick<Policy, "allows">,
 	options: { entryPath?: string } = {},
 ): PlanRuntime {
 	let enabled = false;
@@ -247,7 +247,8 @@ export function createPlanRuntime(
 
 	/** Apply the enabled mode to the active set: one engagement, decided by the registry. */
 	const applyMode = (): void => {
-		if (enabled) tools.engage({ owner: PLAN_OWNER, policy, tools: MODE_TOOLS });
+		if (enabled)
+			tools.engage({ owner: PLAN_OWNER, policy: { isAllowed: (name) => policy.allows(name) }, tools: MODE_TOOLS });
 		else tools.disengage(PLAN_OWNER);
 	};
 

@@ -7,9 +7,10 @@
  * them, so the rule that refuses and the line the model is told are written once each. That line is
  * {@link CLAUSES}, rendered into the turn by `planModeContext()`.
  *
- * Two things stay beside the record until the seat becomes a record of the same shape: the read-only
- * *filter*, which still comes from the role table through `createPlanPolicy`, and the allowlist the
- * effect-table suite still compares against. The shell's grammar is loaded by `import()` below rather
+ * The read-only *filter* is the same record through `stack`: `createPlanPolicy` builds one and answers
+ * the tool-set question with its `allows`, so the rule that keeps a tool active and the rule that
+ * refuses a call are one body. The allowlist the effect-table suite compares against stays beside the
+ * record until that suite reads the stack. The shell's grammar is loaded by `import()` below rather
  * than named in the entry's static graph (`test/dependencies.test.ts`); a judge decides
  * synchronously, so the load is awaited here, once, before a record can be built.
  */
@@ -17,13 +18,12 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ModePhrasing } from "../../lib/git/read-command.ts";
 import {
-	createRolePolicy,
 	isReadCall,
 	type Judge,
 	type Mode,
+	type Policy,
 	pinReadOnlySubagent,
-	ROLES,
-	type RolePolicy,
+	stack,
 	WORKSPACE_READERS,
 } from "../../lib/host/policy.ts";
 import {
@@ -171,18 +171,25 @@ export function planMode(pi: Pick<ExtensionAPI, "getAllTools">): Mode {
 }
 
 /**
- * Build the read-only filter's policy: readers and the trackers are admitted by class, the shells are
- * blocked whatever they claim, and any other tool must carry the MCP `readOnlyHint` to pass — the
- * annotation door this mode keeps because it is a read-only *tool* gate, while the seat's role
- * admission takes no testimony. The door reads the schema with the hint, so a hint cannot admit a tool
- * whose parameters take a file path. `deny` wins over a hint, so an annotated `write` is still refused.
+ * The read-only filter's policy, as the mode's own stack: readers and the trackers are admitted by
+ * class, the shells are blocked whatever they claim, and any other tool must carry the MCP
+ * `readOnlyHint` to pass — the annotation door this mode keeps because it is a read-only *tool* gate,
+ * while the seat's role admission takes no testimony. The door reads the schema with the hint, so a
+ * hint cannot admit a tool whose parameters take a file path. `deny` wins over a hint, so an annotated
+ * `write` is still refused, and a refusal ends with the mode's hatch.
+ *
+ * `classify` and `check` are that answer named for the callers that ask by name rather than by call:
+ * the filter decides whether a tool stays active, and a judge reads a call this policy is built long
+ * before, so `check` here refuses a name the filter refuses and leaves a judged tool alone. The gate
+ * that reads a call is the mode's own `stack` in `index.ts`, where the judges run.
  */
-export function createPlanPolicy(pi: ExtensionAPI): RolePolicy {
-	return createRolePolicy(
-		{ ...ROLES.planning, deny: [...(ROLES.planning.deny ?? []), ...ALWAYS_BLOCKED_TOOLS] },
-		{
-			tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
-			guidance: BLOCKED_GUIDANCE,
-		},
-	);
+export function createPlanPolicy(pi: ExtensionAPI): Policy & { classify(toolName: string): "read-only" | "mutating" } {
+	const policy = stack([planMode(pi)], {
+		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
+	});
+	return {
+		...policy,
+		check: (toolName) => (policy.allows(toolName) ? undefined : policy.check(toolName)),
+		classify: (toolName) => (policy.allows(toolName) ? "read-only" : "mutating"),
+	};
 }
