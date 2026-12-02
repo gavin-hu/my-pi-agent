@@ -8,33 +8,36 @@
  * unchanged; and the same answer rides the turn's own line as one clause, once, in the words a reader
  * acts on rather than the refusal's, which names every source and every path.
  *
- * Its own module rather than `context.ts`, which is one line under the module bar, and it imports
- * nothing at the top: `index.ts` reaches it with `import()`, so the board entry's static graph — and
- * its budget in `test/dependencies.test.ts` — does not move.
+ * The guard is reached through `lib/workflow/door.ts`, the module that applies it on the write path: a
+ * rule is not something a surface imports (`test/layering.test.ts`), and the store is where a surface
+ * asks what a write would say. This module is its own rather than a corner of `context.ts`, which is
+ * one line under the module bar, and `index.ts` loads it with `import()` so the entry's static graph —
+ * `test/dependencies.test.ts`'s budget — does not move.
  */
+
+import { primeRuleGuard, staleRuleOn } from "../../lib/workflow/door.ts";
 
 /** The clause a turn start carries: the fact, the consequence, and the one door — a restart. */
 export const STALE_RULE_NOTE =
 	"restart Pi: the board's rule files are not the ones this process holds, so a write would apply the old rules.";
 
 /**
- * Load the guard, so the rules this process holds are the ones on disk as the session starts.
+ * Take the baseline: the one call `session_start` makes, and the whole reason this module exists.
  *
- * The baseline is taken as `stale-rule.ts` evaluates, so when this import runs is the whole of the
- * fact: loaded later, a tree that had already moved would be accepted as the one in hand.
+ * The digest is `stale-rule.ts`'s, taken as that module evaluates, so an import after a landing
+ * measures the landed tree and calls it what the process holds — see {@link primeRuleGuard}.
  */
 export function prime(): Promise<unknown> {
-	return import("../../lib/workflow/stale-rule.ts");
+	return primeRuleGuard();
 }
 
 /**
  * The clause a turn start should carry now, or `undefined` when the rules this process holds are the
  * ones on disk.
  *
- * `seam` is the door's own `fingerprint` option (`lib/workflow/door.ts`): the digest a suite stands a
- * stale tree behind without touching a file, and the product passes nothing.
+ * `seam` is `createStore`'s `fingerprint` option through {@link staleRuleOn}: the digest a suite stands
+ * a stale tree behind without touching a file, and the product passes nothing.
  */
 export async function staleNote(seam?: () => string | undefined): Promise<string | undefined> {
-	const { staleRule } = await import("../../lib/workflow/stale-rule.ts");
-	return staleRule(seam) === undefined ? undefined : STALE_RULE_NOTE;
+	return (await staleRuleOn(seam)) === undefined ? undefined : STALE_RULE_NOTE;
 }
