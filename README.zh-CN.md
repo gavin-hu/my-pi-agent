@@ -77,7 +77,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | 扩展 | 工具与命令 | 说明 |
 |---|---|---|
 | [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `/plans`, `--plan` | 只读规划：模型先调研，计划经你批准后才写入任何内容。 |
-| [`subagent`](./docs/extensions/subagent.md) | `subagent`, `/agents` | 把任务委派给运行在自己 Pi 进程中的专职智能体 —— 单个、并行、链式或在后台。 |
+| [`subagent`](./docs/extensions/subagent.md) | `subagent` | 把任务委派给运行在自己 Pi 进程中的专职智能体 —— 单个、并行或链式。 |
 | [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | 持久任务列表，同一时刻一项进行中，以一行式 widget 显示。 |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | 持久会话目标，保存在 widget 中，并在每个回合前重述。 |
 | [`question`](./docs/extensions/question.md) | `question` | 向你提出带标签选项的结构化问题，并等待回答。 |

@@ -123,9 +123,9 @@ export function expectBlockBounded(lines: string[], width: number, label: string
  * them would pin the host's release cadence, and the eight expanded fixtures are the
  * gallery's `ctrl+o` variants rather than the block a session shows.
  *
- * Six entries reach the transcript through bytefly's generic fallback — the four
- * `worktree` blocks, `open_path`, and `subagent-background` — which is why the frame
- * resolves each fixture's tool instead of reading `fake.tools` alone: those six are the
+ * Five entries reach the transcript through bytefly's generic fallback — the four
+ * `worktree` blocks and `open_path` — which is why the frame
+ * resolves each fixture's tool instead of reading `fake.tools` alone: those five are the
  * blocks no registered renderer shapes.
  */
 export const COLLAPSED_ROWS: Record<string, number> = {
@@ -185,7 +185,6 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// after the header, between two tasks, and above the totals -- and the section rule and the
 	// rail already separate those groups. The metrics row carries the expand hint beside it.
 	subagent: 10,
-	"subagent-background": 3,
 	// 5 -> 2: the widget above the editor carries the list, so the block states only where the
 	// work stands. The rail is what expanding draws.
 	todo: 2,

@@ -229,12 +229,6 @@ describe("normalizeSubagentConfig", () => {
 			DEFAULT_SUBAGENT_CONFIG.timeoutMs,
 		);
 	});
-
-	test("clamps the background capacity", () => {
-		expect(normalizeSubagentConfig({ backgroundMax: 2 }, DEFAULT_SUBAGENT_CONFIG).backgroundMax).toBe(2);
-		expect(normalizeSubagentConfig({ backgroundMax: 0 }, DEFAULT_SUBAGENT_CONFIG).backgroundMax).toBe(1);
-		expect(normalizeSubagentConfig({ backgroundMax: 99 }, DEFAULT_SUBAGENT_CONFIG).backgroundMax).toBe(8);
-	});
 });
 
 describe("loadSubagentConfig", () => {
@@ -250,13 +244,9 @@ describe("loadSubagentConfig", () => {
 		writeFileSync(join(repo, ".pi", "bytefly.json"), JSON.stringify({ subagent: { timeoutMs: 1_000 } }));
 
 		await withAgentDir((globalDir) => {
-			writeFileSync(
-				join(globalDir, "bytefly.json"),
-				JSON.stringify({ subagent: { timeoutMs: 2_000, backgroundMax: 2 } }),
-			);
+			writeFileSync(join(globalDir, "bytefly.json"), JSON.stringify({ subagent: { timeoutMs: 2_000 } }));
 			const config = loadSubagentConfig(repo);
 			expect(config.timeoutMs).toBe(1_000);
-			expect(config.backgroundMax).toBe(2);
 		}, "subagent-global-");
 	});
 
@@ -309,13 +299,6 @@ describe("resolveMode", () => {
 	test("rejects an agent without a task", () => {
 		const result = resolveMode({ agent: "explorer" });
 		expect("error" in result).toBe(true);
-	});
-
-	test("accepts background only with a single agent and task", () => {
-		expect(resolveMode({ agent: "explorer", task: "find it", background: true })).toEqual({ mode: "single" });
-		expect("error" in resolveMode({ tasks: [task("explorer")], background: true })).toBe(true);
-		expect("error" in resolveMode({ chain: [task("explorer")], background: true })).toBe(true);
-		expect("error" in resolveMode({ agent: "explorer", background: true })).toBe(true);
 	});
 
 	test("enforces the parallel task cap even when schema validation is bypassed", () => {
