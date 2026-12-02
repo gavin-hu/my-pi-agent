@@ -26,18 +26,10 @@ import {
 	sanitizePlanText,
 	sectionDigests,
 } from "./plan-text.ts";
-import { extractSections } from "./sections.ts";
 import { createPlanStore, MAX_PLAN_BYTES, planTitle, slugify, stamp, type PlanSummary } from "./plans.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
 import { createPlanPolicy, PLAN_ALLOWED_TOOLS, PLAN_SAFE_TOOLS } from "./policy.ts";
-import {
-	goalSection,
-	MAX_STEP_LENGTH,
-	PLAN_OUTLINE,
-	PLAN_SECTIONS,
-	planStepSummary,
-	verificationItem,
-} from "./steps.ts";
+import { MAX_STEP_LENGTH } from "./steps.ts";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
@@ -278,7 +270,8 @@ describe("plan store — index", () => {
 		const [row] = await store.index(root);
 
 		expect(row?.title).toBe("slugged-title");
-		expect(row?.steps).toEqual({ done: 0, total: 2 });
+		// The list is prose here: only a `Steps` section counts, so the row promises nothing.
+		expect(row?.steps).toEqual({ done: 0, total: 0 });
 	});
 
 	test("lists an over-limit file without reading it", async () => {
@@ -356,7 +349,7 @@ describe("plan store — atomic writes", () => {
 	test("a step edit leaves no temp file either", async () => {
 		const root = tempDir();
 		const store = repoStore(root);
-		const file = await store.write(root, { title: "Steps", content: "- One" });
+		const file = await store.write(root, { title: "Steps", content: "## Steps\n- One" });
 
 		await store.setSteps(root, file.path, [{ step: 1, status: "completed", expected: "One" }]);
 
@@ -523,12 +516,12 @@ describe("plan store — setSteps", () => {
 	test("accepts an expected text that matches after normalization", async () => {
 		const root = tempDir();
 		const store = repoStore(root);
-		const file = await store.write(root, { title: "Steps", content: "1. Add the cache\n2. Wire it" });
+		const file = await store.write(root, { title: "Steps", content: "## Steps\n1. Add the cache\n2. Wire it" });
 
 		const updated = await store.setSteps(root, file.path, [
 			{ step: 1, status: "completed", expected: " add   the CACHE " },
 		]);
-		expect(updated.content).toBe("1. [x] Add the cache\n2. Wire it");
+		expect(updated.content).toBe("## Steps\n1. [x] Add the cache\n2. Wire it");
 	});
 
 	test("ticks a step past the display cap with the line the file holds", async () => {
@@ -546,23 +539,23 @@ describe("plan store — setSteps", () => {
 	test("ticks off a step and returns the rewritten plan", async () => {
 		const root = tempDir();
 		const store = repoStore(root);
-		const file = await store.write(root, { title: "Steps", content: "1. One\n2. Two" });
+		const file = await store.write(root, { title: "Steps", content: "## Steps\n1. One\n2. Two" });
 
 		const updated = await store.setSteps(root, file.path, [{ step: 2, status: "completed", expected: "Two" }]);
-		expect(updated.content).toBe("1. One\n2. [x] Two");
-		expect(readFileSync(file.path, "utf-8")).toBe("1. One\n2. [x] Two");
+		expect(updated.content).toBe("## Steps\n1. One\n2. [x] Two");
+		expect(readFileSync(file.path, "utf-8")).toBe("## Steps\n1. One\n2. [x] Two");
 	});
 
 	test("applies a batch in one write", async () => {
 		const root = tempDir();
 		const store = repoStore(root);
-		const file = await store.write(root, { title: "Steps", content: "1. One\n2. Two\n3. Three" });
+		const file = await store.write(root, { title: "Steps", content: "## Steps\n1. One\n2. Two\n3. Three" });
 
 		const updated = await store.setSteps(root, file.path, [
 			{ step: 1, status: "completed", expected: "One" },
 			{ step: 3, status: "completed", expected: "Three" },
 		]);
-		expect(updated.content).toBe("1. [x] One\n2. Two\n3. [x] Three");
+		expect(updated.content).toBe("## Steps\n1. [x] One\n2. Two\n3. [x] Three");
 	});
 
 	test("rejects an out-of-range step without touching the file", async () => {
@@ -631,142 +624,6 @@ describe("plan store — saveFeedback", () => {
 
 		await expect(store.saveFeedback(root, join(root, ".pi", "plans", "nope.md"), [])).rejects.toThrow(/No plan file/);
 		await expect(store.saveFeedback(root, join(root, "outside.md"), [])).rejects.toThrow(/No plan file/);
-	});
-});
-
-describe("plan outline", () => {
-	test("documents the sections in order and a checkbox step", () => {
-		const headings = PLAN_OUTLINE.split("\n")
-			.filter((line) => line.startsWith("## "))
-			.map((line) => line.slice(3).trim());
-		expect(headings).toEqual([...PLAN_SECTIONS]);
-		expect(PLAN_OUTLINE.startsWith("# <Title>")).toBe(true);
-		expect(PLAN_OUTLINE.split("## Steps")[1].split("\n## ")[0]).toContain("- [ ] ");
-	});
-
-	test("shows the surface before and after under Visual, before the steps", () => {
-		const visual = PLAN_OUTLINE.split("## Visual")[1].split("\n## ")[0];
-		// Two frames, both untagged: a transcript carries its output, so it is not code.
-		expect(visual.match(/^```/gm)?.length).toBe(4);
-		expect(visual).not.toContain("```bash");
-		// The caption names what to look at, and that the two frames are a comparison.
-		const caption = visual.split("\n").filter((line) => line.trim() !== "")[0];
-		expect(caption).toContain("startup");
-		expect(caption).toContain("before and after");
-		expect(PLAN_OUTLINE.indexOf("## Visual")).toBeGreaterThan(PLAN_OUTLINE.indexOf("## Approach"));
-		expect(PLAN_OUTLINE.indexOf("## Visual")).toBeLessThan(PLAN_OUTLINE.indexOf("## Steps"));
-	});
-
-	test("asks for a one-sentence goal and commands to verify", () => {
-		expect(PLAN_OUTLINE).toContain("One sentence: the outcome this change delivers");
-		expect(PLAN_OUTLINE.split("## Verification")[1]).toContain("```bash");
-	});
-
-	test("is itself a valid plan", () => {
-		// The template is what a model copies, so the example document has to parse:
-		// eight sections in order, two tracked steps, and one verification item.
-		expect(extractSections(PLAN_OUTLINE).map((section) => section.title)).toEqual(["<Title>", ...PLAN_SECTIONS]);
-		expect(planStepSummary(PLAN_OUTLINE)).toEqual({ total: 2, elided: 0, hasStepsSection: true });
-		expect(verificationItem(PLAN_OUTLINE)?.content).toBe("Verify: bun test src/config.test.ts; bun run check");
-	});
-});
-
-describe("plan verification item", () => {
-	const plan = (verification: string): string =>
-		["# Plan", "", "## Steps", "- [ ] One", "", "## Verification", verification].join("\n");
-
-	test("collapses the section into one trailing item", () => {
-		expect(verificationItem(plan("- `bun run check` passes\n- approve and merge"))).toEqual({
-			content: "Verify: bun run check passes; approve and merge",
-			status: "pending",
-		});
-	});
-
-	test("finds the heading whatever its case or emphasis", () => {
-		const source = ["# Plan", "## Steps", "- [ ] One", "## **VERIFICATION**", "Run the suite"].join("\n");
-		expect(verificationItem(source)?.content).toBe("Verify: Run the suite");
-	});
-
-	test("strips checkboxes and numbered markers", () => {
-		expect(verificationItem(plan("1. [ ] first check\n2. second check"))?.content).toBe(
-			"Verify: first check; second check",
-		);
-	});
-
-	test("carries a fenced block's commands without its fence", () => {
-		// The outline asks for the commands in a fence, so the fence lines are
-		// punctuation: the tracked item is the commands, joined.
-		expect(verificationItem(plan("```bash\nbun test\nbun run check\n```"))?.content).toBe(
-			"Verify: bun test; bun run check",
-		);
-	});
-
-	test("drops a fence line even without a closing fence", () => {
-		// A trailing fence is still a fence line, so the rule is one rule: the
-		// command lines inside the section are what the item carries.
-		expect(verificationItem(plan("run the suite\n```sh\nbun test"))?.content).toBe("Verify: run the suite; bun test");
-	});
-
-	test("ignores a verification heading inside a fence", () => {
-		expect(
-			verificationItem(["# Plan", "```md", "## Verification", "- not a section", "```"].join("\n")),
-		).toBeUndefined();
-	});
-
-	test("returns undefined without the section, or with an empty one", () => {
-		expect(verificationItem("# Plan\n\n## Steps\n- [ ] One")).toBeUndefined();
-		expect(verificationItem(plan("   "))).toBeUndefined();
-	});
-
-	test("elides a long section like a long step", () => {
-		const item = verificationItem(plan("- " + "x".repeat(400)));
-		expect(item?.content.length).toBe(MAX_STEP_LENGTH);
-		expect(item?.content.endsWith("…")).toBe(true);
-	});
-
-	test("uses the first of two verification headings", () => {
-		const source = ["# Plan", "## Steps", "- [ ] One", "## Verification", "first", "## Verification", "second"].join(
-			"\n",
-		);
-		expect(verificationItem(source)?.content).toBe("Verify: first");
-	});
-
-	test("returns undefined for a plan with no Steps heading, whose list is the plan", () => {
-		expect(verificationItem(["# Plan", "## Verification", "- run the suite"].join("\n"))).toBeUndefined();
-	});
-});
-
-describe("plan goal section", () => {
-	test("reads the first paragraph of the Goal section", () => {
-		const source = [
-			"# Plan",
-			"",
-			"## Goal",
-			"Protect the public API",
-			"without breaking existing clients.",
-			"",
-			"## Steps",
-			"- [ ] One",
-		].join("\n");
-		expect(goalSection(source)).toBe("Protect the public API without breaking existing clients.");
-	});
-
-	test("strips a list marker and inline markdown", () => {
-		expect(goalSection("## Goal\n- **Ship** the `parser`\n")).toBe("Ship the parser");
-	});
-
-	test("skips leading blank lines and reports an empty section as undefined", () => {
-		expect(goalSection("## Goal\n\n  ship it\n")).toBe("ship it");
-		expect(goalSection("## Goal\n\n## Steps\n- [ ] One")).toBeUndefined();
-	});
-
-	test("ignores a Goal heading inside a code fence", () => {
-		expect(goalSection("```md\n## Goal\nnot this\n```\n")).toBeUndefined();
-	});
-
-	test("is undefined without the section, and for a deeper heading", () => {
-		expect(goalSection("# Plan\n\n## Context\nx")).toBeUndefined();
-		expect(goalSection("### Goal\nnot the outline's section")).toBeUndefined();
 	});
 });
 

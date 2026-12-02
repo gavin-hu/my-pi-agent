@@ -1,11 +1,10 @@
 /**
- * Plan-document sections (pure).
+ * A plan's headings (pure): where a reader is, never what the plan means.
  *
- * One fence-aware scan of a plan's markdown: the review screen navigates by
- * section, the `plan` tool's `steps` action looks up `## Steps`, a carried comment finds the
- * block it belongs to, and the browser outline lists the same headings. A second
- * scanner would disagree about a heading inside a fence, so every reader goes
- * through this module.
+ * One fence-aware scan of the body's markdown, shared by everything that navigates or compares
+ * a plan: the review screen's sections, the browser outline, a carried comment finding its
+ * block, and the `steps` action's `## Steps`. The promise's meaning is in the block's fields;
+ * a heading here is a position, and so a plan may name its sections anything it likes.
  *
  * The scan is deliberately smaller than CommonMark: a heading is up to three
  * leading spaces, a space after the hashes, and an optional closing run; a fence
