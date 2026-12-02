@@ -161,6 +161,56 @@ describe("createToolSetNarrowings", () => {
 		expect(narrowings.hidden("board-envelope")).toEqual([]);
 	});
 
+	test("an adopted list is given back by the last disengage", () => {
+		// The state #1156 stranded a session in: a reload restored a narrow set, and the process that
+		// narrowed it is gone. The branch entry is the only memory, so it is what the registry adopts.
+		const fake = host(["read", "grep"]);
+		const narrowings = createToolSetNarrowings(fake.host);
+		narrowings.adopt(["write", "bash"]);
+		narrowings.engage(plan);
+		expect(fake.active()).toEqual(["read", "grep", "plan"]);
+		narrowings.disengage("plan");
+		expect(new Set(fake.active())).toEqual(new Set(["read", "grep", "write", "bash"]));
+	});
+
+	test("an adopted list never widens past a mode still engaged", () => {
+		const fake = host(["read"]);
+		const narrowings = createToolSetNarrowings(fake.host);
+		narrowings.adopt(["write", "git"]);
+		narrowings.engage(plan);
+		// `git` is the envelope's verb and `write` is refused by both: one leave gives back neither while
+		// the other mode still hides them.
+		const wide: Narrowing = { ...envelope, policy: policy(["read", "git"]) };
+		narrowings.engage(wide);
+		narrowings.disengage("board-envelope");
+		expect(fake.active()).not.toContain("write");
+	});
+
+	test("adopting writes nothing, and the derive after it writes once", () => {
+		const fake = host(["read"]);
+		const narrowings = createToolSetNarrowings(fake.host);
+		// Seeding is a claim about names, not a set: the caller's own door is what moves the host, so a
+		// seed and the rule that judges it cost one `setActiveTools` rather than a widen then a re-narrow.
+		narrowings.adopt(["write"]);
+		expect(fake.writes()).toBe(0);
+		narrowings.disengage("plan");
+		expect(fake.writes()).toBe(1);
+		expect(new Set(fake.active())).toEqual(new Set(["read", "write"]));
+	});
+
+	test("adopting a name the host already shows, or one already hidden, adds nothing", () => {
+		const fake = host(["read"]);
+		const narrowings = createToolSetNarrowings(fake.host);
+		narrowings.engage(plan);
+		const after = fake.writes();
+		// `read` is active and `write` is a name the registry hid itself: a repeated adoption must not grow
+		// the list, and nothing here may move the host again.
+		narrowings.adopt(["read", "write", "write"]);
+		narrowings.engage(plan);
+		expect(fake.writes()).toBe(after);
+		expect(narrowings.hidden("plan")).toEqual(["write"]);
+	});
+
 	test("a derive that changes nothing writes nothing", () => {
 		const fake = host(["read", "write"]);
 		const narrowings = createToolSetNarrowings(fake.host);
