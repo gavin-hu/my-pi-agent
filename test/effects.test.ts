@@ -1,11 +1,13 @@
 /**
- * The effect table against the tools that exist, each mode against the list it replaced, and the
- * cell no mode had before: planning while holding the seat.
+ * The effect table against the tools that exist, and each surviving mode against the list it replaced.
  *
  * The walk is the anti-drift device this refactor stands on: `REGISTERED` is every tool the package
  * registers, imported from the module that registers it, so a renamed or newly registered tool fails
  * here until its row exists. Each mode is one record through `stack`, and its admitted set is frozen
  * here as data — the names the hand-kept list carried, written out — so a widened grant fails here.
+ *
+ * The board's own record is gone (#1173): a seat narrows nothing and refuses nothing, so there is no
+ * mode to freeze. Admission is `write-gate.ts`'s, and its sentences are frozen in `write-gate.test.ts`.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -22,8 +24,6 @@ import {
 	stack,
 	takesPath,
 } from "../lib/host/policy.ts";
-import { LEAD_ALLOWED_TOOLS } from "../extensions/board/runtime.ts";
-import { seatMode } from "../extensions/board/seat-mode.ts";
 import { planMode } from "../extensions/plan/policy.ts";
 import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/workflow/actions.ts";
 import {
@@ -37,7 +37,6 @@ import {
 	PLAN_TOOL,
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
-	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
 	TODO_TOOL,
 	WATCH_TOOL,
@@ -164,27 +163,14 @@ describe("the work question", () => {
 describe("the modes", () => {
 	/** Plan's record over a host with no tools, so its door has nothing to open. */
 	const plan = planMode(piWith([]));
-	/** The seat's record with a pin that always succeeds: this file asks it by name, never a pin. */
-	const seat = seatMode(() => undefined);
 
-	/** The three sets, frozen: the names each hand-kept list carried, written out, so this file is the
-	 * record of what those lists were. The seat's seventeen; plan's fourteen plus the doctor and git. */
+	/** The sets, frozen: the names each hand-kept list carried, written out, so this file is the
+	 * record of what those lists were. Plan's fourteen plus the doctor and git. */
 	const FROZEN = {
-		seat: "read grep find ls read_doc run_doctor web_search web_fetch todo goal question plan board card session git subagent",
 		plan: "read grep find ls read_doc todo goal bash question web_search web_fetch subagent board card run_doctor git",
 		rewind: "read grep find ls read_doc web_search web_fetch run_doctor todo goal question git",
 	};
 	const frozen = (names: string): string[] => names.split(" ").sort();
-
-	test("the seat holds the names its list carried, and keeps the shell only to word a refusal", () => {
-		const policy = stack([seat]);
-		// The export the docs gate reads is the record's own set, so the page cannot drift from it.
-		expect([...LEAD_ALLOWED_TOOLS].sort()).toEqual(frozen(FROZEN.seat));
-		// `allows` is the name-level gate, not the set: the judged shell answers true so a call already
-		// in flight can be refused in the seat's words, while the set never offers one (`inSeatSet`).
-		expect(admitted(policy, KNOWN)).toEqual(frozen(`${FROZEN.seat} ${BASH_TOOL}`));
-		expect(policy.admits(BASH_TOOL, { command: "git log" })).toBe(false);
-	});
 
 	test("plan holds the names its list carried, plus the doctor and the git reader its class covers", () => {
 		expect(admitted(stack([plan]), KNOWN)).toEqual(frozen(FROZEN.plan));
@@ -196,71 +182,54 @@ describe("the modes", () => {
 	});
 
 	/** One name from every class, with the answer each frozen set gives it. */
-	const SAMPLE: ReadonlyArray<readonly [string, boolean, boolean, boolean]> = [
-		// name, seat, plan, rewind
-		["read", true, true, true], // a reader
-		[READ_DOC_TOOL, true, true, true], // a reader
-		[TODO_TOOL, true, true, true], // a tracker
-		[QUESTION_TOOL, true, true, true], // a tracker
-		[PLAN_TOOL, true, false, false], // the plan file: the seat's session, and not plan's own
-		[BASH_TOOL, true, true, false], // judged by both, held by neither
-		["powershell", false, false, false], // process, with no read-only form
-		[WRITE_TOOL, false, false, false], // tree
-		[EDIT_TOOL, false, false, false], // tree
-		[SUBAGENT_TOOL, true, true, false], // tree, judged and pinned
-		[BOARD_TOOL, true, true, false], // board
-		[CARD_TOOL, true, true, false], // board
-		["memory", false, false, false], // session, declined by the seat
-		["open_path", false, false, false], // session, declined
-		["code_review", false, false, false], // board, declined
-		["mcp__fs__read", false, false, false], // the gap: no row
+	const SAMPLE: ReadonlyArray<readonly [string, boolean, boolean]> = [
+		// name, plan, rewind
+		["read", true, true], // a reader
+		[READ_DOC_TOOL, true, true], // a reader
+		[TODO_TOOL, true, true], // a tracker
+		[QUESTION_TOOL, true, true], // a tracker
+		[PLAN_TOOL, false, false], // the plan file: not plan's own
+		[BASH_TOOL, true, false], // judged by plan, held by neither
+		["powershell", false, false], // process, with no read-only form
+		[WRITE_TOOL, false, false], // tree
+		[EDIT_TOOL, false, false], // tree
+		[SUBAGENT_TOOL, true, false], // tree, judged and pinned
+		[BOARD_TOOL, true, false], // board
+		[CARD_TOOL, true, false], // board
+		["memory", false, false], // session
+		["open_path", false, false], // session
+		["code_review", false, false], // board
+		["mcp__fs__read", false, false], // the gap: no row
 	];
 
 	test("every class answers the sample name by name", () => {
-		const policies = [stack([seat]), stack([plan]), stack([REWIND])] as const;
+		const policies = [stack([plan]), stack([REWIND])] as const;
 		for (const [name, ...answers] of SAMPLE) {
 			answers.forEach((answer, index) => expect(policies[index].allows(name), name).toBe(answer));
 		}
 	});
 });
 
-describe("the cell: planning while holding the seat", () => {
-	// Two records in one stack: grants intersect, and the judges and denials union.
-	const both = stack([planMode(piWith([])), seatMode(() => undefined)]);
+describe("the cell: planning beside a second record", () => {
+	// Two records in one stack: grants intersect, and the judges and hatches union. The board's own
+	// record is gone (#1173), so the second is the read-only one rewind runs — the cell's point is the
+	// composition, not which mode supplies it.
+	const both = stack([planMode(piWith([])), REWIND]);
 
-	test("admits the board's read, refuses its write, and holds no shell at all", () => {
+	test("keeps plan's own sentence and the readers both records grant", () => {
 		expect(both.admits(BOARD_TOOL, { action: "read" })).toBe(true);
 		expect(both.check(CARD_TOOL, { action: "take" })?.reason).toBe(
 			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `exit` and get approval before using it.",
 		);
-		// The seat grants no process, and judges every shell itself rather than by grammar.
-		expect(both.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
-			"The seat is coordination: `git` reads the repository; `/lead drop` gives the tools back before running a shell.",
-		);
+		// The other record grants no process, so the shell is plan's to word and stays plan's to refuse.
 		expect(both.check(BASH_TOOL, { command: "rm -rf x" })?.reason).toBe(
 			'only read-only git commands run in the shell while planning (got "rm"). Use the read, grep, find, and ls tools for files. Call `plan` action `exit` and get approval before using it.',
 		);
 	});
 
-	test("refuses the seat's denied names and the tree, and pins the child once", () => {
-		expect(both.check("memory", {})?.reason).toBe('"memory" is not read-only.');
-		expect(both.check(WRITE_TOOL, {})?.reason).toBe(
-			'"write" is not read-only. Call `plan` action `exit` and get approval before using it.',
-		);
-		const pin =
-			'the registered "subagent" tool does not support read-only delegation; explore with the structured tools instead.';
-		const refusal = both.check(SUBAGENT_TOOL, {})?.reason ?? "";
-		expect(refusal).toBe(`${pin} Call \`plan\` action \`exit\` and get approval before using it.`);
-		// One sentence from the record that refuses, not one from each mode: a second copy is the bug.
-		expect(refusal.split(pin)).toHaveLength(2);
-	});
-
-	test("a child that can honour the flag is pinned rather than refused", () => {
-		const input: Record<string, unknown> = {};
-		const capable = piWith([{ name: SUBAGENT_TOOL, parameters: { properties: { [SUBAGENT_READ_ONLY_PARAM]: {} } } }]);
-		const planning = stack([planMode(capable), seatMode(() => undefined)]);
-		expect(planning.admits(SUBAGENT_TOOL, input)).toBe(true);
-		expect(input[SUBAGENT_READ_ONLY_PARAM]).toBe(true);
+	test("intersects the grants rather than widening to the wider record", () => {
+		expect(both.allows(WRITE_TOOL)).toBe(false);
+		expect(both.allows(GIT_TOOL)).toBe(true);
 	});
 });
 
@@ -301,7 +270,6 @@ describe("the refusals, to the byte", () => {
 		const reasons = [
 			plan.check(BOARD_TOOL, { action: "add" })?.reason,
 			plan.check(CARD_TOOL, { action: "take" })?.reason,
-			stack([seatMode(() => undefined)]).check(CARD_TOOL, { action: "take" })?.reason,
 		];
 		expect(reasons[0]).toBe(
 			"Plan mode: `add` changes the board — only `read` or `state` read it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `exit` and get approval before using it.",
@@ -309,24 +277,7 @@ describe("the refusals, to the byte", () => {
 		expect(reasons[1]).toBe(
 			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `exit` and get approval before using it.",
 		);
-		// The seat appends no hatch of its own: its one door is already in the sentence.
-		expect(reasons[2]).toBe(
-			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved.",
-		);
 		for (const reason of reasons) expect(reason).not.toContain("  ");
-	});
-});
-
-describe("the gap at each door", () => {
-	const seat = stack([seatMode(() => undefined)]);
-
-	test("the seat names the gap rather than the tool alone, and takes no annotation as testimony", () => {
-		expect(seat.allows("mcp__fs__read")).toBe(false);
-		expect(effectOf("mcp__fs__read")).toBeUndefined();
-		expect(seat.check("mcp__fs__read", {})?.reason).toBe('"mcp__fs__read" is not read-only.');
-		// The seat's record opens no door, so a tool's own claim adds nothing to its answer.
-		const claimed = stack([seatMode(() => undefined)], { tools: () => ({ annotations: { readOnlyHint: true } }) });
-		expect(claimed.allows("mcp__fs__read")).toBe(false);
 	});
 });
 
@@ -371,7 +322,7 @@ describe("the annotation door and the schema", () => {
 		// grant, which is how a reader with a path stays available while a hint with one does not.
 		const git = (await registeredTools()).find((tool) => tool.name === GIT_TOOL);
 		expect(git?.annotations?.readOnlyHint).toBe(true);
-		expect(takesPath(git?.parameters), "the seat's git reader takes a path").toBe(true);
+		expect(takesPath(git?.parameters), "the board's git reader takes a path").toBe(true);
 		const planning = stack([planMode(piWith([]))], { tools: (name) => (name === GIT_TOOL ? git : undefined) });
 		expect(planning.allows(GIT_TOOL)).toBe(true);
 		expect(planning.check(GIT_TOOL)).toBeUndefined();

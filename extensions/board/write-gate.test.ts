@@ -20,6 +20,7 @@ import { JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
+import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -55,8 +56,9 @@ function gate(
 	tool: string,
 	input: unknown,
 	probe: (input: unknown) => string | undefined = pin,
+	leashed = false,
 ) {
-	return gateRefusal(held, { tool, input }, { root: ROOT, pinSubagent: probe });
+	return gateRefusal(held, { tool, input }, { root: ROOT, pinSubagent: probe, leashed });
 }
 
 /** A probe that honours the pin, the way a `subagent` tool that declares the parameter does. */
@@ -79,6 +81,40 @@ describe("a session with no card in flight", () => {
 		expect(gate(held, "board", { action: "move", card: "928", lane: "execute" })).toBeUndefined();
 		expect(gate(held, "session", { action: "claim", paths: "a.ts" })).toBeUndefined();
 		expect(gate(held, "todo", { items: [] })).toBeUndefined();
+	});
+});
+
+describe("a team member holding nothing", () => {
+	/** The gate as a member's turn supplies it: on the team, and owed the write that gives it a card. */
+	const member = (tool: string, input: unknown) => gate([], tool, input, pin, true);
+
+	test("refuses the work, and names the two verbs and the way off the round", () => {
+		// The state a hide used to speak for (#1173). Nothing is removed now, so this sentence is the
+		// whole of the narrow — and it has to name an opening, or the member is stuck.
+		expect(member("write", { path: "anywhere.ts" })).toBe(
+			"board: no card of yours is open; a file write needs the card in execute. `card take <id>` then `card move <id> lane: execute` opens the work. Or `/team leave` to work without the round.",
+		);
+		expect(member("edit", { path: "anywhere.ts" })).toContain("no card of yours is open");
+		expect(member("bash", { command: "bun run check" })).toContain("no card of yours is open");
+	});
+
+	test("still reads the repository with git, and still passes the board's own verbs", () => {
+		// The grammar is the same one the lane uses: a read-only command is not work.
+		expect(member("bash", { command: "git log -1" })).toBeUndefined();
+		expect(member("read", { path: "lib/board/card.ts" })).toBeUndefined();
+		expect(member("todo", { items: [] })).toBeUndefined();
+	});
+
+	test("pins a delegated child rather than refusing it", () => {
+		const call: Record<string, unknown> = { prompt: "look" };
+		expect(member("subagent", call)).toBeUndefined();
+		expect(call.readOnly).toBe(true);
+	});
+
+	test("a seat and a solo board are owed nothing, because neither can take the card", () => {
+		// The seat is a licence (`seatTakes` refuses it a card); a board with no bus is somebody's list.
+		expect(gate([], "write", { path: "anywhere.ts" }, pin, false)).toBeUndefined();
+		expect(gate([], "bash", { command: "bun run check" }, pin, false)).toBeUndefined();
 	});
 });
 
@@ -331,12 +367,31 @@ describe("the handler the model meets", () => {
 		});
 	});
 
-	test("answers the seat's sentence first, because the seat is coordination and holds no card", async () => {
+	test("refuses a member holding nothing the two verbs, and the door off the round", async () => {
 		await withEnv(ENABLED, async () => {
-			const seated = await boardAt({ seat: true });
-			const refused = await seated.call("write", { path: "extensions/board/write-gate.ts" });
-			expect(refused?.reason).toContain("The seat is coordination");
-			expect(refused?.reason).not.toContain("is in plan");
+			// The state a hide used to speak for (#1173): on the team, and owed a card. The tool is still
+			// offered; this is the sentence that replaces the removal.
+			const next = await boardAt({ claim: false });
+			writeJoinedRecord(await next.harness.runtime.busDir(next.harness.cwd), {
+				id: next.harness.ctx.sessionManager.getSessionId(),
+				label: "member",
+				lastSeen: next.harness.now,
+			});
+			const refused = await next.call("write", { path: "extensions/board/write-gate.ts" });
+			expect(refused?.block).toBe(true);
+			expect(refused?.reason).toContain("no card of yours is open");
+			expect(refused?.reason).toContain("card take <id>");
+			expect(refused?.reason).toContain("/team leave");
+		});
+	});
+
+	test("refuses a seated session nothing: the seat is a licence and holds no card", async () => {
+		await withEnv(ENABLED, async () => {
+			// A seat holds no card (`seatTakes`), which is the state this asserts: everything a member
+			// would be refused runs here, because the coordinator has to run the build it lands.
+			const seated = await boardAt({ seat: true, claim: false });
+			expect(await seated.call("write", { path: "extensions/board/write-gate.ts" })).toBeUndefined();
+			expect(await seated.call("bash", { command: "bun run check" })).toBeUndefined();
 		});
 	});
 });

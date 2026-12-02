@@ -31,7 +31,6 @@ import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";
 import type { BoardAuthority } from "../../lib/board/settings.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { namedRows, wordFor } from "../../lib/team/teammate.ts";
-import { envelopeLine, MAX_ENVELOPE_CHARS, type EnvelopeNotice } from "./envelope-line.ts";
 
 /** The marker the model reads, and the custom type the session stores. */
 export const BOARD_CONTEXT_MARKER = "[BOARD]";
@@ -96,25 +95,13 @@ export async function heldCards(
  * — a path it could not take, the cards it released — one bullet each inside the same ceiling,
  * so one sentence cannot push the line past it.
  *
- * `notice` is the envelope's own sentence (#1157): why the tool set is short, and the one write
- * that widens it. It goes above the bullets and is paid for out of them, so the ceiling does not
- * move; a session holding nothing gets it alone, because that is the case the line exists for.
+ * Nothing is hidden any more (#1173), so the line has no narrow to explain: it names the cards this
+ * session holds and the writes a turn start made, and the gate says the rest when a call asks.
  */
-export function buildBoardContext(
-	held: readonly Card[],
-	notes: readonly string[] = [],
-	notice?: EnvelopeNotice,
-): string | undefined {
-	const narrowed = notice === undefined ? undefined : fitLine(envelopeLine(notice), MAX_ENVELOPE_CHARS);
-	// Nothing held and nothing swept is no message at all — unless the set is narrowed, which is the one
-	// thing a session holding nothing still has to hear.
-	if (held.length === 0) {
-		if (notes.length === 0) return narrowed === undefined ? undefined : `${BOARD_CONTEXT_MARKER} ${narrowed}`;
-		if (narrowed === undefined) return releasedLine(notes);
-		return [`${BOARD_CONTEXT_MARKER} ${narrowed}`, ...notes.map((note) => `- ${fitLine(note)}`)].join("\n");
-	}
+export function buildBoardContext(held: readonly Card[], notes: readonly string[] = []): string | undefined {
+	// Nothing held and nothing swept is no message at all.
+	if (held.length === 0) return notes.length === 0 ? undefined : releasedLine(notes);
 	const lines = [`${BOARD_CONTEXT_MARKER} ${plural(held.length, "card")} ${held.length === 1 ? "is" : "are"} yours:`];
-	if (narrowed !== undefined) lines.push(narrowed);
 	const tail = notes.map((note) => `\n- ${fitLine(note)}`).join("");
 	let shown = 0;
 	for (const card of held.slice(0, MAX_CONTEXT_CARDS)) {
@@ -384,9 +371,9 @@ export function buildLeadContext(facts: LeadFacts): string {
  *
  * The grants are the mode's own constant rather than a fact read from the board: they are what the
  * seat is, and a line that took them from a record could advertise a surface the policy does not
- * hold. The one exception is the work grant, because it is a record's fact and it changes both
- * halves of the line — a seat that may hold a card is not narrowed, and the card is then the leash.
- * The charter rides here because it is stated nowhere else.
+ * hold. Nothing about the tool set rides here any more (#1173): the seat narrows nothing, so the
+ * line says who holds the office and what the pen may do, and the gate says the rest. The charter
+ * rides here because it is stated nowhere else.
  */
 function standingLine(standing: LeadStanding, authority: BoardAuthority): string {
 	// No seat is the one standing a reader must act on: the pen spends nobody's judgement, so nothing

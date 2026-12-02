@@ -54,6 +54,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: the tool set is membership's, and a card's lane refuses in words, so no tool is hidden (#1173)
+
 - `refactor`: plan and lead are records over that judge, stacked by intersection (#1143)
 
 - `docs`: the landing clause states what the door accepts now (#1129)

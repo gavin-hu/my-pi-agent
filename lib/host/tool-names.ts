@@ -72,8 +72,9 @@ export const EDIT_TOOL = "edit";
 export const BASH_TOOL = "bash";
 
 /**
- * The seat's read-only `git` tool. `board` registers it, `lib/policy.ts` classifies it, and the
- * seat's `MODE_TOOLS` activates it, so the name lives here rather than in the extension alone.
+ * The read-only `git` tool. `board` registers it, `lib/policy.ts` classifies it, and the board's
+ * membership surface activates it beside `board` and `card`, so the name lives here rather than in
+ * the extension alone.
  */
 export const GIT_TOOL = "git";
 

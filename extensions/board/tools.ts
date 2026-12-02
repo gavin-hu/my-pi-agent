@@ -8,7 +8,8 @@
  * prompt budget measures, and the transcript hooks `render.ts` owns.
  *
  * The `git` tool is small enough to keep here: it builds its argv in `lib/git/read.ts` and never reaches
- * a shell.
+ * a shell. It is offered with the board and `card` (`MEMBER_TOOLS`), because it is what a session reads
+ * the repository with when it does not want a shell — a coordinator most of all.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -216,7 +217,7 @@ function registerGitTool(pi: ExtensionAPI): void {
 	pi.registerTool({
 		name: GIT_TOOL,
 		label: "Git",
-		// Inactive until `MODE_TOOLS` activates it: no other role needs a repository reader as a tool.
+		// Inactive until membership offers it (`MEMBER_TOOLS`): a repository reader a team gets with the round.
 		defaultActive: false,
 		description: GIT_DESCRIPTION,
 		promptSnippet: GIT_SNIPPET,
