@@ -22,7 +22,7 @@ import { createHash } from "node:crypto";
 import { stripControlChars } from "../../lib/core/text.ts";
 import { displayFeedback, stripFeedback } from "./feedback.ts";
 import { parseRecord } from "./record.ts";
-import { extractSections, sectionKeys, type PlanSection } from "./sections.ts";
+import { extractSections, sectionKeys, type PlanSection } from "./headings.ts";
 import { planBlocks } from "./blocks.ts";
 
 /** Spaces a tab expands to; the terminal's own tab stops are not width-modelled. */
