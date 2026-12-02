@@ -15,7 +15,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine, stripControlChars } from "../../../lib/core/text.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/chrome.ts";
+import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/tui/dock-screen.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { keyValueRow, statusRow } from "../../../lib/tui/rows.ts";

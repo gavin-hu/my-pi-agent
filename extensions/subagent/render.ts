@@ -20,7 +20,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { Container, Markdown, Spacer, Text, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import { formatDuration, sanitizeLine, shortenPath, stripControlChars } from "../../lib/core/text.ts";
 
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { messageText, rejectionLine, reuseCallText, syncElapsedTimer, toolCallTitle } from "../../lib/tui/tool.ts";
 import { ARROW, expandHint, GLYPH_SEQUENCES, GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { centeredRule } from "../../lib/tui/rules.ts";

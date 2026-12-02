@@ -17,9 +17,9 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { Text, truncateToWidth, visibleWidth, type EditorTheme, type OverlayOptions } from "@earendil-works/pi-tui";
+import { type Component, truncateToWidth, visibleWidth, type OverlayOptions } from "@earendil-works/pi-tui";
 import { SEPARATORS } from "./glyphs.ts";
-import { BODY_INDENT } from "./fit.ts";
+import { BODY_INDENT, bodyIndent } from "./fit.ts";
 import { plainRule, titleRule } from "./rules.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
@@ -267,39 +267,19 @@ export function placeSections(input: PlacedSections): string[] {
 }
 
 /**
- * Reuse the previous render's `Text` component when it is one, so a tool
- * renderer updates in place instead of allocating on every render. Every
- * extension's `renderCall`/`renderResult` uses this idiom.
- */
-export function reuseText(last: unknown, initial = ""): Text {
-	return last instanceof Text ? last : new Text(initial, 0, 0);
-}
-
-/**
- * A tool result's own `details`, or `undefined` when it is Pi's rejection
- * result.
+ * Render `inner` at the width the indent leaves, so nothing is lost to the
+ * prefix. An absent `inner` renders nothing, so a tool with no output adds no
+ * blank block. The lines are not indented yet; a caller that has to inspect the
+ * block before placing it passes them to `indentBlockLines`.
  *
- * Pi validates a call before `execute`; a validation failure or a permission
- * block returns `{ content, details: {}, isError: true }` with the reason only
- * in `content`. A tool's own details always carries at least one field, so an
- * empty object marks that rejection. Renderers use this to fall back to the
- * message instead of reading an empty object as state.
+ * Readonly because they are the inner component's own render result: Pi's
+ * `Component` hands back an array it may cache and reuse across frames, so a
+ * caller must not edit one in place.
  */
-export function toolDetails<T extends object>(details: unknown): T | undefined {
-	if (typeof details !== "object" || details === null) return undefined;
-	return Object.keys(details).length > 0 ? (details as T) : undefined;
-}
-
-/** Minimal editor theme for an extension-owned inline editor, on semantic roles. */
-export function editorTheme(theme: Theme): EditorTheme {
-	return {
-		borderColor: (text) => paint(theme, "rule", text),
-		selectList: {
-			selectedPrefix: (text) => paint(theme, "accent", text),
-			selectedText: (text) => paint(theme, "accent", text),
-			description: (text) => paint(theme, "meta", text),
-			scrollInfo: (text) => paint(theme, "faint", text),
-			noMatch: (text) => paint(theme, "warn", text),
-		},
-	};
+export function bodyLines(inner: Component | undefined, width: number, indent = 0): readonly string[] {
+	if (!inner) return [];
+	const w = Math.max(1, width);
+	// The prefix is spaces here (no rail), so its width is the clamped indent.
+	const prefixWidth = bodyIndent(indent, w);
+	return inner.render(Math.max(1, w - prefixWidth));
 }

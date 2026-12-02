@@ -19,7 +19,7 @@ import {
 	screenHint,
 	type ScreenHint,
 	type ViewportRowsSource,
-} from "../../../../lib/tui/chrome.ts";
+} from "../../../../lib/tui/frame.ts";
 import { formatRange, type ListCursor } from "../../../../lib/tui/cursor.ts";
 import { BODY_INDENT, cells, clip } from "../../../../lib/tui/fit.ts";
 import { SEPARATORS } from "../../../../lib/tui/glyphs.ts";

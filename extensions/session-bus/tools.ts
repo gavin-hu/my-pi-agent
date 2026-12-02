@@ -18,7 +18,7 @@ import { type Static, Type } from "typebox";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/session/mail.ts";
 import { notDeliveredLine, sendOutcome } from "../../lib/session/client.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/tui/tool.ts";
 import { formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";

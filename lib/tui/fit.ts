@@ -13,13 +13,7 @@
  * Value-only: pure functions and constants over their arguments, no theme.
  */
 
-import {
-	type Component,
-	sliceByColumn,
-	stripTerminalSequences,
-	truncateToWidth,
-	visibleWidth,
-} from "@earendil-works/pi-tui";
+import { sliceByColumn, stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine, sanitizeUntrustedLine } from "../core/text.ts";
 
 /** The columns a label gets before it stops reading as a label. */
@@ -314,8 +308,8 @@ export function isBlank(line: string): boolean {
 /** An image-protocol line must pass through unprefixed, or the sequence corrupts. */
 const IMAGE_LINE = /^\u001b(?:P|_G|\]1337;)/;
 
-/** The body indent, clamped so the prefix always leaves at least one column. */
-function clampIndent(indent: number, width: number): number {
+/** The columns an indent costs, clamped so the prefix always leaves at least one column. */
+export function bodyIndent(indent: number, width: number): number {
 	return Math.max(0, Math.min(Math.floor(indent), Math.max(0, width - 1)));
 }
 
@@ -378,7 +372,7 @@ function place(prefix: string, line: string, width: number, clip: string): strin
  */
 export function indentBlockLines(body: readonly string[], width: number, options: IndentOptions = {}): string[] {
 	const w = Math.max(1, width);
-	const indent = clampIndent(options.indent ?? 0, w);
+	const indent = bodyIndent(options.indent ?? 0, w);
 	const prefix = bodyPrefix(indent, options.rail);
 	const plainPrefix = " ".repeat(indent);
 	const clip = options.bodyClip ?? "";
@@ -426,22 +420,4 @@ export function indentBlockLines(body: readonly string[], width: number, options
 	const lines = placed.slice(start, end);
 	if (lead !== undefined) lines.unshift(lead);
 	return lines;
-}
-
-/**
- * Render `inner` at the width the indent leaves, so nothing is lost to the
- * prefix. An absent `inner` renders nothing, so a tool with no output adds no
- * blank block. The lines are not indented yet; a caller that has to inspect the
- * block before placing it passes them to `indentBlockLines`.
- *
- * Readonly because they are the inner component's own render result: Pi's
- * `Component` hands back an array it may cache and reuse across frames, so a
- * caller must not edit one in place.
- */
-export function bodyLines(inner: Component | undefined, width: number, indent = 0): readonly string[] {
-	if (!inner) return [];
-	const w = Math.max(1, width);
-	// The prefix is spaces here (no rail), so its width is the clamped indent.
-	const prefixWidth = clampIndent(indent, w);
-	return inner.render(Math.max(1, w - prefixWidth));
 }

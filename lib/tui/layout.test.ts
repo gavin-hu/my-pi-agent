@@ -8,17 +8,10 @@ import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { columnOf, WIDTHS } from "../../test/helpers/columns.ts";
 import { coloringTheme, fakeTheme, innerOf } from "../../test/helpers/fakes.ts";
-import {
-	editorTheme,
-	FULL_SCREEN_OVERLAY,
-	reuseText,
-	screenFooter,
-	screenHint,
-	screenFrame,
-	toolDetails,
-	viewportRows,
-} from "./chrome.ts";
-import { BODY_INDENT, bodyLines, indentBlockLines } from "./fit.ts";
+import { bodyLines, FULL_SCREEN_OVERLAY, screenFooter, screenHint, screenFrame, viewportRows } from "./frame.ts";
+import { editorTheme } from "./tokens.ts";
+import { reuseText, toolDetails } from "./tool.ts";
+import { BODY_INDENT, indentBlockLines } from "./fit.ts";
 import { centeredRule, plainRule, RULE_GLYPH, titleRule } from "./rules.ts";
 
 /** The visible text of a placed line, ignoring its indent. */

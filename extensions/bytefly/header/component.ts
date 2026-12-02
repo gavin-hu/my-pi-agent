@@ -12,7 +12,7 @@
 
 import { keyText, type Theme, VERSION } from "@earendil-works/pi-coding-agent";
 import { type Component, type TUI, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { screenHint } from "../../../lib/tui/chrome.ts";
+import { screenHint } from "../../../lib/tui/frame.ts";
 import { keyHintText } from "../../../lib/tui/glyphs.ts";
 import { BODY_INDENT } from "../../../lib/tui/fit.ts";
 import { RULE_GLYPH } from "../../../lib/tui/rules.ts";

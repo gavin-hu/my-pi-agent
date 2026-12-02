@@ -18,6 +18,7 @@
  */
 
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
+import type { EditorTheme } from "@earendil-works/pi-tui";
 
 /** A semantic role a surface can paint. */
 export type TuiRole =
@@ -117,4 +118,18 @@ export function paintPrefix(theme: Theme, role: TuiRole): string {
  */
 export function boldClose(theme: Theme): string {
 	return wrapEscapes(theme.bold(MARKER)).close;
+}
+
+/** Minimal editor theme for an extension-owned inline editor, on semantic roles. */
+export function editorTheme(theme: Theme): EditorTheme {
+	return {
+		borderColor: (text) => paint(theme, "rule", text),
+		selectList: {
+			selectedPrefix: (text) => paint(theme, "accent", text),
+			selectedText: (text) => paint(theme, "accent", text),
+			description: (text) => paint(theme, "meta", text),
+			scrollInfo: (text) => paint(theme, "faint", text),
+			noMatch: (text) => paint(theme, "warn", text),
+		},
+	};
 }

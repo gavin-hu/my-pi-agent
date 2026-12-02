@@ -12,13 +12,13 @@
  * screen's own. `IdCursor` tracks a stable id, which is right for a list that
  * is re-sorted from live state on every render.
  *
- * No runtime dependencies beyond `lib/tui/chrome.ts` and `@earendil-works/pi-tui`; the
+ * No runtime dependencies beyond `lib/tui/frame.ts` and `@earendil-works/pi-tui`; the
  * theme is passed in and there is no cross-extension state.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, truncateToWidth, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { viewportRows, type ViewportRowsSource } from "./chrome.ts";
+import { viewportRows, type ViewportRowsSource } from "./frame.ts";
 import { GLYPHS } from "./glyphs.ts";
 import { paint } from "./tokens.ts";
 

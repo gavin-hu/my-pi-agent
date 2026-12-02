@@ -14,7 +14,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { frameRows, screenFrame, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
+import { frameRows, screenFrame, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { clip } from "../../../lib/tui/fit.ts";
 import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
 import { emptyState } from "../../../lib/tui/rows.ts";
