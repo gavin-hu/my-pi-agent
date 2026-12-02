@@ -9,9 +9,9 @@
  * from the policy (#1157).
  *
  * The fourth state is not a narrowing at all: `Tools` is a set that came back short because the
- * process that hid a name is gone, and no card write can help — the host's own `/tools` is the only
- * door that adds a tool no extension remembers hiding (#1156). It is one case here rather than a
- * second line, because a session reads one sentence about its set and not two.
+ * process that hid a name is gone, and no card write can help — the host's `defaultTools` setting
+ * is the only door that adds a tool no extension remembers hiding (#1156, #1171). It is one case
+ * here rather than a second line, because a session reads one sentence about its set and not two.
  *
  * It has to be a line rather than a refusal: pi answers a call to a tool outside the active set
  * with `Tool <name> not found` before anything spawns, and `tool_call` never sees that call, so no
@@ -31,9 +31,9 @@ import { cardRef } from "../../lib/board/card.ts";
  *
  * Three states of a narrow and one that is not: a card of this session's to move, another
  * session's `execute` card to free, nothing to take yet, or a set that came back short with the
- * card already held — where the door is the host's `/tools` rather than any card write. Anything
- * else — plan mode engaged beside it, the seat — is not a write a member can make, and a line that
- * named one would be advice the gates refuse.
+ * card already held — where the door is the host's `defaultTools` setting rather than any card
+ * write. Anything else — plan mode engaged beside it, the seat — is not a write a member can make,
+ * and a line that named one would be advice the gates refuse.
  */
 export type EnvelopeNotice =
 	| { readonly kind: "move"; readonly id: string }
@@ -60,6 +60,6 @@ export function envelopeLine(notice: EnvelopeNotice): string {
 		case "tools":
 			// The one state that is not a narrow: the card is held and the set came back short, so the write
 			// this session owes is none — the host's door is what adds a name no extension remembers hiding.
-			return "short: `bash` is not active though you hold an `execute` card — `/tools` turns it back on.";
+			return "short: `bash` is not active though you hold an `execute` card — Pi's `defaultTools` setting adds it back.";
 	}
 }
