@@ -54,6 +54,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `board`: a landing that dies before the card write leaves a card only an instruction can close (#1161)
 
+- `refactor`: plan and lead are records over that judge, stacked by intersection (#1143)
+
 - `docs`: the landing clause states what the door accepts now (#1129)
 
 - `docs`: lib/tui/README.md names the wrong suite for the design page's tables (#1135)
