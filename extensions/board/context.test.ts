@@ -268,9 +268,9 @@ describe("the factory's turn", () => {
 			board(harness.fake.pi, { session, page: pageWithNoRecording() });
 			const [starter] = harness.fake.handlers.get("before_agent_start") ?? [];
 			const message = (await starter?.({}, harness.ctx)) as { message: { content: string } } | undefined;
-			// `board` is withheld here, so the seat's line says how to get it back — after the facts it
-			// is about, because the seat is what the turn came for.
-			expect(message?.message.content).toMatch(/\[LEAD MODE\][\s\S]*\/team join/);
+			// The seat is a role over a member (#1133), so a seated session the bus does not hold is stood
+			// down and told which door is the membership.
+			expect(message?.message.content).toMatch(/seat: this session is on no team[\s\S]*\/team join/);
 		});
 	});
 

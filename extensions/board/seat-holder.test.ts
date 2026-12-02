@@ -54,8 +54,6 @@ async function seatCase(options: { record?: string; peer?: string; bus?: boolean
 			options.idless === true ? undefined : seatHolderOf(await harness.runtime.who(ctx as never, ctx.cwd)),
 		// The word a line prints: this case's roster, or none at all while the bus is off.
 		rows: async (ctx) => (options.bus === false ? [] : namedRows((await harness.runtime.roster(ctx.cwd)) ?? [])),
-		join: async () => undefined,
-		leave: async () => ({ kind: "absent" }),
 		notify: async () => undefined,
 		onTeam: async () => true,
 		working: async () => false,

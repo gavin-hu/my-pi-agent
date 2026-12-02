@@ -57,7 +57,6 @@ import {
 import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
 import { createToolSetFilter } from "../../lib/host/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import type { TeamState } from "../../lib/workflow/join.ts";
 import type { LeaveFacts } from "../../lib/workflow/leave.ts";
 import {
 	dropSeat,
@@ -98,6 +97,16 @@ const MODE_TOOLS = [PLAN_TOOL, GIT_TOOL];
 export const LEAD_GUIDANCE = "`/lead drop` gives every tool back.";
 
 /**
+ * Why the seat needs a team, in the words a model acts on (#1133).
+ *
+ * The seat is a role over a member, and the membership is its own door: a lead nobody can address
+ * cannot be mailed, listed or handed a card, so `/lead` refuses an unjoined session instead of
+ * joining it. One sentence, because the door it names is one word.
+ */
+export const NO_TEAM_REFUSAL =
+	"`/team join <label>` first: the seat is a role over a member, and a lead nobody can address is no lead.";
+
+/**
  * What the seat needs from the session around it.
  *
  * The runtime owns the role, not the board: where the lease lies and who this session is are the
@@ -120,18 +129,6 @@ export interface LeadDeps {
 	 * `team/teammate.ts`'s: a lease records an id, so every surface resolves the word at print.
 	 */
 	rows(ctx: ExtensionContext): Promise<TeammateRow[]>;
-	/**
-	 * Put this session on the team, or answer why it could not be. `undefined` is nothing to do: a
-	 * board with no bus behind it keeps a solo seat, and a session the bus already holds is not asked
-	 * again — the seam decides that, from the roster, rather than this runtime guessing.
-	 *
-	 * The join is the seat's precondition: a lead nobody can address cannot be mailed, listed or
-	 * assigned to, and every gate that writes a card reads this one record. An answer rather than
-	 * `undefined` is this call's own join landing, which is the fact `drop` restores.
-	 */
-	join(ctx: ExtensionContext): Promise<TeamState | undefined>;
-	/** Get this session off the team: the bus's record, the claims it held and the slot it stood in. */
-	leave(ctx: ExtensionContext): Promise<LeaveFacts>;
 	/**
 	 * The one notice a displacement owes: a reason when it did not land, `undefined` when it did.
 	 */
@@ -285,7 +282,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	const apply = async (
 		next: SeatStanding | undefined,
 		ctx: ExtensionContext,
-		options: { reAdd?: boolean; joined?: boolean } = {},
+		options: { reAdd?: boolean } = {},
 	): Promise<void> => {
 		const branch = lastModeState(ctx.sessionManager.getBranch());
 		const { narrow } = await envelopeOf(ctx);
@@ -321,12 +318,11 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				LEAD_MODE_ENTRY_TYPE,
 				(next === undefined
 					? { enabled: false }
-					: {
-							enabled: true,
-							removed,
-							...(options.joined === true ? { joined: true } : {}),
-							...(next === "working" ? { work: true } : {}),
-						}) satisfies { enabled: boolean; removed?: string[]; joined?: boolean; work?: boolean },
+					: { enabled: true, removed, ...(next === "working" ? { work: true } : {}) }) satisfies {
+					enabled: boolean;
+					removed?: string[];
+					work?: boolean;
+				},
 			);
 		}
 		setStatus(ctx);
@@ -392,17 +388,14 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 					? { kind: "renewed", text: renewedLine(again.lease as SeatLease, namer, now) }
 					: { kind: "refused", text: `seat: ${refusalLine(again.refusal, namer, now)}.` };
 			}
-			// The team first: a lead nobody can reach is not a lead, and a refused join has written nothing —
-			// no entry, no lease — so there is no half of this call to undo.
-			const joined = await deps.join(ctx);
-			if (joined !== undefined && "error" in joined) {
-				return { kind: "refused", text: `seat: not taken — ${joined.error}` };
+			// The seat is a role over a member, and the membership is its own door (#1133): `/lead` takes no
+			// roster in and gives none back, so a session on no team is refused here rather than joined
+			// behind its back.
+			if (!(await deps.onTeam(ctx).catch(() => false))) {
+				return { kind: "refused", text: `seat: not taken — ${NO_TEAM_REFUSAL}` };
 			}
-			// The join is this mode's own footprint, and the only fact `drop` restores: a session the bus
-			// already held is the teammate this mode found, and one it recruited is its to give back.
-			const made = joined !== undefined;
 			// `/lead` takes the coordination seat: a grant is asked for at the `board seat work` verb.
-			await apply("held", ctx, { joined: made });
+			await apply("held", ctx);
 			const answer = await takeSeat({ ...board, now, holder });
 			const namer = await namerOf(ctx);
 			if (!answer.ok) {
@@ -411,16 +404,11 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			}
 			aside = undefined;
 			const told = await tell(ctx, answer.displaced, namer(holder.id), namer);
-			// What the call did, in the order a reader needs it: the membership it made, the seat it wrote,
-			// and who it told.
-			const team = made ? `on the team as ${namer(holder.id)} · ` : "";
-			return { kind: "taken", text: `${team}${seatLine(answer.lease as SeatLease, namer, now)}${told}` };
+			// What the call did: the seat it wrote, and who it told.
+			return { kind: "taken", text: `${seatLine(answer.lease as SeatLease, namer, now)}${told}` };
 		},
 		drop: async (ctx) => {
 			const was = standing !== undefined;
-			// Read before standing down: the entry is the only record of whether this mode is what put the
-			// session on the team, and the write below is the one that forgets it.
-			const joined = lastModeState(ctx.sessionManager.getBranch()).joined === true;
 			const found = await seatOr(ctx);
 			if ("error" in found) {
 				await apply(undefined, ctx);
@@ -435,13 +423,9 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// mode follows this session, and the record is the next holder's business.
 			aside = read.kind === "lease" && !mine ? holderText(read.lease, await namerOf(ctx), deps.now()) : undefined;
 			await apply(undefined, ctx, { reAdd: true });
-			// The seat always goes back — it is what the mode is — and the roster follows only as far as this
-			// mode put it there: a session the bus already held is the teammate the mode found, so a drop leaves
-			// it one. A card that refuses the leave is a clause with the seat already down, which is the one
-			// partial a mode may leave rather than a mode that cannot end.
-			if (!joined) return { was: answer.ok && was };
-			const facts = await deps.leave(ctx);
-			return { was: answer.ok && was, facts };
+			// The seat goes back and nothing else moves: membership is `/team join`'s and `/team leave`'s,
+			// and a drop that changed it was one door doing two jobs (#1133).
+			return { was: answer.ok && was };
 		},
 		reconcile: async (ctx) => {
 			const branch = lastModeState(ctx.sessionManager.getBranch());
@@ -478,12 +462,12 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 					: lease !== undefined && !mine
 						? holderText(lease, await namerOf(ctx), now)
 						: undefined;
-			// The join is the seat's other half, so it moves with it: a lead nobody can address is not a
-			// lead (#1067). A join that fails is a line on the seat rather than a stand-down, because the
-			// lease is still the authority on who leads.
-			if (next !== undefined) {
-				const joined = await deps.join(ctx);
-				if (joined !== undefined && "error" in joined) aside = `the seat's team record did not land (${joined.error})`;
+			// A lead nobody can address is not a lead (#1067), and the record is now the session's own
+			// business: a lease whose holder has left the team stands down here rather than holding an
+			// office nobody can mail (#1133).
+			if (next !== undefined && !(await deps.onTeam(ctx).catch(() => false))) {
+				aside = `this session is on no team, and the seat is a role over one — ${NO_TEAM_REFUSAL}`;
+				next = undefined;
 			}
 			await apply(next, ctx);
 		},

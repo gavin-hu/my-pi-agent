@@ -16,14 +16,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { requestMount } from "../../lib/http/mount.ts";
-import {
-	busLoaded,
-	createDeliver,
-	createRegister,
-	createUnregister,
-	type Register,
-	type Unregister,
-} from "../../lib/session/client.ts";
+import { busLoaded, createDeliver } from "../../lib/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import { type Card, holds } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
@@ -46,9 +39,6 @@ export interface BoardDeps {
 	 * a suite that hands in `session` of its own carries the seam there instead.
 	 */
 	claims?: Claims;
-	/** Test seam: the team's register and unregister doors, so a suite drives `/lead` without a bus. */
-	team?: Register;
-	leave?: Unregister;
 }
 
 /**
@@ -63,11 +53,9 @@ export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_T
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	if (!isExtensionEnabled("board")) return;
 	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
-	// The bus seams a seat owes the team: the notice a displacement sends, and the membership the toggle
-	// joins and leaves. One construction each, so every door reaches the bus the same way.
+	// The bus seam a seat owes the team: the notice a displacement sends. One construction, so every
+	// door reaches the bus the same way.
 	const deliver = createDeliver(pi);
-	const team = deps.team ?? createRegister(pi);
-	const leaving = deps.leave ?? createUnregister(pi);
 	/** The session the page serves as; the mount lands on this session's one server. */
 	let sessionId = "";
 	/**
@@ -155,21 +143,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		rows: async (ctx) => {
 			const { namedRows } = await import("../../lib/team/teammate.ts");
 			return namedRows((await session.roster(ctx.cwd)) ?? []);
-		},
-		// The team, the other way (#1067): a session reachable by nobody is not a lead. Asked from the roster
-		// rather than thrown every turn, because a record whose watch the person disarmed is their setting and
-		// a reconcile that re-asked it would rewrite it. `undefined` is not a refusal — a board with no bus is
-		// a solo work list, and the seat still works, it just has nobody to write to.
-		join: async (ctx) => {
-			if (!busLoaded(pi)) return undefined;
-			const { joinTeam, onTeam } = await import("../../lib/workflow/join.ts");
-			return (await onTeam(session, ctx)) ? undefined : joinTeam(session, team, ctx);
-		},
-		// Off the team is `lib/workflow/leave.ts`'s, shared with `/team leave`: the blockers first with the
-		// seat waived — this door is the one giving it back — and the leave itself after the seat is down.
-		leave: async (ctx) => {
-			const { leaveTeam } = await import("../../lib/workflow/leave.ts");
-			return leaveTeam({ session, ctx, leave: leaving, door: "lead" });
 		},
 		notify: async (ctx, to, text) => {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });
