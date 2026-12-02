@@ -271,6 +271,8 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"lib/git/read-command.ts": "the read-only git check loads when a mode vets a bash call",
 	"extensions/plan/path-guard.ts": "the path backstop loads when plan mode vets a tool call",
 	"extensions/board/page.ts": "the board page loads on the first /board",
+	"extensions/subagent/log.ts": "the run log is opened by the spawn, not at registration",
+	"extensions/subagent/prune.ts": "the log sweep loads on the first session start",
 	"extensions/session-bus/record.ts": "the record's one writer loads when the bus starts, never at registration",
 	"extensions/session-bus/status.ts": "the rows load on the first status, board, or snapshot read",
 	"extensions/file-browse/transport/server.ts": "the browse server loads when /browse opens a page",
