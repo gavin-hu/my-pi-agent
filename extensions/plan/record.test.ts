@@ -17,7 +17,6 @@ import {
 	RECORD_VERSION,
 } from "./record.ts";
 import { renderBlock, renderRecord } from "./record-write.ts";
-import { derivePromises } from "./derive.ts";
 
 const RECORD: PlanRecord = {
 	plan: RECORD_VERSION,
@@ -270,54 +269,5 @@ describe("the bands", () => {
 	test("a check with no command is one line, not two", () => {
 		const lines = bands({ ...RECORD, checks: [{ claim: "enabled:false removes nothing" }] });
 		expect(lines.filter((line) => line.kind === "run")).toHaveLength(0);
-	});
-});
-
-describe("the bootstrap from a heading-shaped plan", () => {
-		/** A plan written before the block existed: the headings the bootstrap still reads. */
-	const LEGACY = [
-		"# Bound the plan store",
-		"",
-		"## Goal",
-		"One sentence: the outcome this change delivers, and what it deliberately does not do.",
-		"",
-		"## Approach",
-		"- Rejected: validating inside `load()`, because the test would need a filesystem.",
-		"",
-		"## Steps",
-		"- [ ] Split the sweep's bound from its report",
-		"- [ ] Print the removed names",
-		"",
-		"## Verification",
-		"```bash",
-		"bun test src/config.test.ts",
-		"bun run check",
-		"```",
-	].join("\n");
-	const promise = derivePromises(LEGACY);
-
-	test("takes the outcome from the plan's own Goal", () => {
-		expect(promise.outcome).toBe("One sentence: the outcome this change delivers, and what it deliberately does not do.");
-	});
-
-	test("makes a check of each verification command, with the command as its proof", () => {
-		expect(promise.checks).toEqual([
-			{ claim: "bun test src/config.test.ts", run: "bun test src/config.test.ts" },
-			{ claim: "bun run check", run: "bun run check" },
-		]);
-	});
-
-	test("keeps each Rejected bullet as an alternative", () => {
-		expect(promise.alternatives).toEqual([
-			{ chose: "validating inside load()", because: "the test would need a filesystem." },
-		]);
-	});
-
-	test("writes a backward-compatible plan from an old one", () => {
-		const readBack = read(renderRecord({ ...RECORD, ...promise }, "## Steps\n- [ ] one\n"));
-		expect(readBack.ok).toBe(true);
-		if (!readBack.ok) return;
-		expect(readBack.record.outcome).toBe(promise.outcome);
-		expect(readBack.record.checks).toEqual(promise.checks);
 	});
 });

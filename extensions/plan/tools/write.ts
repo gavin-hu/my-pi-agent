@@ -13,6 +13,7 @@ import { paint } from "../../../lib/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/tui/tool.ts";
 import { overCap, stepElisionNote } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
+import type { PlanPromise } from "../record.ts";
 import { MAX_STEPS, planStepSummary } from "../steps.ts";
 import type { PlanDetails, WritePlanDetails } from "../types.ts";
 import { planRefusal } from "./refusal.ts";
@@ -49,7 +50,12 @@ function word(value: string | undefined): string | undefined {
  * need; `derive.ts` stays the bootstrap for a caller that passes only a body, and leaves
  * with the fallback.
  */
-async function compose(args: WritePlanArgs, content: string, previous: string | undefined): Promise<Composed> {
+async function compose(
+	args: WritePlanArgs,
+	content: string,
+	previous: string | undefined,
+	title: string,
+): Promise<Composed> {
 	const { parseRecord, RECORD_VERSION, promisesHash } = await import("../record.ts");
 	const { renderRecord } = await import("../record-write.ts");
 
@@ -62,8 +68,16 @@ async function compose(args: WritePlanArgs, content: string, previous: string | 
 	const base = passed.ok ? passed.record : stored?.ok === true ? stored.record : undefined;
 	const body = passed.ok ? passed.body : content.trim() !== "" ? content : stored?.ok === true ? stored.body : "";
 
-	const { derivePromises } = await import("../derive.ts");
-	const promise = base ?? { ...derivePromises(body) };
+	// A first write with no promise fields is a body and a name: the outcome is the title, and
+	// the person adds the checks, the exclusions and the alternatives through `write` again.
+	// Nothing is read out of the body's headings — that reading is what this change deletes.
+	const heading = /^#\s+(.+)$/m.exec(body)?.[1]?.trim();
+	const promise: PlanPromise = base ?? {
+		outcome: heading === undefined || heading === "" ? title : heading,
+		checks: [],
+		not_doing: [],
+		alternatives: [],
+	};
 	// The promise this write leaves behind, which is what the approval is compared to.
 	const next = {
 		outcome: word(args.outcome) ?? promise.outcome,
@@ -117,7 +131,7 @@ export async function executeWrite(
 		);
 	}
 	try {
-		const composed = await compose(args, content, previous);
+		const composed = await compose(args, content, previous, title);
 		const file = await runtime.plans.write(ctx.cwd, { title, content: composed.text, planPath: args.plan_path });
 		runtime.setLastPlan(ctx, file.path);
 		// A store an older version kept in the checkout was moved in by this
