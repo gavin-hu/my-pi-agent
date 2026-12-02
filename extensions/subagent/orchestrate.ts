@@ -17,7 +17,7 @@ import {
 	mapWithConcurrencyLimit,
 	truncateOutput,
 } from "./stream.ts";
-import type { DispatchDefaults, OnUpdateCallback, SingleResult, SubagentDetails } from "./types.ts";
+import type { DispatchDefaults, OnUpdateCallback, RunUpdateCallback, SingleResult, SubagentDetails } from "./types.ts";
 
 /**
  * Model-facing text for one result, capped in every mode: a failed run's error detail or
@@ -57,10 +57,9 @@ export async function runChainMode(ctx: ModeContext): Promise<AgentToolResult<Su
 		// substitution is bounded because the step's task is one argv element, and an output over
 		// the platform's limit would fail the step instead of prompting it.
 		const task = step.task.replace(/\{previous\}/g, () => truncateOutput(previous, PREVIOUS_OUTPUT_CAP));
-		const chainUpdate: OnUpdateCallback | undefined = onUpdate
-			? (partial) => {
-					const current = partial.details?.results[0];
-					if (current) onUpdate({ content: [], details: makeDetails([...results, current]) });
+		const chainUpdate: RunUpdateCallback | undefined = onUpdate
+			? (_partial, current) => {
+					onUpdate({ content: [], details: makeDetails([...results, current]) });
 				}
 			: undefined;
 
@@ -122,9 +121,7 @@ export async function runParallelMode(ctx: ModeContext): Promise<AgentToolResult
 			// Elapsed time is per run, so a deadline is too: one timer around the mode
 			// would bound the batch rather than each child.
 			timeoutMs,
-			onUpdate: (partial) => {
-				const current = partial.details?.results[0];
-				if (!current) return;
+			onUpdate: (_partial, current) => {
 				allResults[index] = current;
 				emitParallel();
 			},

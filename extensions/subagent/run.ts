@@ -17,7 +17,7 @@ import { defaultKillTree, killChildTree, type KillTreeFn, spawnOptions } from ".
 import { BUILTIN_AGENTS, formatAgentList, type AgentConfig } from "./agents.ts";
 import { buildAgentArgs, getPiInvocation, READ_ONLY_NOTE } from "./invocation.ts";
 import { applyEvent, createResult, parseJsonLine } from "./stream.ts";
-import type { DispatchDefaults, OnUpdateCallback, SingleResult, SpawnFn, SubagentDetails } from "./types.ts";
+import type { DispatchDefaults, RunUpdateCallback, SingleResult, SpawnFn, SubagentDetails } from "./types.ts";
 
 export interface RunOptions {
 	/** Session cwd used when the caller supplies no per-task cwd. */
@@ -36,7 +36,7 @@ export interface RunOptions {
 	/** Force the child to a read-only tool set (plan mode). */
 	readOnly?: boolean;
 	signal?: AbortSignal;
-	onUpdate?: OnUpdateCallback;
+	onUpdate?: RunUpdateCallback;
 	/** Builds the details payload for this mode from the current results. */
 	makeDetails: (results: SingleResult[]) => SubagentDetails;
 	/** Process factory; defaults to `node:child_process.spawn`. */
@@ -257,7 +257,7 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 		return result;
 	}
 
-	const emit = () => options.onUpdate?.({ content: [], details: options.makeDetails([result]) });
+	const emit = () => options.onUpdate?.({ content: [], details: options.makeDetails([result]) }, result);
 
 	const timeoutMs = options.timeoutMs ?? 0;
 	if (timeoutMs > 0) result.timeoutMs = timeoutMs;

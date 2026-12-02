@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { callTool } from "../../test/helpers/tools.ts";
-import { MODEL_OUTPUT_CAP } from "./schema.ts";
+import { MODEL_OUTPUT_CAP, RECORD_STDERR_CAP } from "./schema.ts";
 import { emptyUsage } from "./stream.ts";
 import type { SingleResult } from "./types.ts";
 import { assistantMessage, fakeToolCtx, registerSubagentTool } from "../../test/helpers/fixtures/subagent.ts";
@@ -39,7 +39,7 @@ function call(tool: unknown, params: unknown) {
 const replyBytes = (text: string): number => Buffer.byteLength(text, "utf8");
 
 describe("a failed run's model-facing text", () => {
-	test("single mode caps the child's stderr and keeps it whole in details", async () => {
+	test("single mode caps the child's stderr and keeps a bounded excerpt in the record", async () => {
 		const tool = registerSubagentTool(async () => noisyFailure("explorer"));
 
 		const result = await call(tool, { agent: "explorer", task: "build it" });
@@ -50,10 +50,12 @@ describe("a failed run's model-facing text", () => {
 		expect(replyBytes(text)).toBeLessThan(MODEL_OUTPUT_CAP + 200);
 		expect(text).toContain("[Output truncated:");
 		expect(text).toContain("Full output preserved in tool details.");
-		expect(result.details.results[0].stderr).toBe(HUGE_STDERR);
+		const record = result.details.results[0];
+		expect(replyBytes(record.stderrExcerpt)).toBeLessThan(RECORD_STDERR_CAP + 200);
+		expect(record.stderrExcerpt).toContain("[Output truncated:");
 	});
 
-	test("chain mode caps the failing step's stderr and keeps it whole in details", async () => {
+	test("chain mode caps the failing step's stderr and keeps a bounded excerpt in the record", async () => {
 		const tool = registerSubagentTool(async (options) =>
 			options.agentName === "planner"
 				? noisyFailure("planner")
@@ -79,7 +81,8 @@ describe("a failed run's model-facing text", () => {
 		expect(text).toContain("Chain stopped at step 2 (planner):");
 		expect(replyBytes(text)).toBeLessThan(MODEL_OUTPUT_CAP + 200);
 		expect(text).toContain("[Output truncated:");
-		expect(result.details.results[1].stderr).toBe(HUGE_STDERR);
+		const record = result.details.results[1];
+		expect(replyBytes(record.stderrExcerpt)).toBeLessThan(RECORD_STDERR_CAP + 200);
 	});
 
 	test("a successful single reply is returned whole, since only a failure is noise", async () => {

@@ -34,6 +34,17 @@ export const MODEL_OUTPUT_CAP = 50 * 1024;
  * substitution is bounded inside both, with the omitted part left in the tool details.
  */
 export const PREVIOUS_OUTPUT_CAP = 24 * 1024;
+/** Bytes of assistant items one run record keeps, counted from the tail. */
+export const RECORD_ITEMS_BUDGET = 16 * 1024;
+/** Bytes one record item's text keeps. */
+export const RECORD_ITEM_TEXT_CAP = 2 * 1024;
+/** Bytes of final assistant output one record keeps. */
+export const RECORD_OUTPUT_CAP = 8 * 1024;
+/** Bytes of the child's stderr tail one record keeps. */
+export const RECORD_STDERR_CAP = 4 * 1024;
+/** Bytes of the task, or chain template, one record keeps. */
+export const RECORD_TASK_CAP = 4 * 1024;
+
 /** Display items shown per result before collapsing. */
 export const COLLAPSED_ITEM_COUNT = 10;
 /** Text lines shown per item in a collapsed result. */

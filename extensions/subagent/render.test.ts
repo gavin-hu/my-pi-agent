@@ -4,8 +4,8 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { Container, getKeybindings, KeybindingsManager, setKeybindings, TUI_KEYBINDINGS } from "@earendil-works/pi-tui";
 import { emptyUsage } from "./stream.ts";
 import { renderSubagentCall, renderSubagentResult, type StreamedSubagentArgs } from "./render.ts";
-import type { SingleResult, SubagentDetails } from "./types.ts";
-import { assistantMessage } from "../../test/helpers/fixtures/subagent.ts";
+import type { SubagentDetails } from "./types.ts";
+import { assistantMessage, runRecord } from "../../test/helpers/fixtures/subagent.ts";
 import { coloringTheme, fakeTheme } from "../../test/helpers/fakes.ts";
 
 const theme = fakeTheme;
@@ -13,17 +13,7 @@ const theme = fakeTheme;
 /** Fixed render time, so elapsed labels never depend on the wall clock. */
 const NOW = 1_000_000;
 
-function single(overrides: Partial<SingleResult> = {}): SingleResult {
-	return {
-		agent: "explorer",
-		task: "find auth",
-		exitCode: 0,
-		messages: [assistantMessage("all done", { input: 100 })],
-		stderr: "",
-		usage: { ...emptyUsage(), turns: 1 },
-		...overrides,
-	};
-}
+const single = runRecord;
 
 function toolResult(details: SubagentDetails, content = "fallback"): AgentToolResult<unknown> {
 	return { content: [{ type: "text", text: content }], details };

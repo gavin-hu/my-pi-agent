@@ -34,6 +34,7 @@ import { SUBAGENT_FINISHED_CHANNEL } from "../../lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
 import { runSingleAgent, type RunOptions } from "./run.ts";
 import { SubagentParams, resolveMode, type SubagentArgs } from "./schema.ts";
+import { toRecord } from "./stream.ts";
 import type { DispatchDefaults, SingleResult, SubagentDetails } from "./types.ts";
 
 export const TOOL_NAME = "subagent";
@@ -159,7 +160,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			const config = settings ?? loadSubagentConfig(ctx.cwd);
 			const makeDetails = (results: SingleResult[]): SubagentDetails => ({
 				mode,
-				results,
+				results: results.map(toRecord),
 				total: requestedTotal,
 				agentScope,
 				projectAgentsDir: discovery.projectAgentsDir,

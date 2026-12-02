@@ -13,7 +13,7 @@ import { runChainMode } from "./orchestrate.ts";
 import { PREVIOUS_OUTPUT_CAP } from "./schema.ts";
 import { createResult } from "./stream.ts";
 import type { SingleResult } from "./types.ts";
-import { assistantMessage } from "../../test/helpers/fixtures/subagent.ts";
+import { assistantMessage, detailsOf } from "../../test/helpers/fixtures/subagent.ts";
 
 /** One finished result carrying `text` as its final assistant message. */
 function completed(text: string, agent = "explorer"): SingleResult {
@@ -37,7 +37,7 @@ async function secondTask(previousOutput: string): Promise<string> {
 		},
 		defaults: {},
 		defaultCwd: "/repo",
-		makeDetails: (results) => ({ mode: "chain", results }),
+		makeDetails: (results) => detailsOf("chain", results),
 	});
 	expect(result.isError).toBeFalsy();
 	return seen;
