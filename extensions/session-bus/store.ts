@@ -71,10 +71,14 @@ export interface BusStore {
 		fields: Omit<BusMessage, "to" | "toLabel">,
 	): Promise<{ delivered: string[]; failed: DeliveryFailure[] }>;
 	/**
-	 * Read up to `limit` messages from the front of a recipient's inbox, skipping the ids the caller
-	 * already has and keeping every file, with every id still unread.
+	 * Read up to `limit` messages from a recipient's inbox, skipping the ids the caller already has and
+	 * keeping every file, with every id still unread.
+	 *
+	 * `after` names the message the last page ended on: the walk starts one past it, so a backlog is
+	 * reachable a bounded page at a time. An id the inbox no longer holds is refused rather than read
+	 * as the front, which would show the page the caller already has.
 	 */
-	peek(id: string, options: { limit: number; known?: ReadonlySet<string> }): Promise<InboxPeek>;
+	peek(id: string, options: { limit: number; known?: ReadonlySet<string>; after?: string }): Promise<InboxPeek>;
 	/**
 	 * Remove the mail `ids` name from this session's inbox and the inboxes no record holds, and name
 	 * what stayed: another record's copy stays where its reader can return it.

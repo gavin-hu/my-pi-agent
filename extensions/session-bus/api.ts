@@ -204,9 +204,11 @@ export interface SessionChannel {
 	 * Show up to `limit` messages without deleting them, marking what it shows as told.
 	 *
 	 * The one read of the mail there is: the count falls because the mail reached the model, and every
-	 * file is kept — a burst a notice only previewed is read again rather than eaten.
+	 * file is kept — a burst a notice only previewed is read again rather than eaten. `after` is the id
+	 * the last page ended on, so a backlog is read a page at a time by carrying the page's own cursor
+	 * back in.
 	 */
-	read(limit?: number): Promise<InboxPeek>;
+	read(limit?: number, after?: string): Promise<InboxPeek>;
 	/** Whether the armed watch asked for a triggered turn; the settle retry reads it. */
 	wantsWake(): boolean;
 	/** A run began: stamp the record, so a peer reads this session as at work. */

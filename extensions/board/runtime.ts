@@ -51,7 +51,9 @@ import {
 	supportsReadOnlyDelegation,
 } from "../../lib/host/policy.ts";
 import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
-import { createToolSetFilter } from "../../lib/host/tool-set.ts";
+import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
+import { ENVELOPE_ENTRY_TYPE, readEnvelope } from "./envelope-entry.ts";
+import type { EnvelopeNotice } from "./envelope-line.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import {
 	dropSeat,
@@ -88,6 +90,14 @@ export const LEAD_ALLOWED_TOOLS: readonly string[] = Object.keys(EFFECTS).filter
 /** The tools the seat keeps active in both modes: its plan file's writer, and the read-only repo reader. */
 const MODE_TOOLS = [PLAN_TOOL, GIT_TOOL];
 
+/**
+ * The name this extension's narrowing answers to in the host's registry.
+ *
+ * Several modes narrow one set, so an engagement is named by the mode that owns it — and a re-engage
+ * under the same name is how a mode whose answer changed moves the set (#1154).
+ */
+const ENVELOPE_OWNER = "board-envelope";
+
 /** What a refusal adds when the tool name alone does not say where to go next. */
 export const LEAD_GUIDANCE = "`/lead drop` gives every tool back.";
 
@@ -100,6 +110,17 @@ export const LEAD_GUIDANCE = "`/lead drop` gives every tool back.";
  */
 export const NO_TEAM_REFUSAL =
 	"`/team join <label>` first: the seat is a role over a member, and a lead nobody can address is no lead.";
+
+/**
+ * What the store says about this session's cards: whether it holds `execute`, and what would lift
+ * the envelope if it does not.
+ */
+export interface WorkAnswer {
+	/** Whether this session holds a card in `execute` — the one fact that widens the envelope. */
+	holding: boolean;
+	/** What would widen it, when nothing does: the write the turn line names. */
+	widen?: EnvelopeNotice;
+}
 
 /**
  * What the seat needs from the session around it.
@@ -129,13 +150,15 @@ export interface LeadDeps {
 	 */
 	notify(ctx: ExtensionContext, to: string, text: string): Promise<string | undefined>;
 	/**
-	 * Whether this session holds a card in `execute` — the one thing that widens the envelope (#1133).
+	 * What the store says about this session's cards: the one read behind the envelope and its line.
 	 *
-	 * The envelope used to follow the seat's standing: `held` narrowed, `working` restored. It follows
-	 * the card now, because the seat no longer says who may write — a session writing inside the paths
-	 * it claimed is the whole permission, and one holding nothing but a seat is a coordinator.
+	 * The envelope used to follow the seat's standing: `held` narrowed, a card restored. It follows the
+	 * card now, because the seat no longer says who may write — a session writing inside the paths it
+	 * claimed is the whole permission, and one holding nothing but a seat is a coordinator (#1133). The
+	 * answer carries the `widen` because the turn line has to name the write that lifts the narrow, and
+	 * a second read of the same cards is how a set and its explanation start disagreeing (#1157).
 	 */
-	working(ctx: ExtensionContext): Promise<boolean>;
+	work(ctx: ExtensionContext): Promise<WorkAnswer>;
 	/**
 	 * Whether this session is on the board's team: whose envelope this is.
 	 *
@@ -187,28 +210,49 @@ export interface LeadRuntime {
 	 * here, because the line says that instead.
 	 */
 	situation(): string | undefined;
+	/** What would widen the set, as the last derive said: the turn line's notice, or none while wide. */
+	narrowed(): EnvelopeNotice | undefined;
 	/** Why a call is refused while holding the seat, or undefined when it may proceed. */
 	refusal(toolName: string, input: unknown): Promise<string | undefined>;
 }
 
-/** What one turn's envelope is: whether the tools narrow (#1133). */
-export interface Envelope {
-	/** Whether the session holds the readers this turn, because it holds no `execute` card. */
-	narrow: boolean;
-}
+/**
+ * What one turn's envelope is: whether the tools narrow (#1133), and what the line owes when it does
+ * not — the write that lifts the narrow, or the door that restores a set that came back short.
+ *
+ * The wide arm carries `holding` because the two ways to be wide are not the same fact: a session
+ * holding an `execute` card is the one that owes a shell, and one off the team is nobody's worker.
+ */
+export type Envelope =
+	| { readonly narrow: false; readonly holding: boolean }
+	| { readonly narrow: true; readonly widen: EnvelopeNotice };
 
 export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime {
 	const policy: RolePolicy = createRolePolicy(ROLES.seat, { guidance: LEAD_GUIDANCE });
-	const tools = createToolSetFilter(pi, policy, MODE_TOOLS);
+	const tools = createToolSetNarrowings(pi);
 	/** Whether this session holds the seat, as the lease last said: the one fact every door reads. */
 	let seated = false;
-	/** Whether the envelope is engaged now, which is its `narrow` and the tools moved for it. */
-	let narrowed = false;
-	// Tools this hold has to put back. Nothing on the branch carries the list any more: the seat is a
-	// live read, so a session that resumes and then stands down restores the set it found.
-	let removed: string[] = [];
+	/**
+	 * What would widen the set, as the last derive said: the turn line's notice, and nothing else.
+	 *
+	 * Kept across a derive that could not answer — #1151's direction, that no answer is no change —
+	 * because the line describes the set the session holds, not the read that most recently failed.
+	 */
+	let widen: EnvelopeNotice | undefined;
 	/** The store's last word on a seat this session does not hold, for the turn line. */
 	let aside: string | undefined;
+	/**
+	 * What the branch says this mode hid, as the entry last read or written.
+	 *
+	 * The memory a process does not take with it (#1156): a reload restores the transcript's declared
+	 * set, and a fresh registry that only ever gives back what it hid returns nothing, so the session
+	 * is left without the shell its card exists for. Read once — a reload raises no event to hang a
+	 * read on — and then kept in step with what this process writes, so it is the branch's answer
+	 * rather than a snapshot of the first turn.
+	 */
+	let memory: readonly string[] | undefined;
+	/** Whether this process has adopted that memory: the first door that answers pays the seed. */
+	let adopted = false;
 
 	/**
 	 * How a sentence spells a holder's id: the name the roster carries, else the id's tail.
@@ -228,12 +272,45 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	 * A session on the team with no `execute` card holds the readers; one holding an `execute` card
 	 * keeps a peer's tools, and the card's claimed paths are what bound it. A session off the team is
 	 * nobody's worker — a board open beside somebody's own editing does not leash them.
+	 *
+	 * `undefined` is a read that raised, and it is not "holds no card": the direction is the gate's
+	 * own — a board that cannot be read gates nothing — because the narrow is the half that costs the
+	 * work, and a session leashed by a card nobody could read is a worker with no `bash` (#1151).
 	 */
-	const envelopeOf = async (ctx: ExtensionContext): Promise<Envelope> => {
-		const member = await deps.onTeam(ctx).catch(() => false);
-		if (!member) return { narrow: false };
-		return { narrow: !(await deps.working(ctx).catch(() => false)) };
+	const envelopeOf = async (ctx: ExtensionContext): Promise<Envelope | undefined> => {
+		try {
+			if (!(await deps.onTeam(ctx))) return { narrow: false, holding: false };
+			const work = await deps.work(ctx);
+			// A member holding nothing widens on a write, and the answer names which one — `take` when the
+			// store could name none, so the line always has a move rather than a silence.
+			return work.holding ? { narrow: false, holding: true } : { narrow: true, widen: work.widen ?? { kind: "take" } };
+		} catch {
+			return undefined;
+		}
 	};
+
+	/**
+	 * What the branch carries, in step with what this process hid: written only when it moved.
+	 *
+	 * `setActiveTools` re-declares the list to the model, and so does an entry: this is one more write
+	 * per change of the set, not per turn, which is why the value is compared here rather than at the
+	 * call. An entry saying `[]` is written too — the envelope stood aside, and a stale list would be
+	 * a set this process gives back to a session that never earned it.
+	 */
+	const remember = (hidden: readonly string[]): void => {
+		const was = memory ?? [];
+		memory = [...hidden];
+		if (was.length === hidden.length && was.every((name, index) => name === hidden[index])) return;
+		pi.appendEntry(ENVELOPE_ENTRY_TYPE, { hidden: [...hidden] });
+	};
+
+	/**
+	 * The notice as the line prints it: a card records an owner's id and the roster carries the word, so
+	 * the one state that names somebody resolves it here — at the derive, and only then, because a
+	 * notice nothing reads never pays for a roster read.
+	 */
+	const printed = async (notice: EnvelopeNotice, ctx: ExtensionContext): Promise<EnvelopeNotice> =>
+		notice.kind === "release" ? { ...notice, owner: (await namerOf(ctx))(notice.owner) } : notice;
 
 	const setStatus = (ctx: ExtensionContext): void => {
 		ctx.ui.setStatus(STATUS_KEYS.leadMode, seated ? `${GLYPHS.lead} lead` : undefined);
@@ -248,16 +325,34 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	 * entry is gone: a view of the seat is a second answer to a question the store already answers.
 	 */
 	const apply = async (next: boolean, ctx: ExtensionContext): Promise<void> => {
-		const { narrow } = await envelopeOf(ctx);
-		if (narrow && !narrowed) {
-			// The set this hold hides is the one that is there now, which is the user's own.
-			removed = tools.capture();
-			tools.enter();
-			narrowed = true;
-		} else if (!narrow && narrowed) {
-			tools.leave(removed, { reAdd: true });
-			if (!next) removed = [];
-			narrowed = false;
+		// No answer is no change: a set this session cannot justify narrowing stays as it is, and the
+		// next turn or the next card write asks again.
+		const envelope = await envelopeOf(ctx);
+		if (envelope !== undefined) {
+			// The memory first, and only names: a reload restores the set the last process declared and a
+			// fresh registry gives back only what it hid itself, so the list a gone process wrote is the
+			// one thing that makes the widening possible at all (#1156).
+			memory ??= readEnvelope(ctx.sessionManager.getBranch())?.hidden ?? [];
+			// Adopted on the first door that answers, and again while narrowing with nothing remembered:
+			// another owner's `reset` replaces the registry's list, and the entry is the source it cannot
+			// replace. The wide arm never re-adopts, so a `/tools` removal is the person's to keep.
+			if (!adopted || (envelope.narrow && tools.hidden(ENVELOPE_OWNER).length === 0)) {
+				tools.adopt(memory);
+				adopted = true;
+			}
+			// This door says which rule applies; how the set is derived from every engaged mode is the
+			// registry's question (#1154), so a plan mode engaged beside this one keeps its own hides.
+			if (envelope.narrow) {
+				widen = await printed(envelope.widen, ctx);
+				tools.engage({ owner: ENVELOPE_OWNER, policy, tools: MODE_TOOLS });
+			} else {
+				tools.disengage(ENVELOPE_OWNER);
+				// A card in `execute` owes a shell, and the set is the one thing no mode can put back when the
+				// memory is gone: the line names the host's door, which is the only one that adds a tool no
+				// extension remembers hiding.
+				widen = envelope.holding && !pi.getActiveTools().includes(BASH_TOOL) ? { kind: "tools" } : undefined;
+			}
+			remember(tools.hidden(ENVELOPE_OWNER));
 		}
 		seated = next;
 		setStatus(ctx);
@@ -303,6 +398,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 
 	return {
 		isEnabled: () => seated,
+		narrowed: () => widen,
 		situation: () => aside,
 		acquire: async (ctx, options = {}) => {
 			const found = await seatOr(ctx);

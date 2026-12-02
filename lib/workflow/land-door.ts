@@ -166,9 +166,13 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		merged: answer.merge,
 		...(options.notify === undefined ? {} : { notify: options.notify }),
 	});
+	const stated =
+		answer.stated === true
+			? "\nalready stated — the section already names this card, so no second bullet was written."
+			: "";
 	return {
 		kind: "landed",
-		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)} · pushed ${answer.pushed}${told}`,
+		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)} · pushed ${answer.pushed}${told}${stated}`,
 		card,
 	};
 }

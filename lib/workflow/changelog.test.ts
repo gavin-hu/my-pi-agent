@@ -124,3 +124,95 @@ describe("one bullet at the head of its list", () => {
 		expect(insertBullet("# Clog\n\n## [0.31.0] - 2026-01-01\n", "Added", "- late")).toBeUndefined();
 	});
 });
+
+describe("one card, one line", () => {
+	test("a section that already names the card is left alone, whatever the prose says", () => {
+		// The re-land this card is for: the title may have moved since the first landing, and the id is
+		// what says both lines are one card.
+		const before = changelog("### Fixed", "", "- older (#7)");
+		expect(insertBullet(before, "Fixed", "- newer (#7)")).toBe(before);
+	});
+
+	test("another card's line does not stop this one", () => {
+		const before = changelog("### Fixed", "", "- older (#8)");
+		expect(insertBullet(before, "Fixed", "- newer (#7)")).toBe(
+			changelog("### Fixed", "", "- newer (#7)", "", "- older (#8)"),
+		);
+	});
+
+	test("a mention of the id mid-sentence is not the suffix the landing writes", () => {
+		const before = changelog("### Fixed", "", "- see (#7) for why");
+		expect(insertBullet(before, "Fixed", "- newer (#7)")).toBe(
+			changelog("### Fixed", "", "- newer (#7)", "", "- see (#7) for why"),
+		);
+	});
+
+	test("a line without an id is compared whole", () => {
+		const before = changelog("### Added", "", "- older");
+		expect(insertBullet(before, "Added", "- older")).toBe(before);
+		expect(insertBullet(before, "Added", "- older still")).toBe(
+			changelog("### Added", "", "- older still", "", "- older"),
+		);
+	});
+
+	test("a card stated under another section is left alone, and no empty section is made", () => {
+		// A retyped card is still one card: searching only the target section would add a second line.
+		const before = changelog("### Changed", "", "- a change (#7)");
+		expect(insertBullet(before, "Fixed", "- a bug (#7)")).toBe(before);
+		expect(before).not.toContain("### Fixed");
+	});
+
+	test("a released window's line is not the one a new landing is checked against", () => {
+		const before = [
+			"# Clog",
+			"",
+			"## [Unreleased]",
+			"",
+			"### Added",
+			"",
+			"- open",
+			"",
+			"## [0.31.0] - 2026-01-01",
+			"",
+			"### Fixed",
+			"",
+			"- shipped (#7)",
+			"",
+		].join("\n");
+		// The released line is history; the same card landing again is a new line in the open window.
+		expect(insertBullet(before, "Fixed", "- newer (#7)")).toBe(
+			[
+				"# Clog",
+				"",
+				"## [Unreleased]",
+				"",
+				"### Added",
+				"",
+				"- open",
+				"",
+				"### Fixed",
+				"",
+				"- newer (#7)",
+				"",
+				"## [0.31.0] - 2026-01-01",
+				"",
+				"### Fixed",
+				"",
+				"- shipped (#7)",
+				"",
+			].join("\n"),
+		);
+	});
+
+	test("inserting the same line twice changes nothing the second time", () => {
+		const before = changelog("### Added", "", "- older");
+		const once = insertBullet(before, "Added", "- newer (#7)");
+		if (once === undefined) throw new Error("expected a window");
+		expect(insertBullet(once, "Added", "- newer (#7)")).toBe(once);
+	});
+
+	test("a wrapped second line under the bullet does not hide its card", () => {
+		const before = changelog("### Fixed", "", "- older (#7)", "  and its second line");
+		expect(insertBullet(before, "Fixed", "- newer (#7)")).toBe(before);
+	});
+});

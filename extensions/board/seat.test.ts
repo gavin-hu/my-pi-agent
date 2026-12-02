@@ -63,7 +63,7 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		// the line says whether it landed, which is the fact a reader acts on.
 		notify: async () => "no bus in this fixture",
 		onTeam: async () => true,
-		working: async () => false,
+		work: async () => ({ holding: false }),
 		now: () => clock.now,
 	});
 	return {

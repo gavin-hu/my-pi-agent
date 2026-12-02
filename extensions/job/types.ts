@@ -1,13 +1,12 @@
 /**
  * Shared types for the jobs extension.
  *
- * A job is one background shell command owned by a session. Its durable form
- * (`JobRecord`) is what the on-disk registry stores; the in-memory `Job` adds
- * `owned`, which is true only while this process holds a live child handle.
+ * A job is one background shell command owned by a session. Its durable form (`JobRecord`) is
+ * what the daemon writes in the job's own directory; the `Job` a surface carries adds `owned`,
+ * which no session's copy ever sets — the daemon holds the child.
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { KillTreeFn, SpawnFn } from "../../lib/host/spawn.ts";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { JobsConfig } from "./config.ts";
 
 export const JOB_STATUSES = ["running", "exited", "killed", "failed", "unknown"] as const;
@@ -22,7 +21,7 @@ export const KILL_SIGNALS = ["SIGTERM", "SIGKILL", "SIGINT"] as const;
 
 export type KillSignal = (typeof KILL_SIGNALS)[number];
 
-/** Durable state for one job, as persisted in this session's `registry-<hash>.json`. */
+/** Durable state for one job, as the daemon writes it in `jobs/<id>/meta.json`. */
 export interface JobRecord {
 	id: string;
 	/** Sanitized one-line display label; defaults to a preview of `command`. */
@@ -46,7 +45,7 @@ export interface JobRecord {
 	detached: boolean;
 	/** Wake the agent with one triggered turn when the job finishes. */
 	wake: boolean;
-	/** Started with a stdin pipe, so `send` can write to it while this session holds the child. */
+	/** Started with a stdin pipe, so `send` can write to it while the daemon holds the child. */
 	stdin: boolean;
 	/** Session that started the job. */
 	sessionId: string;
@@ -60,9 +59,15 @@ export interface JobRecord {
 	startToken: string | null;
 }
 
-/** In-memory job: the durable record plus whether we hold its child handle. */
+/** A row as the surfaces read it: the durable record plus a handle flag no session sets. */
 export interface Job extends JobRecord {
 	owned: boolean;
+}
+
+/** Strip the runtime flag: a tool's `details` carry the record, never a handle claim. */
+export function toRecord(job: JobRecord & { owned?: boolean }): JobRecord {
+	const { owned: _owned, ...record } = job;
+	return record;
 }
 
 export interface StartOptions {
@@ -71,7 +76,7 @@ export interface StartOptions {
 	label?: string;
 	wake?: boolean;
 	detached?: boolean;
-	/** Give the child a stdin pipe, so `send` can write to it while it runs here. */
+	/** Give the child a stdin pipe, so `send` can write to it while it runs. */
 	stdin?: boolean;
 	/** Auto-kill the job after this many milliseconds (SIGTERM, escalating to SIGKILL). */
 	timeoutMs?: number;
@@ -120,16 +125,6 @@ export interface SendResult {
 	closed: boolean;
 }
 
-/** Registry file contents. One file exists per session. */
-export interface RegistryFile {
-	version: 1;
-	/** Session that owns (and is the sole writer of) this file. */
-	sessionId: string;
-	/** Next free numeric id suffix. */
-	counter: number;
-	jobs: JobRecord[];
-}
-
 /** Structured result carried in the tool's `details`. */
 export interface JobDetails {
 	action: JobAction;
@@ -162,45 +157,30 @@ export interface JobDetails {
 	error?: string;
 }
 
-/** One session's job runtime, as the entry and its tools see it. */
-export interface RuntimeOptions {
-	/**
-	 * The host, for the one call that needs git: which repository's `repos/<id>` this store files
-	 * under. Absent is a runtime with no repository to ask about, and its directory is computed from
-	 * the path alone — the same layout, under `repos/local-<pathKey>/jobs`.
-	 */
-	pi?: Pick<ExtensionAPI, "exec">;
-	spawn?: SpawnFn;
-	liveness?: (pid: number) => boolean;
-	killTree?: KillTreeFn;
-	startToken?: (pid: number) => string | undefined;
-	now?: () => number;
-	/** Platform seam: whether this is Windows. Defaults to the running platform. */
-	isWindows?: () => boolean;
-	/** Fixed config, for tests; production loads it per cwd. */
-	config?: JobsConfig;
-	/** How long to wait before a shutdown's SIGKILL; the grace, injectable so a test need not sleep. */
-	sleep?: (ms: number) => Promise<void>;
-}
-
+/**
+ * One session's job surface, as the entry and its tools see it: the client's shape.
+ *
+ * The daemon holds the truth, so `logs`, `send` and `clear` cross the socket and answer later;
+ * `list`, `get`, `pendingCompletions` and `runningCount` read the cache that `load`/`ready` primed.
+ */
 export interface JobsRuntime {
 	readonly config: JobsConfig;
 	/** This session's id, so a caller can tell its own records from a peer's. */
 	readonly sessionId: string;
 	/** Effective working directory, honoring an active worktree root. */
 	effectiveCwd(ctx: ExtensionContext): string;
-	/** Load and reconcile the registry, then paint the UI; `ready` is the same work as a handle. */
+	/** Prime the cache from the daemon and paint the UI; `ready` is the same work as a handle. */
 	load(ctx: ExtensionContext): Promise<void>;
 	ready(): Promise<void>;
 	start(options: StartOptions, ctx: ExtensionContext): Promise<Job>;
 	list(): JobRecord[];
 	get(id: string): Job | undefined;
-	logs(id: string, lines?: number): LogResult | undefined;
+	logs(id: string, lines?: number): Promise<LogResult | undefined>;
 	/**
-	 * Write to a running job's stdin. Throws a model-readable error when the job is
+	 * Write to a running job's stdin. Rejects with a model-readable error when the job is
 	 * gone, was started without `stdin: true`, or belongs to another session.
 	 */
-	send(id: string, options: SendOptions): SendResult;
+	send(id: string, options: SendOptions): Promise<SendResult>;
 	kill(id: string, signal?: KillSignal): Promise<Job | undefined>;
 	wait(
 		id: string,
@@ -208,7 +188,7 @@ export interface JobsRuntime {
 		signal: AbortSignal | undefined,
 		onUpdate?: () => void,
 	): Promise<WaitResult | undefined>;
-	clear(id: string | undefined, all: boolean): { cleared: number; refused?: string };
+	clear(id: string | undefined, all: boolean): Promise<{ cleared: number; refused?: string }>;
 	/** Finished, unreported jobs for this session; does not mark them. */
 	pendingCompletions(): JobRecord[];
 	/** Mark jobs as reported to the model. */
@@ -216,7 +196,7 @@ export interface JobsRuntime {
 	runningCount(): number;
 	/** Publish the footer status chips. */
 	setStatus(ctx: ExtensionContext): void;
-	/** Kill session-owned jobs (unless detached), stop the clock, persist. */
+	/** Close this session's lease; the daemon applies `detached` to what it held. */
 	shutdown(): Promise<void>;
 	/** Called when a `wake` job finishes; the index triggers one turn. */
 	onFinish?: (job: JobRecord) => void;

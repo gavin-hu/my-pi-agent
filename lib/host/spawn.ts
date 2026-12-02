@@ -54,6 +54,14 @@ export interface SpawnOptions {
 	stdin?: boolean;
 	/** The command writes its own output to a log; keep no parent pipe. */
 	detachOutput?: boolean;
+	/**
+	 * A descriptor the child inherits as both stdout and stderr, in place of a parent pipe.
+	 *
+	 * The caller opens it, so the same file keeps receiving output after this process is gone
+	 * and a reader can still trim it by descriptor rather than by a second name. It wins over
+	 * `detachOutput`, which says only that there is no parent pipe to keep.
+	 */
+	logFd?: number;
 }
 
 export type SpawnFn = (command: string, options: SpawnOptions) => SpawnedProcess;
@@ -61,8 +69,8 @@ export type SpawnFn = (command: string, options: SpawnOptions) => SpawnedProcess
 /** Send `signal` to a pid's process tree, escalating to SIGKILL when `force`. */
 export type KillTreeFn = (pid: number, signal: NodeJS.Signals, force?: boolean) => void;
 
-/** The `stdio` triple a spawn needs: stdin, stdout, stderr. */
-export type SpawnStdio = ["pipe" | "ignore", "pipe" | "ignore", "pipe" | "ignore"];
+/** The `stdio` triple a spawn needs: stdin, stdout, stderr. Output may be an inherited descriptor. */
+export type SpawnStdio = ["pipe" | "ignore", "pipe" | "ignore" | number, "pipe" | "ignore" | number];
 
 /** The `child_process.spawn` options this seam produces. */
 export interface NodeSpawnOptions {
@@ -80,18 +88,16 @@ export interface NodeSpawnOptions {
  * `shell` goes through a shell by default and is turned off for a binary that is
  * handed its own argv. Stdin stays closed unless asked for, because a closed
  * stdin gives the child EOF — a `read` exits instead of blocking forever.
- * `detachOutput` keeps no parent pipe, for a child that writes its own log file.
+ * `detachOutput` keeps no parent pipe, for a child that writes its own log file,
+ * and `logFd` names the file the child inherits instead.
  */
 export function spawnOptions(options: SpawnOptions, platform: NodeJS.Platform = process.platform): NodeSpawnOptions {
+	const output = options.logFd ?? (options.detachOutput ? "ignore" : "pipe");
 	return {
 		cwd: options.cwd,
 		shell: options.shell ?? true,
 		detached: platform !== "win32",
-		stdio: [
-			options.stdin ? "pipe" : "ignore",
-			options.detachOutput ? "ignore" : "pipe",
-			options.detachOutput ? "ignore" : "pipe",
-		],
+		stdio: [options.stdin ? "pipe" : "ignore", output, output],
 		env: options.env,
 	};
 }

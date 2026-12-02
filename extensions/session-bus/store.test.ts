@@ -74,7 +74,12 @@ describe("inbox", () => {
 		await store.writeMessage("s2", busMessage("100-a", "s2"));
 		// The page is decided before the front is read, so a caller that asked for no messages is
 		// not handed the first one — and the file stays where the next read finds it.
-		expect(await store.peek("s2", { limit: 0 })).toEqual({ mail: [], unread: new Set(["100-a"]), unreadable: [] });
+		expect(await store.peek("s2", { limit: 0 })).toEqual({
+			mail: [],
+			unread: new Set(["100-a"]),
+			unreadable: [],
+			remaining: 1,
+		});
 		expect(await untoldOf(store.dir, "s2")).toBe(1);
 		expect((await store.peek("s2", { limit: 10 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
 	});
@@ -150,7 +155,7 @@ describe("inbox", () => {
 
 		// Both reads name it: a board polling every second would otherwise pass it off as
 		// empty inbox space, and the id it holds stays in the peek's set while its file is here.
-		const peeked = { mail: [], unread: new Set(["100-a"]), unreadable: [file] };
+		const peeked = { mail: [], unread: new Set(["100-a"]), unreadable: [file], remaining: 1 };
 		expect(await store.peek("s2", { limit: 10 })).toEqual(peeked);
 		expect(await store.peek("s2", { limit: 10 })).toEqual(peeked);
 

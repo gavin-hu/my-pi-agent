@@ -131,6 +131,28 @@ describe("a landing in a real repository", () => {
 		expect((await git(["rev-parse", "origin/main"], repo)).trim()).toBe(answer.merge);
 	});
 
+	test("a second landing of the same card writes no second bullet, and says so", async () => {
+		// #1150's shape: the card landed, then the branch moved and the card landed again. The base
+		// already carries the line, so the second landing is a no-op for the changelog and says it.
+		const { repo, sha, branch } = await readyRepo();
+		const first = await land(repo, sha, branch);
+		if ("error" in first) throw new Error(first.error);
+		await git(["checkout", "-q", branch], repo);
+		writeFileSync(join(repo, "more.ts"), "export const more = 1;\n");
+		await git(["add", "more.ts"], repo);
+		await git(["commit", "-qm", "a follow-up after the first landing"], repo);
+		const moved = (await git(["rev-parse", "HEAD"], repo)).trim();
+		await git(["checkout", "-q", "main"], repo);
+
+		const second = await land(repo, moved, branch);
+		if ("error" in second) throw new Error(second.error);
+		expect(second.stated).toBe(true);
+		const landedText = await git(["show", `${second.merge}:CHANGELOG.md`], repo);
+		expect(landedText.split("\n").filter((line) => line === BULLET)).toHaveLength(1);
+		// The line the first landing wrote is the whole changelog change; the second added none.
+		expect(landedText).toBe(await git(["show", `${first.merge}:CHANGELOG.md`], repo));
+	});
+
 	test("refuses a branch that wrote its own bullet, before it merges anything", async () => {
 		// The contention the card removes, caught at its cheapest point: the checkout still holds the
 		// branch's commit and nothing else, so the author can drop the line and land again.

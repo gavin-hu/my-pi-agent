@@ -85,8 +85,8 @@ export interface PlanRenderDeps {
  * hands them here, which is how the fragments keep calling a name that takes nothing.
  */
 /**
- * The promise, as one band above the body: the outcome, each check with the command that would
- * prove it, then what the plan excludes and what it rejected.
+ * The promise, as one band above the body: a labelled group per field, each check with the
+ * command that would prove it, then what the plan excludes and what it rejected.
  *
  * A check with no command is marked `?` rather than `✓`, because a person judges it at the close;
  * the words are `record.bands()`'s, so the terminal and the page say the same thing.
@@ -96,12 +96,36 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 	// Where each kind starts, as the rail names it: the map lives in the fragment because the
 	// bundle carries functions, not the module's constants.
 	const groupIds = { outcome: "p-outcome", check: "p-checks", exclusion: "p-not-doing", alternative: "p-considered" };
+	// The names a reader sees, in the order the groups are drawn: one list with the rail's ids, so
+	// a jump lands on a group the page has named.
+	const groups: ReadonlyArray<{ kind: BandLine["kind"]; label: string }> = [
+		{ kind: "outcome", label: "Promise" },
+		{ kind: "check", label: "Checks" },
+		{ kind: "exclusion", label: "Not doing" },
+		{ kind: "alternative", label: "Considered" },
+	];
+	const proven = new Set(lines.filter((line) => line.kind === "run").map((line) => line.index));
+	let numbered = 0;
+	let shown: BandLine["kind"] | undefined;
 	for (const line of lines) {
 		if (line.kind === "run") {
 			const run = el("div", "bf-promise__run");
 			run.textContent = `$ ${line.text}`;
 			band.appendChild(run);
 			continue;
+		}
+		if (line.kind === "over" || line.kind === "because") {
+			const sub = el("div", "bf-promise__sub");
+			sub.textContent = `${line.kind}: ${line.text}`;
+			band.appendChild(sub);
+			continue;
+		}
+		const group = groups.find((entry) => entry.kind === line.kind);
+		if (group !== undefined && group.kind !== shown) {
+			const label = el("div", "bf-promise__label");
+			label.textContent = group.label;
+			band.appendChild(label);
+			shown = group.kind;
 		}
 		const row = el("div", "bf-promise__row");
 		row.setAttribute("data-kind", line.kind);
@@ -110,9 +134,10 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 		const anchor = groupIds[line.kind];
 		if (anchor !== undefined && band.querySelector("#" + anchor) === null) row.id = anchor;
 		const mark = el("span", "bf-promise__mark");
-		mark.textContent = line.kind === "check" ? "✓" : line.kind === "outcome" ? "" : "·";
+		mark.textContent =
+			line.kind === "check" ? (proven.has(line.index) ? "✓" : "?") : line.kind === "exclusion" ? "✕" : "";
 		const text = el("span", "bf-promise__text");
-		text.textContent = line.text;
+		text.textContent = line.kind === "check" ? `${++numbered}. ${line.text}` : line.text;
 		row.appendChild(mark);
 		row.appendChild(text);
 		band.appendChild(row);
