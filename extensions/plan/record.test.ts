@@ -10,6 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { closeRead, closeWith } from "./close.ts";
 import { bands, parseRecord, PROMISE_HASH_LENGTH, promisesHash, type PlanRecord, RECORD_VERSION } from "./record.ts";
 import { renderBlock, renderRecord } from "./record-write.ts";
+import { extractPlanSteps } from "./steps.ts";
 
 const RECORD: PlanRecord = {
 	plan: RECORD_VERSION,
@@ -292,5 +293,84 @@ describe("the bands", () => {
 	test("a check with no command is one line, not two", () => {
 		const lines = bands({ ...RECORD, checks: [{ claim: "enabled:false removes nothing" }] });
 		expect(lines.filter((line) => line.kind === "run")).toHaveLength(0);
+	});
+});
+
+describe("re-authoring the plan that built this", () => {
+	/** The plan that produced this module, in its own words, as a record rather than headings. */
+	const OWN_OUTCOME =
+		"The plan file is one record — a YAML promise block over a markdown body — that the model fills from a schema and the person reads as a promise; approval covers the promise, the steps stay editable, and the close asks the person what was proven.";
+	const OWN_STEPS = [
+		"Add extensions/plan/record.ts: the block's codec, with typed refusals naming the field and line",
+		"Make write render the block above today's markdown, and read nothing from it yet",
+		"Move the readers: outcome replaces goalSection, checks replace verificationItem, and steps come from the body's ## Steps list only",
+		"Make write take the promise fields in the schema, and refine patch one field at a time",
+		"Make the promise rail entries and the bands in both surfaces, from record.bands(), and let a comment hang off one",
+		"Write approved.promises at approval, and bump revision when only the steps change",
+		"Ask the close question: an approved plan re-shown at the end lists each check and asks once about the unproven ones",
+		"Delete the heading shape: sections.ts's roles, PLAN_SECTIONS, stepsSection, and the tests that pin them",
+		"Pay the budgets and rewrite the pages",
+		"Prove the constraint with a suite that registers the plan entry alone",
+	];
+
+	test("says the same thing in the block it used to say in headings", () => {
+		const record: PlanRecord = {
+			plan: RECORD_VERSION,
+			outcome: OWN_OUTCOME,
+			checks: [
+				{ claim: "the plan suites pass", run: "bun test extensions/plan/ test/" },
+				{ claim: "the landing gate passes", run: "bun run check" },
+				{ claim: "the screens are regenerated", run: "bun run capture:screens" },
+			],
+			not_doing: [
+				"no dependency on board, team, serve or session-bus",
+				"no derivation of the card's four contract lines",
+				"no sidecar or per-plan directory; the plan tool never executes a check",
+			],
+			alternatives: [
+				{
+					chose: "a promise block over a body",
+					over: "headings that carry meaning",
+					because: "a heading is navigation, and three parsers guessed",
+				},
+			],
+			revision: 1,
+			deviations: [],
+			comments: [],
+		};
+		const body = ["## Steps", ...OWN_STEPS.map((step) => `- [ ] ${step}`), "", "## Context", "One record."].join("\n");
+
+		const written = renderRecord(record, body);
+		const read = parseRecord(written);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+
+		// The two readings agree: the goal is the outcome, and every step the plan lists survives
+		// in the file and in the extraction an approval seeds.
+		expect(read.record.outcome).toBe(OWN_OUTCOME);
+		expect(read.record.checks).toHaveLength(3);
+		expect(read.record.not_doing).toHaveLength(3);
+		expect(extractPlanSteps(read.body)).toHaveLength(OWN_STEPS.length);
+		expect(extractPlanSteps(read.body).map((step) => step.content)).toEqual(OWN_STEPS);
+	});
+
+	test("a step-only edit is a new revision, and not a new promise", () => {
+		const record: PlanRecord = {
+			plan: RECORD_VERSION,
+			outcome: OWN_OUTCOME,
+			checks: [{ claim: "the plan suites pass", run: "bun test extensions/plan/ test/" }],
+			not_doing: ["no dependency on board, team, serve or session-bus"],
+			alternatives: [],
+			revision: 1,
+			deviations: [],
+			comments: [],
+		};
+		const before = parseRecord(renderRecord(record, "## Steps\n- [ ] One"));
+		const after = parseRecord(renderRecord({ ...record, revision: 2 }, "## Steps\n- [ ] One\n- [ ] Two"));
+		if (!before.ok || !after.ok) throw new Error("the record did not round-trip");
+
+		expect(promisesHash(after.record)).toBe(promisesHash(before.record));
+		expect(after.record.revision).toBe(2);
+		expect(extractPlanSteps(after.body)).toHaveLength(2);
 	});
 });

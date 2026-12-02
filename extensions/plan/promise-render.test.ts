@@ -7,8 +7,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { extractPlanSteps } from "./steps.ts";
 import { planDisplayText, reviewText, sectionDigests } from "./plan-text.ts";
-import type { PlanRecord } from "./record.ts";
+import { bands, parseRecord, promisesHash, type PlanRecord } from "./record.ts";
 import { renderRecord } from "./record-write.ts";
 import { planReview, renderReview } from "../../test/helpers/plan-view.ts";
 
@@ -52,5 +53,92 @@ describe("the promise on the review screen", () => {
 		// The block is the surfaces' data, not their text: YAML never reaches the screen.
 		expect(text).not.toContain("plan: 1");
 		expect(text).not.toContain("outcome:");
+	});
+});
+
+describe("an enterprise-shaped plan", () => {
+	/** A design document: a promise of twelve checks, and a body a reader navigates. */
+	const CHECKS = [
+		"an order without a buyer cannot be saved",
+		"a cancelled order cannot be shipped",
+		"tax is computed on the taxable base, not the total",
+		"a rounding difference lands in the adjustment account",
+		"the credit limit is checked before the order is accepted",
+		"an over-limit order is refused, not queued",
+		"the invoice totals equal the order lines plus tax",
+		"the price list in force at acceptance is the one used",
+		"a re-price writes an audit row",
+		"the export names the schema version",
+		"an unknown schema version is refused",
+		"a rollback leaves the ledger balanced",
+	];
+	const BODY = [
+		"## Model",
+		"",
+		"| entity | invariant |",
+		"| --- | --- |",
+		"| Order | has a buyer, a currency and at least one line |",
+		"| Invoice | totals equal its order's lines plus tax |",
+		"",
+		"## Rules",
+		"",
+		"| rule | inputs | output |",
+		"| --- | --- | --- |",
+		"| tax | taxable base, rate | amount, rounded half-up |",
+		"",
+		"## Steps",
+		"- [ ] Model the order and the invoice",
+		"- [ ] Implement the tax rule against the worked table",
+		"",
+		"## Context",
+		"",
+		"The ledger is the source of truth; the price list is versioned.",
+	].join("\n");
+
+	const record: PlanRecord = {
+		plan: 1,
+		outcome: "Orders are priced, limited and invoiced from one ledger, and an over-limit order is refused.",
+		checks: CHECKS.map((claim) => ({ claim })),
+		not_doing: ["not touching the payment gateway", "not re-modelling the customer"],
+		alternatives: [
+			{ chose: "the ledger as the source", over: "a mutable order total", because: "re-pricing must be auditable" },
+		],
+		revision: 1,
+		deviations: [],
+		comments: [],
+	};
+
+	test("keeps the promise to a screen while the design body is as long as it needs", () => {
+		const lines = bands(record);
+		// One line per check and per exclusion, plus the outcome and the alternative: the promise
+		// is what a person decides on, so it must stay a screen however long the design is.
+		expect(lines.length).toBeLessThanOrEqual(20);
+		expect(lines.filter((line) => line.kind === "check")).toHaveLength(12);
+		expect(BODY.split("\n").length).toBeGreaterThanOrEqual(20);
+	});
+
+	test("navigates the design's own sections, and seeds only the Steps list", () => {
+		const content = renderRecord(record, BODY);
+		const read = parseRecord(content);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+
+		// `## Model` and `## Rules` are a reader's index: no meaning is read out of them.
+		expect(sectionDigests(content).map((section) => section.title)).toEqual(["Model", "Rules", "Steps", "Context"]);
+		expect(extractPlanSteps(read.body).map((step) => step.content)).toEqual([
+			"Model the order and the invoice",
+			"Implement the tax rule against the worked table",
+		]);
+	});
+
+	test("a refinement that re-plans the work leaves the promise's digest alone", () => {
+		const replanned = BODY.replace(
+			"- [ ] Implement the tax rule against the worked table",
+			"- [ ] Implement the tax rule, then the rounding case",
+		);
+		const before = parseRecord(renderRecord(record, BODY));
+		const after = parseRecord(renderRecord({ ...record, revision: 2 }, replanned));
+		if (!before.ok || !after.ok) throw new Error("the record did not round-trip");
+		expect(promisesHash(after.record)).toBe(promisesHash(before.record));
 	});
 });
