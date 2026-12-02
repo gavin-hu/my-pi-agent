@@ -54,8 +54,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `job`: a per-store daemon owns every job, and a session is a lease (#1150)
 
-- `job`: a per-store daemon owns every job, and a session is a lease (#1150)
-
 - `subagent`: background runs and /agents are removed, and the live-child pool owns every child (#1147)
 
 - `plan`: plan artifact: a promise block the model and the person both read (#1134)
@@ -119,6 +117,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: a landing adds its bullet twice when the section already names it (#1159)
 
 - `board`: a narrowed session is told its set and the move that widens it (#1157)
 
