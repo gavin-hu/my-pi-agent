@@ -15,7 +15,7 @@
  * Load with:  pi --extension ./extensions/subagent
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import {
@@ -115,6 +115,9 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 
 	pi.on("session_start", (_event, ctx) => {
 		startSession(ctx);
+		// The logs a session never opened still age out: the pass is deferred and nothing is
+		// reported, because a start must not wait on a directory it may not need.
+		void import("./prune.ts").then((prune) => prune.sweepQuietly(getAgentDir())).catch(() => undefined);
 	});
 
 	// A child leads its own process group, so nothing else stops it holding the turn of a
