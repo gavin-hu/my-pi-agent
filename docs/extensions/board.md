@@ -28,6 +28,7 @@ ships, and the lane is the record of which one is owed.
 | Sweep finished work | `board archive` — every finished card nothing open waits on; `olderThan: "30d"` bounds it |
 | Open the page | `/board` — Board and Team tabs, live; `--team` opens it on the Team tab |
 | Sign a card | `/board sign 4` — the one signature the card's lane owes, typed at a keyboard |
+| Hold a card | `/board hold 4 --why "waiting on legal"` — a person's brake: no session lifts it, and the pen decides around it |
 | Lend the pen | `/board lend 4 15m` — the session that presented signs `#4` once, until it lapses |
 | Start the next session | `/board next`; `/board stop` closes the page |
 | Take the seat and the mode | `/lead` — takes the seat and joins the team, and a second call renews it; `/lead drop` gives it back |

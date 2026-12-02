@@ -207,7 +207,7 @@ export function boardTool(options: BoardHarnessOptions = {}) {
 		board,
 		/** `board`'s five verbs: read, state, add, seat, archive. */
 		call: call(tool),
-		/** `card`'s fourteen, every one of which names an `id`. */
+		/** `card`'s fifteen, every one of which names an `id`. */
 		callCard: call(cardTool),
 	};
 }

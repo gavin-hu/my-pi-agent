@@ -85,6 +85,13 @@ export interface CardBlock {
 	 * say whose it was — a card its own holder paused leaves to whoever holds it, as it always has.
 	 */
 	by?: string;
+	/**
+	 * Whether a person's own word is what parked it: the human brake (#1133).
+	 *
+	 * A label cannot say this — a person's actor is a name like any other — and the difference is the
+	 * whole rule: the pen may lift a park it made or a session made, and never one a human did.
+	 */
+	byPerson?: true;
 }
 
 /**
@@ -99,12 +106,16 @@ export function normalizeBlock(
 	rawKind: unknown,
 	rawNote: unknown,
 	parkedBy?: string,
+	byPerson = false,
 ): { blocked: CardBlock } | { error: string } {
 	const allowed = BLOCKERS.join(", ");
 	const kind = typeof rawKind === "string" ? sanitizeLine(rawKind).trim().toLowerCase() : "";
 	const known = BLOCKERS.find((entry) => entry === kind);
 	if (known === undefined) return { error: `blocker must be one of ${allowed}.` };
-	const by = parkedBy === undefined ? {} : { by: sanitizeLine(parkedBy) };
+	const by = {
+		...(parkedBy === undefined ? {} : { by: sanitizeLine(parkedBy) }),
+		...(byPerson ? { byPerson: true as const } : {}),
+	};
 	if (rawNote === undefined) return { blocked: { kind: known, ...by } };
 	if (typeof rawNote !== "string") return { error: "blockedBy must be text." };
 	const note = sanitizeLine(rawNote).trim();
@@ -118,11 +129,12 @@ export function blockFields(
 	rawBlocker: unknown,
 	rawSentence: unknown,
 	parkedBy?: string,
+	byPerson = false,
 ): { error: string } | { fields: Partial<Card> } {
 	if (rawBlocker === undefined) {
 		return { error: `a block needs a blocker: ${BLOCKERS.join(", ")}.` };
 	}
-	const block = normalizeBlock(rawBlocker, rawSentence, parkedBy);
+	const block = normalizeBlock(rawBlocker, rawSentence, parkedBy, byPerson);
 	if ("error" in block) return { error: block.error };
 	return { fields: { blocked: block.blocked } };
 }
@@ -139,5 +151,6 @@ export function isBlock(value: unknown): value is CardBlock {
 		if (typeof block.note !== "string" || block.note === "" || block.note.length > MAX_BLOCKED) return false;
 	}
 	if (block.by !== undefined && (typeof block.by !== "string" || block.by === "")) return false;
+	if (block.byPerson !== undefined && block.byPerson !== true) return false;
 	return block.kind !== undefined || block.note !== undefined;
 }

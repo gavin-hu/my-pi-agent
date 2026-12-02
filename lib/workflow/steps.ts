@@ -45,7 +45,7 @@ import type { LandingVerdict } from "./answer.ts";
 import { blockFields, type Lane } from "../board/lane.ts";
 import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
-import { penMark, signedAs } from "../board/sign.ts";
+import { isPerson, penMark, signedAs } from "../board/sign.ts";
 import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
 import type { WipLimits } from "../board/settings.ts";
@@ -122,7 +122,7 @@ export function move(
 	// other than the holder records whose it was, so only that session lifts it (`mayMove`).
 	const block =
 		target === "blocked"
-			? blockFields(op.blocker, op.blockedBy, holds(card, actor) ? undefined : actor.label)
+			? blockFields(op.blocker, op.blockedBy, holds(card, actor) ? undefined : actor.label, isPerson(actor))
 			: undefined;
 	if (block !== undefined && "error" in block) return { error: block.error };
 	if (card.lane === "blocked" && target === "blocked") {

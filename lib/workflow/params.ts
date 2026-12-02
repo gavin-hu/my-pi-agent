@@ -97,8 +97,7 @@ export const CardParams = Type.Object({
 	from: Type.Optional(
 		Type.String({
 			maxLength: MAX_LABEL,
-			description:
-				"`release`: the holder to take it back from — a stopped owner's card, or any, as the lead. Absent releases your own.",
+			description: "`release`: the holder to take it back from. Absent releases your own.",
 		}),
 	),
 	lane: Type.Optional(
@@ -112,12 +111,18 @@ export const CardParams = Type.Object({
 	blockedBy: Type.Optional(
 		Type.String({
 			maxLength: MAX_BLOCKED,
-			description: "`move` to `blocked`: what it waits on — the decision a person owes, one line.",
+			description: "`move` to `blocked`: what it waits on, one line.",
 		}),
 	),
 	blocker: Type.Optional(
 		StringEnum(BLOCKERS, {
 			description: "`move` to `blocked`, required: why it is blocked — the errand, not the route.",
+		}),
+	),
+	why: Type.Optional(
+		Type.String({
+			maxLength: MAX_BLOCKED,
+			description: "`decide`: the ruling, one line.",
 		}),
 	),
 	override: Type.Optional(

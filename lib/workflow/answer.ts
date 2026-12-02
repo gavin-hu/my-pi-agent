@@ -67,6 +67,13 @@ export type CardOp =
 	  } & HolderLabel)
 	// `text` and the contract fields are whatever the model sent: the modules that own
 	// them validate them, and the refusal they produce is the one the caller shows.
+	/**
+	 * Answer the decision a parked card waits on: the ruling, and the lane it resumes in.
+	 *
+	 * A `move` with a reason, deliberately not a second lane machine: the pen says what it decided,
+	 * and the card walks the transition its own record allows (#1133).
+	 */
+	| ({ kind: "decide"; lane: Lane; why: unknown; artifact?: ArtifactProof } & HolderLabel)
 	| ({ kind: "note"; text: unknown } & HolderLabel)
 	/**
 	 * Write the contract and the plan it is executed against. `artifact` is what the caller
