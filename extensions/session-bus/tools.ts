@@ -18,18 +18,21 @@ import { type Static, Type } from "typebox";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/session/mail.ts";
 import { notDeliveredLine, sendOutcome } from "../../lib/session/client.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
+import { sanitizeLine } from "../../lib/core/text.ts";
 import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/tui/tool.ts";
 import { formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
 import {
 	ACTION_FIELDS,
+	MAX_AFTER,
 	MAX_LABEL,
 	MAX_LIMIT,
 	MAX_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
 	normalizeAction,
+	normalizeAfter,
 	normalizeLimit,
 	NOT_ON_BUS,
 	REFERENCE_PATTERN,
@@ -59,25 +62,25 @@ export const SessionParams = Type.Object({
 	to: Type.Optional(
 		Type.String({
 			maxLength: MAX_LABEL,
-			description: "`send`: required. Target address/id, or `*`.",
+			description: "`send`: required. Address/id, or `*`.",
 		}),
 	),
-	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required. Plain text." })),
+	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
 	kind: Type.Optional(
 		StringEnum(MESSAGE_KINDS, {
-			description: "Defaults to message.",
+			description: "Default: message.",
 		}),
 	),
 	key: Type.Optional(
 		Type.String({
-			description: "With `send`: a name for the body — a resend folds into the copy still waiting.",
+			description: "With `send`: names the body; a resend folds into the waiting copy.",
 			...REFERENCE_SCHEMA,
 		}),
 	),
 	replyTo: Type.Optional(Type.String({ description: "With send: an ask you saw.", ...REFERENCE_SCHEMA })),
 	about: Type.Optional(
 		Type.String({
-			description: "With `send`: the card, branch, or phrase.",
+			description: "With `send`: the card or phrase.",
 			maxLength: MAX_REFERENCE,
 		}),
 	),
@@ -85,12 +88,11 @@ export const SessionParams = Type.Object({
 		Type.Array(Type.String(), {
 			minItems: MIN_PATHS,
 			maxItems: MAX_PATHS,
-			description: "`send`: the paths it concerns. Repo-relative.",
+			description: "`send`: repo-relative paths.",
 		}),
 	),
-	limit: Type.Optional(
-		Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "Messages shown or consumed; default 20." }),
-	),
+	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size; default 20." })),
+	after: Type.Optional(Type.String({ maxLength: MAX_AFTER, description: "`read`: the id the last page ended on." })),
 });
 
 type SessionArgs = Static<typeof SessionParams>;
@@ -99,7 +101,7 @@ type SessionArgs = Static<typeof SessionParams>;
 export const SESSION_DESCRIPTION =
 	"Coordinate parallel sessions: `status` (sessions, unread, claims), " +
 	'`send` (a label/id, `*` for all, or `kind: "ask"` for a question), `read` (the mail, marked told). ' +
-	"Joining is a person's (`/team join`); a path is claimed by the card that names it.";
+	"Joining is a person's (`/team join`); a card claims its paths.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
 export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read.";
@@ -221,13 +223,24 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 					}
 					case "read": {
 						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
-						// file, so this is the call for a burst the notice only previewed. It is the one read of the
-						// mail there is: a second read shows the same page again.
-						const page = await bus.read(normalizeLimit(args.limit));
-						const text = formatRead(page.mail, Math.max(0, page.unread.size - page.mail.length), page.unreadable);
-						return textResult(text, {
+						// file, so this is the call for a burst the notice only previewed. Paging is the tail's own
+						// advice: a page names the id it ended on, and the next call carries it as `after`, so the
+						// whole inbox is reachable a bounded page at a time rather than the oldest page forever.
+						const after = normalizeAfter(args.after);
+						// A cursor read as absent would show the front of the inbox again — the page the caller
+						// already has — so a malformed one is refused rather than dropped.
+						if (args.after !== undefined && after === undefined) {
+							return errorResult(
+								action,
+								`after "${sanitizeLine(args.after)}" is not a message id — take one from \`details.after\`.`,
+							);
+						}
+						const page = await bus.read(normalizeLimit(args.limit), after);
+						const read = formatRead(page.mail, page.remaining, page.unreadable, page.mail.at(-1)?.id);
+						return textResult(read.text, {
 							action,
 							messages: page.mail,
+							...(read.after === undefined ? {} : { after: read.after }),
 							...(page.unreadable.length === 0 ? {} : { unreadable: page.unreadable }),
 						});
 					}

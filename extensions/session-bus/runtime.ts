@@ -41,7 +41,7 @@ import type { InboxPeek, LapsedClaims, MailScope, SessionRecord, SessionStatus }
 export type { SessionBus, SessionBusOptions };
 
 const DEFAULT_HEARTBEAT_MS = 10_000;
-const NO_MAIL: InboxPeek = { mail: [], unread: new Set(), unreadable: [] };
+const NO_MAIL: InboxPeek = { mail: [], unread: new Set(), unreadable: [], remaining: 0 };
 const DEFAULT_WATCH_MS = 2_000;
 
 export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = {}): SessionBus {
@@ -562,11 +562,18 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		 * `inbox` is this read plus the delete, so the two differ in one fact only. A read is a
 		 * telling — the bodies reached the model — which is why the number a peer draws falls, and
 		 * why no notice repeats them; the files stay, so the next read shows them again.
+		 *
+		 * `after` is the id the last page ended on: the page starts one past it, so a backlog deeper
+		 * than one page is reachable by following the tail. A cursor the inbox no longer holds is
+		 * refused by the store before anything here is written, so the session is told nothing new.
 		 */
-		async read(limit) {
+		async read(limit, after) {
 			const me = await memberRecord();
 			if (!store) throw new Error("session bus is not started.");
-			const page = await store.peek(me.id, { limit: normalizeLimit(limit) });
+			const page = await store.peek(me.id, {
+				limit: normalizeLimit(limit),
+				...(after === undefined ? {} : { after }),
+			});
 			// The page is the record of what this session may answer from: the files stay until they are
 			// consumed, and a read that keeps nothing would close the door on the ask it just showed.
 			shown = { id: me.id, asks: rememberAsks(shownFor(me.id), page.mail) };
