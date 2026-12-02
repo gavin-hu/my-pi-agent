@@ -132,6 +132,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: the turn line names `defaultTools`, and an invented door is a red suite (#1171)
+
 - `board`: a landing that dies before the card write leaves a card only an instruction can close (#1161)
 
 - `board`: a landing adds its bullet twice when the section already names it (#1159)

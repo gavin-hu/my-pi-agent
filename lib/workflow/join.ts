@@ -295,8 +295,8 @@ export interface MemberTools {
 	 * Offer the names when this session is on the team, withdraw them when it is not.
 	 *
 	 * Called where a turn starts, and idempotent: it writes only when the state it wants differs
-	 * from the one it last applied, so a user who removes a tool through `/tools` keeps it
-	 * removed until their membership changes. The answer is whether the names are offered now,
+	 * from the one it last applied, so a user who turns a tool off themselves keeps it removed until
+	 * their membership changes. The answer is whether the names are offered now,
 	 * for a caller that has something to say only while they are not — the board's door line.
 	 */
 	sync(ctx: ExtensionContext): Promise<boolean>;
@@ -317,7 +317,7 @@ export interface MemberToolsOptions {
  * The one place the model's tool list is decided for these surfaces. It asks `onTeam` — never the
  * standing, and never a join — so availability is the same fact the doors gate on, and it keeps
  * the last state it applied in its own closure: a level-triggered write every turn would undo a
- * user's `/tools` choice, which is the trap the worktree's overrides already warn about.
+ * user's own removal, which is the trap the worktree's overrides already warn about.
  */
 export function createMemberTools(
 	pi: Pick<ExtensionAPI, "getActiveTools" | "setActiveTools" | "getAllTools">,
