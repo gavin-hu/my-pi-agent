@@ -133,12 +133,20 @@ export function mayMove(
 	// The brake's two halves, ahead of the holder's own claim on the card: a park recorded by somebody
 	// other than the holder is lifted by that somebody alone, and the pen may park what it does not hold.
 	const pen = penRefusal(actor, authority) === undefined;
+	// A person's park first, because it is the one nobody but a person lifts: the sentence below is about
+	// a session's brake, and a human is not a session (#1133).
+	const parked = card.lane === "blocked" && target !== "blocked";
+	if (parked && card.blocked?.byPerson === true) {
+		return `${cardRef(card.id)} was parked by a person, and only a person lifts that: it waits on a human decision, not on this session's.`;
+	}
 	if (card.lane === "blocked" && card.blocked?.by !== undefined && card.blocked.by !== actor.label && !pen) {
 		return `${cardRef(card.id)} was parked by ${card.blocked.by}, and only that session or the person resumes it.`;
 	}
 	if (holds(card, actor)) return undefined;
 	if (pen) {
 		if (target === "blocked") return undefined;
+		// The inverse of the park, and the only way out of a card the pen stopped.
+		if (card.lane === "blocked") return undefined;
 		if (card.lane === "plan" && target === "execute") return undefined;
 		const state = heldState(card, holder);
 		if (target === "done" && card.lane === "execute" && (state === "gone" || state === "absent")) return undefined;

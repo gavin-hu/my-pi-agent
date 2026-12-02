@@ -110,6 +110,26 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 			}
 			case "move":
 				return await move(call, raw, args);
+			case "decide": {
+				// The ruling is read before the lock, in the step's own words: a sentence the card cannot
+				// hold should cost nothing, and the step asks the same function under the write.
+				const { normalizeRuling } = await import("./decide.ts");
+				const why = normalizeRuling(args.why);
+				if ("error" in why) return refusal(call.action, call.me, why.error);
+				const target = args.lane;
+				if (target !== "plan" && target !== "execute") {
+					return refusal(call.action, call.me, "`decide` resumes a card in `plan` or `execute` — pass `lane`.");
+				}
+				// A resume into `execute` owes the plan proof every entry into that lane owes, read here
+				// exactly as `move` reads it: one question, one answer, whichever verb asked.
+				const proof = target === "execute" ? await call.proofOf(raw, target, undefined) : undefined;
+				return await call.write({
+					kind: "decide",
+					lane: target,
+					why: args.why,
+					...(proof?.artifact === undefined ? {} : { artifact: proof.artifact }),
+				});
+			}
 			case "note":
 				return await call.write({ kind: "note", text: args.note });
 			case "contract":

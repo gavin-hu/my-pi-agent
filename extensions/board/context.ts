@@ -29,6 +29,7 @@ import { laneFacts } from "../../lib/workflow/view.ts";
 import { reasonFor } from "../../lib/workflow/reason.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";
+import type { BoardAuthority } from "../../lib/board/settings.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { namedRows, wordFor } from "../../lib/team/teammate.ts";
 
@@ -213,6 +214,11 @@ export type LeadStanding =
 export interface LeadFacts {
 	/** The lease, which is the line's first fact: who holds the seat and how long is left. */
 	standing: LeadStanding;
+	/**
+	 * Who answers the pen, as `board.authority` says it: the line names the hand a parked card waits for,
+	 * because an unattended board waits for nobody and a `person` board waits for a keyboard (#1133).
+	 */
+	authority: BoardAuthority;
 	/** Contracts waiting for the seat's approval. */
 	approve: readonly string[];
 	/** Executions waiting for the seat's spot-check. */
@@ -279,12 +285,14 @@ export async function leadFacts(
 	if ("error" in seatRead) return { error: `reading the seat's lease in ${store.dir}: ${seatRead.error}` };
 	const { cards } = scanned.value;
 	const round = buildRound(cards, session.now());
+	const authority = store.config().authority;
 	const roster = rosterRead.value ?? [];
 	const now = session.now();
 	const self = ctx.sessionManager.getSessionId();
 	const seat = seatRead.value;
 	return {
 		facts: {
+			authority,
 			standing:
 				seat.kind === "none"
 					? { kind: "absent" }
@@ -345,7 +353,12 @@ function blockedWhy(card: Card): string {
  * line it reads before it acts.
  */
 export function buildLeadContext(facts: LeadFacts): string {
-	return [standingLine(facts.standing), owedLine(facts), decideLine(facts.blocked), moreLine(facts)].join("\n");
+	return [
+		standingLine(facts.standing),
+		owedLine(facts),
+		decideLine(facts.blocked, facts.authority),
+		moreLine(facts),
+	].join("\n");
 }
 
 /**
@@ -401,9 +414,7 @@ export function leadState(facts: LeadFacts): string {
 	const sections = [
 		standingLine(facts.standing),
 		`OWED: ${owed.length === 0 ? "nothing to sign" : owed.join(" · ")}.`,
-		facts.blocked.length === 0
-			? "DECIDE: nothing is parked on a person."
-			: ["DECIDE:", ...facts.blocked.map((card) => `  ${card.ref} \u2014 ${card.why}`)].join("\n"),
+		decideHeading(facts.blocked, facts.authority),
 		[
 			`MORE: peers ${facts.peers.length === 0 ? "none" : facts.peers.join(" · ")}`,
 			`pool ${facts.pool.length === 0 ? "none" : facts.pool.join(", ")}`,
@@ -447,8 +458,8 @@ function owedLine(facts: LeadFacts): string {
  * a block records what it waits for, not an assignee, so a note that names nobody prints nothing
  * rather than an owner this build guessed.
  */
-function decideLine(blocked: readonly BlockedFact[]): string {
-	if (blocked.length === 0) return "DECIDE: nothing is parked on a person.";
+function decideLine(blocked: readonly BlockedFact[], authority: BoardAuthority): string {
+	if (blocked.length === 0) return `DECIDE: nothing is parked on ${handOf(authority)}.`;
 	const cards = blocked.map((card) => `${card.ref} — ${fitLine(card.why, MAX_BLOCKED_WHY_CHARS)}`);
 	const body = countedList(cards, {
 		most: MAX_BLOCKED_SHOWN,
@@ -458,6 +469,30 @@ function decideLine(blocked: readonly BlockedFact[]): string {
 		tail: (rest) => ` +${rest} more`,
 	});
 	return `DECIDE: ${body}.`;
+}
+
+/**
+ * Who a parked card waits for, in the words the line and the unfitted state print.
+ *
+ * A `person` board waits for a keyboard and a `lead` board for its own pen: naming the wrong one is how
+ * an unattended lead sits waiting for somebody who is not there, which is the failure the setting exists
+ * to end (#1133).
+ */
+function handOf(authority: BoardAuthority): string {
+	return authority === "lead" ? "the pen" : "a person";
+}
+
+/**
+ * The `DECIDE:` heading, fitted for the line and unfitted for `board state`.
+ *
+ * Two shapes because the two readers act differently: the turn's line is capped and clips a long
+ * decision, while the state read prints the whole one. Both open with the same clause, so a reader who
+ * saw the line knows what the state is for.
+ */
+function decideHeading(blocked: readonly BlockedFact[], authority: BoardAuthority): string {
+	if (blocked.length === 0) return `DECIDE: nothing is parked on ${handOf(authority)}.`;
+	const cards = blocked.map((card) => `  ${card.ref} \u2014 ${card.why}`);
+	return ["DECIDE:", ...cards].join("\n");
 }
 
 /**

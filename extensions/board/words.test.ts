@@ -41,6 +41,7 @@ describe("/board's words", () => {
 		expect(BOARD_WORDS.map((entry) => long(entry))).toEqual([
 			"sign <id> --why <sentence>",
 			"lend <id> [<term>]",
+			"hold <id> --why <sentence>",
 			"next",
 			"stop",
 		]);

@@ -2,7 +2,7 @@
 
 A card is one feature on the board: its lane, its owner, what it waits on, the contract it promises,
 and the notes that explain it. `board` is the list and never names a card; `card` is one card, and
-every one of its fourteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
+every one of its fifteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
 so a call with an id is this page and a call without one is [`board`](board.md)'s.
 
 
@@ -26,6 +26,7 @@ so a call with an id is this page and a call without one is [`board`](board.md)'
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
 | Ask for the contract's signature | `card present 4` — the approval gate, then a person types `/board sign 4` |
 | Block a card | `card move 4 lane: "blocked" blocker "dependency" blockedBy "waiting on the API owner"` |
+| Answer a decision | `card decide 4 lane: "plan" why "keep the old schema"` — the pen records the ruling, and it lands as a note |
 | Explain something | `card note 4 "why the retry is capped at three"` |
 | Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
 | Set it aside | `card shelve 4 note "waiting on the API owner" until "30d"`; `card unshelve 4` puts it back |
@@ -55,7 +56,7 @@ review, done.
 
 ## Reference
 
-**Verbs.** Fourteen, seven of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `move`, `note`, `contract`, `present`, `hand`, `shelve`, `unshelve`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `lane` says which verb takes it.
+**Verbs.** Fifteen, eight of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `move`, `decide`, `note`, `contract`, `present`, `hand`, `shelve`, `unshelve`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `lane` says which verb takes it.
 
 **Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person, and `done` is closed. A `move` makes one step from where the card is: `plan`→`execute` or `blocked`, `execute`→`plan`, `blocked`, or `done`, `blocked`→`plan` or `execute`. Nothing moves *into* `backlog` — that is `release`’s word — and nothing moves out of `done`. `execute`
 needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
@@ -63,8 +64,10 @@ needs the spot-check, a landing, the same plan, and is refused while a dependenc
 `blocker` — `contract`, `dependency`, or `decision` — and a `blockedBy` sentence; the way out follows what the card
 already has, so a card blocked from `execute` resumes there and one blocked from `plan` has to be planned again.
 `execute` and `done` re-read the plan where the write lands and refuse a card whose plan is gone. The seat parks a
-card it does not hold — that is its brake, `blocker "decision"` with the reason — and a card parked by somebody other
-than its holder resumes only for that session or the person.
+card it does not hold — that is its brake, `blocker "decision"` with the reason — and lifts what it parked with
+`decide`, which is that verb's whole job: the pen answers the question and the ruling is the record. A card parked
+by somebody other than its holder resumes only for that session or the person, and one a person held (`/board hold 4`
+at a keyboard) resumes for a person alone — autonomy decides around a human decision, never through it.
 
 **Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, the tool set follows the card (#1133): a session holds the readers until one of its cards reaches `execute`, and the tools a card needs arrive there, bounded by the paths it claimed. `release` gives it back to `backlog` and
 frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims

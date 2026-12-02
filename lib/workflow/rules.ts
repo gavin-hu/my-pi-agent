@@ -39,6 +39,7 @@ import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import type { Lane } from "../board/lane.ts";
 import type { BoardIndex } from "./links.ts";
 import { archive, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
+import { decide } from "./decide.ts";
 
 import { announced, lend, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
@@ -205,6 +206,8 @@ function prepare(
 			return release(card, actor, op.ownerLabel);
 		case "move":
 			return move(card, op, actor, board, config, now);
+		case "decide":
+			return decide(card, op, actor, board, config, now);
 		case "note":
 			return note(card, op.text, actor, now, op.ownerLabel);
 		case "contract":

@@ -128,7 +128,8 @@ one flat namespace.
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, the writes, and `seatStanding` the live read `who()` dresses an actor with. |
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
 | [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `grantFor`, `DELEGATION_MINUTES`, `lend`, `presentGate`, `present`. |
-| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or take a card back, and why not. |
+| [`workflow/decide.ts`](./workflow/decide.ts) | The pen answering a parked card. |
+| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or reclaim. |
 | [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line and the edits a landing sets aside: `headingFor`, `insertBullet`, `referencesOf`, `linkMoves`, `CHANGELOG_SECTIONS`. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |
 | [`workflow/land-verb.ts`](./workflow/land-verb.ts) | Which verb runs: `VERB_SOURCES`, `verbSources`, `verbFingerprint`, `IMPORTED_LAND_FINGERPRINT`, `staleVerb`, `signedVerb`, `SignedVerb`. |

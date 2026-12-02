@@ -9,6 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
+import { boardConfig } from "../../lib/workflow/config.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
@@ -25,6 +26,7 @@ import {
 
 const EMPTY: LeadFacts = {
 	// The lease is read on every turn, so an empty fact set still says what the record said.
+	authority: "lead",
 	standing: { kind: "absent" },
 	approve: [],
 	requested: [],
@@ -101,6 +103,7 @@ describe("buildLeadContext", () => {
 	const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
 	/** A full board: every group past its cap, a long decision each, and peers with mail. */
 	const full: LeadFacts = {
+		authority: "lead",
 		standing: { kind: "held", holder: "gavin", left: 14 * 60_000, mine: true },
 		approve: many,
 		requested: many,
@@ -128,7 +131,7 @@ describe("buildLeadContext", () => {
 	test("says an empty board rather than printing empty lists", () => {
 		const text = buildLeadContext(EMPTY);
 		expect(text).toContain("OWED: nothing to sign.");
-		expect(text).toContain("DECIDE: nothing is parked on a person.");
+		expect(text).toContain("DECIDE: nothing is parked on the pen.");
 		// The counts line still says how empty, and still names both doors.
 		expect(text).toContain("MORE: peers none · pool 0");
 		expect(text).toContain("`board state`");
@@ -217,6 +220,8 @@ describe("leadFacts", () => {
 					dir,
 					scan: async () => ({ cards, skipped: [], bytes: 0 }),
 					archivedCount: async () => 0,
+					// The round names the hand a parked card waits for, so the read asks who answers the pen.
+					config: () => boardConfig({ authority: "lead" }),
 				}) as unknown as BoardStore,
 			roster: async () => roster,
 			now: () => NOW,

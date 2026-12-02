@@ -78,6 +78,17 @@ export const WHY_FLAG: BoardFlag = {
 /** The term `lend` takes after its card: minutes, `15m` or `15`. */
 const TERM_TAIL: BoardTail = { slot: "[<term>]" };
 
+/**
+ * The person's brake on one card: the reason is required, because a hold nobody explained is a card
+ * that stops moving for no stated cause — and the sentence is what a peer reads months later.
+ */
+export const HOLD_FLAG: BoardFlag = {
+	name: "--why",
+	arg: "rest",
+	slot: "<sentence>",
+	needs: "the reason a person holds it",
+};
+
 /** A line's words, once its row has read them: the card, the term, the flags, and what nothing claimed. */
 export interface WordParse {
 	/** The card a sign names, folded to lowercase; absent when the line names none. */
@@ -230,6 +241,12 @@ const runLend: Runner = async (door, ctx, _row, parsed) => {
 	say(ctx, await lendLine(door, ctx, parsed));
 };
 
+const runHold: Runner = async (door, ctx, _row, parsed) => {
+	// One word's grammar, loaded by the word, for the same reason `sign` and `lend` are.
+	const { holdLine } = await import("./hold.ts");
+	say(ctx, await holdLine(door, ctx, parsed));
+};
+
 const runStop: Runner = async (door, ctx) => {
 	// The page's own door and nothing else: the seat is `/lead`'s, so closing the page changes no grant
 	// and stands nothing down. A note nobody answers is not a page to leave for the next session to trip
@@ -264,6 +281,7 @@ export const NEXT_TAKES_NO_CARD =
 export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "sign", card: true, flags: [WHY_FLAG], run: runSign },
 	{ word: "lend", card: true, tail: TERM_TAIL, run: runLend },
+	{ word: "hold", card: true, flags: [HOLD_FLAG], run: runHold },
 	{ word: "next", strays: NEXT_TAKES_NO_CARD, run: runNext },
 	{ word: "stop", run: runStop },
 ];
