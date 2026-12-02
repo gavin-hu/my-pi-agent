@@ -126,7 +126,8 @@ export const PLAN_CONTRACT = Object.values(CLAUSES)
  *
  * The refusal is the board's own sentence and nothing else: the guidance slot is filled with the
  * empty string, because `stack` appends the mode's hatch to whatever a judge answers, and one exit
- * line is the whole point of the hatch. Nothing is removed from the sentence afterwards.
+ * line is the whole point of the hatch. The separator that empty guidance would leave is trimmed so
+ * the hatch follows the full stop with one space.
  */
 function boardJudge(verbs: Verbs<string>, clause: string): Judge {
 	return {
@@ -134,7 +135,7 @@ function boardJudge(verbs: Verbs<string>, clause: string): Judge {
 		clause,
 		admit: (input) => {
 			if (isReadCall(verbs, input)) return undefined;
-			return writeRefusal(verbs, (input as { action?: unknown } | undefined)?.action, "");
+			return writeRefusal(verbs, (input as { action?: unknown } | undefined)?.action, "").trimEnd();
 		},
 	};
 }
