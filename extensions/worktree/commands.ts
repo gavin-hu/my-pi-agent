@@ -41,7 +41,7 @@ const SUBCOMMANDS: Completion[] = [
 
 const USAGE = "Usage: /worktree [enter [name]|exit|prune]";
 
-/** Refuse a lifecycle change while a mode holds the session, as `/agents` does. */
+/** Refuse a lifecycle change while a mode holds the session. */
 async function refuseInMode(ctx: ExtensionContext): Promise<boolean> {
 	const { modeOf } = await import("../../lib/host/mode-state.ts");
 	const mode = modeOf(ctx.sessionManager.getBranch());

@@ -305,7 +305,8 @@ describe("createMemberTools", () => {
 		liveRecord(busDir);
 		const tools = createMemberTools(pi, session, ["board"], { solo: false });
 		await tools.sync(ctx);
-		// `/tools` is the user's own answer, and a level-triggered sync would spend every turn undoing it.
+		// A removal by hand is the user's own answer, and a level-triggered sync would spend every turn
+		// undoing it.
 		pi.setActiveTools(["read"]);
 		await tools.sync(ctx);
 		expect(active()).toEqual(["read"]);

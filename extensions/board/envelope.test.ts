@@ -298,7 +298,7 @@ describe("the memory a process does not take with it", () => {
 
 		expect(fake.pi.getActiveTools()).toEqual(["read", "grep"]);
 		expect(runtime.narrowed()).toEqual({ kind: "tools" });
-		expect(envelopeLine(runtime.narrowed() ?? { kind: "take" })).toContain("`/tools`");
+		expect(envelopeLine(runtime.narrowed() ?? { kind: "take" })).toContain("`defaultTools`");
 	});
 
 	test("the process that narrows writes what it hid, and the next one adopts it", async () => {
