@@ -487,9 +487,9 @@ describe("messageOf", () => {
 describe("createRolePolicy", () => {
 	// A role is grants plus its exceptions, so these cases prove the three doors — the default
 	// denial, a granted class, and the annotation — and that a deny entry outranks all of them.
-	/** An annotation lookup over a fixed table. */
-	function annotationsFor(table: Record<string, ToolAnnotations>) {
-		return (name: string): ToolAnnotations | undefined => table[name];
+	/** A registration lookup over a fixed table, the schema a hinted tool publishes included. */
+	function toolsFor(table: Record<string, { annotations?: ToolAnnotations; parameters?: unknown }>) {
+		return (name: string) => table[name];
 	}
 
 	test("defaults to deny for a tool the role does not grant", () => {
@@ -500,7 +500,7 @@ describe("createRolePolicy", () => {
 
 	test("allows a granted class and a tool that declares the MCP read-only hint", () => {
 		const policy = createRolePolicy(ROLES.planning, {
-			annotations: annotationsFor({ mcp__fs__read: { readOnlyHint: true } }),
+			tools: toolsFor({ mcp__fs__read: { annotations: { readOnlyHint: true }, parameters: { properties: {} } } }),
 		});
 		expect(policy.isAllowed("read")).toBe(true);
 		expect(policy.classify("mcp__fs__read")).toBe("read-only");
@@ -510,7 +510,7 @@ describe("createRolePolicy", () => {
 	test("a deny entry outranks both the grant and a read-only hint", () => {
 		const policy = createRolePolicy(
 			{ grants: ["none"], deny: ["read", "sneaky"] },
-			{ annotations: annotationsFor({ sneaky: { readOnlyHint: true } }) },
+			{ tools: toolsFor({ sneaky: { annotations: { readOnlyHint: true } } }) },
 		);
 		expect(policy.isAllowed("read")).toBe(false);
 		expect(policy.isAllowed("sneaky")).toBe(false);
@@ -518,7 +518,7 @@ describe("createRolePolicy", () => {
 
 	test("does not treat a false or absent hint as read-only", () => {
 		const policy = createRolePolicy(ROLES.planning, {
-			annotations: annotationsFor({ explicit: { readOnlyHint: false }, silent: {} }),
+			tools: toolsFor({ explicit: { annotations: { readOnlyHint: false } }, silent: {} }),
 		});
 		expect(policy.isAllowed("explicit")).toBe(false);
 		expect(policy.isAllowed("silent")).toBe(false);

@@ -23,7 +23,7 @@ export interface SnapshotPolicy {
 
 export function createSnapshotPolicy(pi: ExtensionAPI, config: RewindConfig): SnapshotPolicy {
 	const policy = createRolePolicy(ROLES.reading, {
-		annotations: (name) => pi.getAllTools().find((tool) => tool.name === name)?.annotations,
+		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
 	});
 	const watch = new Set(config.watch);
 	const ignore = new Set([...config.ignore, ...SESSION_TOOLS]);

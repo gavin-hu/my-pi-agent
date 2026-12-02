@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import planMode from "./index.ts";
 import { PLAN_TOOL } from "./runtime.ts";
-import { SUBAGENT_READ_ONLY_PARAM } from "../../lib/host/tool-names.ts";
+import { SUBAGENT_READ_ONLY_PARAM, GIT_TOOL } from "../../lib/host/tool-names.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import { enabledPlanPi, makePlanPi, planCtx, stateEntry } from "../../test/helpers/fixtures/plan.ts";
 
@@ -179,7 +179,13 @@ describe("plan-mode tool guard", () => {
 
 	test("allows a tool that carries the read-only hint", async () => {
 		const { fakePi } = await enabledPlanPi();
-		fakePi.pi.allTools = [{ name: "web_search", annotations: { readOnlyHint: true } }];
+		fakePi.pi.allTools = [
+			{
+				name: "web_search",
+				annotations: { readOnlyHint: true },
+				parameters: { type: "object", properties: { query: { type: "string" } } },
+			},
+		];
 		const { ctx } = planCtx();
 
 		const [result] = await emit(fakePi.pi, "tool_call", { toolName: "web_search", input: { query: "x" } }, ctx);
@@ -189,13 +195,46 @@ describe("plan-mode tool guard", () => {
 
 	test("blocks a read-only-hinted tool that takes a file path", async () => {
 		const { fakePi } = await enabledPlanPi();
-		fakePi.pi.allTools = [{ name: "mcp_fs", annotations: { readOnlyHint: true } }];
+		fakePi.pi.allTools = [
+			{
+				name: "mcp_fs",
+				annotations: { readOnlyHint: true },
+				parameters: { type: "object", properties: { path: { type: "string" } } },
+			},
+		];
 		const { ctx } = planCtx();
 
 		const [result] = await emit(fakePi.pi, "tool_call", { toolName: "mcp_fs", input: { path: "secrets.txt" } }, ctx);
 
 		expect(result.block).toBe(true);
 		expect(result.reason).toContain("takes a file path");
+	});
+
+	test("blocks a read-only-hinted tool whose schema does not enumerate its properties", async () => {
+		const { fakePi } = await enabledPlanPi();
+		fakePi.pi.allTools = [{ name: "mcp_loose", annotations: { readOnlyHint: true } }];
+		const { ctx } = planCtx();
+
+		const [result] = await emit(fakePi.pi, "tool_call", { toolName: "mcp_loose", input: {} }, ctx);
+
+		expect(result.block).toBe(true);
+		expect(result.reason).toContain("takes a file path");
+	});
+
+	test("admits a read-only git call that names a path, which a grant carries rather than a hint", async () => {
+		// The path backstop refused this: `git` takes a path and was not on the reader list, so the
+		// schema is the question now — `git` is `none`-class, and a grant admits it whatever it takes.
+		const { fakePi } = await enabledPlanPi();
+		const { ctx } = planCtx();
+
+		const [result] = await emit(
+			fakePi.pi,
+			"tool_call",
+			{ toolName: GIT_TOOL, input: { action: "log", path: "src/index.ts" } },
+			ctx,
+		);
+
+		expect(result).toBeUndefined();
 	});
 
 	test("allows a known reader that takes a file path", async () => {
