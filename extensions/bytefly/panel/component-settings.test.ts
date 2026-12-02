@@ -198,11 +198,11 @@ describe("PanelComponent settings review", () => {
 
 		const project = component.render(80).join("\n");
 		expect(project).toContain("showing");
-		expect(project).toContain("of 15");
+		expect(project).toContain("of 16");
 
 		component.handleInput("s");
 		// Every scope lists the catalogue, so the count is the same on both layers.
-		expect(component.render(80).join("\n")).toContain("of 15");
+		expect(component.render(80).join("\n")).toContain("of 16");
 	});
 
 	test("ignores a click below the last body row", () => {
@@ -325,7 +325,7 @@ describe("PanelComponent settings frame", () => {
 		const lines = component.render(96);
 
 		expect(lines.length).toBeLessThanOrEqual(24);
-		expect(lines.join("\n")).toContain("showing 1–11 of 15");
+		expect(lines.join("\n")).toContain("showing 1–11 of 16");
 	});
 
 	test("fits the whole catalogue on a terminal tall enough for it", () => {

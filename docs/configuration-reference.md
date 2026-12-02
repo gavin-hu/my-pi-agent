@@ -89,15 +89,16 @@ repository root rather than the active working directory.
 
 ## `board` — the shared feature board
 
-The board's own section: how many cards a lane holds. `/bytefly settings` edits both numbers
-under `Board`. The section is read once, when the board's store opens, so a change lands at the
-next session.
+The board's own section: how many cards a lane holds, and who answers its pen. `/bytefly
+settings` edits all four under `Board`. The section is read once, when the board's store opens, so
+a change lands at the next session.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
 | `wip.perOwner` | integer | `1` | `1`–`20` | Cards one session may hold in flight at once, counting `plan`, `execute` and `blocked`; a claim or an assignment past it names the card the session already holds and the way out. |
 | `wip.plan` | integer | `3` | `1`–`20` | Cards a repository may hold in `plan` at once; a claim that would exceed it is refused with the count, the limit, and the ways out. |
 | `wip.execute` | integer | `5` | `1`–`20` | Cards a repository may hold in `execute` at once, on the same terms. |
+| `authority` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority, `lead` lets a lead that holds the seat run unattended — it signs, lands, stops and decides, and each act records `authority: lead`. An unknown word is `person`, so an older build reads a newer setting as the default rather than as autonomy. |
 
 The project document's section is normalized over the global one key by key, so a repository
 can raise its own numbers and keep everything else.
