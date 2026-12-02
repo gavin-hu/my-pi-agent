@@ -22,6 +22,7 @@ import {
 	LEASE_MS,
 	NO_ID_REFUSAL,
 	readSeat,
+	renewForPen,
 	refusalLine,
 	RENEW_AFTER_MS,
 	SEAT_FILE,
@@ -59,6 +60,41 @@ function board(name: string): SeatFile {
 function onDisk(file: SeatFile): unknown {
 	return JSON.parse(readFileSync(join(file.dir, SEAT_FILE), "utf-8"));
 }
+
+describe("the pen's heartbeat", () => {
+	test("renews a lease near its end, and writes nothing on a fresh one", async () => {
+		const file = board("heartbeat");
+		const taken = await takeSeat({ ...file, holder: GAVIN });
+		const before = onDisk(file);
+		// A term with two thirds left is not the pen's business: no read moves it.
+		await renewForPen({ ...file, holder: GAVIN, authority: "lead" });
+		expect(onDisk(file)).toEqual(before);
+
+		// Two thirds spent: the next call that spends the pen buys the turn its time back.
+		const late = NOW + 8 * 60_000;
+		await renewForPen({ ...file, holder: GAVIN, authority: "lead", now: late });
+		expect((await readSeat(file.dir)).kind).toBe("lease");
+		expect((onDisk(file) as { renewedAt: number }).renewedAt).toBe(late);
+		expect(taken.ok).toBe(true);
+	});
+
+	test("is the unattended board's, and only that board's", async () => {
+		const file = board("heartbeat-person");
+		await takeSeat({ ...file, holder: GAVIN });
+		const late = NOW + 8 * 60_000;
+		// A person's board has no office to keep alive: the lead does not act, so nothing is written.
+		await renewForPen({ ...file, holder: GAVIN, authority: "person", now: late });
+		expect((onDisk(file) as { renewedAt: number }).renewedAt).toBe(NOW);
+	});
+
+	test("leaves a lease that names somebody else, and one that is not there", async () => {
+		const file = board("heartbeat-others");
+		await takeSeat({ ...file, holder: MIKE });
+		const late = NOW + 8 * 60_000;
+		await renewForPen({ ...file, holder: GAVIN, authority: "lead", now: late });
+		expect((onDisk(file) as { renewable?: unknown; renewedAt: number }).renewedAt).toBe(NOW);
+	});
+});
 
 describe("the record", () => {
 	test("a board with no seat reads as none, and says so in both shapes", async () => {

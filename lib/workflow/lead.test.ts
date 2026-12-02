@@ -29,6 +29,7 @@ import {
 	failedSpotCheck,
 	holderRefusal,
 	missingSign,
+	penRefusal,
 	signRefusal,
 	staleSpotCheck,
 	unverifiedSpotCheck,
@@ -78,22 +79,38 @@ describe("signMark and signedAs", () => {
 	});
 });
 
+describe("penRefusal", () => {
+	test("the person always may, and a peer never", () => {
+		expect(penRefusal(personActor(), "person")).toBeUndefined();
+		expect(penRefusal(personActor(), "lead")).toBeUndefined();
+		expect(penRefusal(PEER, "person")).toContain("the pen is the person's, or the lead's");
+		expect(penRefusal(PEER, "lead")).toContain("the pen is the person's, or the lead's");
+	});
+
+	test("the seat may on an unattended board, and is told the setting when it may not", () => {
+		const seated = { ...OTHER, seat: "held" as const };
+		expect(penRefusal(seated, "lead")).toBeUndefined();
+		// The remedy is one of two things, and a session cannot type either: it names them both.
+		expect(penRefusal(seated, "person")).toContain("board.authority");
+		expect(penRefusal(seated, "person")).toContain("/board sign <id>");
+	});
+});
+
 describe("signRefusal", () => {
-	test("the person signs both words, and a session wearing a seat is refused like any other", () => {
-		// A seat is the round's leadership, never a pen: the seat narrows the tool set and grants no
-		// judgement, so signing is the person's or a lent pen's and nothing else.
-		expect(signRefusal(CARD, personActor(), "approve", NOW)).toBeUndefined();
-		expect(signRefusal(CARD, personActor(), "review", NOW)).toBeUndefined();
-		expect(signRefusal(CARD, { ...OTHER, seat: "held" }, "approve", NOW)).toContain("is a person's to sign");
+	test("the person signs both words on any board", () => {
+		expect(signRefusal(CARD, personActor(), "approve", NOW, "person")).toBeUndefined();
+		expect(signRefusal(CARD, personActor(), "review", NOW, "lead")).toBeUndefined();
 	});
 
 	test("a session with no pen is told whose signature the gate takes, and how to ask", () => {
-		expect(signRefusal(CARD, PEER, "approve", NOW)).toBe(
-			"#4's contract is a person's to sign: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen.",
-		);
-		expect(signRefusal(CARD, PEER, "review", NOW)).toBe(
-			"#4 is a person's to spot-check: `/board sign 4` at the keyboard, or `/board lend 4` lends api-core the pen.",
-		);
+		expect(signRefusal(CARD, PEER, "approve", NOW, "person")).toContain("the pen is the person's, or the lead's");
+		expect(signRefusal(CARD, PEER, "review", NOW, "lead")).toContain("api-core");
+	});
+
+	test("the seat signs on a board whose authority is the lead, and only there", () => {
+		const seated = { ...OTHER, seat: "held" as const };
+		expect(signRefusal(CARD, seated, "approve", NOW, "lead")).toBeUndefined();
+		expect(signRefusal(CARD, seated, "approve", NOW, "person")).toContain("board.authority");
 	});
 
 	test("a session spending a granted pen passes the same gate", () => {
@@ -102,10 +119,10 @@ describe("signRefusal", () => {
 			PEER,
 			"approve",
 		);
-		expect(signRefusal(lent, PEER, "approve", NOW)).toBeUndefined();
+		expect(signRefusal(lent, PEER, "approve", NOW, "person")).toBeUndefined();
 		// The pen buys one word and lapses: the same session is refused the other, and this one after.
-		expect(signRefusal(lent, PEER, "review", NOW)).toContain("is a person's to spot-check");
-		expect(signRefusal(lent, PEER, "approve", NOW + 1)).toContain("is a person's to sign");
+		expect(signRefusal(lent, PEER, "review", NOW, "person")).toContain("the pen is the person's");
+		expect(signRefusal(lent, PEER, "approve", NOW + 1, "person")).toContain("the pen is the person's");
 	});
 });
 

@@ -210,9 +210,9 @@ function prepare(
 		case "contract":
 			return contractOp(card, op, actor, board);
 		case "approve":
-			return approve(card, op, actor, now, board);
+			return approve(card, op, actor, now, board, config.authority);
 		case "review":
-			return review(card, actor, now, op.text, op.override, op.ownerLabel);
+			return review(card, actor, now, op.text, op.override, op.ownerLabel, config.authority);
 		case "present":
 			return present(card, op, actor, now);
 		case "lend":
