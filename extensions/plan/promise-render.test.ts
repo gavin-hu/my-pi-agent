@@ -44,6 +44,23 @@ describe("the block in the review text", () => {
 });
 
 describe("the promise on the review screen", () => {
+	test("prints a field note under the band it is about", () => {
+		const withNote: PlanRecord = {
+			...RECORD,
+			comments: [{ field: "check", index: 1, author: "alice", text: "which section — plan or retention?" }],
+		};
+		const text = renderReview(planReview(renderRecord(withNote, BODY)).component, 100).join("\n");
+		const lines = text.split("\n");
+		const claim = lines.findIndex((line) => line.includes("nothing else changes"));
+		const note = lines.findIndex((line) => line.includes("which section — plan or retention?"));
+
+		// The note sits under its own claim, not collected at the bottom of the screen.
+		expect(claim).toBeGreaterThan(-1);
+		expect(note).toBeGreaterThan(claim);
+		expect(note - claim).toBeLessThanOrEqual(2);
+		expect(text).toContain("alice");
+	});
+
 	test("draws the promise above the body, and never the block's syntax", () => {
 		const text = renderReview(planReview(renderRecord(RECORD, BODY)).component, 80).join("\n");
 
