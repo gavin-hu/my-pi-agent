@@ -162,7 +162,7 @@ export interface JobDetails {
 	error?: string;
 }
 
-/** One session's job runtime, as the entry and its tools see it. */
+/** Options for the table runtime that step 9 deletes; the client builds from `JobsClientOptions`. */
 export interface RuntimeOptions {
 	/**
 	 * The host, for the one call that needs git: which repository's `repos/<id>` this store files
@@ -183,6 +183,12 @@ export interface RuntimeOptions {
 	sleep?: (ms: number) => Promise<void>;
 }
 
+/**
+ * One session's job surface, as the entry and its tools see it: the client's shape.
+ *
+ * The daemon holds the truth, so `logs`, `send` and `clear` cross the socket and answer later;
+ * `list`, `get`, `pendingCompletions` and `runningCount` read the cache that `load`/`ready` primed.
+ */
 export interface JobsRuntime {
 	readonly config: JobsConfig;
 	/** This session's id, so a caller can tell its own records from a peer's. */
@@ -195,12 +201,12 @@ export interface JobsRuntime {
 	start(options: StartOptions, ctx: ExtensionContext): Promise<Job>;
 	list(): JobRecord[];
 	get(id: string): Job | undefined;
-	logs(id: string, lines?: number): LogResult | undefined;
+	logs(id: string, lines?: number): Promise<LogResult | undefined>;
 	/**
-	 * Write to a running job's stdin. Throws a model-readable error when the job is
+	 * Write to a running job's stdin. Rejects with a model-readable error when the job is
 	 * gone, was started without `stdin: true`, or belongs to another session.
 	 */
-	send(id: string, options: SendOptions): SendResult;
+	send(id: string, options: SendOptions): Promise<SendResult>;
 	kill(id: string, signal?: KillSignal): Promise<Job | undefined>;
 	wait(
 		id: string,
@@ -208,7 +214,7 @@ export interface JobsRuntime {
 		signal: AbortSignal | undefined,
 		onUpdate?: () => void,
 	): Promise<WaitResult | undefined>;
-	clear(id: string | undefined, all: boolean): { cleared: number; refused?: string };
+	clear(id: string | undefined, all: boolean): Promise<{ cleared: number; refused?: string }>;
 	/** Finished, unreported jobs for this session; does not mark them. */
 	pendingCompletions(): JobRecord[];
 	/** Mark jobs as reported to the model. */

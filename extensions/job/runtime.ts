@@ -27,14 +27,35 @@ import { DEFAULT_CONFIG, loadConfig, type JobsConfig } from "./config.ts";
 import { compareJobs } from "./format.ts";
 import { jobsDir, loadRecords, loadRegistries, removeLegacyRegistry, removeRegistry, settleGone } from "./registry.ts";
 import { createOwnership, removeSessionMarker } from "./session.ts";
-import type { Job, JobRecord, JobStatus, JobsRuntime, RuntimeOptions, StartOptions, WaitResult } from "./types.ts";
+import type {
+	Job,
+	JobRecord,
+	JobStatus,
+	JobsRuntime,
+	LogResult,
+	RuntimeOptions,
+	SendOptions,
+	SendResult,
+	StartOptions,
+	WaitResult,
+} from "./types.ts";
 import { createUiController } from "./ui.ts";
 import { createJobStore, type JobStore, toRecord } from "./store.ts";
 import { createWaiters, waitFor } from "./waiters.ts";
 
-export type { JobsRuntime, RuntimeOptions } from "./types.ts";
+export type { RuntimeOptions } from "./types.ts";
 
-export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
+/**
+ * The table runtime's own surface until step 9 deletes it: `JobsRuntime` with the three calls that
+ * the client answers over a socket still answered synchronously from the in-memory table.
+ */
+export type LegacyJobsRuntime = Omit<JobsRuntime, "logs" | "send" | "clear"> & {
+	logs(id: string, lines?: number): LogResult | undefined;
+	send(id: string, options: SendOptions): SendResult;
+	clear(id: string | undefined, all: boolean): { cleared: number; refused?: string };
+};
+
+export function createJobsRuntime(options: RuntimeOptions = {}): LegacyJobsRuntime {
 	/**
 	 * The process seam, loaded when a session first loads the registry.
 	 *
@@ -272,7 +293,7 @@ export function createJobsRuntime(options: RuntimeOptions = {}): JobsRuntime {
 
 	/** The session's registry load, so a reader waits rather than reading half a merge. */
 	let loading: Promise<void> = Promise.resolve();
-	const runtime: JobsRuntime = {
+	const runtime: LegacyJobsRuntime = {
 		get config() {
 			return config;
 		},

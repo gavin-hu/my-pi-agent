@@ -83,19 +83,7 @@ export interface JobsClientOptions {
 	sessionId?: string;
 }
 
-/**
- * The client's surface: `JobsRuntime` with the calls that cross the socket answering later.
- *
- * `kill` and `start` already returned promises, so those are unchanged; `logs`, `send` and `clear` are
- * the three that now wait for the daemon. Everything else is the interface it replaces.
- */
-export type JobsClient = Omit<JobsRuntime, "logs" | "send" | "clear"> & {
-	logs(id: string, lines?: number): Promise<LogResult | undefined>;
-	send(id: string, options: SendOptions): Promise<SendResult>;
-	clear(id: string | undefined, all: boolean): Promise<{ cleared: number; refused?: string }>;
-};
-
-export function createJobsClient(options: JobsClientOptions = {}): JobsClient {
+export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	let config: JobsConfig = options.config ?? DEFAULT_CONFIG;
 	let sessionId = options.sessionId ?? "session";
 	let storeDir = "";
