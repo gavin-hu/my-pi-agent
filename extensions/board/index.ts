@@ -170,7 +170,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		return seatTakeRefusal({ store, me });
 	};
 	const leadDoor: LeadDoor = {
-		async take(ctx) {
+		async take(ctx, options) {
 			// A seat with no bus can coordinate but cannot sign, and the signature is the half of the job this
 			// mode exists for. The board is still a solo work list; it is just not a team.
 			if (!busLoaded(pi)) {
@@ -190,7 +190,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 				const { requestPlanLeave } = await import("../../lib/host/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
-			return (await lead(ctx)).acquire(ctx);
+			return (await lead(ctx)).acquire(ctx, { steal: options?.steal === true });
 		},
 		async drop(ctx) {
 			// The reconcile may have already stood the seat down — a lease another session took, a record
@@ -205,7 +205,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// registration graph keeps its room.
 	pi.registerCommand(LEAD_COMMAND, {
 		description:
-			"Take the board's seat, which is lead mode: it joins the team and narrows the tools to the round, and a second call renews it. `/lead drop` gives the seat back and restores the team the mode found.",
+			"Take the board's seat: it narrows the tools to the round, and a second call renews it. `/lead drop` gives the seat back; `/lead steal` displaces a live holder, who is told.",
 		handler: async (args, ctx) => {
 			const { runLead } = await import("./lead-command.ts");
 			const answer = await runLead({ door: leadDoor, ctx }, args);

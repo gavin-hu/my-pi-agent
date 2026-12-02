@@ -1,20 +1,16 @@
 /**
- * `/lead` — the mode's door, in two words.
+ * `/lead` — the seat's door, in three words.
  *
- * These cases are the grammar and the line: a bare word takes, `drop` gives back, and a word this
- * door does not take is answered with both. The seat's own behaviour — the renewal, the roster it
- * restores, the card that refuses — is `seat.test.ts`'s, `runtime.test.ts`'s and `lead-drop.test.ts`'s;
- * this suite is the words and the stub's two answers.
+ * These cases are the grammar and the line: a bare word takes, `drop` gives back, `steal` takes over a
+ * live holder, and a word this door does not take is answered with all three. The seat's own
+ * behaviour — the renewal, the member it needs, the card that refuses — is `seat.test.ts`'s,
+ * `runtime.test.ts`'s and `lead-drop.test.ts`'s; this suite is the words and the stub's answers.
  */
 
 import { describe, expect, test } from "bun:test";
-import type { LeaveFacts } from "../../lib/workflow/leave.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { type LeadDoor, runLead } from "./lead-command.ts";
 import type { TakeAnswer } from "./runtime.ts";
-
-/** A leave that went through: the team said who left, and what came back. */
-const GONE = { kind: "gone" as const, name: "gavin", released: ["lib/workflow/leave.ts"] };
 
 /** What a take answers when the seat was free and this session was already a teammate. */
 const TAKEN: TakeAnswer = { kind: "taken", text: "seat: tom · lease 10m · writes refused until `/lead drop`" };
@@ -27,18 +23,21 @@ const TAKEN: TakeAnswer = { kind: "taken", text: "seat: tom · lease 10m · writ
  * case reads the line this door prints.
  */
 function fakeLeadDoor(
-	options: { take?: TakeAnswer; was?: boolean; facts?: LeaveFacts } = {},
-): LeadDoor & { calls: string[] } {
+	options: { take?: TakeAnswer; was?: boolean } = {},
+): LeadDoor & { calls: string[]; steal: boolean[] } {
 	const calls: string[] = [];
+	const steal: boolean[] = [];
 	return {
 		calls,
-		take: async () => {
+		steal,
+		take: async (_ctx, words) => {
 			calls.push("take");
+			steal.push(words?.steal === true);
 			return options.take ?? TAKEN;
 		},
 		drop: async () => {
 			calls.push("drop");
-			return { was: options.was ?? true, ...(options.facts === undefined ? {} : { facts: options.facts }) };
+			return { was: options.was ?? true };
 		},
 	};
 }
@@ -77,7 +76,7 @@ describe("the /lead door", () => {
 	test("`drop` gives the seat back, and says nothing about a roster it did not touch", async () => {
 		// Any facts a caller still hands in are ignored (#1133): the door has one clause, because the
 		// membership has its own, and a line that reported it would be the second job back again.
-		const { door, answer } = await call("drop", { facts: GONE });
+		const { door, answer } = await call("drop");
 
 		expect(door.calls).toEqual(["drop"]);
 		expect(answer).toEqual({ text: "lead mode off · seat given back · still on the team", tone: "info" });
@@ -90,12 +89,25 @@ describe("the /lead door", () => {
 		expect(answer.text).toBe("lead: no seat of yours — `/lead` takes it.");
 	});
 
-	test("the words the toggle took are refused, and both verbs are named", async () => {
-		for (const word of ["off", "on", "--take", "steal"]) {
+	test("the words the toggle took are refused, and every verb is named", async () => {
+		for (const word of ["off", "on", "--take", "work"]) {
 			const { door, answer } = await call(word);
 			expect(door.calls).toEqual([]);
 			expect(answer.tone).toBe("warning");
-			expect(answer.text).toBe(`lead: "${word}" is not a word this door takes — try \`/lead\` or \`/lead drop\``);
+			expect(answer.text).toBe(
+				`lead: "${word}" is not a word this door takes — try \`/lead\`, \`/lead drop\` or \`/lead steal\``,
+			);
 		}
+	});
+
+	test("`steal` is the person's word, and it is the only take that may displace a holder", async () => {
+		// `/lead steal` is typed at a keyboard: no tool carries it, so no model can hand itself a live
+		// seat (#1133). The door passes the word, and the store answers who was displaced.
+		const taken: TakeAnswer = { kind: "taken", text: "seat: kate · lease 10m · writes refused until `/lead drop`" };
+		const { door, answer } = await call("steal", { take: taken });
+
+		expect(door.calls).toEqual(["take"]);
+		expect(door.steal).toEqual([true]);
+		expect(answer.tone).toBe("info");
 	});
 });

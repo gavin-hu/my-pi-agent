@@ -71,7 +71,6 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 					now: call.now,
 					verb: args.verb,
 					to: args.to,
-					steal: args.steal,
 				});
 				return answer.ok
 					? textResult(answer.text, { action: "seat", me: call.me })

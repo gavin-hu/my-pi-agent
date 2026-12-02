@@ -36,8 +36,13 @@ export interface LeadAnswer {
  * this interface is the whole of what it knows about the seat.
  */
 export interface LeadDoor {
-	/** Take the seat of a member; renew one this session holds. A session on no team is refused. */
-	take(ctx: ExtensionCommandContext): Promise<TakeAnswer>;
+	/**
+	 * Take the seat of a member; renew one this session holds.
+	 *
+	 * `steal` is the one word that displaces a live holder, and it is the person's: this door is typed
+	 * at a keyboard, so no model reaches it (#1133). A session on no team is refused either way.
+	 */
+	take(ctx: ExtensionCommandContext, options?: { steal?: boolean }): Promise<TakeAnswer>;
 	/** Give the seat back. The roster is untouched: membership has its own doors. */
 	drop(ctx: ExtensionCommandContext): Promise<LeaveAnswer>;
 }
@@ -48,8 +53,9 @@ export interface LeadCall {
 	ctx: ExtensionCommandContext;
 }
 
-/** The one verb, and the grammar a typo is answered with. */
+/** The two words this door takes, and the grammar a typo is answered with. */
 const DROP = "drop";
+const STEAL = "steal";
 
 /**
  * What the way out says: the office, and only the office.
@@ -58,7 +64,7 @@ const DROP = "drop";
  * one door doing two jobs — so this line has one clause and cannot leave a partial behind.
  */
 const DROP_LINE = "lead mode off · seat given back · still on the team";
-const USAGE = "`/lead` or `/lead drop`";
+const USAGE = "`/lead`, `/lead drop` or `/lead steal`";
 
 /** Run one `/lead`, and answer what it did. */
 export async function runLead(call: LeadCall, args: string): Promise<LeadAnswer> {
@@ -69,14 +75,15 @@ export async function runLead(call: LeadCall, args: string): Promise<LeadAnswer>
 		.map((word) => word.toLowerCase());
 	if (words.length === 0) return runTake(call);
 	if (words.length === 1 && words[0] === DROP) return runDrop(call);
-	// The first word this door does not take: a typo is answered with both verbs, never with silence.
-	const unknown = words.find((word) => word !== DROP) ?? (words[0] as string);
+	if (words.length === 1 && words[0] === STEAL) return runTake(call, { steal: true });
+	// The first word this door does not take: a typo is answered with every verb, never with silence.
+	const unknown = words.find((word) => word !== DROP && word !== STEAL) ?? (words[0] as string);
 	return { text: `lead: "${sanitizeLine(unknown)}" is not a word this door takes — try ${USAGE}`, tone: "warning" };
 }
 
 /** Bare `/lead`: the three things a take can answer, each in the tone it is news in. */
-async function runTake(call: LeadCall): Promise<LeadAnswer> {
-	const answer = await call.door.take(call.ctx);
+async function runTake(call: LeadCall, options: { steal?: boolean } = {}): Promise<LeadAnswer> {
+	const answer = await call.door.take(call.ctx, options);
 	if (answer.kind === "refused") return { text: answer.text, tone: "warning" };
 	// A renewal is not a mode coming on: it is the mode already on, saying so for another term.
 	if (answer.kind === "renewed") return { text: answer.text, tone: "info" };
