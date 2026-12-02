@@ -49,7 +49,7 @@ import { emptyState, checkbox } from "../../lib/tui/rows.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { planTitle, type StoredPlan } from "./plans.ts";
 import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./plan-text.ts";
-import { bands, parseRecord, type PlanPromise } from "./record.ts";
+import { bands, type BandLine, parseRecord, type PlanComment, type PlanPromise } from "./record.ts";
 import { extractSections } from "./headings.ts";
 import type { ApprovalEffects } from "./types.ts";
 
@@ -173,11 +173,31 @@ function markChanged(theme: Theme, rendered: string[], width: number): void {
  * close; one with a command carries `✓` even before it has run, since the command is what
  * the plan promises to show.
  */
-function promiseLines(theme: Theme, promise: PlanPromise, width: number): string[] {
+function promiseLines(
+	theme: Theme,
+	promise: PlanPromise,
+	width: number,
+	comments: readonly PlanComment[] = [],
+): string[] {
 	const lines: string[] = [];
+	const under = (kind: BandLine["kind"], index?: number): void => {
+		// A field note prints under the row it is about: the band is where the words were written, so
+		// a reviewer reads the question beside the claim rather than in a list at the bottom.
+		for (const comment of comments) {
+			if (comment.field !== kind || comment.index !== index) continue;
+			const mark = comment.resolved === true ? GLYPHS.check : GLYPHS.plan;
+			lines.push(
+				truncateToWidth(
+					`    ${paint(theme, "accent", `${mark} ${sanitizeLine(comment.author)}`)} ${paint(theme, "meta", sanitizeLine(comment.text))}`,
+					width,
+				),
+			);
+		}
+	};
 	for (const line of bands(promise)) {
 		if (line.kind === "outcome") {
 			lines.push(truncateToWidth(paint(theme, "label", sanitizeLine(line.text)), width));
+			under(line.kind, line.index);
 			continue;
 		}
 		if (line.kind === "run") {
@@ -189,6 +209,7 @@ function promiseLines(theme: Theme, promise: PlanPromise, width: number): string
 		lines.push(
 			truncateToWidth(`  ${paint(theme, colour, mark)} ${paint(theme, "label", sanitizeLine(line.text))}`, width),
 		);
+		under(line.kind, line.index);
 	}
 	return lines.length === 0 ? [] : [...lines, ""];
 }
@@ -284,7 +305,7 @@ export class PlanViewComponent implements Component {
 		// The promise first, so a reader meets what they are approving before the work: the
 		// section offsets start below it, which keeps the gauge and the jump entries honest.
 		const read = parseRecord(this.options.plan.content);
-		if (read.ok) lines.push(...promiseLines(this.theme, read.record, width));
+		if (read.ok) lines.push(...promiseLines(this.theme, read.record, width, read.record.comments));
 		const sections: SectionOffset[] = [];
 		chunks.forEach((chunk, index) => {
 			const moved = changed[index] === true;
