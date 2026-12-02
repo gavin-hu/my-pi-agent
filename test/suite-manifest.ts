@@ -58,7 +58,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"context",
 		"ended",
 		"enter-gate",
-		"lend",
 		"flow",
 		"gate-before-run",
 		"holder-label",

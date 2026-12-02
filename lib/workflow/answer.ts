@@ -102,14 +102,6 @@ export type CardOp =
 	 */
 	| ({ kind: "review"; text?: unknown; override?: unknown } & HolderLabel)
 	/**
-	 * Lend one session the pen for the ask it presented: the person's word, and theirs alone.
-	 *
-	 * `minutes` is the term, bounded by `DELEGATION_MINUTES`; absent is the default. The session and the
-	 * word are not arguments — they are the presentation's and the lane's, because that is what the
-	 * person is looking at when they type the word.
-	 */
-	| { kind: "lend"; minutes?: number }
-	/**
 	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
 	 *
 	 * `text` is the account left with it, in the same write, and `verified` is the run the caller made

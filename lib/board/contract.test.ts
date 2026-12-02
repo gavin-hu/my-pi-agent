@@ -199,15 +199,14 @@ describe("isContract and isSign", () => {
 		expect(isContract({ ...COMPLETE, approved: { by: "billing-lead", at: 1, person: true } })).toBe(true);
 	});
 
-	test("a sign says whose pen it used, and only as a lent pen with a name and a moment", () => {
-		// A delegation is the one way a session writes a sign, so the mark has to name the authority it
-		// spent: a stamp with no lender reads as a session's own judgement, which is the confusion the
-		// two doors exist to end.
-		expect(isSign({ by: "lily", at: 0, delegated: { by: "gavin", at: 1 } })).toBe(true);
-		expect(isSign({ by: "lily", at: 0, delegated: { by: "", at: 1 } })).toBe(false);
-		expect(isSign({ by: "lily", at: 0, delegated: { by: "gavin" } })).toBe(false);
-		expect(isSign({ by: "lily", at: 0, delegated: { by: "gavin", at: 1.5 } })).toBe(false);
-		expect(isSign({ by: "lily", at: 0, delegated: "gavin" })).toBe(false);
+	test("a sign says which office answered, in the setting's own two words", () => {
+		// The seat signs only on an unattended board (#1133), so the record has to say which office wrote
+		// it: `person` is the keyboard, `lead` the office a `board.authority: lead` board runs on.
+		expect(isSign({ by: "lily", at: 0, authority: "lead" })).toBe(true);
+		expect(isSign({ by: "the person", at: 0, person: true, authority: "person" })).toBe(true);
+		// A word the setting does not know is not an authority: the record fails closed.
+		expect(isSign({ by: "lily", at: 0, authority: "autonomous" })).toBe(false);
+		expect(isSign({ by: "lily", at: 0, authority: true })).toBe(false);
 	});
 
 	test("a presentation is a sign without a pen, and a request carrying one is no request", () => {
@@ -216,7 +215,7 @@ describe("isContract and isSign", () => {
 		expect(isSignRequest({ by: "tom", at: 0 })).toBe(true);
 		expect(isSignRequest({ by: "tom", at: 0, verified: { cmd: "bun run check", exit: 0, at: 1 } })).toBe(true);
 		expect(isSignRequest({ by: "tom", at: 0, person: true })).toBe(false);
-		expect(isSignRequest({ by: "tom", at: 0, delegated: { by: "gavin", at: 1 } })).toBe(false);
+		expect(isSignRequest({ by: "tom", at: 0, authority: "lead" })).toBe(false);
 		expect(isSignRequest({ by: "tom", at: 0, told: { at: 1 } })).toBe(false);
 		expect(isSignRequest({ by: "tom", at: 0, byInstruction: "closed on my instruction" })).toBe(false);
 		expect(isSignRequest({ by: "tom" })).toBe(false);

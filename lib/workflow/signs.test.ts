@@ -20,7 +20,6 @@ import {
 	doneOf,
 	executing,
 	finished,
-	grantTo,
 	LEAD,
 	NOW,
 	OTHER,
@@ -141,7 +140,7 @@ describe("approve", () => {
 	test("records who approved the contract, when, and that the pen was the keyboard's", () => {
 		const card = approved();
 		expect(card.lane).toBe("plan");
-		expect(card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
+		expect(card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 	});
 
 	test("refuses the session that holds the card", () => {
@@ -153,9 +152,9 @@ describe("approve", () => {
 		expect(refusal(applyOp(own, approveOf(own), DROPPED, NOW, boardOf(own)))).toBe(
 			"#4 is held by billing-lead. Its contract is signed by somebody who does not hold it.",
 		);
-		const lent = grantTo(own, DROPPED, "approve");
-		expect(refusal(applyOp(lent, approveOf(lent), DROPPED, NOW, boardOf(lent)))).toBe(
-			"#4 is held by billing-lead. Release the card before signing it: the pen is not also the holder's.",
+		// A holder is refused whether or not it has the tools: the card is its own, and the pen is not.
+		expect(refusal(applyOp(own, approveOf(own), DROPPED, NOW, boardOf(own)))).toBe(
+			"#4 is held by billing-lead. Its contract is signed by somebody who does not hold it.",
 		);
 	});
 
@@ -174,7 +173,7 @@ describe("approve", () => {
 		const card = written();
 		expect(refusal(applyOp(card, approveOf(card), OTHER, NOW, boardOf(card)))).toContain("the pen is the person's");
 		const personal = stepOf(presentedApproval(card), approveOf(card), PERSON);
-		expect(personal.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
+		expect(personal.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 		expect(personal.contract?.approved?.by).not.toBe(PERSON_LABEL);
 	});
 
@@ -204,7 +203,7 @@ describe("approve", () => {
 		const card = approved();
 		expect(accepted(applyOp(card, approveOf(card), PERSON, NOW, boardOf(card))).changed).toBe(false);
 		const next = stepOf(card, approveOf(card), PERSON);
-		expect(next.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
+		expect(next.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 		expect(accepted(applyOp(next, approveOf(next), PERSON, NOW, boardOf(next))).changed).toBe(false);
 		// A session wearing the person's word has no pen at all: the gate names the two ways a hand
 		// gets one, and asking is the first.
@@ -221,7 +220,7 @@ describe("approve", () => {
 			{ ...approveOf(drafted), text: "The acceptance is thin,\nthe plan is sound." },
 			PERSON,
 		);
-		expect(card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
+		expect(card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 		expect(card.notes.at(-1)).toEqual({
 			by: PERSON.label,
 			at: NOW,
@@ -277,10 +276,6 @@ describe("review", () => {
 		expect(refusal(applyOp(running, { kind: "review" }, DROPPED, NOW, boardOf(running)))).toBe(
 			"#4 is held by billing-lead. A card is spot-checked by somebody who does not hold it.",
 		);
-		const lent = grantTo(running, DROPPED, "review");
-		expect(refusal(applyOp(lent, { kind: "review" }, DROPPED, NOW, boardOf(lent)))).toBe(
-			"#4 is held by billing-lead. Release the card before spot-checking it: the pen is not also the holder's.",
-		);
 		const plan = approved();
 		expect(refusal(applyOp(plan, { kind: "review" }, PERSON, NOW, boardOf(plan)))).toBe(
 			"#4 is in plan; finished work is spot-checked in execute.",
@@ -316,6 +311,7 @@ describe("a spot-check made by instruction", () => {
 			by: PERSON_SIGN,
 			at: NOW,
 			person: true,
+			authority: "person",
 			byInstruction: "Closed on my instruction for 0.22.0.",
 		});
 	});

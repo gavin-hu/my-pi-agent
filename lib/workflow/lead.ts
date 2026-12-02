@@ -25,7 +25,7 @@ import type { Actor } from "../board/contract.ts";
 import type { BoardAuthority } from "../board/settings.ts";
 import { currentReview, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
 import type { HolderFact } from "./answer.ts";
-import { answered, grantFor, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
+import { answered, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**
  * Why `actor` may not spend the pen, or `undefined` when it may.
@@ -49,35 +49,13 @@ export function penRefusal(actor: Actor, authority: BoardAuthority): string | un
 }
 
 /**
- * Why `actor` may not sign `card`, or `undefined` when it may.
- *
- * The pen first ({@link penRefusal}), then the lent grant that stands in for the person for one card
- * and one word. The holder is the caller's own check: this asks who may sign, never whether this
- * card is theirs to.
- */
-export function signRefusal(
-	card: Card,
-	actor: Actor,
-	sign: SignKind,
-	now: number,
-	authority: BoardAuthority = "person",
-): string | undefined {
-	const pen = penRefusal(actor, authority);
-	if (pen === undefined) return undefined;
-	// A lent pen is the one session a person's word admits, and it answers a card rather than a board.
-	if (grantFor(card, actor, sign, now) !== undefined) return undefined;
-	return pen;
-}
-
-/**
  * What a holder is told when it means to sign its own card.
  *
- * The card is the holder's and the pen is somebody else's; releasing is the whole remedy while this
- * session has a grant, and a sentence that said so to a session with no pen would be advice that
- * changes nothing.
+ * The card is the holder's and the pen is somebody else's: releasing is the whole remedy, and the
+ * sentence is the card's own — a holder with a pen could still not sign it.
  */
-export function holderRefusal(card: Card, actor: Actor, sign: SignKind, now: number): string {
-	return grantFor(card, actor, sign, now) === undefined ? SIGN_WORDS[sign].holder : SIGN_WORDS[sign].release;
+export function holderRefusal(sign: SignKind): string {
+	return SIGN_WORDS[sign].holder;
 }
 
 /**
@@ -272,7 +250,6 @@ export function notToldLine(owner: string, reason: string): string {
 export function reviewGate(
 	card: Card,
 	actor: Actor,
-	now: number,
 	override?: unknown,
 	note?: unknown,
 	ownerLabel?: string,
@@ -288,8 +265,8 @@ export function reviewGate(
 	} else if (!LANE_RULES[card.lane].terminal) {
 		return { error: `${cardRef(card.id)} is in ${card.lane}; an override signs a card that is already done.` };
 	}
-	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal(card, actor, "review", now)}` };
-	const wrongSigner = signRefusal(card, actor, "review", now, authority);
+	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal("review")}` };
+	const wrongSigner = penRefusal(actor, authority);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and
@@ -320,7 +297,7 @@ export function review(
 	authority: BoardAuthority = "person",
 ): Prepared {
 	// `reviewGate` is asked again under the lock: a door cannot record a sign it skipped.
-	const gate = reviewGate(card, actor, now, override, text, ownerLabel, authority);
+	const gate = reviewGate(card, actor, override, text, ownerLabel, authority);
 	if ("error" in gate) return { error: gate.error };
 	const instruction = gate.instruction;
 	// A sign answers a presentation, and an override is the one pen that does not need one: it is a
@@ -364,8 +341,8 @@ export function review(
 	const signedAt = Math.max(now, card.updatedAt);
 	const stamp =
 		instruction === undefined
-			? { ...penMark(actor, now), at: signedAt }
-			: { ...penMark(actor, now), at: signedAt, byInstruction: instruction };
+			? { ...penMark(actor), at: signedAt }
+			: { ...penMark(actor), at: signedAt, byInstruction: instruction };
 	// The run rides the stamp it is evidence for. A re-made sign takes this call's run, because the
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };

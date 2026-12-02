@@ -76,8 +76,6 @@ export const WHY_FLAG: BoardFlag = {
 };
 
 /** The term `lend` takes after its card: minutes, `15m` or `15`. */
-const TERM_TAIL: BoardTail = { slot: "[<term>]" };
-
 /**
  * The person's brake on one card: the reason is required, because a hold nobody explained is a card
  * that stops moving for no stated cause — and the sentence is what a peer reads months later.
@@ -234,13 +232,6 @@ const runSign: Runner = async (door, ctx, _row, parsed) => {
 	say(ctx, await signLine(door, ctx, parsed));
 };
 
-const runLend: Runner = async (door, ctx, _row, parsed) => {
-	// One word's grammar, loaded by the word: a board that never lends pays nothing for a module it
-	// would not use, and the entry's registration graph stays where it is.
-	const { lendLine } = await import("./lend.ts");
-	say(ctx, await lendLine(door, ctx, parsed));
-};
-
 const runHold: Runner = async (door, ctx, _row, parsed) => {
 	// One word's grammar, loaded by the word, for the same reason `sign` and `lend` are.
 	const { holdLine } = await import("./hold.ts");
@@ -280,7 +271,6 @@ export const NEXT_TAKES_NO_CARD =
  */
 export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "sign", card: true, flags: [WHY_FLAG], run: runSign },
-	{ word: "lend", card: true, tail: TERM_TAIL, run: runLend },
 	{ word: "hold", card: true, flags: [HOLD_FLAG], run: runHold },
 	{ word: "next", strays: NEXT_TAKES_NO_CARD, run: runNext },
 	{ word: "stop", run: runStop },

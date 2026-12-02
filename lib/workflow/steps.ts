@@ -44,7 +44,7 @@ import {
 import type { LandingVerdict } from "./answer.ts";
 import { blockFields, type Lane } from "../board/lane.ts";
 import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
-import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
+import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spotCheckRefusal } from "./lead.ts";
 import { isPerson, penMark, signedAs } from "../board/sign.ts";
 import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
@@ -357,9 +357,8 @@ export function approve(
 ): Prepared {
 	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; its contract is closed.` };
 	if (card.lane !== "plan") return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
-	if (holds(card, actor))
-		return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal(card, actor, "approve", now)}` };
-	const wrongSigner = signRefusal(card, actor, "approve", now, authority);
+	if (holds(card, actor)) return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal("approve")}` };
+	const wrongSigner = penRefusal(actor, authority);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The ask is owed while the gate is open. A sign that is already there is this signer's own, and a
 	// repeat of it is the retry its message needs rather than a second signature: refusing it would
@@ -392,7 +391,7 @@ export function approve(
 	if (signed && !noted.wrote) return { changed: false, fields: null, ...(owes ? { notice: "approve" as const } : {}) };
 	// The sign answers the ask: the presentation goes in the same write, so a card never reads as
 	// signed *and* still waiting for somebody to sign it.
-	const approval = signed ? {} : { contract: { ...answered(contract), approved: { ...penMark(actor, now), at: now } } };
+	const approval = signed ? {} : { contract: { ...answered(contract), approved: { ...penMark(actor), at: now } } };
 	return { changed: true, fields: { ...approval, ...noted.fields }, ...(owes ? { notice: "approve" as const } : {}) };
 }
 

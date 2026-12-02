@@ -41,7 +41,7 @@ import type { BoardIndex } from "./links.ts";
 import { archive, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
 import { decide } from "./decide.ts";
 
-import { announced, lend, present } from "./signs.ts";
+import { announced, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 import { approve, contractOp } from "./steps.ts";
@@ -218,8 +218,6 @@ function prepare(
 			return review(card, actor, now, op.text, op.override, op.ownerLabel, config.authority);
 		case "present":
 			return present(card, op, actor, now);
-		case "lend":
-			return lend(card, op, actor, now);
 		case "edit":
 			return edit(card, op, actor, board);
 		case "reclaim":

@@ -23,8 +23,6 @@ import {
 } from "../board/contract.ts";
 import {
 	currentReview,
-	type Delegation,
-	isPerson,
 	signedAs,
 	type SignKind,
 	signRecord,
@@ -141,67 +139,14 @@ export function requestRefusal(card: Card): string | undefined {
  *
  * A sign answers the presentation it read, so the request goes with the pen: a second sign needs a
  * second presentation, which is what keeps "somebody signed this" from being read off a request
- * nobody answered.
+ * nobody answered. The pen that answers is `board.authority`'s — the person's, or the lead's — and
+ * neither is a grant that outlives the ask.
  */
 export function answered(contract: Contract): Contract {
-	if (contract.request === undefined && contract.delegation === undefined) return contract;
+	if (contract.request === undefined) return contract;
 	const signed = { ...contract };
 	delete signed.request;
-	// The pen goes with the ask it answered: a grant outliving the sign it bought would be a second
-	// signature waiting to happen.
-	delete signed.delegation;
 	return signed;
-}
-
-/**
- * The grant that lets this session sign this card now, or `undefined` when it has none.
- *
- * Three facts, and all three are the grant's: the session's id (never its name), the word it buys, and
- * a deadline still ahead. An expired grant is no grant — the whole point of lending one is that it
- * lapses — so this is one compare against the board's clock and no expiry sweep anywhere.
- */
-export function grantFor(card: Card, actor: Actor, sign: "approve" | "review", now: number): Delegation | undefined {
-	const grant = card.contract?.delegation;
-	if (grant === undefined || actor.id === undefined) return undefined;
-	if (grant.id !== actor.id || grant.sign !== sign || grant.until <= now) return undefined;
-	return grant;
-}
-
-/** How long one delegation may last: a person's word for a task, not an open pen. */
-export const DELEGATION_MINUTES = { default: 15, least: 1, most: 60 } as const;
-
-/**
- * Lend one session the pen for one card and one word, or say why not.
- *
- * The session is the one that presented — the person is looking at that ask, so they name nobody — and
- * the word is the lane's, because a card owes one signature at a time. The term is bounded: a pen that
- * outlives the task is the role this card exists to take away.
- */
-export function lend(card: Card, op: Extract<CardOp, { kind: "lend" }>, actor: Actor, now: number): Prepared {
-	if (!isPerson(actor)) {
-		return {
-			error: `${cardRef(card.id)}'s pen is a person\'s to lend: \`/board lend ${card.id}\` at the keyboard.`,
-		};
-	}
-	const nothing = requestRefusal(card);
-	if (nothing !== undefined) return { error: nothing };
-	const request = card.contract?.request;
-	const sign = signOfLane(card);
-	if (request === undefined || sign === undefined)
-		return { error: `${cardRef(card.id)} owes no signature to lend a pen for.` };
-	if (request.id === undefined) {
-		return {
-			error: `${cardRef(card.id)} was presented by a session with no id, so a delegation cannot name it — present it again from a session the board can address.`,
-		};
-	}
-	const minutes = op.minutes ?? DELEGATION_MINUTES.default;
-	if (!Number.isInteger(minutes) || minutes < DELEGATION_MINUTES.least || minutes > DELEGATION_MINUTES.most) {
-		return {
-			error: `a delegation lasts between ${DELEGATION_MINUTES.least} and ${DELEGATION_MINUTES.most} minutes, and ${String(op.minutes)} is not one.`,
-		};
-	}
-	const grant: Delegation = { id: request.id, label: request.by, sign, at: now, until: now + minutes * 60_000 };
-	return { changed: true, fields: { contract: { ...(card.contract as Contract), delegation: grant } } };
 }
 
 /**
