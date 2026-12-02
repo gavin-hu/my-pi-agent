@@ -74,6 +74,7 @@ describe("the state a clipped line points at", () => {
 	test("carries every id the line counted instead of naming", () => {
 		const twelve = Array.from({ length: 12 }, (_, index) => `#${100 + index}`);
 		const facts = {
+			authority: "lead" as const,
 			standing: { kind: "absent" as const },
 			approve: twelve,
 			requested: [],
@@ -97,6 +98,7 @@ describe("the state a clipped line points at", () => {
 	test("names the holder when the record says another session has the seat", () => {
 		// The door answers a session that does not hold the seat rather than pretending it does.
 		const state = leadState({
+			authority: "lead",
 			standing: { kind: "held", holder: "tom", left: 14 * 60_000, mine: false },
 			approve: [],
 			requested: [],
@@ -113,6 +115,7 @@ describe("the state a clipped line points at", () => {
 
 	test("gives each parked card its whole decision, and every peer its mail", () => {
 		const state = leadState({
+			authority: "lead",
 			standing: { kind: "absent" },
 			approve: [],
 			requested: [],
@@ -184,6 +187,7 @@ describe("the state action", () => {
 describe("the shape the seat's read answers", () => {
 	/** The facts this build makes, as `leadFacts` answers them. */
 	const facts = {
+		authority: "lead" as const,
 		standing: { kind: "absent" as const },
 		approve: [],
 		review: [],

@@ -37,7 +37,7 @@ import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "../extensions/wechat/co
 import { DEFAULT_FETCH_CONFIG } from "../extensions/web-access/fetch/config.ts";
 import { DEFAULT_SEARCH_CONFIG } from "../extensions/web-access/search/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../extensions/worktree/config.ts";
-import { DEFAULT_TEAM_CONFIG, DEFAULT_WIP } from "../lib/board/settings.ts";
+import { DEFAULT_AUTHORITY, DEFAULT_TEAM_CONFIG, DEFAULT_WIP } from "../lib/board/settings.ts";
 
 const docs = join(import.meta.dir, "..", "docs");
 const reference = readFileSync(join(docs, "configuration-reference.md"), "utf-8");
@@ -56,7 +56,7 @@ type SectionDefaults = unknown | ReadonlyArray<{ prefix: string; defaults: unkno
 
 /** Every section the reference documents, and the defaults that describe it. */
 const SECTIONS: Readonly<Record<string, SectionDefaults>> = {
-	board: { wip: DEFAULT_WIP },
+	board: { wip: DEFAULT_WIP, authority: DEFAULT_AUTHORITY },
 	team: DEFAULT_TEAM_CONFIG,
 	price: DEFAULT_BYTEFLY_CONFIG,
 	notify: DEFAULT_NOTIFY_CONFIG,

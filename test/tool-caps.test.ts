@@ -96,7 +96,6 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "goal", at: "objective", bound: "maxLength", value: MAX_OBJECTIVE },
 	// A peer is addressed by a session's own name on both tools: the seat's hand, a card's hand, and
 	// the holder a release names.
-	{ tool: "board", at: "to", bound: "maxLength", value: MAX_LABEL },
 	{ tool: "card", at: "to", bound: "maxLength", value: MAX_LABEL },
 	{ tool: "card", at: "from", bound: "maxLength", value: MAX_LABEL },
 	{ tool: "session", at: "paths", bound: "minItems", value: MIN_PATHS },

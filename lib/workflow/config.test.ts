@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { boardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
+import { normalizeAuthority } from "../board/settings.ts";
 import {
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WIP,
@@ -48,13 +49,21 @@ describe("the default board", () => {
 		expect(DEFAULT_BOARD_CONFIG).toEqual({
 			teammates: NAMES,
 			wip: { perOwner: 1, plan: 3, execute: 5 },
+			authority: "person",
 		});
+	});
+
+	test("a board nobody configured answers to a person, not to its own lead", () => {
+		// Autonomy is a decision a file makes: a default of `lead` would grant judgement to a board
+		// whose owner never said so (#1133).
+		expect(DEFAULT_BOARD_CONFIG.authority).toBe("person");
 	});
 
 	test("a caller overrides one key and keeps the rest", () => {
 		expect(boardConfig({ teammates: ["billing-lead"] })).toEqual({
 			teammates: ["billing-lead"],
 			wip: { perOwner: 1, plan: 3, execute: 5 },
+			authority: "person",
 		});
 	});
 });
@@ -90,6 +99,23 @@ describe("normalizeTeamConfig", () => {
 	});
 });
 
+describe("normalizeAuthority", () => {
+	test("reads the two words, and nothing else as autonomy", () => {
+		expect(normalizeAuthority(undefined)).toBe("person");
+		expect(normalizeAuthority("person")).toBe("person");
+		expect(normalizeAuthority("lead")).toBe("lead");
+		// Fail closed: a word this build does not know is the default, never the granting one.
+		expect(normalizeAuthority("Lead")).toBe("person");
+		expect(normalizeAuthority(true)).toBe("person");
+		expect(normalizeAuthority("autonomous")).toBe("person");
+	});
+
+	test("a stated word wins over the base a nearer layer carries", () => {
+		expect(normalizeAuthority("lead", "person")).toBe("lead");
+		expect(normalizeAuthority("person", "lead")).toBe("person");
+	});
+});
+
 describe("normalizeWipConfig", () => {
 	test("each limit falls back on its own and is clamped", () => {
 		expect(normalizeWipConfig(undefined)).toEqual(DEFAULT_WIP);
@@ -111,6 +137,7 @@ describe("readBoardConfig", () => {
 		expect(await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual({
 			wip: { perOwner: 1, plan: 2, execute: 4 },
 			teammates: ["team-lead", "tom"],
+			authority: "person",
 		});
 	});
 
@@ -124,6 +151,7 @@ describe("readBoardConfig", () => {
 		expect(await readBoardConfig(cwd, { agentDir })).toEqual({
 			wip: { perOwner: 1, plan: 1, execute: 2 },
 			teammates: ["billing-lead"],
+			authority: "person",
 		});
 	});
 

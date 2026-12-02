@@ -16,15 +16,15 @@
 
 import { clipText } from "../core/text.ts";
 import { MAX_MESSAGE_TEXT, type MessageKind } from "../session/mail.ts";
-import { type Card, type CardOwner } from "../board/card.ts";
+import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import { type Handoff, SIGN_WORDS, TELL_FIELDS } from "../board/contract.ts";
+import { SIGN_WORDS, TELL_FIELDS } from "../board/contract.ts";
 import { PERSON_SIGN, type SignKind } from "../board/sign.ts";
 import { type PeerRow, peerNamed } from "../session/roster.ts";
 import type { Actor } from "../board/contract.ts";
 
 /** One transition a notice is composed for. */
-export type NoticeKind = "assign" | "ready" | "offer" | "approve" | "review" | "land" | "reclaim";
+export type NoticeKind = "ready" | "offer" | "approve" | "review" | "land" | "reclaim";
 
 /**
  * Who a notice is for, as a role rather than a session.
@@ -38,7 +38,7 @@ export type NoticeAudience = "owner" | "lead" | "others" | "former-owner";
 export interface NoticeContext {
 	/** The signer's word, for a sign; the session that took the card, for a reclaim. */
 	by?: string;
-	/** The label a handoff hands the card to. */
+	/** The peer an offer was addressed to, when it named one. */
 	to?: string;
 	/** The handoff's or offer's note. */
 	note?: string;
@@ -73,15 +73,8 @@ function noticeKey(card: Card, notice: NoticeKind, at: number | undefined): stri
 	return `card:${card.id}:${notice}:${at ?? card.updatedAt}`;
 }
 
-/** The seven rows: three with a told half, and four sent once. */
+/** The six rows: two with a told half, and four sent once. */
 export const NOTICES: Record<NoticeKind, Notice> = {
-	assign: {
-		kind: "handoff",
-		audience: "owner",
-		key: (card) => noticeKey(card, "assign", card.owner?.handoff?.at),
-		told: TELL_FIELDS.assign,
-		text: (card, context) => handoffText(card, context.to ?? "the peer", context.note),
-	},
 	ready: {
 		kind: "event",
 		audience: "lead",
@@ -92,7 +85,7 @@ export const NOTICES: Record<NoticeKind, Notice> = {
 		kind: "event",
 		audience: "others",
 		key: (card) => noticeKey(card, "offer", card.offeredAt),
-		text: (card, context) => offerText(card, context.note),
+		text: (card, context) => offerText(card, context.note, context.to),
 	},
 	approve: {
 		kind: "event",
@@ -148,26 +141,7 @@ export function noticeText(kind: NoticeKind, card: Card, context: NoticeContext)
 	return clipText(NOTICES[kind].text(card, context), MAX_MESSAGE_TEXT);
 }
 
-/**
- * What the peer reads when a card is handed to it.
- *
- * The card is written before this message exists, so the peer is the owner by the time it reads.
- * One condition survives, because a reclaim can land between the write and the read.
- */
-export function handoffText(card: Card, to: string, note?: string): string {
-	const lines = [
-		`Handoff: ${cardRef(card.id)} "${card.title}" is yours, ${to}.`,
-		`Write its contract with board action "contract" if it has none, then note each phase.`,
-		signatureLine(),
-		`If the board shows another owner, it was taken back after this message: leave it alone and say so with \`session send\`.`,
-		card.paths.length > 0 ? `Paths: ${card.paths.join(", ")}` : undefined,
-		card.planPath === undefined ? undefined : `Plan: ${card.planPath}`,
-		note === undefined ? undefined : `Note: ${note}`,
-	].filter((line): line is string => line !== undefined);
-	return lines.join("\n");
-}
-
-/** What a contract that just became approvable sends the seat: the card, and the two doors a sign has. */
+/** What a contract that just became approvable sends the lead: the card, and the two doors a sign has. */
 export function readyText(card: Card): string {
 	return (
 		`Contract ready: #${card.id} "${card.title}" — its four lines are whole and nothing is signed.\n` +
@@ -209,11 +183,18 @@ export function reclaimText(card: Card, by: string): string {
 	].join("\n");
 }
 
-/** What every live session reads when the seat offers a card instead of assigning it. */
-export function offerText(card: Card, note?: string): string {
+/**
+ * What a session reads when a card is offered, to it alone or to the whole team.
+ *
+ * An offer names whoever it was addressed to and holds that session to nothing: the card is nobody's
+ * until somebody claims it, and the first claim wins whether or not it was the session told.
+ */
+export function offerText(card: Card, note?: string, to?: string): string {
 	const lines = [
 		`Offer: ${cardRef(card.id)} "${card.title}" is unclaimed.`,
-		`First to claim it takes it: run board action "claim" with card "${card.id}", then write its contract and note each phase.`,
+		to === undefined
+			? `First to claim it takes it: run board action "claim" with card "${card.id}", then write its contract and note each phase.`
+			: `It was offered to you first, and anyone may still claim it: run board action "claim" with card "${card.id}", then write its contract and note each phase.`,
 		signatureLine(),
 		card.paths.length > 0 ? `Paths: ${card.paths.join(", ")}` : undefined,
 		card.planPath === undefined ? undefined : `Plan: ${card.planPath}`,
@@ -232,17 +213,13 @@ function signatureLine(): string {
 	return `Its three moves: \`blocked\` is yours to set; \`execute\` needs the contract \`approve\`d, and \`done\` needs a \`review\` — present each with \`board\` and the person signs it at the keyboard.`;
 }
 
-/** The actor a handoff names: the peer the bus lists, else the label that was asked for. */
+/**
+ * The peer a name reaches: the record the bus lists, else the label that was asked for.
+ *
+ * A name nobody answers to is still an address a person may type, so it resolves to the label — but a
+ * card no longer records one as an owner: an offer names it and holds it to nothing.
+ */
 export function actorFor(peers: readonly PeerRow[] | undefined, to: string): Actor {
 	const peer = peerNamed(peers, to);
 	return peer === undefined ? { label: to.trim() } : { id: peer.id, label: peer.label };
-}
-
-/**
- * The peer a handoff names, as the card records it when the bus cannot say who that is: the label a
- * message file was written for, and `unresolved` on the handoff, which withdraws authority.
- */
-export function ownerFor(to: string, delivered: readonly string[], handoff: Handoff): CardOwner {
-	const label = delivered[0] ?? to;
-	return { label, handoff: { ...handoff, unresolved: true } };
 }

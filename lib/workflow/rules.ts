@@ -38,9 +38,10 @@ import { DEFAULT_PRIORITY, type CardType, type Priority } from "../board/mark.ts
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import type { Lane } from "../board/lane.ts";
 import type { BoardIndex } from "./links.ts";
-import { archive, assign, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
+import { archive, claim, drop, edit, move, note, offer, release, shelve, unshelve } from "./steps.ts";
+import { decide } from "./decide.ts";
 
-import { announced, lend, present } from "./signs.ts";
+import { announced, present } from "./signs.ts";
 import { reclaim, review } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 import { approve, contractOp } from "./steps.ts";
@@ -136,7 +137,7 @@ export function createCard(
  * Why `actor` may not apply `op` to `card`, or `undefined` when it may.
  *
  * The answer a dry run asks for: it computes everything a write would check and nothing
- * a write would store, so `team` can find out whether a handoff is deliverable before it
+ * a write would store, so `hand` can find out whether an offer is deliverable before it
  * sends one.
  */
 export function mayOp(
@@ -201,24 +202,22 @@ function prepare(
 	switch (op.kind) {
 		case "claim":
 			return claim(card, actor, board, config.wip, op.ownerLabel);
-		case "assign":
-			return assign(card, op.to, board, config.wip, op.ownerLabel);
 		case "release":
 			return release(card, actor, op.ownerLabel);
 		case "move":
 			return move(card, op, actor, board, config, now);
+		case "decide":
+			return decide(card, op, actor, board, config, now);
 		case "note":
 			return note(card, op.text, actor, now, op.ownerLabel);
 		case "contract":
 			return contractOp(card, op, actor, board);
 		case "approve":
-			return approve(card, op, actor, now, board);
+			return approve(card, op, actor, now, board, config.authority);
 		case "review":
-			return review(card, actor, now, op.text, op.override, op.ownerLabel);
+			return review(card, actor, now, op.text, op.override, op.ownerLabel, config.authority);
 		case "present":
 			return present(card, op, actor, now);
-		case "lend":
-			return lend(card, op, actor, now);
 		case "edit":
 			return edit(card, op, actor, board);
 		case "reclaim":
@@ -226,7 +225,7 @@ function prepare(
 		case "announced":
 			return announced(card, op, actor, now);
 		case "offer":
-			return offer(card, now, board, config.wip, op.ownerLabel);
+			return offer(card, now, board, config.wip, op.ownerLabel, op.to);
 		case "shelve":
 			return shelve(card, op, actor, now);
 		case "unshelve":
@@ -303,7 +302,7 @@ function write(card: Card, actor: Actor, now: number, fields: Partial<Card>): Ca
 	// kind, and one that left `execute` is not reviewed, so a key holding undefined would be
 	// one more shape for a reader to know about. A cleared breaking marker is the same case:
 	// the record reads an absent key as not breaking.
-	for (const field of ["blocked", "offeredAt", "shelved", "review", "breaking"] as const) {
+	for (const field of ["blocked", "offeredAt", "offeredTo", "shelved", "review", "breaking"] as const) {
 		if (field in fields && fields[field] === undefined) delete next[field];
 	}
 	// `blocked` is a fact about the `blocked` lane and nothing else: a card back in the pool, or

@@ -13,13 +13,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { shortId } from "../../lib/session/who.ts";
 import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from "../../lib/session/client.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { personActor } from "../../lib/board/sign.ts";
-import { boardHarness, boardTool } from "../../test/helpers/board.ts";
+import { boardHarness, boardTool, takeSeatFor } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
@@ -42,30 +41,33 @@ const PEER = shortId(PEER_ID);
 const HOLDER = "billing-core";
 
 /**
- * The branch of a session holding the seat: the entry `/board`'s start appends (`lead.enter`).
+ * The record a session holding the seat leaves behind: `seat.json`, which `who()` reads live (#1133).
  *
- * A branch rather than `runtime.enable`, because the rule reads the mode the way a resumed
- * session has it — the entry on the branch — and not the runtime's own flag.
+ * Written rather than taken through `/lead`, because this suite is about the rule a *seated* session
+ * meets and not about the door that seats it.
  */
-const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
+async function seatOn(session: ReturnType<typeof boardTool>, cwd: string): Promise<void> {
+	await takeSeatFor({ ...session.board, cwd, now: NOW });
+}
 
 /**
  * One board, and three sessions' tools over it: the lead the repository names, the peer that holds
  * the card, and a third session with no card of its own.
  */
-function board() {
+async function board() {
 	const cwd = temps.track(tempDir("pi-repo-"));
 	const agentDir = temps.track(tempDir("pi-agent-"));
 	const open = (sessionId: string) => boardTool({ cwd, agentDir, now: NOW, sessionId });
-	// A fourth session, dressed with the seat: its label is its own id's, never the lead's — which
-	// is the whole of #825's repro.
-	const seated = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-seated", branch: SEAT });
+	const seated = open("s-seated");
+	// A fourth session, holding the seat: its label is its own id's, never the lead's — which is the
+	// whole of #825's repro.
+	await seatOn(seated, cwd);
 	return { cwd, lead: open(LEAD_ID), peer: open(PEER_ID), other: open("s-other"), seated };
 }
 
 describe("a reclaim's message", () => {
 	/** A board for one session, with the delivery seam recorded. */
-	function recorder(sessionId: string, dirs: { cwd?: string; agentDir?: string } = {}) {
+	async function recorder(sessionId: string, dirs: { cwd?: string; agentDir?: string } = {}) {
 		const sent: SendInput[] = [];
 		const notify: Deliver = {
 			send: async (_ctx, input) => {
@@ -78,10 +80,10 @@ describe("a reclaim's message", () => {
 			now: NOW,
 			track: temps.track,
 			sessionId,
-			...(sessionId === LEAD_ID ? { branch: SEAT } : {}),
 			...dirs,
 		});
 		registerTools(board.fake.pi, board.runtime, { notify });
+		if (sessionId === LEAD_ID) await takeSeatFor(board);
 		const tool = board.fake.pi.tools.get("board");
 		const cardTool = board.fake.pi.tools.get("card");
 		if (!tool) throw new Error("the board tool was not registered");
@@ -98,8 +100,8 @@ describe("a reclaim's message", () => {
 	test("tells the owner whose card it took, keyed to the card and about it", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = recorder(LEAD_ID, { cwd, agentDir });
-		const peer = recorder(PEER_ID, { cwd, agentDir });
+		const lead = await recorder(LEAD_ID, { cwd, agentDir });
+		const peer = await recorder(PEER_ID, { cwd, agentDir });
 		await lead.call({ action: "add", title: "One" });
 		// The card is the peer's, claimed through the same store the lead's tool reads.
 		await (await peer.board.runtime.store(peer.board.ctx.cwd)).mutate(
@@ -121,7 +123,7 @@ describe("a reclaim's message", () => {
 	test("a holder releasing its own card is not told anything", async () => {
 		// The holder's own reclaim is a release by another name: the card is already its reader's,
 		// and a message to itself would be a fact it just wrote.
-		const peer = recorder(PEER_ID);
+		const peer = await recorder(PEER_ID);
 		await peer.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		const taken = await peer.callCard({ action: "release", id: "1" });
@@ -132,7 +134,7 @@ describe("a reclaim's message", () => {
 
 describe("a peer's reclaim", () => {
 	test("is refused while the holder is running, and the lead's is not", async () => {
-		const { cwd, lead, peer, other, seated } = board();
+		const { cwd, lead, peer, other, seated } = await board();
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		// A heartbeat this fresh says the holder is running, so its card is its own.
@@ -154,7 +156,7 @@ describe("a peer's reclaim", () => {
 		// #825's repro end to end: a session holding the seat, a `team.lead` that is somebody
 		// else's name, and a holder the bus says is running. The case above is the control — the
 		// same board, the same card, a session with no seat, refused with the lead's name in it.
-		const { cwd, lead, peer, seated } = board();
+		const { cwd, lead, peer, seated } = await board();
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		writeBusRecord(await peer.board.runtime.busDir(cwd), { id: PEER_ID, label: PEER, lastSeen: NOW });
@@ -168,7 +170,7 @@ describe("a peer's reclaim", () => {
 	test("a holder the bus has no record of is the lead's card too", async () => {
 		// A live session that never joined writes no record either, so `absent` is not proof that
 		// anything stopped: a peer is refused here as well, with the sentence that says why.
-		const { cwd, lead, peer, other } = board();
+		const { cwd, lead, peer, other } = await board();
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 		// A bus that exists and names somebody else, so the holder is `absent` rather than unknown.
@@ -182,7 +184,7 @@ describe("a peer's reclaim", () => {
 
 	test("a board with no bus at all leaves the repair to the lead", async () => {
 		// No bus is a question rather than an answer, and the refusal says which one it is.
-		const { lead, peer, other, seated } = board();
+		const { lead, peer, other, seated } = await board();
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
 
@@ -353,7 +355,8 @@ describe("the crossing the tool reports", () => {
 		// The bus still exists — it holds this holder's record — but the process behind it ended, which
 		// is the `gone` reading; the rule suite also proves the `absent` one, which is #653's own shape.
 		writeBusRecord(await runtime.busDir(cwd), { id: "s-holder", label: HOLDER, pid: 999_999_999, lastSeen: NOW });
-		const lead = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-lead", claims, branch: SEAT });
+		const lead = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-lead", claims });
+		await seatOn(lead, cwd);
 		const closed = await lead.callCard({ action: "move", id: "1", lane: "done" });
 		expect(resultText(closed)).toContain("done");
 		expect(closed.details.card?.lane).toBe("done");
@@ -378,7 +381,8 @@ describe("the crossing the tool reports", () => {
 		const { callCard, cwd, agentDir } = await executable(claims);
 		await callCard({ action: "move", id: "1", lane: "execute" });
 		// A lead's session: the lead's name is on its record, which is what a sign compares (#1059, #1099).
-		const lead = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-repair", claims, branch: SEAT });
+		const lead = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-repair", claims });
+		await seatOn(lead, cwd);
 		writeBusRecord(await lead.board.runtime.busDir(cwd), {
 			id: "s-repair",
 			label: LEAD,

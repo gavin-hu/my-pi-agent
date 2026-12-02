@@ -39,12 +39,6 @@ export type HolderLabel = { ownerLabel?: string };
 export type CardOp =
 	/** Pull a backlog card into `plan`: the only way a card starts moving. */
 	| ({ kind: "claim" } & HolderLabel)
-	/**
-	 * Hand a pool card to `to`: the owner is recorded as given and the card enters `plan`. A held card
-	 * is refused — `reclaim` is how it changes hands — and the handoff record rides the owner, because
-	 * the door that sent the message is the one that knows whether it landed.
-	 */
-	| ({ kind: "assign"; to: CardOwner } & HolderLabel)
 	| ({ kind: "release" } & HolderLabel)
 	/**
 	 * Change lane. `blockedBy` and `blocker` are what a block records, and `artifact` is the
@@ -73,6 +67,13 @@ export type CardOp =
 	  } & HolderLabel)
 	// `text` and the contract fields are whatever the model sent: the modules that own
 	// them validate them, and the refusal they produce is the one the caller shows.
+	/**
+	 * Answer the decision a parked card waits on: the ruling, and the lane it resumes in.
+	 *
+	 * A `move` with a reason, deliberately not a second lane machine: the pen says what it decided,
+	 * and the card walks the transition its own record allows (#1133).
+	 */
+	| ({ kind: "decide"; lane: Lane; why: unknown; artifact?: ArtifactProof } & HolderLabel)
 	| ({ kind: "note"; text: unknown } & HolderLabel)
 	/**
 	 * Write the contract and the plan it is executed against. `artifact` is what the caller
@@ -100,14 +101,6 @@ export type CardOp =
 	 * none, because a sign vouches for a run somebody made rather than for one it might make.
 	 */
 	| ({ kind: "review"; text?: unknown; override?: unknown } & HolderLabel)
-	/**
-	 * Lend one session the pen for the ask it presented: the person's word, and theirs alone.
-	 *
-	 * `minutes` is the term, bounded by `DELEGATION_MINUTES`; absent is the default. The session and the
-	 * word are not arguments — they are the presentation's and the lane's, because that is what the
-	 * person is looking at when they type the word.
-	 */
-	| { kind: "lend"; minutes?: number }
 	/**
 	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
 	 *
@@ -153,10 +146,10 @@ export type CardOp =
 			swept?: boolean;
 	  }
 	/**
-	 * Record that the card was offered to the team: `team offer` broadcasts it on the bus
-	 * and then writes this, because an event nobody answers otherwise leaves no trace.
+	 * Record that the card was offered: `hand` writes this and then sends it, and `to` names the peer
+	 * it was addressed to, which is advice — the card stays ownerless and any claim is the acceptance.
 	 */
-	| ({ kind: "offer" } & HolderLabel)
+	| ({ kind: "offer"; to?: CardOwner } & HolderLabel)
 	/**
 	 * Set a pool card aside: the one line saying why, and the moment it was bounded to when the
 	 * caller gave one. `until` is a width in milliseconds, added to the write's own clock by the
@@ -207,13 +200,6 @@ export interface BoardDetails {
 	narrowed?: boolean;
 	/** The card an action produced, or the one a refusal left untouched. */
 	card?: Card;
-	/**
-	 * The owner a `hand` recorded, for the line the transcript collapses to.
-	 *
-	 * A separate field from `card.owner` because a handoff that lost its message still recorded one, and
-	 * the row a reader sees is the owner the write made rather than the label a rename left behind.
-	 */
-	assigned?: CardOwner;
 	/** The peers a message reached, in the order the bus wrote them. */
 	delivered?: string[];
 	/** The peers a message could not be written for. */
@@ -391,4 +377,15 @@ export function isUntold(card: Card): boolean {
 	if (card.lane !== "plan" && card.lane !== "execute") return false;
 	const record = signRecord(card, card.lane === "plan" ? "approve" : "review");
 	return record !== undefined && record.told === undefined;
+}
+
+/**
+ * What a session holding the seat is told when it reaches for work the seat cannot do.
+ *
+ * One body for the live gates and for the tool-call refusal: the seat narrows the tool set rather
+ * than granting judgement, so a call it cannot make is answered by the seat's own name and the one
+ * door that gives it back.
+ */
+export function seatCannot(action: string): string {
+	return `The seat is coordination: \`/lead drop\` gives it back before ${action}.`;
 }

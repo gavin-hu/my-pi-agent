@@ -15,10 +15,13 @@
  */
 
 import {
+	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WIP,
+	readAuthoritySetting,
 	readTeamConfig,
 	readWipSettings,
+	type BoardAuthority,
 	type TeamConfig,
 	type WipLimits,
 } from "../board/settings.ts";
@@ -27,10 +30,16 @@ import {
 export interface BoardConfig extends TeamConfig {
 	/** How many cards `plan` and `execute` may hold. */
 	wip: WipLimits;
+	/** Who answers the pen: the person at the keyboard, or the lead's own judgement. */
+	authority: BoardAuthority;
 }
 
-/** A board's settings when nobody said otherwise: three planning, five in flight, and the default team. */
-export const DEFAULT_BOARD_CONFIG: BoardConfig = { ...DEFAULT_TEAM_CONFIG, wip: DEFAULT_WIP };
+/** A board's settings when nobody said otherwise: the default team, the limits, and a person's pen. */
+export const DEFAULT_BOARD_CONFIG: BoardConfig = {
+	...DEFAULT_TEAM_CONFIG,
+	wip: DEFAULT_WIP,
+	authority: DEFAULT_AUTHORITY,
+};
 
 /**
  * A board config as a caller writes one: the defaults, with whatever it states over them.
@@ -47,5 +56,6 @@ export async function readBoardConfig(cwd: string, options: { agentDir?: string 
 	return {
 		...readTeamConfig(cwd, options),
 		wip: readWipSettings(cwd, options),
+		authority: readAuthoritySetting(cwd, options),
 	};
 }

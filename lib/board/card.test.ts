@@ -389,4 +389,11 @@ describe("the recorded offer", () => {
 			expect(isCard({ ...base, offeredAt: bad })).toBe(false);
 		}
 	});
+
+	test("names the peer it was addressed to, in the shape an owner has", () => {
+		const base = card({ offeredAt: 1_000 });
+		expect(isCard({ ...base, offeredTo: { id: "s-1", label: "sam" } })).toBe(true);
+		// An addressee is named as an owner is, so a record nobody could be addressed by is not one.
+		for (const bad of [{}, { id: "s-1" }, "sam"]) expect(isCard({ ...base, offeredTo: bad })).toBe(false);
+	});
 });

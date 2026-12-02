@@ -125,16 +125,6 @@ export interface TeammateEvent {
 	name?: string;
 }
 
-/**
- * EventBus channel: this process wrote the board's seat, so the mode has to be read again.
- *
- * `/board` arms the mode as it takes the lease, but the round's `team seat` writes the same record
- * from another extension — and the board's runtime only reads the store when a turn asks it to. The
- * event is that ask: one flag in the board's own closure, cleared by the turn that acts on it, so a
- * seat taken out of band is a seat by the next turn and nothing polls a file to find out.
- */
-export const SEAT_CHANGED_CHANNEL = "my-pi-agent/board-seat/changed";
-
 /** EventBus channel: `web-access` resolved its search provider for this session. */
 export const WEB_SEARCH_PROVIDER_CHANNEL = "my-pi-agent/web-search-provider";
 

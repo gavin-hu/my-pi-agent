@@ -79,10 +79,8 @@ export function planConsent(ctx: UIContextCarrier): string {
  * in `lib/`, because a copy per caller is how the guarantee stops reading as one
  * guarantee.
  */
-export function modeRefusal(mode: LeashedMode, action: string): string {
-	return mode === "lead"
-		? `Lead mode holds the seat: \`/lead drop\` gives it back before ${action}.`
-		: `Plan mode is read-only. Approve the plan before ${action}.`;
+export function modeRefusal(action: string): string {
+	return `Plan mode is read-only. Approve the plan before ${action}.`;
 }
 
 /** What a caller sends on {@link PLAN_ENTER_REQUEST} or {@link PLAN_TOGGLE_REQUEST}. */

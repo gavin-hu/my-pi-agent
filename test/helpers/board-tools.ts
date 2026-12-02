@@ -67,7 +67,7 @@ export interface ToolsHarness {
 	fake: ReturnType<typeof boardHarness>["fake"];
 	/** `board`'s five verbs: read, state, add, seat, archive. */
 	call: Caller;
-	/** `card`'s fourteen, every one of which names an `id`. */
+	/** `card`'s fifteen, every one of which names an `id`. */
 	callCard: Caller;
 	/** The pen a case reaches without a keyboard: the person's two signs, at a case's own moment. */
 	sign: SignResult;

@@ -288,11 +288,6 @@ function callSubject(action: BoardAction, args: Record<string, unknown>): string
 	if (action === "archive") {
 		return typeof args.olderThan === "string" ? `archive ${args.olderThan}` : "archive";
 	}
-	if (action === "seat") {
-		const verb = typeof args.verb === "string" ? args.verb : "take";
-		const to = typeof args.to === "string" && args.to.trim() !== "" ? ` ${args.to.trim()}` : "";
-		return `seat ${verb}${to}`;
-	}
 	return action;
 }
 
