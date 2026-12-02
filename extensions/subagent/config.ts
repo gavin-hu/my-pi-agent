@@ -10,12 +10,16 @@ import { clampInteger } from "../../lib/core/value.ts";
 import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface SubagentConfig {
-	/** Wall-clock limit for one child run in ms; `0` disables it. */
+	/**
+	 * Wall-clock limit for one child run in ms; `0` disables it. Five minutes by default,
+	 * because a foreground child holds the turn: a run that needs longer is one the config
+	 * raises rather than what every delegation starts with.
+	 */
 	timeoutMs: number;
 }
 
 export const DEFAULT_SUBAGENT_CONFIG: SubagentConfig = {
-	timeoutMs: 600_000,
+	timeoutMs: 300_000,
 };
 
 /** Validate a raw config object over `base`. */
