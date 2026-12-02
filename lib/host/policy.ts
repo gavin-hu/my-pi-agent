@@ -502,3 +502,98 @@ export function createRolePolicy(role: Role, options: RolePolicyOptions = {}): R
 		},
 	};
 }
+
+/**
+ * One per-call rule with the line the model reads for it: a judge reads the call rather than the tool —
+ * `bash`'s grammar, the board's verbs, the child's pin — and `clause` writes the rule it applies, so the
+ * sentence told and the rule that refuses cannot disagree. `admit` answers `undefined` or a reason.
+ */
+export interface Judge {
+	/** The tool names it speaks for. */
+	tools: readonly string[];
+	clause: string;
+	admit(input: unknown): string | undefined;
+}
+
+/**
+ * One mode as data: `grants` is a ceiling other modes intersect, `deny` unions across the stack, `judges`
+ * carries the rules a class cannot express, `annotations` opens the `readOnlyHint` door on a path-free
+ * schema, and `hatch` is the sentence a refusal ends with.
+ */
+export interface Mode {
+	name: string;
+	grants: readonly EffectClass[];
+	deny?: readonly string[];
+	judges?: readonly Judge[];
+	annotations?: boolean;
+	hatch: string;
+}
+
+/** What a stack answers: the filter's name, the gate's call, the model's contract and the door. */
+export interface Policy {
+	allows(toolName: string): boolean;
+	admits(toolName: string, input?: unknown): boolean;
+	check(toolName: string, input?: unknown): { block: true; reason: string } | undefined;
+	contract(): string;
+	hatch(): string;
+}
+
+type Rule = { mode: Mode; judge: Judge };
+
+/**
+ * A stack of modes as one policy: a mode is a ceiling — grants intersect, denials and judges union — and a
+ * refusal ends with the hatch of the mode that made it, the annotation door the stack's last resort.
+ */
+export function stack(
+	modes: readonly Mode[],
+	options: { tools?: (name: string) => { annotations?: ToolAnnotations; parameters?: unknown } | undefined } = {},
+): Policy {
+	const judged: Rule[] = modes.flatMap((mode) => (mode.judges ?? []).map((judge) => ({ mode, judge })));
+	const namedBy = (toolName: string): readonly Rule[] => judged.filter((rule) => rule.judge.tools.includes(toolName));
+	const denied = (toolName: string): boolean => modes.some((mode) => mode.deny?.includes(toolName));
+
+	const carries = (mode: Mode, toolName: string): boolean => {
+		const kind = effectOf(toolName);
+		return kind !== undefined && mode.grants.includes(kind);
+	};
+
+	const door = (toolName: string): "admitted" | "path" | "closed" => {
+		if (!modes.some((mode) => mode.annotations === true)) return "closed";
+		const tool = options.tools?.(toolName);
+		if (tool?.annotations?.readOnlyHint !== true) return "closed";
+		return takesPath(tool.parameters) ? "path" : "admitted";
+	};
+
+	const allows = (toolName: string): boolean =>
+		!denied(toolName) &&
+		(modes.every((mode) => carries(mode, toolName)) || namedBy(toolName).length > 0 || door(toolName) === "admitted");
+
+	/** The mode a name-level refusal belongs to: the one denying it, else the first that withholds the class. */
+	const refuserOf = (toolName: string): Mode | undefined =>
+		modes.find((mode) => mode.deny?.includes(toolName)) ?? modes.find((mode) => !carries(mode, toolName));
+
+	const hatched = (mode: Mode | undefined, why: string): string => (mode?.hatch ? `${why} ${mode.hatch}` : why);
+
+	return {
+		allows,
+		admits: (toolName, input) =>
+			allows(toolName) && namedBy(toolName).every((rule) => rule.judge.admit(input) === undefined),
+		check(toolName, input) {
+			if (!allows(toolName)) {
+				// The path sentence is the door's; a denied name keeps the plain one, as `createRolePolicy` words it.
+				const sentence =
+					!denied(toolName) && door(toolName) === "path"
+						? `"${toolName}" takes a file path and is not a known reader.`
+						: `"${toolName}" is not read-only.`;
+				return { block: true, reason: hatched(refuserOf(toolName), sentence) };
+			}
+			for (const rule of namedBy(toolName)) {
+				const reason = rule.judge.admit(input);
+				if (reason !== undefined) return { block: true, reason: hatched(rule.mode, reason) };
+			}
+			return undefined;
+		},
+		contract: () => judged.map((rule) => rule.judge.clause).join("\n"),
+		hatch: () => modes[0]?.hatch ?? "",
+	};
+}
