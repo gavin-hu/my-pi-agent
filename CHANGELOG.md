@@ -116,6 +116,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `plan`: the review reads and draws the promise it approves (#1155)
+
 - `board`: plan mode and the envelope share one tool set (#1154)
 
 - `board`: an execute holder gets no shell, so a card cannot open its own worktree (#1151)
