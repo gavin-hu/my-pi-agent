@@ -110,7 +110,7 @@ interface Harness {
 	client(): Promise<Client>;
 }
 
-async function harness(limits: Partial<DaemonLimits> = {}): Promise<Harness> {
+async function harness(limits: Partial<DaemonLimits> = {}, alive?: () => boolean): Promise<Harness> {
 	const dir = temps.track(tempDir("pi-jobs-server-"));
 	const { spawn, children } = makeJobSpawn();
 	const clock = makeClock(1000);
@@ -128,6 +128,7 @@ async function harness(limits: Partial<DaemonLimits> = {}): Promise<Harness> {
 			startToken: () => "token",
 			env: {},
 			cwd: () => "/repo",
+			...(alive === undefined ? {} : { alive }),
 		},
 	});
 	daemons.push(daemon);
@@ -272,7 +273,7 @@ describe("job daemon", () => {
 	});
 
 	test("a kill signals a running job, and a cleared job is gone from the table", async () => {
-		const h = await harness();
+		const h = await harness({}, () => false);
 		const client = await h.client();
 		client.send({ v: PROTOCOL_VERSION, seq: 1, op: "subscribe", sessionId: "session-a" });
 		await client.next();
@@ -294,6 +295,16 @@ describe("job daemon", () => {
 		expect(okReply(await client.next())).toEqual({ cleared: 1 });
 		client.send({ v: PROTOCOL_VERSION, seq: 6, op: "status", id: "j1" });
 		expect(refusalOf(await client.next())).toContain("no job j1");
+
+		await h.store.writeMeta(jobFacts({ id: "j2", pid: 4242, startToken: "old" }));
+		client.send({ v: PROTOCOL_VERSION, seq: 7, op: "kill", id: "j2" });
+		expect(eventOf(await client.next()).event).toBe("settled");
+		expect(asRecord(okReply(await client.next())).job).toMatchObject({ id: "j2", status: "unknown", exitCode: null });
+		await h.store.writeMeta(jobFacts({ id: "j3", pid: 4243, startToken: "old" }));
+		client.send({ v: PROTOCOL_VERSION, seq: 8, op: "clear", id: "j3" });
+		expect(eventOf(await client.next()).event).toBe("settled");
+		expect(okReply(await client.next())).toEqual({ cleared: 1 });
+		expect(h.signals).toHaveLength(1);
 	});
 
 	test("a frame from another protocol version is refused once and the connection closes", async () => {

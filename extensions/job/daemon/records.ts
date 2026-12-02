@@ -19,10 +19,10 @@ import { DIR_MODE, publishNew, readJson, writeJsonAtomic } from "../../../lib/co
 import { sessionHash } from "../paths.ts";
 import { jobDir, jobIdNumber, reserveJobId } from "./ids.ts";
 
-/** The three ways a job the daemon held can end. */
-export const SETTLED_STATUSES = ["exited", "failed", "killed"] as const;
+/** The ways a job can end; `running` is not one a store says. */
+export const SETTLED_STATUSES = ["exited", "failed", "killed", "unknown"] as const;
 
-/** A settled job's status: `running` and `unknown` are not things a store says. */
+/** A settled job's status: `running` is not one a store says. */
 export type SettledStatus = (typeof SETTLED_STATUSES)[number];
 
 /** The facts about a job that are fixed when it starts: `meta.json`, written once. */
@@ -122,6 +122,7 @@ function parseExit(raw: Record<string, unknown> | undefined): JobExit | undefine
 	const settled = SETTLED_STATUSES.find((candidate) => candidate === status);
 	if (settled === undefined) return undefined;
 	if (code !== null && typeof code !== "number") return undefined;
+	if (settled === "unknown" && code !== null) return undefined;
 	if (signal !== null && typeof signal !== "string") return undefined;
 	if (typeof finishedAt !== "number" || !Number.isFinite(finishedAt)) return undefined;
 	return { status: settled, code, signal, finishedAt };

@@ -213,7 +213,7 @@ describe("legacy registry import", () => {
 		expect(existsSync(statusPath)).toBe(false);
 	});
 
-	test("a running record whose pid is gone and left no code settles as failed without one", async () => {
+	test("a running record whose pid is gone and left no code settles unknown", async () => {
 		const { dir, records } = store();
 		writeRegistry(dir, "session-a", [
 			legacyJob(dir, { status: "running", exitCode: null, signal: null, finishedAt: null }),
@@ -221,7 +221,7 @@ describe("legacy registry import", () => {
 
 		await importLegacy({ dir, records, alive: () => false, now: 777 });
 
-		expect((await records.read("j1"))?.exit).toEqual({ status: "failed", code: null, signal: null, finishedAt: 777 });
+		expect((await records.read("j1"))?.exit).toEqual({ status: "unknown", code: null, signal: null, finishedAt: 777 });
 	});
 
 	test("a status path the record names outside the store is not this import's to delete", async () => {

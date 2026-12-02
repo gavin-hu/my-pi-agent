@@ -187,6 +187,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	job: [
 		"daemon-client",
 		"launch",
+		"daemon/adopt",
 		"daemon/import",
 		"daemon/limits",
 		"daemon/logs",

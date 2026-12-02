@@ -65,7 +65,7 @@ export function registryPathFor(dir: string, sessionId: string): string {
 	return join(dir, `registry-${sessionHash(sessionId)}.json`);
 }
 
-/** Path of a job's exit-status file inside `dir`. */
+/** Path of a job's exit-status file, beside its record inside `dir`. */
 export function statusPathFor(dir: string, id: string): string {
-	return join(dir, `${id}.status`);
+	return join(dir, id, "status");
 }

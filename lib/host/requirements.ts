@@ -224,7 +224,7 @@ export const REQUIREMENTS: Readonly<Record<string, ExtensionRequirements>> = {
 			},
 		],
 		notes: [
-			"Windows: a job can detach, because the daemon holds it rather than the shell, and a job the daemon reaps reports its exit code; a job reattached after a daemon crash on a platform with no shell `EXIT` trap stays `unknown`.",
+			"Windows: a job can detach, because the daemon holds it rather than the shell, and a job the daemon reaps reports its exit code; a job reattached after a daemon crash on a platform with no shell `EXIT` trap settles `unknown`.",
 			"`ps` is used for the pid-reuse guard and is POSIX-only.",
 		],
 	},

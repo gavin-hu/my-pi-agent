@@ -3,10 +3,11 @@
  * deadline, and keep the stdin pipe a `send` writes to.
  *
  * Holding the child is the whole difference from a session-owned job. The close event *is* the
- * exit code, so nothing recovers one later from an `EXIT` trap or a status file; the handle is the
- * proof a signal is ours to send, so nothing guards it with a start-time token; and the pipe is
- * this process's, so `send` never has to ask which session opened it. The store needs one fact per
- * job from here — how it ended — and the client three verbs: send, kill, forget.
+ * exit code while this daemon holds it, and a POSIX shell's `EXIT` trap records one for the daemon
+ * that adopts the job after a crash; the handle is the proof a signal is ours to send, so nothing
+ * guards it with a start-time token here; and the pipe is this process's, so `send` never has to
+ * ask which session opened it. The store needs one fact per job from here — how it ended — and the
+ * client three verbs: send, kill, forget.
  */
 
 import type { ArmTimer } from "../../../lib/core/timer.ts";
@@ -17,6 +18,7 @@ import {
 	type StdinSink,
 	killChildTree,
 } from "../../../lib/host/spawn.ts";
+import { STATUS_ENV, withExitTrap } from "../status.ts";
 import type { JobExit } from "./records.ts";
 
 /** One start attempt, once its id and log are ready: a command, where, and under what deadline. */
@@ -26,6 +28,8 @@ export interface ProcessAttempt {
 	command: string;
 	cwd: string;
 	env: NodeJS.ProcessEnv;
+	/** The file a POSIX shell records its exit code in; a Windows job keeps no status file. */
+	statusPath: string;
 	/** The descriptor the child inherits as both stdout and stderr. */
 	logFd: number;
 	/** Give the child a stdin pipe, so a later `send` can write to it. */
@@ -53,6 +57,8 @@ export interface ProcessSeams {
 	graceMs(): number;
 	/** Arm a one-shot timer; the production one is detached from the event loop. */
 	arm: ArmTimer;
+	/** Whether the shell has no `EXIT` trap, so a job there keeps no status file. */
+	isWindows(): boolean;
 }
 
 /** Where a settled process goes: the store's `exit`, written once. */
@@ -143,11 +149,14 @@ export function createProcesses(seams: ProcessSeams, sink: ProcessSink): Process
 	};
 
 	const start = (attempt: ProcessAttempt): StartedProcess => {
+		const isWindows = seams.isWindows();
+		const command = withExitTrap(attempt.command, isWindows);
+		const env = isWindows ? attempt.env : { ...attempt.env, [STATUS_ENV]: attempt.statusPath };
 		let child: SpawnedProcess;
 		try {
-			child = seams.spawn(attempt.command, {
+			child = seams.spawn(command, {
 				cwd: attempt.cwd,
-				env: attempt.env,
+				env,
 				stdin: attempt.stdin,
 				logFd: attempt.logFd,
 			});

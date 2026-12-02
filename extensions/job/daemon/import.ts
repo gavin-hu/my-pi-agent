@@ -34,7 +34,7 @@ import { dirname, join, resolve } from "node:path";
 import { DIR_MODE, JSON_SUFFIX, publishNew, readJsonResult } from "../../../lib/core/files.ts";
 import { sanitizeUntrustedLine } from "../../../lib/core/text.ts";
 import { isPidAlive, type LivenessFn } from "../../../lib/host/spawn.ts";
-import { sessionMarkerPath, statusPathFor } from "../paths.ts";
+import { sessionMarkerPath } from "../paths.ts";
 import { readExitStatus } from "../status.ts";
 import { JOB_STATUSES, type JobStatus } from "../types.ts";
 import { jobDir, jobIdNumber } from "./ids.ts";
@@ -199,11 +199,12 @@ function factsOf(record: LegacyRecord): JobFacts {
 	};
 }
 
-/** The three statuses a store says a job ended in; `running` and `unknown` are not among them. */
+/** The statuses a store says a job ended in; `running` is not among them. */
 const SETTLED_OF: Partial<Record<JobStatus, SettledStatus>> = {
 	exited: "exited",
 	failed: "failed",
 	killed: "killed",
+	unknown: "unknown",
 };
 
 /**
@@ -212,18 +213,22 @@ const SETTLED_OF: Partial<Record<JobStatus, SettledStatus>> = {
  * A running record with a live pid keeps running: nothing is signalled and no handle is adopted, so
  * the pid and token the old build recorded are the row's own facts. A pid that is gone is a job that
  * ended unwatched — its code is recovered from the EXIT-trap file while that file still says one, and
- * a job whose code cannot be recovered reads as `failed`, because the store's three settled statuses
- * have no `unknown` to spend on it.
+ * a job whose code cannot be recovered settles `unknown`.
  */
 function exitOf(record: LegacyRecord, alive: LivenessFn, now: number, statusFile: string): JobExit | null {
 	if (record.status === "running") {
 		if (record.pid !== null && alive(record.pid)) return null;
 		const code = readExitStatus(statusFile);
-		if (code === undefined) return { status: "failed", code: null, signal: null, finishedAt: now };
+		if (code === undefined) return { status: "unknown", code: null, signal: null, finishedAt: now };
 		return { status: code === 0 ? "exited" : "failed", code, signal: null, finishedAt: now };
 	}
 	const settled = SETTLED_OF[record.status] ?? "failed";
-	return { status: settled, code: record.code, signal: record.signal, finishedAt: record.finishedAt ?? now };
+	return {
+		status: settled,
+		code: settled === "unknown" ? null : record.code,
+		signal: record.signal,
+		finishedAt: record.finishedAt ?? now,
+	};
 }
 
 /**
@@ -239,9 +244,9 @@ function inStore(dir: string, named: string | null): string | undefined {
 	return dirname(resolved) === resolve(dir) ? resolved : undefined;
 }
 
-/** The EXIT-trap file a record's dead pid may have written, from the record or from its id. */
+/** The EXIT-trap file a record's dead pid may have written, from the record or from its old id path. */
 function statusPathOf(record: LegacyRecord, dir: string): string {
-	return inStore(dir, record.statusPath) ?? statusPathFor(dir, record.id);
+	return inStore(dir, record.statusPath) ?? join(dir, `${record.id}.status`);
 }
 
 /** The legacy log's path: `jN.log` beside the registry, or the path the record names in the store. */
