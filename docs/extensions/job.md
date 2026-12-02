@@ -85,8 +85,8 @@ descriptor, so a detached job's log is trimmed the same way.
 - Output splits on newlines only, so a progress bar that rewrites one line stays
   one line.
 - A finished job stays until a session clears it, or `maxJobs` drops the oldest.
-- A job whose daemon crashed before reaping it records no exit code: it still
-  reads `running`, and no session can kill or clear it.
+- A job whose daemon died before it ended settles `unknown` where the shell
+  could not record its code: a POSIX job usually kept one, a Windows one never does.
 - A trimmed log loses the bytes written while the daemon copied the retained tail.
 
 ## Settings

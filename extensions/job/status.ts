@@ -7,10 +7,10 @@
  * shell never has to quote it). A later session reads that file when it finds a
  * dead pid and reports `exited`/`failed` instead of `unknown`.
  *
- * Windows shells have no equivalent trap. A Windows job is never detached (the
- * runtime refuses it), so the missing trap is not a second limitation: a job
- * reported only after its process is gone still settles as `unknown`, which
- * `doctor` names.
+ * Windows shells have no equivalent trap, so a Windows job a crashed daemon left
+ * unwatched settles `unknown` even when it ended normally. A POSIX job can still
+ * settle `unknown` when its status file is missing or unreadable: no daemon can
+ * recover a code the shell never wrote.
  */
 
 import { closeSync, existsSync, openSync, readSync, statSync } from "node:fs";

@@ -8,6 +8,7 @@ import { makeClock } from "../../../test/helpers/clock.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { type JobChild, makeJobSpawn, settle, waitFor } from "../../../test/helpers/process.ts";
+import { STATUS_ENV, withExitTrap } from "../status.ts";
 import { createProcesses, exitOf, type ProcessAttempt, type ProcessSeams } from "./processes.ts";
 import type { JobExit } from "./records.ts";
 
@@ -38,7 +39,7 @@ function manualTimers() {
 }
 
 /** A daemon's process layer over a scripted spawn, with every seam recording what it was asked. */
-function harness(script?: (child: JobChild) => void) {
+function harness(script?: (child: JobChild) => void, isWindows = false) {
 	const { spawn, children } = makeJobSpawn(script);
 	const exits: Array<{ id: string; exit: JobExit }> = [];
 	const signals: Array<{ pid: number; signal: NodeJS.Signals; force: boolean }> = [];
@@ -53,6 +54,7 @@ function harness(script?: (child: JobChild) => void) {
 			now: clock.now,
 			graceMs: () => 500,
 			arm: timers.arm,
+			isWindows: () => isWindows,
 		},
 		{
 			settled: (id, exit) => {
@@ -69,6 +71,7 @@ function attempt(overrides: Partial<ProcessAttempt> = {}): ProcessAttempt {
 		command: "sleep 9",
 		cwd: "/repo",
 		env: {},
+		statusPath: "/repo/jobs/j1/status",
 		logFd: 21,
 		stdin: false,
 		deadlineAt: null,
@@ -83,10 +86,19 @@ describe("daemon processes", () => {
 		const child = h.children[0];
 		expect(started.id).toBe("j1");
 		expect(started.pid).toBe(child?.pid ?? NaN);
-		expect(child?.command).toBe("bun test");
+		expect(child?.command).toBe(withExitTrap("bun test", false));
+		expect(child?.command).toContain("trap '");
+		expect(child?.options?.env?.[STATUS_ENV]).toBe("/repo/jobs/j1/status");
 		expect(child?.cwd).toBe("/repo");
 		expect(child?.options?.logFd).toBe(7);
 		expect(child?.options?.stdin).toBe(true);
+	});
+
+	test("a Windows spawn keeps the command and sets no status path", () => {
+		const h = harness(undefined, true);
+		h.processes.start(attempt({ command: "bun test" }));
+		expect(h.children[0]?.command).toBe("bun test");
+		expect(h.children[0]?.options?.env?.[STATUS_ENV]).toBeUndefined();
 	});
 
 	test("a spawn that throws is a sentence and leaves no handle", () => {
@@ -100,6 +112,7 @@ describe("daemon processes", () => {
 				now: h.clock.now,
 				graceMs: () => 500,
 				arm: h.timers.arm,
+				isWindows: () => false,
 			},
 			{ settled: () => {} },
 		);
@@ -231,6 +244,7 @@ describe("daemon processes", () => {
 				now: clock.now,
 				graceMs: () => 200,
 				arm: defaultTimer,
+				isWindows: () => false,
 			};
 			const processes = createProcesses(seams, {
 				settled: (_id, exit) => {
@@ -239,7 +253,13 @@ describe("daemon processes", () => {
 			});
 			try {
 				const started = processes.start(
-					attempt({ command: "printf 'hello from sh\\n'", cwd: dir, env: process.env, logFd: fd }),
+					attempt({
+						command: "printf 'hello from sh\\n'",
+						cwd: dir,
+						env: process.env,
+						statusPath: join(dir, "status"),
+						logFd: fd,
+					}),
 				);
 				expect(typeof started.pid).toBe("number");
 				await waitFor(() => exits.length === 1);

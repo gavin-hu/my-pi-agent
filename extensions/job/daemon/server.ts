@@ -1,20 +1,18 @@
 /**
  * The daemon: one process binds the store, and a connection is a lease on it.
  *
- * Binding the socket is the mutex, so there is exactly one writer per store and no merge to
- * reconcile; a connection that has `subscribe`d names the session it acts for, and its close is
- * that session ending. Every op is a frame answered under its own `seq`, and the two pushes are
- * events rather than answers: a `replay` when a connection subscribes, and a `settled` to every
- * subscribed connection when a job ends.
+ * Binding the socket is the mutex, so there is one writer per store and no merge to reconcile; a
+ * connection that has `subscribe`d names the session it acts for, and its close is that session
+ * ending. Every op is a frame answered under its own `seq`, and the two pushes are events: a
+ * `replay` on subscribe, and a `settled` to every subscribed connection when a job ends.
  *
- * What the daemon owns is the handles — the log descriptors and the children — and what it writes
- * is the store's three files. That split is why a session quitting is a policy question rather
- * than a lifetime: `detached` says whether the job outlives its lease, and a job with no lease and
- * no `detached` is signalled here instead of being watched for a heartbeat elsewhere.
+ * What the daemon owns is the handles — log descriptors and children — and what it writes is the
+ * store's three files. That split makes a session quitting a policy question rather than a
+ * lifetime: `detached` says whether the job outlives its lease, and a job with neither is
+ * signalled here instead of watched for a heartbeat elsewhere.
  *
- * Nothing here reaches for the host: a child comes from `lib/host/spawn.ts`, a timer from
- * `lib/core/timer.ts`, and each is a seam, so a suite drives the whole surface over a real socket
- * with no real child.
+ * Nothing here reaches for the host: a child, a timer, and each seam come from `lib/`, so a suite
+ * drives the whole surface over a real socket with no real child.
  */
 
 import type { Socket } from "node:net";
@@ -31,7 +29,7 @@ import {
 } from "../../../lib/host/spawn.ts";
 import { messageOf } from "../../../lib/core/errors.ts";
 import { sanitizeUntrustedLine } from "../../../lib/core/text.ts";
-import { jobdPidPath, jobdSocketPath } from "../paths.ts";
+import { jobdPidPath, jobdSocketPath, statusPathFor } from "../paths.ts";
 import type { JobRecord } from "../types.ts";
 import {
 	LIMITS_ENV,
@@ -45,6 +43,7 @@ import {
 	encodeFrame,
 } from "../protocol.ts";
 import { claimAddress, type AddressOptions, type DaemonAddress } from "./address.ts";
+import { adoptHandler, adoptOptions, adoptRunning } from "./adopt.ts";
 import { importLegacy } from "./import.ts";
 import { openJobLog, type JobLog } from "./logs.ts";
 import { createProcesses, type Processes, type StartedProcess } from "./processes.ts";
@@ -84,11 +83,8 @@ export interface DaemonLimits {
 const LIMIT_KEYS = ["maxRunning", "maxJobs", "maxLogBytes", "killGraceMs", "daemonIdleMs"] as const;
 
 /**
- * The limits a daemon runs with, from its launcher's JSON.
- *
- * Each field is read on its own: one that is missing, unreadable, or not a non-negative integer
- * keeps `DAEMON_LIMITS`, so a partial envelope still starts a bounded daemon rather than failing
- * the start.
+ * The limits a daemon runs with, from its launcher's JSON. Each field is read on its own: one that
+ * is missing or unusable keeps `DAEMON_LIMITS`, so a partial envelope still starts a bounded daemon.
  */
 export function limitsFromEnv(env: NodeJS.ProcessEnv): DaemonLimits {
 	const limits: DaemonLimits = { ...DAEMON_LIMITS };
@@ -209,6 +205,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 			now: seams.now,
 			graceMs: () => limits.killGraceMs,
 			arm: seams.arm,
+			isWindows: () => process.platform === "win32",
 		},
 		{
 			settled: (id, exit) => {
@@ -256,6 +253,9 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		idleCancel = undefined;
 	};
 
+	const adopt = () => adoptOptions(dir, seams.alive, seams.startToken, seams.now());
+	/** Settle one row no handle here can reap, and tell the store's readers when it settled. */
+	const settleUnheld = adoptHandler(adopt, records, (adopted) => announce(rowOf(adopted)));
 	/** Arm the idle exit, or clear it: a job and a connection are each a reason to stay. */
 	const scheduleIdle = (): void => {
 		cancelIdle();
@@ -344,6 +344,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 				cwd,
 				env: seams.env,
 				logFd: log.fd,
+				statusPath: statusPathFor(dir, id),
 				stdin,
 				deadlineAt,
 			});
@@ -420,7 +421,11 @@ export function createDaemon(options: DaemonOptions): Daemon {
 			return { ok: false, refusal: `job ${request.id} is ${stored.exit.status}; there is nothing to kill.` };
 		}
 		if (!processes.holds(request.id)) {
-			return { ok: false, refusal: `job ${request.id} is not running in this daemon.` };
+			const adopted = await settleUnheld(stored);
+			if (adopted.exit === null) {
+				return { ok: false, refusal: `job ${request.id} is not running in this daemon.` };
+			}
+			return { ok: true, result: { job: rowOf(adopted), signal: request.signal ?? "SIGTERM" } };
 		}
 		const signal = request.signal ?? "SIGTERM";
 		processes.kill(request.id, signal);
@@ -448,7 +453,9 @@ export function createDaemon(options: DaemonOptions): Daemon {
 			return { ok: false, refusal: `no job ${request.id} in this store.` };
 		}
 		for (const job of targets) {
-			if (job.exit === null) {
+			if (job.exit !== null) continue;
+			const adopted = await settleUnheld(job);
+			if (adopted.exit === null) {
 				return { ok: false, refusal: `job ${job.facts.id} is still running; kill it first.` };
 			}
 		}
@@ -562,9 +569,9 @@ export function createDaemon(options: DaemonOptions): Daemon {
 	);
 
 	const listen = async (): Promise<void> => {
-		// A store the registry-era build wrote is taken across before the bind, so no client can
-		// arrive in the middle of it: a bound socket is already answering frames.
+		// The legacy store and the rows a crash left running are settled before the bind answers.
 		await importLegacy({ dir, records, alive: seams.alive, now: seams.now() });
+		await adoptRunning(adopt());
 		await address.open();
 		scheduleIdle();
 	};

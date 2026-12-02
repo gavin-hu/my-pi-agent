@@ -104,6 +104,21 @@ describe("job store", () => {
 		expect(JSON.parse(readFileSync(join(jobDir(dir, "j1"), "exit"), "utf-8"))).toEqual(exit);
 	});
 
+	test("unknown is a settled row with no code, and running is not a store's status", async () => {
+		const { dir, records } = store();
+		await records.writeMeta(jobFacts({ id: "j1" }));
+		const exit = { status: "unknown" as const, code: null, signal: null, finishedAt: 9 };
+		expect(await records.settle("j1", exit)).toBe(true);
+		expect((await records.read("j1"))?.exit).toEqual(exit);
+
+		await records.writeMeta(jobFacts({ id: "j2" }));
+		writeFileSync(
+			join(jobDir(dir, "j2"), "exit"),
+			JSON.stringify({ status: "running", code: null, signal: null, finishedAt: 9 }),
+		);
+		expect((await records.read("j2"))?.exit).toBeNull();
+	});
+
 	test("settling a job whose directory is gone answers false instead of throwing", async () => {
 		const { records } = store();
 		expect(await records.settle("j7", { status: "failed", code: 1, signal: null, finishedAt: 1 })).toBe(false);
