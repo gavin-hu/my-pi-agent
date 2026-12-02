@@ -9,7 +9,13 @@
  */
 
 import { basename } from "node:path";
-import { type AgentToolResult, type ExtensionAPI, type ExtensionToolContext, type Theme, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
+import {
+	type AgentToolResult,
+	type ExtensionAPI,
+	type ExtensionToolContext,
+	type Theme,
+	withFileMutationQueue,
+} from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../lib/core/text.ts";
 import { mayPromote } from "../../../lib/goal/record.ts";
 import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";

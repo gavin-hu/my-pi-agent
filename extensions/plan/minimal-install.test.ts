@@ -49,7 +49,10 @@ describe("a minimal install", () => {
 				title: "Minimal",
 				content: "## Steps\n- [ ] One\n- [ ] Two",
 				outcome: "The store reaps in one pass.",
-				checks: [{ claim: "the 20 removed are named", run: "bun test prune.test.ts" }, { claim: "nothing else changes" }],
+				checks: [
+					{ claim: "the 20 removed are named", run: "bun test prune.test.ts" },
+					{ claim: "nothing else changes" },
+				],
 				not_doing: ["not changing the default"],
 			},
 			ctx,
@@ -59,7 +62,11 @@ describe("a minimal install", () => {
 
 		// Approval with no `todo` and no `goal` registered: the file is approved, and the list it
 		// could not write is said out loud rather than becoming an error.
-		const approved = await callTool(plan, { action: "exit", plan_path: path }, planCtx({ select: "approve", cwd: root }).ctx);
+		const approved = await callTool(
+			plan,
+			{ action: "exit", plan_path: path },
+			planCtx({ select: "approve", cwd: root }).ctx,
+		);
 		expect((approved.details as { approved?: boolean }).approved).toBe(true);
 		const record = parseRecord(readFileSync(path, "utf-8"));
 		if (!record.ok) throw new Error(record.error.message);

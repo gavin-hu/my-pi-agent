@@ -129,7 +129,8 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	const web = createLazyPlanWebReview(runtime.plans, {
 		// Reached when a review starts, never at registration: a session that never opens a
 		// page pays nothing for the server it would have asked for.
-		mount: deps.mount ?? ((spec) => import("../../lib/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
+		mount:
+			deps.mount ?? ((spec) => import("../../lib/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
 		session: () => sessionId,
 	});
 

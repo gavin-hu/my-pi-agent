@@ -69,7 +69,9 @@ export const PlanParams = Type.Object({
 		Type.Array(
 			Type.Object({
 				claim: Type.String({ description: "How a person would know it is done, in their words." }),
-				run: Type.Optional(Type.String({ description: "The command that shows it, when one can. Omitted: judged at the close." })),
+				run: Type.Optional(
+					Type.String({ description: "The command that shows it, when one can. Omitted: judged at the close." }),
+				),
 			}),
 			{
 				minItems: 1,
@@ -79,7 +81,11 @@ export const PlanParams = Type.Object({
 		),
 	),
 	not_doing: Type.Optional(
-		Type.Array(Type.String(), { minItems: 1, maxItems: 20, description: "`write`: what this deliberately leaves out." }),
+		Type.Array(Type.String(), {
+			minItems: 1,
+			maxItems: 20,
+			description: "`write`: what this deliberately leaves out.",
+		}),
 	),
 	alternatives: Type.Optional(
 		Type.Array(

@@ -256,7 +256,8 @@ function readBlock(lines: readonly string[]): { ok: true; keys: BlockKey[] } | {
 function scalarField(keys: readonly BlockKey[], name: string): string | undefined | RecordError {
 	const found = keys.find((entry) => entry.key === name);
 	if (found === undefined) return undefined;
-	if (found.scalar === undefined) return { line: found.line, field: name, message: `\`${name}\` is a list; it takes one value` };
+	if (found.scalar === undefined)
+		return { line: found.line, field: name, message: `\`${name}\` is a list; it takes one value` };
 	return found.scalar;
 }
 
@@ -458,7 +459,11 @@ export function parseRecord(content: string): RecordRead {
 	const { keys } = read;
 	for (const entry of keys) {
 		if (!(RECORD_KEYS as readonly string[]).includes(entry.key)) {
-			return refuse(entry.line, `\`${entry.key}\` is not a promise key; the block takes ${RECORD_KEYS.join(", ")}`, entry.key);
+			return refuse(
+				entry.line,
+				`\`${entry.key}\` is not a promise key; the block takes ${RECORD_KEYS.join(", ")}`,
+				entry.key,
+			);
 		}
 	}
 
@@ -477,12 +482,14 @@ export function parseRecord(content: string): RecordRead {
 	}
 
 	const checkItems = listField(keys, "checks");
-	if (!Array.isArray(checkItems)) return { ok: false, error: checkItems ?? { line: 1, field: "checks", message: "a plan has no `checks`" } };
+	if (!Array.isArray(checkItems))
+		return { ok: false, error: checkItems ?? { line: 1, field: "checks", message: "a plan has no `checks`" } };
 	const checks = checksOf(checkItems);
 	if (!Array.isArray(checks)) return { ok: false, error: checks };
 
 	const notDoingItems = listField(keys, "not_doing");
-	if (notDoingItems === undefined) return { ok: false, error: { line: 1, field: "not_doing", message: "a plan has no `not_doing`" } };
+	if (notDoingItems === undefined)
+		return { ok: false, error: { line: 1, field: "not_doing", message: "a plan has no `not_doing`" } };
 	if (!Array.isArray(notDoingItems)) return { ok: false, error: notDoingItems };
 	const notDoing = stringsOf(notDoingItems, "not_doing");
 	if (!Array.isArray(notDoing)) return { ok: false, error: notDoing };

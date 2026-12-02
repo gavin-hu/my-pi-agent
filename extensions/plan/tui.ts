@@ -186,7 +186,9 @@ function promiseLines(theme: Theme, promise: PlanPromise, width: number): string
 		}
 		const mark = line.kind === "check" ? GLYPHS.check : "·";
 		const colour = line.kind === "check" ? "ok" : "meta";
-		lines.push(truncateToWidth(`  ${paint(theme, colour, mark)} ${paint(theme, "label", sanitizeLine(line.text))}`, width));
+		lines.push(
+			truncateToWidth(`  ${paint(theme, colour, mark)} ${paint(theme, "label", sanitizeLine(line.text))}`, width),
+		);
 	}
 	return lines.length === 0 ? [] : [...lines, ""];
 }
