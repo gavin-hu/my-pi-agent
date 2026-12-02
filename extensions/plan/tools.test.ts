@@ -279,8 +279,10 @@ describe("plan write", () => {
 		expect(stored.startsWith("---\n")).toBe(true);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.record.outcome).toBe("The outcome.");
-		expect(read.record.checks).toEqual([{ claim: "bun test x", run: "bun test x" }]);
+		// No promise fields were passed, so nothing is read out of the body: the outcome is the
+		// document's own title and the checks are the person's to add.
+		expect(read.record.outcome).toBe("Title");
+		expect(read.record.checks).toEqual([]);
 		expect(read.record.revision).toBe(1);
 		expect(read.body.trimEnd()).toBe(content.trimEnd());
 	});
@@ -494,9 +496,9 @@ describe("a plan approved twice", () => {
 		const closed = await callTool(exit, { plan_path: planPath }, again);
 
 		expect(toolCalls).toEqual([]);
-		expect(confirms[0]?.title).toContain("all 1 check proven");
+		expect(confirms[0]?.title).toContain("all 0 checks proven");
 		expect((closed.details as { closed?: boolean }).closed).toBe(true);
-		expect(closed.content[0]?.text).toContain("The check is marked proven.");
+		expect(closed.content[0]?.text).toContain("All 0 checks are marked proven.");
 	});
 });
 
@@ -1141,10 +1143,16 @@ describe("plan exit", () => {
 
 	describe("the session goal", () => {
 		/** Approve `content` through the dialog path with the given fake ctx options. */
-		async function approve(content: string, options: { branch?: unknown[]; executeError?: string } = {}) {
+		async function approve(content: string, options: { branch?: unknown[]; executeError?: string; outcome?: string } = {}) {
 			const { enter, exit, write, runtime, root } = setup();
 			await enterPlan(enter, runtime, root);
-			const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, content);
+			const { ctx: writing } = planCtx({ cwd: root });
+			const saved = await callTool(
+				write,
+				{ title: "Test plan", content, ...(options.outcome === undefined ? {} : { outcome: options.outcome }) },
+				writing,
+			);
+			const planPath = (saved.details as { path: string }).path;
 			const fake = planCtx({
 				select: "approve",
 				branch: options.branch,
@@ -1178,9 +1186,12 @@ describe("plan exit", () => {
 		});
 
 		test("promotes a planning goal to the plan's own Goal, without asking", async () => {
-			const content = "# Add rate limiting\n\n## Goal\nProtect the public API\n\n## Steps\n- [ ] One";
+			// The outcome is a field now, so the goal is what the promise says rather than a
+			// heading a parser had to recognise.
+			const content = "# Add rate limiting\n\n## Steps\n- [ ] One";
 			const { confirms, toolCalls, result } = await approve(content, {
 				branch: [resultEntry({ objective: "protect the API", status: "planning" })],
+				outcome: "Protect the public API",
 			});
 
 			expect(confirms).toEqual([]);
@@ -1195,12 +1206,13 @@ describe("plan exit", () => {
 			expect(result.content[0].text).toContain("Set the session goal from the plan: Protect the public API.");
 		});
 
-		test("takes the outcome from the block, so a deeper Goal heading still sets the goal", async () => {
-			// The heading used to have to be `##`; the block the write derived holds the same
-			// sentence, whatever level the plan wrote it at.
-			const content = "# Add rate limiting\n\n### Goal\nProtect the public API\n\n## Steps\n- [ ] One";
+		test("takes the outcome from the promise the write was given", async () => {
+			// Whatever the body says, the goal is the sentence the model promised: a heading is
+			// prose now, and nothing reads a meaning out of it.
+			const content = "# Add rate limiting\n\n## Steps\n- [ ] One";
 			const { toolCalls } = await approve(content, {
 				branch: [resultEntry({ objective: "protect the API", status: "planning" })],
+				outcome: "Protect the public API",
 			});
 
 			expect(

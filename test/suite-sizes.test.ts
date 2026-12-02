@@ -60,7 +60,7 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/memory/view/memory-picker.test.ts": 406,
 	"extensions/plan/feedback.test.ts": 499,
 	"extensions/plan/plans.test.ts": 1216,
-	"extensions/plan/tools.test.ts": 1549,
+	"extensions/plan/tools.test.ts": 1561,
 	"extensions/plan/tui.test.ts": 469,
 	"extensions/plan/web-behaviour.test.ts": 412,
 	"extensions/plan/web-session.test.ts": 417,
