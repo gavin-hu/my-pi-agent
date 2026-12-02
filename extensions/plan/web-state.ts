@@ -66,9 +66,34 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
     return Array.isArray(data.changed) ? data.changed : [];
   }
 
+  /**
+   * The promise, as the rail's first entries: one per group the island carries, each landing on
+   * the row promiseBand gave that id.
+   *
+   * A line of -1 is not a block: the scroll watcher pairs an entry with a block by its line, so a
+   * promise entry is a jump target and never the section a reader is "in".
+   */
+  function promiseEntries() {
+    var groups = [
+      { kind: "outcome", id: "p-outcome", text: "What this changes" },
+      { kind: "check", id: "p-checks", text: "How you'll know" },
+      { kind: "exclusion", id: "p-not-doing", text: "Not doing" },
+      { kind: "alternative", id: "p-considered", text: "What else was considered" }
+    ];
+    var bands = promiseBands();
+    return groups
+      .filter(function (group) {
+        return bands.some(function (line) { return line.kind === group.kind; });
+      })
+      .map(function (group) {
+        return { id: group.id, line: -1, level: 2, text: group.text };
+      });
+  }
+
   /** The island's outline, or none: the one place the client reads it for the outline. */
   function outlineEntries() {
-    return Array.isArray(data.outline) ? data.outline : [];
+    var sections = Array.isArray(data.outline) ? data.outline : [];
+    return promiseEntries().concat(sections);
   }
   var stream = null;
 

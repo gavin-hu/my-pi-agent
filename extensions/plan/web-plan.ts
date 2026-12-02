@@ -93,6 +93,9 @@ export interface PlanRenderDeps {
  */
 export function promiseBand(lines: readonly BandLine[]): ClientNode {
 	const band = el("div", "bf-promise");
+	// Where each kind starts, as the rail names it: the map lives in the fragment because the
+	// bundle carries functions, not the module's constants.
+	const groupIds = { outcome: "p-outcome", check: "p-checks", exclusion: "p-not-doing", alternative: "p-considered" };
 	for (const line of lines) {
 		if (line.kind === "run") {
 			const run = el("div", "bf-promise__run");
@@ -102,6 +105,10 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 		}
 		const row = el("div", "bf-promise__row");
 		row.setAttribute("data-kind", line.kind);
+		// The first row of each kind is where the rail's entry lands: a group of checks is one
+		// place to jump to, not four.
+		const anchor = groupIds[line.kind];
+		if (anchor !== undefined && band.querySelector("#" + anchor) === null) row.id = anchor;
 		const mark = el("span", "bf-promise__mark");
 		mark.textContent = line.kind === "check" ? "✓" : line.kind === "outcome" ? "" : "·";
 		const text = el("span", "bf-promise__text");
