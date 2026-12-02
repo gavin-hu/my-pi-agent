@@ -500,12 +500,7 @@ describe("createRolePolicy", () => {
 
 	test("allows a granted class and a tool that declares the MCP read-only hint", () => {
 		const policy = createRolePolicy(ROLES.planning, {
-			tools: toolsFor({
-				mcp__fs__read: {
-					annotations: { readOnlyHint: true },
-					parameters: { type: "object", properties: { query: { type: "string" } } },
-				},
-			}),
+			tools: toolsFor({ mcp__fs__read: { annotations: { readOnlyHint: true }, parameters: { properties: {} } } }),
 		});
 		expect(policy.isAllowed("read")).toBe(true);
 		expect(policy.classify("mcp__fs__read")).toBe("read-only");

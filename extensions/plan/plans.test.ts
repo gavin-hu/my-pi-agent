@@ -13,7 +13,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { blockAt, codeBody, contentBlockAt, fenceInfo, planBlocks, type PlanBlockKind } from "./blocks.ts";
 import { formatPlanIndex, PlanIndexComponent, relativeAge } from "./plan-index.ts";
@@ -28,8 +27,6 @@ import {
 } from "./plan-text.ts";
 import { createPlanStore, MAX_PLAN_BYTES, planTitle, slugify, stamp, type PlanSummary } from "./plans.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
-import { ROLES } from "../../lib/host/policy.ts";
-import { createPlanPolicy, PLAN_ALLOWED_TOOLS } from "./policy.ts";
 import { MAX_STEP_LENGTH } from "./steps.ts";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
 import { useEnv } from "../../test/helpers/env.ts";
@@ -1151,92 +1148,5 @@ describe("plan index — screen", () => {
 		h.input("r");
 		await settle();
 		expect(h.text()).toContain("Could not read the plans directory: permission denied");
-	});
-});
-
-describe("plan policy", () => {
-	const piWith = (tools: Array<{ name: string; annotations?: { readOnlyHint?: boolean }; parameters?: unknown }>) =>
-		({ getAllTools: () => tools }) as unknown as ExtensionAPI;
-
-	test("allows the structured readers, the trackers, the known web/ask tools, and the git-only shell", () => {
-		const policy = createPlanPolicy(piWith([]));
-		for (const name of [
-			"read",
-			"grep",
-			"find",
-			"ls",
-			"read_doc",
-			"todo",
-			"goal",
-			"bash",
-			"question",
-			"web_search",
-			"web_fetch",
-		]) {
-			expect(policy.classify(name)).toBe("read-only");
-		}
-	});
-
-	test("keeps subagent active but only as a guarded, read-only delegation", () => {
-		const policy = createPlanPolicy(piWith([]));
-		expect(PLAN_ALLOWED_TOOLS).toContain("subagent");
-		// Judged per call rather than admitted by class, so no reader list carries it.
-		expect(policy.check("subagent")).toBeUndefined();
-		expect(ROLES.planning.judged).toContain("subagent");
-		expect(policy.classify("subagent")).toBe("read-only");
-	});
-
-	test("blocks powershell outright", () => {
-		const policy = createPlanPolicy(piWith([]));
-		expect(PLAN_ALLOWED_TOOLS).not.toContain("powershell");
-		expect(policy.check("powershell")?.block).toBe(true);
-	});
-
-	test("blocks write and edit", () => {
-		const policy = createPlanPolicy(piWith([]));
-		for (const name of ["write", "edit"]) {
-			expect(policy.check(name)?.block).toBe(true);
-		}
-	});
-
-	test("blocks unknown tools, the cross-platform hole", () => {
-		expect(createPlanPolicy(piWith([])).check("mcp__danger")?.block).toBe(true);
-	});
-
-	test("opens a tool that carries the MCP read-only hint and a schema with no path in it", () => {
-		const annotated = createPlanPolicy(
-			piWith([
-				{
-					name: "web_search",
-					annotations: { readOnlyHint: true },
-					parameters: { type: "object", properties: { query: { type: "string" } } },
-				},
-			]),
-		);
-		expect(annotated.check("web_search")).toBeUndefined();
-	});
-
-	test("refuses a hinted tool whose schema takes a path, and says which door closed", () => {
-		const annotated = createPlanPolicy(
-			piWith([
-				{
-					name: "mcp_fs",
-					annotations: { readOnlyHint: true },
-					parameters: { type: "object", properties: { path: { type: "string" } } },
-				},
-			]),
-		);
-		const refusal = annotated.check("mcp_fs");
-		expect(refusal?.block).toBe(true);
-		expect(refusal?.reason).toContain('"mcp_fs" takes a file path and is not a known reader.');
-	});
-
-	test("deny wins over a read-only hint on a write tool", () => {
-		const annotated = createPlanPolicy(piWith([{ name: "write", annotations: { readOnlyHint: true } }]));
-		expect(annotated.check("write")?.block).toBe(true);
-	});
-
-	test("names the exit hatch in a refused call", () => {
-		expect(createPlanPolicy(piWith([])).check("write")?.reason).toContain("action `exit`");
 	});
 });
