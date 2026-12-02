@@ -15,7 +15,9 @@ import { INBOX_DIR_NAME, storedName } from "./layout.ts";
 import { MAX_MESSAGE_TEXT } from "./mail.ts";
 import {
 	type MailRecord,
+	ASK_BOUND_MS,
 	mailOf,
+	overdue,
 	readMailLedger,
 	unaccountedMail,
 	unaccountedOf,
@@ -29,6 +31,48 @@ afterAll(() => temps.flush());
 const NOW = 1_700_000_000_000;
 
 const busDir = (): string => mailBusDir(temps);
+
+describe("the asks nobody answered", () => {
+	test("counts an ask past the bound, with the arrival that makes its age", async () => {
+		const dir = busDir();
+		landMessage(dir, storedName("s-1"), { id: "a-old", kind: "ask" }, NOW);
+		landMessage(dir, storedName("s-1"), { id: "a-new", kind: "ask" }, NOW + ASK_BOUND_MS);
+		const ledger = await readMailLedger(dir, [record("s-1")]);
+		// The bound is exclusive: a message exactly on it is still a peer's turn in flight.
+		expect(overdue(ledger, "s-1", NOW + ASK_BOUND_MS)).toEqual({ count: 1, since: NOW });
+		expect(overdue(ledger, "s-1", NOW)).toBeUndefined();
+	});
+
+	test("is cleared by a reply naming the id, and by one naming the key the asker minted", async () => {
+		const dir = busDir();
+		landMessage(dir, storedName("s-1"), { id: "a-by-id", kind: "ask" }, NOW);
+		landMessage(dir, storedName("s-1"), { id: "a-by-key", key: "k-1", kind: "ask" }, NOW);
+		landMessage(dir, storedName("s-2"), { id: "r-1", replyTo: "a-by-id" }, NOW + 1_000);
+		landMessage(dir, storedName("s-2"), { id: "r-2", replyTo: "k-1" }, NOW + 1_000);
+		const ledger = await readMailLedger(dir, [record("s-1"), record("s-2")]);
+		expect(overdue(ledger, "s-1", NOW + 60_000)).toBeUndefined();
+	});
+
+	test("is one inbox's debt, though the answer is the whole bus's", async () => {
+		const dir = busDir();
+		landMessage(dir, storedName("s-1"), { id: "a-1", kind: "ask" }, NOW);
+		landMessage(dir, storedName("s-2"), { id: "b-1", kind: "ask" }, NOW + 5_000);
+		const ledger = await readMailLedger(dir, [record("s-1"), record("s-2")]);
+		expect(overdue(ledger, "s-1", NOW + 60_000)).toEqual({ count: 1, since: NOW });
+		expect(overdue(ledger, "s-2", NOW + 60_000)).toEqual({ count: 1, since: NOW + 5_000 });
+		// An inbox no record holds, and one the bus holds but nobody wrote to: both owe nothing.
+		expect(overdue(ledger, "nobody", NOW + 60_000)).toBeUndefined();
+		const empty = await readMailLedger(busDir(), [record("s-3")]);
+		expect(overdue(empty, "s-3", NOW + 60_000)).toBeUndefined();
+	});
+
+	test("leaves a handoff out: a message that assigns no answer is not a debt", async () => {
+		const dir = busDir();
+		landMessage(dir, storedName("s-1"), { id: "h-1" }, NOW);
+		const ledger = await readMailLedger(dir, [record("s-1")]);
+		expect(overdue(ledger, "s-1", NOW + 60_000)).toBeUndefined();
+	});
+});
 
 /** The page a caller draws from one read of the bus: the projection every surface uses. */
 const busPage = async (dir: string): Promise<WaitingPage> => mailOf(await readMailLedger(dir, []));

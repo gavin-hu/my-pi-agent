@@ -33,7 +33,8 @@ import { join } from "node:path";
 import { recordOf, sameWord, type Who } from "./who.ts";
 import type { SessionDetails } from "./details.ts";
 import type { HostRecord } from "./hosts.ts";
-import type { WaitingPage } from "./ledger.ts";
+import type { OverdueAsks, WaitingPage } from "./ledger.ts";
+import { formatAge } from "../core/text.ts";
 import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../host/spawn.ts";
 
 /** How long a record's heartbeat stays believable: the rule the bus prunes by. */
@@ -66,6 +67,11 @@ export interface RosterSession {
 	foreign?: true;
 	/** Messages waiting in its inbox that the record does not say it was told about. */
 	mail: number;
+	/**
+	 * The asks in that inbox past the bound that nothing on the bus answers: a count, and the oldest
+	 * one's age worded here, where the clock that reads it is. Absent when there are none.
+	 */
+	overdue?: { count: number; age: string };
 	/** Message files in its inbox this build cannot parse; absent when there are none. Not part of
 	 * `mail`, since nobody can open one, but carried because silence about it is what made the page
 	 * disagree with `session status`. */
@@ -503,6 +509,8 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
 		// host that arrived since the last frame is part of the frame that draws it.
 		readHosts(dir),
 	]);
+	const now = Date.now();
+	const until = now - ledgerFiles.ASK_BOUND_MS;
 	return {
 		roster: records
 			.map((record) =>
@@ -510,7 +518,9 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
 					record,
 					ledgerFiles.untoldIn(ledger, record.id),
 					ledgerFiles.refusedIn(ledger, record.id),
+					ledgerFiles.overdue(ledger, record.id, until),
 					recordFacts(record, options.host).foreign === true,
+					now,
 				),
 			)
 			.sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id)),
@@ -559,7 +569,14 @@ async function readRecords(dir: string): Promise<RecordedSession[] | undefined> 
 }
 
 /** One record as the page's row: what it says, how much mail it is owed, and what it cannot read. */
-function rosterRow(record: RecordedSession, mail: number, refused: readonly string[], foreign: boolean): RosterSession {
+function rosterRow(
+	record: RecordedSession,
+	mail: number,
+	refused: readonly string[],
+	overdue: OverdueAsks | undefined,
+	foreign: boolean,
+	now: number,
+): RosterSession {
 	return {
 		id: record.id,
 		label: record.label,
@@ -567,6 +584,7 @@ function rosterRow(record: RecordedSession, mail: number, refused: readonly stri
 		startedAt: record.startedAt,
 		lastSeen: record.lastSeen,
 		mail,
+		...(overdue === undefined ? {} : { overdue: { count: overdue.count, age: formatAge(now, overdue.since) } }),
 		...(record.host === undefined ? {} : { host: record.host }),
 		...(foreign ? { foreign: true as const } : {}),
 		...(refused.length === 0 ? {} : { refused }),
