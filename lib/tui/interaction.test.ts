@@ -7,11 +7,10 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
-import type { ScreenHint } from "./chrome.ts";
+import type { ScreenHint } from "./frame.ts";
 import { ConfirmState } from "./confirm.ts";
 import {
 	clampScroll,
-	fitRows,
 	formatRange,
 	IdCursor,
 	keepVisible,
@@ -63,20 +62,6 @@ function confirmHarness() {
 	state.ask("Kill j1? y/N", () => accepted.push("yes"));
 	return { state, accepted };
 }
-
-describe("fitRows", () => {
-	test("fills the terminal minus the chrome, honouring the fallback", () => {
-		expect(fitRows(20, 3, 5, 12)).toBe(15);
-		expect(fitRows(undefined, 3, 5, 12)).toBe(12);
-	});
-
-	test("reserves one more row for the range row only when the list overflows", () => {
-		// 10 - 2 = 8 rows, but the list is longer, so the range row costs one: 7.
-		expect(fitRows(10, 20, 2, 12)).toBe(7);
-		// Exactly fitting does not reserve a row.
-		expect(fitRows(10, 8, 2, 12)).toBe(8);
-	});
-});
 
 describe("keepVisible", () => {
 	test("leaves an in-window focus and scroll alone", () => {

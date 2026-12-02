@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `tui`: the frame owns its height, so no screen keeps chrome arithmetic (#1137)
+
 - `plan`: the review page's client splits so the promise bands can be drawn (#1136)
 
 - `test`: lib/core/ splits into value, files, text and copy, and the budget pays (#1126)

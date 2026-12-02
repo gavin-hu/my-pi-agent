@@ -16,7 +16,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
-import type { ViewportRowsSource } from "../../../lib/tui/chrome.ts";
+import type { ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { ListCursor, wheelDelta } from "../../../lib/tui/cursor.ts";
 import type { ExtensionReport } from "../../../lib/host/requirements.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";

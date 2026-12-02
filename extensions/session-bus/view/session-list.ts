@@ -12,7 +12,7 @@ import { matchesKey, Key } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/core/errors.ts";
 import { formatAge, sanitizeLine } from "../../../lib/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/chrome.ts";
+import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/tui/dock-screen.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { keyValueRow } from "../../../lib/tui/rows.ts";

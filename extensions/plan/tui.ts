@@ -33,13 +33,8 @@ import {
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../lib/core/text.ts";
-import {
-	editorTheme,
-	screenHint,
-	viewportRows,
-	type ScreenHint,
-	type ViewportRowsSource,
-} from "../../lib/tui/chrome.ts";
+import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../lib/tui/frame.ts";
+import { editorTheme } from "../../lib/tui/tokens.ts";
 import { isCloseKey, isInterruptKey } from "../../lib/tui/cursor.ts";
 import { ConfirmState } from "../../lib/tui/confirm.ts";
 import { gaugeBar } from "../../lib/tui/gauge.ts";

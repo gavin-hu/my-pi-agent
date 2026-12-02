@@ -433,7 +433,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	"web-access": 41,
 	// 38 -> 45 for the transcript block (#742): `worktree` was the last package tool drawing
 	// through bytefly's generic fallback, so registering renderers for it is what puts the block
-	// kit — `tui/tool`, `tui/chrome`, `tui/columns` and the indent and render-cache they reach —
+	// kit — `tui/tool`, `tui/chrome`, `tui/fit` and the render-cache they reach —
 	// in this graph, the same kit every other drawn tool already pays for. It cannot defer: Pi
 	// takes `renderCall`/`renderResult` from the registration, so the functions exist at load, and
 	// a hand-rolled row builder would be a second block grammar beside `lib/tui`.

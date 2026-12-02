@@ -26,7 +26,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { Text } from "@earendil-works/pi-tui";
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { detailsOrLine, messageText, callLine, reuseLines } from "../../lib/tui/tool.ts";
 import { MAX_STEPS } from "./steps.ts";

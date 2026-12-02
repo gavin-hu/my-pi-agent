@@ -26,12 +26,11 @@ import {
 } from "@earendil-works/pi-tui";
 import { formatSize, sanitizeLine, shortenPath } from "../../lib/core/text.ts";
 
-import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/tui/cursor.ts";
-import { detailBlockRows, dockListFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/chrome.ts";
-import { clip } from "../../lib/tui/columns.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/tui/cursor.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/frame.ts";
+import { clip } from "../../lib/tui/fit.ts";
 import { ConfirmState } from "../../lib/tui/confirm.ts";
 import { emptyState, listRow } from "../../lib/tui/rows.ts";
-import { titleRule } from "../../lib/tui/rules.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
@@ -40,12 +39,6 @@ import { GLYPHS } from "../../lib/tui/glyphs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
 const DEFAULT_ROWS = 14;
-/**
- * Fixed rows around the list body: header, summary, blank, and the closing footer
- * (blank, hint, rule). The focused path adds `detailBlockRows` on top, and `fitRows`
- * adds one more when the range row appears.
- */
-const CHROME = 6;
 
 /**
  * How long ago a plan was modified: `today`, `3d ago`, `2mo ago`, `1y ago`.
@@ -295,7 +288,7 @@ export class PlanIndexComponent implements Component {
 		const trailing = `${stepsText(summary)} · ${relativeAge(summary.modified, now)}`;
 		return listRow(this.options.theme, width, {
 			selected,
-			// The label takes the row: `splitRow` already reserves the trailing meta, and a fixed
+			// The label takes the row: `cells` already reserves the trailing meta, and a fixed
 			// cap cut a long title while half a wide terminal sat empty.
 			label: sanitizeLine(summary.title),
 			labelRole: selected ? "accent" : "label",
@@ -336,10 +329,10 @@ export class PlanIndexComponent implements Component {
 		const w = Math.max(1, width);
 		this.cursor.sync(this.summaries.length);
 		const detail = this.detailLines(w);
-		this.cursor.visible = fitRows(
+		this.cursor.visible = frameRows(
+			{ summary: true, detail: detail.length },
 			this.options.viewportRows,
 			this.summaries.length,
-			CHROME + detailBlockRows(detail),
 			DEFAULT_ROWS,
 		);
 
@@ -372,10 +365,10 @@ export class PlanIndexComponent implements Component {
 							"g/G",
 						]);
 
-		return dockListFrame({
+		return screenFrame({
 			theme,
 			width: w,
-			header: titleRule(theme, w, "Plans"),
+			title: "Plans",
 			summary: this.summaryLine(w),
 			body,
 			range: this.cursor.clipped(this.summaries.length)
@@ -383,6 +376,6 @@ export class PlanIndexComponent implements Component {
 				: undefined,
 			detail,
 			hint,
-		});
+		}).lines;
 	}
 }

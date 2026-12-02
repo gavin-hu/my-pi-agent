@@ -10,7 +10,7 @@
  */
 
 import { formatDuration } from "../../../lib/core/text.ts";
-import { padTo } from "../../../lib/tui/columns.ts";
+import { padTo } from "../../../lib/tui/fit.ts";
 import type { BridgeStatus } from "../bridge.ts";
 import type { WechatConfig } from "../config.ts";
 import { refusedValue, type StatusView, statusView, turnValue } from "../text/status.ts";

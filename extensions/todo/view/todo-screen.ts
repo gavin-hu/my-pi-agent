@@ -2,7 +2,7 @@
  * The `/todos` screen: a scrollable, dismissible list with its own frame.
  *
  * The frame, the hints, the range line and the empty state come from the
- * `lib/tui/` kit (`dockListFrame`, `screenHint`, `formatRange`, `emptyState`),
+ * `lib/tui/` kit (`screenFrame`, `screenHint`, `formatRange`, `emptyState`),
  * and the rows from `todoRow` in `format.ts`.
  *
  * Full-screen surfaces live under `view/` and load on first use: the `/todos`
@@ -13,11 +13,10 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { dockListFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
-import { clip } from "../../../lib/tui/columns.ts";
-import { clampScroll, fitRows, formatRange, isCloseKey, navigateScroll, wheelDelta } from "../../../lib/tui/cursor.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
+import { clip } from "../../../lib/tui/fit.ts";
+import { clampScroll, formatRange, isCloseKey, navigateScroll, wheelDelta } from "../../../lib/tui/cursor.ts";
 import { emptyState } from "../../../lib/tui/rows.ts";
-import { titleRule } from "../../../lib/tui/rules.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { progressSummary, todoRow } from "../format.ts";
 import type { Todo } from "../types.ts";
@@ -73,31 +72,28 @@ export class TodoListComponent implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-		const header = titleRule(this.theme, w, "Todos");
 
 		if (this.todos.length === 0) {
-			return dockListFrame({
+			return screenFrame({
 				theme: this.theme,
 				width: w,
-				header,
+				title: "Todos",
 				body: emptyState(this.theme, w, { label: "No todos yet. Ask the agent to plan some work." }),
 				hint: screenHint(this.theme, w, ["Esc close"]),
-			});
+			}).lines;
 		}
 
-		// header, summary, blank, blank-after-list, hint, closing rule
-		const chrome = 6;
-		this.visible = fitRows(this.viewportRowsSource, this.todos.length, chrome, SCREEN_DEFAULT_ITEMS);
+		this.visible = frameRows({ summary: true }, this.viewportRowsSource, this.todos.length, SCREEN_DEFAULT_ITEMS);
 		this.scrollTop = clampScroll(this.scrollTop, this.todos.length, this.visible);
 
 		const end = Math.min(this.todos.length, this.scrollTop + this.visible);
 		const body: string[] = [];
 		for (let i = this.scrollTop; i < end; i++) body.push(todoRow(this.todos[i], this.theme, w));
 
-		return dockListFrame({
+		return screenFrame({
 			theme: this.theme,
 			width: w,
-			header,
+			title: "Todos",
 			summary: clip(`  ${paint(this.theme, "meta", progressSummary(this.todos))}`, w),
 			body,
 			range:
@@ -110,6 +106,6 @@ export class TodoListComponent implements Component {
 				"PgUp/PgDn",
 				"g/G or Home/End",
 			]),
-		});
+		}).lines;
 	}
 }
