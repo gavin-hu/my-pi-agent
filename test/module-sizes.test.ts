@@ -75,7 +75,6 @@ function modules(): ModuleSize[] {
  */
 const AT_THE_BAR: Record<string, string> = {
 	"extensions/bytefly/panel/tui.ts": "one frame around three sections, so the screen does not change shape",
-	"extensions/plan/web-client.ts": "one composition root: every rule the page has lives in its own web-*.ts",
 };
 
 /** Modules at exactly the bar that no entry names, which is how a trim lands unnoticed. */
