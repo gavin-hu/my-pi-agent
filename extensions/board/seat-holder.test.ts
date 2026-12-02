@@ -127,7 +127,7 @@ describe("a holder that renames", () => {
 		await held.runtime.acquire(held.ctx);
 		const read = await leadFacts(held.harness.runtime, held.harness.ctx);
 		if ("error" in read) throw new Error(read.error);
-		expect(buildLeadContext(read.facts).split("\n")[0]).toContain(`${LEAD_CONTEXT_MARKER} seat: tom ·`);
+		expect(buildLeadContext(read.facts).split("\n")[0]).toContain(`${LEAD_CONTEXT_MARKER} lead: tom ·`);
 	});
 });
 

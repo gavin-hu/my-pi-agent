@@ -371,20 +371,18 @@ export function buildLeadContext(facts: LeadFacts): string {
  * The charter rides here because it is stated nowhere else.
  */
 function standingLine(standing: LeadStanding): string {
-	const working = standing.kind === "held" && standing.work === true;
-	const grants = working ? "work: one card, a peer's tools" : `grants ${ROLES.seat.grants.join(", ")}`;
-	const charter = working
-		? "present, dispatch, ticket; the card is the leash."
-		: "present, dispatch, ticket; code is a card.";
+	// No seat is the one standing a reader must act on: the pen spends nobody's judgement, so nothing
+	// can be signed, landed or stopped until somebody takes it (#1133). The line says that instead of
+	// reciting what a seat would grant, because a lead that is not there grants nothing.
+	if (standing.kind !== "held") {
+		const why = standing.kind === "absent" ? "nobody holds it" : "the record cannot be read, so nobody holds it";
+		return `${LEAD_CONTEXT_MARKER} lead: none — ${why}. Nobody can sign, land or stop; \`/lead\` takes it.`;
+	}
 	const seat =
-		standing.kind === "absent"
-			? "seat: nobody holds it"
-			: standing.kind === "unreadable"
-				? "seat: the record cannot be read"
-				: standing.mine === false
-					? `seat: ${standing.holder} holds it, ${term(standing.left)}`
-					: `seat: ${standing.holder} · ${term(standing.left)}`;
-	return `${LEAD_CONTEXT_MARKER} ${seat} · ${grants} · ${charter}`;
+		standing.mine === false
+			? `lead: ${standing.holder} holds it, ${term(standing.left)}`
+			: `lead: ${standing.holder} · ${term(standing.left)}`;
+	return `${LEAD_CONTEXT_MARKER} ${seat} · grants ${ROLES.seat.grants.join(", ")} · present, dispatch, ticket; code is a card.`;
 }
 
 /** A lease term as a reader says it: the time left, or how long ago it lapsed. */

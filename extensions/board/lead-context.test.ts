@@ -74,7 +74,7 @@ describe("the standing line", () => {
 	test("names the holder, the term left, and the grants the mode carries", () => {
 		const line = first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true });
 		expect(line).toStartWith(LEAD_CONTEXT_MARKER);
-		expect(line).toContain("seat: gavin · 14m left");
+		expect(line).toContain("lead: gavin · 14m left");
 		// The grants are the mode's constant, so the line cannot advertise a surface the policy lost.
 		expect(line).toContain("grants none, session, board");
 		// The charter is stated nowhere else, and a seat that reads only ids still has to know it.
@@ -83,7 +83,7 @@ describe("the standing line", () => {
 
 	test("says who holds it when the record is not this session's", () => {
 		expect(first({ kind: "held", holder: "tom", left: 14 * 60_000, mine: false })).toContain(
-			"seat: tom holds it, 14m left",
+			"lead: tom holds it, 14m left",
 		);
 	});
 
@@ -94,8 +94,8 @@ describe("the standing line", () => {
 
 	test("tells nobody-holds-it from a record that cannot be read", () => {
 		// One is an invitation to take the seat; the other is a thing to report rather than fill.
-		expect(first({ kind: "absent" })).toContain("seat: nobody holds it");
-		expect(first({ kind: "unreadable" })).toContain("seat: the record cannot be read");
+		expect(first({ kind: "absent" })).toContain("lead: none — nobody holds it");
+		expect(first({ kind: "unreadable" })).toContain("lead: none — the record cannot be read");
 	});
 });
 
