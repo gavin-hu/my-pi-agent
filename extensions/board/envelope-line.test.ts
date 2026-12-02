@@ -48,10 +48,11 @@ describe("the line a narrowed session reads", () => {
 
 	test("names the host's door for a set that came back short with the card held", () => {
 		// Not a narrow (#1156): the session already holds the `execute` card, so no card write lifts it —
-		// `/tools` is the one door that adds a tool no extension remembers hiding.
+		// the host's `defaultTools` is the one door that adds a tool no extension remembers hiding.
 		const line = envelopeLine({ kind: "tools" });
 		expect(line).toContain("`bash` is not active");
-		expect(line).toContain("`/tools`");
+		expect(line).toContain("`defaultTools`");
+		expect(line).not.toContain("/tools");
 		expect(line.startsWith("narrowed: ")).toBe(false);
 		expect(line.length).toBeLessThanOrEqual(MAX_ENVELOPE_CHARS);
 	});

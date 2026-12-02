@@ -346,7 +346,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			memory ??= readEnvelope(ctx.sessionManager.getBranch())?.hidden ?? [];
 			// Adopted on the first door that answers, and again while narrowing with nothing remembered:
 			// another owner's `reset` replaces the registry's list, and the entry is the source it cannot
-			// replace. The wide arm never re-adopts, so a `/tools` removal is the person's to keep.
+			// replace. The wide arm never re-adopts, so a removal the person makes for themselves is theirs to keep.
 			if (!adopted || (envelope.narrow && tools.hidden(ENVELOPE_OWNER).length === 0)) {
 				tools.adopt(memory);
 				adopted = true;
