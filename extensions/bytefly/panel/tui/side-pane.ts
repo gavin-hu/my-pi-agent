@@ -14,8 +14,7 @@ import { join } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../../lib/core/text.ts";
-import { clip, clipMiddle } from "../../../../lib/tui/columns.ts";
-import { BODY_INDENT } from "../../../../lib/tui/indent.ts";
+import { BODY_INDENT, clip, clipMiddle } from "../../../../lib/tui/fit.ts";
 import { keyValueRow } from "../../../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../../../lib/tui/tokens.ts";
 import {

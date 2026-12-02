@@ -12,7 +12,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { boundedTail, sanitizeLine } from "../../lib/core/text.ts";
-import { clip, clipLabel, labelLine } from "../../lib/tui/columns.ts";
+import { clip, clipLabel, labelLine } from "../../lib/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { byRunningFirst, statusRow, type StatusRow } from "../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../lib/tui/tokens.ts";

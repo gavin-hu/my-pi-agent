@@ -28,7 +28,7 @@ import { GoalWidget } from "../../extensions/goal/tui.ts";
 import { TodoWidget } from "../../extensions/todo/widget.ts";
 import { editorTheme } from "../../lib/tui/chrome.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import { indentBlockLines } from "../../lib/tui/indent.ts";
+import { indentBlockLines } from "../../lib/tui/fit.ts";
 import { setThemeInstance, theme } from "../theme.ts";
 import { renderingFor } from "../tools/index.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";

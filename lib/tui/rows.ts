@@ -3,7 +3,7 @@
  * an empty state.
  *
  * Every row is one line (an empty state is its two), built from the shared
- * token roles and the shared selection marker, and clipped with `columns.ts` so
+ * token roles and the shared selection marker, and clipped with `fit.ts` so
  * it fits the width it was given. The point is that a list row looks the same
  * whether it is the extension screen, the job list, or the rewind timeline:
  *
@@ -13,10 +13,9 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { clip, inlineRow, padTo, splitRow } from "./columns.ts";
 import { selectionMarker } from "./cursor.ts";
+import { BODY_INDENT, clip, inlineRow, padTo, splitRow } from "./fit.ts";
 import { GLYPHS } from "./glyphs.ts";
-import { BODY_INDENT } from "./indent.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
 /** One selectable list row. */

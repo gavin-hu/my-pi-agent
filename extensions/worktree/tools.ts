@@ -15,7 +15,7 @@ import { messageOf } from "../../lib/core/errors.ts";
 import { shortenPath } from "../../lib/core/text.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
-import { inlineRow } from "../../lib/tui/columns.ts";
+import { inlineRow } from "../../lib/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import {

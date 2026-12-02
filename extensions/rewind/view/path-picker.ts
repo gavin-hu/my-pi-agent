@@ -15,7 +15,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../lib/core/text.ts";
 import { screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
-import { clip } from "../../../lib/tui/columns.ts";
+import { clip } from "../../../lib/tui/fit.ts";
 import { SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { checkbox, listRow } from "../../../lib/tui/rows.ts";
 import { paint } from "../../../lib/tui/tokens.ts";

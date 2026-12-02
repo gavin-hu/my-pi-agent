@@ -30,7 +30,7 @@ import { overLimit } from "../../../lib/core/copy.ts";
 import { ConfirmState } from "../../../lib/tui/confirm.ts";
 import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
 import { dockListFrame, editorTheme, screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
-import { clip } from "../../../lib/tui/columns.ts";
+import { clip } from "../../../lib/tui/fit.ts";
 import { emptyState, listRow } from "../../../lib/tui/rows.ts";
 import { titleRule } from "../../../lib/tui/rules.ts";
 import { paint } from "../../../lib/tui/tokens.ts";

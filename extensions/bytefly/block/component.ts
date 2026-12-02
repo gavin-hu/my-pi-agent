@@ -28,7 +28,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../lib/core/text.ts";
-import { BODY_INDENT, bodyLines, indentBlockLines, isBlank } from "../../../lib/tui/indent.ts";
+import { BODY_INDENT, bodyLines, indentBlockLines, isBlank } from "../../../lib/tui/fit.ts";
 import { RenderCache } from "../../../lib/tui/render-cache.ts";
 import { boldClose, paintPrefix } from "../../../lib/tui/tokens.ts";
 

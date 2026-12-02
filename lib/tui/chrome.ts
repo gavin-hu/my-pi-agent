@@ -19,7 +19,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Text, truncateToWidth, visibleWidth, type EditorTheme, type OverlayOptions } from "@earendil-works/pi-tui";
 import { SEPARATORS } from "./glyphs.ts";
-import { BODY_INDENT } from "./indent.ts";
+import { BODY_INDENT } from "./fit.ts";
 import { plainRule } from "./rules.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 

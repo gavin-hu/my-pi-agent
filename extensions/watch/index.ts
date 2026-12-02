@@ -18,7 +18,7 @@ import { sanitizeLine } from "../../lib/core/text.ts";
 import { burstText, noticeMessage, type NoticeMessage } from "../../lib/host/notice.ts";
 import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
 import { registerCommands } from "./commands.ts";
-import { clipLabel } from "../../lib/tui/columns.ts";
+import { clipLabel } from "../../lib/tui/fit.ts";
 import { formatPendingMatch } from "./format.ts";
 import { createWatchRuntime, type WatchRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";

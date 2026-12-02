@@ -20,7 +20,7 @@ import { screenFooter, screenHint, type ViewportRowsSource } from "../../../lib/
 import { ConfirmState } from "../../../lib/tui/confirm.ts";
 import { clampScroll, fitRows, formatRange, isCloseKey, navigateScroll } from "../../../lib/tui/cursor.ts";
 import { gaugeBar, gaugeRole } from "../../../lib/tui/gauge.ts";
-import { BODY_INDENT } from "../../../lib/tui/indent.ts";
+import { BODY_INDENT } from "../../../lib/tui/fit.ts";
 import { titleRule } from "../../../lib/tui/rules.ts";
 import { paint, type TuiRole } from "../../../lib/tui/tokens.ts";
 import { formatBudget, formatCompaction, formatDrift } from "../format.ts";
