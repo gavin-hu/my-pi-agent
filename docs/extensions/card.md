@@ -48,11 +48,10 @@ result carries `#1`. Then:
 Claim card 1 and design it before writing anything.
 ```
 
-It calls `card({ action: "take", id: "1" })`, which puts the card in `plan` and names the next step:
-record the plan with `card`, save it, then record the contract that points at it. The card is yours
-until you release it, and `/board sign 1` refuses until a plan file in this repository's store is
-named. [Work a board](../tutorials/first-board.md) walks the rest: contract, approval, execute,
-review, done.
+It calls `card({ action: "take", id: "1" })`, which puts the card in `plan` and names the next step: record the plan
+with `card`, save it, then the contract that points at it. The card is yours until you release it, and `/board sign 1`
+refuses until a plan file in this repository's store is named. [Work a board](../tutorials/first-board.md) walks the
+rest: contract, approval, execute, review, done.
 
 ## Reference
 
@@ -63,11 +62,10 @@ needs the four contract lines, the plan file in the store, the approval, and no 
 needs the spot-check, a landing, the same plan, and is refused while a dependency is open. `blocked` requires a
 `blocker` — `contract`, `dependency`, or `decision` — and a `blockedBy` sentence; the way out follows what the card
 already has, so a card blocked from `execute` resumes there and one blocked from `plan` has to be planned again.
-`execute` and `done` re-read the plan where the write lands and refuse a card whose plan is gone. The seat parks a
-card it does not hold — that is its brake, `blocker "decision"` with the reason — and lifts what it parked with
-`decide`, which is that verb's whole job: the pen answers the question and the ruling is the record. A card parked
-by somebody other than its holder resumes only for that session or the person, and one a person held (`/board hold 4`
-at a keyboard) resumes for a person alone — autonomy decides around a human decision, never through it.
+`execute` and `done` re-read the plan where the write lands and refuse a card whose plan is gone. The seat parks a card
+it does not hold with `blocker "decision"`, and lifts it with `decide`: the pen answers, and the ruling is the record. A
+card parked by somebody other than its holder resumes only for that session or the person, and one a person held (`/board
+hold 4` at a keyboard) resumes for a person alone — autonomy decides around a human decision, never through it.
 
 **Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, the tool set follows the card (#1133): a session holds the readers until one of its cards reaches `execute`, and the tools a card needs arrive there, bounded by the paths it claimed. `release` gives it back to `backlog` and
 frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims
@@ -101,9 +99,10 @@ to remove an archived card, since nothing un-archives.
 **Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff`, pushes, and tells the holder it is theirs to close, naming the sha `done` resolves against. Its subject is derived, never supplied — the extension the paths name, else the title's `scope:` prefix, else the
 first path's area, else `board` — and the changelog bullet is the landing's: the same scope and the card's title,
 under the heading its `type` earns. A card the window already names gets no second line: the landing writes nothing
-and says `already stated`. A branch that edits `CHANGELOG.md` is refused before the merge, and a signed
-tree that carries a different verb is refused with the exact line to commit.
-
+and says `already stated`. A branch that edits `CHANGELOG.md` is refused while the tree carries the verb on disk — bar
+a version cut's foot references and a link a move forced, the old path gone and the new one there. A tree carrying a
+different verb (merged from a `main` that moved `lib/workflow/land*.ts`) carries the line itself: commit it before you
+present, and after the presentation the tip does not move.
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/cards/<id>.json`, with `archive/` beside it. A card records
 its plan by the **name** it holds in this repository's plan store, not this host's path, so two machines sharing a
 store resolve it on either; a card holding an older absolute path still executes. A shared store is compared on

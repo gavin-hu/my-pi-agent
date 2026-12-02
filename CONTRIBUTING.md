@@ -79,8 +79,8 @@ in: an extension name whenever one extension owns the change, even if all its co
 in `lib/` — a change to the review page reads `code-review`, never `view`. A shared area
 only when no extension owns it: `lib` for kit plumbing several pages consume, `docs` for
 prose no extension owns, `test` for suite scaffolding, `ci` for the workflows. The
-changelog bullet takes the same scope; the landing writes it, so a card's branch never edits
-`CHANGELOG.md`. Keep the summary imperative, add a short why-body for a non-trivial
+changelog bullet takes the same scope; the landing writes it, bar the moved-verb case that
+[`card`](docs/extensions/card.md) names. Keep the summary imperative, add a short why-body for a non-trivial
 change, and use no emojis.
 
 ## Adding an extension
