@@ -3,7 +3,7 @@
  * an empty state.
  *
  * Every row is one line (an empty state is its two), built from the shared
- * token roles and the shared selection marker, and clipped with `columns.ts` so
+ * token roles and the shared selection marker, and clipped with `fit.ts` so
  * it fits the width it was given. The point is that a list row looks the same
  * whether it is the extension screen, the job list, or the rewind timeline:
  *
@@ -13,10 +13,9 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { clip, inlineRow, padTo, splitRow } from "./columns.ts";
 import { selectionMarker } from "./cursor.ts";
+import { BODY_INDENT, cells, clip, padTo } from "./fit.ts";
 import { GLYPHS } from "./glyphs.ts";
-import { BODY_INDENT } from "./indent.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
 /** One selectable list row. */
@@ -61,7 +60,7 @@ export interface ListRow {
  *
  * The marker column is reserved by default, so selected and unselected rows
  * align; `marker: false` drops it for a non-interactive row. The trailing meta
- * is the anchor when the terminal is narrow (see `splitRow` and `inlineRow`),
+ * is the anchor when the terminal is narrow (see `cells`),
  * so a value at the end of the row survives either way; `align` decides whether
  * it sits at the right edge or right after the label.
  */
@@ -73,7 +72,7 @@ export function listRow(theme: Theme, width: number, row: ListRow): string {
 	const label = paint(theme, row.labelRole ?? "label", row.label);
 	const trailing = row.trailing ? paint(theme, row.trailingRole ?? "meta", row.trailing) : "";
 	const head = `${indent}${marker}${leading}${glyph}${label}`;
-	return row.align === "inline" ? inlineRow(head, trailing, width) : splitRow(head, trailing, width);
+	return cells([head, trailing], width, { align: row.align === "inline" ? "pair" : "edges" });
 }
 
 /** A status row (a job, a watcher): the marker, a status glyph, a label, and right-aligned meta. */

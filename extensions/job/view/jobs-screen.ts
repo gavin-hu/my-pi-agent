@@ -16,7 +16,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeUntrustedLine } from "../../../lib/core/text.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/chrome.ts";
+import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/tui/dock-screen.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { compareJobs, formatJobDetail, jobCounts, type JobCounts, jobRow, shortLabel } from "../format.ts";
