@@ -30,7 +30,6 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { RolePolicy } from "./policy.ts";
 
 /** The two calls a narrowing makes on the host's active set. */
 export type ToolSetHost = Pick<ExtensionAPI, "getActiveTools" | "setActiveTools">;
@@ -43,8 +42,8 @@ export interface Narrowing {
 	 * Free-form, and each mode chooses its own word: `plan`, `board-envelope`.
 	 */
 	owner: string;
-	/** What the mode allows — the same question a tool-set filter's policy answered. */
-	policy: Pick<RolePolicy, "isAllowed">;
+	/** What the mode allows — a mode's own record answers it through `stack`'s `allows`. */
+	policy: { isAllowed(toolName: string): boolean };
 	/** The mode's own verbs: active while it is engaged, whatever any policy says about them. */
 	tools: readonly string[];
 }

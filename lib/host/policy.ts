@@ -1,11 +1,11 @@
 /**
- * What a tool call does to the world, and what a role is allowed to do about it.
+ * What a tool call does to the world, and what a mode is allowed to do about it.
  *
  * One table, `EFFECTS`, classes every tool this package knows by the surface its call lands on
  * (the classes themselves are the floor's, `effects.ts`) —
- * `none`, `session`, `board`, `tree`, `remote`, `process` — and a role is a grant list over those
+ * `none`, `session`, `board`, `tree`, `remote`, `process` — and a mode is a grant list over those
  * classes. The seat, plan mode and rewind all build from it, so a tool added tomorrow is classified
- * once and admitted (or not) by three roles that never name it.
+ * once and admitted (or not) by three modes that never name it.
  *
  * **Two questions, deliberately apart.** This table answers *which grant admits a call* — a review
  * lands on the board and a shell lands in a process, so the seat's grants admit the first and judge
@@ -19,12 +19,12 @@
  * decision cannot rest on a name nobody classified. Plan mode may still admit one through its
  * annotation door, because that mode is a read-only *tool* gate — the tool's own `readOnlyHint` is
  * its testimony, read beside the parameter schema it publishes, so a hint cannot admit a tool whose
- * schema names a path — while the seat is a role admission and takes no testimony at all.
+ * schema names a path — while the seat's mode is an admission over grants and takes no testimony.
  *
- * **Why roles are grants and not lists.** Every admission used to be "is this name on the list, or
+ * **Why a mode is grants and not lists.** Every admission used to be "is this name on the list, or
  * annotated read-only", so a new reader had to be remembered in three files. A class is that answer
  * with the names factored out. The exceptions that remain are the ones a class cannot express: a
- * role that keeps a tool its grants would hide (`judged`), or declines one its grants would admit
+ * mode that keeps a tool its grants would hide (`judges`), or declines one its grants would admit
  * (`deny`), and each is written with its reason.
  *
  * Value-only: one construction answers one caller, the tool lookup is the caller's, and no module
@@ -75,7 +75,7 @@ const WORKTREE_TOOL = "worktree";
  * so `outputDir`, `file_path`, and `SourceFiles` all match.
  *
  * The list is deliberately over-eager: a schema that merely *could* name a file is enough to refuse a
- * hint, and the tools that really do read a path are the readers a role admits by their class.
+ * hint, and the tools that really do read a path are the readers a mode admits by their class.
  */
 const PATH_KEY_WORDS: ReadonlySet<string> = new Set([
 	"path",
@@ -374,131 +374,97 @@ export function isFileWrite(toolName: string, annotations?: ToolAnnotations, det
 	return isWork(toolName, annotations, details);
 }
 
-/** How a tool would be treated in a role: kept active, or hidden. */
-type ToolKind = "read-only" | "mutating";
+/**
+ * One per-call rule with the line the model reads for it: a judge reads the call rather than the tool —
+ * `bash`'s grammar, the board's verbs, the child's pin — and `clause` writes the rule it applies, so the
+ * sentence told and the rule that refuses cannot disagree. `admit` answers `undefined` or a reason.
+ */
+export interface Judge {
+	/** The tool names it speaks for. */
+	tools: readonly string[];
+	clause: string;
+	admit(input: unknown): string | undefined;
+}
 
-/** A role over the table: which classes it grants, and the exceptions a class cannot say. */
-export interface Role {
-	/** The classes this role admits. */
+/**
+ * One mode as data: `grants` is a ceiling other modes intersect, `deny` unions across the stack, `judges`
+ * carries the rules a class cannot express, `annotations` opens the `readOnlyHint` door on a path-free
+ * schema, and `hatch` is the sentence a refusal ends with.
+ */
+export interface Mode {
+	name: string;
 	grants: readonly EffectClass[];
-	/**
-	 * Tools it keeps active but judges itself, per call: the seat's pinned child, plan's
-	 * action-read board and its shell. A judged tool is never admitted by its class.
-	 */
-	judged?: readonly string[];
-	/**
-	 * Tools it declines even though its grants would admit them: the seat's board grant covers the
-	 * memory store and the review page, and the round is neither.
-	 */
 	deny?: readonly string[];
-	/**
-	 * Whether a tool's own `readOnlyHint` can admit it, when its schema takes no path. Plan's door;
-	 * the seat's role takes none.
-	 */
+	judges?: readonly Judge[];
 	annotations?: boolean;
+	hatch: string;
 }
 
-/**
- * The three roles, as the extensions state them.
- *
- * Each is the list it replaced, expressed as grants: the seat's seventeen names are
- * `none ∪ session ∪ board` minus three it declines, plus the one it judges; plan's are `none` plus
- * the three it judges; rewind's are `none`. `test/effects.test.ts` asserts each admitted set against
- * the list it replaced, name by name, so a grant that widened would fail there rather than in a
- * model's turn.
- */
-export const ROLES: Readonly<Record<"seat" | "planning" | "reading", Role>> = {
-	seat: {
-		grants: ["none", "session", "board"],
-		judged: [SUBAGENT_TOOL],
-		deny: [MEMORY_TOOL, OPEN_PATH_TOOL, CODE_REVIEW_TOOL],
-	},
-	planning: { grants: ["none"], judged: [BASH_TOOL, SUBAGENT_TOOL, BOARD_TOOL, CARD_TOOL], annotations: true },
-	reading: { grants: ["none"], annotations: true },
-};
-
-/** What a role says about one call. */
-export interface RolePolicy {
-	/** The class of one call, or `undefined` when the table has no row for its tool. */
-	classOf(toolName: string, input?: unknown): EffectClass | undefined;
-	/** Whether one call is admitted: its class granted, or its tool judged by the caller. */
+/** What a stack answers: the filter's name, the gate's call, the model's contract and the door. */
+export interface Policy {
+	allows(toolName: string): boolean;
 	admits(toolName: string, input?: unknown): boolean;
-	/** Whether the tool may stay active at all — the tool-set filter's question. */
-	isAllowed(toolName: string): boolean;
-	/** Classify a tool by name, as the read-only consumers ask it. */
-	classify(toolName: string): ToolKind;
-	/** `{ block: true, reason }` when a call must be blocked, else `undefined`. */
-	check(toolName: string): BlockedCall | undefined;
+	check(toolName: string, input?: unknown): { block: true; reason: string } | undefined;
+	contract(): string;
+	hatch(): string;
 }
 
-interface BlockedCall {
-	block: true;
-	reason: string;
-}
-
-export interface RolePolicyOptions {
-	/**
-	 * Resolve a tool's registration — its annotations and the parameter schema it publishes — for a
-	 * role whose `annotations` door is open. A tool it cannot resolve has neither, so the door stays
-	 * shut on it.
-	 */
-	tools?: (toolName: string) => { annotations?: ToolAnnotations; parameters?: unknown } | undefined;
-	/** Appended to a block reason to tell the model how to proceed. */
-	guidance?: string;
-}
+type Rule = { mode: Mode; judge: Judge };
 
 /**
- * A policy for one role: classes decide, the role's names are its exceptions, and the caller keeps
- * whatever per-call judgement it owns (`bash`'s grammar, the board's actions, the child's pin).
+ * A stack of modes as one policy: a mode is a ceiling — grants intersect, denials and judges union — and a
+ * refusal ends with the hatch of the mode that made it, the annotation door the stack's last resort.
  */
-export function createRolePolicy(role: Role, options: RolePolicyOptions = {}): RolePolicy {
-	const denied = new Set(role.deny ?? []);
-	const judged = new Set(role.judged ?? []);
-	const tools = options.tools;
-	const guidance = options.guidance ? ` ${options.guidance}` : "";
+export function stack(
+	modes: readonly Mode[],
+	options: { tools?: (name: string) => { annotations?: ToolAnnotations; parameters?: unknown } | undefined } = {},
+): Policy {
+	const judged: Rule[] = modes.flatMap((mode) => (mode.judges ?? []).map((judge) => ({ mode, judge })));
+	const namedBy = (toolName: string): readonly Rule[] => judged.filter((rule) => rule.judge.tools.includes(toolName));
+	const denied = (toolName: string): boolean => modes.some((mode) => mode.deny?.includes(toolName));
 
-	const classOf = (toolName: string, input?: unknown): EffectClass | undefined => effectOf(toolName, input);
+	const carries = (mode: Mode, toolName: string): boolean => {
+		const kind = effectOf(toolName);
+		return kind !== undefined && mode.grants.includes(kind);
+	};
 
-	/**
-	 * What the annotation door says about a tool: a hint whose schema takes no path admits it, a hint
-	 * whose schema can take one is refused as a reader, and no hint at all is a shut door.
-	 */
 	const door = (toolName: string): "admitted" | "path" | "closed" => {
-		if (role.annotations !== true) return "closed";
-		const tool = tools?.(toolName);
+		if (!modes.some((mode) => mode.annotations === true)) return "closed";
+		const tool = options.tools?.(toolName);
 		if (tool?.annotations?.readOnlyHint !== true) return "closed";
 		return takesPath(tool.parameters) ? "path" : "admitted";
 	};
 
-	const admittedBy = (toolName: string): boolean => {
-		if (denied.has(toolName)) return false;
-		if (judged.has(toolName)) return true;
-		const kind = classOf(toolName);
-		if (kind !== undefined && role.grants.includes(kind)) return true;
-		return door(toolName) === "admitted";
-	};
+	const allows = (toolName: string): boolean =>
+		!denied(toolName) &&
+		(modes.every((mode) => carries(mode, toolName)) || namedBy(toolName).length > 0 || door(toolName) === "admitted");
 
-	const classify = (toolName: string): ToolKind => (admittedBy(toolName) ? "read-only" : "mutating");
+	/** The mode a name-level refusal belongs to: the one denying it, else the first that withholds the class. */
+	const refuserOf = (toolName: string): Mode | undefined =>
+		modes.find((mode) => mode.deny?.includes(toolName)) ?? modes.find((mode) => !carries(mode, toolName));
+
+	const hatched = (mode: Mode | undefined, why: string): string => (mode?.hatch ? `${why} ${mode.hatch}` : why);
 
 	return {
-		classOf,
-		admits: (toolName, input) => {
-			if (denied.has(toolName)) return false;
-			if (judged.has(toolName)) return true;
-			const kind = classOf(toolName, input);
-			return kind !== undefined && role.grants.includes(kind);
+		allows,
+		admits: (toolName, input) =>
+			allows(toolName) && namedBy(toolName).every((rule) => rule.judge.admit(input) === undefined),
+		check(toolName, input) {
+			if (!allows(toolName)) {
+				// The path sentence is the door's; a denied name keeps the plain one it has always had.
+				const sentence =
+					!denied(toolName) && door(toolName) === "path"
+						? `"${toolName}" takes a file path and is not a known reader.`
+						: `"${toolName}" is not read-only.`;
+				return { block: true, reason: hatched(refuserOf(toolName), sentence) };
+			}
+			for (const rule of namedBy(toolName)) {
+				const reason = rule.judge.admit(input);
+				if (reason !== undefined) return { block: true, reason: hatched(rule.mode, reason) };
+			}
+			return undefined;
 		},
-		isAllowed: (toolName) => admittedBy(toolName),
-		classify,
-		check(toolName) {
-			if (classify(toolName) === "read-only") return undefined;
-			// A denied name is refused for the role's reason, not the schema's: `write` takes a path and is
-			// refused by the deny list, so its sentence stays the plain one it always was.
-			const reason =
-				!denied.has(toolName) && door(toolName) === "path"
-					? `"${toolName}" takes a file path and is not a known reader.`
-					: `"${toolName}" is not read-only.`;
-			return { block: true, reason: `${reason}${guidance}` };
-		},
+		contract: () => judged.map((rule) => rule.judge.clause).join("\n"),
+		hatch: () => modes[0]?.hatch ?? "",
 	};
 }
