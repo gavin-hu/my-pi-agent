@@ -21,10 +21,12 @@ import type { Socket } from "node:net";
 import { defaultTimer, type ArmTimer } from "../../../lib/core/timer.ts";
 import {
 	type KillTreeFn,
+	type LivenessFn,
 	type SpawnFn,
 	type StartTokenFn,
 	defaultKillTree,
 	defaultSpawn,
+	isPidAlive,
 	startTokenOf,
 } from "../../../lib/host/spawn.ts";
 import { sanitizeUntrustedLine } from "../../../lib/core/text.ts";
@@ -41,6 +43,7 @@ import {
 	encodeFrame,
 } from "../protocol.ts";
 import { claimAddress, type AddressOptions, type DaemonAddress } from "./address.ts";
+import { importLegacy } from "./import.ts";
 import { openJobLog, type JobLog } from "./logs.ts";
 import { createProcesses, type Processes, type StartedProcess } from "./processes.ts";
 import { createRecords, reportMarker, type JobExit, type JobFacts, type JobRecords } from "./records.ts";
@@ -86,6 +89,8 @@ export interface DaemonSeams {
 	env: NodeJS.ProcessEnv;
 	/** The daemon's working directory, used when a `start` names none. */
 	cwd(): string;
+	/** Whether a pid still runs, for a legacy record the import finds without one. */
+	alive: LivenessFn;
 }
 
 /** The real seams, so a launcher needs no adapter. */
@@ -98,6 +103,7 @@ export function defaultDaemonSeams(): DaemonSeams {
 		startToken: startTokenOf,
 		env: process.env,
 		cwd: () => process.cwd(),
+		alive: isPidAlive,
 	};
 }
 
@@ -527,6 +533,9 @@ export function createDaemon(options: DaemonOptions): Daemon {
 	);
 
 	const listen = async (): Promise<void> => {
+		// A store the registry-era build wrote is taken across before the bind, so no client can
+		// arrive in the middle of it: a bound socket is already answering frames.
+		await importLegacy({ dir, records, alive: seams.alive, now: seams.now() });
 		await address.open();
 		scheduleIdle();
 	};
