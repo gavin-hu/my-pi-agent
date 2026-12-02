@@ -473,11 +473,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		const told = notice === undefined ? undefined : JSON.stringify(notice);
 		// The guard's own answer, asked before the line is skipped: a tree that moved under this process is
 		// the one thing a turn with no other news still has to say, and the turn it moved is the turn worth
-		// spending it on (#1172). Once, and never for a session the board has no tool for.
-		const stale =
-			staleTold || !offered
-				? undefined
-				: await (staleModule ??= import("./stale-note.ts")).then((note) => note.staleNote(deps.fingerprint));
+		// spending it on (#1172). Once, because the refusal is what a session that keeps working meets next.
+		const stale = staleTold
+			? undefined
+			: await (staleModule ??= import("./stale-note.ts")).then((note) => note.staleNote(deps.fingerprint));
 		if (read && told === toldNotice && stale === undefined) return undefined;
 		const context = await (contextModule ??= import("./context.ts"));
 		// The sweep writes first, because a card it hands back this turn is one this session holds:
