@@ -60,7 +60,7 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/memory/store.test.ts": 655,
 	"extensions/memory/view/memory-picker.test.ts": 406,
 	"extensions/plan/feedback.test.ts": 499,
-	"extensions/plan/plans.test.ts": 1216,
+	"extensions/plan/plans.test.ts": 1152,
 	"extensions/plan/tools.test.ts": 1584,
 	// The plan's steps suite crossed 400 when the formatter expanded the promise fixtures; it
 	// waits on the record suite that will take its parse cases.
@@ -106,7 +106,7 @@ const LONG_SUITES: Record<string, number> = {
 	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
 	// modules and the request matrix are one question — which edge is allowed — asked four ways.
 	"test/layering.test.ts": 519,
-	"test/dependencies.test.ts": 630,
+	"test/dependencies.test.ts": 629,
 	"test/release.test.ts": 633,
 	"test/settings-coverage.test.ts": 500,
 	"test/shared-helpers.test.ts": 628,

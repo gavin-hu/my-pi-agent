@@ -1,0 +1,96 @@
+/**
+ * Plan mode's policy module: which names stay active, what the shells and the writers get, and the
+ * annotation door read beside the schema a tool publishes.
+ *
+ * `gate.test.ts` proves the same policy as the model meets it, a call at a time; these cases are the
+ * construction it hands to that gate, so a list or a door that moves is named here first.
+ */
+
+import { describe, expect, test } from "bun:test";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { ROLES } from "../../lib/host/policy.ts";
+import { createPlanPolicy, PLAN_ALLOWED_TOOLS } from "./policy.ts";
+
+/** A schema that enumerates its properties and names no path, so a tool's own hint can open its door. */
+const PATH_FREE = { properties: {} };
+
+describe("plan policy", () => {
+	const piWith = (tools: Array<{ name: string; annotations?: { readOnlyHint?: boolean }; parameters?: unknown }>) =>
+		({ getAllTools: () => tools }) as unknown as ExtensionAPI;
+
+	test("allows the structured readers, the trackers, the known web/ask tools, and the git-only shell", () => {
+		const policy = createPlanPolicy(piWith([]));
+		for (const name of [
+			"read",
+			"grep",
+			"find",
+			"ls",
+			"read_doc",
+			"todo",
+			"goal",
+			"bash",
+			"question",
+			"web_search",
+			"web_fetch",
+		]) {
+			expect(policy.classify(name)).toBe("read-only");
+		}
+	});
+
+	test("keeps subagent active but only as a guarded, read-only delegation", () => {
+		const policy = createPlanPolicy(piWith([]));
+		expect(PLAN_ALLOWED_TOOLS).toContain("subagent");
+		// Judged per call rather than admitted by class, so no reader list carries it.
+		expect(ROLES.planning.judged).toContain("subagent");
+		expect(policy.check("subagent")).toBeUndefined();
+		expect(policy.classify("subagent")).toBe("read-only");
+	});
+
+	test("blocks powershell outright", () => {
+		const policy = createPlanPolicy(piWith([]));
+		expect(PLAN_ALLOWED_TOOLS).not.toContain("powershell");
+		expect(policy.check("powershell")?.block).toBe(true);
+	});
+
+	test("blocks write and edit", () => {
+		const policy = createPlanPolicy(piWith([]));
+		for (const name of ["write", "edit"]) {
+			expect(policy.check(name)?.block).toBe(true);
+		}
+	});
+
+	test("blocks unknown tools, the cross-platform hole", () => {
+		expect(createPlanPolicy(piWith([])).check("mcp__danger")?.block).toBe(true);
+	});
+
+	test("opens a tool that carries the MCP read-only hint and a schema with no path in it", () => {
+		const annotated = createPlanPolicy(
+			piWith([{ name: "web_search", annotations: { readOnlyHint: true }, parameters: PATH_FREE }]),
+		);
+		expect(annotated.check("web_search")).toBeUndefined();
+	});
+
+	test("refuses a hinted tool whose schema takes a path, and says which door closed", () => {
+		const policy = createPlanPolicy(
+			piWith([
+				{
+					name: "mcp_fs",
+					annotations: { readOnlyHint: true },
+					parameters: { properties: { path: { type: "string" } } },
+				},
+			]),
+		);
+		const refusal = policy.check("mcp_fs");
+		expect(refusal?.block).toBe(true);
+		expect(refusal?.reason).toContain('"mcp_fs" takes a file path and is not a known reader.');
+	});
+
+	test("deny wins over a read-only hint on a write tool", () => {
+		const annotated = createPlanPolicy(piWith([{ name: "write", annotations: { readOnlyHint: true } }]));
+		expect(annotated.check("write")?.block).toBe(true);
+	});
+
+	test("names the exit hatch in a refused call", () => {
+		expect(createPlanPolicy(piWith([])).check("write")?.reason).toContain("action `exit`");
+	});
+});
