@@ -79,7 +79,7 @@ describe("the facts a gate cannot state", () => {
 describe("a card row at a narrow width", () => {
 	test("is one row, byte for byte, while the head keeps its floor", () => {
 		// The floor is 24 columns, and 29 columns of facts plus the gap leave exactly that at 54:
-		// the row is the one `splitRow` has always drawn, with the title clipped to its budget.
+		// the row is the one `cells` has always drawn, with the title clipped to its budget.
 		const drawn = boardRowLineFor()(longCard(), 54, fakeTheme);
 		expect(typeof drawn).toBe("string");
 		expect(rowLines(drawn)).toEqual([`#4 Retry branches merge… ${FACTS}`]);
@@ -101,7 +101,7 @@ describe("a card row at a narrow width", () => {
 
 	test("spends the continuation indent only when it costs no column", () => {
 		// 29 columns of facts in a 30-column row: a two-column indent would eat their last
-		// character, so they keep the margin and stay whole, the rule `fitCells` uses for a separator.
+		// character, so they keep the margin and stay whole, the rule `cells` uses for a separator.
 		const lines = rowLines(boardRowLineFor()(longCard(), 30, fakeTheme));
 		expect(lines).toEqual(["#4 Retry branches merge clean…", FACTS]);
 	});
