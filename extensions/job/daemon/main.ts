@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STORE_ENV } from "../protocol.ts";
-import { DAEMON_LIMITS, createDaemon } from "./server.ts";
+import { createDaemon, limitsFromEnv } from "./server.ts";
 
 /** Where the store directory is: the argument first, then the environment, resolved either way. */
 export function storeDirOf(argv: readonly string[], env: NodeJS.ProcessEnv): string | undefined {
@@ -63,7 +63,7 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv): Pro
 	const daemon = createDaemon({
 		dir,
 		version: buildVersion(),
-		limits: DAEMON_LIMITS,
+		limits: limitsFromEnv(env),
 		onIdle: () => finish(0),
 	});
 	const onSignal = (): void => finish(0);

@@ -86,7 +86,7 @@ const LONG_SUITES: Record<string, number> = {
 	// the reset gave that question a second row to consider, and one suite asked it twice.
 	"lib/workflow/door.test.ts": 604,
 	"lib/workflow/view.test.ts": 414,
-	"lib/host/requirements.test.ts": 733,
+	"lib/host/requirements.test.ts": 680,
 	"lib/host/platform.test.ts": 657,
 	// 1245 -> 1125: the status controller's lifecycle moved to its own suite when a
 	// navigation case here needed room (#947); the split lands the pair of keys once, so the

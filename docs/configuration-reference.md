@@ -261,13 +261,14 @@ edit.
 | `enabled` | boolean | `true` | | Track jobs at all. |
 | `showStatus` | boolean | `true` | | Show the `▸ N` / `✗ N` chips while jobs run or a failure is unreported. |
 | `wakeOnFinish` | boolean | `false` | | Default `wake` for a new job: trigger one agent turn when it finishes. |
-| `detachedByDefault` | boolean | `false` | | Leave jobs running when the session ends unless a job opts out; inert on Windows, which refuses to detach. |
+| `detachedByDefault` | boolean | `false` | | Leave jobs running when the session ends unless a job opts out; the store's daemon holds them. |
 | `maxJobs` | integer | `20` | `1`–`500` | Finished jobs kept in the registry before the oldest are pruned. |
 | `maxLogLines` | integer | `100` | `1`–`5000` | Log lines returned to the model by `logs`. |
 | `maxLogBytes` | integer | `8388608` | `0`–`1073741824` | Bytes a log segment may reach before it rotates to `<id>.log.1`; `0` keeps logs unbounded. |
 | `killGraceMs` | integer | `5000` | `0`–`60000` | Grace period before a SIGTERM escalates to SIGKILL. |
+| `maxRunning` | integer | `8` | `1`–`32` | Live jobs at which a `start` is refused; the store's daemon enforces it. |
+| `daemonIdleMs` | integer | `60000` | `5000`–`600000` | Quiet time with no job and no live session, after which the store's daemon exits. |
 | `repaintMs` | integer | `1000` | `100`–`10000` | Chip refresh interval while jobs run. |
-| `sessionTtlMs` | integer | `60000` | `5000`–`600000` | How old a session heartbeat may be before its pid is re-checked for reuse. |
 | `registryDir` | string | | | Override for the registry and log directory; the default sits under the agent directory. |
 
 ## `watch` — file and command watchers

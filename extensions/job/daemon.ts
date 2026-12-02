@@ -22,12 +22,13 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { hasErrorCode, messageOf } from "../../lib/core/errors.ts";
 import { abortableSleep } from "../../lib/core/timer.ts";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
-import { DEFAULT_CONFIG, loadConfig, type JobsConfig } from "./config.ts";
+import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, type JobsConfig } from "./config.ts";
 import type { LogsResult } from "./daemon/server.ts";
 import { daemonLaunch } from "./launch.ts";
 import { compareJobs, formatLogs } from "./format.ts";
 import { jobdPidPath, jobdSocketPath } from "./paths.ts";
 import {
+	LIMITS_ENV,
 	PROTOCOL_VERSION,
 	STORE_ENV,
 	type DecodedFrame,
@@ -249,7 +250,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			cwd: storeDir,
 			detached: true,
 			stdio: "ignore",
-			env: { ...process.env, [STORE_ENV]: storeDir },
+			env: { ...process.env, [STORE_ENV]: storeDir, [LIMITS_ENV]: JSON.stringify(daemonLimitsOf(config)) },
 		});
 		child.unref();
 	};

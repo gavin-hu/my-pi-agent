@@ -25,6 +25,15 @@ export const PROTOCOL_VERSION = 1;
  */
 export const STORE_ENV = "PI_JOB_STORE";
 
+/**
+ * How a launcher hands a daemon the bounds the `job` section owns.
+ *
+ * The daemon runs outside the session that spawned it, so it cannot read `bytefly.json`; the
+ * launcher sends the subset that shapes the store and the daemon's life as JSON. A field the
+ * daemon cannot read keeps its own fallback rather than refusing the start.
+ */
+export const LIMITS_ENV = "PI_JOB_LIMITS";
+
 /** Every request a client may send. */
 export const JOB_OPS = [
 	"start",
