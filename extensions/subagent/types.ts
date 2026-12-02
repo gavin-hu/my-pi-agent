@@ -8,7 +8,7 @@
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import type { AgentToolResult, ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { Message } from "@earendil-works/pi-ai";
-import type { AgentSource, AgentScope } from "./agents.ts";
+import type { AgentScope, AgentSource } from "./agents.ts";
 
 /** Exactly one of the three execution shapes may be requested per call. */
 export type SubagentMode = "single" | "parallel" | "chain";
@@ -61,6 +61,10 @@ export interface SingleResult {
 	timedOut?: boolean;
 	/** The limit that applied to this run in ms; absent when it had none. */
 	timeoutMs?: number;
+	/** Path of the run's log, when a file was opened for its whole stream. */
+	logPath?: string;
+	/** Whether the log stopped at its cap, so the file is not the whole stream. */
+	logTruncated?: boolean;
 }
 
 /** One assistant part as a record keeps it: the two kinds the transcript draws. */

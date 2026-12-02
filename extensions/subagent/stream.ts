@@ -210,6 +210,8 @@ export function toRecord(result: SingleResult): RunRecord {
 		timeoutMs: result.timeoutMs,
 		model: result.model,
 		provider: result.provider,
+		logPath: result.logPath,
+		logTruncated: result.logTruncated,
 	};
 }
 
