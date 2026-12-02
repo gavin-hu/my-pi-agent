@@ -35,7 +35,7 @@ import { sanitizeLine, shortenPath } from "../../lib/core/text.ts";
 import { isContainedPlan, isPlanFileName, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "../../lib/plans/paths.ts";
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import { pageRevision } from "./plan-text.ts";
-import { extractSections } from "./sections.ts";
+import { extractSections } from "./headings.ts";
 import { extractPlanSteps, matchesStepText, setStepStatuses, type StepUpdate } from "./steps.ts";
 
 /** Largest plan accepted, in UTF-8 bytes. */

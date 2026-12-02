@@ -291,7 +291,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"tui-footer",
 		"interrupt",
 		"tui-change-marks",
-		"sections",
+		"headings",
 		"extension",
 		"gate",
 		"subagent-background",

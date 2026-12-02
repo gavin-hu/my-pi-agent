@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { extractSections, sectionKeys } from "./sections.ts";
+import { extractSections, sectionKeys } from "./headings.ts";
 
 const PLAN = `# Title
 

@@ -16,7 +16,7 @@
  * checkbox or a `[DONE:n]` marker sets the status.
  */
 
-import { FENCE, HEADING, normalizeHeadingText } from "./sections.ts";
+import { FENCE, HEADING, normalizeHeadingText } from "./headings.ts";
 
 /** Most steps seeded from one plan. */
 export const MAX_STEPS = 50;

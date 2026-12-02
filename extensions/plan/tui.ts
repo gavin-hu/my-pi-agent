@@ -50,7 +50,7 @@ import { paint } from "../../lib/tui/tokens.ts";
 import { planTitle, type StoredPlan } from "./plans.ts";
 import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./plan-text.ts";
 import { bands, parseRecord, type PlanPromise } from "./record.ts";
-import { extractSections } from "./sections.ts";
+import { extractSections } from "./headings.ts";
 import type { ApprovalEffects } from "./types.ts";
 
 /** What the user chose from the read/review screen. */
