@@ -13,8 +13,8 @@ read its log, wait for it, or kill it.
   adding the directory, outcome, and last output line.
 - **A finish can reach you**: reported at the next turn, or — with `wake` — it
   raises a turn as soon as the agent is idle.
-- **`detached` survives the session** on POSIX; Windows refuses it rather than
-  pretending.
+- **`detached` keeps the job when the session ends** — the store's daemon holds it
+  on every platform.
 
 ## What you can do
 
@@ -28,7 +28,7 @@ read its log, wait for it, or kill it.
 | Feed a running program | a job started with stdin; `send` writes a line or a keystroke |
 | Get told when it finishes | ask for a wake, or set `wakeOnFinish` |
 | Clear finished jobs | `x` on the screen |
-| Keep it after the session ends | start it detached (POSIX) |
+| Keep it after the session ends | start it detached |
 
 ## Try it
 
@@ -53,37 +53,41 @@ its screen, and the watcher that reads the same log.
 **Actions.** One tool, shaped by action: `start`, `list`, `status`, `logs`,
 `wait`, `send`, `kill`, `clear`. `start` takes the command, a `timeoutMs` to cap
 its wall clock, `stdin: true` to drive it later, `wake` to wake the agent when it
-finishes, and `detached` to outlive the session. `wait` blocks for its `timeoutMs`
+finishes, and `detached` to keep it past the session. `wait` blocks for its `timeoutMs`
 (30 s when unnamed) and never past ten minutes: a longer request is capped rather
 than refused, and a capped result names the block it asked for and the one it used.
 `kill` sends `SIGTERM`, then `SIGKILL` after `killGraceMs`.
 
 **The screen.** Running jobs first, then recent ones, with a summary line counting
-running, failed, and peer jobs. Another session's job is shown tagged `peer` and
-its log opens, but it cannot be killed or cleared from here.
+running, failed, and peer jobs. One daemon owns the store and applies one policy:
+any session may read, send to, kill or clear any job by id, though the screen tags
+a row another session started `peer` and keeps `d` and `x` on your own rows.
 
-**Exit codes.** A job is wrapped in a shell `EXIT` trap that records `$?`, so a job
-reattached after its session died still reports its real code. `exec`-style
-commands and Windows jobs settle as `unknown` instead.
+**Exit codes.** The daemon holds each child, so its close event is the exit code,
+and nothing has to recover one later. A job whose daemon died before reaping it
+is the one ending no code records.
 
-**Where they live.** `~/.pi/agent/repos/<repo-id>/jobs/` — beside the board, so one repository's
-state is one directory — holds the registry and one log per job, which is also why a job reattached
-after a session restart still has its output. A store an older build left at
-`~/.pi/agent/jobs/<project>/` is taken across once, on the first read.
+**Where they live.** `~/.pi/agent/repos/<repo-id>/jobs/` — beside the board, so one
+repository's state is one directory — holds the daemon's `jobd.sock` and `jobd.pid`
+and one directory per job: `meta.json`, `exit`, and `log`/`log.1`. That is why a job
+a new session finds still has its output and its real exit code. A store an older
+build left at `~/.pi/agent/jobs/<project>/` is taken across once, and its
+`registry-*.json` files become job directories, each file kept as `.imported`.
 
-**Logs.** `maxLogLines` bounds what `logs` returns; `maxLogBytes` rotates a
-segment to `<id>.log.1`. A detached job's own redirection cannot be rotated, so
-its log grows until you clear it.
+**Logs.** `maxLogLines` bounds what `logs` returns; `maxLogBytes` trims the live
+segment to its last half and keeps that tail in `log.1`. The daemon holds the
+descriptor, so a detached job's log is trimmed the same way.
 
 ## Limits
 
 - stdin is a pipe, not a terminal: line-oriented programs work, full-screen ones
-  do not; a reattached or peer job cannot be fed.
+  do not; a job whose stdin has closed cannot be fed again.
 - Output splits on newlines only, so a progress bar that rewrites one line stays
   one line.
-- A peer session's finished job waits for that session to clear it.
-- Windows cannot detach a job, and a job there may settle as `unknown`.
-- The registry keeps `maxJobs` finished records; older ones are dropped.
+- A finished job stays until a session clears it, or `maxJobs` drops the oldest.
+- A job whose daemon crashed before reaping it records no exit code: it still
+  reads `running`, and no session can kill or clear it.
+- A trimmed log loses the bytes written while the daemon copied the retained tail.
 
 ## Settings
 
@@ -91,12 +95,12 @@ its log grows until you clear it.
 |---|---|---|
 | `showStatus` | `true` | Show the `▸ N` / `✗ N` footer chips. |
 | `wakeOnFinish` | `false` | Wake the agent when any job finishes. |
-| `maxJobs` | `20` | Finished records kept before the oldest go. |
-| `maxLogBytes` | `8388608` | Bytes per log segment before it rotates. |
+| `maxJobs` | `20` | Finished jobs kept before the oldest go. |
+| `maxLogBytes` | `8388608` | Bytes per log segment before the daemon trims it. |
 | `killGraceMs` | `5000` | Grace before `SIGTERM` escalates to `SIGKILL`. |
 
-The rest — `enabled`, `detachedByDefault`, `maxLogLines`, `repaintMs`,
-`sessionTtlMs`, and `registryDir` — are in
+The rest — `enabled`, `detachedByDefault`, `maxLogLines`, `maxRunning`,
+`repaintMs`, `daemonIdleMs`, and `registryDir` — are in
 [configuration](../configuration-reference.md#job--background-jobs). To switch the
 extension off, toggle `job` in `/bytefly`.
 
