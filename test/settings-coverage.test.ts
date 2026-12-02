@@ -200,9 +200,10 @@ const SECTIONS: readonly SectionCase[] = [
 			maxLogLines: "a model-facing limit",
 			maxLogBytes: "a registry limit",
 			killGraceMs: "a shutdown timing, tuned once",
+			maxRunning: "a bound the daemon enforces",
+			daemonIdleMs: "a lifecycle timing, tuned once",
 			detachedByDefault: "an exit behaviour, set once per machine",
 			repaintMs: "a refresh interval, tuned once",
-			sessionTtlMs: "an identity-check interval, tuned once",
 			registryDir: "a path override",
 		},
 	},
@@ -363,9 +364,8 @@ describe("the settings catalogue against the loaders", () => {
 	test("declares no key the loader does not have", () => {
 		for (const section of SECTIONS) {
 			for (const key of Object.keys(section.jsonOnly)) {
-				// A declaration is a dotted path, the same shape `uncoveredLeaves`
-				// reports, so a nested leaf such as `currency.decimals` can be named
-				// without declaring the whole subtree that holds a row.
+				// A declaration is a dotted path, so a nested leaf such as
+				// `currency.decimals` can be named without declaring the whole subtree.
 				const exists = statesPath(section.defaults, key.split("."));
 				expect({ section: section.section, key, exists }).toEqual({ section: section.section, key, exists: true });
 			}

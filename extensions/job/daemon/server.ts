@@ -34,6 +34,7 @@ import { sanitizeUntrustedLine } from "../../../lib/core/text.ts";
 import { jobdPidPath, jobdSocketPath } from "../paths.ts";
 import type { JobRecord } from "../types.ts";
 import {
+	LIMITS_ENV,
 	PROTOCOL_VERSION,
 	type JobEvent,
 	type JobFrame,
@@ -77,6 +78,35 @@ export interface DaemonLimits {
 	daemonIdleMs: number;
 	/** Whether a `start` that does not say outlives the session that asked for it. */
 	detachedByDefault: boolean;
+}
+
+/** The fields a launcher may hand over through `LIMITS_ENV`, in the order the section states them. */
+const LIMIT_KEYS = ["maxRunning", "maxJobs", "maxLogBytes", "killGraceMs", "daemonIdleMs"] as const;
+
+/**
+ * The limits a daemon runs with, from its launcher's JSON.
+ *
+ * Each field is read on its own: one that is missing, unreadable, or not a non-negative integer
+ * keeps `DAEMON_LIMITS`, so a partial envelope still starts a bounded daemon rather than failing
+ * the start.
+ */
+export function limitsFromEnv(env: NodeJS.ProcessEnv): DaemonLimits {
+	const limits: DaemonLimits = { ...DAEMON_LIMITS };
+	const raw = env[LIMITS_ENV];
+	if (raw === undefined || raw === "") return limits;
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		return limits;
+	}
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return limits;
+	const record = parsed as Record<string, unknown>;
+	for (const key of LIMIT_KEYS) {
+		const value = record[key];
+		if (typeof value === "number" && Number.isInteger(value) && value >= 0) limits[key] = value;
+	}
+	return limits;
 }
 
 /** The seams a suite doubles: the spawn, the tree kill, the clock, the timer, and the daemon's own pid. */
