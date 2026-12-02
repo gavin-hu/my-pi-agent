@@ -77,7 +77,7 @@ describe("who may take a card back", () => {
 		// lead at the lead. The case above is the control: the same actor without the seat is still
 		// refused, in the same words, so the fix cannot widen the rule into "anybody may take it".
 		const card = claimed();
-		const seat = { ...OTHER, seat: true };
+		const seat = { ...OTHER, seat: "held" as const };
 		const back = stepOf(card, { kind: "reclaim", holder: coreHolds("live") }, seat);
 		expect(back).toMatchObject({ lane: "backlog", by: seat.label });
 		expect("owner" in back).toBe(false);

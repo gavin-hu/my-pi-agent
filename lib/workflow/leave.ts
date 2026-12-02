@@ -80,7 +80,7 @@ export async function leaveBlockers(input: {
 }): Promise<LeaveBlocker[]> {
 	const me = actorOf(input.name);
 	const blockers: LeaveBlocker[] = [];
-	if (me.seat === true && input.door === "team") {
+	if (me.seat !== undefined && input.door === "team") {
 		blockers.push({
 			reason: "this session holds the board's seat",
 			door: "/lead drop — gives the seat back, and the page is not touched.",

@@ -66,8 +66,18 @@ export function holderRefusal(card: Card, actor: Actor, sign: SignKind, now: num
  * would let a session's agent approve the card it is working, which is what `holderRefusal` exists
  * to stop.
  */
+/**
+ * What the actor's seat standing is, as the two card gates read it.
+ *
+ * `held` is the coordination seat: it cannot work a card. `working` is the same seat under the
+ * work grant, which is gated as a peer — the card's lanes carry the leash, not the role.
+ */
+function seatHeld(actor: Actor): boolean {
+	return actor.seat === "held";
+}
+
 function leadAuthority(actor: Actor): boolean {
-	return actor.seat === true;
+	return actor.seat !== undefined;
 }
 
 /**
@@ -87,12 +97,13 @@ export function seatCannot(action: string): string {
 /**
  * Why the seat may not take a card, or `undefined` when there is nothing to stop.
  *
- * The seat narrows the tool set to coordination and refuses `edit`, so a card it claims is work it
+ * The coordination seat narrows the tool set and refuses `edit`, so a card it claims is work it
  * structurally cannot do: with `board.wip.perOwner` at 1 the claim takes the session's one slot, and
- * a peer can only take it back off a quiet or gone record.
+ * a peer can only take it back off a quiet or gone record. A seat under the work grant (`working`)
+ * is a peer here, because the grant is exactly the permission the narrowing was standing in for.
  */
 export function seatTakes(actor: Actor): string | undefined {
-	return actor.seat === true ? seatCannot("taking a card") : undefined;
+	return seatHeld(actor) ? seatCannot("taking a card") : undefined;
 }
 
 /**
@@ -104,7 +115,7 @@ export function seatTakes(actor: Actor): string | undefined {
  * and `execute` claims the card's paths and the one wip slot.
  */
 export function seatOpens(card: Card, actor: Actor, target: Lane): string | undefined {
-	if (actor.seat !== true || target !== "execute" || !holds(card, actor)) return undefined;
+	if (!seatHeld(actor) || target !== "execute" || !holds(card, actor)) return undefined;
 	return seatCannot("opening `execute` on a card this session holds");
 }
 

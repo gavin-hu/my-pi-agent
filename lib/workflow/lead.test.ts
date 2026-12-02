@@ -84,7 +84,7 @@ describe("signRefusal", () => {
 		// judgement, so signing is the person's or a lent pen's and nothing else.
 		expect(signRefusal(CARD, personActor(), "approve", NOW)).toBeUndefined();
 		expect(signRefusal(CARD, personActor(), "review", NOW)).toBeUndefined();
-		expect(signRefusal(CARD, { ...OTHER, seat: true }, "approve", NOW)).toContain("is a person's to sign");
+		expect(signRefusal(CARD, { ...OTHER, seat: "held" }, "approve", NOW)).toContain("is a person's to sign");
 	});
 
 	test("a session with no pen is told whose signature the gate takes, and how to ask", () => {

@@ -204,15 +204,15 @@ export interface BlockedFact {
  * older build's lease, or a host that reports none — because guessing an owner is how a line starts
  * claiming a seat the gates will not answer for.
  */
-export type SeatStanding =
-	| { kind: "held"; holder: string; left: number; mine?: boolean }
+export type LeadStanding =
+	| { kind: "held"; holder: string; left: number; mine?: boolean; work?: true }
 	| { kind: "absent" }
 	| { kind: "unreadable" };
 
 /** What the seat is owed, gathered once per turn. */
 export interface LeadFacts {
 	/** The lease, which is the line's first fact: who holds the seat and how long is left. */
-	standing: SeatStanding;
+	standing: LeadStanding;
 	/** Contracts waiting for the seat's approval. */
 	approve: readonly string[];
 	/** Executions waiting for the seat's spot-check. */
@@ -297,6 +297,7 @@ export async function leadFacts(
 								holder: wordFor(seat.lease.holder.id, namedRows(roster)),
 								left: seat.lease.leaseUntil - now,
 								...(self === undefined ? {} : { mine: seat.lease.holder.id === self }),
+								...(seat.lease.work === true ? { work: true as const } : {}),
 							},
 			approve: round.unapproved.map((card) => cardRef(card.id)),
 			review: round.unreviewed.map((card) => cardRef(card.id)),
@@ -353,11 +354,16 @@ export function buildLeadContext(facts: LeadFacts): string {
  *
  * The grants are the mode's own constant rather than a fact read from the board: they are what the
  * seat is, and a line that took them from a record could advertise a surface the policy does not
- * hold. The charter rides here because it is stated nowhere else — a seat reading only ids still has
- * to know that the code is a card's, not its own.
+ * hold. The one exception is the work grant, because it is a record's fact and it changes both
+ * halves of the line — a seat that may hold a card is not narrowed, and the card is then the leash.
+ * The charter rides here because it is stated nowhere else.
  */
-function standingLine(standing: SeatStanding): string {
-	const grants = `grants ${ROLES.seat.grants.join(", ")}`;
+function standingLine(standing: LeadStanding): string {
+	const working = standing.kind === "held" && standing.work === true;
+	const grants = working ? "work: one card, a peer's tools" : `grants ${ROLES.seat.grants.join(", ")}`;
+	const charter = working
+		? "present, dispatch, ticket; the card is the leash."
+		: "present, dispatch, ticket; code is a card.";
 	const seat =
 		standing.kind === "absent"
 			? "seat: nobody holds it"
@@ -366,7 +372,7 @@ function standingLine(standing: SeatStanding): string {
 				: standing.mine === false
 					? `seat: ${standing.holder} holds it, ${term(standing.left)}`
 					: `seat: ${standing.holder} · ${term(standing.left)}`;
-	return `${LEAD_CONTEXT_MARKER} ${seat} · ${grants} · present, dispatch, ticket; code is a card.`;
+	return `${LEAD_CONTEXT_MARKER} ${seat} · ${grants} · ${charter}`;
 }
 
 /** A lease term as a reader says it: the time left, or how long ago it lapsed. */
