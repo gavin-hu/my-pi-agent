@@ -18,6 +18,10 @@ block — a fill and an accent edge — above a flat recent history; `WAITING` i
 per send however many inboxes it reached — an `ask` no reply names, an offer whose card nobody took, mail
 every reader has left — while a card's chip counts the news in its own inbox.
 
+**An ask is a debt an hour after it lands.** A `replyTo` naming its id, or the key its asker minted, settles it;
+with neither — and an hour gone (`ASK_BOUND_MS`) — the lead's line counts it, `1 overdue (2h)`, in place of the
+unread mail it arrived in. Nothing is stored: it is read back from the bus each turn and survives `/resume`.
+
 ## What you can do
 
 | What you want | What to do |
