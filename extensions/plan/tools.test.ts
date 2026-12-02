@@ -475,51 +475,28 @@ describe("plan write", () => {
 });
 
 describe("a plan approved twice", () => {
-	test("replaces its own leftovers and leaves the reader's own item alone", async () => {
+	test("closes an approved plan rather than approving it a second time", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
 		const ctx = planCtx({ cwd: root }).ctx;
-		const before = "# Plan\n\n## Steps\n\n- [ ] Wire the limiter";
-		const planPath = await savePlan(write, ctx, before);
-		// The reader's own item words the step the same way; claiming it here is what deleted it.
-		const mine = [{ content: "Wire the limiter", status: "pending" }];
-		const once = planCtx({ select: "approve", branch: todoBranch(mine), cwd: root });
+		const planPath = await savePlan(write, ctx, "# Plan\n\n## Steps\n\n- [ ] Wire the limiter");
+		// The reader's own item words the step the same way, so the approval claims nothing.
+		const once = planCtx({ select: "approve", branch: todoBranch([{ content: "Wire the limiter", status: "pending" }]), cwd: root });
 		await callTool(exit, { plan_path: planPath }, once.ctx);
 		expect(runtime.seeded(planPath)).toEqual([]);
-		await enterPlan(enter, runtime, root);
-		const after = "# Plan\n\n## Steps\n\n- [ ] Wire the limiter into the router";
-		await callTool(write, { title: "Test plan", content: after, plan_path: planPath }, ctx);
-		const { ctx: again, toolCalls } = planCtx({ select: "approve", branch: todoBranch(mine), cwd: root });
-		await callTool(exit, { plan_path: planPath }, again);
-		expect(toolCalls[0]?.args).toMatchObject({
-			todos: [
-				{ content: "Wire the limiter", status: "pending" },
-				{ content: "Wire the limiter into the router", status: "pending" },
-			],
-		});
-	});
 
-	test("warns that a refined plan's todo items are stale, at the write", async () => {
-		const { enter, write, runtime, root } = setup();
+		// A second exit is the close: the promise stands, so there is nothing to approve again and
+		// nothing is seeded. A re-plan of the steps is what `write` is for, and the todo list keeps
+		// the items the approval made.
 		await enterPlan(enter, runtime, root);
-		const ctx = planCtx({ cwd: root }).ctx;
-		const planPath = await savePlan(write, ctx, "# Plan\n\n## Steps\n\n- [ ] one");
-		// Not seeded: refining a plan nobody approved says nothing about the todo list.
-		const first = await callTool(
-			write,
-			{ title: "Again", content: "# Plan\n\n## Steps\n\n- [ ] two", plan_path: planPath },
-			ctx,
-		);
-		expect(first.content[0].text).not.toContain("approved before");
+		await callTool(write, { title: "Test plan", content: "# Plan\n\n## Steps\n\n- [ ] Wire the limiter into the router", plan_path: planPath }, ctx);
+		const { ctx: again, toolCalls, confirms } = planCtx({ cwd: root });
+		const closed = await callTool(exit, { plan_path: planPath }, again);
 
-		runtime.markSeeded(planPath, ["one"]);
-		const second = await callTool(
-			write,
-			{ title: "Again", content: "# Plan\n\n## Steps\n\n- [ ] three", plan_path: planPath },
-			ctx,
-		);
-		expect(second.content[0].text).toContain("This plan was approved before");
-		expect(second.content[0].text).toContain("approving it again replaces the steps that changed");
+		expect(toolCalls).toEqual([]);
+		expect(confirms[0]?.title).toContain("all 1 check proven");
+		expect((closed.details as { closed?: boolean }).closed).toBe(true);
+		expect(closed.content[0]?.text).toContain("The check is marked proven.");
 	});
 });
 

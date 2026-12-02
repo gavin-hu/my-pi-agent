@@ -9,11 +9,11 @@
  */
 
 import { basename } from "node:path";
-import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
+import { type AgentToolResult, type ExtensionAPI, type ExtensionToolContext, type Theme, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../lib/core/text.ts";
 import { mayPromote } from "../../../lib/goal/record.ts";
 import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
-import { failedResult } from "../../../lib/host/tool-result.ts";
+import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import { checkbox } from "../../../lib/tui/rows.ts";
 import { expandHint, SEPARATORS } from "../../../lib/tui/glyphs.ts";
@@ -25,7 +25,8 @@ import { sanitizePlanText, taskMarker } from "../plan-text.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import { extractPlanSteps, MAX_STEPS, planStepSummary } from "../steps.ts";
-import { parseRecord } from "../record.ts";
+import { closeRead, closeWith } from "../close.ts";
+import { parseRecord, type PlanRecord } from "../record.ts";
 import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
 import type { PlanWebReview } from "../web.ts";
 import { firstTextLine } from "./nested.ts";
@@ -88,6 +89,87 @@ function planObjective(plan: StoredPlan): string {
 	return title || planTitle(basename(plan.path));
 }
 
+/**
+ * Write one record update into the plan file, through the queue every other writer uses.
+ *
+ * The store's read-modify-write helpers live behind `PlanStore`, which is what a surface holds;
+ * these two verbs are the tool's, so the write comes from here and takes the same per-plan
+ * queue (`withFileMutationQueue`) that a browser save does.
+ */
+async function writeRecord(file: StoredPlan, update: (record: PlanRecord) => PlanRecord): Promise<void> {
+	const read = parseRecord(file.content);
+	if (!read.ok) throw new Error(`${file.relativePath} has no promise block: ${read.error.message}`);
+	const { renderRecord } = await import("../record-write.ts");
+	const text = renderRecord(update(read.record), read.body);
+	await withFileMutationQueue(file.path, async () => {
+		const { writeAtomic } = await import("../plan-files.ts");
+		writeAtomic(file.path, text);
+	});
+}
+
+/**
+ * The close of an approved plan: what was promised, and what the person says was proven.
+ *
+ * Nothing here runs a command — the plan tool has no shell — so the checks are shown with the
+ * commands that would prove them and the person answers. A missed check is written as a
+ * deviation with no step, and closing again replaces those notes rather than adding to them.
+ */
+async function closeApproved(
+	ctx: ExtensionToolContext,
+	file: StoredPlan,
+	record: PlanRecord,
+): Promise<AgentToolResult<PlanDetails>> {
+	const read = closeRead(record);
+	const total = record.checks.length;
+	const all = await ctx.ui.confirm(
+		`Close ${file.relativePath}: all ${total === 1 ? "1 check" : `${total} checks`} proven?`,
+		read.lines.map((line) => (line.kind === "run" ? `    $ ${line.text}` : `- ${line.text}`)).join("\n"),
+	);
+	const unproven: string[] = [];
+	if (!all) {
+		// One question per check still unanswered, and a way to stop: a person who misses one
+		// names it, and the loop ends when they say they are done.
+		const done = "Done — close with what I answered";
+		const remaining = [...record.checks.map((check) => check.claim), done];
+		for (;;) {
+			const pick = await ctx.ui.select("Which check was not proven?", remaining);
+			// An answer that names no check still open — a dismissal, or a value the surface
+			// never offered — ends the questions: the close records what was answered, and a
+			// loop that accepted such an answer would ask forever.
+			if (pick === undefined || pick === done || !remaining.includes(pick)) break;
+			unproven.push(pick);
+			remaining.splice(remaining.indexOf(pick), 1);
+		}
+	}
+
+	const note = await writeRecord(file, (record) => closeWith(record, unproven))
+		.then(() => undefined)
+		.catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
+	const listing = read.lines
+		.filter((line) => line.kind === "check")
+		.map((line) => `${unproven.includes(line.text) ? "?" : GLYPHS.check} ${line.text}`)
+		.join("\n");
+	const summary =
+		unproven.length === 0
+			? total === 1
+				? "The check is marked proven."
+				: `All ${total} checks are marked proven.`
+			: `${unproven.length} of ${total} left unproven, recorded under the last band.`;
+	return textResult(
+		`Closed ${file.relativePath}. ${summary}${note === undefined ? "" : ` The plan could not be updated (${note}); the answer stands in this session.`}\n\n${listing}`,
+		{
+			action: "exit",
+			approved: true,
+			cancelled: false,
+			closed: true,
+			unproven,
+			plan: file.content,
+			planPath: file.path,
+			relativePath: file.relativePath,
+		} satisfies ExitPlanModeDetails,
+	);
+}
+
 export async function executeExit(
 	pi: ExtensionAPI,
 	runtime: PlanRuntime,
@@ -98,19 +180,28 @@ export async function executeExit(
 ): Promise<AgentToolResult<PlanDetails>> {
 	const planPath = args.plan_path?.trim() ?? "";
 
-	if (!runtime.isEnabled()) {
-		return planRefusal("exit", "Not in plan mode; there is no plan to approve.");
-	}
 	if (planPath === "") {
 		return planRefusal("exit", "`exit` needs plan_path: the file `plan` action `write` returned.");
 	}
 
 	const file = await runtime.plans.read(ctx.cwd, planPath);
+	if (!file && !runtime.isEnabled()) {
+		return planRefusal("exit", "Not in plan mode; there is no plan to approve.");
+	}
 	if (!file) {
 		return planRefusal(
 			"exit",
 			`No plan file at "${planPath}". Save the plan with \`plan\` action \`write\` first, then pass the returned path.`,
 		);
+	}
+
+	// An approved plan is presented again at the end: that is the close, and it runs whether
+	// or not plan mode is on, because the approval is what ended the mode.
+	const held = parseRecord(file.content);
+	if (held.ok && held.record.approved !== undefined) return closeApproved(ctx, file, held.record);
+
+	if (!runtime.isEnabled()) {
+		return planRefusal("exit", "Not in plan mode; there is no plan to approve.");
 	}
 
 	if (file.content.trim() === "") {
