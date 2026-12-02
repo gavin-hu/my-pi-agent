@@ -39,7 +39,7 @@ import { clip } from "../../lib/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { registerPlansCommand } from "./plans-command.ts";
-import { createPlanPolicy, BASH_BLOCKED_GUIDANCE, BLOCKED_GUIDANCE, PLAN_SAFE_TOOLS } from "./policy.ts";
+import { createPlanPolicy, BASH_BLOCKED_GUIDANCE, BLOCKED_GUIDANCE } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import { createLazyPlanWebReview } from "./web-lazy.ts";
@@ -225,8 +225,8 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 
 	/**
 	 * Why a tool call is blocked while planning, or undefined when it may
-	 * proceed. Two layers: the policy (readers, `readOnlyHint`, deny list), then
-	 * the path backstop (a hint on a path-carrying tool is only a claim).
+	 * proceed. One layer: the policy (readers, `readOnlyHint` beside the tool's own schema, deny
+	 * list), which refuses a hinted tool whose parameters take a file path.
 	 */
 	const blockedReason = async (toolName: string, input: unknown): Promise<string | undefined> => {
 		// Plan's own tool is the sanctioned exception: it is the mode's vocabulary —
@@ -262,10 +262,6 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 			const { readOnlyBashRefusal } = await import("../../lib/git/read-command.ts");
 			const reason = readOnlyBashRefusal(input, PLAN_PHRASING, BASH_BLOCKED_GUIDANCE);
 			if (reason !== undefined) return `Plan mode: ${reason}`;
-		}
-		const { hasPathInput } = await import("./path-guard.ts");
-		if (hasPathInput(input) && !PLAN_SAFE_TOOLS.includes(toolName)) {
-			return `Plan mode: "${toolName}" takes a file path and is not a known reader. ${BLOCKED_GUIDANCE}`;
 		}
 		return undefined;
 	};

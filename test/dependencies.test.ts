@@ -269,7 +269,6 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"extensions/plan/web.ts": "the browser page loads on /plan list's Enter or the plan tool's exit action",
 	"extensions/plan/review.ts": "the review gate and its TUI screen load on the first plan exit",
 	"lib/git/read-command.ts": "the read-only git check loads when a mode vets a bash call",
-	"extensions/plan/path-guard.ts": "the path backstop loads when plan mode vets a tool call",
 	"extensions/board/page.ts": "the board page loads on the first /board",
 	"extensions/session-bus/record.ts": "the record's one writer loads when the bus starts, never at registration",
 	"extensions/session-bus/status.ts": "the rows load on the first status, board, or snapshot read",
