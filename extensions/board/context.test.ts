@@ -156,7 +156,7 @@ describe("the line", () => {
 		// A session that holds no card of its own still has one thing to say when it freed somebody
 		// else's: the released clause, which is the whole line rather than a bullet under a headline
 		// counting zero cards.
-		const swept = "released #4 from a session that ended";
+		const swept = "released #4 from a session that stopped answering";
 		const alone = buildBoardContext([], [swept]) ?? "";
 		expect(alone.startsWith(`${BOARD_CONTEXT_MARKER} `)).toBe(true);
 		expect(alone.endsWith(swept)).toBe(true);
@@ -171,7 +171,10 @@ describe("the line", () => {
 	test("spends two turn-start sentences inside one ceiling", () => {
 		// Both halves of the turn arrive together — a path the re-claim could not take, and what the
 		// sweep released — and each is one bullet: neither may push the other, or the ceiling, out.
-		const notes = ["#4: not claimed (the session bus did not answer)", "released #1 from a session that ended"];
+		const notes = [
+			"#4: not claimed (the session bus did not answer)",
+			"released #1 from a session that stopped answering",
+		];
 		const line = buildBoardContext([inLane("execute")], notes) ?? "";
 		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
 		expect(line.endsWith(`- ${notes[1]}`)).toBe(true);

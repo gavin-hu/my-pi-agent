@@ -40,14 +40,30 @@ describe("the lead's move", () => {
 	});
 
 	test("is refused every other verb, with a sentence that names the door it does have", () => {
-		const card = approved();
-		const blocked = { kind: "move", lane: "blocked", blocker: "decision", blockedBy: "a person decides" } as const;
-		expect(refusal(applyOp(card, blocked, LEAD, NOW, boardOf(card)))).toBe(
+		const card = executing();
+		// Re-planning somebody else's card is still theirs: the pen opens `execute` and parks, and
+		// nothing else it does not hold.
+		expect(refusal(applyOp(card, { kind: "move", lane: "plan" }, LEAD, NOW, boardOf(card)))).toBe(
 			"#4 is held by billing-core. The seat opens `execute` by approving the contract; moving it stays the holder's.",
 		);
-		// A peer is not the lead, so it hears the older sentence and no allowance at all.
-		const opening = { kind: "move", lane: "execute", artifact: provedFor(card) } as const;
-		expect(refusal(applyOp(card, opening, OTHER, NOW, boardOf(card)))).toContain("Only its owner can move it.");
+		// A peer is not the pen, so it hears the older sentence and has no allowance at all.
+		const opening = { kind: "move", lane: "execute", artifact: provedFor(approved()) } as const;
+		expect(refusal(applyOp(approved(), opening, OTHER, NOW, boardOf(approved())))).toContain(
+			"Only its owner can move it.",
+		);
+	});
+
+	test("parks a card it does not hold, and the park records whose brake it was", () => {
+		// #1133: the pen's stop. It takes no card and spends no slot — the holder keeps both — and the
+		// record says who parked it, which is what makes the holder's own resume a refusal.
+		const card = executing();
+		const parked = { kind: "move", lane: "blocked", blocker: "decision", blockedBy: "the schema changed" } as const;
+		const stopped = accepted(applyOp(card, parked, LEAD, NOW, boardOf(card))).card;
+		expect(stopped).toMatchObject({ lane: "blocked", blocked: { kind: "decision", by: LEAD.label } });
+		expect(stopped.owner).toEqual(card.owner);
+		expect(refusal(applyOp(stopped, { kind: "move", lane: "plan" }, CORE, NOW, boardOf(stopped)))).toBe(
+			`#4 was parked by ${LEAD.label}, and only that session or the person resumes it.`,
+		);
 	});
 
 	/**
@@ -57,28 +73,22 @@ describe("the lead's move", () => {
 	 * record keeps the label it captured.
 	 */
 	test("names the holder by the label the bus shows for that id, not the one the record kept", () => {
-		const card = approved();
-		const blocked = {
-			kind: "move",
-			lane: "blocked",
-			blocker: "decision",
-			blockedBy: "a person decides",
-			ownerLabel: "renamed-core",
-		} as const;
-		expect(refusal(applyOp(card, blocked, LEAD, NOW, boardOf(card)))).toBe(
+		const card = executing();
+		const replan = { kind: "move", lane: "plan", ownerLabel: "renamed-core" } as const;
+		expect(refusal(applyOp(card, replan, LEAD, NOW, boardOf(card)))).toBe(
 			"#4 is held by renamed-core. The seat opens `execute` by approving the contract; moving it stays the holder's.",
 		);
 		expect(card.owner).toEqual({ id: "s-core", label: "billing-core" });
 	});
 
 	test("falls back to the record's label, and to the id when the record has none", () => {
-		const card = approved();
-		const blocked = { kind: "move", lane: "blocked", blocker: "decision", blockedBy: "x" } as const;
+		const card = executing();
+		const replan = { kind: "move", lane: "plan" } as const;
 		// No name from the bus: the record's own label, as it was before this card.
-		expect(refusal(applyOp(card, blocked, LEAD, NOW, boardOf(card)))).toContain("is held by billing-core.");
+		expect(refusal(applyOp(card, replan, LEAD, NOW, boardOf(card)))).toContain("is held by billing-core.");
 		// A record whose label is empty still names the holder: the id, never a phrase.
 		const unlabelled: typeof card = { ...card, owner: { id: "s-core", label: "" } };
-		expect(refusal(applyOp(unlabelled, blocked, LEAD, NOW, boardOf(unlabelled)))).toContain("is held by s-core.");
+		expect(refusal(applyOp(unlabelled, replan, LEAD, NOW, boardOf(unlabelled)))).toContain("is held by s-core.");
 	});
 
 	test("the seat opens `execute`, though its label is not the lead's", () => {

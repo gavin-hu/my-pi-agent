@@ -30,6 +30,7 @@ import {
 	approved,
 	boardOf,
 	created,
+	executing,
 	LEAD,
 	NOW,
 	provedFor,
@@ -74,10 +75,10 @@ describe("a working seat at the card gates", () => {
 	});
 
 	test("adds no authority a peer lacks: the grant does not sign, and does not move another's card", () => {
-		const card = approved();
-		const blocked = { kind: "move", lane: "blocked", blocker: "decision", blockedBy: "a person decides" } as const;
-		// The one allowance the seat has without holding a card is unchanged by the grant, in the same words.
-		expect(refusal(applyOp(card, blocked, WORKING, NOW, boardOf(card)))).toBe(
+		const card = executing();
+		// The pen's allowances over a card it does not hold are `execute` and the brake; the grant adds
+		// neither, and the sentence a re-plan is refused with is the seat's own.
+		expect(refusal(applyOp(card, { kind: "move", lane: "plan" }, WORKING, NOW, boardOf(card)))).toBe(
 			"#4 is held by billing-core. The seat opens `execute` by approving the contract; moving it stays the holder's.",
 		);
 	});

@@ -62,7 +62,9 @@ needs the four contract lines, the plan file in the store, the approval, and no 
 needs the spot-check, a landing, the same plan, and is refused while a dependency is open. `blocked` requires a
 `blocker` — `contract`, `dependency`, or `decision` — and a `blockedBy` sentence; the way out follows what the card
 already has, so a card blocked from `execute` resumes there and one blocked from `plan` has to be planned again.
-`execute` and `done` re-read the plan where the write lands and refuse a card whose plan is gone.
+`execute` and `done` re-read the plan where the write lands and refuse a card whose plan is gone. The seat parks a
+card it does not hold — that is its brake, `blocker "decision"` with the reason — and a card parked by somebody other
+than its holder resumes only for that session or the person.
 
 **Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). `release` gives it back to `backlog` and
 frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims
