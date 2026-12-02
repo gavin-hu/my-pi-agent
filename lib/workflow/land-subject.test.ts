@@ -1,0 +1,137 @@
+/**
+ * A landing's words: the scope a card's paths name, and the subject and bullet it earns.
+ *
+ * Split out of `extensions/board/land.test.ts` when the verb's suite reached its 400-line bar; these
+ * are pure string derivations, so they read without the git seam beside them.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { boardCard } from "../../test/helpers/fixtures/board.ts";
+import { CARD } from "../../test/helpers/land-git.ts";
+import { landScope, landSubject } from "./land-subject.ts";
+
+describe("landSubject", () => {
+	test("derives the scope from the extension the paths share, and strips a title's own prefix", () => {
+		expect(landSubject(CARD)).toBe("merge(board): land is a reviewed card's verb, not a mode exit (#856)");
+	});
+
+	test("strips a typed scope and a bare one, and leaves an unprefixed title alone", () => {
+		// A title that opens `type(scope):` is the shape this board writes, and the one the first
+		// pattern missed: the subject would have named the surface twice, permanently.
+		const typed = boardCard("857", {
+			title: "docs(board): the seat's allow-list and its two phases, held to the constant",
+		});
+		// The prefix is the scope as well as the thing to strip: a card with no extension in its
+		// paths is named by its title, and `docs(board)` is the scope the commit format gives it.
+		expect(landSubject(typed)).toBe(
+			"merge(docs(board)): the seat's allow-list and its two phases, held to the constant (#857)",
+		);
+		const bare = boardCard("1", { title: "docs: the seat's allow-list" });
+		expect(landSubject(bare)).toBe("merge(docs): the seat's allow-list (#1)");
+		const plain = boardCard("2", { title: "the seat's allow-list" });
+		expect(landSubject(plain)).toBe("merge(board): the seat's allow-list (#2)");
+	});
+
+	test("names the one extension its paths are in, bare or nested", () => {
+		expect(landScope(boardCard("1", { paths: ["extensions/plan/a.ts", "lib/workflow/b.ts"] }))).toBe("plan");
+		// A directory hint names its extension as clearly as a file does: #866's paths were two
+		// directories, and the first pattern needed a trailing slash to see either.
+		expect(landScope(boardCard("2", { paths: ["extensions/session-bus"] }))).toBe("session-bus");
+		// A path is data: the same card typed on Windows earns the same scope.
+		expect(landScope(boardCard("3", { paths: ["extensions\\session-bus\\runtime.ts"] }))).toBe("session-bus");
+	});
+
+	test("keeps the extension only while it is where the card's work is", () => {
+		// #853's card holds: its own page, a guide, and the changelog are part of the work, and a tie
+		// stays with the extension.
+		expect(
+			landScope(
+				boardCard("1", {
+					paths: ["extensions/plan/a.ts", "docs/extensions/plan.md", "docs/multi-session.md", "CHANGELOG.md"],
+				}),
+			),
+		).toBe("plan");
+		expect(landScope(boardCard("2", { paths: ["extensions/plan/a.ts", "test/suite-manifest.ts"] }))).toBe("plan");
+		// #931's shape: one corrected docstring in another extension's suite, outnumbered by three
+		// paths that name another surface, so the area rung answers. `merge(wechat)` went into the
+		// history of a card that changed no wechat behaviour, and a landed sha cannot be repaired.
+		expect(
+			landScope(
+				boardCard("3", {
+					paths: [
+						"docs/design-system.md",
+						"docs/_data/docs.json",
+						"docs/extensions/bytefly.md",
+						"lib/tui",
+						"lib/README.md",
+						"package.json",
+						"README.md",
+						"README.zh-CN.md",
+						"test/site-docs.test.ts",
+						"test/tui-conventions.test.ts",
+						"extensions/wechat/boundary.test.ts",
+						"CHANGELOG.md",
+					],
+				}),
+			),
+		).toBe("docs");
+		// A test sweep is test work, even when one of its suites sits beside an extension.
+		expect(landScope(boardCard("4", { paths: ["extensions/x/a.test.ts", "test/a.test.ts", "test/b.test.ts"] }))).toBe(
+			"test",
+		);
+		// The rule is the extension's OWN code: a helper in `lib/` is not it, so a suite beside an
+		// extension with one root ledger and one shared helper is still a test sweep.
+		expect(landScope(boardCard("6", { paths: ["extensions/x/a.test.ts", "test/a.test.ts", "lib/y.ts"] }))).toBe("test");
+		// #992's shape: the extension's record, two shared helpers, and two ledgers that ride the
+		// change. The ledgers are not the work, so they cannot outvote the extension.
+		const recorded = ["extensions/session-bus", "lib/session/layout.ts", "lib/session/mail.ts"];
+		expect(
+			landScope(
+				boardCard("5", { paths: [...recorded, "test/suite-manifest.ts", "test/dependencies.test.ts", "CHANGELOG.md"] }),
+			),
+		).toBe("session-bus");
+	});
+
+	test("names `docs` for a card whose subject is a documented root file", () => {
+		// #932's landing, verbatim: the changelog rides every card and the manifest rides the code, so
+		// the one test file that measured the change was the only path with a directory to name, and a
+		// `CONTRIBUTING.md` card landed `merge(test)`.
+		expect(landScope(boardCard("1", { paths: ["CONTRIBUTING.md", "test/drift.test.ts", "CHANGELOG.md"] }))).toBe(
+			"docs",
+		);
+		expect(landScope(boardCard("2", { paths: ["AGENTS.md", "test/drift.test.ts"] }))).toBe("docs");
+		expect(landScope(boardCard("4", { paths: ["CONTRIBUTING.md", "package.json"] }))).toBe("docs");
+	});
+
+	test("falls to the title when no extension is named, so a lib card is not the landing door's", () => {
+		// #868's shape, which landed `merge(board)` under a `session-bus:` title.
+		expect(
+			landScope(
+				boardCard("1", { title: "session-bus: a roster read of its own record", paths: ["lib/workflow/join.ts"] }),
+			),
+		).toBe("session-bus");
+		// Disagreeing extensions are no single scope, and the title is the one fact left that can
+		// name it — the line a later editor is likeliest to flip.
+		expect(
+			landScope(
+				boardCard("2", {
+					title: "session-bus: two doors",
+					paths: ["extensions/plan/a.ts", "extensions/board/b.ts"],
+				}),
+			),
+		).toBe("session-bus");
+	});
+
+	test("falls to the first path's area, and to board only when the card names nothing", () => {
+		// No extension and no prefix: the area is the scope the commit format gives it, and
+		// `extensions` is a container rather than an area, so two disagreeing extensions still
+		// fall through to board instead of `merge(extensions)`.
+		expect(landScope(boardCard("1", { paths: ["lib/workflow/b.ts", "CHANGELOG.md"] }))).toBe("lib");
+		// The manifest answers nothing, so a rider cannot outvote the code it accompanies — and `lib` is
+		// what this rung answers for it, which is the answer `landCard` refuses: the derivation still
+		// names the area so the refusal can say which one, and `landScopeProblem` is the door's half.
+		expect(landScope(boardCard("2", { paths: ["package.json", "lib/workflow/land.ts"] }))).toBe("lib");
+		expect(landScope(boardCard("3", { paths: ["extensions/plan/a.ts", "extensions/board/b.ts"] }))).toBe("board");
+		expect(landScope(boardCard("4", { paths: [] }))).toBe("board");
+	});
+});
