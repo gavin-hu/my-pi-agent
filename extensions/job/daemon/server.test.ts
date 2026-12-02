@@ -319,6 +319,41 @@ describe("job daemon", () => {
 		expect(logged.window).toBe(Math.floor(DAEMON_LIMITS.maxLogBytes / 2));
 	});
 
+	test("a send writes to a stdin job and answers sent and closed, and eof ends the pipe", async () => {
+		const h = await harness();
+		const client = await h.client();
+		client.send({ v: PROTOCOL_VERSION, seq: 1, op: "subscribe", sessionId: "session-a" });
+		await client.next();
+		await client.next();
+		client.send({ v: PROTOCOL_VERSION, seq: 2, op: "start", command: "cat", stdin: true });
+		okReply(await client.next());
+
+		client.send({ v: PROTOCOL_VERSION, seq: 3, op: "send", id: "j1", input: "hello" });
+		expect(asRecord(okReply(await client.next()))).toMatchObject({ sent: 5, closed: false });
+		expect(h.children[0]?.stdinSink?.writes).toEqual(["hello\n"]);
+
+		client.send({ v: PROTOCOL_VERSION, seq: 4, op: "send", id: "j1", input: "bye", eof: true });
+		expect(asRecord(okReply(await client.next()))).toMatchObject({ sent: 3, closed: true });
+		expect(h.children[0]?.stdinSink?.writes).toEqual(["hello\n", "bye\n"]);
+		expect(h.children[0]?.stdinSink?.ended).toBe(true);
+
+		client.send({ v: PROTOCOL_VERSION, seq: 5, op: "send", id: "j1", input: "again" });
+		expect(refusalOf(await client.next())).toContain("closed its stdin");
+	});
+
+	test("a job started without stdin refuses a send with a sentence", async () => {
+		const h = await harness();
+		const client = await h.client();
+		client.send({ v: PROTOCOL_VERSION, seq: 1, op: "subscribe", sessionId: "session-a" });
+		await client.next();
+		await client.next();
+		client.send({ v: PROTOCOL_VERSION, seq: 2, op: "start", command: "sleep 99" });
+		okReply(await client.next());
+
+		client.send({ v: PROTOCOL_VERSION, seq: 3, op: "send", id: "j1", input: "hello" });
+		expect(refusalOf(await client.next())).toContain("job j1 has no stdin pipe");
+	});
+
 	test("the idle timer is armed while nothing runs, and a connection clears it", async () => {
 		const dir = temps.track(tempDir("pi-jobs-idle-"));
 		const arms: Array<{ run: () => void; cancelled: boolean }> = [];

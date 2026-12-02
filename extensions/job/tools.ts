@@ -32,11 +32,9 @@ import {
 	shortLabel,
 	waitState,
 } from "./format.ts";
-import type { JobsRuntime } from "./types.ts";
 import { JobParams, normalizeCall, type JobArgs, type JobCall } from "./schema.ts";
-import { toRecord } from "./store.ts";
 import { jobTail, type JobResultInput } from "./render.ts";
-import type { JobDetails, JobRecord } from "./types.ts";
+import { toRecord, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
 
 export const TOOL_NAME = "job";
 
