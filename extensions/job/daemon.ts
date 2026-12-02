@@ -14,7 +14,6 @@
  * what a closed lease keeps, which is why `shutdown` only closes the socket.
  */
 
-import { spawn } from "node:child_process";
 import { readFileSync, unlinkSync } from "node:fs";
 import { connect, type Socket } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -24,7 +23,7 @@ import { abortableSleep } from "../../lib/core/timer.ts";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, type JobsConfig } from "./config.ts";
 import type { LogsResult } from "./daemon/server.ts";
-import { daemonLaunch } from "./launch.ts";
+import { daemonLaunch, spawnDaemon, type DaemonSpawn } from "./launch.ts";
 import { compareJobs, formatLogs } from "./format.ts";
 import { jobdPidPath, jobdSocketPath } from "./paths.ts";
 import {
@@ -82,6 +81,8 @@ export interface JobsClientOptions {
 	config?: JobsConfig;
 	/** Fixed session id, for a suite that has no session manager to ask. */
 	sessionId?: string;
+	/** How the daemon is started, for a suite that proves the store a spawn runs in. */
+	spawnDaemon?: DaemonSpawn;
 }
 
 export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
@@ -100,6 +101,8 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	let dialing: Promise<Link> | undefined;
 	let loading: Promise<void> = Promise.resolve();
 	let sequence = 0;
+	/** The last error a spawned daemon reported instead of running, so a refusal can say it. */
+	let spawnError: string | undefined;
 
 	let onCompleteHandler: ((job: JobRecord) => void) | undefined;
 	let onFinishHandler: ((job: JobRecord) => void) | undefined;
@@ -243,16 +246,24 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	};
 
 	/** Start one daemon for this store: detached, silent, and never this session's child. */
-	const spawnDaemon = (): void => {
+	const startDaemon = async (): Promise<void> => {
 		const launch = daemonLaunch(DAEMON_SCRIPT);
 		if ("refusal" in launch) throw new Error(launch.refusal);
-		const child = spawn(launch.command, launch.args, {
+		// The cwd is the store, which the daemon's own bind creates: a fresh store is made here
+		// first, privately, because a spawn into a directory that is not there never starts.
+		const { ensurePrivateDir } = await import("../../lib/core/files.ts");
+		ensurePrivateDir(storeDir);
+		spawnError = undefined;
+		const child = (options.spawnDaemon ?? spawnDaemon)(launch.command, launch.args, {
 			cwd: storeDir,
-			detached: true,
-			stdio: "ignore",
 			env: { ...process.env, [STORE_ENV]: storeDir, [LIMITS_ENV]: JSON.stringify(daemonLimitsOf(config)) },
 		});
-		child.unref();
+		// A spawn that fails emits `error` rather than throwing, so the message is kept here for the
+		// refusal the retries end with instead of escaping as an unhandled event.
+		child.on("error", (error) => {
+			spawnError = messageOf(error);
+		});
+		child.unref?.();
 	};
 
 	/** Wait for a daemon this client just started: a bound socket, or the last reason it did not come up. */
@@ -264,9 +275,12 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 				return await openSocket();
 			} catch (error) {
 				last = error;
+				// A spawn that reported an error started no daemon, so no retry can answer it.
+				if (spawnError !== undefined) break;
 			}
 		}
-		throw new Error(`the job daemon did not answer at ${jobdSocketPath(storeDir)}: ${messageOf(last)}`);
+		const reason = spawnError === undefined ? messageOf(last) : `${messageOf(last)}; ${spawnError}`;
+		throw new Error(`the job daemon did not answer at ${jobdSocketPath(storeDir)}: ${reason}`);
 	};
 
 	/** A socket to this store's daemon, spawning one when the address is missing or refused. */
@@ -276,7 +290,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		} catch (error) {
 			if (!hasErrorCode(error, "ENOENT") && !hasErrorCode(error, "ECONNREFUSED")) throw error;
 			clearStale();
-			spawnDaemon();
+			await startDaemon();
 			return waitForSocket();
 		}
 	};
@@ -304,7 +318,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			}
 		}
 		clearStale();
-		spawnDaemon();
+		await startDaemon();
 		return waitForSocket();
 	};
 
