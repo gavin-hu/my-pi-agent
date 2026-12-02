@@ -25,7 +25,7 @@ import { MEMORY_SCOPES, type MemoryScope } from "./types.ts";
 /** Longest note text a duplicate line shows. */
 const PAIR_NOTE_WIDTH = 60;
 /** Label column for the report's rows. */
-const LABEL_WIDTH = 11;
+const LABEL_COLUMN = 11;
 
 /** One store's counts and the file they came from. */
 export interface ScopeHealth {
@@ -138,7 +138,7 @@ export function memoryHealth({ entries, sizes, paths, trusted, config, problems,
 }
 
 function row(label: string, text: string): string {
-	return `  ${label.padEnd(LABEL_WIDTH)}${text}`;
+	return `  ${label.padEnd(LABEL_COLUMN)}${text}`;
 }
 
 /** `3 notes · 412 B · /repo/.pi/memory.md`, or the reason a store was not read. */
