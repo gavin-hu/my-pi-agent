@@ -33,28 +33,26 @@ import type { Card, FieldError, Landing } from "./card.ts";
 import { type Delegation, isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
 
 /**
- * What a session's seat is doing, when it holds one.
+ * The seat a session holds, when it holds one: absent is a peer.
  *
- * Absent is a peer. `held` is the seat the round knows: coordination only, its tool set narrowed,
- * the code a card's. `working` is that same seat under an explicit work grant (`SeatLease.work`) —
- * the tool set a peer has, and the one card the grant is for. One value rather than a flag beside a
- * flag, because "working without a seat" is a state nothing may build.
+ * `held` is the seat the round knows — coordination only, its tool set narrowed, the code a card's.
+ * It was a pair once, the second value the same seat under a work grant; the grant is gone (#1133)
+ * because a seat that works the card it approved is the four eyes its own gate is about.
  */
-export type SeatStanding = "held" | "working";
+export type SeatStanding = "held";
 
 /** Who is attempting an operation: a session when it has one, and the label it is addressed by. */
 export interface Actor {
 	id?: string;
 	label: string;
 	/**
-	 * Which seat this session holds: absent for a peer, `held` for the coordination seat, `working`
-	 * for that seat under a work grant.
+	 * Which seat this session holds: absent for a peer, `held` for the coordination seat.
 	 *
-	 * The standing is lead mode (`lib/host/mode-state.ts`), and `who()` is where it is composed,
-	 * because that is the one place a session's own answer is built and the one place holding the
-	 * context a mode read needs. It is the *authority* the lead doors read — `mayMove`'s
-	 * `plan → execute`, `mayTakeBack`'s reclaim, and `presentGate`'s second presenter — and the sign
-	 * gates do not, because a sign is the person's act or a session's under a granted pen.
+	 * `who()` is where it is composed, from the lease on disk (`workflow/session.ts`), because that is
+	 * the one place a session's own answer is built and the one place holding the context a read
+	 * needs. It is the *authority* the lead doors read — `mayMove`'s `plan → execute`,
+	 * `mayTakeBack`'s reclaim, and `presentGate`'s second presenter — and the sign gates do not,
+	 * because a sign is the person's act or a session's under a granted pen.
 	 */
 	seat?: SeatStanding;
 }

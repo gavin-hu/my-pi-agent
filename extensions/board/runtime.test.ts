@@ -14,7 +14,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
@@ -147,28 +146,17 @@ async function leaseOf(dir: string): Promise<SeatLease | undefined> {
 	return read.kind === "lease" ? read.lease : undefined;
 }
 
-/** A branch the seat is recorded on, as one entry. */
-function seatBranch(removed: string[] = ["write"]): unknown[] {
-	return [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true, removed } }];
-}
-
 describe("lead runtime — the lease", () => {
-	test("acquire takes the lease, hides the code tools, and records the seat on the branch", async () => {
+	test("acquire takes the lease, hides the code tools, and writes nothing to the branch", async () => {
 		const { runtime, ctx, activeTools, entries, deps } = caseDeps({ active: ["read", "write"] });
 		const { text: line } = await runtime.acquire(ctx);
 		expect(runtime.isEnabled()).toBe(true);
 		expect(line).toContain("seat: gavin · lease 10m");
 		expect(activeTools()).toContain("read");
 		expect(activeTools()).not.toContain("write");
-		const entry = entries.at(-1);
-		expect(entry?.customType).toBe(LEAD_MODE_ENTRY_TYPE);
-		expect((entry?.data as { enabled?: unknown }).enabled).toBe(true);
-		expect((entry?.data as { removed?: unknown }).removed).toEqual(["write"]);
-		// No ticket rides the entry any more: a name lives on the session's record, so there is nothing for the
-		// branch to hand back (#1099), and the take renames nothing. Nor is there a join to restore: this
-		// fixture's bus seam answered that the session was already on the team.
-		expect((entry?.data as { as?: unknown }).as).toBeUndefined();
-		expect((entry?.data as { joined?: unknown }).joined).toBeUndefined();
+		// The office is the record and nothing else (#1133): a branch entry would be a second answer that a
+		// `/resume` could revive after the store took the seat away.
+		expect(entries).toEqual([]);
 		expect((await readSeat(deps.dir)).kind).toBe("lease");
 		expect(deps.told).toEqual([]);
 	});
@@ -202,11 +190,8 @@ describe("lead runtime — the lease", () => {
 		expect(runtime.isEnabled()).toBe(false);
 	});
 
-	test("a lease another session holds is no seat, and the branch is written off", async () => {
-		const { runtime, ctx, deps, activeTools, entries } = caseDeps({
-			active: ["read", "write"],
-			branch: seatBranch(),
-		});
+	test("a lease another session holds is no seat, and writes nothing off", async () => {
+		const { runtime, ctx, deps, activeTools, entries } = caseDeps({ active: ["read", "write"] });
 		await deps.seatAt(MIKE, NOW);
 		await runtime.reconcile(ctx);
 		expect(runtime.isEnabled()).toBe(false);
@@ -214,12 +199,11 @@ describe("lead runtime — the lease", () => {
 		// the ones a card grants, not a lease it does not hold.
 		expect(activeTools()).not.toContain("write");
 		expect(runtime.situation()).toContain("mike holds it");
-		const entry = entries.at(-1);
-		expect((entry?.data as { enabled?: unknown }).enabled).toBe(false);
+		expect(entries).toEqual([]);
 	});
 
 	test("a lapsed lease this session still owns is renewed rather than lost", async () => {
-		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"], branch: seatBranch() });
+		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"] });
 		await deps.seatAt(GAVIN, NOW - 31 * 60_000);
 		await runtime.reconcile(ctx);
 		expect(runtime.isEnabled()).toBe(true);
@@ -227,7 +211,7 @@ describe("lead runtime — the lease", () => {
 	});
 
 	test("a record this build cannot read is no seat, and says why", async () => {
-		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"], branch: seatBranch() });
+		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"] });
 		await deps.seatAt(GAVIN, NOW);
 		writeFileSync(deps.seatPath, "{ not a seat\n");
 		await runtime.reconcile(ctx);
@@ -236,7 +220,7 @@ describe("lead runtime — the lease", () => {
 	});
 
 	test("a board that cannot be read stands the seat down instead of throwing", async () => {
-		const { runtime, ctx } = caseDeps({ active: ["read", "write"], branch: seatBranch(), broken: true });
+		const { runtime, ctx } = caseDeps({ active: ["read", "write"], broken: true });
 		await runtime.reconcile(ctx);
 		expect(runtime.isEnabled()).toBe(false);
 		expect(runtime.situation()).toContain("board could not be read");
@@ -271,20 +255,16 @@ describe("lead runtime — the lease", () => {
 		expect((await leaseOf(deps.dir))?.renewedAt).toBe(NOW + 16 * 60_000);
 	});
 
-	test("writes the branch off again after a /tree restores a stale seat entry", async () => {
-		// The defect this case exists for: a stand-down writes `{enabled:false}`, a `/tree` hops back
-		// to a branch whose last mode entry is `lead`, and the store holds no seat. A process-level
-		// memory of what was announced would answer "already written" and leave `holdsSeat` true for
-		// every door that reads it — the peer release and both sign gates among them.
-		const branch = seatBranch();
-		const { runtime, ctx, entries } = caseDeps({ branch });
+	test("a /tree that restores an old seat entry revives nothing", async () => {
+		// #1130's class, retired: a branch whose last lead entry says the seat was on, and a store that
+		// says nobody holds it. The entry is read by no door any more, so the seat is off and there is
+		// nothing to write off — which is the whole repair (#1133).
+		const legacy = [{ type: "custom", customType: "lead-mode", data: { enabled: true, removed: [] } }];
+		const { runtime, ctx, entries } = caseDeps({ branch: legacy });
 		await runtime.reconcile(ctx);
 		expect(runtime.isEnabled()).toBe(false);
-		expect((entries.at(-1)?.data as { enabled?: unknown }).enabled).toBe(false);
-		// The double never adopts the entry, so a second pass is the same disagreement again — and it
-		// is written again, which is the retry a `/tree` after an exit depends on.
 		await runtime.reconcile(ctx);
-		expect(entries.filter((entry) => (entry.data as { enabled?: unknown }).enabled === false)).toHaveLength(2);
+		expect(entries).toEqual([]);
 	});
 });
 

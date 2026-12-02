@@ -20,7 +20,7 @@ import { basename, resolve } from "node:path";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../lib/core/text.ts";
-import { mayEnterFrom, PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import type { RolePolicy } from "../../lib/host/policy.ts";
 import { toolResultDetails } from "../../lib/host/tool-result.ts";
@@ -85,12 +85,11 @@ export interface PlanRuntime {
 	/** Whether plan mode is currently on. */
 	isEnabled(): boolean;
 	/**
-	 * Turn plan mode on, or hand back the sentence that refused it.
+	 * Turn plan mode on, and answer the sentence a refusal would carry.
 	 *
-	 * The sentence rather than a boolean, because a door that enters has to say what happened: a tool
-	 * answering "entered" over a mode that is off, or a `/plan <task>` sending work into one it never
-	 * got, is a green result over a refusal. The gate words it once — `mayEnterFrom`'s own line — so no
-	 * caller derives a second copy, and `undefined` is the answer when the mode is on.
+	 * `undefined` while it worked. The shape stays because the doors that enter have to say what
+	 * happened, and a mode switch with nothing to refuse is not a reason to leave them a hole to fill
+	 * with a sentence of their own.
 	 */
 	enable(ctx: ExtensionContext): string | undefined;
 	disable(ctx: ExtensionContext): void;
@@ -284,21 +283,12 @@ export function createPlanRuntime(
 	};
 
 	/**
-	 * Turn plan mode on, or say why the branch will not have it.
-	 *
-	 * The one gate every entering door goes through: the tool's `enter`, the request another extension
-	 * sends, and Shift+Tab's toggle. The mode is read from the branch rather than from this closure's
-	 * flag, because a resume or a `/tree` hop is what moved it — and a refusal names the hatch and
-	 * leaves the mode off, so two entries cannot both replay as on. The refusal is handed back as the
-	 * sentence it already notified, which is what lets a door put the same words in its own result
-	 * rather than describing the refusal a second way.
+	 * Turn plan mode on: the one door the tool's `enter`, another extension's request and Shift+Tab's
+	 * toggle all reach. Nothing refuses it any more — the seat is a lease in the store rather than a
+	 * mode beside this one, so a branch cannot be both and there is no other mode to be held out
+	 * of (#1133).
 	 */
-	const enterPlan = (ctx: ExtensionContext): string | undefined => {
-		const refused = mayEnterFrom("plan", ctx.sessionManager.getBranch());
-		if (refused !== undefined) {
-			ctx.ui.notify(refused, "warning");
-			return refused;
-		}
+	const enterPlan = (ctx: ExtensionContext): undefined => {
 		setEnabled(true, ctx, true);
 		return undefined;
 	};
@@ -309,8 +299,11 @@ export function createPlanRuntime(
 		disable: (ctx) => setEnabled(false, ctx, true),
 		toggle: (ctx) => {
 			// The state it left, not the sentence: a toggle has no one to explain a refusal to, and the
-			// key that pressed it shows the mode off. A door that must word the refusal calls `enable`.
-			if (!enabled) return enterPlan(ctx) === undefined;
+			// key that pressed it shows the mode off.
+			if (!enabled) {
+				enterPlan(ctx);
+				return true;
+			}
 			setEnabled(false, ctx, true);
 			return false;
 		},
