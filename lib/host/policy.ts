@@ -18,7 +18,8 @@
  * **The gap.** A tool with no row is refused by name, never admitted by default: a permission
  * decision cannot rest on a name nobody classified. Plan mode may still admit one through its
  * annotation door, because that mode is a read-only *tool* gate — the tool's own `readOnlyHint` is
- * its testimony — while the seat is a role admission and takes no testimony at all.
+ * its testimony, read beside the parameter schema it publishes, so a hint cannot admit a tool whose
+ * schema names a path — while the seat is a role admission and takes no testimony at all.
  *
  * **Why roles are grants and not lists.** Every admission used to be "is this name on the list, or
  * annotated read-only", so a new reader had to be remembered in three files. A class is that answer
@@ -26,8 +27,8 @@
  * role that keeps a tool its grants would hide (`judged`), or declines one its grants would admit
  * (`deny`), and each is written with its reason.
  *
- * Value-only: one construction answers one caller, the annotation lookup is the caller's, and no
- * module here holds state.
+ * Value-only: one construction answers one caller, the tool lookup is the caller's, and no module
+ * here holds state.
  */
 
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
@@ -68,6 +69,72 @@ const MEMORY_TOOL = "memory";
 const OPEN_PATH_TOOL = "open_path";
 const SEND_WECHAT_TOOL = "send_wechat";
 const WORKTREE_TOOL = "worktree";
+
+/**
+ * Words that mark a parameter as path-carrying. A key is split on camelCase and non-alphanumerics,
+ * so `outputDir`, `file_path`, and `SourceFiles` all match.
+ *
+ * The list is deliberately over-eager: a schema that merely *could* name a file is enough to refuse a
+ * hint, and the tools that really do read a path are the readers a role admits by their class.
+ */
+const PATH_KEY_WORDS: ReadonlySet<string> = new Set([
+	"path",
+	"paths",
+	"file",
+	"files",
+	"filename",
+	"filenames",
+	"dir",
+	"dirs",
+	"directory",
+	"directories",
+	"folder",
+	"folders",
+	"root",
+	"cwd",
+	"glob",
+	"globs",
+	"dest",
+	"destination",
+	"source",
+	"sources",
+	"target",
+	"targets",
+	"include",
+	"includes",
+	"exclude",
+	"excludes",
+]);
+
+/** Whether a property name carries a path word. */
+function pathKey(key: string): boolean {
+	const words = key
+		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+		.toLowerCase()
+		.split(/[^a-z0-9]+/)
+		.filter(Boolean);
+	return words.some((word) => PATH_KEY_WORDS.has(word));
+}
+
+/**
+ * Whether a tool's parameter schema can take a file path — the question a `readOnlyHint` cannot
+ * answer, asked of the schema the tool publishes instead of the call it was handed.
+ *
+ * A schema that does not enumerate its properties is an unenumerable one, and an unenumerable
+ * schema cannot be shown path-free: `properties` absent, or `additionalProperties` alongside it, is
+ * a caller free to send a path the tool never named. Both answer `true`, so the bias is a refusal
+ * rather than a hint trusted on a shape nobody declared.
+ *
+ * One caller: the annotation door below. This is a *path* question and not the effect table's — a
+ * reader is `none`-class, but so are the trackers, and neither list can be derived from the other.
+ */
+export function takesPath(parameters: unknown): boolean {
+	if (typeof parameters !== "object" || parameters === null) return true;
+	const schema = parameters as { properties?: unknown; additionalProperties?: unknown };
+	if (schema.properties === undefined || schema.additionalProperties !== undefined) return true;
+	if (typeof schema.properties !== "object" || schema.properties === null) return true;
+	return Object.keys(schema.properties).some(pathKey);
+}
 
 /** What one tool does, and — for a tool that dispatches on `action` — what each action does. */
 export interface Effect {
@@ -324,7 +391,10 @@ export interface Role {
 	 * memory store and the review page, and the round is neither.
 	 */
 	deny?: readonly string[];
-	/** Whether a tool's own `readOnlyHint` can admit it. Plan's door; the seat's role takes none. */
+	/**
+	 * Whether a tool's own `readOnlyHint` can admit it, when its schema takes no path. Plan's door;
+	 * the seat's role takes none.
+	 */
 	annotations?: boolean;
 }
 
@@ -367,8 +437,12 @@ interface BlockedCall {
 }
 
 export interface RolePolicyOptions {
-	/** Resolve a tool's annotations, for a role whose `annotations` door is open. */
-	annotations?: (toolName: string) => ToolAnnotations | undefined;
+	/**
+	 * Resolve a tool's registration — its annotations and the parameter schema it publishes — for a
+	 * role whose `annotations` door is open. A tool it cannot resolve has neither, so the door stays
+	 * shut on it.
+	 */
+	tools?: (toolName: string) => { annotations?: ToolAnnotations; parameters?: unknown } | undefined;
 	/** Appended to a block reason to tell the model how to proceed. */
 	guidance?: string;
 }
@@ -380,17 +454,28 @@ export interface RolePolicyOptions {
 export function createRolePolicy(role: Role, options: RolePolicyOptions = {}): RolePolicy {
 	const denied = new Set(role.deny ?? []);
 	const judged = new Set(role.judged ?? []);
-	const annotations = options.annotations;
+	const tools = options.tools;
 	const guidance = options.guidance ? ` ${options.guidance}` : "";
 
 	const classOf = (toolName: string, input?: unknown): EffectClass | undefined => effectOf(toolName, input);
+
+	/**
+	 * What the annotation door says about a tool: a hint whose schema takes no path admits it, a hint
+	 * whose schema can take one is refused as a reader, and no hint at all is a shut door.
+	 */
+	const door = (toolName: string): "admitted" | "path" | "closed" => {
+		if (role.annotations !== true) return "closed";
+		const tool = tools?.(toolName);
+		if (tool?.annotations?.readOnlyHint !== true) return "closed";
+		return takesPath(tool.parameters) ? "path" : "admitted";
+	};
 
 	const admittedBy = (toolName: string): boolean => {
 		if (denied.has(toolName)) return false;
 		if (judged.has(toolName)) return true;
 		const kind = classOf(toolName);
 		if (kind !== undefined && role.grants.includes(kind)) return true;
-		return role.annotations === true && annotations?.(toolName)?.readOnlyHint === true;
+		return door(toolName) === "admitted";
 	};
 
 	const classify = (toolName: string): ToolKind => (admittedBy(toolName) ? "read-only" : "mutating");
@@ -407,7 +492,13 @@ export function createRolePolicy(role: Role, options: RolePolicyOptions = {}): R
 		classify,
 		check(toolName) {
 			if (classify(toolName) === "read-only") return undefined;
-			return { block: true, reason: `"${toolName}" is not read-only.${guidance}` };
+			// A denied name is refused for the role's reason, not the schema's: `write` takes a path and is
+			// refused by the deny list, so its sentence stays the plain one it always was.
+			const reason =
+				!denied.has(toolName) && door(toolName) === "path"
+					? `"${toolName}" takes a file path and is not a known reader.`
+					: `"${toolName}" is not read-only.`;
+			return { block: true, reason: `${reason}${guidance}` };
 		},
 	};
 }
