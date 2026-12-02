@@ -35,7 +35,7 @@ import {
 import { boardVerbsOf, isReadCall, pinReadOnlySubagent } from "../../lib/host/policy.ts";
 import { writeRefusal } from "../../lib/workflow/actions.ts";
 import { BASH_TOOL, QUESTION_TOOL, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
-import { clip } from "../../lib/tui/columns.ts";
+import { clip } from "../../lib/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { registerPlansCommand } from "./plans-command.ts";

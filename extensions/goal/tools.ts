@@ -12,7 +12,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { GOAL_TOOL } from "../../lib/host/tool-names.ts";
 import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import { callLine, detailsOrLine } from "../../lib/tui/tool.ts";
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { formatCallText, formatGoalText } from "./format.ts";

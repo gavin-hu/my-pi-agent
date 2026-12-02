@@ -15,15 +15,14 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../../lib/core/text.ts";
 import {
 	detailBlockRows,
-	dockListFrame,
+	placeSections,
 	screenHint,
 	type ScreenHint,
 	type ViewportRowsSource,
-} from "../../../../lib/tui/chrome.ts";
-import { clip, fitCells, splitRow } from "../../../../lib/tui/columns.ts";
+} from "../../../../lib/tui/frame.ts";
 import { formatRange, type ListCursor } from "../../../../lib/tui/cursor.ts";
+import { BODY_INDENT, cells, clip } from "../../../../lib/tui/fit.ts";
 import { SEPARATORS } from "../../../../lib/tui/glyphs.ts";
-import { BODY_INDENT } from "../../../../lib/tui/indent.ts";
 import { emptyState } from "../../../../lib/tui/rows.ts";
 import { titleRule } from "../../../../lib/tui/rules.ts";
 import { paint } from "../../../../lib/tui/tokens.ts";
@@ -86,14 +85,14 @@ export function tabsLine(
 		...(chips.length > 0 ? [`  ${chips.map((chip) => paint(theme, chip.color, chip.text)).join(separator)}`] : []),
 	].join("");
 	const right = options.scope === undefined ? "" : paint(theme, "meta", `writes ${options.scope}`);
-	return clip(splitRow(left, right, width), width);
+	return clip(cells([left, right], width, { align: "edges" }), width);
 }
 
 /** One section's counts as whole segments, so a narrow screen drops a count and marks it. */
 export function countsLine(theme: Theme, width: number, segments: readonly SummarySegment[]): string {
 	const separator = paint(theme, "faint", SEPARATORS.item);
 	const styled = segments.map((segment) => paint(theme, segment.color, segment.text));
-	return fitCells(styled, Math.max(1, width - 2), separator, paint(theme, "faint", "…"));
+	return cells(styled, Math.max(1, width - 2), { align: "drop", separator, overflow: paint(theme, "faint", "…") });
 }
 
 /** One group heading: its label, and how many rows sit under it. */
@@ -193,7 +192,7 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	let noteShown = note !== undefined;
 	const budgetFor = (): number => {
 		if (total === undefined) return Math.max(MIN_BODY_ROWS, input.tallest);
-		return total - FRAME_ROWS - detailBlockRows(wide ? [] : detail) - (noteShown ? 1 : 0);
+		return total - FRAME_ROWS - detailBlockRows(wide ? 0 : detail.length) - (noteShown ? 1 : 0);
 	};
 	if (budgetFor() < MIN_BODY_ROWS && !wide) detail = [];
 	if (budgetFor() < MIN_BODY_ROWS && noteShown) noteShown = false;
@@ -220,7 +219,7 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	while (body.length < target) body.push("");
 
 	const side = input.side === undefined ? undefined : input.side(target);
-	const lines = dockListFrame({
+	const lines = placeSections({
 		theme,
 		width,
 		header: input.header,

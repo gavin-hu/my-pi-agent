@@ -7,7 +7,7 @@
  */
 
 import { noteLabel, type MemoryDetails, type MemoryNote, type MemoryScope } from "./types.ts";
-import { clip } from "../../lib/tui/columns.ts";
+import { clip } from "../../lib/tui/fit.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { ARROW, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import type { NoteProblem } from "./store.ts";

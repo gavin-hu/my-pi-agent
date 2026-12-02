@@ -18,9 +18,9 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import type { Component } from "@earendil-works/pi-tui";
+import { type Component, Text } from "@earendil-works/pi-tui";
 import { formatDuration, sanitizeLine, stripControlChars } from "../core/text.ts";
-import { clip, clipLine, type LineClip } from "./columns.ts";
+import { clip, clipLine, type LineClip } from "./fit.ts";
 import { expandHint, SEPARATORS } from "./glyphs.ts";
 import { RenderCache } from "./render-cache.ts";
 import { paint } from "./tokens.ts";
@@ -452,4 +452,28 @@ function messageLines(message: string): string[] {
 	while (start < end && lines[start] === "") start++;
 	while (end > start && lines[end - 1] === "") end--;
 	return lines.slice(start, end);
+}
+
+/**
+ * Reuse the previous render's `Text` component when it is one, so a tool
+ * renderer updates in place instead of allocating on every render. Every
+ * extension's `renderCall`/`renderResult` uses this idiom.
+ */
+export function reuseText(last: unknown, initial = ""): Text {
+	return last instanceof Text ? last : new Text(initial, 0, 0);
+}
+
+/**
+ * A tool result's own `details`, or `undefined` when it is Pi's rejection
+ * result.
+ *
+ * Pi validates a call before `execute`; a validation failure or a permission
+ * block returns `{ content, details: {}, isError: true }` with the reason only
+ * in `content`. A tool's own details always carries at least one field, so an
+ * empty object marks that rejection. Renderers use this to fall back to the
+ * message instead of reading an empty object as state.
+ */
+export function toolDetails<T extends object>(details: unknown): T | undefined {
+	if (typeof details !== "object" || details === null) return undefined;
+	return Object.keys(details).length > 0 ? (details as T) : undefined;
 }
