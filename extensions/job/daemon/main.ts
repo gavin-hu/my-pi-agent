@@ -13,10 +13,8 @@
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { STORE_ENV } from "../protocol.ts";
 import { DAEMON_LIMITS, createDaemon } from "./server.ts";
-
-/** The variable a launcher sets instead of passing the store as an argument. */
-export const STORE_ENV = "PI_JOB_STORE";
 
 /** Where the store directory is: the argument first, then the environment, resolved either way. */
 export function storeDirOf(argv: readonly string[], env: NodeJS.ProcessEnv): string | undefined {

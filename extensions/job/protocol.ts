@@ -17,6 +17,14 @@ import { KILL_SIGNALS, type JobRecord, type KillSignal } from "./types.ts";
 /** The one protocol version this build speaks; a peer on another is refused, never guessed at. */
 export const PROTOCOL_VERSION = 1;
 
+/**
+ * How a launcher names one store to the daemon it starts.
+ *
+ * The program takes the store as its argument when one is given, and this variable otherwise, so a
+ * launcher can spawn it with the store in the environment and nothing on the command line.
+ */
+export const STORE_ENV = "PI_JOB_STORE";
+
 /** Every request a client may send. */
 export const JOB_OPS = [
 	"start",
@@ -145,6 +153,25 @@ function valueOf<T>(field: Field<T>): T | undefined {
 /** The sentence naming an optional field the frame got wrong, or undefined when it is usable. */
 function badField<T>(name: string, field: Field<T>, expected: string): string | undefined {
 	return field.state === "bad" ? `${name} must be ${expected}` : undefined;
+}
+
+/** The tail of every version refusal, so a client can read one back as the handshake's answer. */
+const VERSION_TAIL = `this build speaks protocol version ${PROTOCOL_VERSION}`;
+
+/** What a peer on another version is told, naming the one it spoke and the one this build does. */
+function versionRefusal(seen: string): string {
+	return `got ${seen}; ${VERSION_TAIL}`;
+}
+
+/**
+ * Whether a refusal is that handshake complaint rather than one a later try could satisfy.
+ *
+ * A daemon on another protocol answers `subscribe` with this sentence and nothing else, so the
+ * client needs it as a fact rather than as a string it parses: a mismatch is the one refusal whose fix
+ * is to replace the daemon, never to retry it.
+ */
+export function isVersionRefusal(refusal: string): boolean {
+	return refusal.startsWith("got ") && refusal.endsWith(VERSION_TAIL);
 }
 
 /** `{"v":1,"seq":2,"op":"status","id":"j1"}` and its siblings. */
@@ -315,7 +342,7 @@ export function decodeFrame(line: string): DecodedFrame {
 	if (!isObject(parsed)) return refusalFrame("a frame must be a JSON object");
 	if (parsed.v !== PROTOCOL_VERSION) {
 		const seen = typeof parsed.v === "number" ? `version ${parsed.v}` : "no version";
-		return refusalFrame(`got ${seen}; this build speaks protocol version ${PROTOCOL_VERSION}`, usableSeq(parsed), true);
+		return refusalFrame(versionRefusal(seen), usableSeq(parsed), true);
 	}
 	if (typeof parsed.op === "string") {
 		if (!isSeq(parsed.seq)) return refusalFrame("a request needs a non-negative integer seq");
