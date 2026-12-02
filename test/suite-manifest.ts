@@ -403,6 +403,7 @@ export const LIB_SUITES: readonly string[] = [
 	"board/card",
 	"workflow/card-arg",
 	"workflow/changelog",
+	"workflow/changelog-plan",
 	"board/card-ended",
 	"workflow/claims",
 	"workflow/claims-reclaim",
