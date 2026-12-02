@@ -258,13 +258,13 @@ describe("move", () => {
 			),
 		).toContain("missing: acceptance, scopeOut, verify.");
 		const complete = approved();
-		// A peer that is neither the holder nor the seat cannot open the lane; the seat can, and the
-		// card stays the holder's — `lead-move.test.ts` holds the rest of that allowance.
+		// The sign is the gate and the holder walks it (#1133): a peer is refused, and so is the seat — the
+		// lane is the holder's whatever the pen approved. `lead-move.test.ts` holds the seat's sentence.
 		const opening = { kind: "move", lane: "execute", artifact: provedFor(complete) } as const;
 		expect(refusal(applyOp(complete, opening, OTHER, NOW, boardOf(complete)))).toBe(
 			"#4 is held by billing-core. Only its owner can move it.",
 		);
-		expect(accepted(applyOp(complete, opening, LEAD, NOW, boardOf(complete))).card.lane).toBe("execute");
+		expect(refusal(applyOp(complete, opening, LEAD, NOW, boardOf(complete)))).toContain("moving it stays the holder's");
 		expect(stepOf(complete, opening, CORE).lane).toBe("execute");
 	});
 

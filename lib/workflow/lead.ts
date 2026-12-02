@@ -125,7 +125,8 @@ export function mayMove(
 		if (target === "blocked") return undefined;
 		// The inverse of the park, and the only way out of a card the pen stopped.
 		if (card.lane === "blocked") return undefined;
-		if (card.lane === "plan" && target === "execute") return undefined;
+		// The sign is the gate, and the holder walks it: the pen opens no lane a card it does not hold
+		// is waiting to enter (#1133). Its one close is a card whose holder the bus has lost.
 		const state = heldState(card, holder);
 		if (target === "done" && card.lane === "execute" && (state === "gone" || state === "absent")) return undefined;
 	}
