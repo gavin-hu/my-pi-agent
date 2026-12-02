@@ -12,7 +12,6 @@ import { MemoryPickerComponent } from "../../extensions/memory/view/memory-picke
 import { PlanViewComponent } from "../../extensions/plan/tui.ts";
 import { askViaTui } from "../../extensions/question/view/question-screen.ts";
 import { ContextComponent } from "../../extensions/context/view/context-report.ts";
-import { AgentsBoardComponent } from "../../extensions/subagent/view/agents-board.ts";
 import { RewindListComponent } from "../../extensions/rewind/view/rewind-tui.ts";
 import { TodoListComponent } from "../../extensions/todo/view/todo-screen.ts";
 import { WatchListComponent } from "../../extensions/watch/view/watch-screen.ts";
@@ -22,7 +21,6 @@ import { StatusScreenComponent } from "../../extensions/wechat/view/status-scree
 import { pageColors, setThemeInstance, theme } from "../theme.ts";
 import { frameLines } from "./frames.ts";
 import {
-	AGENT_RUNS,
 	BUS_BOARD,
 	CONTEXT_REPORT,
 	JOBS,
@@ -125,23 +123,6 @@ export const SCREENS: Record<string, Screen> = {
 			new RewindListComponent({
 				points: REWIND_POINTS,
 				theme,
-				onClose: noop,
-				requestRender: noop,
-				viewportRows: () => rows,
-			}).render(width),
-	},
-	agents: {
-		asset: "agents",
-		title: "π - my-pi-agent · /agents",
-		bounds: { left: 80, top: 80, right: 920, bottom: 281 },
-		size: { width: 100, rows: 9 },
-		render: (width, rows) =>
-			new AgentsBoardComponent({
-				runs: () => AGENT_RUNS,
-				theme,
-				now: () => now,
-				onCollect: noop,
-				onCancel: noop,
 				onClose: noop,
 				requestRender: noop,
 				viewportRows: () => rows,

@@ -236,18 +236,10 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// same-named tool from another extension from borrowing the exemption.
 		if (runtime.isOwnTool(toolName)) return undefined;
 		// `subagent` stays active, but only as read-only delegation. The pin is one body with the
-		// board's gate; plan mode adds the one rule that is its own below.
+		// board's gate.
 		if (toolName === SUBAGENT_TOOL) {
 			const unpinned = pinReadOnlySubagent(pi, input);
 			if (unpinned !== undefined) return `Plan mode: ${unpinned} ${BLOCKED_GUIDANCE}`;
-			if (typeof input === "object" && input !== null) {
-				// A background run outlives the call and is reached only through `/agents`, which
-				// refuses while planning: starting one here would spend a child's budget on a
-				// result nobody can collect until the plan is approved.
-				if ((input as Record<string, unknown>).background === true) {
-					return `Plan mode: a background run cannot be inspected or collected while planning; run it in the foreground and wait for it. ${BLOCKED_GUIDANCE}`;
-				}
-			}
 			return undefined;
 		}
 		// The board's two tools stay active so planning can read what it is about to move:

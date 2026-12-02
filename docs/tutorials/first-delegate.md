@@ -3,7 +3,7 @@
 `subagent` gives one task to a specialist agent running in its own Pi process.
 The child reads files and runs commands in a context of its own, so a broad search
 does not fill your conversation — only its final reply comes back. This
-walkthrough takes one agent, then a batch, then a long hand-off you collect later.
+walkthrough takes one agent, then a batch, then a chain.
 
 You need Pi and this package installed — see [Install](../install.md).
 
@@ -51,27 +51,6 @@ Each step receives the previous step's output as `{previous}`, up to 24 KiB of
 it. A chain takes eight steps and stops at the first failure rather than running
 the rest on an answer that never arrived.
 
-## Hand off a long one
-
-For work that outlasts the turn, ask for it in the background:
-
-```text
-Have a worker write the tests in the background while I keep reading this diff.
-```
-
-The call returns at once with a run id, and the child keeps going. `/agents`
-lists it:
-
-| Key | What it does |
-|---|---|
-| `Enter` | open the run: its task, its directory, and what it has said |
-| `c` | collect a finished result into the conversation |
-| `x` | cancel a running one, killing its process group |
-
-The list is newest first, from this session's branch, so a run that never
-finished reads `interrupted` — a restart cannot resume it. Up to four background
-children run at once; what one hands back is capped at 50 KiB of text.
-
 ## Ask for a narrower child
 
 When the answer is all you want, say so in the sentence — the parameters are
@@ -83,9 +62,8 @@ negative count, and do not let it write anything.
 ```
 
 That is `readOnly: true`: the reader toolset, whatever the agent file says. Plan
-mode turns it on for you, and while a plan is unapproved a background run is
-refused too. `agentScope` is the other one you may want: `user` for your own
-agent files, `project` for the repository's `.pi/agents`, or both — and an
+mode turns it on for you. `agentScope` is the other one you may want: `user` for
+your own agent files, `project` for the repository's `.pi/agents`, or both — and an
 untrusted project's agents are offered, not assumed, so the dialog names them
 before any runs. `cwd` roots one task or step elsewhere: the worktree a `worker`
 should write in.
@@ -95,7 +73,7 @@ An agent name that resolves to nothing is refused with the roster it did find.
 ## Where to go next
 
 - [`subagent`](../extensions/subagent.md) — the four built-ins, every parameter,
-  the caps, and both settings.
+  the caps, and its setting.
 - [`plan`](../extensions/plan.md) — read-only delegation while you plan.
 - [`worktree`](../extensions/worktree.md) — the checkout a worker's writes land
   in.

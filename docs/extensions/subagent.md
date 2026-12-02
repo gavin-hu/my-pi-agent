@@ -4,16 +4,12 @@
 The child gets a fresh context window, so a broad search or a second opinion does
 not fill your conversation; only its final reply comes back.
 
-<img src="../../assets/screens/agents.png" alt="The /agents screen: three runs with one running, an explorer still working, a finished reviewer carrying its tokens, a failed worker, and the close, detail, cancel, and select hints" width="1680" height="338">
-
 - **Isolated by design**: each agent has its own context and an explicit tool
   allowlist, so a `worker` cannot reach back into `subagent`.
 - **Four built-ins**, no files needed: `explorer`, `planner`, `reviewer`,
   `worker`.
 - **One, many, or in order**: a single agent, up to eight in parallel (four at a
   time), or a chain where `{previous}` carries the last step's output.
-- **Background runs** keep going after the call returns; `/agents` inspects,
-  collects, or cancels them.
 
 ## What you can do
 
@@ -23,7 +19,6 @@ not fill your conversation; only its final reply comes back.
 | Get a review of a diff | ask for a `reviewer` |
 | Run three investigations at once | ask for parallel tasks |
 | Do steps in order | ask for a chain; each step gets the previous output |
-| Start long work and keep going | a background run, then `/agents` |
 | Use your own agent files | `agentScope` — user, project, or both |
 | Force a delegation that cannot write or fetch | `readOnly: true` (plan mode does it for you) |
 | Give a step its own directory | `cwd` per task or step |
@@ -42,7 +37,7 @@ subagent({ agent: "explorer", task: "Find where HTTP is retried" })
 
 The child works in its own process; the reply is the summary, with its usage.
 [Hand a task to another agent](../tutorials/first-delegate.md) walks one agent, a
-parallel batch, a chain, and a background run you collect from `/agents`.
+parallel batch, and a chain.
 
 ## Reference
 
@@ -57,27 +52,17 @@ parallel batch, a chain, and a background run you collect from `/agents`.
 
 **The call.** One mode per call: `agent` + `task`; `tasks[]` for a parallel batch;
 `chain[]` for ordered steps. Plus optional `cwd`, `agentScope`
-(`user`/`project`/`both`), `readOnly`, and — single mode only — `background`.
-An unknown agent name is refused with the roster it resolved.
-
-**The board.** `/agents` lists running and finished background runs; `Enter` opens
-one, `c` collects a finished result into the conversation, `x` cancels a running
-one. Outside the TUI the same runs print as a list.
+(`user`/`project`/`both`), and `readOnly`. An unknown agent name is refused with the
+roster it resolved.
 
 **Bounds.** Parallel: 8 tasks, 4 at once. Chain: 8 steps, stops at the first
 failure. What a step hands the next through `{previous}`: 24 KiB. What one result
-hands the model: 50 KiB, with the full text kept in the tool details. Background:
-4 children at once. A session: 8 delegated children in flight, counted across calls
-by what each call plans to start — a batch of 8 reserves all eight, so a second call
-waits rather than doubling the pool, and a call that would exceed the eight is
-refused whole before any child starts. The background board is counted apart, by
-`backgroundMax`.
+hands the model: 50 KiB, with the full text kept in the tool details. A session: 8
+delegated children in flight, counted across calls by what each call plans to start —
+a batch of 8 reserves all eight, so a second call waits rather than doubling the
+pool, and a call that would exceed the eight is refused whole before any child starts.
 
-**Plan mode.** The tool stays active but every call is forced read-only, and a background
-run cannot be started. `/agents` still lists the runs and cancels one, because a child
-started before the plan was entered is the one write a refusal cannot stop. Collecting a
-finished result is refused with it: a collect writes that result into the session, which
-is what plan mode is holding back.
+**Plan mode.** The tool stays active but every call is forced read-only.
 
 **Read-only.** The child gets the workspace readers and `read_doc` — never a writing
 tool, a shell, or anything that reaches the network. Search and fetch are one
@@ -91,13 +76,8 @@ trusted, so a repository cannot inject a prompt by adding a file.
 
 ## Limits
 
-- Background runs are single-mode: parallel and chain calls wait.
-- A background run belongs to its session — `/tree` does not move it, and a
-  restart cannot resume it (an unfinished start reads `interrupted`).
-- A finished run's collected output is capped at 50 KiB; the detail view keeps a
-  bounded preview.
-- There is no OS notification for a finished run; a TUI notice and `/agents` are
-  the record.
+- A run holds the turn until it finishes; `job` owns work you want to keep
+  running in the background.
 - Children inherit your model and thinking level unless the agent overrides them.
 - A subagent's tools are granted, not filtered: `reviewer` holds the same `bash` a
   `worker` does, and only its prompt keeps it to `git diff/log/show`. One name is the
@@ -111,12 +91,11 @@ trusted, so a repository cannot inject a prompt by adding a file.
 
 | Key | Default | What it does |
 |---|---|---|
-| `timeoutMs` | ten minutes | Deadline per child run (`0` disables); on expiry the whole process group is killed. |
-| `backgroundMax` | `4` | Concurrent background children (1–8). |
+| `timeoutMs` | five minutes | Deadline per child run (`0` disables); on expiry the whole process group is killed. |
 
-They live in the `subagent` section of `bytefly.json`
+It lives in the `subagent` section of `bytefly.json`
 ([configuration](../configuration-reference.md#subagent--delegated-runs)). To switch the
-extension off, toggle `subagent` in `/bytefly`; the tool and `/agents` go with it.
+extension off, toggle `subagent` in `/bytefly`; the tool goes with it.
 
 ## Learn more
 
