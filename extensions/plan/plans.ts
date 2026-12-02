@@ -137,6 +137,14 @@ export interface PlanStore {
 	/** Set the given top-level steps' checkboxes in an existing plan. Throws when the file or any step is invalid. */
 	setSteps(cwd: string, planPath: string, updates: StepUpdate[]): Promise<StoredPlan>;
 	/**
+	 * Record that a person approved the promise this file holds now, and when.
+	 *
+	 * The revision does not move: an approval is not an edit. A refinement that changes a
+	 * promise field clears it, which is what makes "this is not the plan I approved" a
+	 * comparison rather than a memory.
+	 */
+	setApproval(cwd: string, planPath: string, at: string): Promise<StoredPlan>;
+	/**
 	 * Replace the comments of `options.author` (the owner when absent) and keep every other
 	 * writer's, writing only into the revision `options.expect` names when it is given — the
 	 * check and the write share one turn of the per-plan queue.
@@ -449,6 +457,32 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 	 * writer's in place. The file must already be a contained plan, so this is the
 	 * same path-safe write as `setSteps`.
 	 */
+	const setApproval = async (cwd: string, planPath: string, at: string): Promise<StoredPlan> => {
+		const { writeAtomic } = await import("./plan-files.ts");
+		const { parseRecord, promisesHash } = await import("./record.ts");
+		const { renderRecord } = await import("./record-write.ts");
+		const resolved = await queueKey(cwd, planPath);
+		return withFileMutationQueue(resolved, async () => {
+			const plan = await read(cwd, planPath);
+			if (!plan) throw new Error("No plan file there; pass a plan_path written by `plan` action `write`.");
+			const record = parseRecord(plan.content);
+			if (!record.ok) {
+				throw new Error(`${plan.relativePath} has no promise block to approve: ${record.error.message}`);
+			}
+			const stamped = renderRecord(
+				{ ...record.record, approved: { at, promises: promisesHash(record.record) } },
+				record.body,
+			);
+			writeAtomic(plan.path, stamped);
+			return {
+				path: plan.path,
+				relativePath: plan.relativePath,
+				content: stamped,
+				bytes: Buffer.byteLength(stamped, "utf-8"),
+			};
+		});
+	};
+
 	const saveFeedback = async (
 		cwd: string,
 		planPath: string,
@@ -557,5 +591,5 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 		return summaries;
 	};
 
-	return { dirFor, write, read, remove, index, setSteps, saveFeedback, takeNotice };
+	return { dirFor, write, read, remove, index, setSteps, setApproval, saveFeedback, takeNotice };
 }

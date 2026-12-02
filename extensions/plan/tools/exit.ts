@@ -256,6 +256,13 @@ export async function executeExit(
 		};
 	}
 
+	// The file records what the person approved, so "this is not the plan I approved" is a
+	// comparison: a refinement that changes a promise field clears the stamp, and one that
+	// moves only the steps keeps it. Best-effort, after an approval that already happened.
+	const stamped = await runtime.plans
+		.setApproval(ctx.cwd, decision.plan.path, new Date().toISOString())
+		.then(() => undefined)
+		.catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 	runtime.disable(ctx);
 	// A plan refined and approved again seeds over the list its first approval made:
 	// the items those approvals appended are the ones this one may replace.
@@ -295,7 +302,7 @@ export async function executeExit(
 		content: [
 			{
 				type: "text",
-				text: `Plan approved. Plan mode is off and write access is restored. The plan file ${decision.plan.relativePath} is the source of truth; follow its steps.${browserNote}${tail}${goalNote}${listing}`,
+				text: `Plan approved. Plan mode is off and write access is restored. The plan file ${decision.plan.relativePath} is the source of truth; follow its steps.${stamped === undefined ? "" : ` Note: the approval could not be written into the plan (${stamped}); it stands in this session.`}${browserNote}${tail}${goalNote}${listing}`,
 			},
 		],
 		details: {
