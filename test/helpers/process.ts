@@ -11,7 +11,14 @@ import { EventEmitter } from "node:events";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import type { Readable } from "node:stream";
 import { waitTimeoutMessage } from "./wait-site.ts";
-import type { KillTreeFn, LivenessFn, SpawnFn, SpawnedProcess, StartTokenFn } from "../../lib/host/spawn.ts";
+import type {
+	KillTreeFn,
+	LivenessFn,
+	SpawnFn,
+	SpawnedProcess,
+	SpawnOptions as HostSpawnOptions,
+	StartTokenFn,
+} from "../../lib/host/spawn.ts";
 import type { SpawnFn as SubagentSpawnFn } from "../../extensions/subagent/types.ts";
 
 /** A recording stand-in for a job's stdin pipe. */
@@ -59,7 +66,7 @@ export class JobChild extends EventEmitter implements SpawnedProcess {
 	signals: string[] = [];
 	command = "";
 	cwd = "";
-	options: { cwd: string; env?: NodeJS.ProcessEnv; detachOutput?: boolean; stdin?: boolean } | undefined;
+	options: HostSpawnOptions | undefined;
 	unrefed = false;
 
 	get stdin(): FakeStdin | null {

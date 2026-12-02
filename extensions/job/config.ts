@@ -25,17 +25,12 @@ export interface JobsConfig {
 	maxLogBytes: number;
 	/** Grace period before a SIGTERM escalates to SIGKILL. */
 	killGraceMs: number;
+	/** Live jobs at which the store's daemon refuses a new one. */
+	maxRunning: number;
+	/** Quiet time with no job and no live session before the store's daemon exits. */
+	daemonIdleMs: number;
 	/** Status-chip refresh interval while jobs run. */
 	repaintMs: number;
-	/**
-	 * How old a session's heartbeat may be before its pid is re-checked against the process
-	 * it named.
-	 *
-	 * The heartbeat only ticks while a job runs, so age alone means the session is idle, not
-	 * gone: a quiet session keeps its jobs. The token check is what catches a pid that has
-	 * since been reused by another program.
-	 */
-	sessionTtlMs: number;
 	/** Override for the registry directory; defaults under the agent dir. */
 	registryDir: string | undefined;
 }
@@ -49,10 +44,22 @@ export const DEFAULT_CONFIG: JobsConfig = {
 	maxLogLines: 100,
 	maxLogBytes: 8 * 1024 * 1024,
 	killGraceMs: 5000,
+	maxRunning: 8,
+	daemonIdleMs: 60_000,
 	repaintMs: 1000,
-	sessionTtlMs: 60_000,
 	registryDir: undefined,
 };
+
+/** The subset of the section the daemon runs with, as its launcher hands it over. */
+export function daemonLimitsOf(config: JobsConfig): Record<string, number> {
+	return {
+		maxRunning: config.maxRunning,
+		maxJobs: config.maxJobs,
+		maxLogBytes: config.maxLogBytes,
+		killGraceMs: config.killGraceMs,
+		daemonIdleMs: config.daemonIdleMs,
+	};
+}
 
 /** Normalize one merged config object over the running base. */
 export function normalizeConfig(raw: Record<string, unknown> | undefined, base: JobsConfig): JobsConfig {
@@ -67,8 +74,9 @@ export function normalizeConfig(raw: Record<string, unknown> | undefined, base: 
 		maxLogLines: clampInteger(raw.maxLogLines, base.maxLogLines, 1, 5000),
 		maxLogBytes: clampInteger(raw.maxLogBytes, base.maxLogBytes, 0, 1024 * 1024 * 1024),
 		killGraceMs: clampInteger(raw.killGraceMs, base.killGraceMs, 0, 60_000),
+		maxRunning: clampInteger(raw.maxRunning, base.maxRunning, 1, 32),
+		daemonIdleMs: clampInteger(raw.daemonIdleMs, base.daemonIdleMs, 5_000, 600_000),
 		repaintMs: clampInteger(raw.repaintMs, base.repaintMs, 100, 10_000),
-		sessionTtlMs: clampInteger(raw.sessionTtlMs, base.sessionTtlMs, 5_000, 600_000),
 		registryDir: registryDir || undefined,
 	};
 }
