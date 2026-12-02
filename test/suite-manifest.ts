@@ -93,6 +93,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"shelve",
 		"signs",
 		"snapshot",
+		"stale-note",
 		"board",
 		"card",
 		"card-gates",

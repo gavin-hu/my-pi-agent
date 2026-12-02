@@ -97,7 +97,7 @@ one flat namespace.
 | [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive`, and the write that bumps the revision. |
 | [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `note`, `approve`, `review`, `drop`. |
 | [`workflow/actions.ts`](./workflow/actions.ts) | The action list, and which of them can change a working tree. |
-| [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, `refusalFor`, `plansGone`. |
+| [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, `refusalFor`, `plansGone`, `staleRuleOn`, `primeRuleGuard`. |
 | [`workflow/answer.ts`](./workflow/answer.ts) | The result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`, `isUntold`. |
 | [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
 | [`workflow/bound.ts`](./workflow/bound.ts) | The shelf bound a person writes: `shelfWidth`. |
