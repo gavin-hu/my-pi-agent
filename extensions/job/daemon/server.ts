@@ -29,6 +29,7 @@ import {
 	isPidAlive,
 	startTokenOf,
 } from "../../../lib/host/spawn.ts";
+import { messageOf } from "../../../lib/core/errors.ts";
 import { sanitizeUntrustedLine } from "../../../lib/core/text.ts";
 import { jobdPidPath, jobdSocketPath } from "../paths.ts";
 import type { JobRecord } from "../types.ts";
@@ -153,8 +154,6 @@ type StoreRequest = Exclude<JobRequest, { op: "subscribe" }>;
 
 /** What one op answered: the result its reply carries, or the sentence saying why not. */
 type Outcome = { ok: true; result?: unknown } | { ok: false; refusal: string };
-
-const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 export function createDaemon(options: DaemonOptions): Daemon {
 	const { dir } = options;

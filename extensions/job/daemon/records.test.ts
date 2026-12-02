@@ -2,10 +2,11 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
+import { jobFacts } from "../../../test/helpers/fixtures/job.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { sessionHash } from "../paths.ts";
 import { jobDir, reserveJobId } from "./ids.ts";
-import { createRecords, type JobFacts, type JobRecords } from "./records.ts";
+import { createRecords, type JobRecords } from "./records.ts";
 
 const temps = makeTempTracker();
 afterEach(() => temps.flush());
@@ -13,24 +14,6 @@ afterEach(() => temps.flush());
 function store(prefix = "pi-jobs-store-"): { dir: string; records: JobRecords } {
 	const dir = temps.track(tempDir(prefix));
 	return { dir, records: createRecords(dir) };
-}
-
-function facts(overrides: Partial<JobFacts> = {}): JobFacts {
-	return {
-		id: "j1",
-		command: "sleep 99",
-		cwd: "/repo",
-		label: "sleep",
-		startedAt: 10,
-		pid: 4242,
-		startToken: null,
-		detached: false,
-		wake: false,
-		stdin: false,
-		sessionId: "session-a",
-		deadlineAt: null,
-		...overrides,
-	};
 }
 
 describe("job ids", () => {
@@ -68,9 +51,9 @@ describe("job store", () => {
 	test("meta.json round-trips the facts, and list answers oldest first", async () => {
 		const { dir, records } = store();
 		const second = await records.reserve();
-		await records.writeMeta(facts({ id: second, startedAt: 20 }));
+		await records.writeMeta(jobFacts({ id: second, startedAt: 20 }));
 		const first = await records.reserve();
-		await records.writeMeta(facts({ id: first, startedAt: 5, command: "bun test" }));
+		await records.writeMeta(jobFacts({ id: first, startedAt: 5, command: "bun test" }));
 
 		const listed = await records.list();
 		expect(listed.map((job) => job.facts.id)).toEqual([first, second]);
@@ -83,7 +66,7 @@ describe("job store", () => {
 		const { dir, records } = store();
 		mkdirSync(join(dir, "j1"));
 		mkdirSync(join(dir, "j2"));
-		await records.writeMeta(facts({ id: "j2" }));
+		await records.writeMeta(jobFacts({ id: "j2" }));
 		writeFileSync(join(dir, "j3"), "not a directory");
 		writeFileSync(join(dir, "jobd.pid"), "{}");
 		expect((await records.list()).map((job) => job.facts.id)).toEqual(["j2"]);
@@ -95,25 +78,25 @@ describe("job store", () => {
 		writeFileSync(join(dir, "j1", "meta.json"), "{ half a document");
 		mkdirSync(join(dir, "j2"));
 		writeFileSync(join(dir, "j2", "meta.json"), JSON.stringify({ id: "j2", command: "x" }));
-		await records.writeMeta(facts({ id: "j3" }));
+		await records.writeMeta(jobFacts({ id: "j3" }));
 		expect((await records.list()).map((job) => job.facts.id)).toEqual(["j3"]);
 	});
 
 	test("meta.json names the id it is filed under, or it is not that job's record", async () => {
 		const { dir, records } = store();
 		mkdirSync(join(dir, "j1"));
-		await records.writeMeta(facts({ id: "j1" }));
-		await records.writeMeta(facts({ id: "j2" }));
+		await records.writeMeta(jobFacts({ id: "j1" }));
+		await records.writeMeta(jobFacts({ id: "j2" }));
 		// A meta.json naming another job is not this directory's record: the directory name is
 		// the id, so the file is what a reader trusts for the facts and the name for the entry.
-		writeFileSync(join(dir, "j2", "meta.json"), JSON.stringify(facts({ id: "j9" })));
+		writeFileSync(join(dir, "j2", "meta.json"), JSON.stringify(jobFacts({ id: "j9" })));
 		expect((await records.list()).map((job) => job.facts.id)).toEqual(["j1"]);
 		expect(await records.read("j2")).toBeUndefined();
 	});
 
 	test("exit is written once, and a second reap is refused", async () => {
 		const { dir, records } = store();
-		await records.writeMeta(facts({ id: "j1" }));
+		await records.writeMeta(jobFacts({ id: "j1" }));
 		const exit = { status: "exited" as const, code: 0, signal: null, finishedAt: 99 };
 		expect(await records.settle("j1", exit)).toBe(true);
 		expect((await records.read("j1"))?.exit).toEqual(exit);
@@ -130,7 +113,7 @@ describe("job store", () => {
 
 	test("a report marker is one empty file per session, named by the session's hash", async () => {
 		const { dir, records } = store();
-		await records.writeMeta(facts({ id: "j1" }));
+		await records.writeMeta(jobFacts({ id: "j1" }));
 		await records.markReported("j1", "session-a");
 		await records.markReported("j1", "session-a");
 		await records.markReported("j1", "session-b");
@@ -142,10 +125,10 @@ describe("job store", () => {
 
 	test("prune drops the oldest settled jobs past maxJobs and never a running one", async () => {
 		const { dir, records } = store();
-		await records.writeMeta(facts({ id: "j1", startedAt: 1 }));
-		await records.writeMeta(facts({ id: "j2", startedAt: 2 }));
+		await records.writeMeta(jobFacts({ id: "j1", startedAt: 1 }));
+		await records.writeMeta(jobFacts({ id: "j2", startedAt: 2 }));
 		await records.settle("j2", { status: "exited", code: 0, signal: null, finishedAt: 5 });
-		await records.writeMeta(facts({ id: "j3", startedAt: 3 }));
+		await records.writeMeta(jobFacts({ id: "j3", startedAt: 3 }));
 		await records.settle("j3", { status: "failed", code: 2, signal: null, finishedAt: 6 });
 
 		expect(await records.prune(1)).toEqual(["j2"]);
@@ -156,7 +139,7 @@ describe("job store", () => {
 
 	test("remove takes the whole directory, and a removed job is not read back", async () => {
 		const { dir, records } = store();
-		await records.writeMeta(facts({ id: "j1" }));
+		await records.writeMeta(jobFacts({ id: "j1" }));
 		writeFileSync(join(records.pathOf("j1"), "log"), "output\n");
 		expect(records.pathOf("j1")).toBe(jobDir(dir, "j1"));
 		await records.remove("j1");
@@ -167,7 +150,7 @@ describe("job store", () => {
 	test("an id that is not a job id is not a record, whatever is on disk", async () => {
 		const { dir, records } = store();
 		mkdirSync(join(dir, "elsewhere"));
-		await records.writeMeta(facts({ id: "elsewhere" }));
+		await records.writeMeta(jobFacts({ id: "elsewhere" }));
 		expect(await records.read("elsewhere")).toBeUndefined();
 		expect(await records.list()).toEqual([]);
 	});
