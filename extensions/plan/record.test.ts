@@ -83,6 +83,36 @@ describe("the promise block", () => {
 		expect(readBack.record.checks[0]?.claim).toBe("- looks like a list item");
 		expect(readBack.record.checks[0]?.run).toBe("{ stays a scalar }");
 	});
+
+	test("a quoted list item keeps the colon it contains", () => {
+		// The writer quotes any value containing `:`, so a bare-string item is emitted as
+		// `- "…: …"`; reading that back as a `key: value` pair is what loses a plan.
+		const quoted: PlanRecord = {
+			...RECORD,
+			not_doing: ["Two things: A and B.", "and a second: entry"],
+		};
+		const readBack = read(renderBlock(quoted));
+		expect(readBack.ok).toBe(true);
+		if (!readBack.ok) return;
+		expect(readBack.record.not_doing).toEqual(quoted.not_doing);
+	});
+
+	test("every scalar field survives the characters the writer quotes", () => {
+		const tricky = 'a: b # { } [ ] , - and a "quote"';
+		const awkward: PlanRecord = {
+			...RECORD,
+			outcome: tricky,
+			checks: [{ claim: tricky, run: tricky }],
+			not_doing: [tricky],
+			alternatives: [{ chose: tricky, over: tricky, because: tricky }],
+			deviations: [{ step: 1, did: tricky, because: tricky }],
+			comments: [{ field: "checks", author: tricky, text: tricky }],
+		};
+		const readBack = read(renderBlock(awkward));
+		expect(readBack.ok).toBe(true);
+		if (!readBack.ok) return;
+		expect(readBack.record).toEqual(awkward);
+	});
 });
 
 describe("what the block refuses", () => {
