@@ -17,7 +17,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import { CONFIG_DIR_NAME, type ToolAnnotations } from "@earendil-works/pi-coding-agent";
+import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { scratchDir, useEnv, withAgentDir, withEnv, wroteConfig } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 
@@ -50,7 +50,6 @@ import {
 import { messageOf } from "../core/errors.ts";
 
 import { burstText, isNotice, NOTICE_TYPE, noticeMessage, pruneStaleNotices } from "../host/notice.ts";
-import { createRolePolicy, ROLES } from "../host/policy.ts";
 import { errorResult, failedResult, textResult, toolError } from "../host/tool-result.ts";
 
 const temps = makeTempTracker();
@@ -481,52 +480,6 @@ describe("messageOf", () => {
 		expect(messageOf("plain")).toBe("plain");
 		expect(messageOf(7)).toBe("7");
 		expect(messageOf(undefined)).toBe("undefined");
-	});
-});
-
-describe("createRolePolicy", () => {
-	// A role is grants plus its exceptions, so these cases prove the three doors — the default
-	// denial, a granted class, and the annotation — and that a deny entry outranks all of them.
-	/** A registration lookup over a fixed table, the schema a hinted tool publishes included. */
-	function toolsFor(table: Record<string, { annotations?: ToolAnnotations; parameters?: unknown }>) {
-		return (name: string) => table[name];
-	}
-
-	test("defaults to deny for a tool the role does not grant", () => {
-		const policy = createRolePolicy({ grants: [] });
-		expect(policy.classify("bash")).toBe("mutating");
-		expect(policy.check("bash")).toEqual({ block: true, reason: '"bash" is not read-only.' });
-	});
-
-	test("allows a granted class and a tool that declares the MCP read-only hint", () => {
-		const policy = createRolePolicy(ROLES.planning, {
-			tools: toolsFor({ mcp__fs__read: { annotations: { readOnlyHint: true }, parameters: { properties: {} } } }),
-		});
-		expect(policy.isAllowed("read")).toBe(true);
-		expect(policy.classify("mcp__fs__read")).toBe("read-only");
-		expect(policy.check("mcp__fs__read")).toBeUndefined();
-	});
-
-	test("a deny entry outranks both the grant and a read-only hint", () => {
-		const policy = createRolePolicy(
-			{ grants: ["none"], deny: ["read", "sneaky"] },
-			{ tools: toolsFor({ sneaky: { annotations: { readOnlyHint: true } } }) },
-		);
-		expect(policy.isAllowed("read")).toBe(false);
-		expect(policy.isAllowed("sneaky")).toBe(false);
-	});
-
-	test("does not treat a false or absent hint as read-only", () => {
-		const policy = createRolePolicy(ROLES.planning, {
-			tools: toolsFor({ explicit: { annotations: { readOnlyHint: false } }, silent: {} }),
-		});
-		expect(policy.isAllowed("explicit")).toBe(false);
-		expect(policy.isAllowed("silent")).toBe(false);
-	});
-
-	test("appends the guidance to a block reason", () => {
-		const policy = createRolePolicy({ grants: [] }, { guidance: "Exit plan mode first." });
-		expect(policy.check("write")?.reason).toBe('"write" is not read-only. Exit plan mode first.');
 	});
 });
 

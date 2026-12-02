@@ -58,7 +58,7 @@ one flat namespace.
 | [`host/notice.ts`](./host/notice.ts) | The shared transcript notice: `NOTICE_TYPE`, `NoticeDetails`, `NoticeItem`, `noticeMessage`, `isNotice`, `pruneStaleNotices`, `burstText`, `retainNewest`. |
 | [`host/pdf.ts`](./host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: `pdfGuidance`, `PdfUnavailableError`, `pdfTextFromResult`, the lazy `extractPdfText`. |
 | [`host/pi-invocation.ts`](./host/pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent` and bytefly's doctor surface. |
-| [`host/policy.ts`](./host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `ROLES`, `createRolePolicy`, `WORKSPACE_READERS`, `isBoardRead`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`. |
+| [`host/policy.ts`](./host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isReadCall`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
 | [`host/rails.ts`](./host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
 | [`host/report.ts`](./host/report.ts) | The pending-report channel: `createPendingReporter`, `registerPendingChannel`, and the turn-edge handlers that report at the next turn. |
 | [`host/requirements.ts`](./host/requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
