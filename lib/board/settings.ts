@@ -56,6 +56,35 @@ export function readWipSettings(cwd: string, options: { agentDir?: string } = {}
 	return loadConfigSection(cwd, "board", DEFAULT_WIP, normalizeWipConfig, options);
 }
 
+/**
+ * Who answers the pen's gates: the person at the keyboard, or the lead's own judgement.
+ *
+ * Two words, and the same two a sign records, so a round, a setting and an audit line cannot carry
+ * three ideas: `person` is a board where a human signs, `lead` is one that runs unattended — the
+ * lead signs, lands and decides for itself. The default is `person`, because a board that grants
+ * itself judgement the first time nobody says otherwise is the failure this setting exists against.
+ */
+export type BoardAuthority = "person" | "lead";
+
+/** Who answers when nobody said: the person, so autonomy is a decision a file makes. */
+export const DEFAULT_AUTHORITY: BoardAuthority = "person";
+
+/** The authority a file asks for; anything this build does not know is the default, not an error. */
+export function normalizeAuthority(raw: unknown, base: BoardAuthority = DEFAULT_AUTHORITY): BoardAuthority {
+	return raw === "lead" || raw === "person" ? raw : base;
+}
+
+/** One board's authority: the `board` section, the project's layer over the global one. */
+export function readAuthoritySetting(cwd: string, options: { agentDir?: string } = {}): BoardAuthority {
+	return loadConfigSection(
+		cwd,
+		"board",
+		DEFAULT_AUTHORITY,
+		(raw, base) => normalizeAuthority(raw?.authority, base),
+		options,
+	);
+}
+
 /** What a project's `team` section says: who is on the team. */
 export interface TeamConfig {
 	/**

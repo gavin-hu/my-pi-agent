@@ -27,9 +27,11 @@
 
 import { configSection, configValueAt } from "../../../lib/host/config.ts";
 import {
+	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WIP,
 	MAX_WIP,
+	normalizeAuthority,
 	normalizeTeamConfig,
 	normalizeWipConfig,
 } from "../../../lib/board/settings.ts";
@@ -147,6 +149,12 @@ export interface SettingsSnapshot {
 const ON_OFF: readonly SettingOption[] = [
 	{ value: "false", label: "Off" },
 	{ value: "true", label: "On" },
+];
+
+/** Who answers the board's pen: the words the loader reads, in the order a screen offers them. */
+const AUTHORITY: readonly SettingOption[] = [
+	{ value: "person", label: "A person signs" },
+	{ value: "lead", label: "The lead signs for itself" },
 ];
 
 /**
@@ -347,6 +355,18 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		config: { section: "board", path: ["wip", "perOwner"] },
 	},
 	{
+		id: "board.authority",
+		group: "Board",
+		label: "Who signs",
+		description:
+			"Whether a person answers the board's pen or the lead does: `person` (the default) needs a keyboard for every sign, land and decision, `lead` lets the lead run unattended. `bytefly.json` `board.authority`.",
+		source: "bytefly",
+		kind: "enum",
+		fallback: DEFAULT_AUTHORITY,
+		options: AUTHORITY,
+		config: { section: "board", path: ["authority"] },
+	},
+	{
 		id: "team.teammates",
 		group: "Team",
 		label: "Teammates",
@@ -451,9 +471,19 @@ const SECTION_READERS: Partial<Record<ConfigSectionName, SectionReader>> = {
 	// `normalizeWipConfig` is the loader's own layering, and it answers the limits flat
 	// (`{perOwner, plan, execute}`) while a row's path is the document's spelling — `["wip",
 	// "plan"]`. Both halves of that difference were wrong once: the section was given to a
-	// document reader, and the answer was looked up under `wip`.
+	// document reader, and the answer was looked up under `wip`. So the reader rebuilds the
+	// document's own shape: the limits under `wip`, and the authority beside them.
 	board: (globalRaw, projectRaw, path) =>
-		configValueAt(normalizeWipConfig(projectRaw, normalizeWipConfig(globalRaw, DEFAULT_WIP)), path.slice(1)),
+		configValueAt(
+			{
+				wip: normalizeWipConfig(projectRaw, normalizeWipConfig(globalRaw, DEFAULT_WIP)),
+				authority: normalizeAuthority(
+					projectRaw?.authority,
+					normalizeAuthority(globalRaw?.authority, DEFAULT_AUTHORITY),
+				),
+			},
+			path,
+		),
 	team: (globalRaw, projectRaw, path) =>
 		configValueAt(normalizeTeamConfig(projectRaw, normalizeTeamConfig(globalRaw, DEFAULT_TEAM_CONFIG)), path),
 };

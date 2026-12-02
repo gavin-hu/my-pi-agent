@@ -163,14 +163,15 @@ export interface Card {
 	 */
 	blocked?: CardBlock;
 	/**
-	 * When this card was last offered to the team, and nobody has taken it.
+	 * When this card was last offered, and to whom when the offer named a peer.
 	 *
-	 * An offer is a bus event, and an event leaves nothing behind: a card offered to three
-	 * sessions that all ignored it read exactly like one nobody had looked at. This is the
-	 * one fact an offer can leave, and every answer to it — a claim, an assignment, a
-	 * release, a move — clears it, so a record here means the offer is still open.
+	 * An offer is a bus event and an event leaves nothing behind, so this is the one fact it can
+	 * leave: a claim, a release or a move clears it, and a record here means the offer is open.
+	 * `offeredTo` is advice, never a claim — the named session hears first and anyone may still
+	 * take the card, because the session that offered it holds no veto.
 	 */
 	offeredAt?: number;
+	offeredTo?: CardOwner;
 	/**
 	 * Why this pool card is set aside, when it is.
 	 *
@@ -455,9 +456,8 @@ export function isCard(value: unknown): value is Card {
 	if (card.landed !== undefined && !isLanding(card.landed)) return false;
 	if (card.blocked !== undefined && !isBlock(card.blocked)) return false;
 	if (card.shelved !== undefined && !isShelved(card.shelved)) return false;
-	if (card.offeredAt !== undefined && (typeof card.offeredAt !== "number" || !Number.isInteger(card.offeredAt))) {
-		return false;
-	}
+	if (card.offeredAt !== undefined && !Number.isInteger(card.offeredAt)) return false;
+	if (card.offeredTo !== undefined && !isOwner(card.offeredTo)) return false;
 	if (card.priority !== undefined && !PRIORITIES.includes(card.priority as Priority)) return false;
 	if (card.type !== undefined && !CARD_TYPES.includes(card.type as CardType)) return false;
 	if (card.breaking !== undefined && typeof card.breaking !== "boolean") return false;

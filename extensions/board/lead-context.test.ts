@@ -9,6 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
+import { boardConfig } from "../../lib/workflow/config.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
@@ -25,6 +26,7 @@ import {
 
 const EMPTY: LeadFacts = {
 	// The lease is read on every turn, so an empty fact set still says what the record said.
+	authority: "lead",
 	standing: { kind: "absent" },
 	approve: [],
 	requested: [],
@@ -66,22 +68,27 @@ describe("countedList", () => {
 
 describe("the standing line", () => {
 	/** One line of the seat's block, from the facts the turn read. */
-	const first = (standing: LeadFacts["standing"]): string =>
-		buildLeadContext({ ...EMPTY, standing }).split("\n")[0] ?? "";
+	const first = (standing: LeadFacts["standing"], authority: "person" | "lead" = "lead"): string =>
+		buildLeadContext({ ...EMPTY, authority, standing }).split("\n")[0] ?? "";
 
-	test("names the holder, the term left, and the grants the mode carries", () => {
-		const line = first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true });
+	test("names the holder, the term left, and the hand the pen is in", () => {
+		// The authority is the setting's word, and it is what a reader acts on: what the seat may *call* is
+		// the policy's and a refusal's, so it no longer rides this line (#1133).
+		const line = first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true }, "lead");
 		expect(line).toStartWith(LEAD_CONTEXT_MARKER);
-		expect(line).toContain("seat: gavin · 14m left");
-		// The grants are the mode's constant, so the line cannot advertise a surface the policy lost.
-		expect(line).toContain("grants none, session, board");
+		expect(line).toContain("lead: gavin · 14m left");
+		expect(line).toContain("pen: the lead");
 		// The charter is stated nowhere else, and a seat that reads only ids still has to know it.
 		expect(line).toContain("code is a card");
+		// The same line on a board whose setting is the person's: the hand is the one that differs.
+		expect(first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true }, "person")).toContain(
+			"pen: a person",
+		);
 	});
 
 	test("says who holds it when the record is not this session's", () => {
 		expect(first({ kind: "held", holder: "tom", left: 14 * 60_000, mine: false })).toContain(
-			"seat: tom holds it, 14m left",
+			"lead: tom holds it, 14m left",
 		);
 	});
 
@@ -92,8 +99,8 @@ describe("the standing line", () => {
 
 	test("tells nobody-holds-it from a record that cannot be read", () => {
 		// One is an invitation to take the seat; the other is a thing to report rather than fill.
-		expect(first({ kind: "absent" })).toContain("seat: nobody holds it");
-		expect(first({ kind: "unreadable" })).toContain("seat: the record cannot be read");
+		expect(first({ kind: "absent" })).toContain("lead: none — nobody holds it");
+		expect(first({ kind: "unreadable" })).toContain("lead: none — the record cannot be read");
 	});
 });
 
@@ -101,6 +108,7 @@ describe("buildLeadContext", () => {
 	const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
 	/** A full board: every group past its cap, a long decision each, and peers with mail. */
 	const full: LeadFacts = {
+		authority: "lead",
 		standing: { kind: "held", holder: "gavin", left: 14 * 60_000, mine: true },
 		approve: many,
 		requested: many,
@@ -128,7 +136,7 @@ describe("buildLeadContext", () => {
 	test("says an empty board rather than printing empty lists", () => {
 		const text = buildLeadContext(EMPTY);
 		expect(text).toContain("OWED: nothing to sign.");
-		expect(text).toContain("DECIDE: nothing is parked on a person.");
+		expect(text).toContain("DECIDE: nothing is parked on the pen.");
 		// The counts line still says how empty, and still names both doors.
 		expect(text).toContain("MORE: peers none · pool 0");
 		expect(text).toContain("`board state`");
@@ -217,6 +225,8 @@ describe("leadFacts", () => {
 					dir,
 					scan: async () => ({ cards, skipped: [], bytes: 0 }),
 					archivedCount: async () => 0,
+					// The round names the hand a parked card waits for, so the read asks who answers the pen.
+					config: () => boardConfig({ authority: "lead" }),
 				}) as unknown as BoardStore,
 			roster: async () => roster,
 			now: () => NOW,

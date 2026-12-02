@@ -10,7 +10,6 @@
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { planCtx, planRuntimeSetup, stateEntry, writeEntry } from "../../test/helpers/fixtures/plan.ts";
 import { toolResultEntry } from "../../test/helpers/entries.ts";
 import { PLAN_TOOL } from "./runtime.ts";
@@ -99,53 +98,33 @@ describe("plan runtime — branch restore", () => {
 	});
 });
 
-describe("plan runtime — the seat's door", () => {
+describe("plan runtime — the seat is no mode", () => {
 	/**
-	 * A lead-mode entry: the branch a seated session opens on, and the one state this mode
-	 * must not land on top of. The mode is read from the branch, so a resumed session is refused as
-	 * surely as one that just took the seat.
+	 * A `lead-mode` entry: what an older build wrote on a seated session's branch. It is read by
+	 * nothing now (#1133) — the office is a lease in the store — so a resumed transcript that still
+	 * carries one enters plan exactly as a fresh one does, and no branch can refuse the mode.
 	 */
 	const leadEntry = (enabled = true): unknown => ({
 		type: "custom",
-		customType: LEAD_MODE_ENTRY_TYPE,
+		customType: "lead-mode",
 		data: { enabled },
 	});
 
-	test("refuses to enter while the branch holds the seat, and names the hatch", () => {
+	test("enters on a branch whose old lead entry says the seat was held", () => {
 		const { runtime, activeTools } = planRuntimeSetup();
-		const seat = planCtx({ branch: [leadEntry()] });
+		const legacy = planCtx({ branch: [leadEntry()] });
 
-		expect(runtime.toggle(seat.ctx)).toBe(false);
-		expect(runtime.isEnabled()).toBe(false);
-		expect(seat.notifications.some((line) => line.includes("`/lead drop` gives it back"))).toBe(true);
-		// Nothing was hidden on the way to the refusal: the mode never turned on.
-		expect(activeTools()).toContain("write");
+		expect(runtime.enable(legacy.ctx)).toBeUndefined();
+		expect(runtime.isEnabled()).toBe(true);
+		expect(activeTools()).not.toContain("write");
 	});
 
-	test("answers an entry request with the mode it did not enter", () => {
-		const { runtime } = planRuntimeSetup();
-		const seat = planCtx({ branch: [leadEntry()] });
-
-		// The sentence, not a boolean: `enable` answers with the gate's own words, which is what lets
-		// each door word the refusal once instead of describing it again.
-		expect(runtime.enable(seat.ctx)).toBe("Lead mode holds the seat: `/lead drop` gives it back before planning.");
-		expect(runtime.isEnabled()).toBe(false);
-	});
-
-	test("enters and leaves on a branch that holds no seat", () => {
+	test("enters and leaves on an empty branch", () => {
 		const { runtime, ctx, activeTools } = planRuntimeSetup();
 
 		expect(runtime.toggle(ctx)).toBe(true);
 		expect(activeTools()).not.toContain("write");
 		expect(runtime.toggle(ctx)).toBe(false);
 		expect(activeTools()).toContain("write");
-	});
-
-	test("opens again once the seat is withdrawn on the branch", () => {
-		const { runtime } = planRuntimeSetup();
-		const released = planCtx({ branch: [leadEntry(), leadEntry(false)] });
-
-		expect(runtime.enable(released.ctx)).toBeUndefined();
-		expect(runtime.isEnabled()).toBe(true);
 	});
 });

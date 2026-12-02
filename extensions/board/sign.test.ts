@@ -92,7 +92,12 @@ describe("/board sign", () => {
 		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by the person${NOT_TOLD}`);
 		// The line names the lead the record keeps, and the mark says the key wrote it: a session could
 		// not have, because the ask is the most it can do.
-		expect((await store.read(board.id))?.contract?.approved).toEqual({ by: PERSON_SIGN, at: 1_000, person: true });
+		expect((await store.read(board.id))?.contract?.approved).toEqual({
+			by: PERSON_SIGN,
+			at: 1_000,
+			person: true,
+			authority: "person",
+		});
 		board.temps.flush();
 	});
 

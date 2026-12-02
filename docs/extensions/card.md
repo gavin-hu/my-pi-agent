@@ -2,7 +2,7 @@
 
 A card is one feature on the board: its lane, its owner, what it waits on, the contract it promises,
 and the notes that explain it. `board` is the list and never names a card; `card` is one card, and
-every one of its fourteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
+every one of its fifteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
 so a call with an id is this page and a call without one is [`board`](board.md)'s.
 
 
@@ -26,8 +26,9 @@ so a call with an id is this page and a call without one is [`board`](board.md)'
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
 | Ask for the contract's signature | `card present 4` — the approval gate, then a person types `/board sign 4` |
 | Block a card | `card move 4 lane: "blocked" blocker "dependency" blockedBy "waiting on the API owner"` |
+| Answer a decision | `card decide 4 lane: "plan" why "keep the old schema"` — the pen records the ruling, and it lands as a note |
 | Explain something | `card note 4 "why the retry is capped at three"` |
-| Hand it to a peer | `card hand 4 to kate` — one live session, or `*` for an offer to every one |
+| Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
 | Set it aside | `card shelve 4 note "waiting on the API owner" until "30d"`; `card unshelve 4` puts it back |
 | Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card move 4 lane: "done"` |
 | Put a finished card away | `card archive 4` — never one an open card still waits on; nothing un-archives |
@@ -55,29 +56,33 @@ review, done.
 
 ## Reference
 
-**Verbs.** Fourteen, seven of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `move`, `note`, `contract`, `present`, `hand`, `shelve`, `unshelve`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `lane` says which verb takes it.
+**Verbs.** Fifteen, eight of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `move`, `decide`, `note`, `contract`, `present`, `hand`, `shelve`, `unshelve`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `lane` says which verb takes it.
 
 **Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person, and `done` is closed. A `move` makes one step from where the card is: `plan`→`execute` or `blocked`, `execute`→`plan`, `blocked`, or `done`, `blocked`→`plan` or `execute`. Nothing moves *into* `backlog` — that is `release`’s word — and nothing moves out of `done`. `execute`
 needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
 needs the spot-check, a landing, the same plan, and is refused while a dependency is open. `blocked` requires a
 `blocker` — `contract`, `dependency`, or `decision` — and a `blockedBy` sentence; the way out follows what the card
 already has, so a card blocked from `execute` resumes there and one blocked from `plan` has to be planned again.
-`execute` and `done` re-read the plan where the write lands and refuse a card whose plan is gone.
+`execute` and `done` re-read the plan where the write lands and refuse a card whose plan is gone. The seat parks a
+card it does not hold — that is its brake, `blocker "decision"` with the reason — and lifts what it parked with
+`decide`, which is that verb's whole job: the pen answers the question and the ruling is the record. A card parked
+by somebody other than its holder resumes only for that session or the person, and one a person held (`/board hold 4`
+at a keyboard) resumes for a person alone — autonomy decides around a human decision, never through it.
 
-**Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). `release` gives it back to `backlog` and
+**Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, the tool set follows the card (#1133): a session holds the readers until one of its cards reaches `execute`, and the tools a card needs arrive there, bounded by the paths it claimed. `release` gives it back to `backlog` and
 frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims
 until that session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
 from an owner whose record says quiet or gone, with the card's previous state described in the notice it sends.
-`hand` writes the owner first and sends the handoff second, so a send that fails leaves the card owned and the
-message owed — running it again is the retry. `hand` needs a team, since a card's owner is a name a peer resolves,
-and refuses `to` yourself (`take` is that act) and a card the board would refuse to hand.
+`hand` records the offer first and sends the message second, so a send that fails leaves the card offered and
+the message owed — running it again is the retry, and `offeredTo` names the peer it was addressed to. `hand` needs
+a team, since the message goes to a session name a peer resolves, and refuses `to` yourself (`take` is that act).
 
 **The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is a person
 at the keyboard typing `/board sign <id>`; the review gate runs the contract's `verify` command first, in the tree
 `root` names, and refuses the ask when the module or suite size gates are red or the command fails. A `root` that
 names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
-not sign a card it holds — it releases it first — and the seat is not the pen: `/board lend <id> [15m]` lends the
-session that presented one signature. A sign that the card has outgrown is re-made by presenting again; a sign a
+not sign a card it holds — it releases it first — and the seat is the pen only where `board.authority` says
+`lead`. A sign that the card has outgrown is re-made by presenting again; a sign a
 card no longer owes is refused rather than silently kept.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and
@@ -128,6 +133,6 @@ Toggle `board` in `/bytefly` to switch the tool off; a session on no team is off
 - [Work a board](../tutorials/first-board.md) — one card through both signatures.
 - [`board`](board.md) — the collection, the round, and the page.
 - [`team`](team.md) — the `/team` round that names a stopped owner's card.
-- [`session-bus`](session-bus.md) — the bus the handoffs and claims travel on.
+- [`session-bus`](session-bus.md) — the bus the offers and claims travel on.
 - [`plan`](plan.md) — the plan a contract points at.
 - [Troubleshooting](../troubleshooting.md) — when a gate refuses the session that holds the card.

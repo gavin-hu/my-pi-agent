@@ -17,7 +17,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { configValueAt } from "../lib/host/config.ts";
-import { DEFAULT_TEAM_CONFIG, DEFAULT_WIP, normalizeTeamConfig, normalizeWipConfig } from "../lib/board/settings.ts";
+import {
+	DEFAULT_AUTHORITY,
+	DEFAULT_TEAM_CONFIG,
+	DEFAULT_WIP,
+	normalizeAuthority,
+	normalizeTeamConfig,
+	normalizeWipConfig,
+} from "../lib/board/settings.ts";
 import { withLeaf } from "./helpers/config.ts";
 import { DEFAULT_CHROME_CONFIG, normalizeChromeConfig } from "../extensions/bytefly/chrome.ts";
 import {
@@ -79,10 +86,13 @@ const WEB_ACCESS_DEFAULTS = { search: DEFAULT_SEARCH_CONFIG, fetch: DEFAULT_FETC
 /** Every section of the shared document, in the order the reference lists them. */
 const SECTIONS: readonly SectionCase[] = [
 	{
-		// The board's section is the two lane limits, and the screen carries one row each.
+		// The board's section is the three limits and who answers its pen, and the screen carries a row each.
 		section: "board",
-		defaults: { wip: DEFAULT_WIP },
-		normalize: (raw) => ({ wip: normalizeWipConfig(raw, DEFAULT_WIP) }),
+		defaults: { wip: DEFAULT_WIP, authority: DEFAULT_AUTHORITY },
+		normalize: (raw) => ({
+			wip: normalizeWipConfig(raw, DEFAULT_WIP),
+			authority: normalizeAuthority(raw.authority, DEFAULT_AUTHORITY),
+		}),
 		jsonOnly: {},
 	},
 	{

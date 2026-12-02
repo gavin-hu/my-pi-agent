@@ -378,15 +378,19 @@ export function peersWithAlarm(
  * read as "that session is gone", and the answer has to stay a question. A roster that simply holds
  * no record of the owner is `absent` — the row a page draws for an owner nothing answers to — and an
  * owner that carries an id is answered by that record alone, so a reused label cannot stand in.
+ *
+ * `ttlMs` is how long a heartbeat stays believable, and one caller asks with more than the bus's own:
+ * the turn-start sweep waits three of them before it treats a quiet owner as one that stopped.
  */
 export function presenceOf(
 	roster: readonly RosterSession[] | undefined,
 	owner: { id?: string; label: string },
 	now: number,
+	ttlMs = SESSION_TTL_MS,
 ): SessionPresence | undefined {
 	if (roster === undefined) return undefined;
 	const record = recordOf(roster, owner);
-	return record === undefined ? "absent" : rosterStateOf(record, now);
+	return record === undefined ? "absent" : rosterStateOf(record, now, ttlMs);
 }
 
 /**

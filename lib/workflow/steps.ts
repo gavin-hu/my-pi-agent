@@ -32,6 +32,7 @@ import {
 import { cardRef } from "../board/card.ts";
 import { breakingOf, normalizeBreaking, normalizePriority, normalizeType, priorityOf } from "../board/mark.ts";
 import { type BoardConfig } from "./config.ts";
+import type { BoardAuthority } from "../board/settings.ts";
 import {
 	CONTRACT_LINES,
 	type ContractField,
@@ -43,15 +44,22 @@ import {
 import type { LandingVerdict } from "./answer.ts";
 import { blockFields, type Lane } from "../board/lane.ts";
 import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
-import { heldBy, holderRefusal, mayMove, missingSign, seatTakes, signRefusal, spotCheckRefusal } from "./lead.ts";
-import { penMark, signedAs } from "../board/sign.ts";
+import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spotCheckRefusal } from "./lead.ts";
+import { isPerson, penMark, signedAs } from "../board/sign.ts";
 import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
 import type { WipLimits } from "../board/settings.ts";
-import { owesHandoff } from "../board/card.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
+
+/**
+ * The pool facts an answer clears: an offer, the peer it named, and the shelf.
+ *
+ * One constant because they are one fact — the card was answered — so a claim, a release and a shelve
+ * cannot clear two of the three and leave a card reading as offered months after somebody took it.
+ */
+const ANSWERED = { offeredAt: undefined, offeredTo: undefined, shelved: undefined } as const;
 
 /** Pull a backlog card into `plan`: the one door into the work. */
 export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLimits, ownerLabel?: string): Prepared {
@@ -63,30 +71,7 @@ export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLi
 	if (refused !== undefined) return { error: refused };
 	const carried = ownerRefusal(actor, [...board.values()], limits);
 	if (carried !== undefined) return { error: carried };
-	return enter(card, "plan", board, limits, { owner: ownerOf(actor), offeredAt: undefined, shelved: undefined });
-}
-
-/**
- * Hand a pool card to somebody: the owner is recorded and the card enters `plan`.
- *
- * A held card is refused rather than handed over: changing hands is `reclaim` and a second
- * assignment. Naming the session that already holds it is refused too, and for the message — a
- * no-op write that `team` would have sent a handoff for.
- */
-export function assign(card: Card, to: CardOwner, board: BoardIndex, limits: WipLimits, ownerLabel?: string): Prepared {
-	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be assigned.` };
-	if (card.owner !== undefined) {
-		// The card is the peer's; the message may not be. A repeat is the retry for an untold handoff,
-		// keyed by the handoff's own stamp so it folds into the copy still waiting.
-		if (holds(card, to) && owesHandoff(card)) return { changed: false, fields: null, notice: "assign" };
-		return { error: holds(card, to) ? alreadyHeldBy(card) : heldBy(card, ownerLabel) };
-	}
-	const waiting = waitingOn(card, board);
-	if (waiting !== undefined) return { error: waiting };
-	const carried = ownerRefusal(to, [...board.values()], limits);
-	if (carried !== undefined) return { error: carried };
-	const entered = enter(card, "plan", board, limits, { owner: to, offeredAt: undefined, shelved: undefined });
-	return "error" in entered ? entered : { ...entered, notice: "assign" as const };
+	return enter(card, "plan", board, limits, { owner: ownerOf(actor), ...ANSWERED });
 }
 
 /** Hand a card back to the pool. The contract and its approval stay: the plan did not change. */
@@ -103,11 +88,7 @@ function releasedToPool(): Partial<Card> {
 	return {
 		lane: "backlog",
 		owner: undefined,
-		offeredAt: undefined,
-		// A card back in the pool is pool work again: a holder who releases a card it had shelved
-		// before is not asking the board to keep it aside, and the shelf's reason is one line they
-		// can set again with the verb that owns it.
-		shelved: undefined,
+		...ANSWERED,
 		// A review is a statement about work finished in `execute`; a card its own holder hands
 		// back is not finished, so the sign cannot travel with it. A `reclaim` keeps it instead:
 		// the sign is evidence, and only its signer withdraws it (`lead.ts`).
@@ -128,7 +109,7 @@ export function move(
 	if (card.owner === undefined) {
 		return { error: `${cardRef(card.id)} is unclaimed; claim it before moving it to ${target}.` };
 	}
-	const denied = mayMove(card, actor, target, op.holder, op.ownerLabel);
+	const denied = mayMove(card, actor, target, op.holder, op.ownerLabel, config.authority);
 	if (denied !== undefined) return { error: denied };
 	if (target === "backlog") {
 		return { error: `${cardRef(card.id)} cannot be moved to backlog; release it instead.` };
@@ -137,8 +118,12 @@ export function move(
 	if (target !== "blocked" && (op.blocker !== undefined || op.blockedBy !== undefined)) {
 		return { error: `a blocker is recorded by a move to blocked, not to ${target}.` };
 	}
-	// A block's reason is checked before the no-op, and fixed while the card is parked.
-	const block = target === "blocked" ? blockFields(op.blocker, op.blockedBy) : undefined;
+	// A block's reason is checked before the no-op, and fixed while the card is parked. A park by somebody
+	// other than the holder records whose it was, so only that session lifts it (`mayMove`).
+	const block =
+		target === "blocked"
+			? blockFields(op.blocker, op.blockedBy, holds(card, actor) ? undefined : actor.label, isPerson(actor))
+			: undefined;
 	if (block !== undefined && "error" in block) return { error: block.error };
 	if (card.lane === "blocked" && target === "blocked") {
 		return {
@@ -368,12 +353,12 @@ export function approve(
 	actor: Actor,
 	now: number,
 	board: BoardIndex,
+	authority: BoardAuthority = "person",
 ): Prepared {
 	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; its contract is closed.` };
 	if (card.lane !== "plan") return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
-	if (holds(card, actor))
-		return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal(card, actor, "approve", now)}` };
-	const wrongSigner = signRefusal(card, actor, "approve", now);
+	if (holds(card, actor)) return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal("approve")}` };
+	const wrongSigner = penRefusal(actor, authority);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The ask is owed while the gate is open. A sign that is already there is this signer's own, and a
 	// repeat of it is the retry its message needs rather than a second signature: refusing it would
@@ -406,7 +391,7 @@ export function approve(
 	if (signed && !noted.wrote) return { changed: false, fields: null, ...(owes ? { notice: "approve" as const } : {}) };
 	// The sign answers the ask: the presentation goes in the same write, so a card never reads as
 	// signed *and* still waiting for somebody to sign it.
-	const approval = signed ? {} : { contract: { ...answered(contract), approved: { ...penMark(actor, now), at: now } } };
+	const approval = signed ? {} : { contract: { ...answered(contract), approved: { ...penMark(actor), at: now } } };
 	return { changed: true, fields: { ...approval, ...noted.fields }, ...(owes ? { notice: "approve" as const } : {}) };
 }
 
@@ -460,16 +445,24 @@ export function edit(card: Card, op: Extract<CardOp, { kind: "edit" }>, actor: A
 }
 
 /**
- * Record that the card was offered to the team, and nobody has taken it.
+ * Record that the card was offered, and to whom when the caller named a peer.
  *
  * The same preconditions a claim would meet, because the offer asks a peer to claim — and
  * they are this operation's own, not a claim run as a stand-in: a held card, a finished
  * one, one waiting on unfinished work, and a `plan` lane already at its limit are all
- * refused here, before anything is broadcast. The limit is the one a claim would meet when
- * the peer answers, so an offer can never send a handoff for work nobody can pick up.
- * Re-offering refreshes the age rather than refusing as a no-op.
+ * refused here, before anything is sent. The limit is the one a claim would meet when
+ * the peer answers, so an offer can never send a message for work nobody can pick up.
+ * Re-offering refreshes the age rather than refusing as a no-op, and naming a peer writes the
+ * addressee and no owner: an offer is advice, so anyone may still claim the card.
  */
-export function offer(card: Card, now: number, board: BoardIndex, limits: WipLimits, ownerLabel?: string): Prepared {
+export function offer(
+	card: Card,
+	now: number,
+	board: BoardIndex,
+	limits: WipLimits,
+	ownerLabel?: string,
+	to?: CardOwner,
+): Prepared {
 	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be offered.` };
 	if (card.owner !== undefined) return { error: heldBy(card, ownerLabel) };
 	// An offer asks a peer to claim, and a shelved card is one nobody should be asked to take.
@@ -480,7 +473,7 @@ export function offer(card: Card, now: number, board: BoardIndex, limits: WipLim
 	if (waiting !== undefined) return { error: waiting };
 	const full = wipRefusal("plan", [...board.values()], limits);
 	if (full !== undefined) return { error: `${cardRef(card.id)} cannot be offered: ${full}` };
-	return { changed: true, fields: { offeredAt: now }, notice: "offer" };
+	return { changed: true, fields: { offeredAt: now, offeredTo: to }, notice: "offer" };
 }
 
 /**
@@ -517,7 +510,7 @@ export function shelve(card: Card, op: Extract<CardOp, { kind: "shelve" }>, acto
 		return { changed: false, fields: null };
 	}
 	// An offer is answered by the shelf, so the two facts never sit on one card.
-	return { changed: true, fields: { shelved, offeredAt: undefined } };
+	return { changed: true, fields: { ...ANSWERED, shelved } };
 }
 
 /**
@@ -581,15 +574,9 @@ function sameList(left: readonly string[], right: readonly string[]): boolean {
 	return left.length === right.length && left.every((entry, index) => entry === right[index]);
 }
 
-/** The owner recorded for an actor: the id only when this actor has one. */
+/**
+ * The owner recorded for an actor: the id only when this actor has one.
+ */
 function ownerOf(actor: Actor): CardOwner {
 	return actor.id === undefined ? { label: actor.label } : { id: actor.id, label: actor.label };
-}
-
-/**
- * The refusal for the session a card already belongs to: no `reclaim`, which is what a
- * third-party refusal offers, and no second handoff, which is the whole point of refusing.
- */
-function alreadyHeldBy(card: Card): string {
-	return `${cardRef(card.id)} is already ${card.owner?.label ?? "another session"}'s.`;
 }

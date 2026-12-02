@@ -277,6 +277,7 @@ const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "round.ts", why: "the round a page builds" },
 	{ module: "round-text.ts", why: "the history line the transcript and the page share" },
 	{ module: "row.ts", why: "the block a row prints" },
+	{ module: "seat-answer.ts", why: "the hand `/lead` writes the lease with" },
 	{ module: "seat-lease.ts", why: "the lease a page's driver holds" },
 	{ module: "session.ts", why: "the session a surface opens the board as" },
 	{ module: "skipped.ts", why: "the sentence for the cards a sweep refused" },

@@ -172,8 +172,8 @@ settings screen, so the screen shows what the loader keeps rather than a default
 ### sign.ts
 
 The signature's record: `SignRecord` / `SignKind` / `isSign`, `SignRequest` with `isSignRequest` (whose `id`
-is what a delegation names), `Delegation` with `isDelegation`, and the acts a session makes — `signMark` /
-`penMark`, `signedAs`, and the person at the keyboard (`PERSON_LABEL`, `PERSON_SIGN`,
+names the session that asked), and the acts a session makes — `signMark` /
+`penMark` (the mark, and the `authority` it was written on), `signedAs`, and the person at the keyboard (`PERSON_LABEL`, `PERSON_SIGN`,
 `personActor`, `isPerson`), the one actor a file can name that is not a holder, so a repository worked by
 one session is not stuck behind its own holder rule.
 

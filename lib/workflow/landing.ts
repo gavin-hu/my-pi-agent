@@ -13,7 +13,8 @@ import { type Card, holds } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Landing } from "../board/card.ts";
 import { normalizeInstruction, type Actor } from "../board/contract.ts";
-import { isPerson } from "../board/sign.ts";
+import type { BoardAuthority } from "../board/settings.ts";
+import { penRefusal } from "./lead.ts";
 import type { Lane } from "../board/lane.ts";
 import type { LandingShape, LandingVerdict } from "./answer.ts";
 
@@ -383,6 +384,8 @@ export function declarationFor(options: {
 	raw: unknown;
 	actor: Actor;
 	target: Lane;
+	/** Who answers this board's pen: the person, or the lead on an unattended board. */
+	authority: BoardAuthority;
 }): { error: string } | { sha: string } | undefined {
 	const { card, actor } = options;
 	if (options.raw === undefined) return undefined;
@@ -392,10 +395,12 @@ export function declarationFor(options: {
 			error: `${cardRef(card.id)} takes a commit sha as \`landed\` — seven to forty hexadecimal characters, not "${raw}".`,
 		};
 	}
-	const allowed = holds(card, actor) || actor.seat !== undefined || isPerson(actor);
-	if (!allowed) {
+	// The pen, and the holder that need not spend one: a session that holds the card knows how it
+	// landed, and a close is not a signature where the holder is concerned.
+	const pen = penRefusal(actor, options.authority);
+	if (!holds(card, actor) && pen !== undefined) {
 		return {
-			error: `${cardRef(card.id)} lands a card by the holder, the seat or the person; this session is ${actor.label}.`,
+			error: `${cardRef(card.id)} lands a card by its holder or the pen: ${pen}`,
 		};
 	}
 	if (options.target !== "done") {
@@ -421,16 +426,16 @@ export function instructionFor(options: {
 	actor: Actor;
 	target: Lane;
 	verdict?: LandingVerdict;
+	/** Who answers this board's pen: the person, or the lead on an unattended board. */
+	authority: BoardAuthority;
 }): { error: string } | { text: string } | undefined {
 	const { card, actor } = options;
 	if (options.raw === undefined) return undefined;
 	const asked = normalizeInstruction(options.raw);
 	if ("error" in asked) return { error: asked.error };
-	const allowed = holds(card, actor) || actor.seat !== undefined || isPerson(actor);
-	if (!allowed) {
-		return {
-			error: `${cardRef(card.id)} is closed by instruction by the holder, the seat or the person; this session is ${actor.label}.`,
-		};
+	const pen = penRefusal(actor, options.authority);
+	if (!holds(card, actor) && pen !== undefined) {
+		return { error: `${cardRef(card.id)} is closed by instruction by its holder or the pen: ${pen}` };
 	}
 	if (options.target !== "done") {
 		return { error: `an instruction closes a card; it has nothing to say about a move to ${options.target}.` };

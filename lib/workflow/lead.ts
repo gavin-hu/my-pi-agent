@@ -20,116 +20,85 @@ import { cardRef } from "../board/card.ts";
 import { isVerification, normalizeInstruction, SIGN_WORDS, type Verification } from "../board/contract.ts";
 import type { Lane } from "../board/lane.ts";
 import { contractRoute, LANE_RULES } from "./transitions.ts";
-import type { Prepared } from "./answer.ts";
+import { type Prepared, seatCannot } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
+import type { BoardAuthority } from "../board/settings.ts";
 import { currentReview, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
 import type { HolderFact } from "./answer.ts";
-import { answered, grantFor, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
+import { answered, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**
- * Why `actor` may not sign `card`, or `undefined` when it may.
+ * Why `actor` may not spend the pen, or `undefined` when it may.
  *
- * The holder is the caller's own check: this asks only whether the actor is the person or spends a
- * grant, because a keyboard is the one hand the gate accepts and a lent pen is the one session it
- * admits. A seat does not sign: the leadership it carries is the round, and the signature is the
- * human judgement that round exists to ask for.
+ * The pen is the board's one judgement — a sign, a land, a stop, a decision — and two hands hold it:
+ * the person at a keyboard, always, and the session that holds the seat when `board.authority` is
+ * `lead`, which is the board that runs unattended (#1133). One function rather than four, because a
+ * gate that answered differently at `sign` than at `land` would be four rules wearing one name.
+ *
+ * A peer never spends it, and neither does a lead on a `person` board: the sentence names the
+ * setting and the keyboard, because the remedy is one of those two and the reader is a session that
+ * cannot type.
  */
-export function signRefusal(card: Card, actor: Actor, sign: SignKind, now: number): string | undefined {
-	if (isPerson(actor) || grantFor(card, actor, sign, now) !== undefined) return undefined;
-	return SIGN_WORDS[sign].notSigner(card.id, actor);
+export function penRefusal(actor: Actor, authority: BoardAuthority): string | undefined {
+	if (isPerson(actor)) return undefined;
+	if (leadAuthority(actor) && authority === "lead") return undefined;
+	if (leadAuthority(actor)) {
+		return `the pen is the person's: \`board.authority\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`;
+	}
+	return `the pen is the person's, or the lead's on a board whose \`board.authority\` is \`lead\`; this session is ${actor.label}.`;
 }
 
 /**
  * What a holder is told when it means to sign its own card.
  *
- * The card is the holder's and the pen is somebody else's; releasing is the whole remedy while this
- * session has a grant, and a sentence that said so to a session with no pen would be advice that
- * changes nothing.
+ * The card is the holder's and the pen is somebody else's: releasing is the whole remedy, and the
+ * sentence is the card's own — a holder with a pen could still not sign it.
  */
-export function holderRefusal(card: Card, actor: Actor, sign: SignKind, now: number): string {
-	return grantFor(card, actor, sign, now) === undefined ? SIGN_WORDS[sign].holder : SIGN_WORDS[sign].release;
+export function holderRefusal(sign: SignKind): string {
+	return SIGN_WORDS[sign].holder;
 }
 
 /**
- * Whether this actor acts as the lead: the seat the board says it holds.
+ * Whether this actor holds the seat, the one fact the board's own doors read.
  *
- * Two doors need it, and the sign gates deliberately do not. A lead that does not hold the card has
- * exactly two powers — opening `execute` by approving the contract ({@link mayMove}) and taking a
- * card back from a live peer ({@link mayTakeBack}) — plus presenting a card the gate is owed for
- * (`workflow/signs.ts`). The lease is the board's own statement that the session works as the lead
- * (`lib/mode-state.ts`), and a configured name used to stand in for it: a session holding the seat
- * under its own name was a peer at both, and was told to ask the lead for a card it was entitled to
- * take (#825). The seat answers the question the name was standing in for, so the name is gone.
- *
- * A sign does not read it. A signature is the person's act ({@link isPerson}) or the lead's lent pen,
- * and the seat narrows the tool set rather than granting judgement: a seat-reading `signRefusal`
- * would let a session's agent approve the card it is working, which is what `holderRefusal` exists
- * to stop.
+ * A lease in the store decides it — `who()` composes the answer into {@link Actor.seat} from a live
+ * read (#1133), so nothing here consults a branch entry and a `/resume` cannot revive an office
+ * nobody holds. A lead that does not hold the card has exactly three powers: opening `execute` by
+ * approving the contract ({@link mayMove}), taking a card back from a live peer ({@link mayTakeBack}),
+ * and presenting a card the gate is owed for (`workflow/signs.ts`). A sign is not among them: that is
+ * the person's act or a session's under a granted pen, because judgement is what the seat exists to
+ * ask somebody else for.
  */
-/**
- * What the actor's seat standing is, as the two card gates read it.
- *
- * `held` is the coordination seat: it cannot work a card. `working` is the same seat under the
- * work grant, which is gated as a peer — the card's lanes carry the leash, not the role.
- */
-function seatHeld(actor: Actor): boolean {
-	return actor.seat === "held";
-}
-
 function leadAuthority(actor: Actor): boolean {
 	return actor.seat !== undefined;
 }
 
 /**
- * What a session holding the seat is told when it reaches for work the seat cannot do.
- *
- * This is `modeRefusal("lead", action)`'s sentence, written a second time **on purpose**: board's
- * static graph is at its module ceiling (`test/dependencies.test.ts` holds it at 62), and
- * `lib/mode-entry.ts` is not in it, so the state machine cannot import the owner without the entry
- * paying for a module it never otherwise uses. `extensions/board/lead-gate.test.ts` holds the two
- * equal, so this copy cannot drift from that one — if you came here to delete a duplicate, that case
- * is what has to go first.
- */
-export function seatCannot(action: string): string {
-	return `Lead mode holds the seat: \`/lead drop\` gives it back before ${action}.`;
-}
-
-/**
  * Why the seat may not take a card, or `undefined` when there is nothing to stop.
  *
- * The coordination seat narrows the tool set and refuses `edit`, so a card it claims is work it
- * structurally cannot do: with `board.wip.perOwner` at 1 the claim takes the session's one slot, and
- * a peer can only take it back off a quiet or gone record. A seat under the work grant (`working`)
- * is a peer here, because the grant is exactly the permission the narrowing was standing in for.
+ * The seat narrows the tool set and refuses `edit`, so a card it claimed is work it structurally
+ * cannot do — and four eyes are the point: the session that approves a contract must not be the one
+ * that works it. The work grant that used to open this (`SeatLease.work`) is gone (#1133): a seat
+ * that wants a card gives the seat back and takes one as a peer.
  */
 export function seatTakes(actor: Actor): string | undefined {
-	return seatHeld(actor) ? seatCannot("taking a card") : undefined;
-}
-
-/**
- * Why the seat may not open `execute` on `card`, or `undefined` when it may.
- *
- * Only a card the seat itself holds is refused. One it does not hold is the door a lead has without
- * holding it — the lane its approval opened ({@link mayMove}) — and closing that would take away the
- * signature's whole effect. Opening the lane is not the same as working it: the seat cannot `edit`,
- * and `execute` claims the card's paths and the one wip slot.
- */
-export function seatOpens(card: Card, actor: Actor, target: Lane): string | undefined {
-	if (!seatHeld(actor) || target !== "execute" || !holds(card, actor)) return undefined;
-	return seatCannot("opening `execute` on a card this session holds");
+	return leadAuthority(actor) ? seatCannot("taking a card") : undefined;
 }
 
 /**
  * Why this actor may not move this card, or `undefined` when it may.
  *
- * The holder moves its own card — unless the holder is the seat, which cannot open `execute` on one it
- * holds ({@link seatOpens}). The lead moves one it does not hold twice: `plan → execute`, the lane its
+ * The holder moves its own card. The lead moves one it does not hold twice: `plan → execute`, the lane its
  * approval opened, and `execute → done` where the bus says the holder left for good — a review is the
  * signature, so the close only records where a signed card went, and a vanished holder would leave it no
  * door. `holder` goes through {@link heldState}, so another session's fact is none and a quiet holder keeps its card.
  * "The lead" is {@link leadAuthority}, so a session holding the seat is one at both the door and the
  * sentence it is refused with — a seat-holder refused for `not approved yet` must hear that reason, not
  * "Only its owner can move it."
+ *
+ * Two rules are the brake's (#1133): the pen parks any card on a decision, whoever holds it, and a card
+ * parked on one is resumed by the pen alone. That is what makes a stop stick — a worker that could lift
+ * its own park would be stopped only until its next turn.
  */
 export function mayMove(
 	card: Card,
@@ -137,12 +106,27 @@ export function mayMove(
 	target: Lane,
 	holder?: HolderFact,
 	ownerLabel?: string,
+	authority: BoardAuthority = "person",
 ): string | undefined {
-	const seated = seatOpens(card, actor, target);
-	if (seated !== undefined) return seated;
+	// The brake's two halves, ahead of the holder's own claim on the card: a park recorded by somebody
+	// other than the holder is lifted by that somebody alone, and the pen may park what it does not hold.
+	const pen = penRefusal(actor, authority) === undefined;
+	// A person's park first, because it is the one nobody but a person lifts: the sentence below is about
+	// a session's brake, and a human is not a session (#1133).
+	const parked = card.lane === "blocked" && target !== "blocked";
+	if (parked && card.blocked?.byPerson === true) {
+		return `${cardRef(card.id)} was parked by a person, and only a person lifts that: it waits on a human decision, not on this session's.`;
+	}
+	if (card.lane === "blocked" && card.blocked?.by !== undefined && card.blocked.by !== actor.label && !pen) {
+		return `${cardRef(card.id)} was parked by ${card.blocked.by}, and only that session or the person resumes it.`;
+	}
 	if (holds(card, actor)) return undefined;
-	if (leadAuthority(actor)) {
-		if (card.lane === "plan" && target === "execute") return undefined;
+	if (pen) {
+		if (target === "blocked") return undefined;
+		// The inverse of the park, and the only way out of a card the pen stopped.
+		if (card.lane === "blocked") return undefined;
+		// The sign is the gate, and the holder walks it: the pen opens no lane a card it does not hold
+		// is waiting to enter (#1133). Its one close is a card whose holder the bus has lost.
 		const state = heldState(card, holder);
 		if (target === "done" && card.lane === "execute" && (state === "gone" || state === "absent")) return undefined;
 	}
@@ -267,10 +251,10 @@ export function notToldLine(owner: string, reason: string): string {
 export function reviewGate(
 	card: Card,
 	actor: Actor,
-	now: number,
 	override?: unknown,
 	note?: unknown,
 	ownerLabel?: string,
+	authority: BoardAuthority = "person",
 ): { instruction?: string } | { error: string } {
 	const instruction = override === undefined ? undefined : normalizeInstruction(override);
 	if (instruction !== undefined && "error" in instruction) return { error: instruction.error };
@@ -282,8 +266,8 @@ export function reviewGate(
 	} else if (!LANE_RULES[card.lane].terminal) {
 		return { error: `${cardRef(card.id)} is in ${card.lane}; an override signs a card that is already done.` };
 	}
-	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal(card, actor, "review", now)}` };
-	const wrongSigner = signRefusal(card, actor, "review", now);
+	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal("review")}` };
+	const wrongSigner = penRefusal(actor, authority);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and
@@ -311,9 +295,10 @@ export function review(
 	text?: unknown,
 	override?: unknown,
 	ownerLabel?: string,
+	authority: BoardAuthority = "person",
 ): Prepared {
 	// `reviewGate` is asked again under the lock: a door cannot record a sign it skipped.
-	const gate = reviewGate(card, actor, now, override, text, ownerLabel);
+	const gate = reviewGate(card, actor, override, text, ownerLabel, authority);
 	if ("error" in gate) return { error: gate.error };
 	const instruction = gate.instruction;
 	// A sign answers a presentation, and an override is the one pen that does not need one: it is a
@@ -357,8 +342,8 @@ export function review(
 	const signedAt = Math.max(now, card.updatedAt);
 	const stamp =
 		instruction === undefined
-			? { ...penMark(actor, now), at: signedAt }
-			: { ...penMark(actor, now), at: signedAt, byInstruction: instruction };
+			? { ...penMark(actor), at: signedAt }
+			: { ...penMark(actor), at: signedAt, byInstruction: instruction };
 	// The run rides the stamp it is evidence for. A re-made sign takes this call's run, because the
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };
@@ -467,6 +452,7 @@ function backToPool(card: Card, actor: Actor, swept = false): Partial<Card> {
 		lane: "backlog",
 		owner: undefined,
 		offeredAt: undefined,
+		offeredTo: undefined,
 		// A card taken back to the pool is pool work again, whoever took it back: the shelf was a fact
 		// about the card nobody held, and the next holder decides whether to set it aside again.
 		shelved: undefined,

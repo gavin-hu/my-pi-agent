@@ -221,7 +221,7 @@ export class WorktreeListComponent extends DockListScreen<WorktreeRow> {
 		if (key !== "e" && key !== "x" && key !== "p") return;
 		const { mode } = this.deps;
 		if (mode !== "auto") {
-			this.notify(modeRefusal(mode, "changing worktrees"));
+			this.notify(modeRefusal("changing worktrees"));
 			return;
 		}
 		if (key === "e") {

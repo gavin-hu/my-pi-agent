@@ -468,15 +468,10 @@ the keyboard — `PERSON_LABEL` (`you`), `personActor` / `isPerson`, whose actor
 that is not a holder. The seat does not sign: it presents, opens `execute` and lands.
 
 The **presentation** is the half a session may write, and its two shapes are the floor's in
-[`../board/sign.ts`](../board/sign.ts): `SignRequest` (whose `id` is what a delegation names) and
-`Delegation`. The rules above them live here: `presentGate` (the lane, the asker, the gate and the
+[`../board/sign.ts`](../board/sign.ts): `SignRequest` (whose `id` names the session that asked). The rules above them live here: `presentGate` (the lane, the asker, the gate and the
 account, in the order a reader meets them), `requestRefusal` (nothing presented, or presented before
 the card moved — `signStale`'s compare and not a second rule), `present` (the op), and `answered` (the
 contract a sign consumes).
-A **delegation** is `SignRecord.delegation` on the same contract — one session, one card, one sign, one
-deadline — read by `grantFor` as one compare against the clock, written by `lend`, and spent by
-`penMark`, which records `delegated: {by, at}` instead of the person's mark.
-
 `signMark` / `signedAs` (`board/sign.ts`) are what a sign records and whose it is: the name *and* the person's mark, because a comparison on
 the label alone would read a session signing under the lead's name back as the person's.
 
@@ -493,8 +488,8 @@ arithmetic for both writers.
 ### lead.ts
 
 The gate ladder: why a call may move, sign, close or take a card back, and the sentence that says
-why not. `mayMove` admits the holder, and the seat for the two doors it owns; `heldBy`,
-`signRefusal` (no pen), `holderRefusal` (a holder that would sign its own card)
+why not. `mayMove` admits the holder, and the pen for a park and a close; `heldBy`,
+`penRefusal` (no pen, in `board.authority`'s own two words), `holderRefusal` (a holder that would sign its own card)
 and `missingSign` (the sign a lane requires) are the words, so the gates and the lane requirements
 cannot drift into four versions of one rule. `signedText` is what a sign sends the owner, and
 `notToldLine` is what the caller prints when that message did not go.

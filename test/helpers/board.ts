@@ -19,7 +19,6 @@ import { registerTools } from "../../extensions/board/tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
 import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { shortId } from "../../lib/session/who.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
@@ -31,6 +30,7 @@ import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
+import { writeJoinedRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
 
 /** What a suite may vary about the board it is given. */
@@ -43,6 +43,14 @@ export interface BoardHarnessOptions {
 	sessionId?: string;
 	/** Pi's title for it; omitted, the session id, so two sessions on one board are still two words. */
 	sessionName?: string;
+	/**
+	 * Who answers this board's pen, written to the project document.
+	 *
+	 * `lead` by default, because a fixture seats a session in order to make it act — sign, land, decide —
+	 * and the real default (`person`) would refuse every one of those. A case about the person's pen
+	 * states `person` and reads the refusal.
+	 */
+	authority?: "person" | "lead";
 	/**
 	 * The names the fixture states as its team, written to `<cwd>/.pi/bytefly.json`.
 	 *
@@ -131,7 +139,9 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 			join(cwd, CONFIG_DIR_NAME, SHARED_CONFIG_FILE),
 			JSON.stringify({
 				team: { teammates: options.teammates ?? [mine] },
-				board: { wip: { perOwner: MAX_WIP } },
+				// An unattended board by default, because a fixture seats a session to make it *act*: the
+				// person's pen is the real default and a case about it says so (#1133).
+				board: { wip: { perOwner: MAX_WIP }, authority: options.authority ?? "lead" },
 				...(options.serve === undefined ? {} : { serve: options.serve }),
 			}),
 		);
@@ -197,7 +207,7 @@ export function boardTool(options: BoardHarnessOptions = {}) {
 		board,
 		/** `board`'s five verbs: read, state, add, seat, archive. */
 		call: call(tool),
-		/** `card`'s fourteen, every one of which names an `id`. */
+		/** `card`'s fifteen, every one of which names an `id`. */
 		callCard: call(cardTool),
 	};
 }
@@ -231,8 +241,15 @@ export async function guardedBoard(
 	options: {
 		/** The suite's temp tracker, so the directories this creates are cleaned up. */
 		track?: <T extends string | undefined>(dir: T) => T;
-		/** The branch the session reports, for a case about a mode. */
+		/** The branch the session reports, for a case about plan mode. */
 		branch?: unknown[];
+		/**
+		 * Whether this session holds the seat, which is the lease and nothing on the branch (#1133).
+		 *
+		 * A seated case wants a member too: the office is a role over one, so the lease alone stands
+		 * down at the first reconcile.
+		 */
+		seat?: boolean;
 		/** Whether the card is claimed before the guard is taken; a pool card is unclaimed. */
 		claim?: boolean;
 		/** Whether a bus is loaded, which is one of the two facts that decide who the board speaks for. */
@@ -241,11 +258,9 @@ export async function guardedBoard(
 ) {
 	return await withEnv({ [ENV_DISABLED_EXTENSIONS]: "" }, async () => {
 		const harness = boardHarness({ track: options.track, branch: options.branch });
-		// A seat branch seeds the lease too: the branch is the session's view, and the store is what
-		// arms the mode now — a case about the mode that only carried the entry would arm nothing.
-		if (options.branch?.some((entry) => (entry as { customType?: unknown }).customType === LEAD_MODE_ENTRY_TYPE)) {
-			await takeSeatFor(harness);
-		}
+		// Seated is a record, and a record needs a member: the office is a role over one, so a lease whose
+		// holder is on no team stands down at the first reconcile (#1133).
+		if (options.seat === true) await seatedHarness(harness);
 		const me = actorOf(await harness.runtime.who(harness.ctx, harness.cwd));
 		const store = await harness.runtime.store(harness.cwd);
 		const card = await store.create(
@@ -273,6 +288,29 @@ export async function guardedBoard(
  * The lease is the store's, not the branch's: an entry alone narrows nothing now, so a case that
  * wants the seat writes the record it would have taken.
  */
+/**
+ * Make a harness a seated, joined session: the record the office is, and the membership it is a role
+ * over.
+ *
+ * Both, because the lease is stood down for a session the bus does not hold (#1133): a case that took
+ * only the record would be a lead whose first reconcile is its last.
+ */
+export async function seatedHarness(harness: {
+	fake: ReturnType<typeof boardHarness>["fake"];
+	runtime: BoardSession;
+	ctx: Parameters<BoardSession["who"]>[0];
+	cwd: string;
+	now: number;
+}): Promise<void> {
+	await takeSeatFor(harness);
+	harness.fake.pi.tools.set("session", { name: "session" });
+	writeJoinedRecord(await harness.runtime.busDir(harness.cwd), {
+		id: harness.ctx.sessionManager.getSessionId(),
+		label: "team-lead",
+		lastSeen: harness.now,
+	});
+}
+
 export async function takeSeatFor(harness: {
 	runtime: BoardSession;
 	ctx: Parameters<BoardSession["who"]>[0];

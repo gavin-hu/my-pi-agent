@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `board`: the lead is required, and the pen is its office (#1133)
+
 - `board`: a seat may hold one card under an explicit work grant (#1044)
 
 - `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
