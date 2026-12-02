@@ -71,7 +71,7 @@ under the same name, because a contract write would point the card at a new file
 repository, shared by its worktrees, each replaced revision kept beside it, five deep. One file holds a
 promise block over a body: the promise is `outcome`, `checks` (each with the command that would show it),
 `not_doing` and `alternatives`, and approval covers exactly those — their digest is what says "this is the
-plan I approved", so the steps stay editable. The body is `## Steps`, one outcome per top-level item with
+plan I approved", so the steps stay editable. The review draws that promise as labelled bands above the body, each row wrapped and each check numbered. The body is `## Steps`, one outcome per top-level item with
 its detail nested, then any prose. Approving seeds those steps and sets the goal from `outcome`.
 
 **Closing.** `exit` on an approved plan ends the run rather than approving again: it shows the checks with

@@ -105,7 +105,7 @@ export const RECORD_KEYS = [
 
 /** A rendered band line: the text, and what kind of prompt it came from. */
 export interface BandLine {
-	kind: "outcome" | "check" | "run" | "exclusion" | "alternative";
+	kind: "outcome" | "check" | "run" | "exclusion" | "alternative" | "over" | "because";
 	text: string;
 	/** The 0-based item, for the kinds that have one. */
 	index?: number;
@@ -562,6 +562,10 @@ export function promisesHash(promise: PlanPromise): string {
  * The bands a review shows, above the body: one line per promise item, in the order
  * a person judges them. Both surfaces draw these lines and only paint them, so the
  * terminal and the page cannot word the promise differently.
+ *
+ * A command is its own row under the claim it would prove, and an alternative is
+ * three rows — the choice, the approach it was chosen over, and the reason — so a
+ * reader meets each as its own fact rather than as one line a surface has to clip.
  */
 export function bands(promise: PlanPromise): BandLine[] {
 	const lines: BandLine[] = [{ kind: "outcome", text: promise.outcome }];
@@ -571,8 +575,11 @@ export function bands(promise: PlanPromise): BandLine[] {
 	});
 	for (const item of promise.not_doing) lines.push({ kind: "exclusion", text: item });
 	promise.alternatives.forEach((alternative, index) => {
-		const over = alternative.over === undefined ? "" : ` over ${alternative.over}`;
-		lines.push({ kind: "alternative", text: `${alternative.chose}${over}, because ${alternative.because}`, index });
+		lines.push({ kind: "alternative", text: alternative.chose, index });
+		// The rejected approach and its reason are rows of their own: one concatenated
+		// string put the `because` past the end of whatever column a surface had left.
+		if (alternative.over !== undefined) lines.push({ kind: "over", text: alternative.over, index });
+		lines.push({ kind: "because", text: alternative.because, index });
 	});
 	return lines;
 }
