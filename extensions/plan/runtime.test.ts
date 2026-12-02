@@ -8,7 +8,6 @@ import {
 	planRuntimeSetup as setup,
 	stateEntry,
 } from "../../test/helpers/fixtures/plan.ts";
-import { hasPathInput } from "./path-guard.ts";
 import { changedSections, sectionDigests } from "./plan-text.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { BASELINE_TYPE, createPlanRuntime, PLAN_TOOL, STATE_TYPE } from "./runtime.ts";
@@ -330,70 +329,5 @@ describe("plan runtime — seeded items", () => {
 		runtime.markSeeded(seeded, ["Add the cache", "Verify: bun test"]);
 		expect(runtime.seeded(seeded)).toEqual(["Add the cache", "Verify: bun test"]);
 		expect(entries).toHaveLength(2);
-	});
-});
-
-describe("path-argument scan", () => {
-	test("detects common path argument names", () => {
-		for (const input of [
-			{ path: "a.ts" },
-			{ file_path: "a.ts" },
-			{ filePath: "a.ts" },
-			{ files: ["a.ts", "b.ts"] },
-			{ directory: "/tmp" },
-		]) {
-			expect(hasPathInput(input)).toBe(true);
-		}
-	});
-
-	test("ignores path keys without string values", () => {
-		expect(hasPathInput({ path: 123 })).toBe(false);
-		expect(hasPathInput({ paths: [1, 2] })).toBe(false);
-		expect(hasPathInput({ path: null })).toBe(false);
-	});
-
-	test("ignores inputs without path keys", () => {
-		expect(hasPathInput({ query: "x" })).toBe(false);
-		expect(hasPathInput({ command: "ls" })).toBe(false);
-		expect(hasPathInput({})).toBe(false);
-	});
-
-	test("handles non-object input", () => {
-		expect(hasPathInput(undefined)).toBe(false);
-		expect(hasPathInput(null)).toBe(false);
-		expect(hasPathInput("a.ts")).toBe(false);
-		expect(hasPathInput(42)).toBe(false);
-	});
-
-	test("finds path keys nested in objects and arrays", () => {
-		expect(hasPathInput({ options: { cwd: "/repo" } })).toBe(true);
-		expect(hasPathInput({ tasks: [{ task: "x", cwd: "/repo" }] })).toBe(true);
-		expect(hasPathInput({ args: { nested: { file_path: "a.ts" } } })).toBe(true);
-	});
-
-	test("recognizes path-key words in compound names", () => {
-		for (const input of [
-			{ cwd: "/repo" },
-			{ root: "/repo" },
-			{ outputDir: "/repo/out" },
-			{ source_files: ["a.ts"] },
-			{ include: ["**/*.ts"] },
-			{ glob: "**/*.ts" },
-		]) {
-			expect(hasPathInput(input)).toBe(true);
-		}
-	});
-
-	test("flags strongly path-shaped values under neutral keys", () => {
-		for (const value of ["/etc/passwd", "../secrets", "src/index.ts", "C:\\Users\\me", "~/notes.md"]) {
-			expect(hasPathInput({ whatever: value })).toBe(true);
-		}
-	});
-
-	test("does not flag URLs, lone slash tokens, or plain words", () => {
-		expect(hasPathInput({ url: "https://example.com/a/b" })).toBe(false);
-		expect(hasPathInput({ label: "/plan" })).toBe(false);
-		expect(hasPathInput({ query: "rate limiting" })).toBe(false);
-		expect(hasPathInput({ command: "ls" })).toBe(false);
 	});
 });

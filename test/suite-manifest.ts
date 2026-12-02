@@ -233,6 +233,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"record",
 		"minimal-install",
 		"plans",
+		"policy",
 		"plans-command",
 		"plan-store-write",
 		"plan-index",

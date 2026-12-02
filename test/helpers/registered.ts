@@ -15,6 +15,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import { ROOT_TOOL_NAMES } from "../../extensions/worktree/root-tools.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./env.ts";
 import { createFakePi } from "./fakes.ts";
@@ -58,6 +59,8 @@ export interface RegisteredTool {
 	description: string;
 	promptSnippet: string;
 	promptGuidelines: readonly string[];
+	/** What the tool claims about itself, which the annotation door reads beside the schema. */
+	annotations?: ToolAnnotations;
 	parameters?: SchemaNode;
 }
 
@@ -97,6 +100,7 @@ function toolOf(name: string, entry: string, definition: unknown): RegisteredToo
 		description?: string;
 		promptSnippet?: string;
 		promptGuidelines?: string[];
+		annotations?: ToolAnnotations;
 		parameters?: SchemaNode;
 	};
 	return {
@@ -105,6 +109,7 @@ function toolOf(name: string, entry: string, definition: unknown): RegisteredToo
 		description: tool.description ?? "",
 		promptSnippet: tool.promptSnippet ?? "",
 		promptGuidelines: tool.promptGuidelines ?? [],
+		annotations: tool.annotations,
 		parameters: tool.parameters,
 	};
 }
