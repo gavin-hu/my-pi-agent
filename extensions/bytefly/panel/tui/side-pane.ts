@@ -14,7 +14,7 @@ import { join } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../../lib/core/text.ts";
-import { BODY_INDENT, clip, clipMiddle } from "../../../../lib/tui/fit.ts";
+import { BODY_INDENT, clip, clipLine } from "../../../../lib/tui/fit.ts";
 import { keyValueRow } from "../../../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../../../lib/tui/tokens.ts";
 import {
@@ -82,7 +82,7 @@ function pathFact(theme: Theme, width: number, label: string, value: string): st
 	// Sanitize first, then clip: the clipper inserts its own reset sequence, and
 	// running a sanitizer over that would leave half of it on screen.
 	const room = Math.max(8, width - BODY_INDENT - FACT_LABEL_WIDTH);
-	return factCell(theme, width, label, clipMiddle(sanitizeLine(value), room), "meta");
+	return factCell(theme, width, label, clipLine(sanitizeLine(value), room, "middle"), "meta");
 }
 
 /** One fact line: a label column and its value. */

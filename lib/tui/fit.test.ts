@@ -6,7 +6,18 @@
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { columnOf, SAMPLES, WIDTHS } from "../../test/helpers/columns.ts";
-import { cells, clip, clipLabel, clipMiddle, flowCells, LABEL_WIDTH, labelLine, padTo } from "./fit.ts";
+import {
+	cells,
+	clip,
+	clipLine,
+	flowCells,
+	type Kind,
+	label,
+	LABEL_WIDTH,
+	padTo,
+	sanitizeFor,
+	TEXT_POLICY,
+} from "./fit.ts";
 
 describe("clip", () => {
 	test("keeps text that fits and marks a cut with an ellipsis", () => {
@@ -23,13 +34,13 @@ describe("clip", () => {
 	});
 });
 
-describe("clipMiddle", () => {
+describe("clipLine: middle", () => {
 	test("keeps text that fits untouched", () => {
-		expect(clipMiddle("example.com/retry", 40)).toBe("example.com/retry");
+		expect(clipLine("example.com/retry", 40, "middle")).toBe("example.com/retry");
 	});
 
 	test("keeps the head and the tail of a long path", () => {
-		const out = stripTerminalSequences(clipMiddle("https://example.com/docs/guides/retry-policy", 24));
+		const out = stripTerminalSequences(clipLine("https://example.com/docs/guides/retry-policy", 24, "middle"));
 		expect(out.startsWith("https://")).toBe(true);
 		expect(out.endsWith("policy")).toBe(true);
 		expect(out).toContain("…");
@@ -38,7 +49,7 @@ describe("clipMiddle", () => {
 	test("never exceeds the width, even for wide and themed characters", () => {
 		for (const width of WIDTHS) {
 			for (const sample of SAMPLES) {
-				expect(visibleWidth(clipMiddle(sample, width))).toBeLessThanOrEqual(width);
+				expect(visibleWidth(clipLine(sample, width, "middle"))).toBeLessThanOrEqual(width);
 			}
 		}
 	});
@@ -46,14 +57,14 @@ describe("clipMiddle", () => {
 	test("keeps a themed string coloured on both halves", () => {
 		const red = "\u001b[31m";
 		const reset = "\u001b[39m";
-		const out = clipMiddle(`${red}https://example.com/docs/retry-policy${reset}`, 24);
+		const out = clipLine(`${red}https://example.com/docs/retry-policy${reset}`, 24, "middle");
 		expect(out.split(red).length - 1).toBeGreaterThanOrEqual(2);
 		expect(visibleWidth(out)).toBeLessThanOrEqual(24);
 	});
 
 	test("degrades to a plain clip when there is no room for both ends", () => {
-		expect(stripTerminalSequences(clipMiddle("example.com/retry", 1))).toBe("…");
-		expect(visibleWidth(clipMiddle("example.com/retry", 2))).toBeLessThanOrEqual(2);
+		expect(stripTerminalSequences(clipLine("example.com/retry", 1, "middle"))).toBe("…");
+		expect(visibleWidth(clipLine("example.com/retry", 2, "middle"))).toBeLessThanOrEqual(2);
 	});
 });
 
@@ -69,25 +80,37 @@ describe("padTo", () => {
 	});
 });
 
-describe("labelLine", () => {
+describe("label: prose", () => {
 	test("collapses to one line and clips at the label width", () => {
-		expect(labelLine("a\nb\tc")).toBe("a b c");
-		expect(labelLine("a\u0007b")).toBe("a b");
-		expect(visibleWidth(labelLine("x".repeat(LABEL_WIDTH + 20)))).toBe(LABEL_WIDTH);
+		expect(label("a\nb\tc")).toBe("a b c");
+		expect(label("a\u0007b")).toBe("a b");
+		expect(visibleWidth(label("x".repeat(LABEL_WIDTH + 20)))).toBe(LABEL_WIDTH);
 	});
 
-	test("uses the sanitizer it is given", () => {
-		expect(labelLine("a\u0007b", () => "kept")).toBe("kept");
+	test("takes a narrower width without dropping the sanitizer", () => {
+		expect(label("a\nb", { width: 4 })).toBe("a b");
+		expect(visibleWidth(label("x".repeat(20), { width: 6 }))).toBe(6);
 	});
 });
 
-describe("clipLabel", () => {
-	test("strips escapes and collapses control characters", () => {
-		expect(clipLabel("a\u001b[31mb\u0007c")).toBe("ab c");
+describe("label: provenance", () => {
+	test("program text loses an escape sequence whole, so no printable tail is left behind", () => {
+		expect(label("a\u001b[31mb\u0007c", { kind: "program" })).toBe("ab c");
+		expect(sanitizeFor("program", "x\u001b]0;title\u0007y")).toBe("xy");
 	});
 
-	test("clips to the label width", () => {
-		expect(visibleWidth(clipLabel("x".repeat(LABEL_WIDTH + 20)))).toBe(LABEL_WIDTH);
+	test("prose text flattens a control character instead of removing the run", () => {
+		expect(sanitizeFor("prose", "a\nb\tc")).toBe("a b c");
+	});
+
+	test("typed text is what the caller built, and is left alone", () => {
+		expect(sanitizeFor("typed", "a\u0007b")).toBe("a\u0007b");
+		expect(label("plain", { kind: "typed" })).toBe("plain");
+	});
+
+	test("every kind has a sanitizer, and there are no others", () => {
+		const kinds: Kind[] = ["prose", "program", "typed"];
+		expect(Object.keys(TEXT_POLICY).sort()).toEqual([...kinds].sort());
 	});
 });
 

@@ -41,12 +41,12 @@ export function clip(text: string, width: number, ellipsis = "…"): string {
 /**
  * Clip from the middle, keeping both ends: `example.com/…/retry-policy`.
  *
- * Use it when the tail carries the identity (a path's basename, a URL's path)
- * and the head carries the context (a host, a directory). Prose should use
- * {@link clip} instead, because its opening words matter more than its tail.
- * A themed string keeps its colours on both the head and the tail.
+ * The tail carries the identity (a path's basename, a URL's path) and the head the context
+ * (a host, a directory), which is why {@link clipLine} offers this as a mode; prose uses the
+ * end instead, because its opening words matter more than its tail. A themed string keeps
+ * its colours on both the head and the tail.
  */
-export function clipMiddle(text: string, width: number, ellipsis = "…"): string {
+function clipMiddle(text: string, width: number, ellipsis = "…"): string {
 	const w = usableWidth(width);
 	if (visibleWidth(text) <= w) return text;
 	const ellipsisWidth = visibleWidth(ellipsis);
@@ -77,21 +77,43 @@ export function clipLine(text: string, width: number, mode: LineClip = "end"): s
 }
 
 /**
- * A single-line label clipped to {@link LABEL_WIDTH}.
+ * What kind of text a leaf holds, which is what decides how it may reach a terminal.
  *
- * The sanitizer runs first, then the clip: cutting the raw text first would put
- * a cut inside an escape sequence a sanitizer can no longer recognize, and a
- * newline would be left to break the row in two. The default is
- * {@link sanitizeLine}; an extension with its own log- or file-authored text
- * passes that sanitizer instead.
+ * `prose` is text a person or a model wrote — a card's note, a question, a plan — and a
+ * control character in it becomes a space, because it is one line. `program` is a program's
+ * own output — a log line, a child's stdout, a tailed file — whose escape sequences are
+ * removed whole: {@link sanitizeLine} would leave `[31m` behind, having turned the ESC into
+ * a space. `typed` is text this package itself built (a glyph record, a counted number, a
+ * painted fragment) and needs nothing; a kind rather than a bare `identity` because a caller
+ * that reaches for it has to say which of the three it means.
  */
-export function labelLine(text: string, sanitize: (text: string) => string = sanitizeLine): string {
-	return clip(sanitize(text), LABEL_WIDTH);
+export type Kind = "prose" | "program" | "typed";
+
+/** The sanitizer a kind of text gets, as one table so no call site chooses one. */
+export const TEXT_POLICY: Readonly<Record<Kind, (text: string) => string>> = {
+	prose: sanitizeLine,
+	program: sanitizeUntrustedLine,
+	typed: (text) => text,
+};
+
+/** One kind's sanitizer, for a caller that has text and a provenance but no label to draw. */
+export function sanitizeFor(kind: Kind, text: string): string {
+	return TEXT_POLICY[kind](text);
 }
 
-/** A label clipped to one safe display line. */
-export function clipLabel(text: string): string {
-	return labelLine(text, sanitizeUntrustedLine);
+/**
+ * A single-line label, sanitized by its provenance and clipped to `width` columns.
+ *
+ * The sanitizer runs first, then the clip: cutting the raw text first would put a cut
+ * inside an escape sequence a sanitizer can no longer recognize, and a newline would be
+ * left to break the row in two. The sanitizer is named by {@link Kind}, never passed in,
+ * so a caller with log- or file-authored text cannot reach for the wrong one — which is
+ * what the two functions this replaces asked it to do, `labelLine` with a function argument
+ * and `clipLabel` with a different default the name did not say.
+ */
+export function label(text: string, options: { kind?: Kind; width?: number } = {}): string {
+	const { kind = "prose", width = LABEL_WIDTH } = options;
+	return clip(sanitizeFor(kind, text), width);
 }
 
 /** Pad `text` on the right to exactly `width` columns. Never truncates. */
