@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `plan`: the review page's client splits so the promise bands can be drawn (#1136)
+
 - `test`: lib/core/ splits into value, files, text and copy, and the budget pays (#1126)
 
 - `test`: lib/ is split into core/ and host/, both rungs gated (#1125)
