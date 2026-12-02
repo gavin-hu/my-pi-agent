@@ -10,7 +10,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import {
 	type ClaimPathsResult,
 	type ReleasePathsResult,
@@ -156,7 +155,7 @@ describe("the line", () => {
 		// A session that holds no card of its own still has one thing to say when it freed somebody
 		// else's: the released clause, which is the whole line rather than a bullet under a headline
 		// counting zero cards.
-		const swept = "released #4 from a session that ended";
+		const swept = "released #4 from a session that stopped answering";
 		const alone = buildBoardContext([], [swept]) ?? "";
 		expect(alone.startsWith(`${BOARD_CONTEXT_MARKER} `)).toBe(true);
 		expect(alone.endsWith(swept)).toBe(true);
@@ -171,7 +170,10 @@ describe("the line", () => {
 	test("spends two turn-start sentences inside one ceiling", () => {
 		// Both halves of the turn arrive together — a path the re-claim could not take, and what the
 		// sweep released — and each is one bullet: neither may push the other, or the ceiling, out.
-		const notes = ["#4: not claimed (the session bus did not answer)", "released #1 from a session that ended"];
+		const notes = [
+			"#4: not claimed (the session bus did not answer)",
+			"released #1 from a session that stopped answering",
+		];
 		const line = buildBoardContext([inLane("execute")], notes) ?? "";
 		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
 		expect(line.endsWith(`- ${notes[1]}`)).toBe(true);
@@ -256,7 +258,6 @@ describe("the factory's turn", () => {
 				now: NOW,
 				teammates: [LEAD],
 				track: temps.track,
-				branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
 			});
 			harness.fake.pi.registerTool({ name: "session" });
 			// The seat is a lease now, so a seated case writes one: the branch entry alone arms nothing.
@@ -265,9 +266,9 @@ describe("the factory's turn", () => {
 			board(harness.fake.pi, { session, page: pageWithNoRecording() });
 			const [starter] = harness.fake.handlers.get("before_agent_start") ?? [];
 			const message = (await starter?.({}, harness.ctx)) as { message: { content: string } } | undefined;
-			// `board` is withheld here, so the seat's line says how to get it back — after the facts it
-			// is about, because the seat is what the turn came for.
-			expect(message?.message.content).toMatch(/\[LEAD MODE\][\s\S]*\/team join/);
+			// The seat is a role over a member (#1133), so a seated session the bus does not hold is stood
+			// down and told which door is the membership.
+			expect(message?.message.content).toMatch(/seat: this session is on no team[\s\S]*\/team join/);
 		});
 	});
 

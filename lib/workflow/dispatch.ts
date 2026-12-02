@@ -14,7 +14,6 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../core/errors.ts";
-import { createDeliver } from "../session/client.ts";
 import { textResult } from "../host/tool-result.ts";
 import { BOARD_VERBS } from "./actions.ts";
 import { type BoardDetails, refusal } from "./answer.ts";
@@ -22,7 +21,6 @@ import { type CallResult, type CallSeams, openCall } from "./call.ts";
 import type { BoardStore } from "./door.ts";
 import type { BoardArgs } from "./params.ts";
 import { formatCard } from "./row.ts";
-import { seatAnswer } from "./seat-answer.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one call hands its dispatch: the tool's seams, the session it answers, and the arguments. */
@@ -57,26 +55,6 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 				return await add(call.store, call.me, args, call.now);
 			case "state":
 				return await readState({ runtime: call.runtime, ctx: call.ctx, me: call.me });
-			case "seat": {
-				// The board's role, from the board's own door: `/lead` is the mode's way in, and this is
-				// the round's — a session that wants the role without the mode takes it here, and a lead
-				// can hand it to a peer in one write.
-				const answer = await seatAnswer({
-					session: call.runtime,
-					store: call.store,
-					pi: call.pi,
-					ctx: call.ctx,
-					me: call.me,
-					deliver: call.deps.notify ?? createDeliver(call.pi),
-					now: call.now,
-					verb: args.verb,
-					to: args.to,
-					steal: args.steal,
-				});
-				return answer.ok
-					? textResult(answer.text, { action: "seat", me: call.me })
-					: refusal("seat", call.me, answer.error);
-			}
 			case "archive": {
 				// The archive lives with the sweep it runs, loaded when it is called. `board`'s is the
 				// sweep: one finished card is the card tool's verb, so this form names a bound and no id.

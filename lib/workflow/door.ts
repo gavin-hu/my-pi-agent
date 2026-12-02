@@ -532,7 +532,7 @@ export async function archiveSweep(
  * The line a hand answers with: the seat it went to, whose it was, and the clause a bus that refused
  * leaves off.
  *
- * Two surfaces hand the seat — `/board`'s `hand` and the round's `team seat hand` — and each prints
+ * Two surfaces hand the seat — `/board`'s `hand` and the round's `/lead hand` — and each prints
  * this one sentence, so the seat reads the same at both doors. The reason is the bus's own, absent
  * when the notice landed.
  */

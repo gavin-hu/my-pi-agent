@@ -25,19 +25,11 @@
 import { BOARD_TOOL, CARD_TOOL } from "../host/tool-names.ts";
 
 /** The `board` tool's verbs: the collection, and never a card id. */
-export const BOARD_ACTIONS = ["read", "state", "add", "seat", "archive"] as const;
+export const BOARD_ACTIONS = ["read", "state", "add", "archive"] as const;
 
 /** One `board` verb. */
 export type BoardAction = (typeof BOARD_ACTIONS)[number];
 
-/**
- * The verbs a seat call takes: the lease's lifecycle (`take`, `hand`, `drop`) and its one grant
- * (`work`, `unwork`).
- *
- * Here rather than in the lease, because a verb is what the lease can do and this is the module a
- * schema may import without loading the store: `params.ts` publishes them, and `seat-lease.ts`
- * answers them. A copy beside the store is how a verb the lease cannot answer gets offered.
- */
 export const SEAT_VERBS = ["take", "hand", "drop", "work", "unwork"] as const;
 
 /** One seat verb. */
@@ -55,6 +47,7 @@ export const CARD_ACTIONS = [
 	"take",
 	"release",
 	"move",
+	"decide",
 	"note",
 	"contract",
 	"present",
@@ -100,27 +93,25 @@ export interface Verbs<Action extends string> {
 	readonly fields: Readonly<Record<Action, readonly string[]>>;
 }
 
-/** The `board` tool: five verbs, two of them reads. */
+/** The `board` tool: four verbs, two of them reads. */
 export const BOARD_VERBS: Verbs<BoardAction> = {
 	tool: BOARD_TOOL,
 	subject: "the board",
 	actions: BOARD_ACTIONS,
-	kind: { read: "read", state: "read", add: "write", seat: "write", archive: "write" },
-	effect: { read: "state", state: "state", add: "state", seat: "state", archive: "state" },
+	kind: { read: "read", state: "read", add: "write", archive: "write" },
+	effect: { read: "state", state: "state", add: "state", archive: "state" },
 	docs: {
 		read:
 			"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
 			"awaiting approval, awaiting review, untold, requested, blocked, untouched, done, archivable",
 		state: "prints the seat's line unfitted: standing, owed, decide, more",
 		add: "creates a `backlog` card",
-		seat: "takes the seat, hands it on, drops it, or grants `work` for one card — `unwork` takes it back",
 		archive: "sets finished cards aside — never one an open card waits on — and `olderThan` bounds the sweep",
 	},
 	fields: {
 		read: ["lane", "mine", "query", "round", "archived"],
 		state: [],
 		add: ["title", "paths", "type", "breaking", "priority", "note"],
-		seat: ["verb", "to", "steal"],
 		archive: ["olderThan"],
 	},
 };
@@ -141,6 +132,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		take: "write",
 		release: "write",
 		move: "write",
+		decide: "write",
 		note: "write",
 		contract: "write",
 		present: "write",
@@ -157,6 +149,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		take: "state",
 		release: "state",
 		move: "state",
+		decide: "state",
 		note: "state",
 		contract: "state",
 		present: "depends",
@@ -172,14 +165,15 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		edit: "fixes what the card says",
 		take: "pulls it into `plan` for this session, if it has room",
 		release: "gives it back to `backlog`, leaving the holder's claims",
-		move: "changes lane, through the only transition allowed from where it is; `execute` and `done` need the recorded plan still stored",
+		move: "changes lane, through the only transition allowed from where it is; `execute` and `done` need the recorded plan",
+		decide: "answers the decision a parked card waits on: `why` the ruling, `lane` where it resumes",
 		note: "appends to its history",
 		contract: "records the plan file and the card's four promises, and drops any approval",
 		present:
-			"asks for the signature its lane owes — the contract in `plan`, the finished run past `execute` — and a person signs it with `/board sign <id>`",
-		hand: "hands it to a peer, recording that session as its owner; `to` names a peer, or `*` for every live session — and unlike `take` it needs a team, because the message it owes is the bus's to settle",
-		shelve: "sets it aside with its reason, out of offers and the unassigned count",
-		unshelve: "puts a shelved card back in the pool",
+			"asks for the signature its lane owes — the contract in `plan`, the run past `execute`; `/board sign <id>` answers it",
+		hand: "offers it to a peer, who claims it — `to` names a peer, or `*` for every live session; the card stays nobody's",
+		shelve: "sets it aside with its reason, out of offers and the pool count",
+		unshelve: "puts it back in the pool",
 		archive: "sets one finished card aside",
 		drop: "deletes a `backlog` or a `done` card, or one you hold",
 		land: "lands a reviewed card from the seat",
@@ -190,6 +184,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		take: ["id"],
 		release: ["id", "from"],
 		move: ["id", "lane", "blockedBy", "blocker", "override", "landed"],
+		decide: ["id", "lane", "why"],
 		note: ["id", "note"],
 		contract: ["id", "path", "goal", "acceptance", "scopeOut", "verify"],
 		present: ["id", "note", "root"],

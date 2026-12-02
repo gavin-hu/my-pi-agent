@@ -9,11 +9,10 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { shortId } from "../../lib/session/who.ts";
-import { boardHarness, signAsPerson } from "../../test/helpers/board.ts";
+import { boardHarness, seatedHarness, signAsPerson } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
 
@@ -22,15 +21,15 @@ afterAll(() => temps.flush());
 const NOW = 50_000;
 const SIGNED = "the person";
 
-/** One session's board on a shared repository, and the one call a case makes through the tool. */
-function harness(cwd: string, agentDir: string, sessionId: string, seated = false) {
-	const board = boardHarness({
-		cwd,
-		agentDir,
-		sessionId,
-		now: NOW,
-		...(seated ? { branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }] } : {}),
-	});
+/**
+ * One session's board on a shared repository, and the one call a case makes through the tool.
+ *
+ * `seated` takes the lease and joins the team, because the office is a record and a role over a
+ * member (#1133): a session that says it is the lead with neither is stood down at its first door.
+ */
+async function harness(cwd: string, agentDir: string, sessionId: string, seated = false) {
+	const board = boardHarness({ cwd, agentDir, sessionId, now: NOW });
+	if (seated) await seatedHarness(board);
 	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
@@ -67,8 +66,8 @@ describe("the whole flow, two sessions", () => {
 	test("walks claim, contract, approval, execute, review, done, and refuses the gate it skips", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const board = harness(cwd, agentDir, "s-lead", true);
-		const peer = harness(cwd, agentDir, "s-peer");
+		const board = await harness(cwd, agentDir, "s-lead", true);
+		const peer = await harness(cwd, agentDir, "s-peer");
 		await board.call({ action: "add", title: "One" });
 
 		// The claim is the last call with no plan behind it, and it says so.

@@ -30,31 +30,29 @@ import { overLimit } from "../core/copy.ts";
 import type { Card, FieldError, Landing } from "./card.ts";
 
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
-import { type Delegation, isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
+import { isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
 
 /**
- * What a session's seat is doing, when it holds one.
+ * The seat a session holds, when it holds one: absent is a peer.
  *
- * Absent is a peer. `held` is the seat the round knows: coordination only, its tool set narrowed,
- * the code a card's. `working` is that same seat under an explicit work grant (`SeatLease.work`) —
- * the tool set a peer has, and the one card the grant is for. One value rather than a flag beside a
- * flag, because "working without a seat" is a state nothing may build.
+ * `held` is the seat the round knows — coordination only, its tool set narrowed, the code a card's.
+ * It was a pair once, the second value the same seat under a work grant; the grant is gone (#1133)
+ * because a seat that works the card it approved is the four eyes its own gate is about.
  */
-export type SeatStanding = "held" | "working";
+export type SeatStanding = "held";
 
 /** Who is attempting an operation: a session when it has one, and the label it is addressed by. */
 export interface Actor {
 	id?: string;
 	label: string;
 	/**
-	 * Which seat this session holds: absent for a peer, `held` for the coordination seat, `working`
-	 * for that seat under a work grant.
+	 * Which seat this session holds: absent for a peer, `held` for the coordination seat.
 	 *
-	 * The standing is lead mode (`lib/host/mode-state.ts`), and `who()` is where it is composed,
-	 * because that is the one place a session's own answer is built and the one place holding the
-	 * context a mode read needs. It is the *authority* the lead doors read — `mayMove`'s
-	 * `plan → execute`, `mayTakeBack`'s reclaim, and `presentGate`'s second presenter — and the sign
-	 * gates do not, because a sign is the person's act or a session's under a granted pen.
+	 * `who()` is where it is composed, from the lease on disk (`workflow/session.ts`), because that is
+	 * the one place a session's own answer is built and the one place holding the context a read
+	 * needs. It is the *authority* the lead doors read — `mayMove`'s `plan → execute`,
+	 * `mayTakeBack`'s reclaim, and `presentGate`'s second presenter — and the sign gates do not,
+	 * because a sign is the person's act or a session's under a granted pen.
 	 */
 	seat?: SeatStanding;
 }
@@ -189,15 +187,6 @@ export interface Contract {
 	verify?: string;
 	/** Who approved this wording, and when. Absent until somebody who does not hold the card reads it. */
 	approved?: SignRecord;
-	/**
-	 * The one pen a person has lent this card, while it lasts: one session, one card, one sign.
-	 *
-	 * It rides the contract for the reason the request does — a changed line drops both by
-	 * construction, so a wording nobody read cannot keep a pen — and the sign that spends it clears it
-	 * in the same write. There is no second file: the card is already locked, replicated and read under
-	 * one rule, and a grant is a fact about this card.
-	 */
-	delegation?: Delegation;
 	/**
 	 * What a session presented for the sign this card owes, while no pen has written it yet.
 	 *
@@ -341,6 +330,10 @@ function optionalText(value: unknown): boolean {
  *
  * `told` means the bus wrote the message, not that its owner read it: mail is pruned after a day, so
  * this record can only answer for the moment of the handoff.
+ *
+ * **No verb writes one since #1133.** A hand offers a card and never makes a peer its owner, so the
+ * reader here is for a card a build before that one wrote: `isOwner` still accepts the record, and a
+ * row still prints `not told` beside it, rather than refusing a file the board already holds.
  */
 export interface Handoff {
 	/** When the handoff was recorded. */
@@ -413,20 +406,16 @@ export function isContract(value: unknown): value is Contract {
 
 /** The words one sign is refused with, wherever the refusal is written. */
 export interface SignWords {
-	/** What a session with no pen of its own is told: the keyboard, and the word that lends it one. */
-	readonly notSigner: (id: string, actor: Pick<Actor, "label">) => string;
-	/** What a holder that cannot sign is told. */
+	/** What a holder that cannot sign is told: the card is its own, and the pen is somebody else's. */
 	readonly holder: string;
-	/** What a holder that carries a lent pen has to do first. */
-	readonly release: string;
 	/** What the move gate says when nobody has signed: the way out, naming the keyboard. */
 	readonly missing: (id: string) => string;
 	/** What the card's owner reads when the sign lands: who signed, and the move it unlocked. */
 	readonly signed: (card: Pick<Card, "id" | "title" | "review">, by: string) => string;
 }
 
-/** The rows a card can record as settled: the handoff, and the two signs. */
-export type NoticeField = "assign" | SignKind;
+/** The rows a card can record as settled: the two signs. */
+export type NoticeField = SignKind;
 
 /** One owed notice's told half: read it off the card, or write the moment it landed. */
 export interface ToldField {
@@ -434,17 +423,8 @@ export interface ToldField {
 	patch: (card: Card, at: number) => Partial<Card>;
 }
 
-/** The three owed notices. Field, read and write are one fact, so `announced` has no switch. */
+/** The two owed notices. Field, read and write are one fact, so `announced` has no switch. */
 export const TELL_FIELDS: Record<NoticeField, ToldField> = {
-	assign: {
-		read: (card) => card.owner?.handoff?.told,
-		patch: (card, at) => {
-			const handoff = card.owner?.handoff;
-			return card.owner === undefined || handoff === undefined
-				? {}
-				: { owner: { ...card.owner, handoff: { ...handoff, told: { at } } } };
-		},
-	},
 	approve: {
 		read: (card) => card.contract?.approved?.told,
 		patch: (card, at) => ({
@@ -459,10 +439,7 @@ export const TELL_FIELDS: Record<NoticeField, ToldField> = {
 
 export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	approve: {
-		notSigner: (id, actor) =>
-			`#${id}'s contract is a person's to sign: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen.`,
 		holder: "Its contract is signed by somebody who does not hold it.",
-		release: "Release the card before signing it: the pen is not also the holder's.",
 		missing: (id) =>
 			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and \`/board sign ${id}\` signs it at the keyboard.`,
 		signed: (card, by) =>
@@ -470,10 +447,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs a person's \`review\`.`,
 	},
 	review: {
-		notSigner: (id, actor) =>
-			`#${id} is a person's to spot-check: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen.`,
 		holder: "A card is spot-checked by somebody who does not hold it.",
-		release: "Release the card before spot-checking it: the pen is not also the holder's.",
 		missing: (id) =>
 			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and \`/board sign ${id}\` signs it at the keyboard.`,
 		// Two signs, two announcements: a spot-check opens the last move, while one made by

@@ -9,8 +9,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { MAX_NOTES } from "../../lib/board/card.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { LEAD, LINES, PEER, seed, tempTracker, toolsFactory, writePlan } from "../../test/helpers/board-tools.ts";
+import { seatedHarness } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 
@@ -142,12 +142,8 @@ describe("claim, release, and move", () => {
 	test("release from the holder takes the card back from whoever holds it, and keeps its notes", async () => {
 		const cwd = temps.track(tempDir("pi-repo-"));
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const lead = harness({
-			cwd,
-			agentDir,
-			sessionId: "s-lead",
-			branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
-		});
+		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
+		await seatedHarness({ ...lead, cwd, now: 50_000 });
 		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });

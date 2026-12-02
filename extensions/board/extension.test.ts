@@ -9,7 +9,7 @@
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { LEAD_MODE_ENTRY_TYPE, PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { stubSession } from "../../test/helpers/board.ts";
@@ -71,6 +71,9 @@ function seatSession(): BoardSession & { seat(): Promise<void> } {
 		// The record is an id, so this stub's host reports one — the word for it is resolved at print, and
 		// the seat it holds is compared by the id alone.
 		who: async () => ({ id: MY_ID, name: LABEL }),
+		// The seat is a role over a member (#1133): a lease whose holder is on no team is stood down, so
+		// every case that wants a seat says this session is on the team.
+		ownRoster: async () => [{ id: MY_ID, label: LABEL, mode: "tui", startedAt: NOW - 1_000, lastSeen: NOW, mail: 0 }],
 		seat: async () => {
 			const taken = await takeSeat({ ...board, now: NOW, holder: { id: MY_ID } });
 			if (!taken.ok) throw new Error(taken.refusal.kind);
@@ -78,8 +81,7 @@ function seatSession(): BoardSession & { seat(): Promise<void> } {
 	};
 }
 
-/** The two entries a branch can carry, and the call every guard case makes. */
-const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
+/** The entry a planning branch carries — the one thing a branch still decides — and the call a guard case makes. */
 const PLANNING = [{ type: "custom", customType: PLAN_MODE_ENTRY_TYPE, data: { enabled: true } }];
 const CALL = { toolName: "write", input: { path: "a.md", content: "x" } };
 
@@ -120,6 +122,7 @@ describe("the board extension", () => {
 	test("registers nothing when the package disabled it", async () => {
 		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "board" }, () => {
 			const fake = createFakePi();
+
 			board(fake.pi, { session: stubSession(), page: stubPage([]) });
 			expect(fake.tools.size).toBe(0);
 			expect(fake.commands.size).toBe(0);
@@ -137,29 +140,30 @@ describe("the board extension", () => {
 	test("narrows the tools only while the seat is served here", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
+			// A loaded bus, so the membership the seat stands on can answer.
+			fake.pi.registerTool({ name: "session" });
 			const session = seatSession();
 			board(fake.pi, { session, page: stubPage([]) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			if (guard === undefined) throw new Error("the factory registered no tool guard");
 
-			// A seat branch with no lease anywhere — the resume case: no leash, and nothing to explain.
-			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toBeUndefined();
+			// No lease anywhere: no leash, and nothing to explain.
+			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toBeUndefined();
 
-			// The lease taken: the branch is a seat, and the call is refused by its policy.
+			// The lease taken: the call is refused by the seat's policy, and the branch says nothing.
 			await session.seat();
-			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toMatchObject({ block: true });
 
 			// Planning wins over the lease: its guarantee is the stronger one, and the record waits.
-			expect(await guard(CALL, fakeCtx({ branch: PLANNING }).ctx)).toBeUndefined();
-			// Auto is a view the store overwrites: the lease is still this session's, so the call is
-			// still refused — the branch entry is the projection, not the decision.
-			expect(await guard(CALL, fakeCtx().ctx)).toMatchObject({ block: true });
+			expect(await guard(CALL, fakeCtx({ branch: PLANNING, sessionId: MY_ID }).ctx)).toBeUndefined();
 		});
 	});
 
-	test("`/lead drop` drops the lease, so the next call writes whatever the branch says", async () => {
+	test("`/lead drop` drops the lease, so the next call writes with a peer's tools", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
+			// A loaded bus, so the membership the seat stands on can answer.
+			fake.pi.registerTool({ name: "session" });
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
@@ -167,32 +171,31 @@ describe("the board extension", () => {
 			const command = fake.commands.get("lead");
 			if (guard === undefined || command === undefined) throw new Error("the factory registered no doors");
 
-			// Armed: the branch says `lead` and this session holds the lease.
-			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toMatchObject({ block: true });
+			// Armed: this session holds the lease.
+			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toMatchObject({ block: true });
 
-			// The mode's own door, typed in the session. The branch is this double's array and takes no
-			// write — tonight's state, where the off-switch said it worked and the leash stayed on.
-			// `drop`: the seat is down first, and the roster is only the mode's to give back when the mode
-			// created it — which this session was already on, so the stand-down is all there is.
-			const made = fakeCtx({ branch: SEAT });
+			// The seat's own door, typed in the session: the record goes, nothing is written to the
+			// branch, and the very next call is a peer's.
+			const made = fakeCtx({ sessionId: MY_ID });
 			await command.handler("drop", made.ctx);
-			expect(made.notifications.at(-1)).toContain("lead mode off · seat given back");
-			expect(await guard(CALL, fakeCtx({ branch: SEAT }).ctx)).toBeUndefined();
-			expect(fake.entries.at(-1)?.customType).toBe(LEAD_MODE_ENTRY_TYPE);
-			expect((fake.entries.at(-1)?.data as { enabled?: unknown }).enabled).toBe(false);
+			expect(made.notifications.at(-1)).toContain("seat given back");
+			expect(await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx)).toBeUndefined();
+			expect(fake.entries).toEqual([]);
 		});
 	});
 
 	test("a page that closes itself leaves the lease — and the tools — alone", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
+			// A loaded bus, so the membership the seat stands on can answer.
+			fake.pi.registerTool({ name: "session" });
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			const [turn] = fake.handlers.get("before_agent_start") ?? [];
 			if (guard === undefined || turn === undefined) throw new Error("the factory registered no doors");
-			const { ctx } = fakeCtx({ branch: SEAT });
+			const { ctx } = fakeCtx({ sessionId: MY_ID });
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
 			// The page closes itself (the idle grace) and nobody tells the session: the page is a view,
@@ -206,18 +209,20 @@ describe("the board extension", () => {
 	test("a /tree that lands on another branch keeps the seat the store holds", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
+			// A loaded bus, so the membership the seat stands on can answer.
+			fake.pi.registerTool({ name: "session" });
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			const [tree] = fake.handlers.get("session_tree") ?? [];
 			if (guard === undefined || tree === undefined) throw new Error("the factory registered no doors");
-			const branch = [...SEAT];
-			const { ctx } = fakeCtx({ branch });
+			const branch: unknown[] = [];
+			const { ctx } = fakeCtx({ branch, sessionId: MY_ID });
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
-			// The branch it lands on never named the seat. The lease is the store's, so the seat
-			// stays — and the branch is told again, because the view it landed on is stale.
+			// The branch it lands on says nothing about the seat. The lease is the store's and the only
+			// read, so the seat stays with no write to repair.
 			branch.splice(0);
 			await tree({}, ctx);
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
@@ -228,6 +233,8 @@ describe("the board extension", () => {
 	test("/board stop ends the page and leaves the seat alone", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
+			// A loaded bus, so the membership the seat stands on can answer.
+			fake.pi.registerTool({ name: "session" });
 			const session = seatSession();
 			await session.seat();
 			const calls: string[] = [];
@@ -235,7 +242,7 @@ describe("the board extension", () => {
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			const command = fake.commands.get("board");
 			if (guard === undefined || command === undefined) throw new Error("the factory registered no doors");
-			const { ctx, notifications } = fakeCtx({ branch: SEAT });
+			const { ctx, notifications } = fakeCtx({ sessionId: MY_ID });
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
 			await command.handler("stop", ctx);
@@ -249,6 +256,8 @@ describe("the board extension", () => {
 	test("an attached /board leaves the seat this session holds", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
+			// A loaded bus, so the membership the seat stands on can answer.
+			fake.pi.registerTool({ name: "session" });
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, {
@@ -266,7 +275,7 @@ describe("the board extension", () => {
 			const [guard] = fake.handlers.get("tool_call") ?? [];
 			const command = fake.commands.get("board");
 			if (guard === undefined || command === undefined) throw new Error("the factory registered no doors");
-			const { ctx, notifications } = fakeCtx({ branch: SEAT });
+			const { ctx, notifications } = fakeCtx({ sessionId: MY_ID });
 			expect(await guard(CALL, ctx)).toMatchObject({ block: true });
 
 			await command.handler("", ctx);
@@ -311,6 +320,8 @@ describe("the board extension", () => {
 		/** A board whose bus is loaded: the `session` tool is the one way `busLoaded` knows. */
 		function busBoard(session: BoardSession) {
 			const fake = createFakePi();
+			// A loaded bus, so the membership the seat stands on can answer.
+			fake.pi.registerTool({ name: "session" });
 			fake.pi.registerTool({ name: "session" });
 			board(fake.pi, { session, page: stubPage([]) });
 			return fake;
@@ -348,6 +359,7 @@ describe("the board extension", () => {
 		test("is offered with no bus loaded, because a solo board is still a work list", async () => {
 			await withEnv(ENABLED, async () => {
 				const fake = createFakePi();
+
 				board(fake.pi, { session: stubSession(), page: stubPage([]) });
 				await turn(fake, fakeCtx().ctx);
 				expect(fake.pi.getActiveTools()).toContain("board");

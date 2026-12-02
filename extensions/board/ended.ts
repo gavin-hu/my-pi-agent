@@ -1,5 +1,5 @@
 /**
- * The cards a session that ended left behind.
+ * The cards a session that stopped answering left behind.
  *
  * A crashed worker's card otherwise holds a WIP slot until a person notices and reclaims it, and
  * the fact is already trustworthy: `#396` made `gone` pid-checked, and the reclaim gate reads it.
@@ -8,11 +8,12 @@
  * where it is.
  *
  * One roster read for the whole board: the fact is one directory of records, so it is read once and
- * asked per owner rather than a directory read per card. `quiet` is deliberately not swept — a long
- * turn looks exactly like it — and that decision stays a person's, as `#396` left it.
+ * asked per owner rather than a directory read per card. `quiet` is swept only past
+ * {@link QUIET_GRACE_MS}, because a turn longer than one heartbeat looks exactly like a stopped
+ * session and three is longer than any turn this board expects.
  *
- * One verb, because one fact is what a sweep has: the owner's record reads `gone`. A name is not an
- * identity — two sessions wear one in a row — so nothing here reads a label to decide whose a card
+ * One verb, because one fact is what a sweep has: the owner's record stopped answering. A name is not
+ * an identity — two sessions wear one in a row — so nothing here reads a label to decide whose a card
  * is; the owner id `holds` compares is the whole question (#918).
  */
 
@@ -22,7 +23,17 @@ import { cardRef } from "../../lib/board/card.ts";
 import { laneFacts } from "../../lib/workflow/view.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { listOf } from "../../lib/core/text.ts";
-import { presenceOf } from "../../lib/session/roster.ts";
+import { presenceOf, SESSION_TTL_MS } from "../../lib/session/roster.ts";
+
+/**
+ * How quiet a record has to be before its cards are the board's: three heartbeats.
+ *
+ * One heartbeat is a turn, and a turn spent in a long tool call is not a stopped session — this
+ * repository's own suite lock waits ten minutes, which is exactly one. Three is the first number
+ * that is longer than any turn the board expects, and a person who wants a card back sooner has
+ * `release from`, which reads the same roster.
+ */
+const QUIET_GRACE_MS = 3 * SESSION_TTL_MS;
 
 /** What a sweep needs of the session, so a suite drives it without a bus. */
 export type SweepSession = Pick<BoardSession, "store" | "who" | "ownRoster" | "now">;
@@ -65,8 +76,8 @@ export async function releaseEnded(session: SweepSession, ctx: ExtensionContext)
 			// holder by it, and the record the crashed process left behind is gone by pid — so this sweep,
 			// which runs right after the re-claim of those same paths, would take back what it just resumed.
 			if (holds(card, me)) continue;
-			const state = presenceOf(roster, card.owner, now);
-			if (state !== "gone") continue;
+			const state = presenceOf(roster, card.owner, now, QUIET_GRACE_MS);
+			if (state !== "gone" && state !== "quiet") continue;
 			const holder = { owner: card.owner, state };
 			const result = await store
 				.mutate(card.id, { kind: "reclaim", holder, swept: true }, me, now)
@@ -77,7 +88,7 @@ export async function releaseEnded(session: SweepSession, ctx: ExtensionContext)
 		if (released.length === 0) return undefined;
 		// `a and b`, never `a, and b`: a bullet in the first turn is one sentence, and two cards is
 		// the common case. The clause is the same shape `stray-fields` uses for the same reason.
-		const from = released.length === 1 ? "a session that ended" : "sessions that ended";
+		const from = released.length === 1 ? "a session that stopped answering" : "sessions that stopped answering";
 		return `released ${listed(released)} from ${from}`;
 	} catch {
 		// A board that cannot be read is not a reason to fail the turn it was read for.
