@@ -1,0 +1,164 @@
+/**
+ * The tool envelope, and the moment it is derived (#1151).
+ *
+ * The rule itself is #1133's: a team member holding no card in `execute` keeps the readers, and one
+ * holding a card keeps a peer's tools. What these cases pin is *when* the answer is asked. The
+ * derivation used to run only on hooks that precede a call, so after `card move … lane: execute` the
+ * next call was dispatched against the pre-move set and answered "tool not found" — and the call
+ * that would have re-derived it was the one the missing tool could not make. A card write is
+ * therefore its own re-derivation point.
+ *
+ * The second half is a failure's direction: a read that raised is not "holds no card", because the
+ * narrow is the half that costs the work — the same rule the write gate states, where a board that
+ * cannot be read gates nothing.
+ */
+
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { actorOf } from "../../lib/workflow/session.ts";
+import { boardHarness } from "../../test/helpers/board.ts";
+import { advance } from "../../test/helpers/board-flow.ts";
+import { writeJoinedRecord } from "../../test/helpers/bus.ts";
+import { fakeCtx } from "../../test/helpers/context.ts";
+import { tempDir, withEnv } from "../../test/helpers/env.ts";
+import { createFakePi } from "../../test/helpers/fakes.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
+import { named } from "../../test/helpers/team-names.ts";
+import board from "./index.ts";
+import { createLeadRuntime, type LeadDeps } from "./runtime.ts";
+
+const temps = makeTempTracker();
+afterAll(() => temps.flush());
+
+const NOW = 1_000_000;
+const LABEL = "team-lead";
+
+/** The tools a worker starts with: the ones a mode narrows, and the ones it leaves. */
+const WORKER_TOOLS = ["read", "grep", "find", "ls", "bash", "write", "edit", "todo", "question"];
+
+/** Run every handler the factory registered for one event, as the host runs them. */
+async function fire(
+	fake: ReturnType<typeof createFakePi>,
+	event: string,
+	payload: unknown,
+	ctx: unknown,
+): Promise<void> {
+	for (const handler of fake.handlers.get(event) ?? []) await handler(payload, ctx);
+}
+
+/** What the host reports when a card write finishes: the verb, in the result's details. */
+function cardDone(action: string) {
+	return {
+		type: "tool_execution_end",
+		toolCallId: "call-1",
+		toolName: "card",
+		isError: false,
+		result: { details: { action } },
+	};
+}
+
+describe("the envelope a card write re-derives", () => {
+	/** A joined member over a real store, with the factory's own hooks. No card yet. */
+	async function member() {
+		const harness = boardHarness({ track: temps.track, active: WORKER_TOOLS, now: NOW });
+		// A loaded bus, so the membership the envelope stands on can answer.
+		harness.fake.pi.registerTool({ name: "session" });
+		writeJoinedRecord(await harness.runtime.busDir(harness.cwd), {
+			id: harness.ctx.sessionManager.getSessionId(),
+			label: LABEL,
+			lastSeen: NOW,
+			details: named(LABEL),
+		});
+		board(harness.fake.pi, { session: harness.runtime });
+		const store = await harness.runtime.store(harness.cwd);
+		const me = actorOf(await harness.runtime.who(harness.ctx, harness.cwd));
+		return { harness, store, me, active: () => harness.fake.pi.getActiveTools() };
+	}
+
+	test("a card moved into `execute` widens the set before the next call, with no new turn", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "" }, async () => {
+			const { harness, store, me, active } = await member();
+			// The turn a session holds nothing in: the readers, and no shell.
+			await fire(harness.fake, "before_agent_start", {}, harness.ctx);
+			expect(active()).not.toContain("bash");
+
+			// The card crosses into `execute` the way the tool writes it, and the call's own end is the
+			// only thing that runs between that write and the next request the model sees.
+			const card = await store.create({ title: "A card in flight", paths: ["extensions/board"] }, me, NOW);
+			const planDir = await harness.runtime.planDir(harness.cwd);
+			mkdirSync(planDir, { recursive: true });
+			const planPath = join(planDir, `${card.id}.md`);
+			writeFileSync(planPath, "# Plan\n");
+			await advance(store, card.id, "execute", { owner: me, planPath }, NOW);
+			await fire(harness.fake, "tool_execution_end", cardDone("move"), harness.ctx);
+
+			// The call this card exists for: the worktree is opened with a shell the session is offered.
+			expect(active()).toContain("bash");
+			expect(active()).toContain("write");
+			expect(active()).toContain("edit");
+		});
+	});
+
+	test("a card leaving `execute` narrows the same way, so the envelope follows the card", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "" }, async () => {
+			const { harness, store, me, active } = await member();
+			const card = await store.create({ title: "A card in flight", paths: ["extensions/board"] }, me, NOW);
+			const planDir = await harness.runtime.planDir(harness.cwd);
+			mkdirSync(planDir, { recursive: true });
+			const planPath = join(planDir, `${card.id}.md`);
+			writeFileSync(planPath, "# Plan\n");
+			await advance(store, card.id, "execute", { owner: me, planPath }, NOW);
+			await fire(harness.fake, "tool_execution_end", cardDone("move"), harness.ctx);
+			expect(active()).toContain("bash");
+
+			// The card goes back to the pool, and the tools go with it — off the write, not off a turn.
+			await store.mutate(card.id, { kind: "release" }, me, NOW);
+			await fire(harness.fake, "tool_execution_end", cardDone("release"), harness.ctx);
+
+			expect(active()).not.toContain("bash");
+			expect(active()).not.toContain("write");
+		});
+	});
+});
+
+describe("a card read that fails", () => {
+	/** One runtime over seams a case names: the store is a temp directory, the card read is the answer. */
+	function runtimeWith(working: LeadDeps["working"]) {
+		const dir = temps.track(tempDir("pi-envelope-"));
+		const fake = createFakePi({ active: ["read", "bash", "write", "edit"] });
+		const deps: LeadDeps = {
+			board: async () => ({ dir, lockDir: join(dir, "presence") }),
+			holder: async () => ({ id: "s-one" }),
+			rows: async () => [],
+			notify: async () => undefined,
+			onTeam: async () => true,
+			working,
+			now: () => NOW,
+		};
+		return { fake, ctx: fakeCtx({ sessionId: "s-one" }).ctx, runtime: createLeadRuntime(fake.pi, deps) };
+	}
+
+	test("leaves the set where it was, because a read that raised is not a session holding nothing", async () => {
+		const { fake, ctx, runtime } = runtimeWith(async () => {
+			throw new Error("the bus is gone");
+		});
+		await runtime.reconcile(ctx);
+
+		// The narrow is the half that costs the work: a worker whose card nobody could read keeps its
+		// shell. `plan` is a tool only the filter activates, so its absence is the filter not running.
+		expect(fake.pi.getActiveTools()).toContain("bash");
+		expect(fake.pi.getActiveTools()).toContain("write");
+		expect(fake.pi.getActiveTools()).not.toContain("plan");
+	});
+
+	test("narrows when the same seam answers that no card is held, so the case is about the failure", async () => {
+		const { fake, ctx, runtime } = runtimeWith(async () => false);
+		await runtime.reconcile(ctx);
+
+		expect(fake.pi.getActiveTools()).not.toContain("bash");
+		expect(fake.pi.getActiveTools()).not.toContain("write");
+		expect(fake.pi.getActiveTools()).toContain("plan");
+	});
+});

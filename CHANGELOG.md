@@ -116,6 +116,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `board`: an execute holder gets no shell, so a card cannot open its own worktree (#1151)
+
 - `board`: a landing accepts a changelog link the move left behind (#1128)
 
 - `session-bus`: an ask survives the inbox that read it, so a reply can name it (#1111)
