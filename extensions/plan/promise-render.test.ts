@@ -11,6 +11,7 @@ import { extractPlanSteps } from "./steps.ts";
 import { planDisplayText, reviewText, sectionDigests } from "./plan-text.ts";
 import { bands, parseRecord, promisesHash, type PlanRecord } from "./record.ts";
 import { renderRecord } from "./record-write.ts";
+import { WEB_PLAN_JS } from "./web-plan.ts";
 import { planReview, renderReview } from "../../test/helpers/plan-view.ts";
 
 const RECORD: PlanRecord = {
@@ -53,6 +54,56 @@ describe("the promise on the review screen", () => {
 		// The block is the surfaces' data, not their text: YAML never reaches the screen.
 		expect(text).not.toContain("plan: 1");
 		expect(text).not.toContain("outcome:");
+	});
+});
+
+describe("the promise on the browser page", () => {
+	/** One built node, as the frame's own `el` would have made it. */
+	interface Made {
+		className: string;
+		textContent: string | null;
+		kind: string;
+		children: Made[];
+		appendChild(child: Made): void;
+		setAttribute(name: string, value: string): void;
+	}
+
+	/** The band, built by the shipped fragment over a fake `el`. */
+	function built(): Made[] {
+		const all: Made[] = [];
+		const el = (tag: string, className: string): Made => {
+			const made: Made = {
+				className,
+				textContent: null,
+				kind: "",
+				children: [],
+				appendChild: (child) => made.children.push(child),
+				setAttribute: (name, value) => {
+					if (name === "data-kind") made.kind = value;
+				},
+			};
+			void tag;
+			all.push(made);
+			return made;
+		};
+		const fragment = new Function("el", `${WEB_PLAN_JS}\nreturn promiseBand;`)(el) as (lines: unknown) => Made;
+		fragment(bands(RECORD));
+		return all;
+	}
+
+	test("makes a row per band, a mark for a check, and the command under its claim", () => {
+		const rows = built();
+
+		expect(rows.filter((row) => row.kind !== "").map((row) => row.kind)).toEqual([
+			"outcome",
+			"check",
+			"check",
+			"exclusion",
+			"alternative",
+		]);
+		// The command is its own line, prefixed so a reader knows to run it.
+		expect(rows.some((row) => row.textContent === "$ bun test prune.test.ts")).toBe(true);
+		expect(rows.find((row) => row.kind === "check")?.children[0]?.textContent).toBe("✓");
 	});
 });
 

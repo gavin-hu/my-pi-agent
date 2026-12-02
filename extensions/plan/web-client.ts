@@ -121,6 +121,7 @@ ${WEB_MARKDOWN_JS}
       outlineList: outlineList,
       focused: document.activeElement,
       blocks: blocks,
+      promise: promiseBands,
       changed: function (line) { return changedBlocks().indexOf(line) >= 0; },
       annotations: function () { return annotations; },
       activeIndex: function () { return activeIndex; },
