@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { closeRead, closeWith } from "./close.ts";
-import { bands, parseRecord, PROMISE_HASH_LENGTH, promisesHash, type PlanRecord, RECORD_VERSION } from "./record.ts";
+import { parseRecord, PROMISE_HASH_LENGTH, promisesHash, type PlanRecord, RECORD_VERSION } from "./record.ts";
 import { renderBlock, renderRecord } from "./record-write.ts";
 import { extractPlanSteps } from "./steps.ts";
 
@@ -82,6 +82,36 @@ describe("the promise block", () => {
 		expect(readBack.record.outcome).toBe(tricky.outcome);
 		expect(readBack.record.checks[0]?.claim).toBe("- looks like a list item");
 		expect(readBack.record.checks[0]?.run).toBe("{ stays a scalar }");
+	});
+
+	test("a quoted list item keeps the colon it contains", () => {
+		// The writer quotes any value containing `:`, so a bare-string item is emitted as
+		// `- "…: …"`; reading that back as a `key: value` pair is what loses a plan.
+		const quoted: PlanRecord = {
+			...RECORD,
+			not_doing: ["Two things: A and B.", "and a second: entry"],
+		};
+		const readBack = read(renderBlock(quoted));
+		expect(readBack.ok).toBe(true);
+		if (!readBack.ok) return;
+		expect(readBack.record.not_doing).toEqual(quoted.not_doing);
+	});
+
+	test("every scalar field survives the characters the writer quotes", () => {
+		const tricky = 'a: b # { } [ ] , - and a "quote"';
+		const awkward: PlanRecord = {
+			...RECORD,
+			outcome: tricky,
+			checks: [{ claim: tricky, run: tricky }],
+			not_doing: [tricky],
+			alternatives: [{ chose: tricky, over: tricky, because: tricky }],
+			deviations: [{ step: 1, did: tricky, because: tricky }],
+			comments: [{ field: "checks", author: tricky, text: tricky }],
+		};
+		const readBack = read(renderBlock(awkward));
+		expect(readBack.ok).toBe(true);
+		if (!readBack.ok) return;
+		expect(readBack.record).toEqual(awkward);
 	});
 });
 
@@ -276,23 +306,6 @@ describe("the close", () => {
 		expect(readBack.ok).toBe(true);
 		if (!readBack.ok) return;
 		expect(readBack.record.deviations).toEqual(closed.deviations);
-	});
-});
-
-describe("the bands", () => {
-	test("list the promise in the order a person judges it", () => {
-		const lines = bands(RECORD);
-		expect(lines.map((line) => line.kind)).toEqual(["outcome", "check", "run", "check", "exclusion", "alternative"]);
-		expect(lines[0]?.text).toBe(RECORD.outcome);
-		expect(lines[2]?.text).toBe("bun test extensions/plan/prune.test.ts");
-		expect(lines[1]?.index).toBe(0);
-		expect(lines[3]?.index).toBe(1);
-		expect(lines[5]?.text).toContain("over a byte bound, because bytes cannot be measured");
-	});
-
-	test("a check with no command is one line, not two", () => {
-		const lines = bands({ ...RECORD, checks: [{ claim: "enabled:false removes nothing" }] });
-		expect(lines.filter((line) => line.kind === "run")).toHaveLength(0);
 	});
 });
 

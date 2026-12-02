@@ -26,6 +26,7 @@ import {
 	matchesKey,
 	truncateToWidth,
 	visibleWidth,
+	wrapTextWithAnsi,
 	type Component,
 	type MarkdownTheme,
 	type TUI,
@@ -33,6 +34,7 @@ import {
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../lib/core/text.ts";
+import { clipLine } from "../../lib/tui/fit.ts";
 import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../lib/tui/frame.ts";
 import { editorTheme } from "../../lib/tui/tokens.ts";
 import { isCloseKey, isInterruptKey } from "../../lib/tui/cursor.ts";
@@ -158,15 +160,24 @@ function markChanged(theme: Theme, rendered: string[], width: number): void {
 	rendered[0] = first.startsWith(" ") ? `${mark}${first.slice(1)}` : truncateToWidth(`${mark} ${first}`, width);
 }
 
+/** Columns the promise block hangs its groups, marks, and text in. */
+const PROMISE_LABEL_COLUMN = "  ";
+/** Where a promise row's text starts, and where its continuations hang. */
+const PROMISE_TEXT_COLUMN = "    ";
+/** Where a command sits: under the claim it would prove. */
+const PROMISE_RUN_COLUMN = "       ";
+/** Where an alternative's `over:` and `because:` sit. */
+const PROMISE_SUB_COLUMN = "      ";
+
 /**
- * The promise, above the body: the outcome, then each check with its command, then what
- * the plan excludes and what it rejected.
+ * The promise, above the body: one labelled group per field, every fact wrapped and hanging
+ * under its own column, the command that would prove a claim on the row beneath it.
  *
- * The lines come from `record.bands()`, which the browser page draws too, so the two
- * surfaces cannot word the promise differently; this function only chooses the glyphs and
- * the width. A check with no command carries `?` because the person judges it at the
- * close; one with a command carries `✓` even before it has run, since the command is what
- * the plan promises to show.
+ * The rows come from `record.bands()`, which the browser page draws too, so the two surfaces
+ * cannot word the promise differently; this function chooses only the columns, the marks and
+ * the group names. It replaces a block that clipped every field to one line, which cut the
+ * outcome mid-sentence, put every `because` past the edge, and gave a reader no way to tell
+ * which rows were checks.
  */
 function promiseLines(
 	theme: Theme,
@@ -174,39 +185,85 @@ function promiseLines(
 	width: number,
 	comments: readonly PlanComment[] = [],
 ): string[] {
-	const lines: string[] = [];
-	const under = (kind: BandLine["kind"], index?: number): void => {
+	const out: string[] = [];
+	// Wrap the styled text and hang the continuation under the row's own column, so a wrapped
+	// claim reads as one fact rather than as a second row of the block.
+	const add = (prefix: string, styled: string): void => {
+		const room = Math.max(1, width - visibleWidth(prefix));
+		for (const [at, line] of wrapTextWithAnsi(styled, room).entries()) {
+			out.push(at === 0 ? `${prefix}${line}` : `${" ".repeat(visibleWidth(prefix))}${line}`);
+		}
+	};
+	const noteUnder = (kind: BandLine["kind"], index?: number): void => {
 		// A field note prints under the row it is about: the band is where the words were written, so
 		// a reviewer reads the question beside the claim rather than in a list at the bottom.
 		for (const comment of comments) {
 			if (comment.field !== kind || comment.index !== index) continue;
 			const mark = comment.resolved === true ? GLYPHS.check : GLYPHS.plan;
-			lines.push(
-				truncateToWidth(
-					`    ${paint(theme, "accent", `${mark} ${sanitizeLine(comment.author)}`)} ${paint(theme, "meta", sanitizeLine(comment.text))}`,
-					width,
-				),
+			add(
+				PROMISE_TEXT_COLUMN,
+				`${paint(theme, "accent", `${mark} ${sanitizeLine(comment.author)}`)} ${paint(theme, "meta", sanitizeLine(comment.text))}`,
 			);
 		}
 	};
-	for (const line of bands(promise)) {
-		if (line.kind === "outcome") {
-			lines.push(truncateToWidth(paint(theme, "label", sanitizeLine(line.text)), width));
-			under(line.kind, line.index);
-			continue;
+	const groups: ReadonlyArray<{ label: string; kinds: readonly BandLine["kind"][] }> = [
+		{ label: "PROMISE", kinds: ["outcome"] },
+		{ label: "CHECKS", kinds: ["check"] },
+		{ label: "NOT DOING", kinds: ["exclusion"] },
+		{ label: "CONSIDERED", kinds: ["alternative"] },
+	];
+	const all = bands(promise);
+	let printed = false;
+	let numbered = 0;
+	for (const group of groups) {
+		const held = all.filter((line) => group.kinds.includes(line.kind));
+		if (held.length === 0) continue;
+		// A blank row between groups, so one can be skipped without counting marks.
+		if (printed) out.push("");
+		printed = true;
+		out.push(truncateToWidth(`${PROMISE_LABEL_COLUMN}${paint(theme, "faint", group.label)}`, width));
+		for (const line of held) {
+			if (line.kind === "outcome") {
+				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
+				noteUnder("outcome", line.index);
+			} else if (line.kind === "exclusion") {
+				add(
+					`${PROMISE_LABEL_COLUMN}${paint(theme, "meta", GLYPHS.cross)} `,
+					paint(theme, "label", sanitizeLine(line.text)),
+				);
+				noteUnder("exclusion", line.index);
+			} else if (line.kind === "alternative") {
+				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
+				noteUnder("alternative", line.index);
+				for (const sub of all) {
+					if (sub.index !== line.index || (sub.kind !== "over" && sub.kind !== "because")) continue;
+					add(
+						`${PROMISE_SUB_COLUMN}${paint(theme, "meta", `${sub.kind}:`)} `,
+						paint(theme, "faint", sanitizeLine(sub.text)),
+					);
+				}
+			} else {
+				numbered += 1;
+				// A check with no command is the person's to judge at the close, so it is marked `?`
+				// rather than `✓`: the command is what the plan promises to show.
+				const proven = all.some((entry) => entry.kind === "run" && entry.index === line.index);
+				const mark = proven ? GLYPHS.check : GLYPHS.unknown;
+				add(
+					`${PROMISE_LABEL_COLUMN}${paint(theme, proven ? "ok" : "warn", mark)} ${paint(theme, "meta", `${numbered}.`)} `,
+					paint(theme, "label", sanitizeLine(line.text)),
+				);
+				noteUnder("check", line.index);
+				const command = all.find((entry) => entry.kind === "run" && entry.index === line.index);
+				if (command !== undefined) {
+					const room = Math.max(1, width - visibleWidth(`${PROMISE_RUN_COLUMN}$ `));
+					out.push(
+						`${PROMISE_RUN_COLUMN}${paint(theme, "faint", "$")} ${paint(theme, "meta", clipLine(sanitizeLine(command.text), room, "middle"))}`,
+					);
+				}
+			}
 		}
-		if (line.kind === "run") {
-			lines.push(truncateToWidth(paint(theme, "meta", `    $ ${sanitizeLine(line.text)}`), width));
-			continue;
-		}
-		const mark = line.kind === "check" ? GLYPHS.check : "·";
-		const colour = line.kind === "check" ? "ok" : "meta";
-		lines.push(
-			truncateToWidth(`  ${paint(theme, colour, mark)} ${paint(theme, "label", sanitizeLine(line.text))}`, width),
-		);
-		under(line.kind, line.index);
 	}
-	return lines.length === 0 ? [] : [...lines, ""];
+	return out.length === 0 ? [] : [...out, ""];
 }
 
 /** Scroll position below the body: a gauge, the percent, and the visible range. */
