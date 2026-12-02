@@ -41,8 +41,10 @@ export function renderBlock(record: PlanRecord): string {
 	lines.push("deviations:");
 	if (record.deviations.length === 0) lines.push("  []");
 	for (const deviation of record.deviations) {
-		lines.push(`  - step: ${deviation.step}`);
-		lines.push(`    did: ${quoted(deviation.did)}`);
+		// A step-less deviation is about a check: the close writes it that way, and a `step: 0`
+		// would enter the numbering the `steps` action indexes.
+		if (deviation.step === undefined) lines.push(`  - did: ${quoted(deviation.did)}`);
+		else lines.push(`  - step: ${deviation.step}`, `    did: ${quoted(deviation.did)}`);
 		lines.push(`    because: ${quoted(deviation.because)}`);
 	}
 	lines.push("comments:");

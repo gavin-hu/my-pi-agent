@@ -48,9 +48,10 @@ export interface PlanComment {
 	resolved?: boolean;
 }
 
-/** A step that changed after approval, and why. */
+/** Something that changed after approval, and why: a step, or a check the close left unproven. */
 export interface PlanDeviation {
-	step: number;
+	/** The 1-based step it is about. Absent when the note is about a check. */
+	step?: number;
 	did: string;
 	because: string;
 }
@@ -343,14 +344,17 @@ function deviationsOf(items: readonly BlockItem[]): PlanDeviation[] | RecordErro
 		const stray = strayKey(item, "deviations");
 		if (stray !== undefined) return stray;
 		const step = item.values?.get("step");
-		if (step === undefined) return { line: item.line, field: "deviations", message: "a deviation has no `step`" };
-		const number = numberAt(step.value, step.line, "deviations.step");
-		if (typeof number !== "number") return number;
+		let number: number | undefined;
+		if (step !== undefined) {
+			const read = numberAt(step.value, step.line, "deviations.step");
+			if (typeof read !== "number") return read;
+			number = read;
+		}
 		const did = requireString(item, "did", "deviations");
 		if (typeof did !== "string") return did;
 		const because = requireString(item, "because", "deviations");
 		if (typeof because !== "string") return because;
-		deviations.push({ step: number, did, because });
+		deviations.push(number === undefined ? { did, because } : { step: number, did, because });
 	}
 	return deviations;
 }
