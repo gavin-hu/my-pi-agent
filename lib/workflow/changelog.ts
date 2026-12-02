@@ -1,9 +1,10 @@
 /**
- * The `[Unreleased]` list: the heading a card's type earns, and one bullet at its head.
+ * The `[Unreleased]` list: the heading a card's type earns, and one bullet per card at its head.
  *
  * The landing is the one writer of a changelog bullet, so this module owns the two decisions a
  * hand-written bullet never had to state — which Keep a Changelog subsection a card belongs under,
- * and where in that subsection a new entry goes. Text in, text out: the landing reads the base's
+ * and where in that subsection a new entry goes — and the third a re-landing states: a card the
+ * window already names is already written. Text in, text out: the landing reads the base's
  * file through git and writes back what this returns, so a suite proves the insertion without a
  * repository or a temporary directory.
  *
@@ -35,6 +36,9 @@ const SUBSECTION = /^### (.+?)\s*$/;
 
 /** A bullet opens on `- `; `test/release.test.ts` reads the wrapped lines under it as its prose. */
 const BULLET = /^- /;
+
+/** The card a landing's line names: the `(#123)` suffix `landBullet` writes. */
+const CARD_ID = /\(#(\d+)\)\s*$/;
 
 /**
  * The heading a card's type earns.
@@ -91,6 +95,10 @@ export function lowerFirst(text: string): string {
  * It goes above the one already there, because a subsection is newest-first, and a subsection the
  * window does not carry yet is created in Keep a Changelog's order rather than appended —
  * `test/release.test.ts` fails an unknown subsection, an out-of-order one, and an empty one.
+ *
+ * A card is one bullet. When the window already carries a line for the card this one names — the
+ * trailing `(#123)`, wherever in the window its section sits — the file is handed back unchanged, so
+ * a landing that runs twice writes nothing the second time. A line without an id is compared whole.
  */
 export function insertBullet(text: string, heading: ChangelogSection, line: string): string | undefined {
 	const lines = text.split("\n");
@@ -98,6 +106,7 @@ export function insertBullet(text: string, heading: ChangelogSection, line: stri
 	if (open === -1) return undefined;
 	const nextWindow = lines.findIndex((line, index) => index > open && WINDOW.test(line));
 	const close = nextWindow === -1 ? lines.length : nextWindow;
+	if (statesCard(lines, open, close, line)) return text;
 	const at = sectionAt(lines, open, close, heading);
 	if (at !== undefined) {
 		const head = listHead(lines, at, close);
@@ -112,6 +121,25 @@ export function insertBullet(text: string, heading: ChangelogSection, line: stri
 	// line that closed the window stays behind it, so the next `## [` heading keeps its separation.
 	const tail = tailOf(lines, open, close);
 	return [...lines.slice(0, tail), "", `### ${heading}`, "", line, ...lines.slice(tail)].join("\n");
+}
+
+/**
+ * Whether the `[Unreleased]` window already carries `line`, or the card it names.
+ *
+ * The line a landing writes ends with `(#123)`, and that suffix is the card's identity: a second
+ * landing whose title was reworded is the same card, while another card's line is not. The section
+ * is not part of the match — a retyped card is still one card — and the window is the only scope, so
+ * a released line does not stop a new one. A line without the suffix is compared whole, which is
+ * what the fixtures here and a caller that is not the landing hand in.
+ */
+function statesCard(lines: readonly string[], open: number, close: number, line: string): boolean {
+	const id = CARD_ID.exec(line)?.[1];
+	for (let index = open + 1; index < close; index += 1) {
+		const candidate = lines[index] ?? "";
+		if (!BULLET.test(candidate)) continue;
+		if (id === undefined ? candidate === line : CARD_ID.exec(candidate)?.[1] === id) return true;
+	}
+	return false;
 }
 
 /** The index of `heading`'s own subsection heading in the window, or `undefined` when it has none. */

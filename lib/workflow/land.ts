@@ -109,6 +109,8 @@ export type LandAnswer =
 			rows: LandRow[];
 			/** Where it was pushed, as `origin main`. */
 			pushed: string;
+			/** Whether the base already named this card, so the landing wrote no second bullet. */
+			stated?: boolean;
 	  }
 	| { error: string };
 
@@ -312,7 +314,13 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		};
 	}
 
-	return { merge, subject, rows, pushed: `${remote} ${branch}` };
+	return {
+		merge,
+		subject,
+		rows,
+		pushed: `${remote} ${branch}`,
+		...(changelog.stated ? { stated: true } : {}),
+	};
 }
 
 /** The suite a removed declaration left behind: its stem, and the file the merge still has for it. */
@@ -376,6 +384,8 @@ interface ChangelogPlan {
 	text: string;
 	/** Whether this verb writes that file, or the tree already carries it. */
 	write: boolean;
+	/** Whether the base already carried this card's line, so nothing was inserted. */
+	stated: boolean;
 }
 
 /**
@@ -452,7 +462,7 @@ async function changelogPlan(
 			};
 		}
 		// `call` trims its answer, so the file is rebuilt with the newline every line of it ended on.
-		return { bullet, text: `${branch.out}\n`, write: false };
+		return { bullet, text: `${branch.out}\n`, write: false, stated: false };
 	}
 	if (withoutTargets(withoutReferences(forked.out)) !== withoutTargets(withoutReferences(branch.out))) {
 		return {
@@ -472,8 +482,11 @@ async function changelogPlan(
 			error: `${CHANGELOG_HOTSPOT} has no \`## [Unreleased]\` window: a bullet is written there and nowhere else.`,
 		};
 	}
+	// A card already stated is a no-op for the line, but a link the move forced still has to be
+	// carried into the base, and a version cut still rides the branch's own copy.
+	const stated = written === rewritten;
 	// `call` trims its answer, so the file is rebuilt with the newline every line of it ended on.
-	return { bullet, text: `${written}\n`, write: true };
+	return { bullet, text: `${written}\n`, write: !stated || links.length > 0 || cut, stated };
 }
 
 /**

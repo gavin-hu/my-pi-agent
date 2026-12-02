@@ -100,7 +100,8 @@ to remove an archived card, since nothing un-archives.
 
 **Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff`, pushes, and tells the holder it is theirs to close, naming the sha `done` resolves against. Its subject is derived, never supplied — the extension the paths name, else the title's `scope:` prefix, else the
 first path's area, else `board` — and the changelog bullet is the landing's: the same scope and the card's title,
-under the heading its `type` earns. A branch that edits `CHANGELOG.md` is refused before the merge, and a signed
+under the heading its `type` earns. A card the window already names gets no second line: the landing writes nothing
+and says `already stated`. A branch that edits `CHANGELOG.md` is refused before the merge, and a signed
 tree that carries a different verb is refused with the exact line to commit.
 
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/cards/<id>.json`, with `archive/` beside it. A card records
