@@ -11,7 +11,6 @@ import type { ScreenHint } from "./frame.ts";
 import { ConfirmState } from "./confirm.ts";
 import {
 	clampScroll,
-	fitRows,
 	formatRange,
 	IdCursor,
 	keepVisible,
