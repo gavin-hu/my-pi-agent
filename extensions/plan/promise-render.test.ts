@@ -72,6 +72,34 @@ describe("the promise on the review screen", () => {
 		expect(text).not.toContain("plan: 1");
 		expect(text).not.toContain("outcome:");
 	});
+
+	test("names the groups, numbers the checks, and wraps instead of clipping", () => {
+		const long: PlanRecord = {
+			...RECORD,
+			checks: [
+				{ claim: `${"a claim that runs past the screen edge ".repeat(4)}and the sentence ends here`, run: "bun test" },
+			],
+		};
+		const lines = renderReview(planReview(renderRecord(long, BODY)).component, 80);
+		const text = lines.join("\n");
+
+		for (const label of ["PROMISE", "CHECKS", "NOT DOING", "CONSIDERED"]) expect(text).toContain(label);
+		// The promise is what a person agrees to: its rows wrap, and none of them is cut.
+		const start = lines.findIndex((line) => line.includes("CHECKS"));
+		const end = lines.findIndex((line) => line.includes("NOT DOING"));
+		const band = lines.slice(start, end);
+		expect(band.join("\n")).toContain("and the sentence ends here");
+		expect(band.some((line) => line.includes("…"))).toBe(false);
+		// A check is a number a reviewer can cite.
+		expect(band.some((line) => line.includes("✓ 1."))).toBe(true);
+	});
+
+	test("marks a check with no command as the person's to judge", () => {
+		const lines = renderReview(planReview(renderRecord(RECORD, BODY)).component, 100);
+		// The first check carries a command; the second is judged at the close, so it is `?`.
+		expect(lines.some((line) => line.includes("✓ 1."))).toBe(true);
+		expect(lines.some((line) => line.includes("? 2."))).toBe(true);
+	});
 });
 
 describe("the promise on the browser page", () => {
@@ -132,6 +160,52 @@ describe("the promise on the browser page", () => {
 		// The command is its own line, prefixed so a reader knows to run it.
 		expect(rows.some((row) => row.textContent === "$ bun test prune.test.ts")).toBe(true);
 		expect(rows.find((row) => row.kind === "check")?.children[0]?.textContent).toBe("✓");
+	});
+
+	test("names the groups, and gives a rejected approach its reason row", () => {
+		const rows = built();
+
+		// The names match the rail's four anchors, so a jump lands somewhere the page has labelled.
+		expect(rows.filter((row) => row.className === "bf-promise__label").map((row) => row.textContent)).toEqual([
+			"Promise",
+			"Checks",
+			"Not doing",
+			"Considered",
+		]);
+		expect(rows.filter((row) => row.className === "bf-promise__sub").map((row) => row.textContent)).toEqual([
+			"over: a byte bound",
+			"because: bytes cannot be measured",
+		]);
+	});
+});
+
+describe("the bands", () => {
+	test("list the promise in the order a person judges it", () => {
+		const lines = bands(RECORD);
+		expect(lines.map((line) => line.kind)).toEqual([
+			"outcome",
+			"check",
+			"run",
+			"check",
+			"exclusion",
+			"alternative",
+			"over",
+			"because",
+		]);
+		expect(lines[0]?.text).toBe(RECORD.outcome);
+		expect(lines[2]?.text).toBe("bun test prune.test.ts");
+		expect(lines[1]?.index).toBe(0);
+		expect(lines[3]?.index).toBe(1);
+		// A rejected approach is three rows — what was chosen, what it was chosen over, and why —
+		// so a surface can wrap one without clipping the other two.
+		expect(lines[5]?.text).toBe("a count bound");
+		expect(lines[6]?.text).toBe("a byte bound");
+		expect(lines[7]?.text).toBe("bytes cannot be measured");
+	});
+
+	test("a check with no command is one line, not two", () => {
+		const lines = bands({ ...RECORD, checks: [{ claim: "enabled:false removes nothing" }] });
+		expect(lines.filter((line) => line.kind === "run")).toHaveLength(0);
 	});
 });
 
