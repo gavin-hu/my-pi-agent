@@ -39,8 +39,6 @@ function tools() {
 		},
 		holder: async (ctx) => seatHolderOf(await harness.runtime.who(ctx as never, ctx.cwd)),
 		rows: async (ctx) => namedRows((await harness.runtime.roster(ctx.cwd)) ?? []),
-		join: async () => undefined,
-		leave: async () => ({ kind: "absent" }),
 		notify: async () => "no bus in this fixture",
 		onTeam: async () => true,
 		working: async () => facts.working,

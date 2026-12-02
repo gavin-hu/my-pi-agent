@@ -110,8 +110,6 @@ function caseDeps(
 		rows: async () => [],
 		// The team's two halves are seams here: `seat.test.ts` drives the factory's own join and leave,
 		// and this suite is the lease. `absent` is what a leave answers for a session the bus never had.
-		join: async () => undefined,
-		leave: async () => ({ kind: "absent" }),
 		notify: async (_ctx, to, text) => {
 			told.push(`${to}: ${text}`);
 			return undefined;

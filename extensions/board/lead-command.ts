@@ -21,7 +21,6 @@
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../lib/core/text.ts";
-import { formatReleased, formatStillOn, type LeaveFacts } from "../../lib/workflow/leave.ts";
 import type { LeaveAnswer, TakeAnswer } from "./runtime.ts";
 
 /** What one call answered: the line to show, and the tone it is news in. */
@@ -37,9 +36,9 @@ export interface LeadAnswer {
  * this interface is the whole of what it knows about the seat.
  */
 export interface LeadDoor {
-	/** Take the seat, joining the team when there is no record; renew one this session holds. */
+	/** Take the seat of a member; renew one this session holds. A session on no team is refused. */
 	take(ctx: ExtensionCommandContext): Promise<TakeAnswer>;
-	/** Give the seat back, and restore the roster this mode found. */
+	/** Give the seat back. The roster is untouched: membership has its own doors. */
 	drop(ctx: ExtensionCommandContext): Promise<LeaveAnswer>;
 }
 
@@ -51,6 +50,14 @@ export interface LeadCall {
 
 /** The one verb, and the grammar a typo is answered with. */
 const DROP = "drop";
+
+/**
+ * What the way out says: the office, and only the office.
+ *
+ * The membership is `/team join`'s and `/team leave`'s since #1133 — a drop that changed the roster was
+ * one door doing two jobs — so this line has one clause and cannot leave a partial behind.
+ */
+const DROP_LINE = "lead mode off · seat given back · still on the team";
 const USAGE = "`/lead` or `/lead drop`";
 
 /** Run one `/lead`, and answer what it did. */
@@ -76,39 +83,10 @@ async function runTake(call: LeadCall): Promise<LeadAnswer> {
 	return { text: `lead mode on · ${answer.text}`, tone: "info" };
 }
 
-/** `/lead drop`: the seat always goes back; what the roster did is the clause after it. */
+/** `/lead drop`: the seat goes back, and the membership is not this door's to move. */
 async function runDrop(call: LeadCall): Promise<LeadAnswer> {
 	const answer = await call.door.drop(call.ctx);
 	// Nothing was held, so nothing moved: this door is the way in, and the refusal says which word.
 	if (!answer.was) return { text: "lead: no seat of yours — `/lead` takes it.", tone: "warning" };
-	return dropLine(answer.facts);
-}
-
-/**
- * What the way out says, as one line: the mode off, and the roster it restored.
- *
- * The seat is down by the time this is written, so every clause here is about the team — including
- * the one that says a card still holds this session on it, whose refusal is the only partial the
- * mode may leave behind.
- */
-function dropLine(facts: LeaveFacts | undefined): LeadAnswer {
-	const head = "lead mode off · seat given back";
-	// The mode did not join this session, so it has nothing to restore: the roster is the one it found.
-	if (facts === undefined) return { text: `${head} · still on the team`, tone: "info" };
-	switch (facts.kind) {
-		// A card claimed between the drop and the leave: the seat is down, and the refusal names the verb.
-		case "blocked":
-			return { text: `${head}\n${formatStillOn(facts.blockers)}`, tone: "warning" };
-		case "failed":
-			return { text: `${head} · the team was not left (${sanitizeLine(facts.error)})`, tone: "warning" };
-		case "absent":
-			return { text: `${head} · the bus had no record of this session`, tone: "info" };
-		case "gone":
-			return {
-				text: [head, `off the team as ${sanitizeLine(facts.name)}`, formatReleased(facts.released)]
-					.filter((part): part is string => part !== undefined)
-					.join(" · "),
-				tone: "info",
-			};
-	}
+	return { text: DROP_LINE, tone: "info" };
 }

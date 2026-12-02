@@ -31,6 +31,7 @@ import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
+import { writeJoinedRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
 
 /** What a suite may vary about the board it is given. */
@@ -245,6 +246,14 @@ export async function guardedBoard(
 		// arms the mode now — a case about the mode that only carried the entry would arm nothing.
 		if (options.branch?.some((entry) => (entry as { customType?: unknown }).customType === LEAD_MODE_ENTRY_TYPE)) {
 			await takeSeatFor(harness);
+			// The seat is a role over a member (#1133): a lease whose holder is on no team is stood down, so
+			// a case about the mode loads the bus and says this session is on the team.
+			harness.fake.pi.tools.set("session", { name: "session" });
+			writeJoinedRecord(await harness.runtime.busDir(harness.cwd), {
+				id: harness.ctx.sessionManager.getSessionId(),
+				label: "team-lead",
+				lastSeen: harness.now,
+			});
 		}
 		const me = actorOf(await harness.runtime.who(harness.ctx, harness.cwd));
 		const store = await harness.runtime.store(harness.cwd);

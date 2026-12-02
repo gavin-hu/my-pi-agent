@@ -74,45 +74,13 @@ describe("the /lead door", () => {
 		expect(answer.text).toBe("seat: mike holds it, 14m left.");
 	});
 
-	test("`drop` gives the seat back and says what it did with the roster", async () => {
+	test("`drop` gives the seat back, and says nothing about a roster it did not touch", async () => {
+		// Any facts a caller still hands in are ignored (#1133): the door has one clause, because the
+		// membership has its own, and a line that reported it would be the second job back again.
 		const { door, answer } = await call("drop", { facts: GONE });
 
 		expect(door.calls).toEqual(["drop"]);
-		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe(
-			"lead mode off · seat given back · off the team as gavin · Released: lib/workflow/leave.ts.",
-		);
-	});
-
-	test("a drop the mode never made leaves the roster it found, and says so", async () => {
-		const { answer } = await call("drop");
-
-		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe("lead mode off · seat given back · still on the team");
-	});
-
-	test("a card that refuses the leave is a clause under a seat that is already down", async () => {
-		const { answer } = await call("drop", {
-			facts: { kind: "blocked", blockers: [{ reason: "#1067 execute is yours", door: "board release 1067" }] },
-		});
-
-		expect(answer.tone).toBe("warning");
-		expect(answer.text).toBe(
-			"lead mode off · seat given back\nteam: still on the team — #1067 execute is yours.\n  board release 1067",
-		);
-	});
-
-	test("a bus that refused the leave is a clause in the warning tone, not a stuck mode", async () => {
-		const { answer } = await call("drop", { facts: { kind: "failed", error: "the session bus is not loaded" } });
-
-		expect(answer.tone).toBe("warning");
-		expect(answer.text).toBe("lead mode off · seat given back · the team was not left (the session bus is not loaded)");
-	});
-
-	test("a session the bus never had still stands down, and says so", async () => {
-		const { answer } = await call("drop", { facts: { kind: "absent" } });
-
-		expect(answer.text).toBe("lead mode off · seat given back · the bus had no record of this session");
+		expect(answer).toEqual({ text: "lead mode off · seat given back · still on the team", tone: "info" });
 	});
 
 	test("a drop with no seat of its own writes nothing, and names the way in", async () => {
