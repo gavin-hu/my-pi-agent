@@ -1,0 +1,175 @@
+/**
+ * A job's log: one append descriptor the daemon keeps, a bounded tail, and a trim by copy then
+ * truncate.
+ *
+ * The child inherits the descriptor, so output keeps landing on the same inode after the daemon
+ * is gone and the daemon never reads a pipe. Trimming is therefore not a rotation: the retained
+ * tail is copied into `log.1` and the live segment is truncated *through the kept descriptor*,
+ * so appends continue at the front with no rename and no reopen. Bytes appended between the copy
+ * and the truncate are lost — the price of not queueing every chunk — and the `logs` header states
+ * the window once instead of a running ledger of the same loss.
+ */
+
+import { closeSync, existsSync, ftruncateSync, openSync, readSync, statSync, writeSync } from "node:fs";
+import { join } from "node:path";
+import { sanitizeUntrustedText } from "../../../lib/core/text.ts";
+import { FILE_MODE } from "../../../lib/core/files.ts";
+import { tailLines } from "../format.ts";
+
+/** The live segment's name inside a job's directory. */
+export const LOG_NAME = "log";
+
+/** The segment a trim copies the retained tail into. */
+export const ROTATED_NAME = "log.1";
+
+/** Bytes of one segment a tail read covers. */
+const TAIL_WINDOW_BYTES = 64 * 1024;
+
+/** Bytes moved per copy step while trimming, so a large window is not one buffer. */
+const COPY_CHUNK_BYTES = 64 * 1024;
+
+/**
+ * The byte window a trim keeps: half the cap, so a trimmed log has room to grow before it trims
+ * again. A cap of 0 (unbounded) has no window, and neither has a cap of 1.
+ */
+export function trimWindow(maxLogBytes: number): number {
+	return maxLogBytes <= 1 ? 0 : Math.floor(maxLogBytes / 2);
+}
+
+/** A bounded read of one log segment. */
+export interface LogTail {
+	/** Sanitized lines, newest last. */
+	lines: string[];
+	/** True when earlier lines exist beyond the window this read covered. */
+	more: boolean;
+}
+
+/** One job's log as the daemon holds it. */
+export interface JobLog {
+	/** Absolute path of the live segment. */
+	readonly path: string;
+	/** Absolute path of the segment a trim writes the retained tail to. */
+	readonly rotated: string;
+	/** The append descriptor the child inherits as its output. */
+	readonly fd: number;
+	/** The copy→truncate window in bytes, which a `logs` header states once. */
+	window(): number;
+	/** Trim when the live segment passed the cap: the window used, or 0 when nothing was trimmed. */
+	trim(): number;
+	/** The sanitized tail, filled from `log.1` first when the live segment is short. */
+	tail(lines: number): LogTail;
+	/** Close the descriptor; idempotent. */
+	close(): void;
+}
+
+/** Move `length` bytes from `start` in one descriptor to the front of another. */
+function copyRange(source: number, target: number, start: number, length: number): void {
+	const buffer = Buffer.alloc(Math.min(COPY_CHUNK_BYTES, Math.max(1, length)));
+	let position = start;
+	let remaining = length;
+	while (remaining > 0) {
+		const read = readSync(source, buffer, 0, Math.min(buffer.length, remaining), position);
+		if (read <= 0) return;
+		let written = 0;
+		while (written < read) written += writeSync(target, buffer, written, read - written);
+		position += read;
+		remaining -= read;
+	}
+}
+
+/** The last `lines` of one segment, sanitized; a missing or unreadable segment reads empty. */
+function readSegment(path: string, lines: number): LogTail {
+	if (lines <= 0) return { lines: [], more: false };
+	let text = "";
+	let size = 0;
+	try {
+		size = statSync(path).size;
+		const from = Math.max(0, size - TAIL_WINDOW_BYTES);
+		const fd = openSync(path, "r");
+		try {
+			const buffer = Buffer.alloc(size - from);
+			const got = readSync(fd, buffer, 0, buffer.length, from);
+			text = buffer.subarray(0, got).toString("utf8");
+		} finally {
+			closeSync(fd);
+		}
+		if (from > 0) {
+			// The window can start inside a line, and half a UTF-8 character reads as a
+			// replacement mark: dropping that partial line is the honest tail.
+			const firstBreak = text.indexOf("\n");
+			if (firstBreak >= 0) text = text.slice(firstBreak + 1);
+		}
+	} catch {
+		return { lines: [], more: false };
+	}
+	const sanitized = sanitizeUntrustedText(text);
+	let end = sanitized.length;
+	while (end > 0 && sanitized[end - 1] === "") end--;
+	const all = sanitized.slice(0, end);
+	return { lines: tailLines(all, lines), more: size > TAIL_WINDOW_BYTES || all.length > lines };
+}
+
+/**
+ * Open one job's log for the daemon, keeping the append descriptor.
+ *
+ * The open is the only step that can fail, and it throws: a spawn needs a descriptor to hand the
+ * child, so a job whose log cannot be opened is a start to refuse rather than one to run blind.
+ */
+export function openJobLog(dir: string, maxLogBytes: () => number): JobLog {
+	const path = join(dir, LOG_NAME);
+	const rotated = join(dir, ROTATED_NAME);
+	const fd = openSync(path, "a", FILE_MODE);
+	let closed = false;
+
+	const trim = (): number => {
+		const cap = maxLogBytes();
+		const window = trimWindow(cap);
+		if (window <= 0) return 0;
+		let size: number;
+		try {
+			size = statSync(path).size;
+		} catch {
+			return 0;
+		}
+		if (size <= cap) return 0;
+		const start = size - window;
+		try {
+			const source = openSync(path, "r");
+			try {
+				const target = openSync(rotated, "w", FILE_MODE);
+				try {
+					copyRange(source, target, start, size - start);
+				} finally {
+					closeSync(target);
+				}
+			} finally {
+				closeSync(source);
+			}
+			// Truncate through the descriptor the child still appends to, so its next write lands
+			// at the front of the live segment instead of at an offset nobody will read.
+			ftruncateSync(fd, 0);
+		} catch {
+			return 0;
+		}
+		return window;
+	};
+
+	return {
+		path,
+		rotated,
+		fd,
+		window: () => trimWindow(maxLogBytes()),
+		trim,
+		tail: (lines) => {
+			const live = readSegment(path, lines);
+			if (live.lines.length >= lines || !existsSync(rotated)) return live;
+			const previous = readSegment(rotated, lines - live.lines.length);
+			return { lines: [...previous.lines, ...live.lines], more: live.more || previous.more };
+		},
+		close: () => {
+			if (closed) return;
+			closed = true;
+			closeSync(fd);
+		},
+	};
+}
