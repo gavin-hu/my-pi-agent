@@ -35,7 +35,13 @@ import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime
 import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
 import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
 import { callExit, executeExit, exitText } from "./tools/exit.ts";
-import { callSteps, executeSteps, StepUpdateParams, textSteps } from "./tools/steps.ts";
+import {
+	callSteps,
+	executeSteps,
+	type SetPlanStepsArgs as StepUpdateArgs,
+	StepUpdateParams,
+	textSteps,
+} from "./tools/steps.ts";
 import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
 import type { PlanDetails } from "./types.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web-lazy.ts";
@@ -185,7 +191,9 @@ export function registerTools(
 				case "exit":
 					return await executeExit(pi, runtime, web, params, ctx, signal);
 				case "steps":
-					return await executeSteps(runtime, params, ctx);
+					// The schema's `updates` and the action's own type are the same object written twice;
+					// the host's `TUnsafe` enum widens one of them to `unknown` for TS alone.
+					return await executeSteps(runtime, params as StepUpdateArgs, ctx);
 				case "cancel":
 					return await executeCancel(runtime, ctx);
 			}
