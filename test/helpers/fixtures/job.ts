@@ -8,15 +8,12 @@ import { loadRegistries, REGISTRY_VERSION, saveRegistry } from "../../../extensi
 import type { JobCall } from "../../../extensions/job/schema.ts";
 import type { Job, JobRecord } from "../../../extensions/job/types.ts";
 import type { KillTreeFn, LivenessFn, SpawnFn, StartTokenFn } from "../../../lib/host/spawn.ts";
-import { createJobsRuntime, type JobsRuntime } from "../../../extensions/job/runtime.ts";
+import { createJobsRuntime, type LegacyJobsRuntime } from "../../../extensions/job/runtime.ts";
 import { makeClock } from "../clock.ts";
 import { tempDir } from "../env.ts";
 import type { TempTracker } from "../git.ts";
 import { makeJobSpawn, type JobChild } from "../process.ts";
 import { fakeCtx as sharedFakeCtx, type FakeCtxResult } from "../context.ts";
-import { createFakePi } from "../fakes.ts";
-import jobs from "../../../extensions/job/index.ts";
-import { TOOL_NAME } from "../../../extensions/job/tools.ts";
 
 export { makeJobSpawn as makeFakeSpawn, JobChild as FakeChild, waitFor } from "../process.ts";
 
@@ -36,7 +33,7 @@ export function makeCtx(options: { cwd?: string; mode?: string; sessionId?: stri
 }
 
 export interface Harness {
-	runtime: JobsRuntime;
+	runtime: LegacyJobsRuntime;
 	config: JobsConfig;
 	dir: string;
 	spawn: SpawnFn;
@@ -200,7 +197,7 @@ export function statusDir(temps: TempTracker): string {
 }
 
 /** A runtime whose spawn always fails, for the case that checks the reserved id is released. */
-export function runtimeWithFailedSpawn(dir: string): JobsRuntime {
+export function runtimeWithFailedSpawn(dir: string): LegacyJobsRuntime {
 	return createJobsRuntime({
 		spawn: () => {
 			throw new Error("spawn failed");
@@ -211,30 +208,6 @@ export function runtimeWithFailedSpawn(dir: string): JobsRuntime {
 		config: { ...DEFAULT_CONFIG, registryDir: dir },
 		isWindows: () => false,
 	});
-}
-
-/**
- * The job tool on a harness, the way a suite drives it: one `cleanup()` per file, one `setup()` per
- * case. Owned here because two suites call the tool rather than the runtime — the tool's own
- * behaviour and the transcript it renders — and a body copied into both is what the shared-helper
- * guard fails.
- */
-export function makeJobToolSuite() {
-	const suite = makeHarnessSuite();
-	return {
-		cleanup: () => suite.cleanup(),
-		setup: async (options: Parameters<typeof suite.makeHarness>[0] = {}) => {
-			const h = suite.makeHarness(options);
-			const { pi, tools } = createFakePi();
-			jobs(pi, { runtime: h.runtime });
-			const { ctx } = makeCtx();
-			await h.runtime.load(ctx);
-			const tool = tools.get(TOOL_NAME);
-			const call = (params: Record<string, unknown>) =>
-				tool.execute("t", params, undefined, undefined, ctx) as Promise<any>;
-			return { h, tool, call, ctx };
-		},
-	};
 }
 
 /** The facts `meta.json` holds, as the two daemon suites write them. */

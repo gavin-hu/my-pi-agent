@@ -17,10 +17,10 @@ import { JOB_FINISHED_CHANNEL, type JobFinishedEvent } from "../../lib/host/even
 import { burstText, noticeMessage, type NoticeMessage } from "../../lib/host/notice.ts";
 import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
 import { registerCommands } from "./commands.ts";
+import { createJobsClient } from "./daemon.ts";
 import { formatCompletion, jobOutcome, shortLabel } from "./format.ts";
-import { createJobsRuntime, type JobsRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
-import type { JobRecord } from "./types.ts";
+import type { JobRecord, JobsRuntime } from "./types.ts";
 
 /** Marker embedded in the injected completion context. */
 const JOB_CONTEXT_MARKER = "[BACKGROUND JOBS]";
@@ -70,7 +70,7 @@ export interface JobsDeps {
 
 export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
 	if (!isExtensionEnabled("job")) return;
-	const runtime = deps.runtime ?? createJobsRuntime({ pi });
+	const runtime = deps.runtime ?? createJobsClient({ pi });
 
 	// Opt-in wake: a `wake` job finished. The reporter reports *all* pending
 	// completions, not just the waking one, so a job that finished earlier is not
