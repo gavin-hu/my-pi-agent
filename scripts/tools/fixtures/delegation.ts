@@ -34,22 +34,13 @@ export const DELEGATION_FIXTURES: ToolFixture[] = [
 						agentSource: "builtin",
 						task: "find the retry logic",
 						exitCode: 0,
-						stderr: "",
-						messages: [
-							{
-								role: "assistant",
-								content: [{ type: "toolCall", name: "grep", arguments: { pattern: "retry", path: "src" } }],
-							},
-							{
-								role: "assistant",
-								content: [
-									{
-										type: "text",
-										text: "`withRetry` in `src/http.ts:42` retries 3 times with exponential backoff.",
-									},
-								],
-							},
+						omittedItems: 0,
+						items: [
+							{ type: "toolCall", name: "grep", args: { pattern: "retry", path: "src" } },
+							{ type: "text", text: "`withRetry` in `src/http.ts:42` retries 3 times with exponential backoff." },
 						],
+						finalOutput: "`withRetry` in `src/http.ts:42` retries 3 times with exponential backoff.",
+						stderrExcerpt: "",
 						usage: {
 							input: 8400,
 							output: 320,
@@ -69,14 +60,11 @@ export const DELEGATION_FIXTURES: ToolFixture[] = [
 						agentSource: "project",
 						task: "run the failing build",
 						exitCode: 1,
-						stderr: 'error: Could not resolve "./lib/tui/watcher.ts"',
+						omittedItems: 0,
+						items: [{ type: "toolCall", name: "bash", args: { command: "bun run build" } }],
+						finalOutput: "",
+						stderrExcerpt: 'error: Could not resolve "./lib/tui/watcher.ts"',
 						errorMessage: "build failed: unresolved import",
-						messages: [
-							{
-								role: "assistant",
-								content: [{ type: "toolCall", name: "bash", arguments: { command: "bun run build" } }],
-							},
-						],
 						usage: {
 							input: 3100,
 							output: 90,

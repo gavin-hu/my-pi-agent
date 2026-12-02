@@ -2,7 +2,8 @@ import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import type { Message } from "@earendil-works/pi-ai";
 import subagent, { TOOL_NAME } from "../../../extensions/subagent/index.ts";
 import type { RunOptions } from "../../../extensions/subagent/run.ts";
-import type { SingleResult } from "../../../extensions/subagent/types.ts";
+import { emptyUsage, toRecord } from "../../../extensions/subagent/stream.ts";
+import type { RunRecord, SingleResult, SubagentDetails, SubagentMode } from "../../../extensions/subagent/types.ts";
 import { makeFakePi } from "../fakes.ts";
 
 export { makeSubagentSpawn as makeFakeSpawn, SubagentChild as FakeChild, waitFor } from "../process.ts";
@@ -97,4 +98,27 @@ export function headlessToolCtx(root: string): ExtensionToolContext {
 		isProjectTrusted: () => false,
 		ui: { confirm: async () => true },
 	} as unknown as ExtensionToolContext;
+}
+
+/**
+ * A finished run as the details carry it: the projection `index.ts` builds from a live result.
+ *
+ * The transcript suites read records, not live results, so they build one through the real
+ * projection rather than a second literal that could drift from it.
+ */
+export function runRecord(overrides: Partial<SingleResult> = {}): RunRecord {
+	return toRecord({
+		agent: "explorer",
+		task: "find auth",
+		exitCode: 0,
+		messages: [assistantMessage("all done", { input: 100 })],
+		stderr: "",
+		usage: { ...emptyUsage(), turns: 1 },
+		...overrides,
+	});
+}
+
+/** The details a mode builds from live results, projected the way `index.ts` does. */
+export function detailsOf(mode: SubagentMode, results: SingleResult[]): SubagentDetails {
+	return { mode, results: results.map(toRecord) };
 }

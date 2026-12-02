@@ -63,10 +63,52 @@ export interface SingleResult {
 	timeoutMs?: number;
 }
 
+/** One assistant part as a record keeps it: the two kinds the transcript draws. */
+export type RecordItem =
+	| { type: "text"; text: string }
+	| { type: "toolCall"; name: string; args: Record<string, unknown> };
+
+/**
+ * One finished run as `details` persists it: bounded in every field a child can grow.
+ *
+ * `SingleResult` stays the live accumulator — it carries the child's whole transcript and
+ * stderr while the run is in flight — and `stream.ts`'s `toRecord` is the one projection
+ * across into this type, at the moment the details are built.
+ */
+export interface RunRecord {
+	agent: string;
+	agentSource?: AgentSource | "unknown";
+	task: string;
+	taskTemplate?: string;
+	step?: number;
+	exitCode: number;
+	stopReason?: string;
+	errorMessage?: string;
+	/** Assistant text and tool calls, clipped and tail-kept against the record budgets. */
+	items: RecordItem[];
+	/** How many items the item budget dropped from the head of `items`. */
+	omittedItems: number;
+	finalOutput: string;
+	/** The tail of the child's stderr, so a failure keeps the line that ended it. */
+	stderrExcerpt: string;
+	usage: UsageStats;
+	toolErrors?: number;
+	startedAt?: number;
+	finishedAt?: number;
+	timedOut?: boolean;
+	timeoutMs?: number;
+	model?: string;
+	provider?: string;
+	/** Path of the run's full stream, when a log was written. */
+	logPath?: string;
+	/** Whether the log stopped at its cap, so the file is not the whole stream. */
+	logTruncated?: boolean;
+}
+
 /** Structured result carried on the `subagent` tool result for rendering. */
 export interface SubagentDetails {
 	mode: SubagentMode;
-	results: SingleResult[];
+	results: RunRecord[];
 	/** External agent directories consulted in this call. */
 	agentScope?: AgentScope;
 	/** Nearest project agents directory, when one was found. */
@@ -87,6 +129,9 @@ export interface DispatchDefaults {
 }
 
 export type OnUpdateCallback = (partial: AgentToolResult<SubagentDetails>) => void;
+
+/** A run's progress callback: the renderable projection plus the live value the mode folds. */
+export type RunUpdateCallback = (partial: AgentToolResult<SubagentDetails>, result: SingleResult) => void;
 
 /** Injectable process factory, defaulting to `node:child_process.spawn`. */
 export type SpawnFn = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
