@@ -33,8 +33,12 @@ export type EnvelopeNotice =
 	| { readonly kind: "release"; readonly id: string; readonly owner: string }
 	| { readonly kind: "take" };
 
-/** The longest a notice may be; the ceiling the sentences are measured against. */
-export const MAX_ENVELOPE_CHARS = 150;
+/**
+ * The longest a notice may be, measured rather than chosen: `envelopeLine({ kind: "release", id:
+ * "12345", owner: "w".repeat(20) })` is 130 — a five-digit ref and the roster's 20-character cap
+ * — and `envelope-line.test.ts` holds this number to that sentence, so a longer clause moves it.
+ */
+export const MAX_ENVELOPE_CHARS = 130;
 
 /** One line: the cause, then the write that widens it. */
 export function envelopeLine(notice: EnvelopeNotice): string {
