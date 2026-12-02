@@ -230,6 +230,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	plan: [
 		"stray-field",
 		"config",
+		"record",
 		"plans",
 		"plans-command",
 		"plan-store-write",

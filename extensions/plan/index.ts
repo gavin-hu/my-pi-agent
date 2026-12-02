@@ -73,6 +73,14 @@ export function planModeContext(goal?: Goal | null): string {
 		`- Do not modify anything except the plan file: while planning, ${READ_ONLY_SUMMARY}.`,
 		"- bash is git-only: read-only git commands chain with && or ; — no pipes, redirection, or substitution, and no powershell. The cwd is already the project root, so skip cd, and read files with read, grep, find, and ls.",
 		"- Investigate and design a concrete plan, then save it with `plan` action `write` and call `plan` action `exit` with the returned plan_path for approval.",
+		// The shape lives here, not in the always-on description: it is read while writing and
+		// paid for by the sessions that plan, which are the only ones that can write a plan.
+		"- The plan is a promise block plus a body. `write` takes the promise as fields:",
+		"    outcome: one sentence — what the change delivers, and what it deliberately does not.",
+		"    checks: [{ claim: how a person would know, run: the command that shows it }] — `run` omitted: judged at the close.",
+		"    not_doing: what this deliberately leaves out.",
+		"    alternatives: [{ chose, over, because }] — what else was on the table.",
+		"  and the body as `content`: `## Steps` with one outcome per top-level item and its detail in a nested note, then `## Context`.",
 		"- Delegate broad exploration with subagent.",
 		`- To choose between approaches, ask with ${QUESTION_TOOL} before finalizing.`,
 	];

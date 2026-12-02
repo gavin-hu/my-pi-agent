@@ -10,7 +10,6 @@ import { describe, expect, test } from "bun:test";
 import { bands, parseRecord, PROMISE_HASH_LENGTH, promisesHash, type PlanRecord, RECORD_VERSION } from "./record.ts";
 import { renderBlock, renderRecord } from "./record-write.ts";
 import { derivePromises } from "./derive.ts";
-import { PLAN_OUTLINE } from "./steps.ts";
 
 const RECORD: PlanRecord = {
 	plan: RECORD_VERSION,
@@ -231,7 +230,27 @@ describe("the bands", () => {
 });
 
 describe("the bootstrap from a heading-shaped plan", () => {
-	const promise = derivePromises(PLAN_OUTLINE);
+		/** A plan written before the block existed: the headings the bootstrap still reads. */
+	const LEGACY = [
+		"# Bound the plan store",
+		"",
+		"## Goal",
+		"One sentence: the outcome this change delivers, and what it deliberately does not do.",
+		"",
+		"## Approach",
+		"- Rejected: validating inside `load()`, because the test would need a filesystem.",
+		"",
+		"## Steps",
+		"- [ ] Split the sweep's bound from its report",
+		"- [ ] Print the removed names",
+		"",
+		"## Verification",
+		"```bash",
+		"bun test src/config.test.ts",
+		"bun run check",
+		"```",
+	].join("\n");
+	const promise = derivePromises(LEGACY);
 
 	test("takes the outcome from the plan's own Goal", () => {
 		expect(promise.outcome).toBe("One sentence: the outcome this change delivers, and what it deliberately does not do.");

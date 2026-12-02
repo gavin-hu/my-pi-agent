@@ -29,7 +29,7 @@ import { Text } from "@earendil-works/pi-tui";
 import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { detailsOrLine, messageText, callLine, reuseLines } from "../../lib/tui/tool.ts";
-import { MAX_STEPS, PLAN_OUTLINE } from "./steps.ts";
+import { MAX_STEPS } from "./steps.ts";
 import { planRefusal } from "./tools/refusal.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
 import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
@@ -53,8 +53,43 @@ export const PlanParams = Type.Object({
 	),
 	content: Type.Optional(
 		Type.String({
-			description: "`write`: required. The complete plan as markdown in the documented outline, including every step.",
+			description:
+				"`write`: the plan's body — `## Steps` with one outcome per item and notes nested, then `## Context`. " +
+				"With plan_path it replaces the body and keeps the promise.",
 		}),
+	),
+	outcome: Type.Optional(
+		Type.String({
+			description:
+				"`write`: one sentence saying what the change delivers, and what it deliberately does not. " +
+				"Approval records it as the session goal.",
+		}),
+	),
+	checks: Type.Optional(
+		Type.Array(
+			Type.Object({
+				claim: Type.String({ description: "How a person would know it is done, in their words." }),
+				run: Type.Optional(Type.String({ description: "The command that shows it, when one can. Omitted: judged at the close." })),
+			}),
+			{
+				minItems: 1,
+				maxItems: 20,
+				description: "`write`: what must be true when the change is done. Each runs, or is judged once at the close.",
+			},
+		),
+	),
+	not_doing: Type.Optional(
+		Type.Array(Type.String(), { minItems: 1, maxItems: 20, description: "`write`: what this deliberately leaves out." }),
+	),
+	alternatives: Type.Optional(
+		Type.Array(
+			Type.Object({
+				chose: Type.String({ description: "The approach taken." }),
+				over: Type.Optional(Type.String({ description: "The one it was chosen over, when there was one." })),
+				because: Type.String({ description: "Why — the sentence a reviewer would ask for." }),
+			}),
+			{ minItems: 1, maxItems: 10, description: "`write`: what else was on the table, and why it was not taken." },
+		),
 	),
 	plan_path: Type.Optional(
 		Type.String({
@@ -75,29 +110,20 @@ export const PlanParams = Type.Object({
 
 const DESCRIPTION =
 	"Plan mode and the plan file it is built around, in one tool. `enter` asks the user to enter read-only plan mode; " +
-	"`write` saves the plan you designed as markdown in the plans directory; `exit` presents the saved plan for approval; " +
-	"`steps` ticks its steps off in place; `cancel` leaves plan mode without approving. Each action refuses outside its " +
-	"mode, and every field but `action` says which action reads it.\n\n" +
-	"`write` takes the complete plan, not a summary, in this outline so it is consistent and scannable:\n\n" +
-	`${PLAN_OUTLINE}\n\n` +
-	"Each section has one job: lead it with its outcome, keep a prose section to a few bullets or two or three " +
-	"sentences, give each step one verifiable outcome with the detail in a nested note, and put the sketch, files, " +
-	"and commands in inline code or a fence rather than pasted prose. " +
-	"When the change alters a surface that already exists, Visual shows it before and after in one fence each; " +
-	"tag a fence only when every line in it is code. " +
-	"The outline is a guide, not a form: drop Context, Approach, Visual, or Risks when there is nothing to say. " +
-	"Keep Steps and Verification — the steps are read from that section (without it, the shallowest list " +
-	"anywhere becomes the steps), and Verification becomes the last todo item. " +
-	"In Steps, each top-level bullet is one outcome in the order you will do them; " +
-	"an indented line continues that outcome, and a deeper bullet is a note. " +
-	`A plan with more than ${MAX_STEPS} top-level steps in its Steps section is refused, so approval never drops steps it ` +
-	"cannot track.\n\n" +
+	"`write` saves the plan you designed; `exit` presents the saved plan for approval; `steps` ticks its steps off in " +
+	"place; `cancel` leaves plan mode without approving. Each action refuses outside its mode, and every field but " +
+	"`action` says which action reads it.\n\n" +
+	"`write` saves a plan as one record: a promise block over a markdown body. The promise is four fields — `outcome`, " +
+	"`checks`, `not_doing`, `alternatives` — and approval covers exactly those, so the steps stay editable afterwards. " +
+	"The body is `## Steps` (one outcome per top-level item, its detail in a nested note) and `## Context` (the prose a " +
+	"person judges; no machine reads it). A plan with no `## Steps` heading has no steps to approve, and a plan with " +
+	`more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.\n\n` +
 	"`steps` sets the checkboxes of the given top-level steps of an approved plan in one write, and their todo items " +
 	"with them. Each step number matches the order the plan was approved in; a step can be marked completed or reopened. " +
-	"Only the checkboxes change; the step text is left as written. The file is rewritten once, and nothing changes when " +
-	"any step is out of range or an entry's expected text no longer matches the file.\n\n" +
-	"`exit` reads the plan file back and presents it with approve, keep, refine, and exit choices; on approval plan mode " +
-	"ends, write access returns, and the plan's steps go into the todo list. The plan file stays the source of truth. " +
+	"Only the checkboxes change; the step text is left as written. Nothing changes when any step is out of range or an " +
+	"entry's expected text no longer matches the file.\n\n" +
+	"`exit` reads the plan back and presents it with approve, keep, refine, and exit choices; on approval plan mode ends, " +
+	"write access returns, and the plan's steps go into the todo list. The plan file stays the source of truth. " +
 	"`cancel` is the escape hatch that needs no plan file: write access returns and nothing is recorded.";
 
 /** The verb a call names, or undefined for a transcript recorded before the fold. */

@@ -252,12 +252,12 @@ describe("plan write", () => {
 		expect(result.content[0].text).toContain("Not in plan mode");
 	});
 
-	test("names the droppable headings and how steps are counted", () => {
+	test("names the promise's four fields and where the body's steps come from", () => {
 		const { plan } = setup();
-		expect(plan.description).toContain("a guide, not a form");
-		expect(plan.description).toContain("drop Context, Approach, Visual, or Risks");
-		expect(plan.description).toContain("the shallowest list anywhere becomes the steps");
-		expect(plan.description).toContain("before and after in one fence each");
+		expect(plan.description).toContain("a promise block over a markdown body");
+		expect(plan.description).toContain("`outcome`");
+		expect(plan.description).toContain("`checks`");
+		expect(plan.description).toContain("no `## Steps` heading has no steps to approve");
 	});
 
 	test("asks a refinement to keep its section headings", () => {
@@ -283,6 +283,71 @@ describe("plan write", () => {
 		expect(read.record.checks).toEqual([{ claim: "bun test x", run: "bun test x" }]);
 		expect(read.record.revision).toBe(1);
 		expect(read.body.trimEnd()).toBe(content.trimEnd());
+	});
+
+	test("takes the promise as fields, and keeps the body as written", async () => {
+		const { enter, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const content = "# Title\n\n## Steps\n- [ ] one\n\n## Context\nwhy\n";
+
+		const result = await callTool(
+			write,
+			{
+				title: "Fields",
+				content,
+				outcome: "A store past its bound is reaped in one pass.",
+				checks: [{ claim: "a store of 120 prints the 20 removed", run: "bun test prune.test.ts" }, { claim: "nothing else changes" }],
+				not_doing: ["not changing the default"],
+				alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }],
+			},
+			ctx,
+		);
+		const stored = readFileSync((result.details as { path: string }).path, "utf-8");
+		const read = parseRecord(stored);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.record.outcome).toBe("A store past its bound is reaped in one pass.");
+		expect(read.record.checks).toEqual([
+			{ claim: "a store of 120 prints the 20 removed", run: "bun test prune.test.ts" },
+			{ claim: "nothing else changes" },
+		]);
+		expect(read.record.not_doing).toEqual(["not changing the default"]);
+		expect(read.record.alternatives).toEqual([
+			{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" },
+		]);
+		expect(read.body.trimEnd()).toBe(content.trimEnd());
+	});
+
+	test("a refinement patches one promise field and keeps the rest", async () => {
+		const { enter, write, runtime, root } = setup();
+		await enterPlan(enter, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const first = await callTool(
+			write,
+			{
+				title: "Patch",
+				content: "## Steps\n- [ ] one",
+				outcome: "First outcome.",
+				checks: [{ claim: "a claim" }],
+				not_doing: ["one exclusion"],
+			},
+			ctx,
+		);
+		const path = (first.details as { path: string }).path;
+
+		// Only the outcome changes: the body, the checks and the exclusions are the ones the
+		// file already held, and the revision moves.
+		await callTool(write, { title: "Patch", outcome: "Second outcome.", plan_path: path }, ctx);
+
+		const read = parseRecord(readFileSync(path, "utf-8"));
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.record.outcome).toBe("Second outcome.");
+		expect(read.record.checks).toEqual([{ claim: "a claim" }]);
+		expect(read.record.not_doing).toEqual(["one exclusion"]);
+		expect(read.record.revision).toBe(2);
+		expect(read.body.trimEnd()).toBe("## Steps\n- [ ] one");
 	});
 
 	test("a second write of a plan that already has a block leaves one block", async () => {
