@@ -51,7 +51,7 @@ import {
 	supportsReadOnlyDelegation,
 } from "../../lib/host/policy.ts";
 import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
-import { createToolSetFilter } from "../../lib/host/tool-set.ts";
+import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import {
 	dropSeat,
@@ -87,6 +87,14 @@ export const LEAD_ALLOWED_TOOLS: readonly string[] = Object.keys(EFFECTS).filter
 
 /** The tools the seat keeps active in both modes: its plan file's writer, and the read-only repo reader. */
 const MODE_TOOLS = [PLAN_TOOL, GIT_TOOL];
+
+/**
+ * The name this extension's narrowing answers to in the host's registry.
+ *
+ * Several modes narrow one set, so an engagement is named by the mode that owns it — and a re-engage
+ * under the same name is how a mode whose answer changed moves the set (#1154).
+ */
+const ENVELOPE_OWNER = "board-envelope";
 
 /** What a refusal adds when the tool name alone does not say where to go next. */
 export const LEAD_GUIDANCE = "`/lead drop` gives every tool back.";
@@ -199,14 +207,9 @@ export interface Envelope {
 
 export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime {
 	const policy: RolePolicy = createRolePolicy(ROLES.seat, { guidance: LEAD_GUIDANCE });
-	const tools = createToolSetFilter(pi, policy, MODE_TOOLS);
+	const tools = createToolSetNarrowings(pi);
 	/** Whether this session holds the seat, as the lease last said: the one fact every door reads. */
 	let seated = false;
-	/** Whether the envelope is engaged now, which is its `narrow` and the tools moved for it. */
-	let narrowed = false;
-	// Tools this hold has to put back. Nothing on the branch carries the list any more: the seat is a
-	// live read, so a session that resumes and then stands down restores the set it found.
-	let removed: string[] = [];
 	/** The store's last word on a seat this session does not hold, for the turn line. */
 	let aside: string | undefined;
 
@@ -259,16 +262,10 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 		// next turn or the next card write asks again.
 		const envelope = await envelopeOf(ctx);
 		if (envelope !== undefined) {
-			if (envelope.narrow && !narrowed) {
-				// The set this hold hides is the one that is there now, which is the user's own.
-				removed = tools.capture();
-				tools.enter();
-				narrowed = true;
-			} else if (!envelope.narrow && narrowed) {
-				tools.leave(removed, { reAdd: true });
-				if (!next) removed = [];
-				narrowed = false;
-			}
+			// This door says which rule applies; how the set is derived from every engaged mode is the
+			// registry's question (#1154), so a plan mode engaged beside this one keeps its own hides.
+			if (envelope.narrow) tools.engage({ owner: ENVELOPE_OWNER, policy, tools: MODE_TOOLS });
+			else tools.disengage(ENVELOPE_OWNER);
 		}
 		seated = next;
 		setStatus(ctx);
