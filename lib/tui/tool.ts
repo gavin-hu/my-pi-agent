@@ -20,7 +20,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { formatDuration, sanitizeLine, stripControlChars } from "../core/text.ts";
-import { clip, clipLine, type LineClip } from "./columns.ts";
+import { clip, clipLine, type LineClip } from "./fit.ts";
 import { expandHint, SEPARATORS } from "./glyphs.ts";
 import { RenderCache } from "./render-cache.ts";
 import { paint } from "./tokens.ts";

@@ -13,7 +13,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { formatDuration } from "../../../lib/core/text.ts";
 import { screenFooter, screenHint, type ScreenHint } from "../../../lib/tui/chrome.ts";
-import { clip } from "../../../lib/tui/columns.ts";
+import { clip } from "../../../lib/tui/fit.ts";
 import { isCloseKey } from "../../../lib/tui/cursor.ts";
 import { SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { keyValueRow } from "../../../lib/tui/rows.ts";

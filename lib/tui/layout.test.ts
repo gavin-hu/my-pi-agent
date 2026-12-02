@@ -1,7 +1,7 @@
 /**
  * Layout: the docked-list frame, the transcript indent, and the rule grammar.
  * Every helper here is judged by columns and section order, never by literal
- * padding. The width arithmetic it draws with is `columns.test.ts`.
+ * padding. The width arithmetic it draws with is `fit.test.ts`.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -19,7 +19,7 @@ import {
 	toolDetails,
 	viewportRows,
 } from "./chrome.ts";
-import { BODY_INDENT, bodyLines, indentBlockLines, indentedLines } from "./indent.ts";
+import { BODY_INDENT, bodyLines, indentBlockLines } from "./fit.ts";
 import { centeredRule, plainRule, RULE_GLYPH, titleRule } from "./rules.ts";
 
 /** The visible text of a placed line, ignoring its indent. */
@@ -454,48 +454,6 @@ describe("bodyLines", () => {
 			4,
 		);
 		expect(seen).toBe(1);
-	});
-});
-
-describe("indentedLines", () => {
-	test("renders the inner at the reduced width", () => {
-		let seen = 0;
-		indentedLines(
-			innerOf(["x"], (width) => {
-				seen = width;
-			}),
-			20,
-			{ indent: 3 },
-		);
-		expect(seen).toBe(17);
-	});
-
-	test("indents the inner's lines", () => {
-		const lines = indentedLines(innerOf(["a", "b"]), 40, { indent: BODY_INDENT });
-		expect(lines.map(visibleText)).toEqual(["a", "b"]);
-		expect(lines.map((line) => columnOf(line, visibleText(line)))).toEqual([BODY_INDENT, BODY_INDENT]);
-	});
-
-	test("renders nothing for an absent inner", () => {
-		expect(indentedLines(undefined, 40, { indent: BODY_INDENT })).toEqual([]);
-	});
-
-	test("renders the inner at the width the rail leaves", () => {
-		let seen = 0;
-		indentedLines(
-			innerOf(["x"], (width) => {
-				seen = width;
-			}),
-			20,
-			{ indent: BODY_INDENT, rail: "╎" },
-		);
-		expect(seen).toBe(18);
-	});
-
-	test("rails the inner's lines", () => {
-		const lines = indentedLines(innerOf(["a", "b"]), 40, { indent: BODY_INDENT, rail: "╎" });
-		expect(lines.every((line) => line.startsWith("╎"))).toBe(true);
-		expect(lines.map((line) => line.replace("╎", "").trim())).toEqual(["a", "b"]);
 	});
 });
 

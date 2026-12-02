@@ -28,7 +28,7 @@ import { formatSize, sanitizeLine, shortenPath } from "../../lib/core/text.ts";
 
 import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/tui/cursor.ts";
 import { detailBlockRows, dockListFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/chrome.ts";
-import { clip } from "../../lib/tui/columns.ts";
+import { clip } from "../../lib/tui/fit.ts";
 import { ConfirmState } from "../../lib/tui/confirm.ts";
 import { emptyState, listRow } from "../../lib/tui/rows.ts";
 import { titleRule } from "../../lib/tui/rules.ts";

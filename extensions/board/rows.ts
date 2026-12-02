@@ -25,7 +25,7 @@ import type { Actor } from "../../lib/board/contract.ts";
 import { type BoardTone, REASON_TONE } from "../../lib/workflow/tone.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { blockText } from "../../lib/workflow/row.ts";
-import { clip, splitRow, usableWidth } from "../../lib/tui/columns.ts";
+import { clip, splitRow, usableWidth } from "../../lib/tui/fit.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import type { TailRowLine } from "../../lib/tui/tool.ts";

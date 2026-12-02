@@ -1,6 +1,6 @@
 /**
- * Column arithmetic: justify two cells, fit whole cells onto one line, pad, and
- * clip. Every helper here is judged by columns, never by literal padding.
+ * Fitting text to columns: justify two cells, fit whole cells onto one line, pad,
+ * and clip. Every helper here is judged by columns, never by literal padding.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -17,7 +17,7 @@ import {
 	labelLine,
 	padTo,
 	splitRow,
-} from "./columns.ts";
+} from "./fit.ts";
 
 describe("clip", () => {
 	test("keeps text that fits and marks a cut with an ellipsis", () => {

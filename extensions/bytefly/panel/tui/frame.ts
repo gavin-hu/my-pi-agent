@@ -20,10 +20,9 @@ import {
 	type ScreenHint,
 	type ViewportRowsSource,
 } from "../../../../lib/tui/chrome.ts";
-import { clip, fitCells, splitRow } from "../../../../lib/tui/columns.ts";
 import { formatRange, type ListCursor } from "../../../../lib/tui/cursor.ts";
+import { BODY_INDENT, clip, fitCells, splitRow } from "../../../../lib/tui/fit.ts";
 import { SEPARATORS } from "../../../../lib/tui/glyphs.ts";
-import { BODY_INDENT } from "../../../../lib/tui/indent.ts";
 import { emptyState } from "../../../../lib/tui/rows.ts";
 import { titleRule } from "../../../../lib/tui/rules.ts";
 import { paint } from "../../../../lib/tui/tokens.ts";

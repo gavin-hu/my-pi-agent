@@ -14,7 +14,7 @@
  * bytes, not a rounded display.
  */
 
-import { clip } from "../../lib/tui/columns.ts";
+import { clip } from "../../lib/tui/fit.ts";
 import type { MemoryConfig } from "./config.ts";
 import { groupDigits, injectionPlan, noteProblemDetail, type MemoryEntries } from "./format.ts";
 import { MAX_ENTRY_CHARS } from "./schema.ts";
