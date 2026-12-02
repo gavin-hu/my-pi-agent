@@ -117,8 +117,12 @@ export function move(
 	if (target !== "blocked" && (op.blocker !== undefined || op.blockedBy !== undefined)) {
 		return { error: `a blocker is recorded by a move to blocked, not to ${target}.` };
 	}
-	// A block's reason is checked before the no-op, and fixed while the card is parked.
-	const block = target === "blocked" ? blockFields(op.blocker, op.blockedBy) : undefined;
+	// A block's reason is checked before the no-op, and fixed while the card is parked. A park by somebody
+	// other than the holder records whose it was, so only that session lifts it (`mayMove`).
+	const block =
+		target === "blocked"
+			? blockFields(op.blocker, op.blockedBy, holds(card, actor) ? undefined : actor.label)
+			: undefined;
 	if (block !== undefined && "error" in block) return { error: block.error };
 	if (card.lane === "blocked" && target === "blocked") {
 		return {

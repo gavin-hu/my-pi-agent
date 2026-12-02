@@ -130,6 +130,10 @@ export function seatOpens(card: Card, actor: Actor, target: Lane): string | unde
  * "The lead" is {@link leadAuthority}, so a session holding the seat is one at both the door and the
  * sentence it is refused with — a seat-holder refused for `not approved yet` must hear that reason, not
  * "Only its owner can move it."
+ *
+ * Two rules are the brake's (#1133): the pen parks any card on a decision, whoever holds it, and a card
+ * parked on one is resumed by the pen alone. That is what makes a stop stick — a worker that could lift
+ * its own park would be stopped only until its next turn.
  */
 export function mayMove(
 	card: Card,
@@ -140,8 +144,15 @@ export function mayMove(
 ): string | undefined {
 	const seated = seatOpens(card, actor, target);
 	if (seated !== undefined) return seated;
+	// The brake's two halves, ahead of the holder's own claim on the card: a park recorded by somebody
+	// other than the holder is lifted by that somebody alone, and the pen may park what it does not hold.
+	const pen = leadAuthority(actor) || isPerson(actor);
+	if (card.lane === "blocked" && card.blocked?.by !== undefined && card.blocked.by !== actor.label && !pen) {
+		return `${cardRef(card.id)} was parked by ${card.blocked.by}, and only that session or the person resumes it.`;
+	}
 	if (holds(card, actor)) return undefined;
-	if (leadAuthority(actor)) {
+	if (pen) {
+		if (target === "blocked") return undefined;
 		if (card.lane === "plan" && target === "execute") return undefined;
 		const state = heldState(card, holder);
 		if (target === "done" && card.lane === "execute" && (state === "gone" || state === "absent")) return undefined;

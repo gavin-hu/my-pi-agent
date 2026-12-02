@@ -74,7 +74,7 @@ describe("the sweep at a turn start", () => {
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
 		const said = await releaseEnded(lead.board.runtime, lead.board.ctx);
-		expect(said).toBe("released #1 from a session that ended");
+		expect(said).toBe("released #1 from a session that stopped answering");
 		// The card is back in the pool, with the reclaim's own history behind it rather than the
 		// sweep's: the store wrote the crossing, the sweep only decided to ask for it.
 		const card = (await lead.callCard({ action: "show", id: "1" })).details.card;
@@ -91,7 +91,9 @@ describe("the sweep at a turn start", () => {
 		const host = await ensureHostIdentity(lead.board.agentDir);
 		await record(peer.board.runtime, cwd, { host: host.id, pid: DEAD_PID, lastSeen: NOW });
 
-		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #1 from a session that ended");
+		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe(
+			"released #1 from a session that stopped answering",
+		);
 		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner).toBeUndefined();
 	});
 
@@ -106,16 +108,30 @@ describe("the sweep at a turn start", () => {
 		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.lane).toBe("plan");
 	});
 
-	test("leaves a quiet owner alone, because a long turn looks exactly like it", async () => {
+	test("leaves a quiet owner alone until three heartbeats have passed", async () => {
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
-		// No pid, and a heartbeat older than the TTL: the bus cannot say the process ended, which is
-		// the one answer a person still has to give by hand.
-		await record(peer.board.runtime, cwd, { lastSeen: NOW - 60 * 60 * 1000 });
+		// No pid, and a heartbeat past the TTL but inside the grace: a long tool call looks exactly like
+		// this, so the sweep waits rather than taking work out from under a turn still running.
+		await record(peer.board.runtime, cwd, { lastSeen: NOW - 12 * 60 * 1000 });
 
 		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBeUndefined();
 		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.lane).toBe("plan");
+	});
+
+	test("releases a quiet owner once the grace has passed, and says it stopped answering", async () => {
+		const { cwd, lead, peer } = board();
+		await lead.call({ action: "add", title: "One" });
+		await peer.callCard({ action: "take", id: "1" });
+		// Three heartbeats with no renew: no turn is that long, so the card is the board's again and
+		// nobody has to be the one who noticed.
+		await record(peer.board.runtime, cwd, { lastSeen: NOW - 60 * 60 * 1000 });
+
+		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe(
+			"released #1 from a session that stopped answering",
+		);
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner).toBeUndefined();
 	});
 
 	test("leaves a card alone when the bus cannot answer for its owner", async () => {
@@ -141,7 +157,9 @@ describe("the sweep at a turn start", () => {
 		await record(lead.board.runtime, cwd, { id: LEAD_ID, label: LEAD, pid: DEAD_PID, lastSeen: NOW });
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
-		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #2 from a session that ended");
+		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe(
+			"released #2 from a session that stopped answering",
+		);
 		// Still held, and still the caller's: the guard narrowed the sweep rather than disarming it.
 		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner?.id).toBe(LEAD_ID);
 		expect((await lead.callCard({ action: "show", id: "2" })).details.card?.owner).toBeUndefined();
@@ -186,7 +204,7 @@ describe("the sweep at a turn start", () => {
 				};
 			},
 		};
-		expect(await releaseEnded(racing, lead.board.ctx)).toBe("released #2 from a session that ended");
+		expect(await releaseEnded(racing, lead.board.ctx)).toBe("released #2 from a session that stopped answering");
 		expect((await lead.callCard({ action: "show", id: "2" })).details.card?.lane).toBe("backlog");
 	});
 
@@ -210,7 +228,9 @@ describe("the sweep at a turn start", () => {
 		for (const id of ["1", "2"]) await peer.callCard({ action: "take", id: id });
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
-		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #1 and #2 from sessions that ended");
+		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe(
+			"released #1 and #2 from sessions that stopped answering",
+		);
 	});
 
 	test("pools a stopped owner's card even when this session wears its name", async () => {
@@ -226,7 +246,7 @@ describe("the sweep at a turn start", () => {
 			who: async () => ({ id: "s-resumed", name: PEER, address: PEER }),
 		};
 
-		expect(await releaseEnded(resumed, lead.board.ctx)).toBe("released #1 from a session that ended");
+		expect(await releaseEnded(resumed, lead.board.ctx)).toBe("released #1 from a session that stopped answering");
 		const card = (await lead.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");
 		expect(card?.owner).toBeUndefined();
@@ -250,9 +270,9 @@ describe("the sweep at a turn start", () => {
 		expect(card?.owner?.id).toBe(PEER_ID);
 	});
 
-	test("leaves a quiet record under its own name to a later turn", async () => {
-		// A quiet record may be a session still in a long turn, so no card moves now. The lock-out is
-		// bounded rather than permanent: the next turn after it ages to `gone` pools the card.
+	test("pools a quiet record a different id answers to, because a name is not an identity", async () => {
+		// A resume that takes the name and not the id is not the holder: `holds` compares ids, and the
+		// record the old id left stopped answering more than three heartbeats ago. The card is the board's.
 		const { cwd, lead, peer } = board();
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
@@ -262,8 +282,8 @@ describe("the sweep at a turn start", () => {
 			who: async () => ({ id: "s-resumed", name: PEER, address: PEER }),
 		};
 
-		expect(await releaseEnded(resumed, lead.board.ctx)).toBeUndefined();
-		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner?.id).toBe(PEER_ID);
+		expect(await releaseEnded(resumed, lead.board.ctx)).toBe("released #1 from a session that stopped answering");
+		expect((await lead.callCard({ action: "show", id: "1" })).details.card?.owner).toBeUndefined();
 	});
 
 	test("pools cards from two stopped sessions in one clause", async () => {
@@ -280,7 +300,7 @@ describe("the sweep at a turn start", () => {
 			who: async () => ({ id: "s-other", name: "someone-else", address: "someone-else" }),
 		};
 
-		expect(await releaseEnded(other, lead.board.ctx)).toBe("released #1 and #2 from sessions that ended");
+		expect(await releaseEnded(other, lead.board.ctx)).toBe("released #1 and #2 from sessions that stopped answering");
 	});
 });
 
@@ -317,7 +337,7 @@ describe("the turn start the sweep runs in", () => {
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
 		const content = await turnStart(lead.board.runtime, lead.board.ctx);
-		expect(content).toContain("released #1 from a session that ended");
+		expect(content).toContain("released #1 from a session that stopped answering");
 		expect(content).not.toContain("is yours");
 	});
 
@@ -339,7 +359,9 @@ describe("the turn start the sweep runs in", () => {
 		// A fresh store, because the record was written under the one the first tools opened: the
 		// sweep has to read the card as it is on disk, not as the claim left it in memory.
 		const fresh = boardTool({ cwd, agentDir: lead.board.agentDir, now: NOW, sessionId: LEAD_ID });
-		expect(await releaseEnded(fresh.board.runtime, fresh.board.ctx)).toBe("released #1 from a session that ended");
+		expect(await releaseEnded(fresh.board.runtime, fresh.board.ctx)).toBe(
+			"released #1 from a session that stopped answering",
+		);
 		const card = (await fresh.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");
 		expect(card?.owner).toBeUndefined();
@@ -358,7 +380,9 @@ describe("the turn start the sweep runs in", () => {
 		});
 		await record(peer.board.runtime, cwd, { pid: DEAD_PID, lastSeen: NOW });
 
-		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe("released #1 from a session that ended");
+		expect(await releaseEnded(lead.board.runtime, lead.board.ctx)).toBe(
+			"released #1 from a session that stopped answering",
+		);
 		const card = (await lead.callCard({ action: "show", id: "1" })).details.card;
 		expect(card?.lane).toBe("backlog");
 		expect(card?.review?.by).toBe(LEAD);
