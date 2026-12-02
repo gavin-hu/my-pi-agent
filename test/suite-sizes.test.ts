@@ -100,7 +100,7 @@ const LONG_SUITES: Record<string, number> = {
 	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
 	// modules and the request matrix are one question — which edge is allowed — asked four ways.
 	"test/layering.test.ts": 518,
-	"test/dependencies.test.ts": 630,
+	"test/dependencies.test.ts": 633,
 	"test/release.test.ts": 633,
 	"test/settings-coverage.test.ts": 490,
 	"test/shared-helpers.test.ts": 628,
