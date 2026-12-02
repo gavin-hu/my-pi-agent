@@ -22,7 +22,8 @@ import {
 	stack,
 	takesPath,
 } from "../lib/host/policy.ts";
-import { LEAD_ALLOWED_TOOLS, seatMode } from "../extensions/board/runtime.ts";
+import { LEAD_ALLOWED_TOOLS } from "../extensions/board/runtime.ts";
+import { seatMode } from "../extensions/board/seat-mode.ts";
 import { planMode } from "../extensions/plan/policy.ts";
 import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/workflow/actions.ts";
 import {
