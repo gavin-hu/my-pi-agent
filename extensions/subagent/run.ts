@@ -11,11 +11,12 @@ import { spawn as nodeSpawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
+import { getAgentDir, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { formatDuration } from "../../lib/core/text.ts";
-import { defaultKillTree, killChildTree, type KillTreeFn, spawnOptions } from "../../lib/host/spawn.ts";
-import { BUILTIN_AGENTS, formatAgentList, type AgentConfig } from "./agents.ts";
+import { defaultKillTree, type KillTreeFn, killChildTree, spawnOptions } from "../../lib/host/spawn.ts";
+import { type AgentConfig, BUILTIN_AGENTS, formatAgentList } from "./agents.ts";
 import { buildAgentArgs, getPiInvocation, READ_ONLY_NOTE } from "./invocation.ts";
+import type { RunLog } from "./log.ts";
 import { applyEvent, createResult, parseJsonLine } from "./stream.ts";
 import type { DispatchDefaults, RunUpdateCallback, SingleResult, SpawnFn, SubagentDetails } from "./types.ts";
 
@@ -118,6 +119,8 @@ interface SpawnContext {
 	escalationMs?: number;
 	signal?: AbortSignal;
 	result: SingleResult;
+	/** The run's log, when one could be opened: everything the child prints is appended to it. */
+	log?: RunLog;
 	onEvent: () => void;
 	spawn: SpawnFn;
 	killTree: KillTreeFn;
@@ -126,7 +129,7 @@ interface SpawnContext {
 /** Spawn the child, parse stdout line-by-line, and resolve when it closes. */
 async function spawnAndCollect(context: SpawnContext): Promise<SpawnOutcome> {
 	const { LineSplitter } = await import("../../lib/core/lines.ts");
-	const { command, args, cwd, timeoutMs, escalationMs, signal, result, onEvent, spawn, killTree } = context;
+	const { command, args, cwd, timeoutMs, escalationMs, signal, result, log, onEvent, spawn, killTree } = context;
 	return new Promise<SpawnOutcome>((resolve) => {
 		// The child leads its own group, so the signals below reach whatever it started and not
 		// only the `pi` pid: a build it launched would otherwise outlive the run.
@@ -176,6 +179,9 @@ async function spawnAndCollect(context: SpawnContext): Promise<SpawnOutcome> {
 			if (timeoutTimer) clearTimeout(timeoutTimer);
 			for (const line of splitter.flush()) {
 				if (line.trim()) processLine(line);
+				// The flush carries the stream's last line, which a writer only in the data
+				// handler would lose; the file is line-shaped either way.
+				log?.write(`${line}\n`);
 			}
 			resolve({ exitCode, aborted: abortRequested, timedOut });
 		};
@@ -186,13 +192,20 @@ async function spawnAndCollect(context: SpawnContext): Promise<SpawnOutcome> {
 		};
 
 		proc.stdout?.on("data", (chunk) => {
-			// The splitter holds the final partial line for the close handler.
-			for (const line of splitter.push(chunk)) processLine(line);
+			// The splitter holds the final partial line for the close handler. The log takes every
+			// finished line here, not in `processLine`: something the child printed that is not JSON
+			// is still part of the stream a person replays.
+			for (const line of splitter.push(chunk)) {
+				log?.write(`${line}\n`);
+				processLine(line);
+			}
 		});
 
 		proc.stderr?.on("data", (chunk) => {
 			const text = chunk.toString();
 			result.stderr += text;
+			// Prefixed, so a reader of the file can tell which stream a line came from.
+			log?.write(`[stderr] ${text}`);
 		});
 
 		proc.on("close", (code, signal) => {
@@ -265,6 +278,7 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 
 	let tempDir: string | null = null;
 	let tempPath: string | null = null;
+	let log: RunLog | undefined;
 
 	try {
 		const systemPrompt = options.readOnly
@@ -288,6 +302,10 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 		const args = buildAgentArgs(agent, options.task, options.defaults, tempPath, options.readOnly === true);
 		const invocation = getPiInvocation(args);
 		runCwd = options.cwd ? path.resolve(options.defaultCwd, options.cwd) : options.defaultCwd;
+		// Deferred like the splitter, so a session that never delegates does not pay for the log at
+		// registration. Opened before the spawn, because the child's first line waits for nothing.
+		const { openRunLog } = await import("./log.ts");
+		log = openRunLog(getAgentDir(), String(result.startedAt ?? Date.now()));
 		const outcome = await spawnAndCollect({
 			command: invocation.command,
 			args: invocation.args,
@@ -296,6 +314,7 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 			escalationMs: options.escalationMs,
 			signal: options.signal,
 			result,
+			log,
 			onEvent: emit,
 			spawn,
 			killTree,
@@ -318,6 +337,12 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 		}
 		return result;
 	} finally {
+		if (log) {
+			log.close();
+			// Set here rather than on the way out, so a run that fails or aborts still names its file.
+			result.logPath = log.path;
+			result.logTruncated = log.truncated;
+		}
 		if (tempPath) {
 			try {
 				fs.unlinkSync(tempPath);
