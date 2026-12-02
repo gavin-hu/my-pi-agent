@@ -263,6 +263,8 @@ export interface LeadFacts {
 	blocked: readonly BlockedFact[];
 	/** Messages in the seat's own inbox that nothing has told it about. */
 	mail: number;
+	/** The asks past the bound that nothing answered, worded where the roster reads its clock. */
+	overdue?: { count: number; age: string };
 	/** One line per live peer: its label, whether it is quiet, and its unread mail. */
 	peers: readonly string[];
 }
@@ -304,6 +306,7 @@ export async function leadFacts(
 	const now = session.now();
 	const self = ctx.sessionManager.getSessionId();
 	const seat = seatRead.value;
+	const seatRow = roster.find((peer) => peer.id === self);
 	return {
 		facts: {
 			authority,
@@ -330,7 +333,8 @@ export async function leadFacts(
 			// The roster is the one reader of "written and not told", and the seat's own row is the
 			// only place its inbox is counted: a seat that was never told reads zero, like a session
 			// the bus holds no record of, which is the same silence either way.
-			mail: roster.find((peer) => peer.id === self)?.mail ?? 0,
+			mail: seatRow?.mail ?? 0,
+			...(seatRow?.overdue === undefined ? {} : { overdue: seatRow.overdue }),
 			peers: roster
 				.filter((peer) => peer.id !== self)
 				.map((peer) => {
@@ -445,14 +449,15 @@ export function leadState(facts: LeadFacts): string {
 /**
  * The second line: what only the seat can finish, cheapest to unblock first.
  *
- * A presented card is one keystroke, an approval is a contract to read, a spot-check is a command
- * to run, and an untold notice is a sign to take again — so that is the order. The mail count
- * leads because it is news rather than a task, and it is stated nowhere else on the line. A group
+ * A presented card is one keystroke, an approval is a contract to read, a spot-check is a command to
+ * run, and an untold notice is a sign to take again — so that is the order. The mail count leads
+ * because it is news, until there is a debt, which is the one thing here the seat can end. A group
  * past its cap counts the rest: `+2` is a reader's reason to run `board state`, and nothing is.
  */
 function owedLine(facts: LeadFacts): string {
 	const owed: string[] = [];
-	if (facts.mail > 0) owed.push(`${facts.mail} unread`);
+	if (facts.overdue !== undefined) owed.push(`${facts.overdue.count} overdue (${facts.overdue.age})`);
+	else if (facts.mail > 0) owed.push(`${facts.mail} unread`);
 	if (facts.requested.length > 0) owed.push(`${facts.requested.length} presented`);
 	for (const [name, ids] of [
 		["approve", facts.approve],

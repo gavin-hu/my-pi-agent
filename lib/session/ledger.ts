@@ -121,6 +121,25 @@ export interface MailLedger {
 }
 
 /**
+ * How long an ask may sit unanswered before the seat counts it as a debt rather than a turn in
+ * flight.
+ *
+ * A turn is minutes — the test lock waits ten, and `SESSION_TTL_MS` treats a stopped session as gone
+ * within half an hour — so an hour is several turns long: a peer that has had that much time and has
+ * not answered is not going to answer because the seat asked again. A shorter bound nags a peer that
+ * is mid-run; a longer one lets the debt outlive the session that owed it.
+ */
+export const ASK_BOUND_MS = 60 * 60_000;
+
+/** The asks one inbox holds that are past the bound and that nothing on the bus answers. */
+export interface OverdueAsks {
+	/** How many there are. */
+	count: number;
+	/** The oldest of them, by arrival mtime: the age the seat's line prints. */
+	since: number;
+}
+
+/**
  * One repository's bus, read once: every inbox, every message, and the number each owner is owed.
  *
  * The records are the caller's, not read here, because the two questions a page asks — who is on
@@ -207,6 +226,38 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 /** How much mail one session's inbox holds that its record has not been told about. */
 export function untoldIn(ledger: MailLedger, id: string): number {
 	return ledger.inboxes.find((inbox) => inbox.id === id)?.untold ?? 0;
+}
+
+/**
+ * Whether the bus holds an answer to this ask: a `replyTo` naming the message's id, or the `key` its
+ * asker minted.
+ *
+ * The whole bus is the judge rather than one inbox, because the answer is filed in the asker's — and
+ * absent `replies` means nobody has answered anything, which is a question rather than an absence.
+ */
+export function answered(message: Pick<WaitingMail, "id" | "key">, replies: ReadonlySet<string> | undefined): boolean {
+	return replies?.has(message.id) === true || (message.key !== undefined && replies?.has(message.key) === true);
+}
+
+/**
+ * The asks in one session's inbox that landed before `until` and that nothing on the bus answers.
+ *
+ * One inbox rather than the whole ledger: an ask is one recipient's debt, and the seat's line asks
+ * about its own inbox. The age is the arrival's, so a message re-addressed to a second inbox is as
+ * old as the first copy that landed.
+ */
+export function overdue(ledger: MailLedger, id: string, until: number): OverdueAsks | undefined {
+	const inbox = ledger.inboxes.find((each) => each.id === id);
+	if (inbox === undefined) return undefined;
+	const asks = inbox.mail.filter(
+		({ message, at }) => message.kind === "ask" && at < until && !answered(message, ledger.replies),
+	);
+	const oldest = asks.reduce<number | undefined>(
+		(least, { at }) => (least === undefined ? at : Math.min(least, at)),
+		undefined,
+	);
+	if (oldest === undefined) return undefined;
+	return { count: asks.length, since: oldest };
 }
 
 /**
