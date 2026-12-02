@@ -10,7 +10,7 @@
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { TODO_TOOL } from "../../../lib/host/tool-names.ts";
 import { MAX_TODOS } from "../../../lib/todo/item.ts";
-import { elideStep, extractPlanSteps, verificationItem, type PlanStep, type StepUpdate } from "../steps.ts";
+import { elideStep, extractPlanSteps, type PlanStep, type StepUpdate } from "../steps.ts";
 import { mergeTodos, mirrorStepStatuses, type TodoMerge } from "../todos.ts";
 import { firstTextLine } from "./nested.ts";
 
@@ -53,10 +53,9 @@ async function planMerge(
 		content: elideStep(step.content),
 		planStep: { path, step: index + 1 },
 	}));
-	const verification = verificationItem(plan);
-	if (steps.length === 0 && !verification) return { steps };
+	if (steps.length === 0) return { steps };
 	const { lastList } = await import("../../../lib/todo/replay.ts");
-	const merged = mergeTodos(lastList(ctx.sessionManager.getBranch()), steps, todoMaxItems(pi), verification, previous);
+	const merged = mergeTodos(lastList(ctx.sessionManager.getBranch()), steps, todoMaxItems(pi), previous);
 	return { steps, merged };
 }
 
@@ -76,7 +75,7 @@ export async function seededCount(
 ): Promise<number> {
 	const { merged } = await planMerge(pi, ctx, plan, path, previous);
 	if (merged === undefined) return 0;
-	return merged.added + (merged.trailing === "added" ? 1 : 0);
+	return merged.added;
 }
 
 /**
@@ -97,7 +96,7 @@ export async function seedTodos(
 	if (merged === undefined) return { steps };
 	// Nothing new to write: every step (and the verification item) is already in
 	// the list, or the list is full, so a rewrite would only churn the widget.
-	if (merged.added === 0 && merged.trailing !== "added" && merged.replaced === 0) return { steps, merged };
+	if (merged.added === 0 && merged.replaced === 0) return { steps, merged };
 	const outcome = await ctx.executeTool(TODO_TOOL, { todos: merged.todos });
 	if (!outcome.isError) return { steps, merged };
 	// The nested call fails both when the tool is unavailable and when it rejects

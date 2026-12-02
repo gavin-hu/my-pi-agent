@@ -68,7 +68,6 @@ describe("plan approval merge", () => {
 			afterFirstApproval,
 			[step("Add a token bucket"), step("Wire the limiter into the router")],
 			MAX_TODOS,
-			undefined,
 			["Add a token bucket", "Wire the limiter"],
 		);
 		expect(merged.todos.map((todo) => todo.content)).toEqual([
@@ -88,7 +87,7 @@ describe("plan approval merge", () => {
 		const reader: TodoItem[] = [{ content: "Wire the limiter", status: "pending" }];
 		const first = mergeTodos(reader, [step("Wire the limiter")], MAX_TODOS);
 		expect(first.seeded).toEqual([]);
-		const refined = mergeTodos(reader, [step("Wire the limiter into the router")], MAX_TODOS, undefined, first.seeded);
+		const refined = mergeTodos(reader, [step("Wire the limiter into the router")], MAX_TODOS, first.seeded);
 		expect(refined.todos.map((todo) => todo.content)).toEqual(["Wire the limiter", "Wire the limiter into the router"]);
 		expect(refined).toMatchObject({ replaced: 0, stale: 0, added: 1, skipped: 0 });
 		expect(refined.seeded).toEqual(["Wire the limiter into the router"]);
@@ -101,21 +100,9 @@ describe("plan approval merge", () => {
 			first.todos,
 			[step("Add a token bucket"), step("Add the tests")],
 			MAX_TODOS,
-			undefined,
 			first.seeded,
 		);
 		expect(second.seeded).toEqual(["Add a token bucket", "Add the tests"]);
-	});
-
-	test("records the verification item, so a refined one replaces the item it seeded", () => {
-		const verification = { content: "Verify: bun test", status: "pending" as const };
-		const first = mergeTodos([], [step("Add the cache")], MAX_TODOS, verification);
-		expect(first.seeded).toEqual(["Add the cache", "Verify: bun test"]);
-		const refined = { content: "Verify: bun run check", status: "pending" as const };
-		const second = mergeTodos(first.todos, [step("Add the cache")], MAX_TODOS, refined, first.seeded);
-		expect(second.todos.map((todo) => todo.content)).toEqual(["Add the cache", "Verify: bun run check"]);
-		expect(second).toMatchObject({ replaced: 1, trailing: "added" });
-		expect(second.seeded).toEqual(["Add the cache", "Verify: bun run check"]);
 	});
 
 	test("leaves a leftover someone started or finished, and says it is stale", () => {
@@ -127,7 +114,6 @@ describe("plan approval merge", () => {
 			],
 			[step("Wire the limiter into the router")],
 			MAX_TODOS,
-			undefined,
 			["Wire the limiter", "Add a token bucket"],
 		);
 		expect(merged.todos.map((todo) => todo.content)).toEqual([
@@ -170,32 +156,6 @@ describe("plan approval merge", () => {
 			{ content: "Second", status: "completed" },
 		]);
 		expect(merged).toMatchObject({ added: 2, skipped: 0, kept: 0, deferred: 0 });
-	});
-
-	test("appends the verification item after the steps without counting it as one", () => {
-		const steps = [{ content: "Add the cache", status: "pending" as const }];
-		const verification = { content: "Verify: bun run check passes", status: "pending" as const };
-		const merged = mergeTodos([], steps, MAX_TODOS, verification);
-
-		expect(merged.todos.map((todo) => todo.content)).toEqual(["Add the cache", "Verify: bun run check passes"]);
-		expect(merged.added).toBe(1);
-		expect(merged.trailing).toBe("added");
-	});
-
-	test("skips a verification item the list already holds", () => {
-		const verification = { content: "Verify: bun run check passes", status: "pending" as const };
-		const merged = mergeTodos([verification], [step("Add the cache")], MAX_TODOS, verification);
-		expect(merged.trailing).toBe("skipped");
-		expect(merged.todos.filter((todo) => todo.content === verification.content)).toHaveLength(1);
-	});
-
-	test("defers a verification item when the list is full, after the steps fit", () => {
-		const verification = { content: "Verify: bun run check passes", status: "pending" as const };
-		const merged = mergeTodos([{ content: "existing", status: "pending" }], [step("Add the cache")], 2, verification);
-		expect(merged.todos.map((todo) => todo.content)).toEqual(["existing", "Add the cache"]);
-		expect(merged.trailing).toBe("deferred");
-		expect(merged.deferred).toBe(0);
-		expect(mergeTodos([], [step("Add the cache")], MAX_TODOS).trailing).toBeUndefined();
 	});
 
 	const list: TodoItem[] = [
@@ -339,7 +299,7 @@ describe("step provenance", () => {
 	test("a fabricated marker cannot make an approval replace the reader's row", () => {
 		// Ownership is read from plan's own record, never from the row's claim.
 		const reader: TodoItem[] = [{ content: "My own note", status: "pending", planStep: { path: PATH, step: 9 } }];
-		const merged = mergeTodos(reader, [marked("Add the cache", 1)], MAX_TODOS, undefined, ["Add the cache"]);
+		const merged = mergeTodos(reader, [marked("Add the cache", 1)], MAX_TODOS, ["Add the cache"]);
 		expect(merged.replaced).toBe(0);
 		expect(merged.kept).toBe(1);
 		expect(merged.todos.map((todo) => todo.content)).toEqual(["My own note", "Add the cache"]);
