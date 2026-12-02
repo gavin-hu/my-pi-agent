@@ -421,7 +421,10 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// so that +1 cannot come back the way `json` did, and `tools/nested` behind synchronous
 	// `planMerge` (`todo-seed.ts:37`). Re-derive any price with `staticGraph`
 	// (`test/helpers/graph.ts`) over a reader that drops one specifier.
-	plan: 54, // 54 <= 54 (#1110): the completer went and the count stayed — its words cost a rule in the door's own module, not a module
+	// 54 stays 54: `derive.ts` left and `sections.ts` became `headings.ts` (one for one), `record.ts`
+	// and `close.ts` joined, and the mount request moved into the closure that starts a review — so a
+	// session that never opens a page stops paying for the server it would have asked for.
+	plan: 54, // 54 <= 54
 	team: 54, // 54 <= 54 (#748)
 	job: 46, // lib/stray-fields.ts: this dispatch is synchronous, so the guard cannot defer (see #896)
 	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.

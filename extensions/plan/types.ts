@@ -143,6 +143,10 @@ export interface ExitPlanModeDetails {
 	refinement?: string;
 	/** Comments the review carried when it approved or requested a refinement. */
 	annotations?: PlanAnnotation[];
+	/** True when this call closed an already-approved plan rather than approving one. */
+	closed?: boolean;
+	/** The checks the close named as not proven, when `closed` is true. */
+	unproven?: string[];
 	/** True when the user left plan mode without approving the plan. */
 	cancelled?: boolean;
 	/** True when the reader interrupted the turn, so the review settled nothing. */

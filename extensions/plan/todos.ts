@@ -56,11 +56,6 @@ export interface TodoMerge {
 	seeded: string[];
 	/** Plan steps left out because the list reached its cap. */
 	deferred: number;
-	/**
-	 * What happened to the trailing checklist item (the plan's verification
-	 * summary): appended after the steps, already present, or left out by the cap.
-	 */
-	trailing?: "added" | "skipped" | "deferred";
 }
 
 /** What the tick-time mirror did for one `steps` batch. */
@@ -118,16 +113,11 @@ export function mirrorStepStatuses(existing: TodoItem[], updates: readonly StepU
  * Merge the plan's steps into an existing list. Existing items come first and
  * keep their status, and the appended steps stop at `max` items — the rest are
  * counted as deferred, never dropped.
- *
- * `trailing` is the plan's verification summary: it is appended after every step
- * (still subject to the same duplicate and cap rules) but is not counted as a
- * step, because it is not one.
  */
 export function mergeTodos(
 	existing: TodoItem[],
 	steps: readonly SeededStep[],
 	max: number,
-	trailing?: PlanStep,
 	/** What an earlier approval of this plan seeded, when there was one. */
 	previous?: readonly string[],
 ): TodoMerge {
@@ -137,7 +127,6 @@ export function mergeTodos(
 	// only an item *this plan seeded* is a candidate: a user's own item is never touched.
 	const ours = new Set((previous ?? []).map(normalizeStepText));
 	const current = new Set(steps.map((step) => normalizeStepText(step.content)));
-	if (trailing) current.add(normalizeStepText(trailing.content));
 	let replaced = 0;
 	let stale = 0;
 	const kept: TodoItem[] = [];
@@ -195,19 +184,6 @@ export function mergeTodos(
 		added += 1;
 	}
 
-	let trailingOutcome: TodoMerge["trailing"];
-	if (trailing) {
-		const key = normalizeStepText(trailing.content);
-		if (!key) trailingOutcome = undefined;
-		else if (seen.has(key)) trailingOutcome = "skipped";
-		else if (todos.length >= limit) trailingOutcome = "deferred";
-		else {
-			todos.push({ content: trailing.content, status: trailing.status });
-			seeded.push(trailing.content);
-			trailingOutcome = "added";
-		}
-	}
-
 	return {
 		todos,
 		added,
@@ -217,6 +193,5 @@ export function mergeTodos(
 		stale,
 		seeded,
 		deferred,
-		trailing: trailingOutcome,
 	};
 }

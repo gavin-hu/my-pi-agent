@@ -57,6 +57,7 @@ export const REVIEW_PAGE: ReviewPageData = {
 		{ start: 4, end: 4, kind: "paragraph", lines: ["Ship behind a flag."] },
 	],
 	annotations: [REVIEW_ANNOTATION],
+	promise: [],
 	outline: [
 		{ id: "s-0", line: 0, level: 1, text: "Add rate limiting" },
 		{ id: "s-3", line: 3, level: 2, text: "Rollout" },
