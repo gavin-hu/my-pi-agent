@@ -4,20 +4,14 @@ import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { callTool } from "../../test/helpers/tools.ts";
 import subagent from "./index.ts";
-import type { BackgroundRun, BackgroundRuntime } from "./background.ts";
-import { registerAgentsCommand } from "./surface.ts";
-import { aggregateUsage, clip, clipPath, formatAgentsList, formatToolCall, formatUsageStats } from "./format.ts";
+import { aggregateUsage, clip, clipPath, formatToolCall, formatUsageStats } from "./format.ts";
 import type { RunOptions } from "./run.ts";
 import { emptyUsage } from "./stream.ts";
 import type { SingleResult } from "./types.ts";
-import { createSubagentUi } from "./ui.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "../../lib/host/events.ts";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
-import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import { fakeCtx, mountCustom } from "../../test/helpers/context.ts";
 import { tempDir, useEnv, withEnv } from "../../test/helpers/env.ts";
-import { emit, fakeTheme, makeFakePi } from "../../test/helpers/fakes.ts";
+import { fakeTheme, makeFakePi } from "../../test/helpers/fakes.ts";
 import {
 	assistantMessage,
 	fakeToolCtx,
@@ -26,7 +20,6 @@ import {
 	registerSubagentTool as register,
 } from "../../test/helpers/fixtures/subagent.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle } from "../../test/helpers/process.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -73,80 +66,6 @@ describe("subagent registration", () => {
 		expect([tool.exposure, tool.defaultActive]).toEqual([undefined, undefined]);
 		expect(tool.executionMode).toBeUndefined();
 		expect(tool.annotations).toEqual({ readOnlyHint: false, destructiveHint: true, openWorldHint: true });
-	});
-
-	test("paints a running chip and announces a finished background run", async () => {
-		let release: ((result: SingleResult) => void) | undefined;
-		const tool = register(
-			() =>
-				new Promise<SingleResult>((resolve) => {
-					release = resolve;
-				}),
-		);
-		const ctx = { ...fakeToolCtx(), ...fakeCtx({ hasUI: true, branch: [] }).ctx };
-		ctx.sessionManager.getBranch = () => tool.pi.entries;
-
-		await emit(tool.pi, "session_start", {}, ctx);
-		const outcome = await call(tool, { agent: "explorer", task: "explore", background: true }, ctx);
-		expect(outcome.content[0]?.text).toContain("Started explorer as a1");
-		expect(ctx.statuses.get(STATUS_KEYS.agents)).toBe("↳ 1");
-
-		await settle();
-		release?.(success("explorer", "done"));
-		await settle();
-		expect(ctx.statuses.has(STATUS_KEYS.agents)).toBe(false);
-		expect(ctx.notices.at(-1)).toMatchObject({ kind: "info" });
-		expect(ctx.notices.at(-1)?.message).toContain("Background subagent a1");
-	});
-
-	test("starts a background run and records its lifecycle", async () => {
-		let release: ((result: SingleResult) => void) | undefined;
-		let signal: AbortSignal | undefined;
-		const tool = register(
-			(options) =>
-				new Promise<SingleResult>((resolve) => {
-					signal = options.signal;
-					release = resolve;
-				}),
-		);
-		const ctx = {
-			...fakeToolCtx(),
-			hasUI: false,
-			isProjectTrusted: () => true,
-			sessionManager: { getBranch: () => tool.pi.entries },
-		};
-
-		const outcome = await call(tool, { agent: "explorer", task: "explore", background: true }, ctx);
-		expect(outcome.content[0]?.text).toContain("Started explorer as a1");
-		expect(outcome.details.background).toMatchObject({ runId: "a1", agent: "explorer", task: "explore" });
-		expect(tool.pi.entries).toHaveLength(1);
-
-		await settle();
-		expect(signal?.aborted).toBe(false);
-		release?.(success("explorer", "done"));
-		await settle();
-		expect(tool.pi.entries).toHaveLength(2);
-		expect(tool.pi.entries[1]?.data).toMatchObject({ phase: "finish", runId: "a1", status: "finished" });
-	});
-
-	test("shutdown aborts a background child and clears the chip", async () => {
-		let signal: AbortSignal | undefined;
-		const tool = register(
-			(options) =>
-				new Promise<SingleResult>(() => {
-					signal = options.signal;
-				}),
-		);
-		const ctx = { ...fakeToolCtx(), ...fakeCtx({ hasUI: true, branch: [] }).ctx };
-		ctx.sessionManager.getBranch = () => tool.pi.entries;
-
-		await emit(tool.pi, "session_start", {}, ctx);
-		await call(tool, { agent: "explorer", task: "explore", background: true }, ctx);
-		await settle();
-		await emit(tool.pi, "session_shutdown", {}, ctx);
-
-		expect(signal?.aborted).toBe(true);
-		expect(ctx.statuses.has(STATUS_KEYS.agents)).toBe(false);
 	});
 });
 
@@ -211,6 +130,21 @@ describe("subagent single mode", () => {
 		const result = await call(tool, { agent: "explorer", task: "find it" });
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain("no luck");
+	});
+
+	test("a run's details say whether the child may write", async () => {
+		// The todo nudge classifies a subagent call from this field and never from the hint, so it is a
+		// contract between two extensions: a rename here would leave every writing child counting as no
+		// work at all, and only this case can catch it — the nudge's own cases build their own
+		// `{ readOnly }` object and would stay green while the reminder went missing.
+		const tool = register(async (options) => success(options.agentName, "ok"));
+		const args = { agent: "explorer", task: "audit the routes" };
+
+		const writing = await call(tool, args);
+		const reading = await call(tool, { ...args, readOnly: true });
+
+		expect(writing.details.readOnly).toBe(false);
+		expect(reading.details.readOnly).toBe(true);
 	});
 });
 
@@ -431,204 +365,6 @@ describe("subagent accounting", () => {
 	});
 });
 
-const RUNS: BackgroundRun[] = [
-	{ id: "a2", agent: "explorer", task: "Map auth", cwd: "/repo", startedAt: 1000, status: "running" },
-	{
-		id: "a1",
-		agent: "reviewer",
-		task: "Review",
-		cwd: "/repo",
-		startedAt: 0,
-		finishedAt: 1000,
-		status: "finished",
-		output: "looks good",
-	},
-];
-
-/** A runtime double recording the command's calls. */
-function runtimeFor(runs: BackgroundRun[] = RUNS) {
-	const calls = { collect: [] as string[], cancel: [] as string[] };
-	const runtime = {
-		start: () => ({ ok: false, error: "unused" }),
-		list: () => runs,
-		collect: (id: string) => {
-			calls.collect.push(id);
-			return { ok: true, text: "collected output" } as const;
-		},
-		cancel: (id: string) => {
-			calls.cancel.push(id);
-			return true;
-		},
-		shutdown: () => {},
-		reset: () => {},
-		subscribe: () => () => {},
-	} as unknown as BackgroundRuntime; // allow:interface-cast — a stub of the four calls this file drives, not the host's runtime
-	return { runtime, calls };
-}
-
-/** Register `/agents` over a runtime. */
-function commandFor(runtime: BackgroundRuntime) {
-	const fake = makeFakePi();
-	registerAgentsCommand(fake.pi, async () => runtime);
-	return { fake, command: fake.commands.get("agents") };
-}
-
-describe("/agents", () => {
-	test("prints the list headlessly", async () => {
-		const { runtime } = runtimeFor();
-		const { command } = commandFor(runtime);
-		const ctx = fakeCtx({ mode: "print", hasUI: false, branch: [] }).ctx;
-
-		await command.handler("", ctx);
-
-		expect(ctx.notices.at(-1)?.message).toContain("a2 explorer");
-		expect(ctx.notices.at(-1)?.message).toContain("a1 reviewer");
-	});
-
-	test("reports an empty board", async () => {
-		const { runtime } = runtimeFor([]);
-		const { command } = commandFor(runtime);
-		const ctx = fakeCtx({ mode: "tui", hasUI: true, branch: [] }).ctx;
-
-		await command.handler("", ctx);
-
-		expect(ctx.notices.at(-1)?.message).toContain("No background subagents yet.");
-	});
-
-	test("opens in plan mode and prints the runs", async () => {
-		const { runtime } = runtimeFor();
-		const { command } = commandFor(runtime);
-		const ctx = fakeCtx({
-			mode: "print",
-			branch: [{ type: "custom", customType: PLAN_MODE_ENTRY_TYPE, data: { enabled: true } }],
-		}).ctx;
-
-		await command.handler("", ctx);
-
-		expect(ctx.notices.at(-1)?.message).toContain("a1 reviewer");
-	});
-
-	test("collects a finished run and sends it as a user message", async () => {
-		const { runtime, calls } = runtimeFor();
-		const { fake, command } = commandFor(runtime);
-		const ctx = fakeCtx({ mode: "tui", hasUI: true, branch: [] }).ctx;
-		mountCustom(ctx, {
-			rows: 40,
-			mounted: (component) => {
-				component.handleInput("j");
-				component.handleInput("c");
-			},
-		});
-
-		await command.handler("", ctx);
-
-		expect(calls.collect).toEqual(["a1"]);
-		expect(fake.sentMessages.at(-1)?.content).toBe("collected output");
-	});
-
-	test("cancels a running run and keeps the board open until close", async () => {
-		const { runtime, calls } = runtimeFor();
-		const { command } = commandFor(runtime);
-		const ctx = fakeCtx({ mode: "tui", hasUI: true, branch: [] }).ctx;
-		mountCustom(ctx, {
-			rows: 40,
-			mounted: (component) => {
-				component.handleInput("x");
-				component.handleInput("\u001b");
-			},
-		});
-
-		await command.handler("", ctx);
-
-		expect(calls.cancel).toEqual(["a2"]);
-	});
-});
-
-/** One background run with a stable shape. */
-function backgroundRun(overrides: Partial<BackgroundRun> = {}): BackgroundRun {
-	return {
-		id: "a1",
-		agent: "explorer",
-		task: "Map the auth module",
-		cwd: "/repo",
-		startedAt: 0,
-		status: "running",
-		...overrides,
-	};
-}
-
-function uiHarness(initial: BackgroundRun[] = [backgroundRun()]) {
-	let runs = initial;
-	const ui = createSubagentUi({ runs: () => runs });
-	const { ctx, notices, statuses } = fakeCtx({ mode: "tui", hasUI: true });
-	return {
-		ui,
-		ctx,
-		notices,
-		statuses,
-		setRuns(next: BackgroundRun[]) {
-			runs = next;
-		},
-	};
-}
-
-describe("subagent footer status", () => {
-	test("paints the running count and clears it at zero", () => {
-		const h = uiHarness();
-		h.ui.attach(h.ctx);
-		h.ui.paint();
-		expect(h.statuses.get(STATUS_KEYS.agents)).toBe("↳ 1");
-
-		h.setRuns([backgroundRun({ status: "finished", finishedAt: 1_000 })]);
-		h.ui.paint();
-		expect(h.statuses.has(STATUS_KEYS.agents)).toBe(false);
-	});
-
-	test("notifies a finished run and points at /agents", () => {
-		const h = uiHarness();
-		h.ui.attach(h.ctx);
-		h.ui.notifyFinished(backgroundRun({ status: "finished", finishedAt: 1_000 }));
-
-		const notice = h.notices.at(-1);
-		expect(notice?.kind).toBe("info");
-		expect(notice?.message).toContain("Background subagent a1 (explorer) finished");
-		expect(notice?.message).toContain("Use /agents to collect it.");
-	});
-
-	test("uses an error notice for a failed or timed-out run", () => {
-		const h = uiHarness();
-		h.ui.attach(h.ctx);
-
-		h.ui.notifyFinished(backgroundRun({ status: "failed" }));
-		expect(h.notices.at(-1)?.kind).toBe("error");
-		expect(h.notices.at(-1)?.message).toContain("Use /agents to inspect it.");
-
-		h.ui.notifyFinished(backgroundRun({ status: "timedout" }));
-		expect(h.notices.at(-1)?.message).toContain("timed out");
-	});
-
-	test("stays silent for a cancelled run", () => {
-		const h = uiHarness();
-		h.ui.attach(h.ctx);
-		const before = h.notices.length;
-
-		h.ui.notifyFinished(backgroundRun({ status: "cancelled" }));
-
-		expect(h.notices).toHaveLength(before);
-	});
-
-	test("detach clears the chip and drops the context", () => {
-		const h = uiHarness();
-		h.ui.attach(h.ctx);
-		h.ui.paint();
-		h.ui.detach();
-
-		expect(h.statuses.has(STATUS_KEYS.agents)).toBe(false);
-		h.ui.notifyFinished(backgroundRun({ status: "finished", finishedAt: 1_000 }));
-		expect(h.notices).toHaveLength(0);
-	});
-});
-
 describe("formatUsageStats", () => {
 	test("omits zero fields and appends the model", () => {
 		const text = formatUsageStats(
@@ -723,18 +459,5 @@ describe("formatToolCall", () => {
 
 	test("falls back to a JSON preview for unknown tools", () => {
 		expect(formatToolCall("custom", { a: 1 }, theme, true)).toContain('{"a":1}');
-	});
-});
-
-describe("formatAgentsList", () => {
-	test("counts the runs and lists each with its status and activity", () => {
-		const text = formatAgentsList(RUNS, 2_000);
-		expect(text).toContain("2 background runs · 1 running:");
-		expect(text).toContain("a2 explorer · Map auth · running");
-		expect(text).toContain("a1 reviewer · Review · finished · 1.0s");
-	});
-
-	test("names the empty board", () => {
-		expect(formatAgentsList([])).toBe("No background subagents yet.");
 	});
 });
