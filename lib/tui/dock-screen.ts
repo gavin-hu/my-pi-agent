@@ -424,7 +424,7 @@ export abstract class DockListScreen<T> implements Component {
 		const facts = this.detailFacts ? this.detailFacts(w) : [];
 		// `lead: facts.length` with the blank at the head of the body is the arithmetic this screen
 		// has always used, and it leaves the pane one row more than the frame draws when a row has
-		// facts. That is a bug with its own card (#1144); this one owns the counts, so it keeps the
+		// facts. That is a bug with its own card (#1146); this one owns the counts, so it keeps the
 		// drawing and hands the repair over rather than changing a height inside a refactor.
 		const visible = frameRows(
 			{ summary: true, lead: facts.length },
