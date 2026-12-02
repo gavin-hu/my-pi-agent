@@ -44,8 +44,11 @@ const WORKTREE: WorktreeState = {
 
 describe("injected prompt budget", () => {
 	test("plan mode context stays within its ceiling", () => {
+		// 960 -> 1,470 when the plan's shape moved out of the tool description and into the
+		// context injected while planning: the description is paid every request, and the shape
+		// is read only by a session that is writing a plan.
 		const context = planModeContext();
-		expect(context.length).toBeLessThanOrEqual(960);
+		expect(context.length).toBeLessThanOrEqual(1_470);
 		expect(context).toContain(PLAN_MODE_MARKER);
 	});
 
@@ -56,7 +59,9 @@ describe("injected prompt budget", () => {
 		// The objective is clipped, with an ellipsis, so a long goal cannot break the
 		// ceiling; `goal` still injects the full objective every turn.
 		expect(context).toContain("…");
-		expect(context.length).toBeLessThanOrEqual(960);
+		// The ceiling already leaves room for this bullet: the goal is clipped to 64 characters,
+		// so one active goal costs the same lines whatever it says.
+		expect(context.length).toBeLessThanOrEqual(1_470);
 	});
 
 	test("an achieved goal is not restated", () => {
@@ -179,7 +184,9 @@ const CEILINGS: readonly Ceiling[] = [
 	// arrived, and the description, the `action` doc and the second bullet were rewritten to pay for
 	// the exchange, so the surface fell by a character rather than keeping the old number.
 	{ tool: "session", max: 1_687, guidelines: 275, longest: 121 },
-	{ tool: "plan", max: 5_575, guidelines: 617, longest: 157 },
+	// 5,575 -> 5,132 when the promise became four schema fields and the 39-line example left the
+	// description for the context injected while planning: the shape is read where it is written.
+	{ tool: "plan", max: 5_132, guidelines: 617, longest: 157 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
 	{ tool: "watch", max: 2_509, guidelines: 382, longest: 116 },

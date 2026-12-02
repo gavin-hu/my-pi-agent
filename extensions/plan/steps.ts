@@ -1,13 +1,11 @@
 /**
  * Plan-document structure (pure).
  *
- * This module owns the shape of the markdown plan: the outline the model is
- * guided to write, the top-level steps that seed `todo` and drive the review
- * gauge, the heading sections the review screen navigates, and the in-place
- * checkbox edit that keeps the file current after approval. All of it is pure so
- * the tools, the store, and the renderer agree on one parser. The review's
- * section comparison lives in `plan-text.ts`, which owns the text normalization
- * the digest is computed over.
+ * This module owns the plan's steps: the top-level list under the body's `## Steps`
+ * heading that seeds `todo` and drives the review's gauge, and the in-place checkbox
+ * edit that keeps the file current after approval. All of it is pure so the tools, the
+ * store, and the renderer agree on one parser. The review's section comparison lives in
+ * `plan-text.ts`, which owns the text normalization the digest is computed over.
  *
  * Only top-level list items become steps: nested sub-bullets are notes, and the
  * shallowest list level is treated as the plan. An indented, marker-less line
@@ -25,61 +23,7 @@ export const MAX_STEPS = 50;
 /** Longest seeded step text; longer lines are elided. */
 export const MAX_STEP_LENGTH = 200;
 
-/**
- * The outline a plan is guided to follow: one job per section, and every example
- * is the shape wanted rather than a description of it. `Visual` is the one
- * section that carries the end state — the same surface before and after when the
- * change alters one that already exists, one frame when it is new — in a fence
- * that stays untagged unless every line is code, so the reviewer sees the result
- * before the steps that build it. Guidance only: the `write` action never rejects or
- * rewrites a plan that omits a section, and a change with no visible surface drops
- * `Visual`.
- */
-export const PLAN_OUTLINE = [
-	"# <Title>",
-	"",
-	"## Goal",
-	"One sentence: the outcome this change delivers, and what it deliberately does not do.",
-	"",
-	"## Context",
-	"- `src/load.ts:42` reads the config once at startup; that is the only caller.",
-	"- The file is user-editable, so a bad key must name the file and line.",
-	"",
-	"## Approach",
-	"- Parse into a typed record in `parseConfig`; `load()` keeps the file read.",
-	"- Rejected: validating inside `load()`, because the test would need a filesystem.",
-	"",
-	"## Visual",
-	"A bad key at startup, before and after:",
-	"```",
-	"$ bun start",
-	'config.json:12: ignoring unknown key "timeout_ms"',
-	"```",
-	"",
-	"```",
-	"$ bun start",
-	'config.json:12: unknown key "timeout_ms" — did you mean "timeoutMs"?',
-	"```",
-	"",
-	"## Steps",
-	"- [ ] Add `parseConfig` in `src/config.ts`, with a test for a missing key",
-	"  - `load()` is the only caller today; it keeps the file read.",
-	"- [ ] Report a bad key with its file and line, and note the rule in the README",
-	"",
-	"## Risks",
-	"- A missing key now fails at startup rather than on first use: name that in the README.",
-	"- Mitigated by the test in the first step.",
-	"",
-	"## Verification",
-	"```bash",
-	"bun test src/config.test.ts",
-	"bun run check",
-	"```",
-].join("\n");
-
-/** The outline's section titles, in order, for documentation and tests. */
-export const PLAN_SECTIONS = ["Goal", "Context", "Approach", "Visual", "Steps", "Risks", "Verification"] as const;
-
+/** One step, as the plan words it and as the surfaces show it. */
 export interface PlanStep {
 	content: string;
 	status: "pending" | "completed";

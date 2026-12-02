@@ -26,16 +26,10 @@ import {
 	sanitizePlanText,
 	sectionDigests,
 } from "./plan-text.ts";
-import { extractSections } from "./sections.ts";
 import { createPlanStore, MAX_PLAN_BYTES, planTitle, slugify, stamp, type PlanSummary } from "./plans.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
 import { createPlanPolicy, PLAN_ALLOWED_TOOLS, PLAN_SAFE_TOOLS } from "./policy.ts";
-import {
-	MAX_STEP_LENGTH,
-	PLAN_OUTLINE,
-	PLAN_SECTIONS,
-	planStepSummary,
-} from "./steps.ts";
+import { MAX_STEP_LENGTH } from "./steps.ts";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
@@ -630,42 +624,6 @@ describe("plan store — saveFeedback", () => {
 
 		await expect(store.saveFeedback(root, join(root, ".pi", "plans", "nope.md"), [])).rejects.toThrow(/No plan file/);
 		await expect(store.saveFeedback(root, join(root, "outside.md"), [])).rejects.toThrow(/No plan file/);
-	});
-});
-
-describe("plan outline", () => {
-	test("documents the sections in order and a checkbox step", () => {
-		const headings = PLAN_OUTLINE.split("\n")
-			.filter((line) => line.startsWith("## "))
-			.map((line) => line.slice(3).trim());
-		expect(headings).toEqual([...PLAN_SECTIONS]);
-		expect(PLAN_OUTLINE.startsWith("# <Title>")).toBe(true);
-		expect(PLAN_OUTLINE.split("## Steps")[1].split("\n## ")[0]).toContain("- [ ] ");
-	});
-
-	test("shows the surface before and after under Visual, before the steps", () => {
-		const visual = PLAN_OUTLINE.split("## Visual")[1].split("\n## ")[0];
-		// Two frames, both untagged: a transcript carries its output, so it is not code.
-		expect(visual.match(/^```/gm)?.length).toBe(4);
-		expect(visual).not.toContain("```bash");
-		// The caption names what to look at, and that the two frames are a comparison.
-		const caption = visual.split("\n").filter((line) => line.trim() !== "")[0];
-		expect(caption).toContain("startup");
-		expect(caption).toContain("before and after");
-		expect(PLAN_OUTLINE.indexOf("## Visual")).toBeGreaterThan(PLAN_OUTLINE.indexOf("## Approach"));
-		expect(PLAN_OUTLINE.indexOf("## Visual")).toBeLessThan(PLAN_OUTLINE.indexOf("## Steps"));
-	});
-
-	test("asks for a one-sentence goal and commands to verify", () => {
-		expect(PLAN_OUTLINE).toContain("One sentence: the outcome this change delivers");
-		expect(PLAN_OUTLINE.split("## Verification")[1]).toContain("```bash");
-	});
-
-	test("is itself a valid plan", () => {
-		// The template is what a model copies, so the example document has to parse:
-		// eight sections in order, and two tracked steps.
-		expect(extractSections(PLAN_OUTLINE).map((section) => section.title)).toEqual(["<Title>", ...PLAN_SECTIONS]);
-		expect(planStepSummary(PLAN_OUTLINE)).toEqual({ total: 2, elided: 0 });
 	});
 });
 
