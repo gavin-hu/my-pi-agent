@@ -176,6 +176,17 @@ export const REVIEW_CSS = pageSheet(
 .bf-keys__toggle{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2) 0 0;padding:var(--space-2) 0 0;border-top:1px solid var(--border);color:var(--muted);font:var(--fs-sm) var(--font-ui);cursor:pointer}
 .bf-keys__toggle input{accent-color:var(--accent);margin:0}
 .bf-keys--off{opacity:.55}
+/* The promise, above the body: the same measure as the document, one line per check, its command
+   indented under the claim it proves, and the exclusions and rejected alternatives dimmed rather
+   than hidden — they are part of what a reader is agreeing to. */
+.bf-promise{width:100%;max-width:var(--review-measure);margin:0 auto var(--space-3);padding:0 8px 0 var(--review-gutter);display:flex;flex-direction:column;gap:2px}
+.bf-promise__row{display:flex;gap:var(--space-2);align-items:baseline;font:var(--fs-md)/1.5 var(--font-ui);color:var(--text)}
+.bf-promise__row[data-kind="outcome"]{font-weight:var(--fw-semibold)}
+.bf-promise__row[data-kind="exclusion"],.bf-promise__row[data-kind="alternative"]{color:var(--muted);font-size:var(--fs-sm)}
+.bf-promise__mark{min-width:1ch;color:var(--success)}
+.bf-promise__row[data-kind="exclusion"] .bf-promise__mark,.bf-promise__row[data-kind="alternative"] .bf-promise__mark{color:var(--muted)}
+.bf-promise__text{overflow-wrap:break-word}
+.bf-promise__run{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
 /* The document: one measure, centred, with a comment rail in its left margin. */
 .bf-review>.bf-block{position:relative;width:100%;max-width:var(--review-measure);margin:0 auto;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
 /* The kit gaps one list from the next, which would put a blank line between every two steps: a

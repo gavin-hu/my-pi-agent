@@ -3,7 +3,7 @@
  *
  * The rail is the vertical stroke that leads a block's body — a tool result, a
  * notice row — while the headline stays at the margin. Its glyph is the one
- * configurable part; the geometry is fixed by `lib/tui/indent.ts`. A glyph must
+ * configurable part; the geometry is fixed by `lib/tui/fit.ts`. A glyph must
  * be exactly one visible column, or it would push the body right and drift the
  * width math, so `normalizeChromeConfig` rejects anything else and falls back.
  *
@@ -35,7 +35,7 @@ export const RAIL_ROLES: Readonly<Record<RailStatus, TuiRole>> = {
 	bad: "bad",
 };
 
-/** The rail glyph, painted in the role. `lib/tui/indent.ts` adds the gap. */
+/** The rail glyph, painted in the role. `lib/tui/fit.ts` adds the gap. */
 export function railGlyph(theme: Theme, role: TuiRole, glyph: string): string {
 	return paint(theme, role, glyph);
 }

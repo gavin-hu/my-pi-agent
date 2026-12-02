@@ -14,8 +14,8 @@ import { Type } from "typebox";
 import { messageOf } from "../../lib/core/errors.ts";
 import { shortenPath } from "../../lib/core/text.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
-import { inlineRow } from "../../lib/tui/columns.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
+import { cells } from "../../lib/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import {
@@ -147,13 +147,13 @@ export function worktreeSubject(args: Partial<WorktreeArgs>): string {
  * One managed worktree on one line: what it is called, the branch it holds, and what is
  * wrong with it.
  *
- * `inlineRow` keeps the pair together and spends a narrow terminal's columns on the label
+ * `cells` in its `pair` mode keeps the two together and spends a narrow terminal's columns on the label
  * first, so the marks — the answer the row exists for — survive at 40 columns.
  */
 function worktreeRow(item: WorktreeRow, width: number, theme: Theme): string {
 	const head = `${paint(theme, "label", item.name)}${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "meta", item.branch ?? "(detached)")}`;
 	const marks = paint(theme, item.marks.includes("current") ? "accent" : "faint", item.marks.join(", "));
-	return inlineRow(head, marks, width);
+	return cells([head, marks], width, { align: "pair" });
 }
 
 /** The list action's block: one row per managed worktree, capped when collapsed. */

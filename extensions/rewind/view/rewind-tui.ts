@@ -10,12 +10,11 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { fitRows, formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
-import { detailBlockRows, dockListFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
-import { clip } from "../../../lib/tui/columns.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
+import { clip } from "../../../lib/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { emptyState, listRow } from "../../../lib/tui/rows.ts";
-import { titleRule } from "../../../lib/tui/rules.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { formatRewindDetail, formatRewindParts } from "../text/format.ts";
 import type { RewindPoint } from "../state/timeline.ts";
@@ -31,8 +30,6 @@ export interface RewindListOptions {
 
 /** Rows the screen shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ITEMS = 12;
-/** Header, summary, blanks, and footer rows around the list (excluding the optional range/detail rows). */
-const SCREEN_CHROME_ROWS = 6;
 
 /** Selectable, scrollable timeline of prompts opened by `/rewind`. */
 export class RewindListComponent implements Component {
@@ -75,16 +72,15 @@ export class RewindListComponent implements Component {
 	// The shared dock frame, like every other list screen.
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-		const header = titleRule(this.theme, w, "Rewind");
 
 		if (this.points.length === 0) {
-			return dockListFrame({
+			return screenFrame({
 				theme: this.theme,
 				width: w,
-				header,
+				title: "Rewind",
 				body: emptyState(this.theme, w, { label: "No prompts on this branch yet." }),
 				hint: this.hint(w),
-			});
+			}).lines;
 		}
 
 		const count = `${this.points.length} prompt${this.points.length === 1 ? "" : "s"}`;
@@ -92,10 +88,10 @@ export class RewindListComponent implements Component {
 		const focused = this.points[cursor.selected];
 		const detail = focused ? formatRewindDetail(Boolean(focused.snapshot), focused.snapshot?.id) : "";
 		const detailLines = detail ? [clip(`  ${paint(this.theme, "meta", detail)}`, w)] : undefined;
-		cursor.visible = fitRows(
+		cursor.visible = frameRows(
+			{ summary: true, detail: detailLines?.length ?? 0 },
 			this.options.viewportRows,
 			this.points.length,
-			SCREEN_CHROME_ROWS + detailBlockRows(detailLines),
 			SCREEN_DEFAULT_ITEMS,
 		);
 
@@ -123,10 +119,10 @@ export class RewindListComponent implements Component {
 			);
 		}
 
-		return dockListFrame({
+		return screenFrame({
 			theme: this.theme,
 			width: w,
-			header,
+			title: "Rewind",
 			summary: clip(`  ${paint(this.theme, "meta", `${count}${SEPARATORS.item}newest first`)}`, w),
 			body,
 			range: cursor.clipped(this.points.length)
@@ -134,7 +130,7 @@ export class RewindListComponent implements Component {
 				: undefined,
 			detail: detailLines,
 			hint: this.hint(w),
-		});
+		}).lines;
 	}
 
 	/** The key-hint row, with the primary action in the accent role. */

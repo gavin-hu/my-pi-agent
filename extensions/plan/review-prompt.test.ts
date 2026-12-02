@@ -7,7 +7,7 @@ import {
 	refinePrompt,
 } from "./review-prompt.ts";
 
-const PLAN = ["# Test plan", "", "1. One", "2. Two", "3. Three", "4. Four"].join("\n");
+const PLAN = ["# Test plan", "", "## Steps", "1. One", "2. Two", "3. Three", "4. Four"].join("\n");
 
 describe("planReviewDigest", () => {
 	test("renders the English digest from the plan's title and first steps", () => {

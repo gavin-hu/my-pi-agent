@@ -10,6 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderReviewPage } from "./web-page.ts";
 import { reviewPageData } from "./web-payload.ts";
+import { renderRecord } from "./record-write.ts";
 
 /** The page one plan's content builds, as the router builds it for an owner. */
 function built(content: string) {
@@ -24,6 +25,39 @@ function built(content: string) {
 	});
 	return { data, html: renderReviewPage(data) };
 }
+
+describe("the promise a built page carries", () => {
+	test("hands the page the bands the terminal review draws, from the same function", () => {
+		const plan = renderRecord(
+			{
+				plan: 1,
+				outcome: "A store past its bound is reaped.",
+				checks: [
+					{ claim: "the 20 removed are named", run: "bun test prune.test.ts" },
+					{ claim: "nothing else changes" },
+				],
+				not_doing: ["not changing the default"],
+				alternatives: [],
+				revision: 1,
+				deviations: [],
+				comments: [],
+			},
+			"# Title\n\n## Steps\n- [ ] one\n",
+		);
+
+		const { data } = built(plan);
+
+		expect(data.promise.map((line) => line.kind)).toEqual(["outcome", "check", "run", "check", "exclusion"]);
+		expect(data.promise[0]?.text).toBe("A store past its bound is reaped.");
+		// The block is the page's data, not its text: the body is what a reader reads.
+		expect(data.blocks.some((block) => block.lines.some((line) => line.includes("plan: 1")))).toBe(false);
+	});
+
+	test("a plan written before the block has no bands, and still renders", () => {
+		const { data } = built("# Title\n\n## Steps\n- [ ] one\n");
+		expect(data.promise).toEqual([]);
+	});
+});
 
 describe("the outline a built page is framed with", () => {
 	test("lists the plan's sections and not the heading that names the page", () => {

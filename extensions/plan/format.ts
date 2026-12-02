@@ -26,17 +26,6 @@ export function stepElisionNote(elided: number): string {
 }
 
 /**
- * One sentence when the step list was not read from a `Steps` section, or "" when it
- * was. Names what counted, not only how many: the reader has to be able to see that a
- * bullet under Context or Risks was taken as a step, since approval seeds that list.
- */
-export function stepsSourceNote(hasStepsSection: boolean, total: number): string {
-	if (hasStepsSection) return "";
-	const plural = total === 1 ? "bullet" : "bullets";
-	return ` No \`Steps\` heading was found, so the step list came from the whole document: its shallowest list, ${total} ${plural}, Context and Risks bullets included. Put the steps under a \`## Steps\` heading and they will be the only ones approval seeds.`;
-}
-
-/**
  * The diagnosis both cap refusals share: a step list longer than approval can
  * track. Each caller appends the fix that is available from where it stands.
  */
@@ -57,21 +46,6 @@ export function describeUpdates(updates: StepUpdate[]): string {
 	if (completed.length > 0) parts.push(`${stepLabel(completed)} completed`);
 	if (pending.length > 0) parts.push(`${stepLabel(pending)} reopened`);
 	return parts.join("; ");
-}
-
-/**
- * One sentence about the plan's verification item, or "" when the plan has none
- * (or it was already in the list). The item is a todo, not a plan step, so it is
- * ticked in the list rather than in the file.
- */
-export function verificationNote(merged: TodoMerge | undefined): string {
-	if (merged?.trailing === "added") {
-		return "\nThe plan's verification section is the last todo item; tick it in the todo list, not in the file.";
-	}
-	if (merged?.trailing === "deferred") {
-		return "\nThe plan's verification section did not fit in the full todo list; keep it in mind.";
-	}
-	return "";
 }
 
 /** What the merge did, for the approval message; `steps` is the plan's step count. */

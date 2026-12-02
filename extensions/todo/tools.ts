@@ -16,7 +16,7 @@ import { TODO_TOOL } from "../../lib/host/tool-names.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { currentItem } from "../../lib/todo/list.ts";
 import { callLine, detailsOrLine, rejectionLine } from "../../lib/tui/tool.ts";
-import { reuseText, toolDetails } from "../../lib/tui/chrome.ts";
+import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { formatCallText, formatTodoText, todoGlyph, todoLabel, type TodoRailInput } from "./format.ts";
 import type { TodoRuntime } from "./runtime.ts";

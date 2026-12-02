@@ -21,7 +21,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "../../lib/host/bus-request.ts";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { requestMount, type MountSource } from "../../lib/http/mount.ts";
+import type { MountSource } from "../../lib/http/mount.ts";
 import { assertDeferredPresent } from "../../lib/core/lazy.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { isPursued, type Goal } from "../../lib/goal/record.ts";
@@ -35,7 +35,7 @@ import {
 import { boardVerbsOf, isReadCall, pinReadOnlySubagent } from "../../lib/host/policy.ts";
 import { writeRefusal } from "../../lib/workflow/actions.ts";
 import { BASH_TOOL, QUESTION_TOOL, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
-import { clip } from "../../lib/tui/columns.ts";
+import { clip } from "../../lib/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { registerPlansCommand } from "./plans-command.ts";
@@ -73,6 +73,14 @@ export function planModeContext(goal?: Goal | null): string {
 		`- Do not modify anything except the plan file: while planning, ${READ_ONLY_SUMMARY}.`,
 		"- bash is git-only: read-only git commands chain with && or ; — no pipes, redirection, or substitution, and no powershell. The cwd is already the project root, so skip cd, and read files with read, grep, find, and ls.",
 		"- Investigate and design a concrete plan, then save it with `plan` action `write` and call `plan` action `exit` with the returned plan_path for approval.",
+		// The shape lives here, not in the always-on description: it is read while writing and
+		// paid for by the sessions that plan, which are the only ones that can write a plan.
+		"- The plan is a promise block plus a body. `write` takes the promise as fields:",
+		"    outcome: one sentence — what the change delivers, and what it deliberately does not.",
+		"    checks: [{ claim: how a person would know, run: the command that shows it }] — `run` omitted: judged at the close.",
+		"    not_doing: what this deliberately leaves out.",
+		"    alternatives: [{ chose, over, because }] — what else was on the table.",
+		"  and the body as `content`: `## Steps` with one outcome per top-level item and its detail in a nested note, then `## Context`.",
 		"- Delegate broad exploration with subagent.",
 		`- To choose between approaches, ask with ${QUESTION_TOOL} before finalizing.`,
 	];
@@ -119,7 +127,10 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	/** The session this review serves as; its prefix lands on that session's one server. */
 	let sessionId = "";
 	const web = createLazyPlanWebReview(runtime.plans, {
-		mount: deps.mount ?? ((spec) => requestMount(pi, spec)),
+		// Reached when a review starts, never at registration: a session that never opens a
+		// page pays nothing for the server it would have asked for.
+		mount:
+			deps.mount ?? ((spec) => import("../../lib/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
 		session: () => sessionId,
 	});
 

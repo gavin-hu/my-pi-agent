@@ -12,7 +12,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { clip, padTo } from "../../../../lib/tui/columns.ts";
+import { clip, padTo } from "../../../../lib/tui/fit.ts";
 import { GLYPHS } from "../../../../lib/tui/glyphs.ts";
 import { paint } from "../../../../lib/tui/tokens.ts";
 

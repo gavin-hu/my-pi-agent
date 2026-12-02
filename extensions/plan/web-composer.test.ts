@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { blockElements, setActive } from "./web-blocks.ts";
 import { closeComposer, commentOnActive, reopenComposer, WEB_COMPOSER_JS } from "./web-composer.ts";
-import { renderPlanFrame, WEB_PLAN_JS } from "./web-plan.ts";
+import { promiseBand, renderPlanFrame, WEB_PLAN_JS } from "./web-plan.ts";
 
 describe("review composer lifecycle", () => {
 	const node = (className = "") => {
@@ -244,7 +244,10 @@ describe("review plan renderer", () => {
 	};
 
 	test("carries the source, safe to splice into the client bundle", () => {
-		expect(WEB_PLAN_JS).toBe(String(renderPlanFrame));
+		// Two fragments: the frame, and the band it draws the promise into.
+		expect(WEB_PLAN_JS.split(String(renderPlanFrame)).length).toBe(2);
+		expect(WEB_PLAN_JS.split(String(promiseBand)).length).toBe(2);
+		expect(REVIEW_CLIENT_JS).toContain("bf-promise");
 		expect(REVIEW_CLIENT_JS).toContain("renderPlanFrame(planFrame(), closeOpenComposer, watchSections, sectionWatch)");
 	});
 

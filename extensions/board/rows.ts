@@ -25,7 +25,7 @@ import type { Actor } from "../../lib/board/contract.ts";
 import { type BoardTone, REASON_TONE } from "../../lib/workflow/tone.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { blockText } from "../../lib/workflow/row.ts";
-import { clip, splitRow, usableWidth } from "../../lib/tui/columns.ts";
+import { cells, clip, usableWidth } from "../../lib/tui/fit.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import type { TailRowLine } from "../../lib/tui/tool.ts";
@@ -101,7 +101,7 @@ function cardRowText(card: Card, width: number, theme: Theme, self: boolean): st
  * The row, folded when the facts would leave the head below its floor.
  *
  * Two cells that fit, or a head that keeps `MIN_HEAD` columns, draw the row the way it has always
- * been drawn: `splitRow`'s right anchor still wins for a head with room to spare. Past that the
+ * been drawn: `cells`' right anchor still wins for a head with room to spare. Past that the
  * facts move to their own line rather than into the head's last columns, so a narrow terminal
  * keeps the card's number and the start of its title — the two things the row exists to say.
  *
@@ -113,8 +113,8 @@ function foldCardRow(head: string, facts: string, width: number): string | reado
 	const w = usableWidth(width);
 	const trailing = clip(facts, w);
 	const headBudget = w - visibleWidth(trailing) - 1;
-	if (visibleWidth(head) <= headBudget || headBudget >= MIN_HEAD) return splitRow(head, facts, w);
-	// The indent is spent only when it costs no column, the rule `fitCells` uses for its separator:
+	if (visibleWidth(head) <= headBudget || headBudget >= MIN_HEAD) return cells([head, facts], w, { align: "edges" });
+	// The indent is spent only when it costs no column, the rule `cells` applies to its separator:
 	// otherwise the facts would lose their last character to a gap.
 	const continuation = w - visibleWidth(trailing) >= 2 ? `  ${trailing}` : trailing;
 	return [clip(head, w), clip(continuation, w)];
