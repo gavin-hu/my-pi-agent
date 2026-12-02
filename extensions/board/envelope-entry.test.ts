@@ -9,16 +9,12 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { envelopeEntry } from "../../test/helpers/board.ts";
 import { ENVELOPE_ENTRY_TYPE, readEnvelope } from "./envelope-entry.ts";
-
-/** The entry as the runtime writes it: a custom entry carrying the names it hid. */
-function entry(hidden: unknown) {
-	return { type: "custom", customType: ENVELOPE_ENTRY_TYPE, data: { hidden } };
-}
 
 describe("readEnvelope", () => {
 	test("reads the names the envelope hid", () => {
-		expect(readEnvelope([entry(["bash", "write"])])).toEqual({ hidden: ["bash", "write"] });
+		expect(readEnvelope([envelopeEntry(["bash", "write"])])).toEqual({ hidden: ["bash", "write"] });
 	});
 
 	test("is nothing on a branch that never narrowed", () => {
@@ -27,11 +23,13 @@ describe("readEnvelope", () => {
 	});
 
 	test("the last valid entry wins, so a jump follows the branch it landed on", () => {
-		expect(readEnvelope([entry(["bash"]), entry(["write", "edit"])])).toEqual({ hidden: ["write", "edit"] });
+		expect(readEnvelope([envelopeEntry(["bash"]), envelopeEntry(["write", "edit"])])).toEqual({
+			hidden: ["write", "edit"],
+		});
 	});
 
 	test("an entry saying nothing was hidden is an answer, not an absence", () => {
-		expect(readEnvelope([entry(["bash"]), entry([])])).toEqual({ hidden: [] });
+		expect(readEnvelope([envelopeEntry(["bash"]), envelopeEntry([])])).toEqual({ hidden: [] });
 	});
 
 	test("skips an entry it cannot read rather than reading it as empty", () => {
@@ -46,7 +44,7 @@ describe("readEnvelope", () => {
 	});
 
 	test("reads the last entry even when an earlier one is unreadable", () => {
-		const entries = [{ type: "custom", customType: ENVELOPE_ENTRY_TYPE, data: {} }, entry(["bash"])];
+		const entries = [{ type: "custom", customType: ENVELOPE_ENTRY_TYPE, data: {} }, envelopeEntry(["bash"])];
 		expect(readEnvelope(entries)).toEqual({ hidden: ["bash"] });
 	});
 });
