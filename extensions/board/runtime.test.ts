@@ -116,7 +116,7 @@ function caseDeps(
 		// The envelope is the card's (#1133): a case says whether this session is on the team, and
 		// whether it holds an `execute` card, and the tool set follows those two facts.
 		onTeam: async () => options.onTeam ?? true,
-		working: async () => options.working ?? false,
+		work: async () => ({ holding: options.working ?? false }),
 		now: () => clock.now,
 		dir,
 		seatPath: join(dir, "seat.json"),
