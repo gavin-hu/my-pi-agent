@@ -19,10 +19,10 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { messageOf } from "../core/errors.ts";
-import { resolveDocLink, rewrittenTarget, withoutTargets } from "../core/markdown.ts";
-import { type SignedVerb, signedVerb, staleVerb } from "./land-verb.ts";
-import { headingFor, insertBullet, type LinkMove, linkMoves, referencesOf, withoutReferences } from "./changelog.ts";
-import { landBullet, landScopeProblem, landSubject } from "./land-subject.ts";
+import { changelogPlan } from "./changelog-plan.ts";
+import { type Call, firstLine, short } from "./git-call.ts";
+import { signedVerb, staleVerb } from "./land-verb.ts";
+import { landScopeProblem, landSubject } from "./land-subject.ts";
 import type { RunGit } from "../git/runner.ts";
 import type { Card } from "../board/card.ts";
 import { type DeclaredSuite, declaredSuites, suiteFileOf } from "./suite-declarations.ts";
@@ -114,23 +114,6 @@ export type LandAnswer =
 	  }
 	| { error: string };
 
-/** A sha as a sentence spells it. */
-function short(sha: string): string {
-	return sha.slice(0, 8);
-}
-
-/** The first line of git's output, for a refusal that quotes the tool rather than the transcript. */
-function firstLine(text: string): string {
-	const line = text.split("\n").find((entry) => entry.trim() !== "");
-	return (line ?? "").trim();
-}
-
-/** One git command's answer: whether it succeeded, and the output a refusal quotes. */
-interface Call {
-	ok: boolean;
-	out: string;
-}
-
 /**
  * Land `options.card`, or answer why not.
  *
@@ -220,7 +203,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	// The branch's own changelog, read before anything is merged: while the tree carries this verb, a
 	// branch that wrote a bullet is told to drop it here rather than where a merge conflicts — and while
 	// it carries another, the tree's own line is the one that lands.
-	const changelog = await changelogPlan(call, base, branchTip.out, card, signed);
+	const changelog = await changelogPlan(call, base, branchTip.out, card, signed, branch);
 	if ("error" in changelog) return changelog;
 
 	// The verb this process holds is the one a landing would run: the files it imported are the files
@@ -374,162 +357,6 @@ async function removedSuitesAbove(
 		if (files.has(path)) alive.push({ stem: entry.stem, path });
 	}
 	return { kind: "checked", alive };
-}
-
-/** What a landing is about to write: the bullet, and the file with it in place. */
-interface ChangelogPlan {
-	/** The generated line, named in a refusal and in the proof. */
-	bullet: string;
-	/** The whole file the merge must leave, one final newline included. */
-	text: string;
-	/** Whether this verb writes that file, or the tree already carries it. */
-	write: boolean;
-	/** Whether the base already carried this card's line, so nothing was inserted. */
-	stated: boolean;
-}
-
-/**
- * The changelog this landing will leave behind, or why it will not land.
- *
- * Read from the two trees rather than from the checkout, because the branch's own copy is what a
- * merge would carry — and read against where the branch **forked**, because main's tip also carries
- * whatever peers landed since: a branch that is merely behind is not an editor, and a baseline taken
- * from the tip reads it as one. Two shapes follow from the verb the tree holds: while it is this one,
- * the branch must not have touched the file and the landing writes the line itself; while it is not,
- * this process cannot apply that tree's rules, so the tree carries the line and the landing only holds
- * it to the line this verb would have written. A version cut is the one edit that rides either way —
- * its foot references, and only those, may differ.
- */
-async function changelogPlan(
-	call: (args: string[]) => Promise<Call>,
-	base: string,
-	tip: string,
-	card: Card,
-	signed: SignedVerb,
-): Promise<ChangelogPlan | { error: string }> {
-	// The one baseline the branch's own edit can be read against: main's tip is not it, since the tip
-	// carries every peer's landing since the fork.
-	const fork = await call(["merge-base", base, tip]);
-	if (!fork.ok || fork.out === "") {
-		return { error: `could not read where ${short(tip)} forked from ${short(base)} (${firstLine(fork.out)}).` };
-	}
-	const before = await call(["show", `${base}:${CHANGELOG_HOTSPOT}`]);
-	if (!before.ok) {
-		return { error: `could not read the base's ${CHANGELOG_HOTSPOT} (${firstLine(before.out)}).` };
-	}
-	const forked = await call(["show", `${fork.out}:${CHANGELOG_HOTSPOT}`]);
-	if (!forked.ok) {
-		return { error: `could not read the branch's fork of ${CHANGELOG_HOTSPOT} (${firstLine(forked.out)}).` };
-	}
-	const branch = await call(["show", `${tip}:${CHANGELOG_HOTSPOT}`]);
-	if (!branch.ok) {
-		return { error: `could not read the branch's ${CHANGELOG_HOTSPOT} (${firstLine(branch.out)}).` };
-	}
-	const heading = headingFor(card.type);
-	const bullet = landBullet(card);
-	const from = referencesOf(forked.out);
-	const to = referencesOf(branch.out);
-	const cut = from.join("\n") !== to.join("\n");
-	if (cut && to.length <= from.length) {
-		return {
-			error: `the branch rewrites ${CHANGELOG_HOTSPOT}'s foot references without the new version's line, which is what a cut adds.`,
-		};
-	}
-	// The links a module move left behind: the branch's own edit may carry one, and the merge must, so
-	// they are proven against the branch's tree before anything is written.
-	const links = linkMoves(forked.out, branch.out);
-	if (links.length > 0) {
-		const proven = await provenLinks(call, tip, links);
-		if ("error" in proven) return proven;
-	}
-	// The file the merge must leave — main's, or the branch's where it cut the references, the one edit
-	// that rides — and, on the bootstrap path, the one the branch must already carry.
-	const carried = insertBullet(forked.out, heading, bullet);
-	if (carried === undefined) {
-		return {
-			error: `${CHANGELOG_HOTSPOT} has no \`## [Unreleased]\` window: a bullet is written there and nowhere else.`,
-		};
-	}
-	if (signed.kind === "differs") {
-		// The tree carries a different verb, so its rules are not the ones this process would apply: the
-		// line is the tree's to carry, and the equality below is the only proof it is the right one. The
-		// paths are blanked on both sides, so a link a move forced is set aside and a dropped bullet, a
-		// restyled sentence or a rewritten anchor is not.
-		if (withoutTargets(withoutReferences(carried)) !== withoutTargets(withoutReferences(branch.out))) {
-			const changed = signed.paths.map((path) => `\`${path}\``).join(" and ");
-			return {
-				error: `the signed tree changes the landing verb (${changed}): this process holds the verb from \`${LAND_BRANCH}\`, so it cannot write this card's entry with the tree's rules — commit this line under \`### ${heading}\`, have it spot-checked again, then land; the restart is still owed after:\n  ${bullet}`,
-			};
-		}
-		// `call` trims its answer, so the file is rebuilt with the newline every line of it ended on.
-		return { bullet, text: `${branch.out}\n`, write: false, stated: false };
-	}
-	if (withoutTargets(withoutReferences(forked.out)) !== withoutTargets(withoutReferences(branch.out))) {
-		return {
-			error: `the branch edits ${CHANGELOG_HOTSPOT}: a landing writes the bullet itself, so drop that change — the line it will land, under \`### ${heading}\`, is\n  ${bullet}`,
-		};
-	}
-	// The merge leaves main's file where the branch never changed it, and the branch's own where it cut
-	// the references — the one edit that rides — so the branch is authoritative for that block. A link
-	// the move forced is carried into main's copy too, or the merged file keeps the dead one.
-	const rewritten = links.reduce(
-		(text, link) => rewrittenTarget(text, link.from, link.to),
-		cut ? branch.out : before.out,
-	);
-	const written = insertBullet(rewritten, heading, bullet);
-	if (written === undefined) {
-		return {
-			error: `${CHANGELOG_HOTSPOT} has no \`## [Unreleased]\` window: a bullet is written there and nowhere else.`,
-		};
-	}
-	// A card already stated is a no-op for the line, but a link the move forced still has to be
-	// carried into the base, and a version cut still rides the branch's own copy.
-	const stated = written === rewritten;
-	// `call` trims its answer, so the file is rebuilt with the newline every line of it ended on.
-	return { bullet, text: `${written}\n`, write: !stated || links.length > 0 || cut, stated };
-}
-
-/**
- * Whether each rewritten link is one a move forced: the old path is gone from the branch's tree, and
- * the new one is there.
- *
- * The tree is the branch's own, read once — and only here, so a changelog the branch never touched
- * costs no call. A rewrite of a path still in the tree is a restyle the branch made for its own
- * reasons; a new path the tree does not carry is a dead end either way.
- */
-async function provenLinks(
-	call: (args: string[]) => Promise<Call>,
-	tip: string,
-	links: readonly LinkMove[],
-): Promise<{ ok: true } | { error: string }> {
-	const tree = await call(["ls-tree", "-r", "--name-only", tip]);
-	if (!tree.ok) return { error: `could not read the branch's files (${firstLine(tree.out)}).` };
-	const files = new Set(
-		tree.out
-			.split("\n")
-			.map((line) => line.trim())
-			.filter((line) => line !== ""),
-	);
-	for (const link of links) {
-		const gone = resolveDocLink("", link.from);
-		const there = resolveDocLink("", link.to);
-		if (gone === undefined || there === undefined) {
-			return {
-				error: `the branch rewrites ${CHANGELOG_HOTSPOT}'s link \`${link.from}\` to \`${link.to}\`: a landing tolerates a link a move left behind, and this is no path in this repository.`,
-			};
-		}
-		if (files.has(gone)) {
-			return {
-				error: `the branch rewrites ${CHANGELOG_HOTSPOT}'s link \`${link.from}\` to \`${link.to}\`, and \`${gone}\` is still in this tree: a landing writes the bullet itself, so drop that change.`,
-			};
-		}
-		if (!files.has(there)) {
-			return {
-				error: `the branch rewrites ${CHANGELOG_HOTSPOT}'s link \`${link.from}\` to \`${link.to}\`, and this tree carries no \`${there}\`: fix the link, or drop that change — a landing writes the bullet itself.`,
-			};
-		}
-	}
-	return { ok: true };
 }
 
 /** The write, and the two commands that put it in the merge; `undefined` when all three worked. */

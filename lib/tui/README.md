@@ -133,11 +133,12 @@ by taste.
 
 The vocabulary and its four rules are
 [`docs/design-system.md#a-glyph-is-one-column-and-one-meaning`](../../docs/design-system.md#a-glyph-is-one-column-and-one-meaning),
-and the table there is held against `GLYPHS` by `glyphs.test.ts`. This file
-owns the record: `GLYPHS` holds the literal and `GLYPH_SPECS` the facts about it, one
-record per name — the `ink` class, the measured East-Asian `width`, and the one thing
-it `says`. A glyph without a record, or a record without a glyph, does not compile, and
-one shape that serves several jobs declares them with `also`.
+and the table there is held against `GLYPHS` by
+[`design-page.test.ts`](./design-page.test.ts). This file owns the record: `GLYPHS`
+holds the literal and `GLYPH_SPECS` the facts about it, one record per name — the `ink`
+class, the measured East-Asian `width`, and the one thing it `says`. A glyph without a
+record, or a record without a glyph, does not compile, and one shape that serves
+several jobs declares them with `also`.
 
 `glyphs.test.ts` holds the recorded class against the measured one, and
 `test/conventions.test.ts` fails a literal re-typed in shipped source. A browser

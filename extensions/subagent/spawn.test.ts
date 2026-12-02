@@ -10,7 +10,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { CHILD_ENV, runSingleAgent, type RunOptions } from "./run.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
-import { makeFakeSpawn } from "../../test/helpers/fixtures/subagent.ts";
+import { detailsOf, makeFakeSpawn } from "../../test/helpers/fixtures/subagent.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
 
@@ -24,7 +24,7 @@ function options(overrides: Partial<RunOptions>): RunOptions {
 		defaults: {},
 		agentName: "explorer",
 		task: "inspect",
-		makeDetails: (results) => ({ mode: "single", results }),
+		makeDetails: (results) => detailsOf("single", results),
 		...overrides,
 	};
 }
