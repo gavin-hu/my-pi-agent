@@ -39,6 +39,10 @@ function fakeLeadDoor(
 			calls.push("drop");
 			return { was: options.was ?? true };
 		},
+		hand: async (_ctx, to) => {
+			calls.push(`hand ${to}`);
+			return { ok: true, text: `seat handed to ${to}` };
+		},
 	};
 }
 
@@ -95,9 +99,20 @@ describe("the /lead door", () => {
 			expect(door.calls).toEqual([]);
 			expect(answer.tone).toBe("warning");
 			expect(answer.text).toBe(
-				`lead: "${word}" is not a word this door takes — try \`/lead\`, \`/lead drop\` or \`/lead steal\``,
+				`lead: "${word}" is not a word this door takes — try \`/lead\`, \`/lead drop\`, \`/lead steal\` or \`/lead hand <peer>\``,
 			);
 		}
+	});
+
+	test("`hand` names the peer, and answers with the office's new holder", async () => {
+		const { door, answer } = await call("hand kate");
+
+		expect(door.calls).toEqual(["hand kate"]);
+		expect(answer).toEqual({ text: "seat handed to kate", tone: "info" });
+		// A hand with no name is not a typo but a missing fact: the grammar line names the shape.
+		const bare = await call("hand");
+		expect(bare.door.calls).toEqual([]);
+		expect(bare.answer.tone).toBe("warning");
 	});
 
 	test("`steal` is the person's word, and it is the only take that may displace a holder", async () => {

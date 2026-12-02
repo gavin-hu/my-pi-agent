@@ -25,19 +25,11 @@
 import { BOARD_TOOL, CARD_TOOL } from "../host/tool-names.ts";
 
 /** The `board` tool's verbs: the collection, and never a card id. */
-export const BOARD_ACTIONS = ["read", "state", "add", "seat", "archive"] as const;
+export const BOARD_ACTIONS = ["read", "state", "add", "archive"] as const;
 
 /** One `board` verb. */
 export type BoardAction = (typeof BOARD_ACTIONS)[number];
 
-/**
- * The verbs a seat call takes: the lease's lifecycle (`take`, `hand`, `drop`) and its one grant
- * (`work`, `unwork`).
- *
- * Here rather than in the lease, because a verb is what the lease can do and this is the module a
- * schema may import without loading the store: `params.ts` publishes them, and `seat-lease.ts`
- * answers them. A copy beside the store is how a verb the lease cannot answer gets offered.
- */
 export const SEAT_VERBS = ["take", "hand", "drop", "work", "unwork"] as const;
 
 /** One seat verb. */
@@ -101,27 +93,25 @@ export interface Verbs<Action extends string> {
 	readonly fields: Readonly<Record<Action, readonly string[]>>;
 }
 
-/** The `board` tool: five verbs, two of them reads. */
+/** The `board` tool: four verbs, two of them reads. */
 export const BOARD_VERBS: Verbs<BoardAction> = {
 	tool: BOARD_TOOL,
 	subject: "the board",
 	actions: BOARD_ACTIONS,
-	kind: { read: "read", state: "read", add: "write", seat: "write", archive: "write" },
-	effect: { read: "state", state: "state", add: "state", seat: "state", archive: "state" },
+	kind: { read: "read", state: "read", add: "write", archive: "write" },
+	effect: { read: "state", state: "state", add: "state", archive: "state" },
 	docs: {
 		read:
 			"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
 			"awaiting approval, awaiting review, untold, requested, blocked, untouched, done, archivable",
 		state: "prints the seat's line unfitted: standing, owed, decide, more",
 		add: "creates a `backlog` card",
-		seat: "hands the seat on or drops it — a take is `/lead`'s, and a live holder is displaced by the person alone",
 		archive: "sets finished cards aside — never one an open card waits on — and `olderThan` bounds the sweep",
 	},
 	fields: {
 		read: ["lane", "mine", "query", "round", "archived"],
 		state: [],
 		add: ["title", "paths", "type", "breaking", "priority", "note"],
-		seat: ["verb", "to"],
 		archive: ["olderThan"],
 	},
 };

@@ -21,6 +21,7 @@
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../lib/core/text.ts";
+import type { HandAnswer } from "../../lib/workflow/seat-answer.ts";
 import type { LeaveAnswer, TakeAnswer } from "./runtime.ts";
 
 /** What one call answered: the line to show, and the tone it is news in. */
@@ -45,6 +46,8 @@ export interface LeadDoor {
 	take(ctx: ExtensionCommandContext, options?: { steal?: boolean }): Promise<TakeAnswer>;
 	/** Give the seat back. The roster is untouched: membership has its own doors. */
 	drop(ctx: ExtensionCommandContext): Promise<LeaveAnswer>;
+	/** Hand it to a peer a live record names, and tell them whose office it was. */
+	hand(ctx: ExtensionCommandContext, to: string): Promise<HandAnswer>;
 }
 
 /** Everything one call needs: the seat's door, and the context it acts in. */
@@ -53,9 +56,10 @@ export interface LeadCall {
 	ctx: ExtensionCommandContext;
 }
 
-/** The two words this door takes, and the grammar a typo is answered with. */
+/** The three words this door takes, and the grammar a typo is answered with. */
 const DROP = "drop";
 const STEAL = "steal";
+const HAND = "hand";
 
 /**
  * What the way out says: the office, and only the office.
@@ -64,7 +68,7 @@ const STEAL = "steal";
  * one door doing two jobs — so this line has one clause and cannot leave a partial behind.
  */
 const DROP_LINE = "lead mode off · seat given back · still on the team";
-const USAGE = "`/lead`, `/lead drop` or `/lead steal`";
+const USAGE = "`/lead`, `/lead drop`, `/lead steal` or `/lead hand <peer>`";
 
 /** Run one `/lead`, and answer what it did. */
 export async function runLead(call: LeadCall, args: string): Promise<LeadAnswer> {
@@ -76,8 +80,9 @@ export async function runLead(call: LeadCall, args: string): Promise<LeadAnswer>
 	if (words.length === 0) return runTake(call);
 	if (words.length === 1 && words[0] === DROP) return runDrop(call);
 	if (words.length === 1 && words[0] === STEAL) return runTake(call, { steal: true });
+	if (words[0] === HAND && words.length > 1 && words.length === 2) return runHand(call, words[1] as string);
 	// The first word this door does not take: a typo is answered with every verb, never with silence.
-	const unknown = words.find((word) => word !== DROP && word !== STEAL) ?? (words[0] as string);
+	const unknown = words.find((word) => word !== DROP && word !== STEAL && word !== HAND) ?? (words[0] as string);
 	return { text: `lead: "${sanitizeLine(unknown)}" is not a word this door takes — try ${USAGE}`, tone: "warning" };
 }
 
@@ -88,6 +93,14 @@ async function runTake(call: LeadCall, options: { steal?: boolean } = {}): Promi
 	// A renewal is not a mode coming on: it is the mode already on, saying so for another term.
 	if (answer.kind === "renewed") return { text: answer.text, tone: "info" };
 	return { text: `lead mode on · ${answer.text}`, tone: "info" };
+}
+
+/** `/lead hand <peer>`: the office changes hands in one write, and the taker is told whose it was. */
+async function runHand(call: LeadCall, to: string): Promise<LeadAnswer> {
+	const answer = await call.door.hand(call.ctx, to);
+	return answer.ok
+		? { text: answer.text, tone: "info" }
+		: { text: `lead: ${sanitizeLine(answer.error)}`, tone: "warning" };
 }
 
 /** `/lead drop`: the seat goes back, and the membership is not this door's to move. */

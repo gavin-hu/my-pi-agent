@@ -29,7 +29,7 @@ every reader has left — while a card's chip counts the news in its own inbox.
 | Take a card | `card take 4` — the card's verb, offered once you are on the team |
 | Offer a card to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one |
 | Take a card back from a quiet owner | `card release 4 from kate` — the round prints the line, verb and owner together |
-| Take the seat | `board seat take`, or `/lead` for the seat and the mode in one word |
+| Take the seat | `/lead`, `/lead drop`, `/lead hand <peer>` — one door for the office |
 | Read this session on the bus | `/sessions` — the bus's own screen, not the round |
 
 ## Try it
@@ -111,7 +111,7 @@ their verbs are the board's, where `board read` and `card show` still read and e
 
 ## Limits
 
-- The round is a read: a peer's work moves through `card`'s verbs, and the seat's through `board seat` and
+- The round is a read: a peer's work moves through `card`'s verbs, and the seat's through `/lead` and
   `card land`. `/team` never claims, offers or releases one.
 - A card somebody already holds cannot be offered: `card release` it, then `card hand` it on.
 - An offer is advice: a card offered to `*` can stay offered indefinitely, counted unassigned until its contract is

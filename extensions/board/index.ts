@@ -197,6 +197,23 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// that cannot be read — so the answer says what happened, and the bus's facts ride with it.
 			return (await lead(ctx)).drop(ctx);
 		},
+		async hand(ctx, to) {
+			// One write and one notice: the lease, the roster it resolves the name from, and the bus the
+			// taker is told on. The runtime reads the new holder at its next reconcile.
+			const store = await session.store(ctx.cwd);
+			const { handAnswer } = await import("../../lib/workflow/seat-answer.ts");
+			const { createDeliver } = await import("../../lib/session/client.ts");
+			return handAnswer({
+				session,
+				store,
+				pi,
+				ctx,
+				me: actorOf(await session.who(ctx, ctx.cwd)),
+				deliver: createDeliver(pi),
+				now: session.now(),
+				to,
+			});
+		},
 	};
 	registerTools(pi, session);
 	registerCommands(pi, session, page);
