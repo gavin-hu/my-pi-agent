@@ -23,6 +23,7 @@ import {
 	MAX_LEAD_CHARS,
 	MAX_LEAD_LINES,
 } from "../extensions/board/context.ts";
+import { MAX_ENVELOPE_CHARS } from "../extensions/board/envelope-line.ts";
 import { buildGoalContext, GOAL_CONTEXT_MARKER } from "../extensions/goal/index.ts";
 import { PLAN_MODE_MARKER, planModeContext } from "../extensions/plan/index.ts";
 import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
@@ -346,5 +347,23 @@ describe("the board tool surface", () => {
 		const line = buildBoardContext(held) ?? "";
 		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
 		expect(line.split("\n").length).toBeLessThanOrEqual(MAX_CONTEXT_CARDS + 2);
+	});
+
+	test("the narrowed line pays for its notice out of the bullets, and no more", () => {
+		// Paid on every turn while a member holds no card in `execute` (#1157). The notice outranks a
+		// card's reason — it is the line that says why the tools are short — so the bullets pay for it
+		// and the message's own ceiling does not move.
+		const held = [1, 2, 3, 4, 5].map((n) => numberedCard(String(n), { lane: "plan", owner: { label: "api-core" } }));
+		const notice = { kind: "move", id: "1157" } as const;
+		const line = buildBoardContext(held, [], notice) ?? "";
+		expect(line.split("\n")[1]?.startsWith("narrowed: ")).toBe(true);
+		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
+
+		// A member holding nothing pays the notice alone. One note is the most a turn start with
+		// nothing held can carry — `reclaimed` needs a card — and this is the ceiling the two share.
+		const alone = buildBoardContext([], [], notice) ?? "";
+		expect(alone.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
+		const withNote = buildBoardContext([], ["released #4 from a session that stopped answering"], notice) ?? "";
+		expect(withNote.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS + MAX_ENVELOPE_CHARS);
 	});
 });

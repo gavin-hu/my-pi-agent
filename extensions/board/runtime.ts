@@ -52,6 +52,7 @@ import {
 } from "../../lib/host/policy.ts";
 import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
 import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
+import type { EnvelopeNotice } from "./envelope-line.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import {
 	dropSeat,
@@ -110,6 +111,17 @@ export const NO_TEAM_REFUSAL =
 	"`/team join <label>` first: the seat is a role over a member, and a lead nobody can address is no lead.";
 
 /**
+ * What the store says about this session's cards: whether it holds `execute`, and what would lift
+ * the envelope if it does not.
+ */
+export interface WorkAnswer {
+	/** Whether this session holds a card in `execute` — the one fact that widens the envelope. */
+	holding: boolean;
+	/** What would widen it, when nothing does: the write the turn line names. */
+	widen?: EnvelopeNotice;
+}
+
+/**
  * What the seat needs from the session around it.
  *
  * The runtime owns the role, not the board: where the lease lies and who this session is are the
@@ -137,13 +149,15 @@ export interface LeadDeps {
 	 */
 	notify(ctx: ExtensionContext, to: string, text: string): Promise<string | undefined>;
 	/**
-	 * Whether this session holds a card in `execute` — the one thing that widens the envelope (#1133).
+	 * What the store says about this session's cards: the one read behind the envelope and its line.
 	 *
-	 * The envelope used to follow the seat's standing: `held` narrowed, `working` restored. It follows
-	 * the card now, because the seat no longer says who may write — a session writing inside the paths
-	 * it claimed is the whole permission, and one holding nothing but a seat is a coordinator.
+	 * The envelope used to follow the seat's standing: `held` narrowed, a card restored. It follows the
+	 * card now, because the seat no longer says who may write — a session writing inside the paths it
+	 * claimed is the whole permission, and one holding nothing but a seat is a coordinator (#1133). The
+	 * answer carries the `widen` because the turn line has to name the write that lifts the narrow, and
+	 * a second read of the same cards is how a set and its explanation start disagreeing (#1157).
 	 */
-	working(ctx: ExtensionContext): Promise<boolean>;
+	work(ctx: ExtensionContext): Promise<WorkAnswer>;
 	/**
 	 * Whether this session is on the board's team: whose envelope this is.
 	 *
@@ -195,21 +209,27 @@ export interface LeadRuntime {
 	 * here, because the line says that instead.
 	 */
 	situation(): string | undefined;
+	/** What would widen the set, as the last derive said: the turn line's notice, or none while wide. */
+	narrowed(): EnvelopeNotice | undefined;
 	/** Why a call is refused while holding the seat, or undefined when it may proceed. */
 	refusal(toolName: string, input: unknown): Promise<string | undefined>;
 }
 
-/** What one turn's envelope is: whether the tools narrow (#1133). */
-export interface Envelope {
-	/** Whether the session holds the readers this turn, because it holds no `execute` card. */
-	narrow: boolean;
-}
+/** What one turn's envelope is: whether the tools narrow (#1133), and the write that would lift it. */
+export type Envelope = { readonly narrow: false } | { readonly narrow: true; readonly widen: EnvelopeNotice };
 
 export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime {
 	const policy: RolePolicy = createRolePolicy(ROLES.seat, { guidance: LEAD_GUIDANCE });
 	const tools = createToolSetNarrowings(pi);
 	/** Whether this session holds the seat, as the lease last said: the one fact every door reads. */
 	let seated = false;
+	/**
+	 * What would widen the set, as the last derive said: the turn line's notice, and nothing else.
+	 *
+	 * Kept across a derive that could not answer — #1151's direction, that no answer is no change —
+	 * because the line describes the set the session holds, not the read that most recently failed.
+	 */
+	let widen: EnvelopeNotice | undefined;
 	/** The store's last word on a seat this session does not hold, for the turn line. */
 	let aside: string | undefined;
 
@@ -239,11 +259,22 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 	const envelopeOf = async (ctx: ExtensionContext): Promise<Envelope | undefined> => {
 		try {
 			if (!(await deps.onTeam(ctx))) return { narrow: false };
-			return { narrow: !(await deps.working(ctx)) };
+			const work = await deps.work(ctx);
+			// A member holding nothing widens on a write, and the answer names which one — `take` when the
+			// store could name none, so the line always has a move rather than a silence.
+			return work.holding ? { narrow: false } : { narrow: true, widen: work.widen ?? { kind: "take" } };
 		} catch {
 			return undefined;
 		}
 	};
+
+	/**
+	 * The notice as the line prints it: a card records an owner's id and the roster carries the word, so
+	 * the one state that names somebody resolves it here — at the derive, and only then, because a
+	 * notice nothing reads never pays for a roster read.
+	 */
+	const printed = async (notice: EnvelopeNotice, ctx: ExtensionContext): Promise<EnvelopeNotice> =>
+		notice.kind === "release" ? { ...notice, owner: (await namerOf(ctx))(notice.owner) } : notice;
 
 	const setStatus = (ctx: ExtensionContext): void => {
 		ctx.ui.setStatus(STATUS_KEYS.leadMode, seated ? `${GLYPHS.lead} lead` : undefined);
@@ -264,8 +295,13 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 		if (envelope !== undefined) {
 			// This door says which rule applies; how the set is derived from every engaged mode is the
 			// registry's question (#1154), so a plan mode engaged beside this one keeps its own hides.
-			if (envelope.narrow) tools.engage({ owner: ENVELOPE_OWNER, policy, tools: MODE_TOOLS });
-			else tools.disengage(ENVELOPE_OWNER);
+			if (envelope.narrow) {
+				widen = await printed(envelope.widen, ctx);
+				tools.engage({ owner: ENVELOPE_OWNER, policy, tools: MODE_TOOLS });
+			} else {
+				widen = undefined;
+				tools.disengage(ENVELOPE_OWNER);
+			}
 		}
 		seated = next;
 		setStatus(ctx);
@@ -311,6 +347,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 
 	return {
 		isEnabled: () => seated,
+		narrowed: () => widen,
 		situation: () => aside,
 		acquire: async (ctx, options = {}) => {
 			const found = await seatOr(ctx);
