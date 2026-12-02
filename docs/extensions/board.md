@@ -91,6 +91,6 @@ The limits live in `board` and the names in `team`, both edited by `/bytefly set
 - [Your first board](../tutorials/first-board.md) — one feature through both gates.
 - [`card`](card.md) — one card by id: its verbs, its lanes, and the two signatures.
 - [Several sessions](../multi-session.md) — the round the cards, the bus, and the lead make together.
-- [`team`](team.md) — the `/team` round that hands a card to a peer.
+- [`team`](team.md) — the `/team` round that offers a card to a peer.
 - [`session-bus`](session-bus.md) — the bus the signs travel on.
 - [`plan`](plan.md) — the plan a contract points at.

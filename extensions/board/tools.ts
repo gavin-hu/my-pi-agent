@@ -41,11 +41,11 @@ export const BOARD_DESCRIPTION =
 	`${verbHelp(BOARD_VERBS)} A card's own life is the \`card\` tool's.`;
 
 export const CARD_DESCRIPTION =
-	"One card, by the id every verb names: its lane, owner, contract, notes, and the handoff to a peer. " +
+	"One card, by the id every verb names: its lane, owner, contract, notes, and the offer to a peer. " +
 	`${verbHelp(CARD_VERBS)}`;
 
 /**
- * The workflow itself: the order a card moves in, the lane count, and the handoff.
+ * The workflow itself: the order a card moves in, the lane count, and the offer.
  *
  * No verb doc can say the order, because each one owns a single verb — the gates are what a session gets
  * wrong on its own, and a checklist that stops at `execute` leaves the review to a paragraph a model
@@ -59,7 +59,7 @@ export const CARD_DESCRIPTION =
 export const CARD_GUIDELINES = [
 	"`take` a card, design it in plan mode, `contract` it, `present` it, then `move` it to `execute`; `present` again before `done`.",
 	"Never edit a card you do not hold: `hand` it on, or `release` it — `release from` takes back a stopped owner's.",
-	"A `handoff` in your mail is work you now own: `session read`, then its plan.",
+	"An offer in your mail is nobody's: `take` it, then plan it.",
 ];
 
 /** The board's three: the round, the lane count, and the role that signs. */
@@ -72,7 +72,7 @@ export const BOARD_GUIDELINES = [
 /** The one line in the system prompt's tool list: the verbs, and nothing they do. */
 export const BOARD_SNIPPET = `The shared feature list for this repository: ${BOARD_VERBS.actions.join(", ")}.`;
 
-export const CARD_SNIPPET = "One card by id: its lane, contract, notes, and the handoff to a peer.";
+export const CARD_SNIPPET = "One card by id: its lane, contract, notes, and the offer to a peer.";
 
 export function registerTools(
 	pi: ExtensionAPI,

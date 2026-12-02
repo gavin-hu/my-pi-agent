@@ -12,7 +12,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import type { Unregistered } from "../../lib/session/client.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
-import { personActor } from "../../lib/board/sign.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { registeredRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -109,21 +108,16 @@ describe("what holds a session on the team", () => {
 	}
 
 	/**
-	 * A card handed to this session while it holds the seat.
+	 * A card this session holds while it also holds the seat.
 	 *
-	 * `claim` is what a seat refuses, so the only way a seated session comes to hold a card is a
-	 * handoff from somebody else — the person here — which is the state this case is about.
+	 * `claim` is what a seat refuses, so the seed writes the holder directly, naming this session's id and
+	 * nothing else: the state this case is about is a session that came to the office already holding work.
 	 */
 	async function handed(board: Mounted["board"], ctx: Mounted["ctx"]): Promise<string> {
 		const store = await board.runtime.store(board.cwd);
 		const card = await store.create({ title: "Billing webhook", paths: ["src/billing"] }, { label: "s-lead" }, NOW);
-		const result = await store.mutate(
-			card.id,
-			{ kind: "assign", to: actorOf(await board.runtime.who(ctx, board.cwd)) },
-			personActor(),
-			NOW,
-		);
-		if (!result.ok) throw new Error(`seeding a handoff to the seat: ${result.error}`);
+		const me = actorOf(await board.runtime.who(ctx, board.cwd));
+		await advance(store, card.id, "plan", { owner: { id: me.id, label: me.label } }, NOW);
 		return card.id;
 	}
 

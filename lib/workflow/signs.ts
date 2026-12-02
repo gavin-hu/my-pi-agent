@@ -81,21 +81,18 @@ export function owesAnnouncement(card: Card, sign: SignKind, actor: Actor): bool
 /**
  * Record that a notice was settled, so the card stops owing it.
  *
- * For a sign the signer's own operation: `signedAs` is the gate. For a handoff there is no
- * signature — the door that wrote the owner announces it — so only the record's absence gates it.
+ * The signer's own operation: `signedAs` is the gate, so a peer cannot settle a sentence another
+ * session owes.
  */
 export function announced(card: Card, op: Extract<CardOp, { kind: "announced" }>, actor: Actor, now: number): Prepared {
 	const told = TELL_FIELDS[op.notice];
-	// A sign is its own signer's to announce; a handoff has no signature, and only its absence gates.
-	if (op.notice !== "assign") {
-		const record = signRecord(card, op.notice);
-		const named = op.notice === "approve" ? "approval" : "spot-check";
-		if (record === undefined) return { error: `${cardRef(card.id)} has no ${named} to announce.` };
-		if (!signedAs(record, actor)) {
-			return {
-				error: `${cardRef(card.id)}'s ${named} is ${record.by}'s to announce, and this session is ${actor.label}.`,
-			};
-		}
+	const record = signRecord(card, op.notice);
+	const named = op.notice === "approve" ? "approval" : "spot-check";
+	if (record === undefined) return { error: `${cardRef(card.id)} has no ${named} to announce.` };
+	if (!signedAs(record, actor)) {
+		return {
+			error: `${cardRef(card.id)}'s ${named} is ${record.by}'s to announce, and this session is ${actor.label}.`,
+		};
 	}
 	if (told.read(card) !== undefined) return { changed: false, fields: null };
 	return { changed: true, fields: told.patch(card, now) };

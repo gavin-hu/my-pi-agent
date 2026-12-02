@@ -220,8 +220,8 @@ export interface LeadFacts {
 	/** Cards a session presented, which a person can sign now: the part of the two queues above. */
 	requested: readonly string[];
 	/**
-	 * Signs, and handoffs, the bus never took: the owner has not heard, so the only retry is the
-	 * seat's own signature again.
+	 * Signs the bus never took, and a handoff an older build wrote: the owner has not heard, so the
+	 * only retry is the signer's own signature again.
 	 */
 	untold: readonly string[];
 	/**

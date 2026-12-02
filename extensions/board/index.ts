@@ -52,7 +52,7 @@ export interface BoardDeps {
 }
 
 /**
- * The calls that can move the set of cards this session holds: the board, a handoff, a claim.
+ * The calls that can move the set of cards this session holds: the board, an offer taken, a claim.
  *
  * Exported for one case: the gate skips the read for these names, which is sound only while the lane
  * table refuses none of them — a name that was both would be silently skipped rather than gated, so
@@ -402,7 +402,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// every session's behalf is a cost nobody chose.
 	pi.on("before_agent_start", async (_event, ctx) => {
 		// A new turn: the gate's read is refreshed before it judges anything, so a page-driven move
-		// and a peer's handoff both land by the time the first write asks.
+		// and a peer's offer both land by the time the first write asks.
 		heldNow = undefined;
 		// The seat's line is paid every turn, because the round moves and the hatch has to be
 		// in front of the model before it meets a refusal. It replaces the once-per-session
