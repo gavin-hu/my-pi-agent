@@ -21,7 +21,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Join under a name | `/team join billing-core` |
 | Message one session | `session send to billing-web text "the API route is free"` |
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
-| Read your mail | `session read` — one bounded page, marked told; every file stays, so a second read shows them again |
+| Read your mail | `session read` — one bounded page, marked told; every file stays, and the tail names the `after` that continues it |
 | Clear one message | the board's Inbox or Unaccounted tab: `x` on the row, after a y/N |
 | End the mail a day has taken | `c` — in this inbox, or in every inbox no record holds, from the tab you are on |
 | Lock the files a card names | `card move <id> lane: "execute"` — the card's `paths` are claimed as it enters, and released as it leaves |
@@ -51,7 +51,7 @@ with its process, or through `/team leave`.
 **Actions.** `session status` reads without joining; `session send` writes one message per
 recipient — `key` folds a resend into the waiting copy, `replyTo` names the message it answers,
 `about` is what it concerns (a card's `#673`), and `paths` names the files it is about;
-`session read` shows a bounded page of the inbox — `limit` is 1–50, twenty by default — and **marks it told without consuming it**: the files stay, so the count falls and a second read shows the same mail again. Mail is one direction per message and two-way across a pair: a reply is a `send` with `replyTo`, never a mutation of what arrived. Neither membership nor a claim is an action: `/team join` puts this session on the bus, and a path is claimed by the card that names it — `card move <id> lane: "execute"` takes its `paths`, `card release <id> from <owner>` takes them back from a stopped owner.
+`session read` shows a bounded page of the inbox — `limit` is 1–50, twenty by default, and a page names the `after` that continues it, the last row it printed, in the tail and in `details.after` — and **marks it told without consuming it**: the files stay, so the count falls and a second read shows the same mail again. Mail is one direction per message and two-way across a pair: a reply is a `send` with `replyTo`, never a mutation of what arrived. Neither membership nor a claim is an action: `/team join` puts this session on the bus, and a path is claimed by the card that names it — `card move <id> lane: "execute"` takes its `paths`, `card release <id> from <owner>` takes them back from a stopped owner.
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
 block the sender, and its own id rides the envelope as the ask's `key`; a `handoff` owes the card it

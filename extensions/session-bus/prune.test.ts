@@ -41,7 +41,12 @@ describe("the store's two halves", () => {
 		expect(claims.map((claim) => claim.path)).toEqual(["src/a.ts"]);
 		expect(await store.sessions()).toEqual([]);
 		expect(await store.claims()).toEqual([]);
-		expect(await store.peek("s2", { limit: 10 })).toEqual({ mail: [], unread: new Set(), unreadable: [] });
+		expect(await store.peek("s2", { limit: 10 })).toEqual({
+			mail: [],
+			unread: new Set(),
+			unreadable: [],
+			remaining: 0,
+		});
 	});
 
 	test("answers only the claims it removed", async () => {
@@ -334,7 +339,12 @@ describe("the lapse's notice", () => {
 		expect(notice.mail[0].to).toBe("s2");
 		expect(notice.mail[0].text).toContain("src/lapsed.ts");
 		expect(notice.mail[0].text).not.toContain("src/kept.ts");
-		expect(await store.peek("s3", { limit: 10 })).toEqual({ mail: [], unread: new Set(), unreadable: [] });
+		expect(await store.peek("s3", { limit: 10 })).toEqual({
+			mail: [],
+			unread: new Set(),
+			unreadable: [],
+			remaining: 0,
+		});
 		await session.stop();
 	});
 
@@ -352,7 +362,12 @@ describe("the lapse's notice", () => {
 		// The claim lapsed on that machine's heartbeat, so nothing here may announce it.
 		const store = createBusStore({ dir });
 		expect((await store.claims()).map((claim) => claim.path)).not.toContain("src/remote.ts");
-		expect(await store.peek("s9", { limit: 10 })).toEqual({ mail: [], unread: new Set(), unreadable: [] });
+		expect(await store.peek("s9", { limit: 10 })).toEqual({
+			mail: [],
+			unread: new Set(),
+			unreadable: [],
+			remaining: 0,
+		});
 		await session.stop();
 	});
 });
