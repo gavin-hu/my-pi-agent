@@ -44,13 +44,16 @@ import { seatCannot } from "../../lib/workflow/answer.ts";
 import { type TeammateRow, wordFor } from "../../lib/team/teammate.ts";
 import { lastModeState } from "../../lib/host/mode-state.ts";
 import {
-	createRolePolicy,
+	effectOf,
 	EFFECTS,
-	ROLES,
-	type RolePolicy,
-	supportsReadOnlyDelegation,
+	isReadCall,
+	type Judge,
+	type Mode,
+	pinReadOnlySubagent,
+	stack,
 } from "../../lib/host/policy.ts";
-import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_READ_ONLY_PARAM, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
+import { BASH_TOOL, GIT_TOOL, PLAN_TOOL, SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
+import { BOARD_VERBS, CARD_VERBS, type Verbs, writeRefusal } from "../../lib/workflow/actions.ts";
 import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
 import { ENVELOPE_ENTRY_TYPE, readEnvelope } from "./envelope-entry.ts";
 import type { EnvelopeNotice } from "./envelope-line.ts";
@@ -74,18 +77,102 @@ import {
 	tellDisplaced,
 } from "../../lib/workflow/seat-lease.ts";
 
-/** The seat's role, built once: a grant list over the effect table, and nothing the table cannot say. */
-const SEAT_POLICY = createRolePolicy(ROLES.seat);
+/**
+ * The three names the seat's board grant would admit and the round does not keep.
+ *
+ * Written here because the table's rows are the tool names and these three extensions register them:
+ * the memory store, the user's editor, and the review page — none of them the round's.
+ */
+const SEAT_DENY = ["memory", "open_path", "code_review"] as const;
+
+/**
+ * The shell's refusal, as the seat has always printed it: the reader it does hold, and the door that
+ * gives the tools back. A judge's reason is the mode's own, so this sentence is not prefixed again.
+ */
+const SHELL_REFUSAL =
+	"The seat is coordination: `git` reads the repository; `/lead drop` gives the tools back before running a shell.";
+
+/**
+ * One of the board's two tools, judged by its verb: a read verb passes, and a write verb is refused in
+ * the board's own words — the sentence beside the table, not a second copy of which verbs write.
+ *
+ * A call whose `action` the table does not name is neither: it is not a write this record can describe,
+ * and the tool's own normalization refuses it. Only the verbs are the board's to judge.
+ */
+function verbJudge(verbs: Verbs<string>): Judge {
+	return {
+		tools: [verbs.tool],
+		clause: "",
+		admit: (input) => {
+			const action = (input as { action?: unknown } | undefined)?.action;
+			if (isReadCall(verbs, input)) return undefined;
+			if (!(verbs.actions as readonly unknown[]).includes(action)) return undefined;
+			// The board's sentence ends where its guidance would start, so the record appends nothing twice.
+			return writeRefusal(verbs, action, "").trimEnd();
+		},
+	};
+}
+
+/**
+ * The seat as one record over the effect table: the classes its role grants (`none`, `session`,
+ * `board`), the three names it declines, the four calls a class cannot read (`subagent` pinned,
+ * the shell, and the board's two verb tables), no annotation door, and no appended hatch.
+ *
+ * `annotations: false` is the difference from plan mode, and the reason this is a role and not a
+ * read-only tool gate: `readOnlyHint` is the extension's or the MCP server's testimony about itself,
+ * and an admission cannot rest on the subject's word. No `tools` lookup is handed to `stack` for the
+ * same reason — with the door shut there is nothing to resolve.
+ *
+ * The hatch is empty because every sentence this seat prints carries `/lead drop` as a clause:
+ * `seatCannot` builds the line whole, and the shell's judge states its own. An appended hatch would
+ * name the door twice in one refusal.
+ *
+ * The child's pin is handed in rather than looked up here, so the record can be built where no host
+ * exists: `stack`'s `allows` is a name-level question and never runs a judge's `admit`.
+ */
+export function seatMode(pin: (input: unknown) => string | undefined): Mode {
+	return {
+		name: "seat",
+		grants: ["none", "session", "board"],
+		deny: SEAT_DENY,
+		annotations: false,
+		hatch: "",
+		judges: [
+			{
+				tools: [SUBAGENT_TOOL],
+				clause: "",
+				admit: (input) => {
+					const why = pin(input);
+					return why === undefined
+						? undefined
+						: seatCannot(`delegating with a "${SUBAGENT_TOOL}" that cannot run read-only`);
+				},
+			},
+			{ tools: [BASH_TOOL], clause: "", admit: () => SHELL_REFUSAL },
+			verbJudge(BOARD_VERBS),
+			verbJudge(CARD_VERBS),
+		],
+	};
+}
 
 /**
  * What the seat may call, derived rather than written down.
  *
- * The role's grants — `none`, `session`, `board` — plus the one tool it judges itself (`subagent`
- * for the read-only pin), minus the three its board grant would otherwise admit and the round does
- * not keep. A tool added to the table is admitted or refused by this derivation, so no list here
- * can drift from the role.
+ * The record's grants — `none`, `session`, `board` — plus the `subagent` it judges itself, minus the
+ * three its board grant would otherwise admit and the round does not keep. A tool added to the table
+ * is admitted or refused by this derivation, so no list here can drift from the record.
  */
-export const LEAD_ALLOWED_TOOLS: readonly string[] = Object.keys(EFFECTS).filter((name) => SEAT_POLICY.isAllowed(name));
+const SEAT_ALLOWS = stack([seatMode(() => undefined)]);
+
+/**
+ * Whether the seat's set may carry a name: what the record allows, but never the shell.
+ *
+ * A judged name stays active so it can be judged — the child is pinned in place — while the shell is
+ * judged only to word a call already in flight: the seat holds no shell, so the set never offers one.
+ */
+const inSeatSet = (name: string): boolean => name !== BASH_TOOL && SEAT_ALLOWS.allows(name);
+
+export const LEAD_ALLOWED_TOOLS: readonly string[] = Object.keys(EFFECTS).filter(inSeatSet);
 
 /** The tools the seat keeps active in both modes: its plan file's writer, and the read-only repo reader. */
 const MODE_TOOLS = [PLAN_TOOL, GIT_TOOL];
@@ -227,8 +314,18 @@ export type Envelope =
 	| { readonly narrow: false; readonly holding: boolean }
 	| { readonly narrow: true; readonly widen: EnvelopeNotice };
 
+/**
+ * What the seat may call, derived rather than written down.
+ *
+ * The record's grants — `none`, `session`, `board` — plus the `subagent` it judges itself, minus the
+ * three its board grant would otherwise admit and the round does not keep. A tool added to the table
+ * is admitted or refused by this derivation, so no list here can drift from the record.
+ */
 export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime {
-	const policy: RolePolicy = createRolePolicy(ROLES.seat, { guidance: LEAD_GUIDANCE });
+	// The gate is the record: `stack` runs the seat's judges and the class decision, so the call that
+	// is refused and the line the model reads come from one body. Built once here, because the child's
+	// pin probes the host's registry.
+	const gate = stack([seatMode((input) => pinReadOnlySubagent(pi, input))]);
 	const tools = createToolSetNarrowings(pi);
 	/** Whether this session holds the seat, as the lease last said: the one fact every door reads. */
 	let seated = false;
@@ -344,7 +441,7 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 			// registry's question (#1154), so a plan mode engaged beside this one keeps its own hides.
 			if (envelope.narrow) {
 				widen = await printed(envelope.widen, ctx);
-				tools.engage({ owner: ENVELOPE_OWNER, policy, tools: MODE_TOOLS });
+				tools.engage({ owner: ENVELOPE_OWNER, policy: { isAllowed: inSeatSet }, tools: MODE_TOOLS });
 			} else {
 				tools.disengage(ENVELOPE_OWNER);
 				// A card in `execute` owes a shell, and the set is the one thing no mode can put back when the
@@ -512,28 +609,16 @@ export function createLeadRuntime(pi: ExtensionAPI, deps: LeadDeps): LeadRuntime
 				const action = (input as { action?: unknown } | undefined)?.action;
 				return action === "enter" ? seatCannot("entering plan mode") : undefined;
 			}
-			// A delegated child is forced read-only in place, the way plan mode pins it, so
-			// the model cannot forget the flag; a child that cannot honour it is refused.
-			if (toolName === SUBAGENT_TOOL) {
-				if (!supportsReadOnlyDelegation(pi)) {
-					return seatCannot(`delegating with a "${SUBAGENT_TOOL}" that cannot run read-only`);
-				}
-				if (typeof input === "object" && input !== null) {
-					(input as Record<string, unknown>)[SUBAGENT_READ_ONLY_PARAM] = true;
-				}
-				return undefined;
-			}
-			// The seat has no shell: repository reads are the `git` tool's, and the tool-set filter
-			// has already hidden this one. The sentence names both the reader and the hatch.
-			if (toolName === BASH_TOOL) {
-				return "The seat is coordination: `git` reads the repository; `/lead drop` gives the tools back before running a shell.";
-			}
 			// The class decides, and a tool with no row is a gap rather than a default: the seat is a
 			// role admission, so a name nobody classified cannot be admitted by its own testimony.
-			const kind = policy.classOf(toolName, input);
+			const kind = effectOf(toolName, input);
 			if (kind === undefined) return seatCannot(`using "${toolName}", which has no effect class`);
-			if (!policy.admits(toolName, input)) return seatCannot(`using "${toolName}", a ${kind}-class tool`);
-			return undefined;
+			const blocked = gate.check(toolName, input);
+			if (blocked === undefined) return undefined;
+			// A judge words its own refusal — the shell, the child's pin, the board's verbs — and its
+			// sentence already carries the hatch. A tool the grants do not admit is refused with the
+			// class the table gave it, which is the fact the model acts on.
+			return gate.allows(toolName) ? blocked.reason : seatCannot(`using "${toolName}", a ${kind}-class tool`);
 		},
 	};
 }
