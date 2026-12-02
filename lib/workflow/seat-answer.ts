@@ -11,8 +11,7 @@
  * the command's own seam and never a tool's.
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { SEAT_CHANGED_CHANNEL } from "../host/events.ts";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { peerNamed } from "../session/roster.ts";
 import type { Deliver } from "../session/client.ts";
 import { namedRows, type TeammateRow, wordFor } from "../team/teammate.ts";
@@ -39,8 +38,6 @@ export interface HandCall {
 	session: BoardSession;
 	/** The record the lease is kept beside, opened for this call. */
 	store: BoardStore;
-	/** The extension's event seam: the record moved, so this process reads it again next turn. */
-	pi: ExtensionAPI;
 	/** The call's context: the working directory the board is found from. */
 	ctx: ExtensionContext;
 	/** Who is asking, as the door already read it — the id a lease records and a notice is addressed by. */
@@ -73,7 +70,6 @@ export async function handAnswer(call: HandCall): Promise<HandAnswer> {
 	}
 	const answer = await handSeat({ ...board, now, holder, to: { id: target.id } });
 	if (!answer.ok) return { ok: false, error: heldBy(answer.refusal, namer, now) };
-	call.pi.events.emit(SEAT_CHANGED_CHANNEL, { session: holder.id });
 	const from = namer(holder.id);
 	const reason = await call.deliver
 		.send(call.ctx, { kind: "event", to: target.id, text: handedNotice(from) })

@@ -96,7 +96,7 @@ export function proofText(rows: readonly LandRow[]): string {
  *
  * One sentence per state of the record, because the fix differs: an absent record is a `take`, a
  * lapsed one is the same, and a live peer's is a take that displaces it. The fact is
- * `refusalLine`'s and the advice is this door's — the door a person would open is `team seat take`,
+ * `refusalLine`'s and the advice is this door's — the door a person would open is `/lead`,
  * the only one that takes flags. The mode entry is not asked: it narrows this session's tools and
  * says nothing about who is the lead (#1069).
  */
@@ -105,11 +105,11 @@ function seatRefusal(seated: LandSeat, holder: SeatHolder, me: Actor): string | 
 	const only = "Only a session holding the seat lands a card";
 	if (read.kind === "lease") {
 		if (seatState(read.lease, holder, now) === "mine") return undefined;
-		return `${only}: ${holderText(read.lease, namer, now)} — \`team seat take\` takes it over, and this session is ${me.label}.`;
+		return `${only}: ${holderText(read.lease, namer, now)} — \`/lead\` takes it over, and this session is ${me.label}.`;
 	}
 	const refusal: SeatRefusal = read.kind === "none" ? { kind: "none" } : { kind: "unreadable", why: read.why };
 	const advice = read.kind === "none" ? `takes it, and this session is ${me.label}` : "replaces it";
-	return `${only}: ${refusalLine(refusal, namer, now)} — \`team seat take\` ${advice}.`;
+	return `${only}: ${refusalLine(refusal, namer, now)} — \`/lead\` ${advice}.`;
 }
 
 /**

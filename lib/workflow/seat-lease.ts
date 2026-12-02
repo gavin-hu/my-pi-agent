@@ -32,7 +32,7 @@
  *   a person's decision rather than a silent repair.
  *
  * The verbs answer why they wrote nothing as data — a {@link SeatRefusal} — and {@link refusalLine}
- * is the one body that words it. What a door adds after it is the door's own: that `team seat take
+ * is the one body that words it. What a door adds after it is the door's own: that `/lead
  * `/lead steal` displaces a live holder is a fact about the way out, not about the seat.
  *
  * What this deliberately is not: a permission system. The lease says who acts as the lead; what a
@@ -80,7 +80,7 @@ export const RENEW_AFTER_MS = LEASE_MS / 3;
  * The one sentence a host that reports no id is refused with.
  *
  * Exported rather than worded at three doors, because a seat nobody can address is not a seat and
- * the fact is the same whichever verb asked: `/lead`, `team seat` and `land` all print this.
+ * the fact is the same whichever verb asked: `/lead` and `land` print this.
  */
 export const NO_ID_REFUSAL =
 	"the host reports no session id, so this session cannot hold the seat — restart Pi, which reports one.";
@@ -194,7 +194,7 @@ export function asSeatLease(value: unknown): SeatLease | undefined {
 /**
  * The holder this session is, or nothing when the host reports no id.
  *
- * One body for the three doors that mint a holder — `/lead`, `team seat` and `land` — so the shape
+ * One body for the two doors that mint a holder — `/lead` and `land` — so the shape
  * is written once and an id-less host is the same answer at each. The refusal is
  * {@link NO_ID_REFUSAL}: a session nobody can address cannot hold a seat.
  */
@@ -289,18 +289,18 @@ export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: num
 
 /** What a displaced holder is told, when another session takes the seat it had. */
 export function displacedNotice(taker: string): string {
-	return `${taker} has taken the board's seat — \`team seat take\` if you mean to hold it again.`;
+	return `${taker} has taken the board's seat — \`/lead\` if you mean to hold it again.`;
 }
 
 /** What the peer a seat is handed to is told. */
 export function handedNotice(from: string): string {
-	return `${from} handed you the board's seat — present, dispatch, and \`team seat drop\` when you are done.`;
+	return `${from} handed you the board's seat — present, dispatch, and \`/lead drop\` when you are done.`;
 }
 
 /**
  * The clause a displacement owes, or nothing when nobody was displaced.
  *
- * The send is the caller's: two surfaces answer a take — `/lead` and the round's `team seat` —
+ * The send is the caller's: a hand is written by `/lead`, and every line that displaces names the taker —
  * and each has its own bus seam, so they hand one in rather than this module reaching for a
  * transport it would have to keep. `was told` and `notToldLine` are the two facts `land`
  * reports, so a bus that refused reads the same way at every door.

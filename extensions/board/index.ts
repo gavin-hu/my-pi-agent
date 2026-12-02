@@ -206,7 +206,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			return handAnswer({
 				session,
 				store,
-				pi,
 				ctx,
 				me: actorOf(await session.who(ctx, ctx.cwd)),
 				deliver: createDeliver(pi),
@@ -388,7 +387,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		const holding = await seatHeld(ctx);
 		// The store's one word about a seat this session does not hold: who has it, or why the record
 		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next
-		// `team seat take` acts on rather than a silence.
+		// `/lead` acts on rather than a silence.
 		const away = holding === undefined ? leadRuntime?.situation() : undefined;
 		// After the seat's reconcile and before its early return: the reconcile writes the active set,
 		// so a sync that ran first would be overwritten, and one after the return would never run for
