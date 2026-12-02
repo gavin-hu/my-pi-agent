@@ -27,7 +27,7 @@ import {
 import { formatSize, sanitizeLine, shortenPath } from "../../lib/core/text.ts";
 
 import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/tui/cursor.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/chrome.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/frame.ts";
 import { clip } from "../../lib/tui/fit.ts";
 import { ConfirmState } from "../../lib/tui/confirm.ts";
 import { emptyState, listRow } from "../../lib/tui/rows.ts";

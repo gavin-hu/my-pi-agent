@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
-import type { ScreenHint } from "./chrome.ts";
+import type { ScreenHint } from "./frame.ts";
 import { ConfirmState } from "./confirm.ts";
 import {
 	clampScroll,

@@ -21,7 +21,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { frameRows, screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./chrome.ts";
+import { frameRows, screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
 import { ConfirmState } from "./confirm.ts";
 import { formatRange, IdCursor, isCloseKey, navIntent, wheelDelta } from "./cursor.ts";
 import { BODY_INDENT, cells, clip } from "./fit.ts";

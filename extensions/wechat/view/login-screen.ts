@@ -9,7 +9,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../lib/core/text.ts";
-import { screenFooter, screenHint } from "../../../lib/tui/chrome.ts";
+import { screenFooter, screenHint } from "../../../lib/tui/frame.ts";
 import { clip } from "../../../lib/tui/fit.ts";
 import { isCloseKey } from "../../../lib/tui/cursor.ts";
 import { titleRule } from "../../../lib/tui/rules.ts";

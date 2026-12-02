@@ -13,7 +13,7 @@ import { getKeybindings, KeybindingsManager, setKeybindings, type TUI, TUI_KEYBI
 import type { KeybindingDefinitions } from "@earendil-works/pi-tui";
 import { PLAN_TOGGLE_REQUEST } from "../../../lib/host/mode-entry.ts";
 import { PLAN_TOOL } from "../../../lib/host/tool-names.ts";
-import { editorTheme } from "../../../lib/tui/chrome.ts";
+import { editorTheme } from "../../../lib/tui/tokens.ts";
 import { isShiftTab } from "../../../lib/tui/cursor.ts";
 import { coloringTheme, createFakePi } from "../../../test/helpers/fakes.ts";
 import { stateEntry } from "../../../test/helpers/fixtures/plan.ts";

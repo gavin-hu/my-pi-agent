@@ -16,7 +16,7 @@ import type { CompactionResult, Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/core/errors.ts";
 import { formatTokens } from "../../../lib/core/text.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/chrome.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { ConfirmState } from "../../../lib/tui/confirm.ts";
 import { clampScroll, formatRange, isCloseKey, navigateScroll } from "../../../lib/tui/cursor.ts";
 import { gaugeBar, gaugeRole } from "../../../lib/tui/gauge.ts";

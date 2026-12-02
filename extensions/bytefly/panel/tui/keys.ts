@@ -14,7 +14,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey } from "@earendil-works/pi-tui";
-import type { ScreenHint } from "../../../../lib/tui/chrome.ts";
+import type { ScreenHint } from "../../../../lib/tui/frame.ts";
 import { isCloseKey, isShiftTab } from "../../../../lib/tui/cursor.ts";
 import { BODY_INDENT, clip, padTo } from "../../../../lib/tui/fit.ts";
 import { paint } from "../../../../lib/tui/tokens.ts";

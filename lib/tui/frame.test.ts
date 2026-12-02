@@ -11,14 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
-import {
-	screenFrame,
-	type FrameSections,
-	frameCost,
-	frameRows,
-	FRAME_FOOTER_ROWS,
-	FRAME_TITLE_ROWS,
-} from "./chrome.ts";
+import { screenFrame, type FrameSections, frameCost, frameRows, FRAME_FOOTER_ROWS, FRAME_TITLE_ROWS } from "./frame.ts";
 
 describe("frameCost", () => {
 	test("a title and a footer, which every frame spends", () => {

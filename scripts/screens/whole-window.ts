@@ -26,7 +26,7 @@ import { DEFAULT_HOST_PAD } from "../../extensions/bytefly/pad.ts";
 import { SeparatorComponent } from "../../extensions/bytefly/separator/component.ts";
 import { GoalWidget } from "../../extensions/goal/tui.ts";
 import { TodoWidget } from "../../extensions/todo/widget.ts";
-import { editorTheme } from "../../lib/tui/chrome.ts";
+import { editorTheme } from "../../lib/tui/tokens.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { indentBlockLines } from "../../lib/tui/fit.ts";
 import { setThemeInstance, theme } from "../theme.ts";
