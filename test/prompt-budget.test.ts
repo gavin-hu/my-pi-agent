@@ -156,11 +156,13 @@ const CEILINGS: readonly Ceiling[] = [
 	// and each verb gave up the sentences its own fields state. The history stays in git; what a reader
 	// needs here is the number and the fact that it may only fall.
 	{ tool: "board", max: 3_136, guidelines: 262, longest: 102 },
-	// A new row, and the whole of what a card costs: fourteen verbs, one required id, and the workflow
+	// A new row, and the whole of what a card costs: fifteen verbs, one required id, and the workflow
 	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
 	// field's own sentence about a stopped owner and the lead.
-	{ tool: "card", max: 4_896, guidelines: 316, longest: 127 },
+	// 4,896 → 4,862 for `decide`: the verb, its `why`, and the `move` doc's "still stored" tail — paid by
+	// `hand`, `present`, `shelve` and `from`, each restating the field or the refusal that already says it.
+	{ tool: "card", max: 4_862, guidelines: 316, longest: 127 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
@@ -317,6 +319,7 @@ describe("the board tool surface", () => {
 		// measured worst case of a board with forty cards in every group.
 		const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
 		const line = buildLeadContext({
+			authority: "lead",
 			standing: { kind: "held", holder: "gavin", left: 14 * 60_000, mine: true },
 			approve: many,
 			requested: many,

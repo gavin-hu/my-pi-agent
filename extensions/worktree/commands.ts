@@ -47,7 +47,7 @@ async function refuseInMode(ctx: ExtensionContext): Promise<boolean> {
 	const mode = modeOf(ctx.sessionManager.getBranch());
 	if (mode === "auto") return false;
 	const { modeRefusal } = await import("../../lib/host/mode-entry.ts");
-	ctx.ui.notify(modeRefusal(mode, "changing worktrees"), "warning");
+	ctx.ui.notify(modeRefusal("changing worktrees"), "warning");
 	return true;
 }
 

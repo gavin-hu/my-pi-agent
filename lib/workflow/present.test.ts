@@ -6,20 +6,16 @@
  * `signs.test.ts`'s, and the sentences a refusal is written with are `lead.test.ts`'s.
  */
 
+import { answered, liveRequest, requestRefusal, signOfLane } from "./signs.ts";
 import { describe, expect, test } from "bun:test";
 import { type Card } from "../board/card.ts";
-import { PERSON_SIGN } from "../board/sign.ts";
-import { answered, grantFor, liveRequest, requestRefusal, signOfLane } from "./signs.ts";
 import {
 	applyOp,
 	approved,
-	approveOf,
 	boardOf,
 	claimed,
 	CORE,
 	created,
-	PERSON,
-	presentedApproval,
 	executing,
 	LEAD,
 	NOW,
@@ -174,81 +170,5 @@ describe("the presentation", () => {
 		expect(
 			stepOf(card, { kind: "present", sign: "approve", artifact: provedFor(card) }, CORE).contract?.approved,
 		).toBeUndefined();
-	});
-});
-
-describe("a delegation", () => {
-	/**
-	 * The card a person lends a pen for: presented by the lead, which does not hold it.
-	 *
-	 * A holder may present its own card, but it may not sign one — so a grant that meant anything would
-	 * have to name a session that is not the holder, which is the lead here.
-	 */
-	const asked = () => presentedApproval(written(), LEAD);
-
-	test("names the session that presented, the word the lane owes, and when it lapses", () => {
-		const lent = stepOf(asked(), { kind: "lend", minutes: 15 }, PERSON);
-		expect(lent.contract?.delegation).toMatchObject({
-			id: LEAD.id,
-			label: LEAD.label,
-			sign: "approve",
-			at: NOW,
-			until: NOW + 15 * 60_000,
-		});
-		// The ask it answered is still there: a pen is lent for an ask, and does not spend it.
-		expect(lent.contract?.request?.by).toBe(LEAD.label);
-	});
-
-	test("is one session, one card and one word: another session, or the other sign, is no grant", () => {
-		const lent = stepOf(asked(), { kind: "lend" }, PERSON);
-		expect(grantFor(lent, LEAD, "approve", NOW + 1)).toBeDefined();
-		expect(grantFor(lent, OTHER, "approve", NOW + 1)).toBeUndefined();
-		expect(grantFor(lent, LEAD, "review", NOW + 1)).toBeUndefined();
-	});
-
-	test("lapses on the board's clock, with no sweep to run", () => {
-		const lent = stepOf(asked(), { kind: "lend", minutes: 5 }, PERSON);
-		expect(grantFor(lent, LEAD, "approve", NOW + 5 * 60_000 - 1)).toBeDefined();
-		expect(grantFor(lent, LEAD, "approve", NOW + 5 * 60_000)).toBeUndefined();
-	});
-
-	test("lets the session sign, and records the pen it spent rather than the person's mark", () => {
-		const lent = stepOf(asked(), { kind: "lend" }, PERSON);
-		const signed = stepOf(lent, approveOf(lent), LEAD);
-		expect(signed.contract?.approved).toEqual({ by: LEAD.label, at: NOW, delegated: { by: PERSON_SIGN, at: NOW } });
-		expect(signed.contract?.approved?.person).toBeUndefined();
-		// Spent once: the grant goes with the sign, so a second signature needs a second lend.
-		expect(signed.contract?.delegation).toBeUndefined();
-		expect(refusal(applyOp(signed, approveOf(signed), OTHER, NOW + 1, boardOf(signed)))).toContain(
-			"is a person's to sign",
-		);
-		expect(refusal(applyOp(signed, approveOf(signed), LEAD, NOW + 1, boardOf(signed)))).toContain(
-			"is a person's to sign",
-		);
-	});
-
-	test("is refused to a session that no longer holds it, and to the holder who never had it", () => {
-		const lent = stepOf(asked(), { kind: "lend", minutes: 1 }, PERSON);
-		// The holder is refused by the holder rule whichever grant it had; the proof that the grant
-		// expired is the *step's* own answer for a session that would otherwise pass.
-		expect(grantFor(lent, LEAD, "approve", NOW + 60_000)).toBeUndefined();
-		expect(refusal(applyOp(lent, approveOf(lent), LEAD, NOW + 60_000, boardOf(lent)))).toContain(
-			"is a person's to sign",
-		);
-		expect(refusal(applyOp(lent, approveOf(lent), OTHER, NOW, boardOf(lent)))).toContain("is a person's to sign");
-	});
-
-	test("is the person's to grant, is bounded, and needs an ask to lend a pen for", () => {
-		const lent = asked();
-		expect(refusal(applyOp(lent, { kind: "lend" }, CORE, NOW, boardOf(lent)))).toContain("is a person's to lend");
-		expect(refusal(applyOp(lent, { kind: "lend", minutes: 0 }, PERSON, NOW, boardOf(lent)))).toContain(
-			"lasts between 1 and 60 minutes",
-		);
-		expect(refusal(applyOp(lent, { kind: "lend", minutes: 61 }, PERSON, NOW, boardOf(lent)))).toContain(
-			"lasts between 1 and 60 minutes",
-		);
-		expect(refusal(applyOp(written(), { kind: "lend" }, PERSON, NOW, boardOf(written())))).toContain(
-			"has nothing presented",
-		);
 	});
 });

@@ -37,7 +37,7 @@ describe("PanelComponent sections", () => {
 		expect(text).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(text).toContain(`${ROLE_SGR.other}Skills`);
 		expect(text).toContain(`${ROLE_SGR.accent}Settings`);
-		expect(text).toContain(`${ROLE_SGR.other} 15`);
+		expect(text).toContain(`${ROLE_SGR.other} 16`);
 		expect(text).toContain("Startup screen");
 		expect(text).toContain("Desktop notifications");
 		expect(text).toContain("When a watcher matches");
@@ -112,7 +112,7 @@ describe("PanelComponent sections", () => {
 		const refused = component.render(80).join("\n");
 		expect(refused).toContain("Project is not trusted");
 		expect(refused).toContain("writes Global");
-		expect(refused).toContain("Settings 15");
+		expect(refused).toContain("Settings 16");
 		expect(refused).not.toContain("Esc close");
 
 		component.handleInput("j");

@@ -15,7 +15,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { LEAD_MODE_ENTRY_TYPE, PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
@@ -273,7 +273,8 @@ describe("a tool that runs what it is told", () => {
 const ENABLED = { [ENV_DISABLED_EXTENSIONS]: "" };
 
 /** The shared factory fixture, with this suite's temp tracker, so its directories are cleaned up. */
-const boardAt = (options: { branch?: unknown[] } = {}) => guardedBoard({ track: temps.track, ...options });
+const boardAt = (options: { seat?: boolean; claim?: boolean; bus?: boolean; branch?: unknown[] } = {}) =>
+	guardedBoard({ track: temps.track, ...options });
 
 /** Where the card lands next, written straight to its file: the lanes' gates are not this suite's. */
 function relane(next: Awaited<ReturnType<typeof boardAt>>, lane: Card["lane"]): void {
@@ -330,13 +331,11 @@ describe("the handler the model meets", () => {
 		});
 	});
 
-	test("answers the seat's sentence first, because the seat holds no card", async () => {
+	test("answers the seat's sentence first, because the seat is coordination and holds no card", async () => {
 		await withEnv(ENABLED, async () => {
-			const seated = await boardAt({
-				branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
-			});
+			const seated = await boardAt({ seat: true });
 			const refused = await seated.call("write", { path: "extensions/board/write-gate.ts" });
-			expect(refused?.reason).toContain("Lead mode holds the seat");
+			expect(refused?.reason).toContain("The seat is coordination");
 			expect(refused?.reason).not.toContain("is in plan");
 		});
 	});

@@ -360,9 +360,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 	// The crossing's rule, loaded on the first lane change: a session that never moves a card pays
 	// nothing for it, and the deferral is what keeps both entries' registration graphs where they are.
 	let claimsModule: Promise<typeof import("./claims.ts")> | undefined;
-	// The seat's reader, deferred for the same reason: `modeOf` is only needed to dress an actor, and
-	// a static import here would put `mode-state` in this entry's graph whether or not a card moves.
-	let modeState: Promise<typeof import("../host/mode-state.ts")> | undefined;
+	// The seat's reader, deferred for the same reason: the lease is asked for to dress an actor, and a
+	// static import here would put it in this entry's graph whether or not a card moves.
+	let seatModule: Promise<typeof import("./seat-lease.ts")> | undefined;
 	const agentDir = options.agentDir;
 	/** The real open, unless a suite supplied one: the store a call works on. */
 	const open = options.open ?? ((cwd: string) => openBoard(pi, cwd, agentDir === undefined ? {} : { agentDir }));
@@ -379,17 +379,6 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// than on every entry that opens a board.
 			const { sessionIdOf } = await import("../session/self.ts");
 			const id = sessionIdOf(ctx);
-			// The seat is lead mode, composed here because this is the one place a session's own answer
-			// is built: the two doors a lead has without holding a card — opening `execute` and taking a
-			// card back — read it (`leadAuthority`), and a session holding the lease under any name is a
-			// lead at both without it (#825, #1065). Deferred and cached in this closure, so a session
-			// with no seat pays one load of a small pure module and nothing after that.
-			const { lastModeState } = await (modeState ??= import("../host/mode-state.ts"));
-			const mode = lastModeState(ctx.sessionManager.getBranch());
-			// One conversion from the mode to the standing the gates read: a lead branch is the seat, and
-			// the grant on that entry is what makes it a working seat rather than a coordination one.
-			const seat: SeatStanding | undefined =
-				mode.mode === "lead" ? (mode.work === true ? "working" : "held") : undefined;
 			// The record is this session's name and its id: two rows can be its own — the one its id
 			// names, and the one this process served before a `/new` replaced the transcript, because a
 			// reset keeps the record (#915). The id's row wins, so a session that did not just reset is
@@ -399,6 +388,16 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			const pid = options.pid ?? process.pid;
 			const mine = id === undefined ? undefined : sessionRow(roster, { id, pid });
 			const holder = mine?.id ?? id;
+			// The seat is the lease, read here because this is the one place a session's own answer is
+			// built: the doors a lead has without holding a card — opening `execute`, taking a card back —
+			// read it (`leadAuthority`), and a `/resume` onto an old branch cannot revive an office nobody
+			// holds, because the branch says nothing about it (#1133). Deferred and cached in this
+			// closure, so an entry that never asks pays nothing for it.
+			const { seatStanding } = await (seatModule ??= import("./seat-lease.ts"));
+			const seat: SeatStanding | undefined = await seatStanding(
+				(await session.store(cwd)).dir,
+				holder === undefined ? undefined : { id: holder },
+			);
 			// The block's own key is not this file's to spell: the module that owns it answers the word, and
 			// it is loaded here rather than at the top so an entry that never asks pays nothing for it.
 			const { teammateOf } = await import("../team/teammate.ts");

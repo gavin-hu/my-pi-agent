@@ -154,6 +154,17 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	if (stray !== undefined) return { ok: false, result: refusal(action as AnyVerb, me, stray) };
 	const store = await runtime.store(ctx.cwd);
 	const now = runtime.now();
+	// The pen keeps its own office alive: a long turn that signs or lands at its end must not be
+	// spending a lease that lapsed while it worked (#1133). A board whose authority is the person
+	// writes nothing here, which is most of them.
+	const { renewForPen } = await import("./seat-lease.ts");
+	await renewForPen({
+		dir: store.dir,
+		lockDir: store.lockDir(),
+		now,
+		holder: me.id === undefined ? undefined : { id: me.id },
+		authority: store.config().authority,
+	});
 	const card = cardOf(args);
 	// The bus's name for the card's holder, read once for the whole call: every refusal that names a
 	// holder prints it, and so does the row a write returns. A read names nobody, and a tool whose verbs
@@ -273,6 +284,7 @@ async function closingInstruction(
 		raw,
 		actor,
 		target: lane,
+		authority: store.config().authority,
 		...(verdict === undefined ? {} : { verdict }),
 	});
 }
@@ -294,7 +306,7 @@ async function closingDeclaration(
 	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = arg === undefined ? undefined : await store.read(arg);
 	if (card === undefined) return undefined;
-	return declarationFor({ card, raw, actor, target: lane });
+	return declarationFor({ card, raw, actor, target: lane, authority: store.config().authority });
 }
 
 /** The tool result a verb hands back, in the one shape both dispatches return. */

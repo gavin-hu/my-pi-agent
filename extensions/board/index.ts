@@ -16,14 +16,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { requestMount } from "../../lib/http/mount.ts";
-import {
-	busLoaded,
-	createDeliver,
-	createRegister,
-	createUnregister,
-	type Register,
-	type Unregister,
-} from "../../lib/session/client.ts";
+import { busLoaded, createDeliver } from "../../lib/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import { type Card, holds } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
@@ -46,13 +39,10 @@ export interface BoardDeps {
 	 * a suite that hands in `session` of its own carries the seam there instead.
 	 */
 	claims?: Claims;
-	/** Test seam: the team's register and unregister doors, so a suite drives `/lead` without a bus. */
-	team?: Register;
-	leave?: Unregister;
 }
 
 /**
- * The calls that can move the set of cards this session holds: the board, a handoff, a claim.
+ * The calls that can move the set of cards this session holds: the board, an offer taken, a claim.
  *
  * Exported for one case: the gate skips the read for these names, which is sound only while the lane
  * table refuses none of them — a name that was both would be silently skipped rather than gated, so
@@ -63,11 +53,9 @@ export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_T
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	if (!isExtensionEnabled("board")) return;
 	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
-	// The bus seams a seat owes the team: the notice a displacement sends, and the membership the toggle
-	// joins and leaves. One construction each, so every door reaches the bus the same way.
+	// The bus seam a seat owes the team: the notice a displacement sends. One construction, so every
+	// door reaches the bus the same way.
 	const deliver = createDeliver(pi);
-	const team = deps.team ?? createRegister(pi);
-	const leaving = deps.leave ?? createUnregister(pi);
 	/** The session the page serves as; the mount lands on this session's one server. */
 	let sessionId = "";
 	/**
@@ -112,24 +100,15 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		return leadRuntime;
 	};
 	/**
-	 * The seat, or undefined when the branch is not holding it — asked before the
-	 * runtime is loaded, because three of the four modes never need it.
+	 * The seat, or undefined when the lease does not name this session.
 	 *
-	 * The reading is `lib/mode-state.ts`'s: it owns what holding the seat means (`holdsSeat`), so this
-	 * door asks rather than comparing the mode itself — a second comparison here is how one surface
-	 * came to disagree with the others about the same word (#825, #821, #835). The import is deferred,
-	 * which is what makes asking it free: the module is already outside this entry's static graph, so
-	 * two more questions cost the entry nothing until a door is asked.
+	 * There is no branch to ask first any more (#1133): the office is `<board>/seat.json`, and the only
+	 * way to know whether this session holds it is to read the record — which the runtime's reconcile
+	 * does, and which is one file read per door. The runtime is still `import()`ed rather than
+	 * registered with, so its modules stay outside this entry's static graph; what it costs a session
+	 * that never seats is a read of a file that is not there.
 	 */
-	const seatHeld = async (ctx: ExtensionContext, changed = false): Promise<LeadRuntime | undefined> => {
-		// A session that never served a page pays nothing for the seat: the reader is deferred, and
-		// the runtime is loaded only when the branch asks for it, one already exists to answer for
-		// itself, or another extension has just written the record (`changed`) — which is what makes
-		// `team seat take` a seat by the next turn rather than the next restart.
-		if (leadRuntime === undefined) {
-			const { holdsSeat } = await (branchState ??= import("../../lib/host/mode-state.ts"));
-			if (!changed && !holdsSeat(ctx.sessionManager.getBranch())) return undefined;
-		}
+	const seatHeld = async (ctx: ExtensionContext): Promise<LeadRuntime | undefined> => {
 		const runtime = await lead(ctx);
 		return runtime.isEnabled() ? runtime : undefined;
 	};
@@ -156,24 +135,23 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const { namedRows } = await import("../../lib/team/teammate.ts");
 			return namedRows((await session.roster(ctx.cwd)) ?? []);
 		},
-		// The team, the other way (#1067): a session reachable by nobody is not a lead. Asked from the roster
-		// rather than thrown every turn, because a record whose watch the person disarmed is their setting and
-		// a reconcile that re-asked it would rewrite it. `undefined` is not a refusal — a board with no bus is
-		// a solo work list, and the seat still works, it just has nobody to write to.
-		join: async (ctx) => {
-			if (!busLoaded(pi)) return undefined;
-			const { joinTeam, onTeam } = await import("../../lib/workflow/join.ts");
-			return (await onTeam(session, ctx)) ? undefined : joinTeam(session, team, ctx);
-		},
-		// Off the team is `lib/workflow/leave.ts`'s, shared with `/team leave`: the blockers first with the
-		// seat waived — this door is the one giving it back — and the leave itself after the seat is down.
-		leave: async (ctx) => {
-			const { leaveTeam } = await import("../../lib/workflow/leave.ts");
-			return leaveTeam({ session, ctx, leave: leaving, door: "lead" });
-		},
 		notify: async (ctx, to, text) => {
 			const sent = await deliver.send(ctx, { kind: "event", to, text });
 			return sent.ok ? undefined : sent.error;
+		},
+		// Whether this session holds an `execute` card: the one fact that widens the envelope (#1133).
+		// The same read the write gate makes, so a turn cannot be widened by a card the gate cannot see.
+		working: async (ctx) => {
+			const store = await session.store(ctx.cwd);
+			const me = actorOf(await session.who(ctx, ctx.cwd));
+			return (await store.list()).some((card) => card.lane === "execute" && holds(card, me));
+		},
+		// Whose envelope this is: a session the bus holds a record of. A board with no bus, or a
+		// session that never joined, is somebody's own work list and is not narrowed.
+		onTeam: async (ctx) => {
+			if (!busLoaded(pi)) return false;
+			const { onTeam } = await import("../../lib/workflow/join.ts");
+			return onTeam(session, ctx);
 		},
 		now: () => session.now(),
 	};
@@ -188,12 +166,11 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const seatBusy = async (ctx: ExtensionContext): Promise<string | undefined> => {
 		const store = await session.store(ctx.cwd);
 		const me = actorOf(await session.who(ctx, ctx.cwd));
-		const working = (await store.list()).find((card) => card.lane === "execute" && holds(card, me));
-		const { workingRefusal } = await import("../../lib/workflow/seat-lease.ts");
-		return workingRefusal(working);
+		const { seatTakeRefusal } = await import("../../lib/workflow/seat-lease.ts");
+		return seatTakeRefusal({ store, me });
 	};
 	const leadDoor: LeadDoor = {
-		async take(ctx) {
+		async take(ctx, options) {
 			// A seat with no bus can coordinate but cannot sign, and the signature is the half of the job this
 			// mode exists for. The board is still a solo work list; it is just not a team.
 			if (!busLoaded(pi)) {
@@ -213,12 +190,28 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 				const { requestPlanLeave } = await import("../../lib/host/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
-			return (await lead(ctx)).acquire(ctx);
+			return (await lead(ctx)).acquire(ctx, { steal: options?.steal === true });
 		},
 		async drop(ctx) {
 			// The reconcile may have already stood the seat down — a lease another session took, a record
 			// that cannot be read — so the answer says what happened, and the bus's facts ride with it.
 			return (await lead(ctx)).drop(ctx);
+		},
+		async hand(ctx, to) {
+			// One write and one notice: the lease, the roster it resolves the name from, and the bus the
+			// taker is told on. The runtime reads the new holder at its next reconcile.
+			const store = await session.store(ctx.cwd);
+			const { handAnswer } = await import("../../lib/workflow/seat-answer.ts");
+			const { createDeliver } = await import("../../lib/session/client.ts");
+			return handAnswer({
+				session,
+				store,
+				ctx,
+				me: actorOf(await session.who(ctx, ctx.cwd)),
+				deliver: createDeliver(pi),
+				now: session.now(),
+				to,
+			});
 		},
 	};
 	registerTools(pi, session);
@@ -228,24 +221,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// registration graph keeps its room.
 	pi.registerCommand(LEAD_COMMAND, {
 		description:
-			"Take the board's seat, which is lead mode: it joins the team and narrows the tools to the round, and a second call renews it. `/lead drop` gives the seat back and restores the team the mode found.",
+			"Take the board's seat: it narrows the tools to the round, and a second call renews it. `/lead drop` gives the seat back; `/lead steal` displaces a live holder, who is told.",
 		handler: async (args, ctx) => {
 			const { runLead } = await import("./lead-command.ts");
 			const answer = await runLead({ door: leadDoor, ctx }, args);
 			ctx.ui.notify(answer.text, answer.tone);
 		},
 	});
-
-	/**
-	 * A seat another extension wrote: the mode is read again at the next turn start.
-	 *
-	 * This extension arms itself when it takes the lease, and reads the branch on a resume — but the
-	 * round's `team seat` writes the same record without touching either, so it says so here rather
-	 * than making every turn open a store to find out. The listener is taken at the session's start
-	 * and the channel is loaded there: registration pays for nothing a turn does not need.
-	 */
-	let seatChanged = false;
-	let seatWatching = false;
 
 	/**
 	 * The model's tool list, as the team's own question: `board` is offered while this session is on
@@ -357,22 +339,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
-		if (!seatWatching) {
-			const { SEAT_CHANGED_CHANNEL } = await import("../../lib/host/events.ts");
-			pi.events.on(SEAT_CHANGED_CHANNEL, () => {
-				seatChanged = true;
-			});
-			seatWatching = true;
-		}
 		const next = ctx.sessionManager.getSessionId();
 		sessionId = next;
 		read = false;
 		heldNow = undefined;
-		// A branch this session starts on may already hold the seat, or may have lost it: ask the gate
-		// `seatHeld` owns, which is the branch. A `/reload` and a resume both arrive with the runtime
-		// unset and the branch still naming the seat, so testing whether it is loaded would leave the
-		// chip, the entry and the tool set to the next turn. Nothing loads for a branch that never
-		// named the seat, which is what keeps a session that never seats from opening a store.
+		// A session starts on whatever the record says, which for most sessions is no seat at all: the
+		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
+		// without waiting for a turn (#1133 — nothing on the branch can be a stale copy of this).
 		await seatHeld(ctx);
 		// Then the tool list, from the same record the round reads, so a resumed process offers what
 		// the bus says rather than what the last process wrote.
@@ -402,16 +375,19 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// every session's behalf is a cost nobody chose.
 	pi.on("before_agent_start", async (_event, ctx) => {
 		// A new turn: the gate's read is refreshed before it judges anything, so a page-driven move
-		// and a peer's handoff both land by the time the first write asks.
+		// and a peer's offer both land by the time the first write asks.
 		heldNow = undefined;
 		// The seat's line is paid every turn, because the round moves and the hatch has to be
 		// in front of the model before it meets a refusal. It replaces the once-per-session
 		// line rather than stacking with it: one `board-context` message is kept.
-		const holding = await seatHeld(ctx, seatChanged);
-		seatChanged = false;
+		// The envelope is every team session's, not the seat's (#1133): a member holding nothing is a
+		// reader, one holding an `execute` card is a peer — so every turn runs the reconcile, and a
+		// session off the team keeps its own tools, a board open beside somebody's own editing being no
+		// leash.
+		const holding = await seatHeld(ctx);
 		// The store's one word about a seat this session does not hold: who has it, or why the record
 		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next
-		// `team seat take` acts on rather than a silence.
+		// `/lead` acts on rather than a silence.
 		const away = holding === undefined ? leadRuntime?.situation() : undefined;
 		// After the seat's reconcile and before its early return: the reconcile writes the active set,
 		// so a sync that ran first would be overwritten, and one after the return would never run for

@@ -110,47 +110,35 @@ describe("claim", () => {
 	});
 });
 
-describe("assign", () => {
-	test("hands a backlog card to the target, and records the writer", () => {
+describe("a named offer", () => {
+	test("records the peer it was addressed to, and no owner", () => {
 		const created = createCard("4", { title: "T", paths: [] }, LEAD, 1_000);
-		const card = accepted(applyOp(created, { kind: "assign", to: CORE }, LEAD, NOW, boardOf(created))).card;
-		expect(card).toMatchObject({ lane: "plan", owner: { id: CORE.id, label: CORE.label }, by: LEAD.label });
+		const card = accepted(applyOp(created, { kind: "offer", to: CORE }, LEAD, NOW, boardOf(created))).card;
+		// The card stays in the pool: an offer is advice, so naming a peer changes the audience and never
+		// the holder — the claim that accepts it is the peer's, or anybody else's.
+		expect(card).toMatchObject({ lane: "backlog", offeredAt: NOW, offeredTo: { id: CORE.id, label: CORE.label } });
+		expect(card.owner).toBeUndefined();
 	});
 
-	test("refuses the holder, so naming the owner again is not a silent no-op", () => {
-		// It used to be a no-op, which gave an id-named holder the same answer as a label-named one.
-		const card = approved();
-		expect(refusal(applyOp(card, { kind: "assign", to: CORE }, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is already billing-core's.",
-		);
-	});
-
-	test("handing a card to a different session is refused; reclaim is how it changes hands", () => {
-		const card = executing();
-		expect(refusal(applyOp(card, { kind: "assign", to: OTHER }, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is held by billing-core.",
-		);
-	});
-
-	test("refuses a card a third session holds", () => {
+	test("refuses a held card, naming the holder", () => {
 		const card = claimed(CORE);
-		expect(refusal(applyOp(card, { kind: "assign", to: OTHER }, LEAD, NOW, boardOf(card)))).toBe(
+		expect(refusal(applyOp(card, { kind: "offer", to: OTHER }, LEAD, NOW, boardOf(card)))).toBe(
 			"#4 is held by billing-core.",
 		);
 	});
 
 	test("refuses a finished card", () => {
 		const done = stepOf(reviewed(), doneOf(reviewed()), CORE);
-		expect(refusal(applyOp(done, { kind: "assign", to: OTHER }, LEAD, NOW, boardOf(done)))).toBe(
-			"#4 is done; it cannot be assigned.",
+		expect(refusal(applyOp(done, { kind: "offer", to: OTHER }, LEAD, NOW, boardOf(done)))).toBe(
+			"#4 is done; it cannot be offered.",
 		);
 	});
 
 	test("refuses the pull into a full plan lane", () => {
 		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
 		const pool = createCard("9", { title: "D", paths: [] }, LEAD, 1_000);
-		expect(refusal(applyOp(pool, { kind: "assign", to: CORE }, DROPPED, NOW, boardOf(...full, pool)))).toContain(
-			"cannot enter plan",
+		expect(refusal(applyOp(pool, { kind: "offer", to: CORE }, DROPPED, NOW, boardOf(...full, pool)))).toContain(
+			"cannot be offered",
 		);
 	});
 });
@@ -209,7 +197,7 @@ describe("the contract", () => {
 			applyOp(card, { kind: "contract", artifact: proved(), ...CONTRACT }, CORE, NOW, boardOf(card)),
 		);
 		expect(same.changed).toBe(false);
-		expect(same.card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true });
+		expect(same.card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 	});
 
 	test("a changed line drops the approval, because the sign named a wording", () => {
@@ -270,13 +258,13 @@ describe("move", () => {
 			),
 		).toContain("missing: acceptance, scopeOut, verify.");
 		const complete = approved();
-		// A peer that is neither the holder nor the seat cannot open the lane; the seat can, and the
-		// card stays the holder's — `lead-move.test.ts` holds the rest of that allowance.
+		// The sign is the gate and the holder walks it (#1133): a peer is refused, and so is the seat — the
+		// lane is the holder's whatever the pen approved. `lead-move.test.ts` holds the seat's sentence.
 		const opening = { kind: "move", lane: "execute", artifact: provedFor(complete) } as const;
 		expect(refusal(applyOp(complete, opening, OTHER, NOW, boardOf(complete)))).toBe(
 			"#4 is held by billing-core. Only its owner can move it.",
 		);
-		expect(accepted(applyOp(complete, opening, LEAD, NOW, boardOf(complete))).card.lane).toBe("execute");
+		expect(refusal(applyOp(complete, opening, LEAD, NOW, boardOf(complete)))).toContain("moving it stays the holder's");
 		expect(stepOf(complete, opening, CORE).lane).toBe("execute");
 	});
 

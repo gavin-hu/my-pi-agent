@@ -54,9 +54,9 @@ async function seatCase(options: { record?: string; peer?: string; bus?: boolean
 			options.idless === true ? undefined : seatHolderOf(await harness.runtime.who(ctx as never, ctx.cwd)),
 		// The word a line prints: this case's roster, or none at all while the bus is off.
 		rows: async (ctx) => (options.bus === false ? [] : namedRows((await harness.runtime.roster(ctx.cwd)) ?? [])),
-		join: async () => undefined,
-		leave: async () => ({ kind: "absent" }),
 		notify: async () => undefined,
+		onTeam: async () => true,
+		working: async () => false,
 		now: () => clock.now,
 	};
 	const runtime = createLeadRuntime(harness.fake.pi, deps);
@@ -81,7 +81,7 @@ describe("the word a take prints", () => {
 
 		// The take writes the lease and nothing else: the word a reader gets is the roster's row for
 		// this id, so no write had to invent one.
-		expect(text).toContain("seat: tom · lease 30m");
+		expect(text).toContain("seat: tom · lease 10m");
 		expect((await made.lease())?.holder).toEqual({ id: ME });
 	});
 
@@ -127,7 +127,7 @@ describe("a holder that renames", () => {
 		await held.runtime.acquire(held.ctx);
 		const read = await leadFacts(held.harness.runtime, held.harness.ctx);
 		if ("error" in read) throw new Error(read.error);
-		expect(buildLeadContext(read.facts).split("\n")[0]).toContain(`${LEAD_CONTEXT_MARKER} seat: tom ·`);
+		expect(buildLeadContext(read.facts).split("\n")[0]).toContain(`${LEAD_CONTEXT_MARKER} lead: tom ·`);
 	});
 });
 
@@ -171,7 +171,7 @@ describe("a version-1 record", () => {
 		expect(made.runtime.situation()).toContain("cannot be read");
 		const { kind, text } = await made.runtime.acquire(made.ctx);
 		expect(kind).toBe("refused");
-		expect(text).toContain("team seat take steal: true");
+		expect(text).toContain("`/lead steal` replaces it");
 	});
 });
 
@@ -181,7 +181,7 @@ describe("a board with no bus", () => {
 		const { text } = await made.runtime.acquire(made.ctx);
 
 		// A solo board still seats a lead: the word is the one `shortId` states, and no write invented one.
-		expect(text).toContain(`seat: ${shortId(ME)} · lease 30m`);
+		expect(text).toContain(`seat: ${shortId(ME)} · lease 10m`);
 		expect(text).not.toContain("gavin");
 	});
 });

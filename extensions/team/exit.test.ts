@@ -9,11 +9,10 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import type { Unregistered } from "../../lib/session/client.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
-import { personActor } from "../../lib/board/sign.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
+import { takeSeatFor } from "../../test/helpers/board.ts";
 import { registeredRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { teamCommandHarness } from "../../test/helpers/team.ts";
@@ -29,8 +28,10 @@ const mount = teamCommandHarness(NOW, temps.track);
 /** One mounted command, as the seeding helpers below read it. */
 type Mounted = ReturnType<typeof mount>;
 
-/** The branch a seated session has: the mode entry, read the way the command reads it. */
-const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
+/** The seat a mounted session holds: the record `who()` reads, written where `/lead` would write it. */
+async function seatOn(mounted: Mounted): Promise<void> {
+	await takeSeatFor({ runtime: mounted.board.runtime, ctx: mounted.ctx, cwd: mounted.board.cwd, now: NOW });
+}
 
 /** The leave seam, recording that it was asked and answering what the case says. */
 function leaving(answer: Unregistered) {
@@ -109,21 +110,16 @@ describe("what holds a session on the team", () => {
 	}
 
 	/**
-	 * A card handed to this session while it holds the seat.
+	 * A card this session holds while it also holds the seat.
 	 *
-	 * `claim` is what a seat refuses, so the only way a seated session comes to hold a card is a
-	 * handoff from somebody else — the person here — which is the state this case is about.
+	 * `claim` is what a seat refuses, so the seed writes the holder directly, naming this session's id and
+	 * nothing else: the state this case is about is a session that came to the office already holding work.
 	 */
 	async function handed(board: Mounted["board"], ctx: Mounted["ctx"]): Promise<string> {
 		const store = await board.runtime.store(board.cwd);
 		const card = await store.create({ title: "Billing webhook", paths: ["src/billing"] }, { label: "s-lead" }, NOW);
-		const result = await store.mutate(
-			card.id,
-			{ kind: "assign", to: actorOf(await board.runtime.who(ctx, board.cwd)) },
-			personActor(),
-			NOW,
-		);
-		if (!result.ok) throw new Error(`seeding a handoff to the seat: ${result.error}`);
+		const me = actorOf(await board.runtime.who(ctx, board.cwd));
+		await advance(store, card.id, "plan", { owner: { id: me.id, label: me.label } }, NOW);
 		return card.id;
 	}
 
@@ -152,7 +148,9 @@ describe("what holds a session on the team", () => {
 			record: registeredRecord("billing-lead"),
 			released: [],
 		});
-		const { command, ctx, notifications } = mount({ leave, branch: SEAT });
+		const mounted = mount({ leave });
+		await seatOn(mounted);
+		const { command, ctx, notifications } = mounted;
 
 		await command.handler("leave", ctx);
 
@@ -164,8 +162,12 @@ describe("what holds a session on the team", () => {
 
 	test("names both when the seat and a card hold it, each with its own door", async () => {
 		const { leave } = leaving({ ok: true, removed: true, record: registeredRecord("billing-lead"), released: [] });
-		const { command, ctx, notifications, board } = mount({ leave, branch: SEAT });
+		const mounted = mount({ leave });
+		const { command, ctx, notifications, board } = mounted;
 		const id = await handed(board, ctx);
+		// Both at once is a state no door builds any more (#1133): the seat refuses a card and a take
+		// refuses a session working one. Seeded by hand, because a leave in that state still has an answer.
+		await seatOn(mounted);
 
 		await command.handler("leave", ctx);
 

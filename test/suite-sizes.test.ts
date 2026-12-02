@@ -70,6 +70,7 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/question/view/question-screen.test.ts": 665,
 	"extensions/rewind/state/runtime.test.ts": 909,
 	"extensions/rewind/transport/store.test.ts": 628,
+	"extensions/board/extension.test.ts": 402,
 	"extensions/session-bus/runtime.test.ts": 942,
 	"extensions/subagent/agents.test.ts": 438,
 	"extensions/subagent/extension.test.ts": 740,
@@ -79,7 +80,8 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/web-access/search/search.test.ts": 975,
 	"extensions/worktree/flow.test.ts": 825,
 	"extensions/worktree/git.test.ts": 845,
-	"lib/workflow/rules.test.ts": 673,
+	"lib/workflow/rules.test.ts": 661,
+	"lib/workflow/signs.test.ts": 406,
 	// `session.test.ts` left this ledger by splitting its `who` cases into `who.test.ts` (#915):
 	// the reset gave that question a second row to consider, and one suite asked it twice.
 	"lib/workflow/door.test.ts": 604,
@@ -102,10 +104,10 @@ const LONG_SUITES: Record<string, number> = {
 	// this card split it, which is why there is no entry for it here.
 	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
 	// modules and the request matrix are one question — which edge is allowed — asked four ways.
-	"test/layering.test.ts": 518,
+	"test/layering.test.ts": 519,
 	"test/dependencies.test.ts": 633,
 	"test/release.test.ts": 633,
-	"test/settings-coverage.test.ts": 490,
+	"test/settings-coverage.test.ts": 500,
 	"test/shared-helpers.test.ts": 628,
 	"test/site-docs.test.ts": 808,
 	"test/theme.test.ts": 560,

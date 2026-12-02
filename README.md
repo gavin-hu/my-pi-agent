@@ -69,7 +69,7 @@ any other.
 
 Then, from inside Pi:
 
-- `/bytefly` opens the control center: the fifteen preferences a session changes,
+- `/bytefly` opens the control center: the sixteen preferences a session changes,
   every loaded extension and skill with its checkbox, and the doctor report that
   names anything missing at runtime.
 - `/plan <task>` starts a task in read-only planning mode.
@@ -95,9 +95,9 @@ and command surface, opening with its capabilities.
 | [`job`](./docs/extensions/job.md) | `job`, `/jobs` | Run long-lived shell commands in the background: read the log, wait, or kill. |
 | [`watch`](./docs/extensions/watch.md) | `watch`, `/watchers` | Tail a file or command; alert you or hand a match to the agent. |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, path claims. |
-| [`serve`](./docs/extensions/serve.md) | — | One loopback server, so `/board`, `/browse`, and a plan review share one port. |
-| [`board`](./docs/extensions/board.md) | `board`, `card`, `git`, `/board`, `/lead` | One board per repository: the collection, one card by id, a person signs. |
-| [`team`](./docs/extensions/team.md) | `/team` | The lead's round over that board, and the membership it reads. |
+| [`serve`](./docs/extensions/serve.md) | — | One loopback server, so `/board`, `/browse` and a plan review share a port. |
+| [`board`](./docs/extensions/board.md) | `board`, `card`, `git`, `/board`, `/lead` | One board per repository: the collection, one card by id, a lead whose pen signs. |
+| [`team`](./docs/extensions/team.md) | `/team` | The lead's round over that board, and its membership. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 
 ### Keep your work safe

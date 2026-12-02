@@ -20,7 +20,6 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { attempt } from "../../lib/core/errors.ts";
 import { plural } from "../../lib/core/text.ts";
-import { ROLES } from "../../lib/host/policy.ts";
 import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { type Card, holds } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
@@ -29,6 +28,7 @@ import { laneFacts } from "../../lib/workflow/view.ts";
 import { reasonFor } from "../../lib/workflow/reason.ts";
 import { buildRound } from "../../lib/workflow/round.ts";
 import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";
+import type { BoardAuthority } from "../../lib/board/settings.ts";
 import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
 import { namedRows, wordFor } from "../../lib/team/teammate.ts";
 
@@ -213,6 +213,11 @@ export type LeadStanding =
 export interface LeadFacts {
 	/** The lease, which is the line's first fact: who holds the seat and how long is left. */
 	standing: LeadStanding;
+	/**
+	 * Who answers the pen, as `board.authority` says it: the line names the hand a parked card waits for,
+	 * because an unattended board waits for nobody and a `person` board waits for a keyboard (#1133).
+	 */
+	authority: BoardAuthority;
 	/** Contracts waiting for the seat's approval. */
 	approve: readonly string[];
 	/** Executions waiting for the seat's spot-check. */
@@ -220,8 +225,8 @@ export interface LeadFacts {
 	/** Cards a session presented, which a person can sign now: the part of the two queues above. */
 	requested: readonly string[];
 	/**
-	 * Signs, and handoffs, the bus never took: the owner has not heard, so the only retry is the
-	 * seat's own signature again.
+	 * Signs the bus never took, and a handoff an older build wrote: the owner has not heard, so the
+	 * only retry is the signer's own signature again.
 	 */
 	untold: readonly string[];
 	/**
@@ -279,12 +284,14 @@ export async function leadFacts(
 	if ("error" in seatRead) return { error: `reading the seat's lease in ${store.dir}: ${seatRead.error}` };
 	const { cards } = scanned.value;
 	const round = buildRound(cards, session.now());
+	const authority = store.config().authority;
 	const roster = rosterRead.value ?? [];
 	const now = session.now();
 	const self = ctx.sessionManager.getSessionId();
 	const seat = seatRead.value;
 	return {
 		facts: {
+			authority,
 			standing:
 				seat.kind === "none"
 					? { kind: "absent" }
@@ -297,7 +304,6 @@ export async function leadFacts(
 								holder: wordFor(seat.lease.holder.id, namedRows(roster)),
 								left: seat.lease.leaseUntil - now,
 								...(self === undefined ? {} : { mine: seat.lease.holder.id === self }),
-								...(seat.lease.work === true ? { work: true as const } : {}),
 							},
 			approve: round.unapproved.map((card) => cardRef(card.id)),
 			review: round.unreviewed.map((card) => cardRef(card.id)),
@@ -346,7 +352,12 @@ function blockedWhy(card: Card): string {
  * line it reads before it acts.
  */
 export function buildLeadContext(facts: LeadFacts): string {
-	return [standingLine(facts.standing), owedLine(facts), decideLine(facts.blocked), moreLine(facts)].join("\n");
+	return [
+		standingLine(facts.standing, facts.authority),
+		owedLine(facts),
+		decideLine(facts.blocked, facts.authority),
+		moreLine(facts),
+	].join("\n");
 }
 
 /**
@@ -358,21 +369,22 @@ export function buildLeadContext(facts: LeadFacts): string {
  * halves of the line — a seat that may hold a card is not narrowed, and the card is then the leash.
  * The charter rides here because it is stated nowhere else.
  */
-function standingLine(standing: LeadStanding): string {
-	const working = standing.kind === "held" && standing.work === true;
-	const grants = working ? "work: one card, a peer's tools" : `grants ${ROLES.seat.grants.join(", ")}`;
-	const charter = working
-		? "present, dispatch, ticket; the card is the leash."
-		: "present, dispatch, ticket; code is a card.";
+function standingLine(standing: LeadStanding, authority: BoardAuthority): string {
+	// No seat is the one standing a reader must act on: the pen spends nobody's judgement, so nothing
+	// can be signed, landed or stopped until somebody takes it (#1133). The line says that instead of
+	// reciting what a seat would grant, because a lead that is not there grants nothing.
+	if (standing.kind !== "held") {
+		const why = standing.kind === "absent" ? "nobody holds it" : "the record cannot be read, so nobody holds it";
+		return `${LEAD_CONTEXT_MARKER} lead: none — ${why}. Nobody can sign, land or stop; \`/lead\` takes it.`;
+	}
 	const seat =
-		standing.kind === "absent"
-			? "seat: nobody holds it"
-			: standing.kind === "unreadable"
-				? "seat: the record cannot be read"
-				: standing.mine === false
-					? `seat: ${standing.holder} holds it, ${term(standing.left)}`
-					: `seat: ${standing.holder} · ${term(standing.left)}`;
-	return `${LEAD_CONTEXT_MARKER} ${seat} · ${grants} · ${charter}`;
+		standing.mine === false
+			? `lead: ${standing.holder} holds it, ${term(standing.left)}`
+			: `lead: ${standing.holder} · ${term(standing.left)}`;
+	// The pen's hand is the setting's own word, and it is the one fact a reader acts on: the seat's grant
+	// list is what `/lead drop` and a refusal already say, so it pays for the clause (#1133).
+	const pen = authority === "lead" ? "pen: the lead" : "pen: a person";
+	return `${LEAD_CONTEXT_MARKER} ${seat} · ${pen} · present, dispatch, ticket; code is a card.`;
 }
 
 /** A lease term as a reader says it: the time left, or how long ago it lapsed. */
@@ -400,11 +412,9 @@ export function leadState(facts: LeadFacts): string {
 		if (ids.length > 0) owed.push(`${name} ${ids.join(", ")}`);
 	}
 	const sections = [
-		standingLine(facts.standing),
+		standingLine(facts.standing, facts.authority),
 		`OWED: ${owed.length === 0 ? "nothing to sign" : owed.join(" · ")}.`,
-		facts.blocked.length === 0
-			? "DECIDE: nothing is parked on a person."
-			: ["DECIDE:", ...facts.blocked.map((card) => `  ${card.ref} \u2014 ${card.why}`)].join("\n"),
+		decideHeading(facts.blocked, facts.authority),
 		[
 			`MORE: peers ${facts.peers.length === 0 ? "none" : facts.peers.join(" · ")}`,
 			`pool ${facts.pool.length === 0 ? "none" : facts.pool.join(", ")}`,
@@ -448,8 +458,8 @@ function owedLine(facts: LeadFacts): string {
  * a block records what it waits for, not an assignee, so a note that names nobody prints nothing
  * rather than an owner this build guessed.
  */
-function decideLine(blocked: readonly BlockedFact[]): string {
-	if (blocked.length === 0) return "DECIDE: nothing is parked on a person.";
+function decideLine(blocked: readonly BlockedFact[], authority: BoardAuthority): string {
+	if (blocked.length === 0) return `DECIDE: nothing is parked on ${handOf(authority)}.`;
 	const cards = blocked.map((card) => `${card.ref} — ${fitLine(card.why, MAX_BLOCKED_WHY_CHARS)}`);
 	const body = countedList(cards, {
 		most: MAX_BLOCKED_SHOWN,
@@ -459,6 +469,30 @@ function decideLine(blocked: readonly BlockedFact[]): string {
 		tail: (rest) => ` +${rest} more`,
 	});
 	return `DECIDE: ${body}.`;
+}
+
+/**
+ * Who a parked card waits for, in the words the line and the unfitted state print.
+ *
+ * A `person` board waits for a keyboard and a `lead` board for its own pen: naming the wrong one is how
+ * an unattended lead sits waiting for somebody who is not there, which is the failure the setting exists
+ * to end (#1133).
+ */
+function handOf(authority: BoardAuthority): string {
+	return authority === "lead" ? "the pen" : "a person";
+}
+
+/**
+ * The `DECIDE:` heading, fitted for the line and unfitted for `board state`.
+ *
+ * Two shapes because the two readers act differently: the turn's line is capped and clips a long
+ * decision, while the state read prints the whole one. Both open with the same clause, so a reader who
+ * saw the line knows what the state is for.
+ */
+function decideHeading(blocked: readonly BlockedFact[], authority: BoardAuthority): string {
+	if (blocked.length === 0) return `DECIDE: nothing is parked on ${handOf(authority)}.`;
+	const cards = blocked.map((card) => `  ${card.ref} \u2014 ${card.why}`);
+	return ["DECIDE:", ...cards].join("\n");
 }
 
 /**
