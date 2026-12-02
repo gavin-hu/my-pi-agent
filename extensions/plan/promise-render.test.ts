@@ -63,7 +63,9 @@ describe("the promise on the browser page", () => {
 		className: string;
 		textContent: string | null;
 		kind: string;
+		id: string;
 		children: Made[];
+		querySelector(selector: string): Made | null;
 		appendChild(child: Made): void;
 		setAttribute(name: string, value: string): void;
 	}
@@ -77,10 +79,12 @@ describe("the promise on the browser page", () => {
 				textContent: null,
 				kind: "",
 				children: [],
+				id: "",
 				appendChild: (child) => made.children.push(child),
 				setAttribute: (name, value) => {
 					if (name === "data-kind") made.kind = value;
 				},
+				querySelector: (selector) => all.find((entry) => `#${entry.id}` === selector) ?? null,
 			};
 			void tag;
 			all.push(made);
@@ -90,6 +94,13 @@ describe("the promise on the browser page", () => {
 		fragment(bands(RECORD));
 		return all;
 	}
+
+	test("gives each group an id, so the rail's four entries have a target", () => {
+		const rows = built();
+		const ids = rows.map((row) => row.id).filter(Boolean);
+
+		expect(ids).toEqual(["p-outcome", "p-checks", "p-not-doing", "p-considered"]);
+	});
 
 	test("makes a row per band, a mark for a check, and the command under its claim", () => {
 		const rows = built();
