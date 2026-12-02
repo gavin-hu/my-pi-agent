@@ -9,7 +9,8 @@ import { onRailsSuppressed } from "../../lib/host/rails.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { createFakePi, emit, emitFirst, type AnyHandler, recordSent } from "../../test/helpers/fakes.ts";
 import { mountCustom } from "../../test/helpers/context.ts";
-import { makeCtx, jobRecord, makeHarnessSuite, save } from "../../test/helpers/fixtures/job.ts";
+import { makeCtx, jobRecord } from "../../test/helpers/fixtures/job.ts";
+import { createFakeJobRuntime, type FakeJobRuntime } from "../../test/helpers/fixtures/job-runtime.ts";
 
 /** A context message as the notices case reads it: its source tag and its text. */
 interface NoticeMessage {
@@ -17,17 +18,18 @@ interface NoticeMessage {
 	details?: { source?: string };
 }
 
-const suite = makeHarnessSuite();
+const live: FakeJobRuntime[] = [];
 afterEach(() => {
-	suite.cleanup();
+	for (const runtime of live.splice(0)) void runtime.shutdown();
 });
 
-function setup(options: Parameters<typeof suite.makeHarness>[0] = {}) {
-	const h = suite.makeHarness(options);
+function setup() {
+	const runtime = createFakeJobRuntime();
+	live.push(runtime);
 	const { pi, tools, commands, handlers } = createFakePi();
-	jobs(pi, { runtime: h.runtime });
+	jobs(pi, { runtime });
 	const { ctx, statuses } = makeCtx();
-	return { h, pi, tools, commands, handlers, ctx, statuses, command: commands.get("jobs") };
+	return { runtime, pi, tools, commands, handlers, ctx, statuses, command: commands.get("jobs") };
 }
 
 describe("jobs extension", () => {
@@ -47,30 +49,35 @@ describe("jobs extension", () => {
 		expect(commands.has("jobs")).toBe(true);
 	});
 
-	test("a /jobs typed before the registry load lands lists the merged records", async () => {
-		const { h, pi, ctx, command } = setup();
+	test("a /jobs typed before the session load lands lists the primed records", async () => {
+		const { runtime, pi, ctx, command } = setup();
 		if (!command) throw new Error("the jobs command was not registered");
 		const notices: string[] = [];
 		ctx.ui.notify = (message: string) => notices.push(message);
-		// A record from a session that is gone is merged in by the load, which the session start
-		// only starts: the command is the reader that waits for it.
-		save(h, "old", [jobRecord({ detached: false, label: "build" })], 2);
+		// The load is started, not awaited, so the command is the reader that waits for the cache
+		// to prime; holding it proves the command waits rather than listing what is there yet.
+		runtime.seed(jobRecord({ label: "build", status: "exited", exitCode: 0, finishedAt: 20, sessionId: "s1" }));
+		runtime.holdLoad();
 		await emit(pi, "session_start", {}, ctx);
-		await command.handler("", ctx);
+		const typing = command.handler("", ctx);
+		await Promise.resolve();
+		expect(notices).toHaveLength(0);
+		runtime.releaseLoad();
+		await typing;
 		expect(notices.at(-1)).toContain("build");
 	});
 
-	test("loads the registry on session start", async () => {
+	test("loads on session start without painting a chip for an idle table", async () => {
 		const { pi, ctx, statuses } = setup();
 		for (const handler of (pi.handlers.get("session_start") ?? []) as AnyHandler[]) await handler({}, ctx);
 		expect(statuses.has("jobs")).toBe(false);
 	});
 
 	test("injects a completion note before the next turn", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		await emit(pi, "session_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1" }, ctx);
-		h.children[0].close(0);
+		await runtime.start({ command: "sleep 1" }, ctx);
+		runtime.finish("j1", 0);
 
 		const result = await emitFirst(pi, "before_agent_start", {}, ctx);
 		expect(result?.message?.customType).toBe(NOTICE_TYPE);
@@ -81,27 +88,27 @@ describe("jobs extension", () => {
 	});
 
 	test("publishes a finished job on the event bus", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		await emit(pi, "session_start", {}, ctx);
 		const seen: unknown[] = [];
 		pi.events.on(JOB_FINISHED_CHANNEL, (data: unknown) => seen.push(data));
-		await h.runtime.start({ command: "sleep 1", label: "build" }, ctx);
-		h.children[0].close(2);
+		await runtime.start({ command: "sleep 1", label: "build" }, ctx);
+		runtime.finish("j1", 2);
 		expect(seen).toEqual([{ id: "j1", label: "build", status: "failed", exitCode: 2, signal: null }]);
 	});
 
-	test("announces and wakes a job killed as an orphan at load", async () => {
-		const { h, pi, ctx } = setup();
+	test("announces and wakes a completion held before the session armed its listeners", async () => {
+		const { runtime, pi, ctx } = setup();
 		const sent = recordSent(pi);
 		const seen: unknown[] = [];
 		pi.events.on(JOB_FINISHED_CHANNEL, (data: unknown) => seen.push(data));
-		// A dead session's non-detached job: `session_start` starts the load, which kills it and
-		// holds the outcome until the trigger arms — a reader waits for that (`ready`).
-		save(h, "old", [jobRecord({ detached: false, wake: true, label: "build" })], 2);
+		// A store's settled, unreported job arrives with the session's load, before the trigger
+		// is armed; the client holds it and replays it once the listener exists.
+		runtime.seed(
+			jobRecord({ detached: false, wake: true, label: "build", status: "killed", signal: "SIGTERM", finishedAt: 20 }),
+		);
 
 		await emit(pi, "session_start", {}, ctx);
-		// The load is started, not awaited: the first turn's report triggers it to settle.
-		await emitFirst(pi, "before_agent_start", {}, ctx);
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0].options.triggerTurn).toBe(true);
@@ -130,12 +137,12 @@ describe("jobs extension", () => {
 	});
 
 	test("wakes the agent when a wake job finishes while idle", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		const sent = recordSent(pi);
 
 		await emit(pi, "session_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1", wake: true }, ctx);
-		h.children[0].close(0);
+		await runtime.start({ command: "sleep 1", wake: true }, ctx);
+		runtime.finish("j1", 0);
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0].options.triggerTurn).toBe(true);
@@ -143,13 +150,13 @@ describe("jobs extension", () => {
 	});
 
 	test("a wake job that finishes during a turn wakes once at settle", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		const sent = recordSent(pi);
 
 		await emit(pi, "session_start", {}, ctx);
 		await emit(pi, "agent_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1", wake: true }, ctx);
-		h.children[0].close(0);
+		await runtime.start({ command: "sleep 1", wake: true }, ctx);
+		runtime.finish("j1", 0);
 		expect(sent).toHaveLength(0);
 
 		await emit(pi, "agent_settled", { aborted: false }, ctx);
@@ -163,19 +170,19 @@ describe("jobs extension", () => {
 		// its own turn.
 		await emit(pi, "agent_start", {}, ctx);
 		await emit(pi, "agent_settled", { aborted: false }, ctx);
-		await h.runtime.start({ command: "sleep 1", wake: true }, ctx);
-		h.children[1].close(0);
+		await runtime.start({ command: "sleep 1", wake: true }, ctx);
+		runtime.finish("j2", 0);
 		expect(sent).toHaveLength(2);
 	});
 
 	test("an aborted run leaves a wake job for the next turn", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		const sent = recordSent(pi);
 
 		await emit(pi, "session_start", {}, ctx);
 		await emit(pi, "agent_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1", wake: true }, ctx);
-		h.children[0].close(0);
+		await runtime.start({ command: "sleep 1", wake: true }, ctx);
+		runtime.finish("j1", 0);
 
 		await emit(pi, "agent_settled", { aborted: true }, ctx);
 		expect(sent).toHaveLength(0);
@@ -185,15 +192,15 @@ describe("jobs extension", () => {
 	});
 
 	test("wake reports other pending completions instead of dropping them", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		const sent = recordSent(pi);
 
 		await emit(pi, "session_start", {}, ctx);
 		// j1 finishes first and is not yet reported; j2 wakes the agent.
-		await h.runtime.start({ command: "a" }, ctx);
-		await h.runtime.start({ command: "b", wake: true }, ctx);
-		h.children[0].close(0);
-		h.children[1].close(0);
+		await runtime.start({ command: "a" }, ctx);
+		await runtime.start({ command: "b", wake: true }, ctx);
+		runtime.finish("j1", 0);
+		runtime.finish("j2", 0);
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0].message.content).toContain("j1");
@@ -201,16 +208,16 @@ describe("jobs extension", () => {
 	});
 
 	test("wakes once when two wake jobs finish in the same tick", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		const sent = recordSent(pi);
 
 		await emit(pi, "session_start", {}, ctx);
-		await h.runtime.start({ command: "a", wake: true }, ctx);
-		await h.runtime.start({ command: "b", wake: true }, ctx);
+		await runtime.start({ command: "a", wake: true }, ctx);
+		await runtime.start({ command: "b", wake: true }, ctx);
 		// Both close before the triggered turn has started, so the second one
 		// must queue rather than raise a second turn.
-		h.children[0].close(0);
-		h.children[1].close(0);
+		runtime.finish("j1", 0);
+		runtime.finish("j2", 0);
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0].options.triggerTurn).toBe(true);
@@ -220,13 +227,13 @@ describe("jobs extension", () => {
 	});
 
 	test("a failed wake leaves the completion for the next turn", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		pi.sendMessage = () => {
 			throw new Error("session busy");
 		};
 		await emit(pi, "session_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1", wake: true }, ctx);
-		h.children[0].close(0);
+		await runtime.start({ command: "sleep 1", wake: true }, ctx);
+		runtime.finish("j1", 0);
 
 		// The wake send threw, so the completion is still unreported.
 		const result = await emitFirst(pi, "before_agent_start", {}, ctx);
@@ -234,32 +241,32 @@ describe("jobs extension", () => {
 	});
 
 	test("does not wake for a non-wake job", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		const sent: unknown[] = [];
 		pi.sendMessage = (...args: unknown[]) => sent.push(args);
 		await emit(pi, "session_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1" }, ctx);
-		h.children[0].close(0);
+		await runtime.start({ command: "sleep 1" }, ctx);
+		runtime.finish("j1", 0);
 		expect(sent).toHaveLength(0);
 	});
 
 	test("re-arms wake handling after a session replacement", async () => {
-		const { h, pi, ctx } = setup();
+		const { runtime, pi, ctx } = setup();
 		const sent: unknown[] = [];
 		pi.sendMessage = (...args: unknown[]) => sent.push(args);
 		await emit(pi, "session_start", {}, ctx);
 		for (const handler of (pi.handlers.get("session_shutdown") ?? []) as AnyHandler[]) await handler({}, ctx);
 		// The runtime is reused on the next session; onFinish must be re-armed.
 		await emit(pi, "session_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1", wake: true }, ctx);
-		h.children[0].close(0);
+		await runtime.start({ command: "sleep 1", wake: true }, ctx);
+		runtime.finish("j1", 0);
 		expect(sent).toHaveLength(1);
 	});
 
 	test("session_tree re-asserts the status chip", async () => {
-		const { h, pi, ctx, statuses } = setup();
+		const { runtime, pi, ctx, statuses } = setup();
 		await emit(pi, "session_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1" }, ctx);
+		await runtime.start({ command: "sleep 1" }, ctx);
 		expect(statuses.has("jobs")).toBe(true);
 		statuses.delete("jobs");
 		await emit(pi, "session_tree", {}, ctx);
@@ -267,11 +274,11 @@ describe("jobs extension", () => {
 	});
 
 	test("clears the status chips on shutdown", async () => {
-		const { h, pi, ctx, statuses } = setup();
+		const { runtime, pi, ctx, statuses } = setup();
 		await emit(pi, "session_start", {}, ctx);
-		await h.runtime.start({ command: "sleep 1" }, ctx);
-		h.children[0].close(1); // unreported failure
-		h.runtime.setStatus(ctx);
+		await runtime.start({ command: "sleep 1" }, ctx);
+		runtime.finish("j1", 1); // unreported failure
+		runtime.setStatus(ctx);
 		expect(statuses.get("jobs-failure")).toBe("✗ 1");
 		for (const handler of (pi.handlers.get("session_shutdown") ?? []) as AnyHandler[]) await handler({}, ctx);
 		expect(statuses.has("jobs")).toBe(false);
@@ -281,19 +288,19 @@ describe("jobs extension", () => {
 
 describe("jobs command", () => {
 	test("prints a text summary outside the TUI", async () => {
-		const { h, ctx, command } = setup();
-		await h.runtime.load(ctx);
-		await h.runtime.start({ command: "sleep 1" }, ctx);
+		const { runtime, ctx, command } = setup();
+		await runtime.load(ctx);
+		await runtime.start({ command: "sleep 1" }, ctx);
 		await command.handler("", ctx);
 		expect(ctx.notices.at(-1)?.message).toContain("Jobs (1)");
 		expect(ctx.customCalls).toHaveLength(0);
 	});
 
 	test("opens the jobs screen in the TUI and restores the rails", async () => {
-		const { h, pi, ctx, command } = setup();
+		const { runtime, pi, ctx, command } = setup();
 		ctx.mode = "tui";
-		await h.runtime.load(ctx);
-		await h.runtime.start({ command: "sleep 1" }, ctx);
+		await runtime.load(ctx);
+		await runtime.start({ command: "sleep 1" }, ctx);
 
 		const screen = mountCustom(ctx, { rows: 24 });
 		const suppressed: boolean[] = [];

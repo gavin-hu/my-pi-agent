@@ -259,7 +259,7 @@ const STORES: readonly StoreRow[] = [
 		module: "extensions/wechat/state/credentials.ts",
 		names: "wechat",
 	},
-	{ location: "<agent-dir>/jobs/<project>/", page: "job.md", module: "extensions/job/registry.ts", names: "jobs" },
+	{ location: "<agent-dir>/jobs/<project>/", page: "job.md", module: "extensions/job/store-dir.ts", names: "jobs" },
 	{
 		location: "<agent-dir>/repos/<repo-id>/worktrees.json",
 		page: "worktree.md",

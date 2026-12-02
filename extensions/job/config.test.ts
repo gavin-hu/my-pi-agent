@@ -18,7 +18,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, test } from "bun:test";
-import { DEFAULT_CONFIG, loadConfig, normalizeConfig, type JobsConfig } from "./config.ts";
+import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, normalizeConfig, type JobsConfig } from "./config.ts";
 import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -60,6 +60,24 @@ describe("job config", () => {
 		});
 	});
 
+	test("the launcher hands the daemon only the keys it owns", () => {
+		const config = {
+			...DEFAULT_CONFIG,
+			maxRunning: 4,
+			maxJobs: 11,
+			maxLogBytes: 1024,
+			killGraceMs: 250,
+			daemonIdleMs: 30_000,
+		};
+		expect(daemonLimitsOf(config)).toEqual({
+			maxRunning: 4,
+			maxJobs: 11,
+			maxLogBytes: 1024,
+			killGraceMs: 250,
+			daemonIdleMs: 30_000,
+		});
+	});
+
 	test("loadConfig layers the global section, then the project section", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = temps.track(tempDir("pi-jobs-config-"));
@@ -92,8 +110,9 @@ const CLAMPS: ReadonlyArray<readonly [key: keyof JobsConfig, min: number, max: n
 	["maxLogLines", 1, 5_000],
 	["maxLogBytes", 0, 1024 * 1024 * 1024],
 	["killGraceMs", 0, 60_000],
+	["maxRunning", 1, 32],
+	["daemonIdleMs", 5_000, 600_000],
 	["repaintMs", 100, 10_000],
-	["sessionTtlMs", 5_000, 600_000],
 ];
 
 describe("job config bounds", () => {

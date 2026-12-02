@@ -50,6 +50,15 @@ describe("spawnOptions", () => {
 		]);
 	});
 
+	test("hands a child the log descriptor in place of both output pipes", () => {
+		expect(spawnOptions({ cwd: "/work", logFd: 17 }, POSIX).stdio).toEqual(["ignore", 17, 17]);
+		expect(spawnOptions({ cwd: "/work", logFd: 17, stdin: true }, POSIX).stdio).toEqual(["pipe", 17, 17]);
+	});
+
+	test("a log descriptor wins over detachOutput, which says only that no pipe is kept", () => {
+		expect(spawnOptions({ cwd: "/work", logFd: 3, detachOutput: true }, POSIX).stdio).toEqual(["ignore", 3, 3]);
+	});
+
 	test("passes the environment through untouched", () => {
 		const env = { PI_JOB_LOG: "/logs/j1.log" };
 		expect(spawnOptions({ cwd: "/work", env }, POSIX).env).toBe(env);

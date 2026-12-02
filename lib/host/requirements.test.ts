@@ -11,7 +11,6 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { WebSearchProviderEvent } from "./events.ts";
 import { PdfUnavailableError, extractPdfText, pdfExtractorFromModule, pdfGuidance, pdfTextFromResult } from "./pdf.ts";
-import { getPiInvocation, type PiRuntime } from "./pi-invocation.ts";
 import {
 	ageInDays,
 	canDeliver,
@@ -226,14 +225,20 @@ describe("the report shape", () => {
 		expect(note?.detail).toContain("TUI only");
 	});
 
-	test("names the Windows job facts, matching the runtime's refusal", async () => {
+	test("names the Windows job facts the daemon now keeps", async () => {
 		const report = await probeExtension("job", seams());
 		const notes = report.findings.filter((finding) => finding.check === "platform");
 		const detail = notes.map((finding) => finding.detail).join("\n");
-		// The note and the `start` error have to agree about what is and is not possible.
-		expect(detail).toContain("detached: true` is refused");
-		expect(detail).toContain("detachedByDefault` is inert");
+		expect(detail).toContain("can detach");
+		expect(detail).toContain("reports its exit code");
 		expect(detail).toContain("unknown");
+	});
+
+	test("probes the job daemon's packaged script", async () => {
+		const report = await probeExtension("job", seams());
+		const finding = find(report, process.execPath);
+		expect(finding?.severity).toBe("ok");
+		expect(finding?.detail).toContain("starting a job");
 	});
 
 	test("probes every declared extension in order", async () => {
@@ -273,7 +278,7 @@ describe("the report shape", () => {
 	});
 
 	test("hardRequirementExtensions lists exactly the extensions that can warn at session start", () => {
-		expect(hardRequirementExtensions().sort()).toEqual(["rewind", "subagent", "worktree"]);
+		expect(hardRequirementExtensions().sort()).toEqual(["job", "rewind", "subagent", "worktree"]);
 	});
 });
 
@@ -671,63 +676,5 @@ describe("extractPdfText", () => {
 	test("uses an injected extractor instead of loading unpdf", async () => {
 		const text = await extractPdfText(new Uint8Array([1]), async (bytes) => `injected ${bytes.length}`);
 		expect(text).toBe("injected 1");
-	});
-});
-
-// --- The nested pi invocation -----------------------------------------------
-
-describe("getPiInvocation", () => {
-	/** A path that exists, standing in for Pi's own entry script. */
-	const SCRIPT = join(import.meta.dir, "requirements.test.ts");
-
-	/** Process facts, defaulting to a plain Node run of the entry script. */
-	function runtime(overrides: Partial<PiRuntime> = {}): PiRuntime {
-		return { execPath: "/usr/local/bin/node", entryScript: SCRIPT, ...overrides };
-	}
-
-	test("reuses the interpreter and the entry script it was started with", () => {
-		expect(getPiInvocation(["--version"], runtime())).toEqual({
-			command: "/usr/local/bin/node",
-			args: [SCRIPT, "--version"],
-		});
-	});
-
-	test("falls back to pi on PATH when the runtime was given no script", () => {
-		expect(getPiInvocation(["--version"], runtime({ entryScript: undefined }))).toEqual({
-			command: "pi",
-			args: ["--version"],
-		});
-	});
-
-	test("skips a script path that does not exist", () => {
-		expect(getPiInvocation([], runtime({ entryScript: join(import.meta.dir, "no-such-file.ts") }))).toEqual({
-			command: "pi",
-			args: [],
-		});
-	});
-
-	test("skips a bundled Bun script, which no other process can run", () => {
-		const bundled = runtime({ execPath: "/usr/local/bin/bun", entryScript: "/$bunfs/root/pi" });
-		expect(getPiInvocation([], bundled)).toEqual({ command: "pi", args: [] });
-	});
-
-	test("re-executes a standalone pi instead of reading a user argument as a script", () => {
-		const standalone = runtime({ execPath: "/usr/local/bin/pi", entryScript: "notes.md" });
-		expect(getPiInvocation(["notes.md"], standalone)).toEqual({
-			command: "/usr/local/bin/pi",
-			args: ["notes.md"],
-		});
-	});
-
-	test("treats a compiled Bun build as standalone whatever the binary is called", () => {
-		const compiled = runtime({ execPath: "/opt/homebrew/bin/my-pi", entryScript: undefined, bunVersion: "1.4.3" });
-		expect(getPiInvocation([], compiled)).toEqual({ command: "/opt/homebrew/bin/my-pi", args: [] });
-	});
-
-	test("still reuses the script for an interpreter under another name", () => {
-		expect(getPiInvocation([], runtime({ execPath: "/usr/bin/nodejs" }))).toEqual({
-			command: "/usr/bin/nodejs",
-			args: [SCRIPT],
-		});
 	});
 });
