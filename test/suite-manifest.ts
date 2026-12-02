@@ -241,6 +241,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"store-actions",
 		"steps",
 		"todos",
+		"promise-render",
 		"feedback",
 		"feedback-settle",
 		"feedback-marks",
