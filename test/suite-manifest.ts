@@ -304,6 +304,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"extension",
 		"gates",
 		"failure-output",
+		"log",
 		"spawn",
 		"chain",
 		"sanitize",
