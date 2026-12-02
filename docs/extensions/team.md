@@ -40,7 +40,8 @@ Two sessions, one repository. In the first:
 /lead
 ```
 
-It takes the seat and joins the team; in the second, `card take` refuses until the session
+It takes the seat, and it is not the membership: `/team join <label>` is that door, and `/lead`
+refuses a session the bus does not hold. In the second, `card take` refuses until the session
 joins, and names the door. From the lead:
 
 ```text

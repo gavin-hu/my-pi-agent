@@ -10,7 +10,7 @@ page has its commands in full.
 | Surface | What it is for |
 |---|---|
 | [`session-bus`](./extensions/session-bus.md) | discovery, mail, and path claims between sessions on one machine |
-| [`board`](./extensions/board.md) | the collection: one card per feature, the seat, and the round's rollup |
+| [`board`](./extensions/board.md) | the collection: one card per feature, and the round's rollup |
 | [`card`](./extensions/card.md) | one card by id: take it, contract it, present it, hand it on, close it |
 | [`team`](./extensions/team.md) | the `/team` round over the cards — who is live, and what waits on a decision |
 
@@ -49,8 +49,9 @@ requests   board, team ───► lib/session/client.ts
 
 ## A round, in order
 
-1. **Join.** `/lead` seats the session that leads, and puts it on the team; any other
-   session joins with `/team join`, and its `board` and `card` tools
+1. **Join.** `/team join <label>` puts a session on the team, and `/lead` then seats it — the
+   membership is its own door, and a session the bus does not hold is refused the seat; its
+   `board` and `card` tools
    arrive at the next turn — a session on no team is offered neither, and its turn names
    the door. `/team` itself is a command, so it is always there to type. `/team join` takes
    the first name `team.teammates` lists that nobody holds — the default five unless the
