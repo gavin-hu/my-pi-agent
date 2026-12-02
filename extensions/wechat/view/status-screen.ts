@@ -66,11 +66,11 @@ export const PANEL_KEYS: readonly PanelKey[] = [
 ];
 
 /** Label column width in the screen body. */
-const LABEL_WIDTH = 11;
+const LABEL_COLUMN = 11;
 
 /** One body row: a `meta` label column and a value in `valueRole`. */
 function row(theme: Theme, width: number, label: string, value: string, valueRole: TuiRole = "label"): string {
-	return keyValueRow(theme, width, { label, value, labelWidth: LABEL_WIDTH, labelRole: "meta", valueRole });
+	return keyValueRow(theme, width, { label, value, labelWidth: LABEL_COLUMN, labelRole: "meta", valueRole });
 }
 
 /** The connection word, uncolored; {@link row} paints it. */

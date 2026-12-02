@@ -11,8 +11,10 @@ import { sanitizeLine } from "../../../lib/core/text.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import type { RestoreSummary } from "../types.ts";
 
-/** Longest prompt summary shown before truncation. */
-const LABEL_WIDTH = 48;
+/** Longest prompt summary shown before truncation. Its own budget, not the kit's label width: a
+ * prompt summary is sized for the notice and the timeline, and coupling it to `lib/tui`'s label
+ * rule would resize this text the day a surface changes how wide it draws a label. */
+const PROMPT_SUMMARY_WIDTH = 48;
 
 /** Longest stored prompt summary, so metadata commits stay small. */
 export const PROMPT_WIDTH = 100;
@@ -21,7 +23,7 @@ export const PROMPT_WIDTH = 100;
 const DIFF_PREVIEW_LINES = 20;
 
 /** Truncate text to `max` display columns, appending `…` when cut. */
-function truncate(text: string, max = LABEL_WIDTH): string {
+function truncate(text: string, max = PROMPT_SUMMARY_WIDTH): string {
 	return visibleWidth(text) > max ? `${sliceByColumn(text, 0, max - 1)}…` : text;
 }
 
