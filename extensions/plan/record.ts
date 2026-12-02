@@ -212,6 +212,9 @@ function readBlock(lines: readonly string[]): { ok: true; keys: BlockKey[] } | {
 			const itemMatch = next.match(ITEM_LINE);
 			if (itemMatch) {
 				const body = (itemMatch[1] ?? "").trim();
+				// A quoted item is one value, never a `key: value`: the writer quotes any value
+				// containing `:`, so a colon inside the quotes is text rather than a split.
+				const isQuoted = body.startsWith('"');
 				if (body.startsWith("{")) {
 					const values = new Map<string, { value: string; line: number }>();
 					for (const [name, value] of flowValues(body)) {
@@ -221,7 +224,7 @@ function readBlock(lines: readonly string[]): { ok: true; keys: BlockKey[] } | {
 					}
 					items.push({ line: itemNumber, values });
 					item = undefined;
-				} else if (/:(\s|$)/.test(body)) {
+				} else if (!isQuoted && /:(\s|$)/.test(body)) {
 					const at = body.indexOf(":");
 					const name = body.slice(0, at).trim();
 					const scalar = scalarOf(body.slice(at + 1), itemNumber, key);
