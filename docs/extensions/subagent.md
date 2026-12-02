@@ -57,10 +57,11 @@ roster it resolved.
 
 **Bounds.** Parallel: 8 tasks, 4 at once. Chain: 8 steps, stops at the first
 failure. What a step hands the next through `{previous}`: 24 KiB. What one result
-hands the model: 50 KiB, with the full text kept in the tool details. A session: 8
-delegated children in flight, counted across calls by what each call plans to start —
-a batch of 8 reserves all eight, so a second call waits rather than doubling the
-pool, and a call that would exceed the eight is refused whole before any child starts.
+hands the model: 50 KiB; the tool details keep a bounded record, and the child's
+whole stream is at the log path the record names. A session: 8 delegated children
+in flight, counted across calls by what each call plans to start — a batch of 8
+reserves all eight, so a second call waits rather than doubling the pool, and a
+call that would exceed the eight is refused whole before any child starts.
 
 **Plan mode.** The tool stays active but every call is forced read-only.
 

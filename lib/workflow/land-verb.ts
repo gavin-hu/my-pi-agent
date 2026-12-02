@@ -37,6 +37,9 @@ export const VERB_SOURCES: readonly string[] = [
 	fileURLToPath(new URL("./suite-declarations.ts", import.meta.url)),
 	fileURLToPath(new URL("./changelog.ts", import.meta.url)),
 	fileURLToPath(new URL("./land-subject.ts", import.meta.url)),
+	// The policy that chooses which changelog the merge leaves, split out of `land.ts` and read here so a
+	// tree cannot change the file it lands by changing only the module that spells it.
+	fileURLToPath(new URL("./changelog-plan.ts", import.meta.url)),
 	// Last, and here at all because this file spells the list: a tree that changes only this one —
 	// weakening `signedVerb` itself — would otherwise be invisible to the comparison it runs.
 	fileURLToPath(import.meta.url),

@@ -28,10 +28,9 @@ import { BODY_INDENT } from "../../lib/tui/fit.ts";
 import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
 import { clip, formatToolCall, totalUsageLine, usageLine } from "./format.ts";
 import { COLLAPSED_ERROR_MAX, COLLAPSED_ITEM_COUNT, COLLAPSED_TEXT_LINES, type SubagentArgs } from "./schema.ts";
-import { getFinalOutput, isFailedResult } from "./stream.ts";
-import type { SingleResult, SubagentDetails } from "./types.ts";
+import { isFailedResult } from "./stream.ts";
+import type { RecordItem, RunRecord, SubagentDetails } from "./types.ts";
 
-type DisplayItem = { type: "text"; text: string } | { type: "toolCall"; name: string; args: Record<string, unknown> };
 type ResultStatus = "running" | "aborted" | "failed" | "success";
 
 /** Columns a section rule adds around its label: a space and three dashes each side. */
@@ -39,21 +38,8 @@ const SECTION_RULE_PAD = 8;
 /** A section rule keeps the `meta` colour the hand-rolled `─── label ───` used. */
 const SECTION_RULE_STYLE = { pad: 1, fillRole: "meta", labelRole: "meta" } as const;
 
-/** Text and tool-call parts of every assistant message, in order. */
-function getDisplayItems(messages: SingleResult["messages"]): DisplayItem[] {
-	const items: DisplayItem[] = [];
-	for (const message of messages) {
-		if (message.role !== "assistant") continue;
-		for (const part of message.content) {
-			if (part.type === "text") items.push({ type: "text", text: part.text });
-			else if (part.type === "toolCall") items.push({ type: "toolCall", name: part.name, args: part.arguments });
-		}
-	}
-	return items;
-}
-
 /** Whether a collapsed result hides items or lines that expanding would reveal. */
-function hasExpandableContent(items: DisplayItem[]): boolean {
+function hasExpandableContent(items: RecordItem[]): boolean {
 	return (
 		items.length > COLLAPSED_ITEM_COUNT ||
 		items.some(
@@ -90,7 +76,7 @@ function statusGlyph(status: ResultStatus, now: number): string {
 }
 
 /** Classify a result. `isPartial` marks a still-streaming single result. */
-function resultStatus(result: SingleResult, isPartial = false): ResultStatus {
+function resultStatus(result: RunRecord, isPartial = false): ResultStatus {
 	if (isPartial || result.exitCode === -1) return "running";
 	if (result.stopReason === "aborted") return "aborted";
 	if (isFailedResult(result)) return "failed";
@@ -107,16 +93,16 @@ function statusRole(status: ResultStatus): TuiRole {
 }
 
 /** The message a failed/aborted result should show, falling back to stderr. */
-function errorDetail(result: SingleResult, status: ResultStatus, max?: number): string | undefined {
+function errorDetail(result: RunRecord, status: ResultStatus, max?: number): string | undefined {
 	if (status !== "failed" && status !== "aborted") return undefined;
-	const raw = result.errorMessage || result.stderr.trim();
-	const detail = raw || (status === "failed" ? `Subprocess exited with code ${result.exitCode}.` : "");
+	const raw = result.errorMessage ?? result.stderrExcerpt;
+	const detail = raw.trim() || (status === "failed" ? `Subprocess exited with code ${result.exitCode}.` : "");
 	if (!detail) return undefined;
 	return max === undefined ? stripControlChars(detail).trim() : clip(sanitizeLine(detail), max);
 }
 
 /** A "Error: ..." / "Aborted: ..." block, or undefined when clean. */
-function renderError(result: SingleResult, status: ResultStatus, theme: Theme, max?: number): string | undefined {
+function renderError(result: RunRecord, status: ResultStatus, theme: Theme, max?: number): string | undefined {
 	const detail = errorDetail(result, status, max);
 	if (!detail) return undefined;
 	const label = status === "aborted" ? "Aborted" : "Error";
@@ -124,7 +110,7 @@ function renderError(result: SingleResult, status: ResultStatus, theme: Theme, m
 }
 
 /** Whether the collapsed error/stderr text is truncated, so expanding shows more. */
-function hasClippedError(result: SingleResult, status: ResultStatus): boolean {
+function hasClippedError(result: RunRecord, status: ResultStatus): boolean {
 	const full = errorDetail(result, status);
 	if (!full) return false;
 	const clean = sanitizeLine(full);
@@ -132,7 +118,7 @@ function hasClippedError(result: SingleResult, status: ResultStatus): boolean {
 }
 
 /** The lines under a collapsed result header: error, output preview, or a placeholder. */
-function collapsedBody(result: SingleResult, status: ResultStatus, items: DisplayItem[], theme: Theme): string {
+function collapsedBody(result: RunRecord, status: ResultStatus, items: RecordItem[], theme: Theme): string {
 	const error = renderError(result, status, theme, COLLAPSED_ERROR_MAX);
 	if (error) return error;
 	if (items.length === 0) return paint(theme, "meta", status === "running" ? "(running…)" : "(no output)");
@@ -140,12 +126,12 @@ function collapsedBody(result: SingleResult, status: ResultStatus, items: Displa
 }
 
 /** Whether expanding a collapsed result would reveal more than its preview. */
-function isExpandable(result: SingleResult, status: ResultStatus, items: DisplayItem[]): boolean {
+function isExpandable(result: RunRecord, status: ResultStatus, items: RecordItem[]): boolean {
 	return hasExpandableContent(items) || hasClippedError(result, status);
 }
 
 /** " 12s" while running or once finished, or "" when no start time was recorded. */
-function durationSuffix(result: SingleResult, status: ResultStatus, now: number): string {
+function durationSuffix(result: RunRecord, status: ResultStatus, now: number): string {
 	if (!result.startedAt) return "";
 	const end = result.finishedAt ?? (status === "running" ? now : undefined);
 	if (end === undefined) return "";
@@ -156,7 +142,7 @@ function durationSuffix(result: SingleResult, status: ResultStatus, now: number)
 const COLLAPSED_LINE_MAX = 240;
 
 /** Elapsed time plus a `[stopReason]` bracket, unless the result is clean or still running. */
-function statusSuffix(result: SingleResult, status: ResultStatus, theme: Theme, now: number): string {
+function statusSuffix(result: RunRecord, status: ResultStatus, theme: Theme, now: number): string {
 	let suffix = "";
 	const duration = durationSuffix(result, status, now);
 	if (duration) suffix += paint(theme, "faint", duration);
@@ -169,13 +155,7 @@ function statusSuffix(result: SingleResult, status: ResultStatus, theme: Theme, 
 }
 
 /** A result header line: status icon, agent, and status suffix. */
-function resultHeader(
-	result: SingleResult,
-	status: ResultStatus,
-	theme: Theme,
-	stepPrefix: string,
-	now: number,
-): string {
+function resultHeader(result: RunRecord, status: ResultStatus, theme: Theme, stepPrefix: string, now: number): string {
 	let header = `${statusIcon(status, theme, now)} ${paint(theme, "accent", theme.bold(sanitizeLine(result.agent)))}`;
 	if (result.agentSource && result.agentSource !== "builtin" && result.agentSource !== "unknown") {
 		header += paint(theme, "faint", ` [${sanitizeLine(result.agentSource)}]`);
@@ -194,7 +174,7 @@ function indentBody(text: string, theme: Theme): string {
 		.join("\n");
 }
 
-function renderDisplayItems(items: DisplayItem[], theme: Theme, limit?: number, preview = true): string {
+function renderDisplayItems(items: RecordItem[], theme: Theme, limit?: number, preview = true): string {
 	const shown = limit ? items.slice(-limit) : items;
 	const skipped = limit && items.length > limit ? items.length - limit : 0;
 	const lines: string[] = [];
@@ -213,7 +193,7 @@ function renderDisplayItems(items: DisplayItem[], theme: Theme, limit?: number, 
 }
 
 /** "2. explorer" for a parallel task, or "Step 2: explorer" for a chain step. */
-function resultLabel(result: SingleResult, index: number): string {
+function resultLabel(result: RunRecord, index: number): string {
 	const prefix = result.step ? `Step ${result.step}: ` : `${index + 1}. `;
 	return prefix + result.agent;
 }
@@ -313,7 +293,7 @@ function collapsedFooter(theme: Theme, metrics: string, hinted: boolean): string
 /** Append one result's expanded block: header, error, task, output, usage. */
 function addExpandedResult(
 	container: Container,
-	result: SingleResult,
+	result: RunRecord,
 	theme: Theme,
 	mdTheme: ReturnType<typeof getMarkdownTheme>,
 	now: number,
@@ -330,25 +310,25 @@ function addExpandedResult(
 	);
 	container.addChild(new Text(paint(theme, "faint", stripControlChars(result.taskTemplate ?? result.task)), 0, 0));
 
-	const displayItems = getDisplayItems(result.messages);
+	const displayItems = result.items;
 	const lastItem = displayItems[displayItems.length - 1];
-	const finalOutput = getFinalOutput(result.messages);
-	// Only hoist a trailing Markdown block when the final output really is the
-	// last thing the agent emitted; otherwise render items in their original
-	// order and do not surface a stale earlier message as the answer.
-	const trailingOutput = lastItem?.type === "text" && lastItem.text === finalOutput ? lastItem.text : "";
+	// The record's final output is clipped separately from the items, so the hoisted block is
+	// the longer of the two. Hoist it only when the last part the agent emitted was text;
+	// otherwise render the items in order and never surface a stale earlier message.
+	const trailingOutput = lastItem?.type === "text" ? result.finalOutput : "";
+	const shownItems = trailingOutput ? displayItems.slice(0, -1) : displayItems;
 	container.addChild(new Spacer(1));
 	container.addChild(
 		new Text(centeredRule(theme, visibleWidth("Output") + SECTION_RULE_PAD, "Output", SECTION_RULE_STYLE), 0, 0),
 	);
 	let renderedOutput = false;
-	for (const item of displayItems) {
+	for (const item of shownItems) {
 		if (item.type === "toolCall") {
 			container.addChild(
 				new Text(paint(theme, "meta", `${ARROW} `) + formatToolCall(item.name, item.args, theme, false), 0, 0),
 			);
 			renderedOutput = true;
-		} else if (item.text.trim() && item.text !== trailingOutput) {
+		} else if (item.text.trim()) {
 			container.addChild(new Text(indentBody(item.text, theme), 0, 0));
 			renderedOutput = true;
 		}
@@ -362,23 +342,29 @@ function addExpandedResult(
 		container.addChild(new Text(paint(theme, "meta", status === "running" ? "(running…)" : "(no output)"), 0, 0));
 	}
 
+	// The recovery route for what the record could not keep: shown exactly when something is
+	// missing, so the row is an affordance rather than decoration.
+	if (result.omittedItems > 0 || result.logTruncated) {
+		addFaintRow(container, theme, result.logPath ? `Full log: ${shortenPath(result.logPath)}` : "Full log unavailable");
+	}
+
 	const usage = usageLine(result);
 	if (usage) addFaintRow(container, theme, usage);
 }
 
 /** The collapsed single result: header, a word, body, and the shared footer. */
-function collapsedSingleText(result: SingleResult, theme: Theme, isPartial: boolean, now: number): string {
+function collapsedSingleText(result: RunRecord, theme: Theme, isPartial: boolean, now: number): string {
 	const status = resultStatus(result, isPartial);
 	// The leading blank line separates the result block from the call line, matching
 	// the built-in renderers and the `job`/`todo`/`goal` results.
 	let text = `\n${resultHeader(result, status, theme, "Step", now)}`;
 
-	const displayItems = getDisplayItems(result.messages);
+	const displayItems = result.items;
 	text += `\n${collapsedBody(result, status, displayItems, theme)}`;
 	return text + collapsedFooter(theme, usageLine(result), isExpandable(result, status, displayItems));
 }
 
-function summarizeResults(results: SingleResult[]) {
+function summarizeResults(results: RunRecord[]) {
 	const statuses = results.map((result) => resultStatus(result));
 	return {
 		running: statuses.filter((status) => status === "running").length,
@@ -432,7 +418,7 @@ function collapsedMultiText(details: SubagentDetails, theme: Theme, now: number)
 	for (let i = 0; i < results.length; i++) {
 		const result = results[i];
 		const status = resultStatus(result);
-		const displayItems = getDisplayItems(result.messages);
+		const displayItems = result.items;
 		if (isExpandable(result, status, displayItems)) hasHidden = true;
 		const taskText = result.taskTemplate ?? result.task;
 		const taskNote = taskText ? paint(theme, "faint", ` ${clip(sanitizeLine(taskText), 50)}`) : "";
