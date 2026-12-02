@@ -11,7 +11,6 @@
  * name is invented, so no capture prints a real checkout.
  */
 
-export { AGENT_RUNS } from "./agents.ts";
 export { CONTEXT_REPORT } from "./context.ts";
 export { HERO_GOAL, HERO_TODOS } from "./hero.ts";
 export { JOBS } from "./jobs.ts";
