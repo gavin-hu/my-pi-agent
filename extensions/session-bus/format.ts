@@ -183,10 +183,17 @@ export function formatWatch(watching: { armed: boolean; wake: boolean }): string
  */
 export const INBOX_BUDGET = MAX_MESSAGE_TEXT;
 
-/** One inbox read: the text the model reads, and how many messages it covers. */
+/** One inbox read: the text the model reads, how many messages it covers, and the way on. */
 export interface ReadPage {
 	text: string;
 	shown: number;
+	/**
+	 * The id the tail named as the cursor for the next page, when it named one.
+	 *
+	 * The last row the page *printed*, which is the page's own last id unless the byte budget cut a
+	 * row: a cursor naming a message nobody saw would skip it on the way to the one behind.
+	 */
+	after?: string;
 }
 
 /** One message as a numbered line, its body whole and its paths on a second line. */
@@ -224,11 +231,17 @@ export { unreadableText };
  * mail the caller did not load — and it is counted into the same tail, because it is the
  * same instruction back. It is not clamped here: the caller counts the inbox, not the
  * window it happened to read, so a burst past the peek's own cap is named whole.
+ *
+ * `next` says the caller can page, and what the page's last message is: the tail then names the
+ * last row it printed as the `after` that continues it, so the advice is a call that works. A
+ * caller with no cursor to offer — the notice's preview — passes none and keeps the plain
+ * sentence, which is what it has done since a read could only start at the front.
  */
 export function formatInbox(
 	messages: readonly BusMessage[],
 	waiting = 0,
 	unreadable: readonly string[] = [],
+	next?: string,
 ): ReadPage {
 	const refused = unreadableText(unreadable);
 	if (messages.length === 0) return { text: refused === "" ? "Inbox empty." : refused, shown: 0 };
@@ -244,9 +257,18 @@ export function formatInbox(
 	// The unreadable files are not waiting to be read, so they are not part of what a second
 	// `read` would return: counting them here is how a tail promises mail nobody can have.
 	const more = Math.max(0, messages.length - shown + waiting - unreadable.length);
-	if (more > 0) lines.push(`… ${more} more in the inbox — run \`read\` again.`);
+	// The caller offers the page's last id; a row the byte budget cut is not the way on, because a
+	// cursor past a message nobody saw skips it. So the tail names the last row it printed.
+	const cursor = next === undefined ? undefined : (messages[shown - 1]?.id ?? next);
+	if (more > 0) {
+		lines.push(
+			cursor === undefined
+				? `… ${more} more in the inbox — run \`read\` again.`
+				: `… ${more} more in the inbox — run \`read\` again with \`after: "${cursor}".`,
+		);
+	}
 	if (refused !== "") lines.push(refused);
-	return { text: lines.join("\n"), shown };
+	return { text: lines.join("\n"), shown, ...(more > 0 && cursor !== undefined ? { after: cursor } : {}) };
 }
 
 /**
@@ -254,12 +276,18 @@ export function formatInbox(
  *
  * `read` marks what it shows as told and keeps every file, so the count falls and no notice repeats
  * it — the sentence says the files are still there, because a reader who took this for a consume
- * would not know it can ask again.
+ * would not know it can ask again. The cursor the page names is passed back to the caller, which is
+ * what puts it in `details` as well as in the tail.
  */
-export function formatRead(messages: readonly BusMessage[], waiting = 0, unreadable: readonly string[] = []): string {
-	const read = formatInbox(messages, waiting, unreadable);
-	if (read.shown === 0) return read.text;
-	return `${read.text}\nMarked told; every file is kept, so \`read\` shows them again.`;
+export function formatRead(
+	messages: readonly BusMessage[],
+	waiting = 0,
+	unreadable: readonly string[] = [],
+	next?: string,
+): ReadPage {
+	const read = formatInbox(messages, waiting, unreadable, next);
+	if (read.shown === 0) return read;
+	return { ...read, text: `${read.text}\nMarked told; every file is kept, so \`read\` shows them again.` };
 }
 
 /**

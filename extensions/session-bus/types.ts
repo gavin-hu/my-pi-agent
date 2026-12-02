@@ -66,6 +66,15 @@ export interface InboxPeek {
 	 * once the caller pages past the front.
 	 */
 	unreadable: string[];
+	/**
+	 * Files left in the inbox *after* the last message this page returned.
+	 *
+	 * Counted from the walk that built the page rather than from `unread.size` minus what it
+	 * returned, because a page is bounded by two things: a burst of long bodies stops the text
+	 * before `limit` does, and the count the tail promises is the one a call carrying the page's
+	 * cursor reaches.
+	 */
+	remaining: number;
 }
 
 /**
@@ -186,5 +195,10 @@ export interface SessionDetails {
 	messages?: BusMessage[];
 	/** Files this build cannot read, named in the text and left on disk. */
 	unreadable?: string[];
+	/**
+	 * With read: the id the page ended on, when the inbox holds more past it — the cursor a second
+	 * read takes as `after`, so the caller never parses the tail.
+	 */
+	after?: string;
 	error?: string;
 }

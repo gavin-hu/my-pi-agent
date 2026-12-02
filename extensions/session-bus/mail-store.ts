@@ -65,13 +65,20 @@ export function createMailStore(dir: string): MailStore {
 	const inboxDir = paths.inboxOf;
 
 	/**
-	 * Up to `limit` messages from the front of a recipient's inbox, oldest first.
+	 * Up to `limit` messages from a recipient's inbox, oldest first, from `after` when it is given.
 	 *
-	 * The front is the queue, not a detail: a page starts there so a limit never starves, and the
-	 * caller names the ids it already has to read on past it. The order is when the mail arrived,
-	 * not the clock the sender stamped it with, so no peer's clock decides where its mail sits. A
-	 * file name holds the id, so a skip costs no read — which is what lets a watch page a backlog
-	 * one poll at a time without reading the same file twice.
+	 * The front is the queue, not a detail: with no cursor a page starts there, and the caller names
+	 * the ids it already has (`known`) to read on past them. An `after` is a cursor instead of a set
+	 * — the id the last page ended on, found in this same walk — so a backlog is reachable one page at
+	 * a time however deep it is. The order is when the mail arrived, not the clock the sender stamped
+	 * it with, so no peer's clock decides where its mail sits. A file name holds the id, so both the
+	 * skip and the cursor cost no read.
+	 *
+	 * A cursor the inbox no longer holds is refused rather than silently read as the front — the page
+	 * it would show is the one the caller already has — and refused before anything is marked told,
+	 * so a rejected read leaves every cursor where it was. The `remaining` count is the walk's own:
+	 * the files strictly after the last message the page returned, which is what a call carrying this
+	 * page's cursor reaches and the number the tail prints.
 	 *
 	 * Nothing here deletes: a read keeps every file, so a second read shows them again. A file this
 	 * build cannot validate is named back to the caller instead of being removed: it may be mail a
@@ -87,13 +94,22 @@ export function createMailStore(dir: string): MailStore {
 	async function readMessages(
 		directory: string,
 		names: readonly string[],
-		options: { limit: number; known?: ReadonlySet<string> },
-	): Promise<{ messages: BusMessage[]; unreadable: string[] }> {
-		const { limit, known } = options;
+		options: { limit: number; known?: ReadonlySet<string>; after?: string },
+	): Promise<{ messages: BusMessage[]; unreadable: string[]; remaining: number }> {
+		const { limit, known, after } = options;
 		const messages: BusMessage[] = [];
 		const unreadable: string[] = [];
-		for (const name of names) {
+		const found = after === undefined ? -1 : names.findIndex((name) => idOfFile(name) === after);
+		if (after !== undefined && found < 0) {
+			throw new Error(
+				`the inbox no longer holds ${sanitizeLine(after)}, so there is no page after it — run \`read\` without \`after\` for the front`,
+			);
+		}
+		// The last file the page returned, by position: the files after it are what is left.
+		let last = -1;
+		for (let index = found + 1; index < names.length; index += 1) {
 			if (messages.length >= limit) break;
+			const name = names[index] as string;
 			if (known?.has(idOfFile(name))) continue;
 			const path = join(directory, name);
 			const message = readJsonAs(path, isBusMessage);
@@ -104,10 +120,11 @@ export function createMailStore(dir: string): MailStore {
 				continue;
 			}
 			messages.push(message);
+			last = index;
 		}
 		// In the order it walked: the page a read shows is the front of the inbox, and a message's own
 		// `at` cannot reorder it after the fact.
-		return { messages, unreadable };
+		return { messages, unreadable, remaining: last < 0 ? names.length - found - 1 : names.length - 1 - last };
 	}
 
 	/**
@@ -143,8 +160,8 @@ export function createMailStore(dir: string): MailStore {
 		async peek(id, options) {
 			const directory = inboxDir(id);
 			const names = await listMessages(directory);
-			const { messages, unreadable } = await readMessages(directory, names, options);
-			return { mail: messages, unread: new Set(names.map(idOfFile)), unreadable };
+			const { messages, unreadable, remaining } = await readMessages(directory, names, options);
+			return { mail: messages, unread: new Set(names.map(idOfFile)), unreadable, remaining };
 		},
 
 		/**

@@ -116,6 +116,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `session-bus`: a read that cannot reach past the first page of a busy inbox (#1152)
+
 - `plan`: the review reads and draws the promise it approves (#1155)
 
 - `board`: plan mode and the envelope share one tool set (#1154)
