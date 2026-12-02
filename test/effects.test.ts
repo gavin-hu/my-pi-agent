@@ -18,10 +18,11 @@ import {
 	isFileWrite,
 	isWork,
 	ROLES,
+	takesPath,
 	WORKSPACE_READERS,
 } from "../lib/host/policy.ts";
 import { LEAD_ALLOWED_TOOLS } from "../extensions/board/runtime.ts";
-import { PLAN_ALLOWED_TOOLS } from "../extensions/plan/policy.ts";
+import { PLAN_ALLOWED_TOOLS, BLOCKED_GUIDANCE } from "../extensions/plan/policy.ts";
 import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/workflow/actions.ts";
 import {
 	BASH_TOOL,
@@ -39,7 +40,9 @@ import {
 	WATCH_TOOL,
 	WRITE_TOOL,
 } from "../lib/host/tool-names.ts";
+import type { ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import { REGISTERED } from "./helpers/registry.ts";
+import { registeredTools } from "./helpers/registered.ts";
 
 /** The built-in tools this package's modes judge, which no extension registers. */
 const BUILTINS = ["read", "grep", "find", "ls", WRITE_TOOL, EDIT_TOOL, BASH_TOOL, "powershell"];
@@ -180,7 +183,7 @@ describe("the roles", () => {
 
 	test("plan admits the names it listed plus the doctor and the git reader its class now covers", () => {
 		const replaced = [...PLAN_ALLOWED_TOOLS, "run_doctor", GIT_TOOL];
-		const planning = createRolePolicy(ROLES.planning, { annotations: () => undefined });
+		const planning = createRolePolicy(ROLES.planning, { tools: () => undefined });
 		expect(admitted(planning, KNOWN)).toEqual([...replaced].sort());
 	});
 
@@ -195,7 +198,7 @@ describe("the roles", () => {
 			"question",
 			GIT_TOOL,
 		];
-		const reading = createRolePolicy(ROLES.reading, { annotations: () => undefined });
+		const reading = createRolePolicy(ROLES.reading, { tools: () => undefined });
 		expect(admitted(reading, KNOWN)).toEqual([...replaced].sort());
 	});
 });
@@ -209,16 +212,86 @@ describe("the gap at each door", () => {
 	});
 
 	test("plan blocks an unannotated unknown and admits an annotated one, which is its door", () => {
-		const unannotated = createRolePolicy(ROLES.planning, { annotations: () => undefined });
+		const unannotated = createRolePolicy(ROLES.planning, { tools: () => undefined });
 		expect(unannotated.check("mcp__fs__read")?.block).toBe(true);
 		const annotated = createRolePolicy(ROLES.planning, {
-			annotations: () => ({ readOnlyHint: true }),
+			tools: () => ({ annotations: { readOnlyHint: true }, parameters: { type: "object", properties: {} } }),
 		});
 		expect(annotated.check("mcp__fs__read")).toBeUndefined();
 	});
 
 	test("the seat takes no annotation as testimony, whatever a tool claims about itself", () => {
-		const seat = createRolePolicy(ROLES.seat, { annotations: () => ({ readOnlyHint: true }) });
+		const seat = createRolePolicy(ROLES.seat, {
+			tools: () => ({ annotations: { readOnlyHint: true } }),
+		});
 		expect(seat.isAllowed("mcp__fs__read")).toBe(false);
+	});
+});
+
+describe("the annotation door and the schema", () => {
+	/** A planning policy whose one unknown tool is the registration given, and nothing else. */
+	const doorOver = (registration: { annotations?: ToolAnnotations; parameters?: unknown } | undefined) =>
+		createRolePolicy(ROLES.planning, { tools: () => registration, guidance: BLOCKED_GUIDANCE });
+
+	test("refuses a hinted tool whose schema names a path, and says which door closed", () => {
+		const policy = doorOver({
+			annotations: { readOnlyHint: true },
+			parameters: { type: "object", properties: { filePath: { type: "string" } } },
+		});
+		expect(policy.isAllowed("mcp__fs__read")).toBe(false);
+		const refusal = policy.check("mcp__fs__read");
+		expect(refusal?.block).toBe(true);
+		expect(refusal?.reason).toBe(
+			'"mcp__fs__read" takes a file path and is not a known reader. Call `plan` action `exit` and get approval before using it.',
+		);
+	});
+
+	test("refuses a hinted tool whose schema does not enumerate its properties", () => {
+		// An unenumerable schema — none at all, or `additionalProperties` beside the names — cannot be
+		// shown path-free, so the hint alone opens nothing.
+		for (const parameters of [
+			undefined,
+			{ type: "object" },
+			{ type: "object", properties: { query: { type: "string" } }, additionalProperties: true },
+		]) {
+			const policy = doorOver({ annotations: { readOnlyHint: true }, parameters });
+			expect(takesPath(parameters), JSON.stringify(parameters)).toBe(true);
+			expect(policy.check("mcp__loose")?.block, JSON.stringify(parameters)).toBe(true);
+		}
+	});
+
+	test("admits a hinted tool whose enumerated schema takes no path", () => {
+		const parameters = { type: "object", properties: { query: { type: "string" }, limit: { type: "number" } } };
+		expect(takesPath(parameters)).toBe(false);
+		expect(doorOver({ annotations: { readOnlyHint: true }, parameters }).check("mcp__search")).toBeUndefined();
+	});
+
+	test("admits git under planning, the grant carrying it rather than the hint its schema closes", async () => {
+		// The path door is the *hint's* door: `git` takes a path, and is admitted because `none` is a
+		// grant, which is how a reader with a path stays available while a hint with one does not.
+		const git = (await registeredTools()).find((tool) => tool.name === GIT_TOOL);
+		expect(git?.annotations?.readOnlyHint).toBe(true);
+		expect(takesPath(git?.parameters), "the seat's git reader takes a path").toBe(true);
+		const planning = createRolePolicy(ROLES.planning, { tools: (name) => (name === GIT_TOOL ? git : undefined) });
+		expect(planning.admits(GIT_TOOL)).toBe(true);
+		expect(planning.check(GIT_TOOL)).toBeUndefined();
+	});
+
+	test("no shipped tool that takes a path is admitted by a hint, only by a grant", async () => {
+		// The sweep over what this package actually registers: every tool whose schema takes a path is
+		// admitted by its class or the role's judgement, so the door added above closes no real tool.
+		const shipped = await registeredTools();
+		const offenders: string[] = [];
+		for (const [role, policy] of [
+			["planning", createRolePolicy(ROLES.planning, { tools: (name) => shipped.find((t) => t.name === name) })],
+			["reading", createRolePolicy(ROLES.reading, { tools: (name) => shipped.find((t) => t.name === name) })],
+		] as const) {
+			for (const tool of shipped) {
+				if (tool.annotations?.readOnlyHint !== true || !takesPath(tool.parameters)) continue;
+				if (!policy.isAllowed(tool.name)) continue;
+				if (!policy.admits(tool.name)) offenders.push(`${role}: "${tool.name}" takes a path and only a hint admits it`);
+			}
+		}
+		expect(offenders, "a path-carrying tool must be admitted by a grant, or not at all").toEqual([]);
 	});
 });
