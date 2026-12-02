@@ -30,7 +30,7 @@ import { overLimit } from "../core/copy.ts";
 import type { Card, FieldError, Landing } from "./card.ts";
 
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
-import { type Delegation, isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
+import { isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
 
 /**
  * The seat a session holds, when it holds one: absent is a peer.
@@ -187,15 +187,6 @@ export interface Contract {
 	verify?: string;
 	/** Who approved this wording, and when. Absent until somebody who does not hold the card reads it. */
 	approved?: SignRecord;
-	/**
-	 * The one pen a person has lent this card, while it lasts: one session, one card, one sign.
-	 *
-	 * It rides the contract for the reason the request does — a changed line drops both by
-	 * construction, so a wording nobody read cannot keep a pen — and the sign that spends it clears it
-	 * in the same write. There is no second file: the card is already locked, replicated and read under
-	 * one rule, and a grant is a fact about this card.
-	 */
-	delegation?: Delegation;
 	/**
 	 * What a session presented for the sign this card owes, while no pen has written it yet.
 	 *
@@ -415,12 +406,8 @@ export function isContract(value: unknown): value is Contract {
 
 /** The words one sign is refused with, wherever the refusal is written. */
 export interface SignWords {
-	/** What a session with no pen of its own is told: the keyboard, and the word that lends it one. */
-	readonly notSigner: (id: string, actor: Pick<Actor, "label">) => string;
-	/** What a holder that cannot sign is told. */
+	/** What a holder that cannot sign is told: the card is its own, and the pen is somebody else's. */
 	readonly holder: string;
-	/** What a holder that carries a lent pen has to do first. */
-	readonly release: string;
 	/** What the move gate says when nobody has signed: the way out, naming the keyboard. */
 	readonly missing: (id: string) => string;
 	/** What the card's owner reads when the sign lands: who signed, and the move it unlocked. */
@@ -452,10 +439,7 @@ export const TELL_FIELDS: Record<NoticeField, ToldField> = {
 
 export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	approve: {
-		notSigner: (id, actor) =>
-			`#${id}'s contract is a person's to sign: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen.`,
 		holder: "Its contract is signed by somebody who does not hold it.",
-		release: "Release the card before signing it: the pen is not also the holder's.",
 		missing: (id) =>
 			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and \`/board sign ${id}\` signs it at the keyboard.`,
 		signed: (card, by) =>
@@ -463,10 +447,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs a person's \`review\`.`,
 	},
 	review: {
-		notSigner: (id, actor) =>
-			`#${id} is a person's to spot-check: \`/board sign ${id}\` at the keyboard, or \`/board lend ${id}\` lends ${actor.label} the pen.`,
 		holder: "A card is spot-checked by somebody who does not hold it.",
-		release: "Release the card before spot-checking it: the pen is not also the holder's.",
 		missing: (id) =>
 			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and \`/board sign ${id}\` signs it at the keyboard.`,
 		// Two signs, two announcements: a spot-check opens the last move, while one made by

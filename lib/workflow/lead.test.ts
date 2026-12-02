@@ -15,7 +15,6 @@ import {
 	CORE,
 	doneOf,
 	executing,
-	grantTo,
 	NOW,
 	PERSON,
 	provedFor,
@@ -30,7 +29,6 @@ import {
 	holderRefusal,
 	missingSign,
 	penRefusal,
-	signRefusal,
 	staleSpotCheck,
 	unverifiedSpotCheck,
 } from "./lead.ts";
@@ -96,50 +94,10 @@ describe("penRefusal", () => {
 	});
 });
 
-describe("signRefusal", () => {
-	test("the person signs both words on any board", () => {
-		expect(signRefusal(CARD, personActor(), "approve", NOW, "person")).toBeUndefined();
-		expect(signRefusal(CARD, personActor(), "review", NOW, "lead")).toBeUndefined();
-	});
-
-	test("a session with no pen is told whose signature the gate takes, and how to ask", () => {
-		expect(signRefusal(CARD, PEER, "approve", NOW, "person")).toContain("the pen is the person's, or the lead's");
-		expect(signRefusal(CARD, PEER, "review", NOW, "lead")).toContain("api-core");
-	});
-
-	test("the seat signs on a board whose authority is the lead, and only there", () => {
-		const seated = { ...OTHER, seat: "held" as const };
-		expect(signRefusal(CARD, seated, "approve", NOW, "lead")).toBeUndefined();
-		expect(signRefusal(CARD, seated, "approve", NOW, "person")).toContain("board.authority");
-	});
-
-	test("a session spending a granted pen passes the same gate", () => {
-		const lent = grantTo(
-			card({ lane: "plan", contract: { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" } }),
-			PEER,
-			"approve",
-		);
-		expect(signRefusal(lent, PEER, "approve", NOW, "person")).toBeUndefined();
-		// The pen buys one word and lapses: the same session is refused the other, and this one after.
-		expect(signRefusal(lent, PEER, "review", NOW, "person")).toContain("the pen is the person's");
-		expect(signRefusal(lent, PEER, "approve", NOW + 1, "person")).toContain("the pen is the person's");
-	});
-});
-
 describe("holderRefusal", () => {
-	test("a holder with a pen is told to release the card, and one without is told whose sign it is", () => {
-		const held = card({
-			lane: "plan",
-			contract: { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" },
-		});
-		expect(holderRefusal(grantTo(held, PEER, "approve"), PEER, "approve", NOW)).toBe(
-			"Release the card before signing it: the pen is not also the holder's.",
-		);
-		expect(holderRefusal(grantTo(held, PEER, "review"), PEER, "review", NOW)).toBe(
-			"Release the card before spot-checking it: the pen is not also the holder's.",
-		);
-		expect(holderRefusal(CARD, PEER, "approve", NOW)).toBe("Its contract is signed by somebody who does not hold it.");
-		expect(holderRefusal(CARD, PEER, "review", NOW)).toBe("A card is spot-checked by somebody who does not hold it.");
+	test("a holder is told the card is its own, and the pen somebody else's", () => {
+		expect(holderRefusal("approve")).toBe("Its contract is signed by somebody who does not hold it.");
+		expect(holderRefusal("review")).toBe("A card is spot-checked by somebody who does not hold it.");
 	});
 });
 

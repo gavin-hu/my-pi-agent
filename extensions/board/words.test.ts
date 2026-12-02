@@ -35,12 +35,11 @@ const long = (entry: BoardWord): string => {
 
 describe("/board's words", () => {
 	test("names every word it accepts, in the order a user meets them", () => {
-		// The vocabulary is the user-facing contract, so it is literal here: the pen's two words, then
+		// The vocabulary is the user-facing contract, so it is literal here: the pen's three words, then
 		// the session's own. A word that writes something the `board` tool owns is not on this surface,
 		// which is why there is no lane, contract or sweep word to list.
 		expect(BOARD_WORDS.map((entry) => long(entry))).toEqual([
 			"sign <id> --why <sentence>",
-			"lend <id> [<term>]",
 			"hold <id> --why <sentence>",
 			"next",
 			"stop",
@@ -49,7 +48,7 @@ describe("/board's words", () => {
 
 	test("no longer knows a word it retired, and lists the ones it has", async () => {
 		// Each spelling the surface used to carry lands on one line, in the words that replaced it: the
-		// gate is derived (`sign`), the pen is lent (`lend`), the tab is a flag, and the sweep and the read
+		// gate is derived (`sign`), a person's brake is `hold`, the tab is a flag, and the sweep and the read
 		// are the `board` tool's alone.
 		for (const retired of ["approve", "review", "delegate", "status", "team", "archive", "exit"]) {
 			const { calls, notifications } = await run(`${retired} 4`);
@@ -86,8 +85,8 @@ describe("/board's words", () => {
 		);
 		const second = await run("sign 4 5");
 		expect(second.notifications.at(-1)).toBe("board: sign takes one card — try /board sign <id>");
-		const third = await run("lend 4 15m 9");
-		expect(third.notifications.at(-1)).toBe("board: lend takes one card and one term — try /board lend <id> [<term>]");
+		// The flag owns the rest of the line, so a card after it is the reason, not a second card: what the
+		// row refuses is a card it does not take, which `next` answers above.
 	});
 
 	test("warns about a word it does not know, and lists the ones it does", async () => {

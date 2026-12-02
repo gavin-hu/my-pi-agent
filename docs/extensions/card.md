@@ -81,8 +81,8 @@ a team, since the message goes to a session name a peer resolves, and refuses `t
 at the keyboard typing `/board sign <id>`; the review gate runs the contract's `verify` command first, in the tree
 `root` names, and refuses the ask when the module or suite size gates are red or the command fails. A `root` that
 names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
-not sign a card it holds — it releases it first — and the seat is not the pen: `/board lend <id> [15m]` lends the
-session that presented one signature. A sign that the card has outgrown is re-made by presenting again; a sign a
+not sign a card it holds — it releases it first — and the seat is the pen only where `board.authority` says
+`lead`. A sign that the card has outgrown is re-made by presenting again; a sign a
 card no longer owes is refused rather than silently kept.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and

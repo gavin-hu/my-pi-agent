@@ -58,16 +58,6 @@ export const CONFIG: BoardConfig = boardConfig({
 	authority: "lead",
 });
 
-/**
- * The pen the person lent one session for one word: a card carrying the delegation a person's
- * `/board lend` writes, so a case about a session's own pen states the record rather than a gate.
- */
-export function grantTo(card: Card, who: Actor, sign: "approve" | "review", until = NOW + 1): Card {
-	const contract = card.contract;
-	if (contract === undefined) throw new Error("a card with no contract has no pen to lend");
-	return { ...card, contract: { ...contract, delegation: { id: who.id ?? "", label: who.label, sign, at: 0, until } } };
-}
-
 /** The index one board is to an operation. */
 export type Board = ReturnType<typeof indexOf>;
 
