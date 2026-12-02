@@ -65,13 +65,16 @@ describe("one card in flight", () => {
 		expect((await store.mutate(second, { kind: "claim" }, CORE, NOW)).ok).toBe(true);
 	});
 
-	test("an assignment to a session at its cap is refused, and the card is untouched", async () => {
+	test("a claim reads the claimant's cap, so an offer to a busy peer costs nothing", async () => {
 		const store = board();
 		const [held] = await makeCards(store, 1);
 		await store.mutate(held, { kind: "claim" }, OTHER, NOW);
 		const [spare] = await makeCards(store, 1);
 
-		const refused = await store.mutate(spare, { kind: "assign", to: { id: OTHER.id, label: OTHER.label } }, CORE, NOW);
+		// A hand no longer spends the peer's slot: it records an offer, which the peer's own claim answers.
+		const offered = await store.mutate(spare, { kind: "offer", to: { id: OTHER.id, label: OTHER.label } }, CORE, NOW);
+		expect(offered.ok).toBe(true);
+		const refused = await store.mutate(spare, { kind: "claim" }, OTHER, NOW);
 		expect(refused).toMatchObject({
 			ok: false,
 			error: `billing-other already holds #${held} (plan): finish it, or release it to the pool first.`,

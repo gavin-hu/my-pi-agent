@@ -1,20 +1,19 @@
 /**
- * The notice text `lib/workflow/notice.ts` composes: a handoff, an offer, and the owner one records.
+ * The notice text `lib/workflow/notice.ts` composes for a hand: an offer, and the peer a name reaches.
  *
  * No `notice.ts` lives beside this file — the module is `lib/workflow/`'s, shared by `board` and
  * `team` — and the ask's own sentence is `ask.test.ts`'s, because the verb that mints it owns it.
- * The card is written before any of these messages exists, so the cases pin what a peer reads about
- * a card that is already its own — the one condition a reclaim can still change — and what a peer
- * the roster cannot name becomes, which is an owner and never an id.
+ * An offer names a peer and holds it to nothing, so the cases pin the two halves a reader must not
+ * confuse: the card is nobody's, and claiming it is the next step whoever the message was sent to.
  */
 
 import { describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/board/card.ts";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
 import { MAX_MESSAGE_TEXT } from "../../lib/session/mail.ts";
-import { actorFor, handoffText, noticeText, offerText, ownerFor } from "../../lib/workflow/notice.ts";
+import { actorFor, noticeText, offerText } from "../../lib/workflow/notice.ts";
 
-/** A claimed card, which is what a handoff describes. */
+/** A card in the pool, which is what an offer describes. */
 function card(overrides: Partial<Card> = {}): Card {
 	return cardFixture("4", {
 		lane: "execute",
@@ -27,63 +26,6 @@ function card(overrides: Partial<Card> = {}): Card {
 		...overrides,
 	});
 }
-
-describe("handoffText", () => {
-	test("names the card, its outcome, and says the card is already the peer's", () => {
-		const text = handoffText(card(), "billing-core");
-		expect(text).toContain('Handoff: #4 "Billing webhook accepts orders" is yours, billing-core.');
-		expect(text).toContain("Paths: src/billing");
-		// The card is written before the message exists, so the first step is the contract — a claim
-		// would be the no-op the order no longer needs.
-		expect(text).toContain('Write its contract with board action "contract"');
-		expect(text).not.toContain('action "claim"');
-	});
-
-	test("names the two moves that need a sign, and who gives it", () => {
-		const text = handoffText(card(), "billing-core");
-		// The next move after "write the contract" is `execute`, which the store refuses
-		// without an `approve`; `done` is refused without its `review`. A message that named
-		// those moves and not their signer was an instruction to be refused. The verb, not just
-		// the word: #151 gives the refusal the same channel, so the two say one thing about who
-		// a peer asks.
-		expect(text).toContain("`blocked` is yours to set");
-		expect(text).toContain("needs the contract `approve`d");
-		expect(text).toContain("`done` needs a `review` — present each with `board` and ");
-		expect(text).toContain("and the person signs it at the keyboard");
-	});
-
-	test("carries the plan when one is recorded, and the note when there is one", () => {
-		const text = handoffText(
-			card({ planPath: "~/.pi/agent/plans/k/one.md" }),
-			"billing-core",
-			"start with the webhook",
-		);
-		expect(text).toContain("Plan: ~/.pi/agent/plans/k/one.md");
-		expect(text).toContain("Note: start with the webhook");
-	});
-
-	test("says what to do if the card was taken back after the message", () => {
-		// The write lands first, so the only way the peer reads another owner is a reclaim in
-		// between — one condition, not the two the old send-first order had.
-		const text = handoffText(card(), "billing-core");
-		expect(text).toContain("If the board shows another owner");
-		expect(text).toContain("leave it alone and say so with `session send`");
-		expect(text).not.toContain("claim it with");
-		expect(text.indexOf("taken back")).toBeLessThan(text.indexOf("Paths:"));
-	});
-
-	test("stays inside the send limit, however many paths a card carries", () => {
-		const long = card({ paths: Array.from({ length: 60 }, (_, index) => `${"x".repeat(190)}${index}`) });
-		// The clip is composition's (`noticeText`), so the text a door sends is the one asserted here.
-		const text = noticeText("assign", long, { to: "billing-core" });
-		expect(text.length).toBeLessThanOrEqual(MAX_MESSAGE_TEXT);
-		// A clipped message must keep the step it was sent to give: the paths are the only
-		// line long enough to push the gates past the limit, so both sentences come before them.
-		expect(text).toContain("and the person signs it at the keyboard");
-		expect(text).toContain("was taken back after this message");
-		expect(text).toContain("leave it alone and say so with `session send`");
-	});
-});
 
 describe("offerText", () => {
 	test("says the card is unclaimed, and that claiming it is the next step", () => {
@@ -102,12 +44,29 @@ describe("offerText", () => {
 		expect(text).toContain("and the person signs it at the keyboard");
 	});
 
+	test("says a named offer is advice, where a broadcast says the first claim wins", () => {
+		// The two audiences differ in one thing and the sentence has to carry it: the session named
+		// hears first, and nobody else is refused — an offer's writer holds no veto.
+		expect(offerText(card(), undefined, "billing-core")).toContain(
+			"It was offered to you first, and anyone may still claim it",
+		);
+		expect(offerText(card())).toContain("First to claim it takes it");
+	});
+
 	test("carries the plan and the note, and stays inside the send limit", () => {
 		const text = offerText(card({ planPath: "~/.pi/agent/plans/k/one.md" }), "whoever is free");
 		expect(text).toContain("Plan: ~/.pi/agent/plans/k/one.md");
 		expect(text).toContain("Note: whoever is free");
 		const long = card({ paths: Array.from({ length: 60 }, (_, index) => `${"x".repeat(190)}${index}`) });
 		expect(offerText(long).length).toBeLessThanOrEqual(MAX_MESSAGE_TEXT);
+	});
+
+	test("composes through the row, which is what a door sends", () => {
+		// The clip is composition's (`noticeText`), so the text a door sends is the one asserted here.
+		const long = card({ paths: Array.from({ length: 60 }, (_, index) => `${"x".repeat(190)}${index}`) });
+		const text = noticeText("offer", long, { to: "billing-core", note: "start with the webhook" });
+		expect(text.length).toBeLessThanOrEqual(MAX_MESSAGE_TEXT);
+		expect(text).toContain("and the person signs it at the keyboard");
 	});
 });
 
@@ -141,31 +100,11 @@ describe("actorFor", () => {
 
 	test("records the label alone when two live sessions share it", () => {
 		// The send refuses an ambiguous label in its own sentence, so nothing is delivered under it — and
-		// the card must not credit the message to whichever record the bus listed first.
+		// the offer must not credit the message to whichever record the bus listed first.
 		const shared = [
 			{ id: "s-1", label: "billing-core", state: "live" as const },
 			{ id: "s-2", label: "Billing-Core", state: "live" as const },
 		];
 		expect(actorFor(shared, "billing-core")).toEqual({ label: "billing-core" });
-	});
-});
-
-describe("ownerFor", () => {
-	const handoff = { at: 7, told: { at: 7 } };
-
-	test("records the label the bus wrote for, and the requested one when there is none", () => {
-		expect(ownerFor("billing-core", ["billing-core"], handoff)).toEqual({
-			label: "billing-core",
-			handoff: { at: 7, told: { at: 7 }, unresolved: true },
-		});
-		expect(ownerFor("billing-core", [], handoff).label).toBe("billing-core");
-		expect(ownerFor("s-core", ["billing-core"], handoff).label).toBe("billing-core");
-	});
-
-	test("marks the handoff unresolved, because the label is all it could learn", () => {
-		// The marker is what stops `holds` falling back to the label: without it the next session to
-		// draw that label would inherit every write on the card.
-		expect(ownerFor("billing-core", [], { at: 9 }).handoff).toEqual({ at: 9, unresolved: true });
-		expect(ownerFor("billing-core", [], { at: 9 }).id).toBeUndefined();
 	});
 });

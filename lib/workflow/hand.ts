@@ -1,42 +1,29 @@
 /**
- * `card hand`: record the card's next owner, then tell it — or, with `to: "*"`, offer it to everyone.
+ * `card hand`: offer the card to one peer, or to every live one — one verb, two addresses.
  *
- * One verb over the two things a lead used to spell separately: a handoff to one peer and a broadcast
- * to the live ones. The difference is the audience and nothing else — one records an owner, the other
- * records the moment the offer was made — so the audience is a field and the verb stays one. State
- * first either way: the peer reads a card that already holds it, and a send that fails leaves the card
- * owned with the handoff owed, which is what makes a repeat of the same call the retry rather than a
- * second attempt at a first one.
+ * An offer is advice recorded as one moment: `offeredAt`, plus `offeredTo` when the caller named a
+ * peer. Nobody is made an owner, so a hand can never spend a session's WIP slot on work it never
+ * took, and a hander that dies mid-call leaves a card nobody holds rather than one owned by a
+ * session that never accepted it. `claim` is the acceptance, by the named peer or by anyone faster.
  *
- * A send a rule would refuse is never made: the write is prechecked through the store's own
- * `refusalFor`, the same decision `mutate` will make and with the store's own limits, so a handoff for
- * a card nobody could take costs no message. The row's `told` half decides whether a delivered message
- * is settled — a handoff settles so a repeat can re-send, an offer has nothing to re-send — and that is
- * read from the notice table rather than passed as a flag.
+ * State first: the offer is on the card before the message exists, so a send that fails is an offer
+ * nobody heard rather than one that was never made, and a repeat of the same call is the retry. An
+ * offer owes no reply — its notice row owns no `told` half — so nothing has to settle, and a repeat
+ * cannot re-send a message that already landed.
  */
 
 import { messageOf } from "../core/errors.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Card, type CardOwner } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import type { NoticeField } from "../board/contract.ts";
 import { createDeliver, type Deliver, type DeliveryFailure } from "../session/client.ts";
 import { sameWord } from "../session/who.ts";
 import { refusal } from "./answer.ts";
 import type { CallResult, CallSeams } from "./call.ts";
 import type { BoardStore } from "./door.ts";
 import { refusalFor } from "./door.ts";
-import {
-	formatHandoff,
-	formatHandoffFailure,
-	formatHandoffUnsent,
-	formatNotSent,
-	formatOffer,
-	formatOfferFailure,
-	formatOfferUnsent,
-	noTeamLine,
-} from "./hand-text.ts";
-import { actorFor, composeNotice, NOTICES, type NoticeKind, ownerFor } from "./notice.ts";
+import { formatOffer, formatOfferFailure, formatOfferUnsent, noTeamLine } from "./hand-text.ts";
+import { actorFor, composeNotice, type NoticeKind } from "./notice.ts";
 import type { CardOp } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 import { ambiguousLabel, lookupPeer, type PeerRow, peersWithAlarm } from "../session/roster.ts";
@@ -61,9 +48,9 @@ export interface HandCall {
 	note: string | undefined;
 }
 
-/** Hand the card to a peer, or offer it to every live one. */
+/** Offer the card to a peer, or to every live one. */
 export async function handCard(call: HandCall): Promise<CallResult> {
-	const { store, me, now, id, to, note, labelled } = call;
+	const { store, me, id, to, note, labelled } = call;
 	const deliver = call.deps.notify ?? createDeliver(call.pi);
 	const card = await store.read(id);
 	if (card === undefined) return refusal("hand", me, `${cardRef(id)} does not exist.`);
@@ -75,46 +62,54 @@ export async function handCard(call: HandCall): Promise<CallResult> {
 			card,
 		);
 	}
-	// A handoff to yourself is not a claim: it writes a message into your own inbox and records you as
-	// the owner without the claim's next step. `take` is that act.
+	// Offering to yourself is not a claim: it writes a message into your own inbox and records nothing
+	// else. `take` is that act.
 	if ((me.id !== undefined && to === me.id) || sameWord(to, me.label)) {
-		return refusal("hand", me, `${cardRef(id)} cannot be handed to yourself: \`take\` is that act.`, card);
+		return refusal("hand", me, `${cardRef(id)} cannot be offered to yourself: \`take\` is that act.`, card);
 	}
-	// The gate, and the first thing a verb that reaches another session asks: a card's owner is a name
-	// peers resolve, and a handoff from a session on no team reaches one a peer cannot answer.
+	// The gate, and the first thing a verb that reaches another session asks: a card's offer is a name
+	// peers resolve, and an offer from a session on no team reaches one a peer cannot answer.
 	const gate = await import("./join.ts");
 	if (!(await gate.onTeam(call.runtime, call.ctx))) return refusal("hand", me, noTeamLine(), card);
 	try {
 		if (to === "*") return await offer(call, card, deliver, note, labelled);
-		return await assign(call, card, deliver, now, note, labelled);
+		// Who `to` names, asked once: an id the caller typed is resolved to its peer rather than compared
+		// as a label, and a name two live records share is refused before the card is touched.
+		const reached = await deliver.peers(call.ctx).catch(() => undefined);
+		const named = nameTarget(reached, to);
+		if (named.error !== undefined) return refusal("hand", me, named.error, card);
+		return await offer(call, card, deliver, note, labelled, named.owner ?? actorFor(reached, to));
 	} catch (error) {
 		return refusal("hand", me, messageOf(error));
 	}
 }
 
-/** `to: "*"`: record that the card was offered, then broadcast it. */
+/**
+ * Record the offer, then send it — to one peer when `target` is named, to the team when it is not.
+ *
+ * The write is the same either way, because an offer is one fact: the moment, and who it was
+ * addressed to. What the audience changes is the address the notice goes to, which is why the board's
+ * own refusals are asked once and the message is the only thing that can fail differently.
+ */
 async function offer(
 	call: HandCall,
 	card: Card,
 	deliver: Deliver,
 	note: string | undefined,
 	labelled: { ownerLabel?: string },
+	target?: CardOwner,
 ): Promise<CallResult> {
 	const { store, me } = call;
-	const refused = await refusalFor(store, card, { kind: "offer" }, me);
+	const op: CardOp = target === undefined ? { kind: "offer", ...labelled } : { kind: "offer", to: target, ...labelled };
+	const refused = await refusalFor(store, card, op, me);
 	if (refused !== undefined) return refusal("hand", me, refused, card);
-	// State first: the moment is recorded before the broadcast, and a broadcast that fails is an offer
-	// nobody heard rather than an offer that was never made.
-	const written = await writeOnce(call, card, { kind: "offer", ...labelled }, (current, reason) =>
-		formatOfferFailure(current, reason),
-	);
+	const written = await writeOnce(call, card, op, (current, reason) => formatOfferFailure(current, reason));
 	if ("result" in written) return written.result;
-	const sent = await sendNotice(call, "offer", written.card, "*", note, (current, reason) =>
+	const address = target === undefined ? "*" : (target.id ?? target.label);
+	const sent = await sendNotice(call, "offer", written.card, address, note, (current, reason) =>
 		formatOfferUnsent(current, reason),
 	);
 	if ("result" in sent) return sent.result;
-	// No settle, and that is the row's answer rather than this call's: `offer`'s notice owns no `told`
-	// half, so there is nothing a repeat could re-send.
 	const peers = await deliver.peers(call.ctx).catch(() => undefined);
 	const { silent, still } = alarmLines(peers, sent.delivered);
 	return {
@@ -123,67 +118,6 @@ async function offer(
 			action: "hand",
 			me,
 			card: written.card,
-			delivered: sent.delivered,
-			...alarmFields(silent, still, sent.failed),
-		},
-	};
-}
-
-/** A peer: resolve who it is, record the owner, then send the handoff. */
-async function assign(
-	call: HandCall,
-	card: Card,
-	deliver: Deliver,
-	now: number,
-	note: string | undefined,
-	labelled: { ownerLabel?: string },
-): Promise<CallResult> {
-	const { store, me, id, to } = call;
-	// Who `to` names, asked once: a card records the id the bus gave its holder, and `holds` compares ids
-	// first, so an id the caller typed is resolved to its peer rather than compared as a label. The same
-	// read answers the quiet and not-listening lines, so the owner and the clauses describe one roster.
-	const reached = await deliver.peers(call.ctx).catch(() => undefined);
-	const named = nameTarget(reached, to);
-	// A name two live records share is refused before the card is touched: no owner is recorded for a
-	// session the bus cannot name.
-	if (named.error !== undefined) return refusal("hand", me, named.error, card);
-	const target = named.owner ?? actorFor(reached, to);
-	// The board, not just the card: a card that waits on unfinished work, or a `plan` lane with no room,
-	// is refused here, so a handoff for it is never sent.
-	const refused = await refusalFor(store, card, { kind: "assign", to: target }, me);
-	if (refused !== undefined) return refusal("hand", me, refused, card);
-	// Before the message: this session must be on the bus, because the handoff names it as the way back.
-	const gate = await import("./join.ts");
-	const { createRegister } = await import("../session/client.ts");
-	const joined = await gate.joinTeam(call.runtime, createRegister(call.pi), call.ctx);
-	if ("error" in joined)
-		return refusal("hand", me, formatNotSent(`${cardRef(id)} was not handed off to ${to}`, joined));
-	const handoff = { at: now };
-	const owner: CardOwner = target.id === undefined ? ownerFor(to, [], handoff) : { ...target, handoff };
-	// State first: the owner and the handoff are written before anything is sent, so the peer reads a card
-	// that already holds it.
-	const written = await writeOnce(call, card, { kind: "assign", to: owner, ...labelled }, (current, reason) =>
-		formatHandoffFailure(current, to, reason),
-	);
-	if ("result" in written) return written.result;
-	// Then the sentence, keyed by the card's clock so a retry folds into a copy still waiting.
-	const sent = await sendNotice(call, "assign", written.card, target.id ?? target.label, note, (current, reason) =>
-		formatHandoffUnsent(current, to, reason),
-	);
-	if ("result" in sent) return sent.result;
-	// Settled only once the bus took it, and only because the row owns a `told` half: the record a repeat
-	// reads, and the fact that no send can be a settled handoff.
-	await settleHandNotice(store, id, "assign", me, now);
-	// A card's live name, as the write's row would print it: the roster read named the owner.
-	const row = written.card.owner === undefined ? written.card : { ...written.card, owner: written.card.owner };
-	const { silent, still } = alarmLines(reached, sent.delivered);
-	return {
-		content: [{ type: "text", text: formatHandoff(row, sent.delivered, silent, still, sent.failed) }],
-		details: {
-			action: "hand",
-			me,
-			card: row,
-			...(row.owner === undefined ? {} : { assigned: row.owner }),
 			delivered: sent.delivered,
 			...alarmFields(silent, still, sent.failed),
 		},
@@ -240,27 +174,6 @@ async function sendNotice(
 	} catch (error) {
 		return { result: refusal("hand", call.me, unsent(card, messageOf(error)), card) };
 	}
-}
-
-/**
- * Record that the notice landed, when its row says one is owed, so the card stops owing it.
- *
- * The asymmetry between the two forms is read from the table rather than passed as a flag: `assign`'s
- * row has a `told` half and settles, `offer`'s has none and cannot. Only a send that landed reaches
- * here — a handoff nobody heard must keep owing, so that a repeat is the retry. A write that fails is
- * swallowed on purpose: the card keeps owing the announcement, so the failure costs a stale row rather
- * than a lost handoff.
- */
-async function settleHandNotice(
-	store: BoardStore,
-	id: string,
-	notice: NoticeKind,
-	me: Actor,
-	now: number,
-): Promise<void> {
-	if (NOTICES[notice].told === undefined) return;
-	const field: NoticeField = notice as NoticeField;
-	await store.mutate(id, { kind: "announced", notice: field }, me, now).catch(() => undefined);
 }
 
 /** The two alarms a delivered message carries, from one read of the roster. */

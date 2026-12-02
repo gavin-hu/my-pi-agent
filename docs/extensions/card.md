@@ -27,7 +27,7 @@ so a call with an id is this page and a call without one is [`board`](board.md)'
 | Ask for the contract's signature | `card present 4` — the approval gate, then a person types `/board sign 4` |
 | Block a card | `card move 4 lane: "blocked" blocker "dependency" blockedBy "waiting on the API owner"` |
 | Explain something | `card note 4 "why the retry is capped at three"` |
-| Hand it to a peer | `card hand 4 to kate` — one live session, or `*` for an offer to every one |
+| Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
 | Set it aside | `card shelve 4 note "waiting on the API owner" until "30d"`; `card unshelve 4` puts it back |
 | Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card move 4 lane: "done"` |
 | Put a finished card away | `card archive 4` — never one an open card still waits on; nothing un-archives |
@@ -68,9 +68,9 @@ already has, so a card blocked from `execute` resumes there and one blocked from
 frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims
 until that session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
 from an owner whose record says quiet or gone, with the card's previous state described in the notice it sends.
-`hand` writes the owner first and sends the handoff second, so a send that fails leaves the card owned and the
-message owed — running it again is the retry. `hand` needs a team, since a card's owner is a name a peer resolves,
-and refuses `to` yourself (`take` is that act) and a card the board would refuse to hand.
+`hand` records the offer first and sends the message second, so a send that fails leaves the card offered and
+the message owed — running it again is the retry, and `offeredTo` names the peer it was addressed to. `hand` needs
+a team, since the message goes to a session name a peer resolves, and refuses `to` yourself (`take` is that act).
 
 **The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is a person
 at the keyboard typing `/board sign <id>`; the review gate runs the contract's `verify` command first, in the tree
@@ -128,6 +128,6 @@ Toggle `board` in `/bytefly` to switch the tool off; a session on no team is off
 - [Work a board](../tutorials/first-board.md) — one card through both signatures.
 - [`board`](board.md) — the collection, the round, and the page.
 - [`team`](team.md) — the `/team` round that names a stopped owner's card.
-- [`session-bus`](session-bus.md) — the bus the handoffs and claims travel on.
+- [`session-bus`](session-bus.md) — the bus the offers and claims travel on.
 - [`plan`](plan.md) — the plan a contract points at.
 - [Troubleshooting](../troubleshooting.md) — when a gate refuses the session that holds the card.

@@ -39,12 +39,6 @@ export type HolderLabel = { ownerLabel?: string };
 export type CardOp =
 	/** Pull a backlog card into `plan`: the only way a card starts moving. */
 	| ({ kind: "claim" } & HolderLabel)
-	/**
-	 * Hand a pool card to `to`: the owner is recorded as given and the card enters `plan`. A held card
-	 * is refused — `reclaim` is how it changes hands — and the handoff record rides the owner, because
-	 * the door that sent the message is the one that knows whether it landed.
-	 */
-	| ({ kind: "assign"; to: CardOwner } & HolderLabel)
 	| ({ kind: "release" } & HolderLabel)
 	/**
 	 * Change lane. `blockedBy` and `blocker` are what a block records, and `artifact` is the
@@ -153,10 +147,10 @@ export type CardOp =
 			swept?: boolean;
 	  }
 	/**
-	 * Record that the card was offered to the team: `team offer` broadcasts it on the bus
-	 * and then writes this, because an event nobody answers otherwise leaves no trace.
+	 * Record that the card was offered: `hand` writes this and then sends it, and `to` names the peer
+	 * it was addressed to, which is advice — the card stays ownerless and any claim is the acceptance.
 	 */
-	| ({ kind: "offer" } & HolderLabel)
+	| ({ kind: "offer"; to?: CardOwner } & HolderLabel)
 	/**
 	 * Set a pool card aside: the one line saying why, and the moment it was bounded to when the
 	 * caller gave one. `until` is a width in milliseconds, added to the write's own clock by the
@@ -207,13 +201,6 @@ export interface BoardDetails {
 	narrowed?: boolean;
 	/** The card an action produced, or the one a refusal left untouched. */
 	card?: Card;
-	/**
-	 * The owner a `hand` recorded, for the line the transcript collapses to.
-	 *
-	 * A separate field from `card.owner` because a handoff that lost its message still recorded one, and
-	 * the row a reader sees is the owner the write made rather than the label a rename left behind.
-	 */
-	assigned?: CardOwner;
 	/** The peers a message reached, in the order the bus wrote them. */
 	delivered?: string[];
 	/** The peers a message could not be written for. */

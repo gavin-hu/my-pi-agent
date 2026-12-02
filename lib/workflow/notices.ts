@@ -16,7 +16,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card, owesHandoff } from "../board/card.ts";
+import { type Card } from "../board/card.ts";
 import type { NoticeField } from "../board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import { owesAnnouncement } from "./signs.ts";
@@ -162,12 +162,11 @@ export async function settleNotice(options: {
  * Whether a write by this actor owes a notice, read off the card rather than remembered.
  *
  * A row with no `told` half is always sent once; a sign is owed by its own signer while the record
- * says the message never landed; a handoff while its owner's `told` is absent.
+ * says the message never landed.
  */
 export function owesNotice(card: Card, kind: NoticeKind, actor: Actor): boolean {
 	const row = NOTICES[kind];
 	if (row.told === undefined) return true;
-	if (kind === "assign") return owesHandoff(card);
 	if (kind !== "approve" && kind !== "review") return true;
 	return owesAnnouncement(card, kind, actor);
 }

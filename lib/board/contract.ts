@@ -341,6 +341,10 @@ function optionalText(value: unknown): boolean {
  *
  * `told` means the bus wrote the message, not that its owner read it: mail is pruned after a day, so
  * this record can only answer for the moment of the handoff.
+ *
+ * **No verb writes one since #1133.** A hand offers a card and never makes a peer its owner, so the
+ * reader here is for a card a build before that one wrote: `isOwner` still accepts the record, and a
+ * row still prints `not told` beside it, rather than refusing a file the board already holds.
  */
 export interface Handoff {
 	/** When the handoff was recorded. */
@@ -425,8 +429,8 @@ export interface SignWords {
 	readonly signed: (card: Pick<Card, "id" | "title" | "review">, by: string) => string;
 }
 
-/** The rows a card can record as settled: the handoff, and the two signs. */
-export type NoticeField = "assign" | SignKind;
+/** The rows a card can record as settled: the two signs. */
+export type NoticeField = SignKind;
 
 /** One owed notice's told half: read it off the card, or write the moment it landed. */
 export interface ToldField {
@@ -434,17 +438,8 @@ export interface ToldField {
 	patch: (card: Card, at: number) => Partial<Card>;
 }
 
-/** The three owed notices. Field, read and write are one fact, so `announced` has no switch. */
+/** The two owed notices. Field, read and write are one fact, so `announced` has no switch. */
 export const TELL_FIELDS: Record<NoticeField, ToldField> = {
-	assign: {
-		read: (card) => card.owner?.handoff?.told,
-		patch: (card, at) => {
-			const handoff = card.owner?.handoff;
-			return card.owner === undefined || handoff === undefined
-				? {}
-				: { owner: { ...card.owner, handoff: { ...handoff, told: { at } } } };
-		},
-	},
 	approve: {
 		read: (card) => card.contract?.approved?.told,
 		patch: (card, at) => ({

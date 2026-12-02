@@ -467,6 +467,7 @@ function backToPool(card: Card, actor: Actor, swept = false): Partial<Card> {
 		lane: "backlog",
 		owner: undefined,
 		offeredAt: undefined,
+		offeredTo: undefined,
 		// A card taken back to the pool is pool work again, whoever took it back: the shelf was a fact
 		// about the card nobody held, and the next holder decides whether to set it aside again.
 		shelved: undefined,

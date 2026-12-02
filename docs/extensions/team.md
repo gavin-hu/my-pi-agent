@@ -15,8 +15,8 @@ bus's own word for it, the lead pinned first — a monogram, its state and age, 
 seat can finish: `approval`, `untold`, `gone`, `untouched`; folded at five, with `The board · N open`
 counting the lanes and a large pool reduced to one line and a door. **ACTIVITY** draws what is owed as a
 block — a fill and an accent edge — above a flat recent history; `WAITING` is a debt ledger, one row
-per send however many inboxes it reached — an `ask` no reply names, a `handoff` whose card has not
-moved, mail every reader has left — while a card's chip counts the news in its own inbox.
+per send however many inboxes it reached — an `ask` no reply names, an offer whose card nobody took, mail
+every reader has left — while a card's chip counts the news in its own inbox.
 
 ## What you can do
 
@@ -27,7 +27,7 @@ moved, mail every reader has left — while a card's chip counts the news in its
 | Join the team | `/team join <label>` names yourself, bare `/team join` for a `team.teammates` name, `--take` for a peer's |
 | Leave the team | `/team leave` — drops this session's bus record and its claims, refusing while a card or the seat is yours |
 | Take a card | `card take 4` — the card's verb, offered once you are on the team |
-| Hand a card to a peer | `card hand 4 to kate` — one peer, or `*` for every live session |
+| Offer a card to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one |
 | Take a card back from a quiet owner | `card release 4 from kate` — the round prints the line, verb and owner together |
 | Take the seat | `board seat take`, or `/lead` for the seat and the mode in one word |
 | Read this session on the bus | `/sessions` — the bus's own screen, not the round |
@@ -48,13 +48,14 @@ joins, and names the door. From the lead:
 ```
 
 The round lists the lead and the peer by name, what each holds, and — where a card waits on a
-person — the gate it waits on. From the lead's session, handing one over is the card's own verb:
+person — the gate it waits on. From the lead's session, offering one is the card's own verb:
 
 ```text
 card hand 4 to kate
 ```
 
-The peer is told at its next turn; the card's owner is `kate`, and the round shows it held.
+The peer is told at its next turn, and the card stays unowned until one of them claims it — kate may, and so may
+anybody faster.
 
 ## Reference
 
@@ -78,7 +79,7 @@ alone and joins nobody — its line names `/team join`, or the seat, when the se
 session the list cannot name is drawn by the tail of its id, which addresses nothing: a session with no name is
 reached by id. A join is one request: the record it serves, with the name in the record's `details` block, so **no
 door writes a name anywhere but the session's own record**, and `/sessions` shows that name as the row's word. A join
-asks for `wake`, so a handoff, an ask or a sign starts an idle teammate's turn; `w` on the `/sessions` board stops it
+asks for `wake`, so a message, an ask or a sign starts an idle teammate's turn; `w` on the `/sessions` board stops it
 listening.
 
 **One name, one owner.** A live record wearing a name is that name's claim, and the older start keeps it; a second
@@ -111,9 +112,9 @@ their verbs are the board's, where `board read` and `card show` still read and e
 ## Limits
 
 - The round is a read: a peer's work moves through `card`'s verbs, and the seat's through `board seat` and
-  `card land`. `/team` never claims, hands or releases one.
-- A card somebody already holds is not handable: `card release` it, then `card hand` it on.
-- An offer is advice: a card handed to `*` can stay offered indefinitely, counted unassigned until its contract is
+  `card land`. `/team` never claims, offers or releases one.
+- A card somebody already holds cannot be offered: `card release` it, then `card hand` it on.
+- An offer is advice: a card offered to `*` can stay offered indefinitely, counted unassigned until its contract is
   signed, when it becomes `ready`; one set aside first is never offered, so `card unshelve` it, or take it.
 - Ownership does not claim paths: the peer still claims the files it edits through `session`.
 - The seat is not a name: it reaches whichever session `/lead` puts in it.

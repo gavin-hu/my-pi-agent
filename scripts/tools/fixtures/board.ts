@@ -153,27 +153,26 @@ const LISTED: BoardDetails = { action: "read", me: ME, cards: CARDS };
 /** The lead's rollup of the same board. */
 const ROUNDED: BoardDetails = { action: "read", me: ME, cards: CARDS, round: buildRound(CARDS, NOW) };
 
-/** One handoff, as the card tool reports it. */
-const ASSIGNED: BoardDetails = {
+/** One offer, as the card tool reports it. */
+const OFFERED: BoardDetails = {
 	action: "hand",
 	me: ME,
-	card: PLANNED,
-	assigned: { id: "s-core", label: "billing-core" },
+	card: { ...UNASSIGNED, offeredAt: NOW },
 	delivered: ["billing-core"],
 };
 
 /**
- * The lines `formatHandoff` writes for that assignment, which are the result's own text.
+ * The lines `formatOffer` writes for that offer, which are the result's own text.
  *
  * The transcript draws them when the block is expanded, so the fixture carries the real
  * wording rather than a stand-in: a gallery entry that abbreviated it would show a block the
  * shipped renderer never produces.
  */
-const HANDOFF_TEXT = [
-	"#1 handed off to billing-core.",
-	"  Billing webhook accepts orders",
-	"  paths: src/billing, src/api",
-	"  The card is already owned by the peer; the handoff is in its inbox.",
+const OFFER_TEXT = [
+	"#5 offered to billing-core.",
+	"  Invoice totals round the wrong way",
+	"  paths: src/billing/totals",
+	"  The card stays unowned: it was told first, and claiming it is what takes it.",
 ].join("\n");
 
 /** One `present`: the ask the two lines below it are the result's own text for. */
@@ -331,11 +330,11 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		name: "card-hand",
 		tool: "card",
 		group: "package",
-		label: "a card handed to a running session",
-		args: { action: "hand", id: "1", to: "billing-core" },
+		label: "a card offered to a running session",
+		args: { action: "hand", id: "5", to: "billing-core" },
 		result: {
-			content: [{ type: "text", text: HANDOFF_TEXT }],
-			details: ASSIGNED,
+			content: [{ type: "text", text: OFFER_TEXT }],
+			details: OFFERED,
 		},
 	},
 	{

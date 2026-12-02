@@ -177,7 +177,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		contract: "records the plan file and the card's four promises, and drops any approval",
 		present:
 			"asks for the signature its lane owes — the contract in `plan`, the finished run past `execute` — and a person signs it with `/board sign <id>`",
-		hand: "hands it to a peer, recording that session as its owner; `to` names a peer, or `*` for every live session — and unlike `take` it needs a team, because the message it owes is the bus's to settle",
+		hand: "offers it to a peer, who claims it — `to` names a peer, or `*` for every live session; the card stays nobody's, and unlike `take` it needs a team, because the message it sends is the bus's",
 		shelve: "sets it aside with its reason, out of offers and the unassigned count",
 		unshelve: "puts a shelved card back in the pool",
 		archive: "sets one finished card aside",

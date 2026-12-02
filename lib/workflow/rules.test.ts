@@ -110,47 +110,35 @@ describe("claim", () => {
 	});
 });
 
-describe("assign", () => {
-	test("hands a backlog card to the target, and records the writer", () => {
+describe("a named offer", () => {
+	test("records the peer it was addressed to, and no owner", () => {
 		const created = createCard("4", { title: "T", paths: [] }, LEAD, 1_000);
-		const card = accepted(applyOp(created, { kind: "assign", to: CORE }, LEAD, NOW, boardOf(created))).card;
-		expect(card).toMatchObject({ lane: "plan", owner: { id: CORE.id, label: CORE.label }, by: LEAD.label });
+		const card = accepted(applyOp(created, { kind: "offer", to: CORE }, LEAD, NOW, boardOf(created))).card;
+		// The card stays in the pool: an offer is advice, so naming a peer changes the audience and never
+		// the holder — the claim that accepts it is the peer's, or anybody else's.
+		expect(card).toMatchObject({ lane: "backlog", offeredAt: NOW, offeredTo: { id: CORE.id, label: CORE.label } });
+		expect(card.owner).toBeUndefined();
 	});
 
-	test("refuses the holder, so naming the owner again is not a silent no-op", () => {
-		// It used to be a no-op, which gave an id-named holder the same answer as a label-named one.
-		const card = approved();
-		expect(refusal(applyOp(card, { kind: "assign", to: CORE }, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is already billing-core's.",
-		);
-	});
-
-	test("handing a card to a different session is refused; reclaim is how it changes hands", () => {
-		const card = executing();
-		expect(refusal(applyOp(card, { kind: "assign", to: OTHER }, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is held by billing-core.",
-		);
-	});
-
-	test("refuses a card a third session holds", () => {
+	test("refuses a held card, naming the holder", () => {
 		const card = claimed(CORE);
-		expect(refusal(applyOp(card, { kind: "assign", to: OTHER }, LEAD, NOW, boardOf(card)))).toBe(
+		expect(refusal(applyOp(card, { kind: "offer", to: OTHER }, LEAD, NOW, boardOf(card)))).toBe(
 			"#4 is held by billing-core.",
 		);
 	});
 
 	test("refuses a finished card", () => {
 		const done = stepOf(reviewed(), doneOf(reviewed()), CORE);
-		expect(refusal(applyOp(done, { kind: "assign", to: OTHER }, LEAD, NOW, boardOf(done)))).toBe(
-			"#4 is done; it cannot be assigned.",
+		expect(refusal(applyOp(done, { kind: "offer", to: OTHER }, LEAD, NOW, boardOf(done)))).toBe(
+			"#4 is done; it cannot be offered.",
 		);
 	});
 
 	test("refuses the pull into a full plan lane", () => {
 		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
 		const pool = createCard("9", { title: "D", paths: [] }, LEAD, 1_000);
-		expect(refusal(applyOp(pool, { kind: "assign", to: CORE }, DROPPED, NOW, boardOf(...full, pool)))).toContain(
-			"cannot enter plan",
+		expect(refusal(applyOp(pool, { kind: "offer", to: CORE }, DROPPED, NOW, boardOf(...full, pool)))).toContain(
+			"cannot be offered",
 		);
 	});
 });
