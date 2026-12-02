@@ -59,6 +59,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"ended",
 		"enter-gate",
 		"envelope",
+		"envelope-entry",
 		"envelope-line",
 		"flow",
 		"gate-before-run",
