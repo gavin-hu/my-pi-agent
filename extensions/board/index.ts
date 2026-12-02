@@ -100,24 +100,15 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		return leadRuntime;
 	};
 	/**
-	 * The seat, or undefined when the branch is not holding it — asked before the
-	 * runtime is loaded, because three of the four modes never need it.
+	 * The seat, or undefined when the lease does not name this session.
 	 *
-	 * The reading is `lib/mode-state.ts`'s: it owns what holding the seat means (`holdsSeat`), so this
-	 * door asks rather than comparing the mode itself — a second comparison here is how one surface
-	 * came to disagree with the others about the same word (#825, #821, #835). The import is deferred,
-	 * which is what makes asking it free: the module is already outside this entry's static graph, so
-	 * two more questions cost the entry nothing until a door is asked.
+	 * There is no branch to ask first any more (#1133): the office is `<board>/seat.json`, and the only
+	 * way to know whether this session holds it is to read the record — which the runtime's reconcile
+	 * does, and which is one file read per door. The runtime is still `import()`ed rather than
+	 * registered with, so its modules stay outside this entry's static graph; what it costs a session
+	 * that never seats is a read of a file that is not there.
 	 */
-	const seatHeld = async (ctx: ExtensionContext, changed = false): Promise<LeadRuntime | undefined> => {
-		// A session that never served a page pays nothing for the seat: the reader is deferred, and
-		// the runtime is loaded only when the branch asks for it, one already exists to answer for
-		// itself, or another extension has just written the record (`changed`) — which is what makes
-		// `team seat take` a seat by the next turn rather than the next restart.
-		if (leadRuntime === undefined) {
-			const { holdsSeat } = await (branchState ??= import("../../lib/host/mode-state.ts"));
-			if (!changed && !holdsSeat(ctx.sessionManager.getBranch())) return undefined;
-		}
+	const seatHeld = async (ctx: ExtensionContext): Promise<LeadRuntime | undefined> => {
 		const runtime = await lead(ctx);
 		return runtime.isEnabled() ? runtime : undefined;
 	};
@@ -175,9 +166,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const seatBusy = async (ctx: ExtensionContext): Promise<string | undefined> => {
 		const store = await session.store(ctx.cwd);
 		const me = actorOf(await session.who(ctx, ctx.cwd));
-		const working = (await store.list()).find((card) => card.lane === "execute" && holds(card, me));
-		const { workingRefusal } = await import("../../lib/workflow/seat-lease.ts");
-		return workingRefusal(working);
+		const { seatTakeRefusal } = await import("../../lib/workflow/seat-lease.ts");
+		return seatTakeRefusal({ store, me });
 	};
 	const leadDoor: LeadDoor = {
 		async take(ctx) {
@@ -222,17 +212,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			ctx.ui.notify(answer.text, answer.tone);
 		},
 	});
-
-	/**
-	 * A seat another extension wrote: the mode is read again at the next turn start.
-	 *
-	 * This extension arms itself when it takes the lease, and reads the branch on a resume — but the
-	 * round's `team seat` writes the same record without touching either, so it says so here rather
-	 * than making every turn open a store to find out. The listener is taken at the session's start
-	 * and the channel is loaded there: registration pays for nothing a turn does not need.
-	 */
-	let seatChanged = false;
-	let seatWatching = false;
 
 	/**
 	 * The model's tool list, as the team's own question: `board` is offered while this session is on
@@ -344,28 +323,14 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
-		if (!seatWatching) {
-			const { SEAT_CHANGED_CHANNEL } = await import("../../lib/host/events.ts");
-			pi.events.on(SEAT_CHANGED_CHANNEL, () => {
-				seatChanged = true;
-			});
-			seatWatching = true;
-		}
 		const next = ctx.sessionManager.getSessionId();
 		sessionId = next;
 		read = false;
 		heldNow = undefined;
-		// A branch this session starts on may already hold the seat, or may have lost it: ask the gate
-		// `seatHeld` owns, which is the branch. A `/reload` and a resume both arrive with the runtime
-		// unset and the branch still naming the seat, so testing whether it is loaded would leave the
-		// chip, the entry and the tool set to the next turn. Nothing loads for a branch that never
-		// named the seat, which is what keeps a session that never seats from opening a store.
-		//
-		// A team member's start asks the runtime whatever the branch says (#1133): the envelope is the
-		// cards', and a reload that arrived holding none of the tools a card grants would be a turn the
-		// model spends asking for them back.
-		const member = await leadDeps.onTeam(ctx).catch(() => false);
-		await seatHeld(ctx, member);
+		// A session starts on whatever the record says, which for most sessions is no seat at all: the
+		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
+		// without waiting for a turn (#1133 — nothing on the branch can be a stale copy of this).
+		await seatHeld(ctx);
 		// Then the tool list, from the same record the round reads, so a resumed process offers what
 		// the bus says rather than what the last process wrote.
 		await offerTools(ctx);
@@ -400,12 +365,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// in front of the model before it meets a refusal. It replaces the once-per-session
 		// line rather than stacking with it: one `board-context` message is kept.
 		// The envelope is every team session's, not the seat's (#1133): a member holding nothing is a
-		// reader, one holding an `execute` card is a peer. So a member's turn runs the runtime even with
-		// no seat on the branch — `seatHeld`'s forced read is that reconcile — and a session off the
-		// team keeps its own tools, a board open beside somebody's own editing being no leash.
-		const member = await leadDeps.onTeam(ctx).catch(() => false);
-		const holding = member ? await seatHeld(ctx, true) : await seatHeld(ctx, seatChanged);
-		seatChanged = false;
+		// reader, one holding an `execute` card is a peer — so every turn runs the reconcile, and a
+		// session off the team keeps its own tools, a board open beside somebody's own editing being no
+		// leash.
+		const holding = await seatHeld(ctx);
 		// The store's one word about a seat this session does not hold: who has it, or why the record
 		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next
 		// `team seat take` acts on rather than a silence.

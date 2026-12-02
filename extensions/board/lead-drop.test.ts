@@ -8,7 +8,6 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { readSeat } from "../../lib/workflow/seat-lease.ts";
 import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
@@ -22,9 +21,6 @@ afterAll(() => temps.flush());
 
 const NOW = 1_000_000;
 
-/** The branch the mode is standing on, as `apply` wrote it. */
-const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true, removed: [] } }];
-
 /** A board with the bus loaded, a record this session is a member by, and one lease it took. */
 async function dropFixture() {
 	const harness = boardHarness({ track: temps.track, clock: () => NOW, teammates: ["team-lead"] });
@@ -37,9 +33,9 @@ async function dropFixture() {
 	const command = harness.fake.pi.commands.get("lead");
 	if (command === undefined) throw new Error("the factory registered no /lead");
 	await takeSeatFor(harness);
-	/** One `/lead drop` on the branch a case names, answering with the line the person reads. */
-	const drop = async (branch: unknown[] = SEAT) => {
-		const made = fakeCtx({ cwd: harness.cwd, sessionId: harness.ctx.sessionManager.getSessionId(), branch });
+	/** One `/lead drop`, answering with the line the person reads. */
+	const drop = async () => {
+		const made = fakeCtx({ cwd: harness.cwd, sessionId: harness.ctx.sessionManager.getSessionId() });
 		await command.handler("drop", made.ctx);
 		return made.notifications.at(-1);
 	};
@@ -68,12 +64,12 @@ describe("/lead drop gives the office back", () => {
 		expect(await drop()).toBe("lead: no seat of yours — `/lead` takes it.");
 	});
 
-	test("a drop on a branch that lost the mode still gives the store's lease back", async () => {
-		// The branch is a cache and the lease is the record: a `/tree` hop that restored a branch naming
-		// nothing is a session whose next word still has to free the seat it holds.
+	test("a drop reads the store, not the branch: a `/tree` hop cannot leave a lease behind", async () => {
+		// The branch says nothing about the office any more (#1133), so a session whose history moved
+		// still gives back the record it holds.
 		const { drop, dir } = await dropFixture();
 
-		await drop([]);
+		await drop();
 
 		expect((await readSeat(await dir())).kind).toBe("none");
 	});

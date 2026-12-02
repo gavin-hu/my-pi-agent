@@ -12,7 +12,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SEAT_CHANGED_CHANNEL } from "../../lib/host/events.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import {
 	LEASE_MS,
@@ -185,9 +184,6 @@ describe("the seat and the offer", () => {
  * order of the writes and the line the person reads.
  */
 describe("the seat and the team", () => {
-	/** The branch a session holds the seat on, as the reconcile reads it. */
-	const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
-
 	/**
 	 * A board with the bus loaded and a membership as the case asks for.
 	 *
@@ -228,12 +224,11 @@ describe("the seat and the team", () => {
 	});
 
 	test("`/lead` on no team is refused, and names the door that is the membership", async () => {
-		const { harness, lead, dir } = await teamFixture({ joined: false });
+		const { lead, dir } = await teamFixture({ joined: false });
 		const { lines } = await lead();
 
 		expect(lines.at(-1)).toContain("`/team join <label>` first");
 		expect((await readSeat(await dir())).kind).toBe("none");
-		expect(harness.fake.entries.filter((entry) => entry.customType === LEAD_MODE_ENTRY_TYPE)).toEqual([]);
 	});
 
 	test("a second `/lead` renews the lease rather than standing it down", async () => {
@@ -241,7 +236,7 @@ describe("the seat and the team", () => {
 		await takeSeatFor(harness);
 		const seated = await readSeat(await dir());
 		const taken = seated.kind === "lease" ? seated.lease.acquiredAt : -1;
-		const { lines } = await lead(SEAT);
+		const { lines } = await lead();
 
 		// The word a person may send twice is a renewal: the mode stays on, and the seat is the one that was
 		// already there — a stand-down would have given the acquisition time away.
@@ -308,18 +303,11 @@ describe("the seat and the team", () => {
  * A `/reload`, a resume and a `/tree` hop all build this factory from scratch while the branch and
  * the store still say the seat is on, so the start's own reconcile is what puts the mode back.
  */
-describe("a session that starts on its branch's seat", () => {
-	const SEAT = [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }];
-
+describe("a session that starts holding the office", () => {
 	/** The factory a reload builds: nothing driven yet, and the set the host carried plus what it re-activated. */
 	async function reloaded(peer?: { id: string }) {
 		const clock = { now: NOW };
-		const harness = boardHarness({
-			track: temps.track,
-			clock: () => clock.now,
-			now: NOW,
-			branch: SEAT,
-		});
+		const harness = boardHarness({ track: temps.track, clock: () => clock.now, now: NOW });
 		if (peer === undefined) {
 			await takeSeatFor(harness);
 			// A lead is a member (#1133): the envelope reads the team as well as the cards, so the record
@@ -355,18 +343,21 @@ describe("a session that starts on its branch's seat", () => {
 		expect(harness.fake.pi.getActiveTools()).not.toContain("bash");
 	});
 
-	test("a tree jump onto a lead branch takes the store's seat from a fresh factory", async () => {
+	test("a tree jump to a fresh factory reads the store's seat again", async () => {
 		const harness = await reloaded();
 		await emit(harness, "session_tree");
 
 		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
 	});
 
-	test("a reload whose lease a peer took starts unseated, and the branch says so", async () => {
+	test("a reload whose lease a peer took starts unseated, and writes nothing to the branch", async () => {
 		const harness = await reloaded({ id: "s-peer" });
+		const before = harness.fake.entries.length;
 		await emit(harness, "session_start");
 
+		// The office is the record, so there is no view of it to correct: a session that is not the lead
+		// simply draws no chip, and the branch is left exactly as the transcript had it (#1133).
 		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: undefined });
-		expect(harness.fake.entries.at(-1)?.data).toMatchObject({ enabled: false });
+		expect(harness.fake.entries.length).toBe(before);
 	});
 });

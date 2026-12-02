@@ -297,7 +297,6 @@ export async function leadFacts(
 								holder: wordFor(seat.lease.holder.id, namedRows(roster)),
 								left: seat.lease.leaseUntil - now,
 								...(self === undefined ? {} : { mine: seat.lease.holder.id === self }),
-								...(seat.lease.work === true ? { work: true as const } : {}),
 							},
 			approve: round.unapproved.map((card) => cardRef(card.id)),
 			review: round.unreviewed.map((card) => cardRef(card.id)),

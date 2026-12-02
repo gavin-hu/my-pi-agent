@@ -10,7 +10,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { LEAD_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import {
 	type ClaimPathsResult,
 	type ReleasePathsResult,
@@ -259,7 +258,6 @@ describe("the factory's turn", () => {
 				now: NOW,
 				teammates: [LEAD],
 				track: temps.track,
-				branch: [{ type: "custom", customType: LEAD_MODE_ENTRY_TYPE, data: { enabled: true } }],
 			});
 			harness.fake.pi.registerTool({ name: "session" });
 			// The seat is a lease now, so a seated case writes one: the branch entry alone arms nothing.

@@ -20,7 +20,7 @@ import { cardRef } from "../board/card.ts";
 import { isVerification, normalizeInstruction, SIGN_WORDS, type Verification } from "../board/contract.ts";
 import type { Lane } from "../board/lane.ts";
 import { contractRoute, LANE_RULES } from "./transitions.ts";
-import type { Prepared } from "./answer.ts";
+import { type Prepared, seatCannot } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 import { currentReview, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
 import type { HolderFact } from "./answer.ts";
@@ -51,79 +51,36 @@ export function holderRefusal(card: Card, actor: Actor, sign: SignKind, now: num
 }
 
 /**
- * Whether this actor acts as the lead: the seat the board says it holds.
+ * Whether this actor holds the seat, the one fact the board's own doors read.
  *
- * Two doors need it, and the sign gates deliberately do not. A lead that does not hold the card has
- * exactly two powers — opening `execute` by approving the contract ({@link mayMove}) and taking a
- * card back from a live peer ({@link mayTakeBack}) — plus presenting a card the gate is owed for
- * (`workflow/signs.ts`). The lease is the board's own statement that the session works as the lead
- * (`lib/mode-state.ts`), and a configured name used to stand in for it: a session holding the seat
- * under its own name was a peer at both, and was told to ask the lead for a card it was entitled to
- * take (#825). The seat answers the question the name was standing in for, so the name is gone.
- *
- * A sign does not read it. A signature is the person's act ({@link isPerson}) or the lead's lent pen,
- * and the seat narrows the tool set rather than granting judgement: a seat-reading `signRefusal`
- * would let a session's agent approve the card it is working, which is what `holderRefusal` exists
- * to stop.
+ * A lease in the store decides it — `who()` composes the answer into {@link Actor.seat} from a live
+ * read (#1133), so nothing here consults a branch entry and a `/resume` cannot revive an office
+ * nobody holds. A lead that does not hold the card has exactly three powers: opening `execute` by
+ * approving the contract ({@link mayMove}), taking a card back from a live peer ({@link mayTakeBack}),
+ * and presenting a card the gate is owed for (`workflow/signs.ts`). A sign is not among them: that is
+ * the person's act or a session's under a granted pen, because judgement is what the seat exists to
+ * ask somebody else for.
  */
-/**
- * What the actor's seat standing is, as the two card gates read it.
- *
- * `held` is the coordination seat: it cannot work a card. `working` is the same seat under the
- * work grant, which is gated as a peer — the card's lanes carry the leash, not the role.
- */
-function seatHeld(actor: Actor): boolean {
-	return actor.seat === "held";
-}
-
 function leadAuthority(actor: Actor): boolean {
 	return actor.seat !== undefined;
 }
 
 /**
- * What a session holding the seat is told when it reaches for work the seat cannot do.
- *
- * This is `modeRefusal("lead", action)`'s sentence, written a second time **on purpose**: board's
- * static graph is at its module ceiling (`test/dependencies.test.ts` holds it at 62), and
- * `lib/mode-entry.ts` is not in it, so the state machine cannot import the owner without the entry
- * paying for a module it never otherwise uses. `extensions/board/lead-gate.test.ts` holds the two
- * equal, so this copy cannot drift from that one — if you came here to delete a duplicate, that case
- * is what has to go first.
- */
-export function seatCannot(action: string): string {
-	return `Lead mode holds the seat: \`/lead drop\` gives it back before ${action}.`;
-}
-
-/**
  * Why the seat may not take a card, or `undefined` when there is nothing to stop.
  *
- * The coordination seat narrows the tool set and refuses `edit`, so a card it claims is work it
- * structurally cannot do: with `board.wip.perOwner` at 1 the claim takes the session's one slot, and
- * a peer can only take it back off a quiet or gone record. A seat under the work grant (`working`)
- * is a peer here, because the grant is exactly the permission the narrowing was standing in for.
+ * The seat narrows the tool set and refuses `edit`, so a card it claimed is work it structurally
+ * cannot do — and four eyes are the point: the session that approves a contract must not be the one
+ * that works it. The work grant that used to open this (`SeatLease.work`) is gone (#1133): a seat
+ * that wants a card gives the seat back and takes one as a peer.
  */
 export function seatTakes(actor: Actor): string | undefined {
-	return seatHeld(actor) ? seatCannot("taking a card") : undefined;
-}
-
-/**
- * Why the seat may not open `execute` on `card`, or `undefined` when it may.
- *
- * Only a card the seat itself holds is refused. One it does not hold is the door a lead has without
- * holding it — the lane its approval opened ({@link mayMove}) — and closing that would take away the
- * signature's whole effect. Opening the lane is not the same as working it: the seat cannot `edit`,
- * and `execute` claims the card's paths and the one wip slot.
- */
-export function seatOpens(card: Card, actor: Actor, target: Lane): string | undefined {
-	if (!seatHeld(actor) || target !== "execute" || !holds(card, actor)) return undefined;
-	return seatCannot("opening `execute` on a card this session holds");
+	return leadAuthority(actor) ? seatCannot("taking a card") : undefined;
 }
 
 /**
  * Why this actor may not move this card, or `undefined` when it may.
  *
- * The holder moves its own card — unless the holder is the seat, which cannot open `execute` on one it
- * holds ({@link seatOpens}). The lead moves one it does not hold twice: `plan → execute`, the lane its
+ * The holder moves its own card. The lead moves one it does not hold twice: `plan → execute`, the lane its
  * approval opened, and `execute → done` where the bus says the holder left for good — a review is the
  * signature, so the close only records where a signed card went, and a vanished holder would leave it no
  * door. `holder` goes through {@link heldState}, so another session's fact is none and a quiet holder keeps its card.
@@ -142,8 +99,6 @@ export function mayMove(
 	holder?: HolderFact,
 	ownerLabel?: string,
 ): string | undefined {
-	const seated = seatOpens(card, actor, target);
-	if (seated !== undefined) return seated;
 	// The brake's two halves, ahead of the holder's own claim on the card: a park recorded by somebody
 	// other than the holder is lifted by that somebody alone, and the pen may park what it does not hold.
 	const pen = leadAuthority(actor) || isPerson(actor);

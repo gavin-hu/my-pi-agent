@@ -379,3 +379,14 @@ export function isUntold(card: Card): boolean {
 	const record = signRecord(card, card.lane === "plan" ? "approve" : "review");
 	return record !== undefined && record.told === undefined;
 }
+
+/**
+ * What a session holding the seat is told when it reaches for work the seat cannot do.
+ *
+ * One body for the live gates and for the tool-call refusal: the seat narrows the tool set rather
+ * than granting judgement, so a call it cannot make is answered by the seat's own name and the one
+ * door that gives it back.
+ */
+export function seatCannot(action: string): string {
+	return `The seat is coordination: \`/lead drop\` gives it back before ${action}.`;
+}
