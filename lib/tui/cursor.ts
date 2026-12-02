@@ -18,26 +18,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, truncateToWidth, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { viewportRows, type ViewportRowsSource } from "./frame.ts";
 import { GLYPHS } from "./glyphs.ts";
 import { paint } from "./tokens.ts";
-
-/**
- * Rows that fit for a list of `itemCount`, reserving one extra line when the
- * list is longer than the viewport (so the range row does not push out a row).
- * `chrome` is the fixed number of rows the screen spends around the body;
- * `fallback` is used only when the terminal height is unknown.
- */
-export function fitRows(
-	source: ViewportRowsSource | undefined,
-	itemCount: number,
-	chrome: number,
-	fallback: number,
-): number {
-	let visible = viewportRows(source, { chrome, fallback });
-	if (itemCount > visible) visible = viewportRows(source, { chrome: chrome + 1, fallback });
-	return visible;
-}
 
 /** Scroll offset that keeps `selected` inside `[scrollTop, scrollTop + visible)`. */
 export function keepVisible(scrollTop: number, selected: number, visible: number): number {
@@ -101,7 +83,7 @@ export function formatRange(
 
 /**
  * Cursor and window state for a selectable list. The screen owns rendering and
- * assigns `visible` from {@link fitRows} on each render; the cursor only tracks
+ * assigns `visible` from `frameRows` on each render; the cursor only tracks
  * `selected`/`scrollTop` and asks for a repaint when the focus moves.
  */
 export class ListCursor {
@@ -165,7 +147,7 @@ export class ListCursor {
  * index would silently point at a different row. This cursor remembers the id
  * of the focused row and re-derives its index against the current items, falling
  * back to the first row when that id is gone. It is pure state: the screen owns
- * `requestRender`, and assigns `visible` from {@link fitRows} each render.
+ * `requestRender`, and assigns `visible` from `frameRows` each render.
  */
 export class IdCursor {
 	/** Id of the focused row, or `undefined` before the first paint. */
