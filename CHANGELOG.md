@@ -52,6 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `subagent`: a run keeps a bounded record in the details and its full stream in a log (#1153)
+
 - `plan`: the read-only hint cannot admit a tool whose schema takes a path (#1142)
 
 - `job`: a per-store daemon owns every job, and a session is a lease (#1150)

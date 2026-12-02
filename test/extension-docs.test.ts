@@ -293,6 +293,8 @@ const READS_AGENT_DIR = new Map<string, string>([
 	["extensions/bytefly/update/check.ts", "asks the package manager what is installed"],
 	["extensions/bytefly/update/register.ts", "wires the update check to the cache"],
 	["extensions/subagent/agents.ts", "reads the agent definitions Pi ships"],
+	["extensions/subagent/index.ts", "hands the agent directory to the log sweep at session start"],
+	["extensions/subagent/run.ts", "opens one run's log under the agent directory"],
 	["extensions/wechat/commands/commands.ts", "opens the bridge's own directory for its report"],
 	["extensions/wechat/index.ts", "hands the agent directory to the bridge"],
 	["extensions/plan/prune.ts", "derives the plans directory a sweep reads and the board that protects it"],

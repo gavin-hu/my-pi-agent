@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { formatToolCall } from "./format.ts";
 import { renderSubagentResult } from "./render.ts";
-import { createResult, emptyUsage, truncateOutput } from "./stream.ts";
+import { createResult, emptyUsage, toRecord, truncateOutput } from "./stream.ts";
 import type { SingleResult, SubagentDetails } from "./types.ts";
 import { assistantMessage } from "../../test/helpers/fixtures/subagent.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
@@ -38,13 +38,13 @@ function renderBlock(details: SubagentDetails): string {
 
 describe("child-authored text", () => {
 	test("a stop reason cannot drive the terminal", () => {
-		const text = renderBlock({ mode: "single", results: [child({ exitCode: 1, stopReason: ESCAPE })] });
+		const text = renderBlock({ mode: "single", results: [toRecord(child({ exitCode: 1, stopReason: ESCAPE }))] });
 		expect(text).not.toContain("\u001b");
 		expect(text).not.toContain("\u0007");
 	});
 
 	test("a model name cannot drive the terminal", () => {
-		const text = renderBlock({ mode: "single", results: [child({ model: `claude${ESCAPE}` })] });
+		const text = renderBlock({ mode: "single", results: [toRecord(child({ model: `claude${ESCAPE}` }))] });
 		expect(text).not.toContain("\u001b");
 		expect(text).not.toContain("\u0007");
 	});
@@ -75,7 +75,7 @@ describe("truncating a large output", () => {
 describe("the collapsed block", () => {
 	test("keeps one very long line inside a readable budget", () => {
 		const long = "x".repeat(50_000);
-		const text = renderBlock({ mode: "single", results: [child({ messages: [assistantMessage(long)] })] });
+		const text = renderBlock({ mode: "single", results: [toRecord(child({ messages: [assistantMessage(long)] }))] });
 		expect(text.length).toBeLessThan(2_000);
 		// The hidden text is what expanding exists for, so the block must offer the expand key.
 		expect(text).toContain("expand");
