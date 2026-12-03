@@ -33,7 +33,7 @@ unread mail it arrived in. Nothing is stored: it is read back from the bus each 
 | Take a card | `card take 4` — the card's verb, offered once you are on the team |
 | Offer a card to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one |
 | Take a card back from a quiet owner | `card release 4 from kate` — the round prints the line, verb and owner together |
-| Take the seat | `/lead`, `/lead drop`, `/lead hand <peer>` — one door for the office |
+| Take the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` — one door for the office, and a bare `/lead` reports it |
 | Read this session on the bus | `/sessions` — the bus's own screen, not the round |
 
 ## Try it
@@ -41,12 +41,12 @@ unread mail it arrived in. Nothing is stored: it is read back from the bus each 
 Two sessions, one repository. In the first:
 
 ```text
-/lead
+/lead take
 ```
 
-It takes the seat, and it is not the membership: `/team join <label>` is that door, and `/lead`
-refuses a session the bus does not hold. In the second, `card take` refuses until the session
-joins, and names the door. From the lead:
+It takes the seat, and it is not the membership: `/team join <label>` is that door, and `/lead take`
+refuses a session the bus does not hold — a bare `/lead` reports it instead. In the second, `card take`
+refuses until the session joins, and names the door. From the lead:
 
 ```text
 /team
@@ -78,7 +78,7 @@ card, and a rename is one row: the record moves, and every line follows it. A qu
 the lead; one held by a session with no record is not. `/team <label>` answers for one member by name or record
 label alike, and two records under one name are refused there, naming both ids.
 
-**Joining.** `/lead` puts a session on the team and takes the seat; `/board` is the page
+**Joining.** `/lead take` puts a session on the team and takes the seat, a bare `/lead` reports it, and `/board` is the page
 alone and joins nobody — its line names `/team join`, or the seat, when the session has no record. `/team join
 <label>` takes a name, a bare join the first free `team.teammates` one or the name the session already wears, and a
 session the list cannot name is drawn by the tail of its id, which addresses nothing: a session with no name is
@@ -99,7 +99,7 @@ editing that file. `team.teammates` is the pool a bare join draws from, not who 
 **The tools arrive with the team.** `board` and `card` are offered only to a session the bus holds a record of: a
 turn start reads the record, adds the tools the turn after a join lands, and takes them away the turn after a leave.
 A session on no team is told where the door is instead, in the line the board would have drawn — `/team join
-<label>`, or `/lead` for the seat — so a missing tool reads as "not yet" rather than "this Pi has no board". With
+<label>`, or `/lead take` for the seat — so a missing tool reads as "not yet" rather than "this Pi has no board". With
 no bus loaded nothing is offered at all, and `/team join` names the extension to turn on. Nor is a name always a
 door: one a live peer wears says whose it is.
 
@@ -116,13 +116,13 @@ their verbs are the board's, where `board read` and `card show` still read and e
 
 ## Limits
 
-- The round is a read: a peer's work moves through `card`'s verbs, and the seat's through `/lead` and
+- The round is a read: a peer's work moves through `card`'s verbs, and the seat's through `/lead`'s —
   `card land`. `/team` never claims, offers or releases one.
 - A card somebody already holds cannot be offered: `card release` it, then `card hand` it on.
 - An offer is advice: a card offered to `*` can stay offered indefinitely, counted unassigned until its contract is
   signed, when it becomes `ready`; one set aside first is never offered, so `card unshelve` it, or take it.
 - Ownership does not claim paths: the peer still claims the files it edits through `session`.
-- The seat is not a name: it reaches whichever session `/lead` puts in it.
+- The seat is not a name: it reaches whichever session `/lead take` puts in it.
 
 ## Settings
 

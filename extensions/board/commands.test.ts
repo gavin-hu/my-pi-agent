@@ -72,7 +72,7 @@ describe("/board", () => {
 		// door is — the pair `NOT_ON_TEAM` refuses a claim with, so a reader meets one wording twice.
 		const { notifications } = await run("", { bus: true });
 		expect(notifications.at(-1)).toBe(
-			"board: serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
+			"board: serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · not on the team — join with `/team join <label>`, or `/lead take` to hold the seat",
 		);
 	});
 
@@ -110,7 +110,7 @@ describe("/board", () => {
 		session.team.record({ name: "agent-slead", listening: true });
 		const { notifications } = await run("", { session, bus: true });
 		expect(notifications.at(-1)).toContain(
-			"· not on the team — join with `/team join <label>`, or `/lead` to hold the seat",
+			"· not on the team — join with `/team join <label>`, or `/lead take` to hold the seat",
 		);
 	});
 

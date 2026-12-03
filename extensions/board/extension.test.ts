@@ -178,7 +178,7 @@ describe("the board extension", () => {
 			// branch, and the very next call is a member's — owed the card, not a hidden tool.
 			const made = fakeCtx({ sessionId: MY_ID });
 			await command.handler("drop", made.ctx);
-			expect(made.notifications.at(-1)).toContain("seat given back");
+			expect(made.notifications.at(-1)).toContain("given back");
 			expect((await guard(CALL, fakeCtx({ sessionId: MY_ID }).ctx))?.reason).toContain("no card of yours is open");
 			expect(fake.entries).toEqual([]);
 		});

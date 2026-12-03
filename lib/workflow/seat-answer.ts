@@ -80,6 +80,6 @@ export async function handAnswer(call: HandCall): Promise<HandAnswer> {
 
 /** What a hand answers a refusal with: the fact, framed by the one rule the two writes share. */
 function heldBy(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
-	if (refusal.kind === "none") return "there is no seat on this board — `/lead` takes it.";
+	if (refusal.kind === "none") return "there is no seat on this board — `/lead take` takes it.";
 	return `this session does not hold the seat: ${refusalLine(refusal, namer, now)}.`;
 }
