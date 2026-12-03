@@ -39,7 +39,7 @@ export function dialogFragment(): Fragment {
 	return {
 		name: "dialog",
 		provides: [],
-		needs: ["renderInline", "shortenPath", "ranClause"],
+		needs: ["N", "renderInline", "shortenPath", "ranClause"],
 		source: dialogTemplate,
 	};
 }
