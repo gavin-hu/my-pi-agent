@@ -144,6 +144,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/queue",
 		"view/queue-row-facts",
 		"view/owner-join",
+		"view/presented-ask",
 		"seat",
 		"seat-holder",
 	],
@@ -196,7 +197,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"extension",
 	],
 	"file-open": ["extension"],
-	goal: ["format", "tools", "runtime", "record", "settle", "extension"],
+	goal: ["format", "tools", "runtime", "record", "extension"],
 	job: [
 		"daemon-client",
 		"launch",

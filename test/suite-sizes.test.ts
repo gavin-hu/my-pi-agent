@@ -55,13 +55,11 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/file-browse/view/pages.test.ts": 1205,
 	"extensions/plan/web-page.test.ts": 408,
 	"extensions/file-read/tool.test.ts": 599,
-	"extensions/goal/extension.test.ts": 706,
-	"extensions/goal/tools.test.ts": 792,
 	"extensions/memory/store.test.ts": 655,
 	"extensions/memory/view/memory-picker.test.ts": 406,
 	"extensions/plan/feedback.test.ts": 499,
 	"extensions/plan/plans.test.ts": 1152,
-	"extensions/plan/tools.test.ts": 1365,
+	"extensions/plan/tools.test.ts": 1355,
 	// The plan's steps suite crossed 400 when the formatter expanded the promise fixtures; it
 	// waits on the record suite that will take its parse cases.
 	"extensions/plan/steps.test.ts": 413,
@@ -109,7 +107,7 @@ const LONG_SUITES: Record<string, number> = {
 	"test/layering.test.ts": 519,
 	"test/dependencies.test.ts": 627,
 	"test/release.test.ts": 633,
-	"test/settings-coverage.test.ts": 500,
+	"test/settings-coverage.test.ts": 493,
 	"test/shared-helpers.test.ts": 628,
 	"test/site-docs.test.ts": 808,
 	"test/theme.test.ts": 560,

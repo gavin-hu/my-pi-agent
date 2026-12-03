@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `goal`: one displayed objective, two states, three verbs (#1184)
+
 - `docs`: plan file schema 2: markdown sections over a bottom ledger, signed per section (#1183)
 
 - `notices`: one session-wide pending drain — counts to the model, bodies to the tool (#1178)
@@ -59,6 +61,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `board`: a seat is a leased role in the store, not a mode on the branch (#1040)
 
 ### Changed
+
+- `board`: the board and team REQUIREMENTS rows land unformatted, so main's format gate is red (#1190)
 
 - `board`: the round moves in beside the cards (#1182)
 
@@ -145,6 +149,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
 
 ### Fixed
+
+- `board`: a presented ask row prints its sentence, not an object (#1189)
 
 - `bytefly`: the footer's team chip is a read of the session's row, so a reset cannot lose it (#1177)
 
