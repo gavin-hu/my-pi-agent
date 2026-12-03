@@ -71,7 +71,6 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/question/view/question-screen.test.ts": 665,
 	"extensions/rewind/state/runtime.test.ts": 909,
 	"extensions/rewind/transport/store.test.ts": 628,
-	"extensions/board/extension.test.ts": 402,
 	"extensions/session-bus/runtime.test.ts": 941,
 	"extensions/subagent/agents.test.ts": 421,
 	"extensions/subagent/extension.test.ts": 511,
@@ -108,7 +107,7 @@ const LONG_SUITES: Record<string, number> = {
 	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
 	// modules and the request matrix are one question — which edge is allowed — asked four ways.
 	"test/layering.test.ts": 519,
-	"test/dependencies.test.ts": 628,
+	"test/dependencies.test.ts": 627,
 	"test/release.test.ts": 633,
 	"test/settings-coverage.test.ts": 500,
 	"test/shared-helpers.test.ts": 628,

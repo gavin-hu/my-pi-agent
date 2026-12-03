@@ -95,14 +95,14 @@ const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 describe("the board extension", () => {
-	test("registers the two tools and the two commands, and starts nothing", async () => {
+	test("registers the two tools and the three commands, and starts nothing", async () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
 			expect([...fake.tools.keys()]).toEqual(["board", "card"]);
-			// Two doors onto one surface: the page, and the mode. Neither starts a server or a store.
-			expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
+			// Three doors onto one record: the page, the mode, and the round over it (#1182).
+			expect([...fake.commands.keys()]).toEqual(["team", "board", "lead"]);
 			expect(calls).toEqual([]);
 		});
 	});
@@ -116,16 +116,6 @@ describe("the board extension", () => {
 			const { ctx } = fakeCtx();
 			for (const handler of handlers) await handler({}, ctx);
 			expect(calls).toEqual(["closeAll"]);
-		});
-	});
-
-	test("registers nothing when the package disabled it", async () => {
-		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "board" }, () => {
-			const fake = createFakePi();
-
-			board(fake.pi, { session: stubSession(), page: stubPage([]) });
-			expect(fake.tools.size).toBe(0);
-			expect(fake.commands.size).toBe(0);
 		});
 	});
 

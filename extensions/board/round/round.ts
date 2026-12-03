@@ -20,14 +20,14 @@
  * pays for it.
  */
 
-import { plural } from "../../lib/core/text.ts";
-import { presenceOf, rosterStateOf, type SessionPresence } from "../../lib/session/roster.ts";
-import { labelKey } from "../../lib/session/who.ts";
-import { type TeammateRow, teammateOf } from "../../lib/team/teammate.ts";
-import { type Card } from "../../lib/board/card.ts";
-import { cardRef } from "../../lib/board/card.ts";
-import { buildRound, type RoundSummary } from "../../lib/workflow/round.ts";
-import { formatDecisions, holdingLine, roundHeadline, withLiveOwner } from "../../lib/workflow/round-text.ts";
+import { plural } from "../../../lib/core/text.ts";
+import { presenceOf, rosterStateOf, type SessionPresence } from "../../../lib/session/roster.ts";
+import { labelKey } from "../../../lib/session/who.ts";
+import { type TeammateRow, teammateOf } from "../../../lib/team/teammate.ts";
+import { type Card } from "../../../lib/board/card.ts";
+import { cardRef } from "../../../lib/board/card.ts";
+import { buildRound, type RoundSummary } from "../../../lib/workflow/round.ts";
+import { formatDecisions, holdingLine, roundHeadline, withLiveOwner } from "../../../lib/workflow/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.
