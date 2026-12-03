@@ -217,7 +217,7 @@ gate is stated in the test.
    `test/drift.test.ts`, `test/shared-helpers.test.ts`,
    `test/doc-counts.test.ts`,
    `test/config-docs.test.ts`, `test/settings-coverage.test.ts`,
-   `test/dependencies.test.ts`, `test/skill-bank.test.ts`,
+   `test/dependencies.test.ts`, `test/deferrals.test.ts`, `test/skill-bank.test.ts`,
    `test/scripts-surface.test.ts`, `test/site-docs.test.ts`,
    `test/web-classes.test.ts`) — cross-cutting
    contracts. No capability suite may duplicate these. `shared-helpers.test.ts`
@@ -519,6 +519,7 @@ test/
   doc-links.test.ts        # every relative link, anchor, and table cell in the doc tree
   suite-sizes.test.ts      # the 400-line suite bar: every oversized suite named at its height, and a falling total
   drift.test.ts            # the doc word budgets, the entry README catalog, and the cited-path floor
+  deferrals.test.ts        # one deferral site for the shared bytefly.json document, per extension
   lib-index.test.ts        # lib/README rows: every module has one, its prose is at most 40 words, and the total falls
   docs-parity.test.ts      # README.md and README.zh-CN.md: sections, tables, and links
   doc-counts.test.ts       # every count a doc states, derived from the manifest, skills/, themes/, and the registered tools

@@ -150,11 +150,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `job`: one deferred config load per entry, so /jobs cannot read a half-built module
+
+- `docs`: the init skill drafts a plan the plan tool now refuses
+
+- `tui`: a docked detail pane draws one row more than the terminal holds
+
 - `board`: the turn clause and the write refusal stale through two seams, and one failed preload is cached as a rejection
 
 - `board`: a reload restores the narrow tool set, so an execute holder has no shell
-
-- `tui`: a docked detail pane draws one row more than the terminal holds
 
 - `job`: an outcome is addressed to the owning session, and an orphan is claimed, not broadcast
 
