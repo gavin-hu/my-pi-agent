@@ -175,6 +175,7 @@ export const SCREENS: Record<string, Screen> = {
 					releaseClaim: async () => true,
 					discard: async (ids) => ({ discarded: [...ids], kept: [] }),
 					reply: async (message) => `Replied to ${message.fromLabel}.`,
+					removeRecord: async (id) => `Removed ${id}'s record.`,
 				},
 				onClose: noop,
 				requestRender: noop,

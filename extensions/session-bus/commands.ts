@@ -104,6 +104,11 @@ async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext
 						// A failure is the sentence; a delivery is `formatSend`'s, so no surface words it twice.
 						return notDeliveredLine(sent.failed) ?? formatSend(sent.delivered, sent.messageId);
 					},
+					removeRecord: async (id) => {
+						const removed = await bus.removeRecord(id);
+						if (holder.screen) await reader(holder.screen);
+						return `Removed ${sanitizeLine(removed.label)}'s record; its mail is unaccounted now.`;
+					},
 				},
 				onClose: screen.close,
 				requestRender: screen.requestRender,

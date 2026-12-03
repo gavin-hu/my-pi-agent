@@ -551,6 +551,13 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			return { delivered, failed, messageId: id };
 		},
 
+		/** Remove a record whose process is gone, and nobody else's: `remove.ts` holds the rule. */
+		async removeRecord(id) {
+			if (!store || !record) throw new Error("session bus is not started.");
+			const { removeRecordOf } = await import("./remove.ts");
+			return removeRecordOf({ store, self: record, stateOf: (session) => stateOf(session) }, id);
+		},
+
 		/**
 		 * Show the mail without deleting it, and count it told.
 		 *

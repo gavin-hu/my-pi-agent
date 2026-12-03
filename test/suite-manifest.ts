@@ -350,6 +350,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	serve: ["registry", "extension"],
 	"session-bus": [
 		"door",
+		"remove",
 		"format",
 		"hosts",
 		"protocol",
