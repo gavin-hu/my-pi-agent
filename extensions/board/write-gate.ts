@@ -32,14 +32,13 @@
  */
 
 import { resolve } from "node:path";
-import { type ModePhrasing, readOnlyBashRefusal } from "../../lib/git/read-command.ts";
 import { isInsideReal } from "../../lib/core/path.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
 import { laneFacts } from "../../lib/workflow/view.ts";
 import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/host/tool-names.ts";
 
-/** The one shell with no read-only form: it is judged by lane, and never by the git grammar. */
+/** The Windows shell, which no list admits: the lane judges it as it judges `bash`. */
 const POWERSHELL_TOOL = "powershell";
 
 /** One tool judged by the action it names: what runs a command, what is bookkeeping, and the noun a refusal says. */
@@ -71,9 +70,6 @@ export const ACTION_JUDGED: Record<string, JudgedAction> = {
 	},
 	[WATCH_TOOL]: { runs: ["add"], reads: ["list", "status", "matches", "logs", "stop", "clear"], what: "a watcher" },
 };
-
-/** The board's own words for the shell guard, so its refusals read like the rest of the board's. */
-const BOARD_PHRASING: ModePhrasing = { label: "board", whileDoing: "for a card outside execute" };
 
 /** One tool call as the gate reads it: the name, and the parameters it would run with. */
 export interface GateCall {
@@ -144,7 +140,7 @@ function judged(subject: Subject, call: GateCall, deps: GateDeps): string | unde
 		const unpinned = deps.pinSubagent(call.input);
 		return unpinned === undefined ? undefined : subagentRefusal(subject, unpinned);
 	}
-	if (call.tool === BASH_TOOL) return shellRefusal(subject, call.input);
+	if (call.tool === BASH_TOOL) return laneRefusal(subject, "a shell command");
 	if (call.tool === POWERSHELL_TOOL) return laneRefusal(subject, "a PowerShell command");
 	const actionJudged = ACTION_JUDGED[call.tool];
 	if (actionJudged !== undefined) {
@@ -183,16 +179,6 @@ function scopeRefusal(executing: readonly Card[], input: unknown, root: string):
 	return `board: ${cardRef(card.id)} in execute names ${named}; ${requested} is outside them — \`card edit ${card.id} paths [...]\` adds it.`;
 }
 
-/** The refusal for a `bash` call the lane does not allow, or `undefined` when it is read-only git. */
-function shellRefusal(subject: Subject, input: unknown): string | undefined {
-	// The one body plan mode also runs: an empty command, the git grammar, and the approved command
-	// written back onto the call. Its sentence names no card, and a batch's door clause names none
-	// either, so the state is named here — one card is already named by the door that ends the sentence.
-	const state = subject.single ? "" : `${subject.state}. `;
-	const reason = readOnlyBashRefusal(input, subject.phrasing, `${state}${subject.route} ${subject.exit}`);
-	return reason === undefined ? undefined : `board: ${capitalized(reason)}`;
-}
-
 /** The refusal for a `subagent` the lane cannot pin read-only. */
 function subagentRefusal(subject: Subject, unpinned: string): string {
 	return `board: ${subject.state}; ${unpinned} ${subject.route} ${subject.exit}`;
@@ -219,10 +205,6 @@ interface Subject {
 	route: string;
 	/** The escape hatch. */
 	exit: string;
-	/** Whether one card is named, which the shell's grammar already says without a prefix. */
-	single: boolean;
-	/** The words the shell's read-only grammar prints while it refuses. */
-	phrasing: ModePhrasing;
 }
 
 /**
@@ -237,8 +219,6 @@ const NO_CARD: Subject = {
 	state: "no card of yours is open",
 	route: "`card take <id>` then `card move <id> lane: execute` opens the work.",
 	exit: "Or `/team leave` to work without the round.",
-	single: false,
-	phrasing: { label: "board", whileDoing: "with no card in hand" },
 };
 
 /** The door a batch names, since there is no single card to move. */
@@ -257,8 +237,6 @@ function subjectOf(cards: readonly Card[]): Subject {
 			state: `${cardRef(only.id)} is in ${only.lane}`,
 			route: routeSentence(only),
 			exit: exitSentence(only),
-			single: true,
-			phrasing: BOARD_PHRASING,
 		};
 	}
 	const approved = cards.every((card) => card.contract?.approved !== undefined);
@@ -266,8 +244,6 @@ function subjectOf(cards: readonly Card[]): Subject {
 		state: laneClause(cards),
 		route: approved ? `${MOVE_ASKS}.` : `${MOVE_ASKS}; ${NEEDS_CONTRACT}.`,
 		exit: RELEASE_ASKS,
-		single: false,
-		phrasing: BOARD_PHRASING,
 	};
 }
 

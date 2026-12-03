@@ -278,7 +278,7 @@ describe("the report shape", () => {
 	});
 
 	test("hardRequirementExtensions lists exactly the extensions that can warn at session start", () => {
-		expect(hardRequirementExtensions().sort()).toEqual(["job", "rewind", "subagent", "worktree"]);
+		expect(hardRequirementExtensions().sort()).toEqual(["git", "job", "rewind", "subagent", "worktree"]);
 	});
 });
 
