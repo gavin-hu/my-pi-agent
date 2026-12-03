@@ -1,56 +1,44 @@
 /**
- * The landing verb: a reviewed card's merge, proof and named-ref push, as fixed argv.
+ * The landing verb: a reviewed card's merge and proof, as fixed argv.
  *
- * `review` runs the card's own check in the tree the work was made in; this puts that tree on
- * trunk, and it runs the commands itself rather than through a shell so every argument is one
- * this module wrote — bar one: the `CHANGELOG.md` bullet it writes into the merge, which is the
- * whole of the difference between the landed tree and the signed one, and the changelog comparison
- * at the proof is what holds that difference to the line it generated. The order is the safety
- * argument — fetch, the checkout's equality with the remote, the signed commit's ancestry, the
- * branch's own changelog, the merge, the proof, the push — and anything that fails
- * after the merge undoes it with `reset --keep`, never `--hard`: the checkout this runs in is
+ * `review` runs the card's own check in the tree the work was made in; this puts that tree on trunk,
+ * and it runs the commands itself rather than through a shell so every argument is one this module
+ * wrote. The merge's tree is the signed tree's, so the proof is that the merge carries it and that
+ * the numstat says nothing else moved. The order is the safety argument — fetch, the checkout's
+ * equality with the remote, the signed commit's ancestry, the merge, the proof — and anything that
+ * fails after the merge undoes it with `reset --keep`, never `--hard`: the checkout this runs in is
  * shared, and a peer's edit can land between a `status` check and the undo, so the undo refuses
  * rather than eating a file that is not ours.
+ *
+ * It writes no file and pushes no ref: a landing leaves the merge on `main` and names the push that
+ * publishes it, and the changelog a release ships is derived at release time from the cards this
+ * verb landed, not written here.
  *
  * The caller supplies the seam — {@link RunGit} — and this module keeps no state, so a suite
  * drives every refusal without a repository and a second landing cannot see the first's memory.
  */
 
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Card } from "../board/card.ts";
 import { messageOf } from "../core/errors.ts";
 import type { RunGit } from "../git/runner.ts";
-import { changelogPlan } from "./changelog-plan.ts";
 import { type Call, firstLine, short } from "./git-call.ts";
 import { landScopeProblem, landSubject } from "./land-subject.ts";
-import { signedVerb, staleVerb } from "./land-verb.ts";
+import { staleVerb } from "./land-verb.ts";
 import { type DeclaredSuite, declaredSuites, suiteFileOf } from "./suite-declarations.ts";
 
 /** The branch a landing writes. Fixed: the record's landing is resolved against it too. */
 export const LAND_BRANCH = "main";
 
-/** The remote it writes. Fixed for the same reason, and pushed as a named ref, never bare. */
+/**
+ * The remote a landing reads and a person pushes to.
+ *
+ * Fixed for the same reason the branch is, and read twice: the fetch that makes the merge's base the
+ * remote's, and the sentence that names the push this verb leaves owed.
+ */
 export const LAND_REMOTE = "origin";
-
-/** The hotspot whose deletions are never legitimate: a bullet another card appended. */
-export const CHANGELOG_HOTSPOT = "CHANGELOG.md";
 
 /** The hotspot whose deletion a card may owe: the line a removed suite leaves behind. */
 export const SUITE_HOTSPOT = "test/suite-manifest.ts";
-
-/**
- * The files whose deletions mean a landing lost work rather than rewrote it.
- *
- * A card used to append here from another branch, so a merge that removed a line had overwritten
- * somebody's newest record instead of carrying it. The changelog's bullet now belongs to the
- * landing, which reads that file itself (`changelogPlan`), so the count below is the second opinion
- * on a rule the comparison already holds — and the list stays here because a hand landing is still
- * reviewed by it. The manifest is the one file the layout gate forces a deletion in: a suite's
- * removal deletes its line, so a removed line is a rewrite only when the merge still carries the
- * suite it named (`removedSuitesAbove`).
- */
-export const APPEND_HOTSPOTS: readonly string[] = [CHANGELOG_HOTSPOT, SUITE_HOTSPOT];
 
 /** How long one git command may take before the seam gives up on it. */
 export const LAND_TIMEOUT_MS = 120_000;
@@ -74,23 +62,14 @@ export interface LandOptions {
 	 * The verb's fingerprint as this process holds it, recomputed at land time.
 	 *
 	 * The one fact a suite cannot fake through {@link RunGit}: a case says "moved" or `undefined` the
-	 * way it says "the push was refused", and the default is the real read of {@link VERB_SOURCES}.
+	 * way it says "the merge conflicts", and the default is the real read of {@link VERB_SOURCES}.
 	 */
 	fingerprint?: () => string | undefined;
-	/**
-	 * How the generated bullet reaches `CHANGELOG.md` in the checkout.
-	 *
-	 * The second fact a suite cannot fake through {@link RunGit}: the base's text comes from `git
-	 * show`, but the write is a file operation and a scripted landing names a `cwd` no repository
-	 * has. `writeFileSync` in production, a recorder in a case — which is also how a case holds the
-	 * verb to the exact text it wrote.
-	 */
-	write?: (path: string, text: string) => void;
 	/**
 	 * The card's own record of the tree this landing was handed, or the sentence refusing it.
 	 *
 	 * Called once every read-only refusal above has passed and immediately before the merge, because
-	 * that position is the whole of the guarantee: a process that dies after the push must leave the
+	 * that position is the whole of the guarantee: a process that dies after the merge must leave the
 	 * reviewed commit on the card, and there is no later moment when that tree is still the tip to
 	 * record. A refusal here stops the landing with nothing merged — so no undo is owed.
 	 */
@@ -116,19 +95,18 @@ export type LandAnswer =
 			subject: string;
 			/** Its numstat, so the caller can print what moved. */
 			rows: LandRow[];
-			/** Where it was pushed, as `origin main`. */
-			pushed: string;
-			/** Whether the base already named this card, so the landing wrote no second bullet. */
-			stated?: boolean;
+			/** The ref that is now behind the merge, as `origin main`, and the push that closes it. */
+			owed: string;
 	  }
 	| { error: string };
 
 /**
  * Land `options.card`, or answer why not.
  *
- * Every refusal that leaves the branch alone says so; every refusal after the merge says the
- * merge was undone, because a caller reading "the push was refused" must know whether the
- * checkout is ahead of the remote it did not move.
+ * Every refusal that leaves the branch alone says so; every refusal after the merge says the merge
+ * was undone, because a caller reading one must know whether the checkout is ahead of the remote it
+ * did not move. A landing that succeeds leaves `main` ahead of `origin/main` by one merge and says
+ * so — the push is a person's, and the next landing refuses until it happens.
  */
 export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	const { card, cwd, reviewed, run } = options;
@@ -203,18 +181,6 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		};
 	}
 
-	// The tree's own verb, before the branch's changelog is read: `staleVerb` proves this process matches
-	// the checkout, and this is the read that proves the checkout matches the tree the lead signed. It
-	// sits above the changelog plan because it decides which of that plan's two shapes applies.
-	const signed = await signedVerb(run, { cwd, sha: branchTip.out, timeoutMs: LAND_TIMEOUT_MS });
-	if (signed.kind === "failed") return { error: signed.said };
-
-	// The branch's own changelog, read before anything is merged: while the tree carries this verb, a
-	// branch that wrote a bullet is told to drop it here rather than where a merge conflicts — and while
-	// it carries another, the tree's own line is the one that lands.
-	const changelog = await changelogPlan(call, base, branchTip.out, card, signed, branch);
-	if ("error" in changelog) return changelog;
-
 	// The verb this process holds is the one a landing would run: the files it imported are the files
 	// on disk. It is the last read-only refusal, because every check above names a remedy a holder can
 	// act on, and a stale process must not mask one.
@@ -227,38 +193,29 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	if (recorded !== undefined) return { error: recorded };
 
 	const subject = landSubject(card);
-	// A landing that writes the bullet leaves the merge uncommitted, so the line is in the commit that
-	// carries it and no second commit goes unsigned; a landing whose tree carries the line has nothing
-	// to add and commits the merge itself.
-	const merged = changelog.write
-		? await call(["merge", "--no-ff", "--no-commit", branchTip.out])
-		: await call(["merge", "--no-ff", "-m", subject, branchTip.out]);
+	const merged = await call(["merge", "--no-ff", "-m", subject, branchTip.out]);
 	if (!merged.ok) {
 		// A conflict leaves a half-merge behind: abort it, so the branch is the one it was.
 		await call(["merge", "--abort"]);
 		return { error: `the merge conflicts; the branch is untouched — \`/lead take\`, then resolve it by hand.` };
-	}
-	if (changelog.write) {
-		const written = await writeChangelog(call, cwd, changelog.text, subject, options.write);
-		if (written !== undefined) return written;
 	}
 
 	const mergeSha = await call(["rev-parse", "HEAD"]);
 	if (!mergeSha.ok) {
 		await undo();
 		return {
-			error: `could not read the merge's sha (${firstLine(mergeSha.out)}): the merge was undone and nothing was pushed.`,
+			error: `could not read the merge's sha (${firstLine(mergeSha.out)}): the merge was undone.`,
 		};
 	}
 	const merge = mergeSha.out;
 
-	// The signed tree is what the merge carries: the one line this verb wrote is the whole of the
-	// difference, and the changelog read below holds the landed tree to it.
+	// The signed tree is what the merge carries, so the landing's whole proof is that and the numstat
+	// that follows: a hook, a filter, or a stray write that changed anything else is caught there.
 	const carries = await call(["merge-base", "--is-ancestor", reviewed.sha, merge]);
 	if (!carries.ok) {
 		await undo();
 		return {
-			error: `the merge does not carry the signed tree ${short(reviewed.sha)}: the merge was undone and nothing was pushed.`,
+			error: `the merge does not carry the signed tree ${short(reviewed.sha)}: the merge was undone.`,
 		};
 	}
 
@@ -266,57 +223,34 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	if (!numstat.ok) {
 		await undo();
 		return {
-			error: `could not read the landing's numstat (${firstLine(numstat.out)}): the merge was undone and nothing was pushed.`,
+			error: `could not read the landing's numstat (${firstLine(numstat.out)}): the merge was undone.`,
 		};
 	}
 	const rows = parseNumstat(numstat.out);
-	// The landed tree against the signed one, read from the merge's own tree rather than from the file
-	// this verb wrote: the two differ by exactly this card's bullet, so a hook, a filter, or a stray
-	// write that changed anything else is caught here instead of landing.
-	const landed = await call(["show", `${merge}:${CHANGELOG_HOTSPOT}`]);
-	if (!landed.ok) {
-		await undo();
-		return {
-			error: `could not read the merge's ${CHANGELOG_HOTSPOT} (${firstLine(landed.out)}): the merge was undone and nothing was pushed.`,
-		};
-	}
-	if (landed.out !== changelog.text.trim()) {
-		await undo();
-		return {
-			error: `the merge's ${CHANGELOG_HOTSPOT} is not this card's bullet on top of the base: expected\n  ${changelog.bullet}\na bullet is appended by the landing, never edited: the merge was undone and nothing was pushed.`,
-		};
-	}
 	// The manifest's deletion is the one a suite's removal requires, so it is judged by the suite it
 	// names: gone from the merge is a removal, still there is a rewritten record.
 	if (rows.some((row) => row.deleted > 0 && row.path === SUITE_HOTSPOT)) {
 		const suites = await removedSuitesAbove(call, base, merge);
 		if (suites.kind === "failed") {
 			await undo();
-			return { error: `${suites.message}: the merge was undone and nothing was pushed.` };
+			return { error: `${suites.message}: the merge was undone.` };
 		}
 		if (suites.alive.length > 0) {
 			await undo();
 			const named = suites.alive.map((suite) => `"${suite.stem}" (${suite.path})`).join(", ");
 			return {
-				error: `the landing removes the suite line ${named}, which the merge still carries — a suite's removal is the deletion the layout gate requires, while a line whose suite survives is a rewritten record: the merge was undone and nothing was pushed.`,
+				error: `the landing removes the suite line ${named}, which the merge still carries — a suite's removal is the deletion the layout gate requires, while a line whose suite survives is a rewritten record: the merge was undone.`,
 			};
 		}
 	}
 
-	const pushed = await call(["push", remote, `${branch}:${branch}`]);
-	if (!pushed.ok) {
-		await undo();
-		return {
-			error: `the push was refused (${firstLine(pushed.out)}): the remote moved, so the merge was undone — fetch and land again.`,
-		};
-	}
-
+	// The push is not this verb's: the merge is on `main`, and the person who asked for it publishes
+	// it. `owed` is the ref a reply names, and the next landing's own fetch refuses until it happens.
 	return {
 		merge,
 		subject,
 		rows,
-		pushed: `${remote} ${branch}`,
-		...(changelog.stated ? { stated: true } : {}),
+		owed: `${remote} ${branch}`,
 	};
 }
 
@@ -371,40 +305,6 @@ async function removedSuitesAbove(
 		if (files.has(path)) alive.push({ stem: entry.stem, path });
 	}
 	return { kind: "checked", alive };
-}
-
-/** The write, and the two commands that put it in the merge; `undefined` when all three worked. */
-async function writeChangelog(
-	call: (args: string[]) => Promise<Call>,
-	cwd: string,
-	text: string,
-	subject: string,
-	write: ((path: string, text: string) => void) | undefined,
-): Promise<{ error: string } | undefined> {
-	const undo = () => call(["merge", "--abort"]);
-	try {
-		(write ?? writeFileSync)(join(cwd, CHANGELOG_HOTSPOT), text);
-	} catch (error) {
-		await undo();
-		return {
-			error: `could not write ${CHANGELOG_HOTSPOT} (${messageOf(error)}): the merge was undone and nothing was pushed.`,
-		};
-	}
-	const staged = await call(["add", "--", CHANGELOG_HOTSPOT]);
-	if (!staged.ok) {
-		await undo();
-		return {
-			error: `could not stage ${CHANGELOG_HOTSPOT} (${firstLine(staged.out)}): the merge was undone and nothing was pushed.`,
-		};
-	}
-	const committed = await call(["commit", "-m", subject]);
-	if (!committed.ok) {
-		await undo();
-		return {
-			error: `could not commit the merge (${firstLine(committed.out)}): the merge was undone and nothing was pushed.`,
-		};
-	}
-	return undefined;
 }
 
 /**

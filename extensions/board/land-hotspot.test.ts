@@ -1,16 +1,17 @@
 /**
- * The landing proof's append hotspots, as a suite of their own.
+ * The landing proof's one hotspot, as a suite of its own: `test/suite-manifest.ts`.
  *
- * What this holds is the half a numstat cannot answer: the changelog's bullet belongs to the
- * landing, so a branch may not edit the file at all and the reference block at its foot is the one
- * exception — a version cut rewrites those pointers and adds the new version's line. The suite manifest
- * is judged by the declarations it lost, never by the lines a diff removed: the layout gate requires a
- * removal to delete its line, so a group can sit on one line as `"web-access": ["fetch/extract", "fetch/schema"],`
- * and a line's first quoted string is the group's key, while reading the diff's prose answers the wrong
- * question in both directions (#905).
+ * It is the only file a landing may delete a line from, and only when the suite that line declared
+ * left the tree — the layout gate requires a removed suite's line to go with it. So the proof judges
+ * the deletion by the declarations the merge stopped making, never by the lines a diff removed: the
+ * layout gate requires a removal to delete its line, so a group can sit on one line as
+ * `"web-access": ["fetch/extract", "fetch/schema"],` and a line's first quoted string is the group's
+ * key, while reading the diff's prose answers the wrong question in both directions (#905). A line
+ * whose suite the merge still carries is a rewritten record, and the landing undoes the merge.
  *
- * Split from `land.test.ts` when the wrapped-group cases arrived: the hotspot block was the part
- * growing, and the suite that owned it was 16 lines from the 400-line bar.
+ * Split from `land.test.ts` when the wrapped-group cases arrived: this block was the part growing,
+ * and the suite that owned it was 16 lines from the 400-line bar. The landing writes no changelog and
+ * pushes no ref, so no case here scripts a `CHANGELOG.md` read.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -24,21 +25,21 @@ import {
 	ROOT_SUITES,
 	SCRIPT_SUITES,
 } from "../../test/suite-manifest.ts";
-import { BASE, BULLET, CHANGELOG, cleanLanding, landingWith, MERGE, REVIEWED } from "../../test/helpers/land-git.ts";
+import { BASE, cleanLanding, landingWith, MERGE } from "../../test/helpers/land-git.ts";
 
 /**
- * A landing that changes the suite manifest: the two files the proof reads, and the merge's tree.
+ * A landing that changes the suite manifest: the two texts the proof reads, and the merge's tree.
  *
- * `patch` is supplied as well as the two texts so a wrapped-group case is faithful to both rules:
- * this suite's proof reads the texts, the superseded one read the diff, and a script answering only
- * one of them could not show which rule a case is holding (#905).
+ * Each read is keyed by its whole argument, because the proof reads the base's copy of the file and
+ * then the merge's, and the two answers are different texts.
  */
-function manifestLanding(options: { before: string; after: string; files: readonly string[]; patch?: string }) {
+function manifestLanding(options: { before: string; after: string; files: readonly string[] }) {
 	return cleanLanding({
-		"diff --numstat": { stdout: "5\t0\tCHANGELOG.md\n1\t1\ttest/suite-manifest.ts\n" },
-		...(options.patch === undefined ? {} : { "diff --unified=0": { stdout: options.patch } }),
-		// The proof reads the base manifest, then the merge's, in that order.
-		show: [{ stdout: options.before }, { stdout: options.after }],
+		// One line changed in the manifest, and nothing else: the numstat is what sends the proof to
+		// the two reads below.
+		"diff --numstat": { stdout: "1\t1\ttest/suite-manifest.ts\n" },
+		[`show ${BASE}:test/suite-manifest.ts`]: { stdout: options.before },
+		[`show ${MERGE}:test/suite-manifest.ts`]: { stdout: options.after },
 		"ls-tree -r": { stdout: `${options.files.join("\n")}\n` },
 	});
 }
@@ -63,73 +64,7 @@ function groupedManifest(groups: Readonly<Record<string, readonly string[]>>): s
 /** The head of both wrapped-group manifests below: one group, on one line either side. */
 const WRAPPED_HEAD = "export const EXTENSION_SUITES: Record<string, readonly string[]> = {\n\t";
 
-/** The hunk header both wrapped-group diffs carry, so a rule reading the diff sees the change. */
-const WRAPPED_HUNK = "@@ -1,1 +1,1 @@\n";
-
-/** The `[Unreleased]` reference a cut rewrites, and the two lines it leaves in its place. */
-const CUT_OLD = "[Unreleased]: https://example.com/compare/v0.30.0...HEAD";
-const CUT_NEW = [
-	"[Unreleased]: https://example.com/compare/v0.31.0...HEAD",
-	"[0.31.0]: https://example.com/compare/v0.30.0...v0.31.0",
-].join("\n");
-
-/** The file a landing leaves behind when the branch's copy is `branch`: this card's bullet above its list. */
-function landedFrom(branch: string): string {
-	return branch.replace("- an earlier change\n", `${BULLET}\n\n- an earlier change\n`);
-}
-
-/** A landing whose branch carries `branch` as its changelog, and a merge that carries the bullet. */
-function changelogLanding(branch: string) {
-	return cleanLanding({
-		[`show ${REVIEWED}:CHANGELOG.md`]: { stdout: branch },
-		[`show ${MERGE}:CHANGELOG.md`]: { stdout: landedFrom(branch) },
-	});
-}
-
-describe("the landing proof's append hotspots", () => {
-	test("lands a version cut, whose reference rewrite is the one edit a branch may make", async () => {
-		// #909's shape: a reference is a pointer, so the cut that moves it and adds the new version's line
-		// has done what every release does — and the bullet still rides above it, written by the landing.
-		const cut = CHANGELOG.replace(CUT_OLD, CUT_NEW);
-		const { git, written, answer } = landingWith(changelogLanding(cut));
-		expect(await answer).toMatchObject({ merge: MERGE });
-		expect(written.at(0)?.text).toBe(landedFrom(cut));
-		expect(git.argv("push")).toHaveLength(1);
-	});
-
-	test("refuses a branch that deletes a peer's bullet, before any merge", async () => {
-		// The contention this verb exists to remove, caught where it costs a sentence rather than a
-		// conflict: a branch's changelog is the base's, except for the references a cut rewrites.
-		const { git, answer } = landingWith(changelogLanding(CHANGELOG.replace("- an earlier feature\n\n", "")));
-		const result = await answer;
-		if (!("error" in result)) throw new Error("expected the landing to be refused");
-		expect(result.error).toContain("the branch edits CHANGELOG.md");
-		expect(result.error).toContain(BULLET);
-		expect(git.argv("merge")).toEqual([]);
-		expect(git.argv("push")).toEqual([]);
-	});
-
-	test("refuses a reference removed with nothing replacing it", async () => {
-		// A cut adds the version line as well as moving the pointer; a reference that only disappears is
-		// a record lost rather than a release cut.
-		const { git, answer } = landingWith(changelogLanding(CHANGELOG.replace(`${CUT_OLD}\n`, "")));
-		const result = await answer;
-		if (!("error" in result)) throw new Error("expected the landing to be refused");
-		expect(result.error).toContain("without the new version's line");
-		expect(git.argv("merge")).toEqual([]);
-	});
-
-	test("refuses a cut that drops a bullet beside the reference it rewrote", async () => {
-		// "Except the references" is the whole allowance: one reference in the diff does not excuse the
-		// bullet next to it, and the comparison is what says so without reading a single diff line.
-		const cut = CHANGELOG.replace(CUT_OLD, CUT_NEW).replace("- an earlier feature\n\n", "");
-		const { git, answer } = landingWith(changelogLanding(cut));
-		const result = await answer;
-		if (!("error" in result)) throw new Error("expected the landing to be refused");
-		expect(result.error).toContain("the branch edits CHANGELOG.md");
-		expect(git.argv("merge")).toEqual([]);
-	});
-
+describe("the landing proof's suite-manifest hotspot", () => {
 	test("lands a suite's removal, whose declaration goes and whose file the merge is without", async () => {
 		// #903's shape: `footer/budget` leaves the tree, so its declaration leaves the manifest and
 		// `panel/settings-scope` takes the slot. The layout gate requires both directions, so the
@@ -139,12 +74,11 @@ describe("the landing proof's append hotspots", () => {
 				before: manifest(["footer/budget", "footer/footer"]),
 				after: manifest(["footer/footer", "panel/settings-scope"]),
 				files: ["extensions/bytefly/footer/footer.test.ts", "extensions/bytefly/panel/settings-scope.test.ts"],
-				patch: '@@ -2,3 +2,3 @@\n-\t\t"footer/budget",\n+\t\t"panel/settings-scope",\n',
 			}),
 		);
-		expect(await answer).toMatchObject({ merge: MERGE });
+		expect(await answer).toMatchObject({ merge: MERGE, owed: "origin main" });
 		expect(git.argv("reset")).toEqual([]);
-		expect(git.argv("push")).toHaveLength(1);
+		expect(git.argv("push")).toEqual([]);
 	});
 
 	test("undoes a dropped declaration whose suite the merge still carries", async () => {
@@ -155,7 +89,6 @@ describe("the landing proof's append hotspots", () => {
 				before: manifest(["footer/budget", "footer/footer"]),
 				after: manifest(["footer/footer"]),
 				files: ["extensions/bytefly/footer/budget.test.ts", "extensions/bytefly/footer/footer.test.ts"],
-				patch: '@@ -2,3 +2,2 @@\n-\t\t"footer/budget",\n',
 			}),
 		);
 		const result = await answer;
@@ -175,12 +108,10 @@ describe("the landing proof's append hotspots", () => {
 				before: groupedManifest({ "session-bus": ["presence", "record"], wechat: ["conversation/presence"] }),
 				after: groupedManifest({ "session-bus": ["record"], wechat: ["conversation/presence"] }),
 				files: ["extensions/session-bus/record.test.ts", "extensions/wechat/conversation/presence.test.ts"],
-				patch: '@@ -2,5 +2,4 @@\n-\t"session-bus": ["presence", "record"],\n+\t"session-bus": ["record"],\n',
 			}),
 		);
 		expect(await answer).toMatchObject({ merge: MERGE });
 		expect(git.argv("reset")).toEqual([]);
-		expect(git.argv("push")).toHaveLength(1);
 	});
 
 	test("undoes a declaration dropped while its own group's file survives", async () => {
@@ -191,7 +122,6 @@ describe("the landing proof's append hotspots", () => {
 				before: groupedManifest({ "session-bus": ["presence"], wechat: ["conversation/presence"] }),
 				after: groupedManifest({ wechat: ["conversation/presence"] }),
 				files: ["extensions/session-bus/presence.test.ts", "extensions/wechat/conversation/presence.test.ts"],
-				patch: '@@ -2,2 +2,1 @@\n-\t"session-bus": ["presence"],\n',
 			}),
 		);
 		const result = await answer;
@@ -221,7 +151,6 @@ describe("the landing proof's append hotspots", () => {
 				before,
 				after,
 				files: ["extensions/session-bus/presence.test.ts", "extensions/wechat/conversation/presence.test.ts"],
-				patch: '@@ -3,3 +3,2 @@\n-\t\t"presence",\n',
 			}),
 		);
 		const result = await answer;
@@ -255,30 +184,27 @@ describe("the landing proof's append hotspots", () => {
 		// file as declaring nothing.
 		const before =
 			'export const EXTENSION_SUITES: Record<string, readonly string[]> = {\n\tbytefly: [\n\t\t"footer/budget",\n\t],\n';
-		const { git, answer } = landingWith(
-			manifestLanding({ before, after: before, files: [], patch: "@@ -2,3 +2,2 @@\n" }),
-		);
+		const { git, answer } = landingWith(manifestLanding({ before, after: before, files: [] }));
 		const result = await answer;
 		if (!("error" in result)) throw new Error("expected the landing to be refused");
 		expect(result.error).toContain("could not read the groups test/suite-manifest.ts declares");
+		expect(git.argv("reset").at(0)).toEqual(["reset", "--keep", BASE]);
 		expect(git.argv("push")).toEqual([]);
 	});
 
 	test("lands a suite added to a wrapped group, which loses no declaration", async () => {
 		// #898's shape: a group that is already one line gains a stem. The line is deleted and
-		// replaced by the diff's own account, and no declaration went, so nothing was removed — a
-		// rule reading the diff's first quoted string would have taken `"web-access"` for a stem.
+		// replaced, and no declaration went, so nothing was removed — a rule reading the diff's first
+		// quoted string would have taken `"web-access"` for a stem.
 		const { git, answer } = landingWith(
 			manifestLanding({
 				before: `${WRAPPED_HEAD}"web-access": ["fetch/extract"],\n};\n`,
 				after: `${WRAPPED_HEAD}"web-access": ["fetch/extract", "fetch/schema"],\n};\n`,
 				files: ["extensions/web-access/fetch/extract.test.ts", "extensions/web-access/fetch/schema.test.ts"],
-				patch: `${WRAPPED_HUNK}-\t"web-access": ["fetch/extract"],\n+\t"web-access": ["fetch/extract", "fetch/schema"],\n`,
 			}),
 		);
 		expect(await answer).toMatchObject({ merge: MERGE });
 		expect(git.argv("reset")).toEqual([]);
-		expect(git.argv("push")).toHaveLength(1);
 	});
 
 	test("undoes a suite dropped from a wrapped group whose file the merge still has", async () => {
@@ -289,7 +215,6 @@ describe("the landing proof's append hotspots", () => {
 				before: `${WRAPPED_HEAD}"web-access": ["fetch/extract", "fetch/schema"],\n};\n`,
 				after: `${WRAPPED_HEAD}"web-access": ["fetch/extract"],\n};\n`,
 				files: ["extensions/web-access/fetch/extract.test.ts", "extensions/web-access/fetch/schema.test.ts"],
-				patch: `${WRAPPED_HUNK}-\t"web-access": ["fetch/extract", "fetch/schema"],\n+\t"web-access": ["fetch/extract"],\n`,
 			}),
 		);
 		const result = await answer;
