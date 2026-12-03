@@ -3,7 +3,7 @@
  *
  * The bar does not keep a name it was told — it reads the row that is this session's own, by the
  * transcript's id and else by this pane — so a reset, a door's write and a row that goes quiet are
- * one mechanism: the next read. `footer.test.ts` owns the bar itself and
+ * one mechanism: the next read. `segments.test.ts` owns the bar itself and
  * `lib/session/roster.test.ts` the row rule; these cases are the seam between them, with the reader
  * injected so a case states the row rather than building a bus.
  */

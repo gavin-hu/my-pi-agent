@@ -1,0 +1,303 @@
+import { describe, expect, test } from "bun:test";
+import { GLYPHS, STATUS_KEYS } from "../../../lib/tui/glyphs.ts";
+import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
+import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
+import { CONFIG } from "./config.ts";
+import {
+	alertSegment,
+	branchSegment,
+	cacheSegment,
+	contextSegment,
+	costSegment,
+	delegationSegment,
+	modelSegment,
+	modeSegment,
+	modesSegment,
+	portsSegment,
+	pwdSegment,
+	teammateSegment,
+	thinkingSegment,
+	tokensSegment,
+	windowSegment,
+	worktreeSegment,
+} from "./render/segments.ts";
+
+describe("footer segments", () => {
+	test("shrinks the working directory through full, parent, and base forms", () => {
+		const segment = pwdSegment(fullSnapshot(), fakeTheme, "/home/u");
+
+		expect(segment.id).toBe("pwd");
+		expect(segment.forms).toEqual(["~/repo/project", "~/project", "project"]);
+		expect(segment.droppable).toBe(false);
+		expect(segment.separator).toBe("");
+	});
+
+	test("brackets a teammate name and truncates it to the label limit", () => {
+		expect(teammateSegment(fullSnapshot(), fakeTheme)).toBeNull();
+		const segment = teammateSegment(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
+
+		expect(segment?.id).toBe("teammate");
+		expect(segment?.forms).toEqual(["[feature-refactor-session]", "[feature-refac…]"]);
+		expect(segment?.separator).toBe(CONFIG.separators.item);
+	});
+
+	test("shows the branch chip and marks a detached head as a warning", () => {
+		expect(branchSegment(fullSnapshot({ branch: null }), fakeTheme)).toBeNull();
+		expect(branchSegment(fullSnapshot(), fakeTheme)?.forms).toEqual([`${GLYPHS.branch} main`]);
+
+		const theme = makeRecordingTheme();
+		const detached = branchSegment(fullSnapshot({ branch: "detached" }), theme);
+		expect(detached?.forms).toEqual([`${GLYPHS.detached} detached`]);
+		expect(theme.calls).toContainEqual(["warning", GLYPHS.detached]);
+		expect(theme.calls).toContainEqual(["warning", "detached"]);
+	});
+
+	test("shrinks the worktree chip to its label, then its icon", () => {
+		expect(worktreeSegment(fullSnapshot({ statuses: new Map() }), fakeTheme)).toBeNull();
+		expect(worktreeSegment(fullSnapshot(), fakeTheme)?.forms).toEqual([`${GLYPHS.worktree} smoke`, GLYPHS.worktree]);
+		expect(
+			worktreeSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, GLYPHS.worktree]]) }), fakeTheme)?.forms,
+		).toEqual([GLYPHS.worktree]);
+	});
+
+	test("reads the session's one port, widest form first", () => {
+		const serving = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
+		const segment = portsSegment(fullSnapshot({ statuses: serving }), fakeTheme);
+
+		expect(segment?.forms).toEqual([`${GLYPHS.http} 4780`, GLYPHS.http]);
+		expect(segment?.separator).toBe(CONFIG.separators.item);
+	});
+
+	test("has no port segment when nothing is serving", () => {
+		expect(portsSegment(fullSnapshot({ statuses: new Map() }), fakeTheme)).toBeNull();
+	});
+
+	test("paints the glyph as success and the port as accent", () => {
+		const theme = makeRecordingTheme();
+		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
+		portsSegment(fullSnapshot({ statuses }), theme);
+
+		expect(theme.calls).toContainEqual(["success", GLYPHS.http]);
+		expect(theme.calls).toContainEqual(["accent", "4780"]);
+	});
+
+	test("keeps the page port out of the mode slot", () => {
+		const statuses = new Map([
+			[STATUS_KEYS.http, `${GLYPHS.http} 4780`],
+			[STATUS_KEYS.rewind, `${GLYPHS.rewind} 13`],
+		]);
+
+		expect(modesSegment(fullSnapshot({ statuses }), fakeTheme)?.forms).toEqual([
+			`${GLYPHS.rewind} 13`,
+			`${GLYPHS.rewind}13`,
+		]);
+	});
+
+	test("keeps an alert out of the mode slot", () => {
+		const statuses = new Map([
+			[STATUS_KEYS.jobs, "▸ 1"],
+			[STATUS_KEYS.jobsFailure, "✗ 1"],
+		]);
+
+		expect(alertSegment(fullSnapshot({ statuses }), fakeTheme)?.forms).toEqual(["✗ 1", "✗1"]);
+		expect(modesSegment(fullSnapshot({ statuses }), fakeTheme)?.forms).toEqual(["▸ 1", "▸1"]);
+	});
+
+	test("orders the mode slot by key", () => {
+		const ordered = modesSegment(
+			fullSnapshot({
+				statuses: new Map([
+					["zeta", "Z"],
+					["alpha", "A"],
+				]),
+			}),
+			fakeTheme,
+		);
+		expect(ordered?.forms[0]).toBe("A · Z");
+	});
+
+	test("draws the plan mode in warning, whatever the chip carries", () => {
+		const theme = makeRecordingTheme();
+		const themed = `\x1b[33m${GLYPHS.plan} plan · add-rate-limiting\x1b[39m`;
+		const plan = modeSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.planMode, themed]]) }), theme);
+		expect(plan?.forms).toEqual([`${GLYPHS.plan} plan`, GLYPHS.plan]);
+		expect(theme.calls).toContainEqual(["warning", `${GLYPHS.plan} plan`]);
+
+		const wechat = modesSegment(
+			fullSnapshot({ statuses: new Map([[STATUS_KEYS.wechat, `${GLYPHS.wechat} wechat`]]) }),
+			fakeTheme,
+		);
+		expect(wechat?.forms).toEqual([`${GLYPHS.wechat} wechat`, GLYPHS.wechat]);
+	});
+
+	test("names auto in meta when no plan chip is published", () => {
+		const theme = makeRecordingTheme();
+		expect(modeSegment(fullSnapshot({ statuses: new Map() }), fakeTheme)?.forms).toEqual([`${GLYPHS.autoMode} auto`]);
+
+		modeSegment(fullSnapshot({ statuses: new Map() }), theme);
+		expect(theme.calls).toContainEqual(["muted", `${GLYPHS.autoMode} auto`]);
+	});
+
+	test("has no status slot when every status is routed elsewhere", () => {
+		expect(modesSegment(fullSnapshot({ statuses: new Map() }), fakeTheme)).toBeNull();
+		expect(
+			modesSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, GLYPHS.worktree]]) }), fakeTheme),
+		).toBeNull();
+		expect(modesSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.http, GLYPHS.http]]) }), fakeTheme)).toBeNull();
+	});
+
+	test("steps the context gauge down through its widths and colors by severity", () => {
+		const segment = contextSegment(fullSnapshot(), fakeTheme);
+		expect(segment.forms).toHaveLength(4);
+		expect(segment.forms[0]).toContain("62%");
+		expect(segment.forms[0]).toContain("▰");
+		expect(segment.forms[3]).toBe("62%");
+
+		const unknown = contextSegment(
+			fullSnapshot({ context: { tokens: null, contextWindow: 200000, percent: null } }),
+			fakeTheme,
+		);
+		expect(unknown.forms).toEqual(["?"]);
+
+		const theme = makeRecordingTheme();
+		contextSegment(fullSnapshot({ context: { tokens: 190000, contextWindow: 200000, percent: 95 } }), theme);
+		expect(theme.calls).toContainEqual(["error", "95%"]);
+	});
+
+	test("shows the context window only when it is known", () => {
+		expect(
+			windowSegment(fullSnapshot({ context: { tokens: null, contextWindow: 0, percent: null } }), fakeTheme),
+		).toBeNull();
+		expect(windowSegment(fullSnapshot(), fakeTheme)?.forms).toEqual(["/200k"]);
+	});
+
+	test("shows the session cost in the configured currency", () => {
+		expect(costSegment(fullSnapshot({ usage: usageOf() }), fakeTheme)).toBeNull();
+		expect(costSegment(fullSnapshot(), fakeTheme)?.forms).toEqual(["$0.31"]);
+		expect(costSegment(fullSnapshot({ currency: { code: "CNY", decimals: 2 } }), fakeTheme)?.forms).toEqual(["¥0.31"]);
+		// What the session spent is a reading, not a warning: only the unpriced count
+		// turns `warn`.
+		const theme = makeRecordingTheme();
+		costSegment(fullSnapshot(), theme);
+		expect(theme.calls).toContainEqual(["muted", "$0.31"]);
+	});
+
+	test("marks the records the total leaves out, and appears when the total is only short", () => {
+		const two = usageOf({ cost: 1.23, unpriced: 2, unpricedModels: [{ key: "a/b", records: 2 }] });
+		const segment = costSegment(fullSnapshot({ usage: two, currency: { code: "CNY", decimals: 2 } }), fakeTheme);
+		// Detailed first, and a narrow bar drops the price before the warning.
+		expect(segment?.forms).toEqual(["¥1.23 · 2 unpriced", "2 unpriced", "¥1.23"]);
+
+		// A session where nothing could be priced has a total of zero; the segment used to
+		// vanish here, which is the silence this exists to end.
+		const silent = costSegment(
+			fullSnapshot({ usage: usageOf({ unpriced: 1, unpricedModels: [{ key: "a/b", records: 1 }] }) }),
+			fakeTheme,
+		);
+		expect(silent?.forms).toEqual(["$0.00 · 1 unpriced", "1 unpriced"]);
+	});
+
+	test("rolls up the child runs beside the session cost", () => {
+		const zero = usageOf();
+		expect(delegationSegment(fullSnapshot(), fakeTheme)).toBeNull();
+
+		const segment = delegationSegment(
+			fullSnapshot({
+				delegation: { runs: 3, usage: { ...zero, input: 4000, cost: 0.12 } },
+				currency: { code: "CNY", decimals: 2 },
+			}),
+			fakeTheme,
+		);
+		expect(segment?.forms).toEqual(["↳ 3 · ¥0.12", "↳ ¥0.12", "↳ 3", "↳"]);
+
+		const unpriced = delegationSegment(
+			fullSnapshot({ delegation: { runs: 2, usage: zero }, currency: { code: "CNY", decimals: 2 } }),
+			fakeTheme,
+		);
+		expect(unpriced?.forms).toEqual(["↳ 2 · ¥0.00", "↳ ¥0.00", "↳ 2", "↳"]);
+	});
+
+	test("omits zero token directions and the whole meter when empty", () => {
+		expect(tokensSegment(fullSnapshot({ usage: usageOf() }), fakeTheme)).toBeNull();
+		expect(tokensSegment(fullSnapshot({ usage: usageOf({ input: 42000 }) }), fakeTheme)?.forms).toEqual(["↑42k"]);
+	});
+
+	test("shows cache tokens and a hit rate only when something was cached", () => {
+		const cached = cacheSegment(
+			fullSnapshot({
+				usage: usageOf({ cacheRead: 96000 }),
+				cacheHitRate: 87,
+			}),
+			fakeTheme,
+		);
+		expect(cached?.forms).toEqual(["R96k CH 87%"]);
+
+		const noRate = cacheSegment(
+			fullSnapshot({
+				usage: usageOf({ cacheRead: 96000 }),
+				cacheHitRate: null,
+			}),
+			fakeTheme,
+		);
+		expect(noRate?.forms).toEqual(["R96k"]);
+
+		expect(
+			cacheSegment(
+				fullSnapshot({
+					usage: usageOf({ input: 100 }),
+					cacheHitRate: 0,
+				}),
+				fakeTheme,
+			),
+		).toBeNull();
+	});
+
+	test("qualifies the model with its provider only when there are several", () => {
+		expect(modelSegment(fullSnapshot({ model: undefined }), fakeTheme).forms).toEqual(["no model"]);
+		expect(modelSegment(fullSnapshot({ providerCount: 1 }), fakeTheme).forms).toEqual(["opus-4.5", "opus-4.5"]);
+		expect(modelSegment(fullSnapshot({ providerCount: 2 }), fakeTheme).forms).toEqual([
+			"(anthropic) opus-4.5",
+			"opus-4.5",
+		]);
+	});
+
+	test("does not repeat a provider its model id already names", () => {
+		const deepseek = fullSnapshot({
+			providerCount: 2,
+			model: { id: "deepseek-v4-pro", provider: "deepseek", reasoning: true },
+		});
+		expect(modelSegment(deepseek, fakeTheme).forms).toEqual(["deepseek-v4-pro", "deepseek-v4-pro"]);
+
+		// A provider the id does not name still earns its parenthetical.
+		const routed = fullSnapshot({
+			providerCount: 2,
+			model: { id: "gpt-5", provider: "azure", reasoning: true },
+		});
+		expect(modelSegment(routed, fakeTheme).forms[0]).toBe("(azure) gpt-5");
+	});
+
+	test("shows the thinking level for a reasoning model only, in its own theme token", () => {
+		expect(
+			thinkingSegment(fullSnapshot({ model: { id: "gpt-4o", provider: "openai", reasoning: false } }), fakeTheme),
+		).toBeNull();
+
+		const theme = makeRecordingTheme();
+		const off = thinkingSegment(fullSnapshot({ thinkingLevel: null }), theme);
+		expect(off?.forms).toEqual(["off"]);
+		expect(theme.calls).toContainEqual(["thinkingOff", "off"]);
+
+		const high = makeRecordingTheme();
+		thinkingSegment(fullSnapshot(), high);
+		expect(high.calls).toContainEqual(["thinkingHigh", "high"]);
+	});
+
+	test("colors a missing model as muted and the model as accent", () => {
+		const missing = makeRecordingTheme();
+		modelSegment(fullSnapshot({ model: undefined }), missing);
+		expect(missing.calls).toContainEqual(["muted", "no model"]);
+
+		const model = makeRecordingTheme();
+		modelSegment(fullSnapshot(), model);
+		expect(model.calls).toContainEqual(["accent", "opus-4.5"]);
+	});
+});
