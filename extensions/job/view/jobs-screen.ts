@@ -25,7 +25,16 @@ import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/tui/dock-screen.ts";
 import { clip } from "../../../lib/tui/fit.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
-import { byNeed, formatJobDetail, jobCounts, type JobCounts, jobRow, shortLabel, unreported } from "../format.ts";
+import {
+	byNeed,
+	formatJobBlock,
+	formatJobDetail,
+	jobCounts,
+	type JobCounts,
+	jobRow,
+	shortLabel,
+	unreported,
+} from "../format.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import type { JobRecord } from "../types.ts";
 import { hintRow } from "../../../lib/tui/verbs.ts";
@@ -87,7 +96,15 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 
 	/** What the verb may reach: this session, and the door the row's ending goes through. */
 	private verbContext(): JobContext {
-		return { me: this.callbacks.sessionId(), drop: (job) => this.callbacks.drop(job) };
+		return {
+			me: this.callbacks.sessionId(),
+			drop: async (job) => {
+				// The prompt can outlive the row, so what is dropped is the record as it stands now —
+				// not the snapshot the question was drawn from.
+				const fresh = this.jobs().find((candidate) => candidate.id === job.id);
+				return fresh === undefined ? `${job.id} is gone.` : this.callbacks.drop(fresh);
+			},
+		};
 	}
 
 	/** The order is the filter: what needs a person is the first row. */
@@ -109,7 +126,8 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	}
 
 	protected detailBlock(job: JobRecord): string[] {
-		return formatJobDetail(job, Date.now(), this.callbacks.sessionId());
+		// Three lines at most: every line here costs the list a row, and the rest is the pane's.
+		return formatJobBlock(job, Date.now());
 	}
 
 	/** The counts in the order the list is in: what needs a person first, the total last. */

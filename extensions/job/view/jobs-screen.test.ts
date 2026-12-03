@@ -106,8 +106,35 @@ describe("JobListComponent", () => {
 		const peer = record({ id: "j4", status: "running", sessionId: "s2" });
 		const { component, dropped } = makeComponent([peer], {});
 		component.handleInput("x");
-		expect(component.render(70).join("\n")).toContain("j4 is another session's; you can drop it once it settles.");
+		expect(component.render(70).join("\n")).toContain("j4 is another session's; it is told when it ends.");
 		expect(dropped).toEqual([]);
+	});
+
+	test("a row that is gone by the time the question is answered is reported, not dropped", async () => {
+		let jobs = [record({ id: "j1", status: "running" })];
+		const dropped: string[] = [];
+		const component = new JobListComponent(
+			() => jobs,
+			fakeTheme,
+			{
+				sessionId: () => "s1",
+				logs: () => ({ lines: [] }),
+				drop: async (job) => {
+					dropped.push(job.id);
+					return `Dropped ${job.id}.`;
+				},
+			},
+			() => {},
+			() => {},
+			12,
+		);
+		component.handleInput("x");
+		jobs = [];
+		component.handleInput("y");
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(dropped).toEqual([]);
+		expect(component.render(70).join("\n")).toContain("j1 is gone.");
 	});
 
 	test("d, K and a are not keys: no prompt, no door", () => {
@@ -154,6 +181,16 @@ describe("JobListComponent", () => {
 		// The failed row nobody was told about leads, so the pane below is its facts.
 		expect(text).toContain("command: npm run build");
 		expect(text).toContain("cwd: /repo · exit 1");
+		// The block is three lines at most; the record's other facts are the pane's.
+		expect(text).not.toContain("unreported:");
+	});
+
+	test("the pane states the outcome nobody was told about, and the flags", () => {
+		const job = record({ id: "j9", status: "failed", exitCode: 1, seen: false, stdin: true, finishedAt: 90 });
+		const { component } = makeComponent([job], { logs: () => ({ lines: ["boom"] }) });
+		component.handleInput("l");
+		const text = component.render(90).join("\n");
+		expect(text).toContain("flags: stdin");
 		expect(text).toContain("unreported: the agent has not been told");
 	});
 

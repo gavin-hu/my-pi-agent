@@ -87,7 +87,13 @@ describe("the jobs table", () => {
 		if (peer === undefined) throw new Error("the fixture lost the peer");
 		expect(verb.press(peer, ctx)).toEqual({
 			kind: "say",
-			text: "j4 is another session's; you can drop it once it settles.",
+			text: "j4 is another session's; it is told when it ends.",
+		});
+		const settledPeer = rows.find((entry) => entry.name === "a peer's settled")?.job;
+		if (settledPeer === undefined) throw new Error("the fixture lost the settled peer");
+		expect(verb.press(settledPeer, ctx)).toEqual({
+			kind: "say",
+			text: "j5 is another session's; its outcome is addressed to it.",
 		});
 		expect(verb.press(undefined, ctx)).toEqual({ kind: "none" });
 	});
