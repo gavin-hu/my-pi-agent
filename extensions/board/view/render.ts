@@ -41,7 +41,7 @@ export function renderJs(rules: {
 	tabTitle: string;
 	matches: string;
 	reason: string;
-	currentReview: string;
+	speaks: string;
 	age: string;
 	lanes: string;
 	skipped: string;
@@ -57,7 +57,7 @@ export function renderJs(rules: {
 		.replace("__SKIPPED__", rules.skipped)
 		.replace("__TAB_TITLE__", rules.tabTitle)
 		.replace("__MATCHES__", rules.matches)
-		.replace("__CURRENT_REVIEW__", rules.currentReview)
+		.replace("__SPEAKS__", rules.speaks)
 		.replace("__REASON__", rules.reason)
 		.replace("__LANE_COUNT__", rules.lanes)
 		.replace("__DECISION_RANK__", rules.decisions)
@@ -372,7 +372,7 @@ __RUNTIME__
   var matches = __MATCHES__;
 
   /** The spot-check rule reasonFor asks below, and the bodies it calls: lib/workflow/lead.ts's own. */
-  __CURRENT_REVIEW__
+  __SPEAKS__
 
   /** Why a card sits where it does: one body, spliced in from lib/workflow/reason.ts. */
   var reasonFor = __REASON__;

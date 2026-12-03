@@ -16,7 +16,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { Card } from "../board/card.ts";
 import { cardRef, normalizeCardId } from "../board/card.ts";
 import type { Actor } from "../board/contract.ts";
-import { currentReview } from "../board/sign.ts";
+import { speaks } from "../board/sign.ts";
 import { createExecRunner } from "../git/runner.ts";
 import { resolveEffectiveCwd } from "../host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
@@ -144,7 +144,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 			card,
 		};
 	}
-	const review = currentReview(card);
+	const review = speaks(card, "review");
 	if (review === undefined) return { kind: "refused", error: missingSign(card, "review"), card };
 	const evidence = review.verified;
 	if (evidence?.sha === undefined || evidence.branch === undefined) {

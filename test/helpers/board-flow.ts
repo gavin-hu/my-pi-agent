@@ -85,7 +85,7 @@ export async function advance(store: BoardStore, id: string, lane: Lane, who: Se
 	if (lane === "backlog") return;
 	if (lane === "blocked") {
 		if ((await read()).lane === "backlog") await apply({ kind: "claim" });
-		await apply({ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "a person has to decide" });
+		await apply({ kind: "move", lane: "blocked", why: "a person has to decide" });
 		return;
 	}
 	if ((await read()).lane === "backlog") await apply({ kind: "claim" });

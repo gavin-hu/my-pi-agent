@@ -300,7 +300,6 @@ function callSubject(action: BoardAction, args: Record<string, unknown>): string
 function cardSubject(action: CardAction, args: Record<string, unknown>): string {
 	const card = cardRefOf(args.id);
 	if (card === "") return action;
-	if (action === "move" && typeof args.lane === "string") return `${action} ${card} ${args.lane}`;
 	if (action === "hand" && typeof args.to === "string" && args.to.trim() !== "")
 		return `${action} ${card} ${SEPARATORS.arrow}${args.to.trim()}`;
 	if (action === "release" && typeof args.from === "string" && args.from.trim() !== "")

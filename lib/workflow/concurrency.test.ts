@@ -167,15 +167,16 @@ describe("a plan that goes while a write waits", () => {
 		// The holder presents and the person signs: the seed is not the board's configured lead, and a
 		// label is not a pen.
 		await store.mutate(card.id, { kind: "present", sign: "approve", artifact: { record: path } }, ALICE, NOW);
-		const approved = await store.mutate(card.id, { kind: "approve", artifact: { record: path } }, personActor(), NOW);
-		if (!approved.ok) throw new Error(approved.error);
-		const ready = approved.card;
+		const ready = await store.read(card.id);
+		if (ready === undefined) throw new Error("the card is not on the board");
 
+		// The approval is what opens `execute`, so its plan is proved under the write it belongs to:
+		// the file vanishing before that pass refuses the sign rather than the lane.
 		armed = true;
 		const result = await store.mutate(
 			card.id,
-			{ kind: "move", lane: "execute", artifact: () => planForExecute(planDir, ready) },
-			ALICE,
+			{ kind: "approve", artifact: () => planForExecute(planDir, ready) },
+			personActor(),
 			NOW,
 		);
 

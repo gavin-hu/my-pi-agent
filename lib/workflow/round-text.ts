@@ -21,7 +21,7 @@
 
 import { pageSource, plural } from "../core/text.ts";
 import { recordOf } from "../session/who.ts";
-import { type Card } from "../board/card.ts";
+import { type Card, CLOSE_BY_INSTRUCTION } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Verification } from "../board/contract.ts";
 import type { TeamState } from "./join.ts";
@@ -333,7 +333,7 @@ export const RAN_CLAUSE_JS = pageSource(ranClause);
  * which has no landing to name.
  */
 export function landedClause(landed: { sha: string } | undefined): string {
-	return landed === undefined ? "" : " · landed " + landed.sha.slice(0, 7);
+	return landed === undefined || landed.sha === CLOSE_BY_INSTRUCTION ? "" : " · landed " + landed.sha.slice(0, 7);
 }
 
 /**

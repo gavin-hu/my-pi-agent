@@ -17,7 +17,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_BLOCKED } from "../lib/board/lane.ts";
+import { MAX_WAITING } from "../lib/board/lane.ts";
 import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/board/card.ts";
 import { MAX_CONTRACT } from "../lib/board/contract.ts";
 import { HEADER_MAX_WIDTH } from "../extensions/question/schema.ts";
@@ -78,7 +78,7 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "plan", at: "updates", bound: "maxItems", value: MAX_STEPS },
 	{ tool: "card", at: "title", bound: "maxLength", value: MAX_TITLE },
 	{ tool: "card", at: "note", bound: "maxLength", value: MAX_NOTE },
-	{ tool: "card", at: "blockedBy", bound: "maxLength", value: MAX_BLOCKED },
+	{ tool: "card", at: "why", bound: "maxLength", value: MAX_WAITING },
 	{ tool: "card", at: "path", bound: "maxLength", value: MAX_PLAN },
 	{ tool: "card", at: "override", bound: "maxLength", value: MAX_CONTRACT },
 	{ tool: "card", at: "landed", bound: "maxLength", value: 40 },

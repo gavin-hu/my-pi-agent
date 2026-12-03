@@ -76,7 +76,7 @@ describe("the whole flow, two sessions", () => {
 		expect(resultText(claimed)).toContain("next: design it in plan mode");
 
 		// No contract yet: `execute` names the contract, not the plan.
-		expect(resultText(await peer.callCard({ action: "move", id: "1", lane: "execute" }))).toContain(
+		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain(
 			"its contract needs goal, acceptance, scopeOut, and verify",
 		);
 
@@ -97,20 +97,16 @@ describe("the whole flow, two sessions", () => {
 		expect((await peer.callCard({ action: "present", id: "1" })).details.card?.contract?.request?.by).toBe(
 			shortId("s-peer"),
 		);
-		expect(resultText(await peer.callCard({ action: "move", id: "1", lane: "execute" }))).toContain(
-			"is not approved yet",
-		);
+		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
 		await peer.sign("1");
 		expect((await peer.callCard({ action: "show", id: "1" })).details.card?.contract?.approved?.by).toBe(SIGNED);
-		expect((await peer.callCard({ action: "move", id: "1", lane: "execute" })).details.card?.lane).toBe("execute");
+		expect((await peer.callCard({ action: "advance", id: "1" })).details.card?.lane).toBe("execute");
 
 		// Finished work needs somebody else's look, and the plan must have survived.
-		expect(resultText(await peer.callCard({ action: "move", id: "1", lane: "done" }))).toContain(
-			"has no spot-check recorded",
-		);
+		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("has no spot-check recorded");
 		expect((await board.callCard({ action: "present", id: "1" })).details.card?.review).toBeUndefined();
 		await peer.sign("1", "review");
-		const done = await peer.callCard({ action: "move", id: "1", lane: "done" });
+		const done = await peer.callCard({ action: "advance", id: "1" });
 		expect(done.details.card?.lane).toBe("done");
 	});
 });

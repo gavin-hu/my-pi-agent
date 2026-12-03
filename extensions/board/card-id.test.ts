@@ -64,7 +64,7 @@ describe("a zero-padded card id", () => {
 		const line = (args: Record<string, unknown>): string =>
 			tool.renderCall(args, fakeTheme, { lastComponent: undefined }).render(80).join("\n");
 		expect(line({ action: "show", id: "#0001" })).toContain("show #1");
-		expect(line({ action: "move", id: "0004", lane: "plan" })).toContain("move #4");
+		expect(line({ action: "resume", id: "0004" })).toContain("resume #4");
 		// A name that is no card draws no ref at all, rather than a ref for nothing.
 		expect(line({ action: "show", id: "four" })).not.toContain("#four");
 	});

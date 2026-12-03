@@ -38,11 +38,11 @@ function allSuites(): string[] {
 
 /** Every declared suite past the bar, at its height: debt, and a height only falls. */
 const LONG_SUITES: Record<string, number> = {
-	"extensions/board/card-gates.test.ts": 419,
+	"extensions/board/card-gates.test.ts": 413,
 	"extensions/board/context.test.ts": 423,
 	"extensions/board/page.test.ts": 520,
 	"extensions/board/view/behaviour.test.ts": 727,
-	"extensions/board/view/pages.test.ts": 617,
+	"extensions/board/view/pages.test.ts": 616,
 	"extensions/bytefly/block/block.test.ts": 561,
 	"extensions/bytefly/chrome.test.ts": 1185,
 	"extensions/bytefly/doctor/doctor.test.ts": 511,
@@ -78,11 +78,10 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/web-access/search/search.test.ts": 840,
 	"extensions/worktree/flow.test.ts": 825,
 	"extensions/worktree/git.test.ts": 845,
-	"lib/workflow/rules.test.ts": 661,
-	"lib/workflow/signs.test.ts": 406,
+	"lib/workflow/rules.test.ts": 590,
 	// `session.test.ts` left this ledger by splitting its `who` cases into `who.test.ts` (#915):
 	// the reset gave that question a second row to consider, and one suite asked it twice.
-	"lib/workflow/door.test.ts": 604,
+	"lib/workflow/door.test.ts": 603,
 	"lib/workflow/view.test.ts": 414,
 	"lib/host/requirements.test.ts": 680,
 	// 657 -> 610: the `createRolePolicy` cases left with the role table they proved; the modes

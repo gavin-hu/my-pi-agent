@@ -84,7 +84,6 @@ export async function seedWorkingBoard(store: BoardStore, now: number): Promise<
 		CORE,
 		now - 119_500,
 	);
-	await store.mutate(doing.id, { kind: "note", text: "no retries yet" }, CORE, now - 118_000);
 	// The holder presents and the person signs, which is the only order a gate takes now.
 	await store.mutate(
 		doing.id,
@@ -93,12 +92,9 @@ export async function seedWorkingBoard(store: BoardStore, now: number): Promise<
 		now - 118_600,
 	);
 	await store.mutate(doing.id, { kind: "approve", artifact: { record: WORKING_PLAN } }, personActor(), now - 118_500);
-	await store.mutate(
-		doing.id,
-		{ kind: "move", lane: "execute", artifact: { record: WORKING_PLAN } },
-		CORE,
-		now - 118_000,
-	);
+	// The approval opened `execute`; a note from the holder is the last write, so the card keeps a
+	// holder's name on its `by` row rather than the keyboard's.
+	await store.mutate(doing.id, { kind: "note", text: "no retries yet" }, CORE, now - 118_000);
 	// The two asks the seat owns and nobody else can finish, so the queue is drawn from a board that
 	// holds one of each: a complete contract nobody has read, and a card left in a session the
 	// suites declare gone. Everything else this fixture seeds is somebody else's work, which is the

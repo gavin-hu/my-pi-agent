@@ -15,7 +15,6 @@
 import { describe, expect, test } from "bun:test";
 import {
 	applyOp,
-	approved,
 	boardOf,
 	claimed,
 	CORE,
@@ -30,7 +29,7 @@ import {
 } from "../../test/helpers/fixtures/board-rules.ts";
 import { MAX_NOTE } from "../board/card.ts";
 import { MAX_CONTRACT } from "../board/contract.ts";
-import { MAX_BLOCKED } from "../board/lane.ts";
+import { MAX_WAITING } from "../board/lane.ts";
 import { reviewGate } from "./lead.ts";
 
 describe("a review's note", () => {
@@ -43,7 +42,7 @@ describe("a review's note", () => {
 	});
 
 	test("is not the first word: the gate's own refusal still answers before it", () => {
-		const planned = approved();
+		const planned = written();
 		expect(reviewGate(planned, PERSON, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: "#4 is in plan; finished work is spot-checked in execute.",
 		});
@@ -79,15 +78,9 @@ describe("a block's sentence", () => {
 		const card = executing();
 		expect(
 			refusal(
-				applyOp(
-					card,
-					{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "x".repeat(MAX_BLOCKED + 3) },
-					CORE,
-					NOW,
-					boardOf(card),
-				),
+				applyOp(card, { kind: "move", lane: "blocked", why: "x".repeat(MAX_WAITING + 3) }, CORE, NOW, boardOf(card)),
 			),
-		).toBe(`blockedBy is ${MAX_BLOCKED + 3} characters; the limit is ${MAX_BLOCKED} — trim 3.`);
+		).toBe(`why is ${MAX_WAITING + 3} characters; the limit is ${MAX_WAITING} — trim 3.`);
 	});
 });
 

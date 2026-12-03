@@ -25,7 +25,18 @@ import { planForExecute } from "./artifact.ts";
 import type { BoardStore } from "./door.ts";
 import { type LandingCommit, type LandingProof, landedVerdict, landingVerdict, resolveLanding } from "./landing.ts";
 import type { BoardSession } from "./session.ts";
-import { workStartedAt } from "./transitions.ts";
+
+/**
+ * When the card's work began: its contract's approval, or its creation.
+ *
+ * A landing is a merge that landed *after* the work started, and the board reads that window off the
+ * card. The approval is the start of an execution, and it survives a reclaim, so a card put back
+ * through the pool and re-claimed after its branch merged is the same work continued. A card that
+ * was never approved is older than any merge that carries it, and creation is the safe earlier bound.
+ */
+function workStartedAt(card: { contract?: { approved?: { at: number } }; createdAt: number }): number {
+	return card.contract?.approved?.at ?? card.createdAt;
+}
 
 /**
  * What `store.mutate` should be told about the plan a card records, or `undefined` when it

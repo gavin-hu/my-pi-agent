@@ -48,8 +48,9 @@ export type CardOp =
 	| ({
 			kind: "move";
 			lane: Lane;
-			blockedBy?: unknown;
-			blocker?: unknown;
+			/** What a park records: the one line saying why, and the bound the door resolved. */
+			why?: unknown;
+			until?: unknown;
 			artifact?: ArtifactProof;
 			/** What the door read about the branch a card landed on, for a move to `done`: the answer. */
 			landed?: LandingVerdict;
@@ -72,7 +73,7 @@ export type CardOp =
 	 * A `move` with a reason, deliberately not a second lane machine: the pen says what it decided,
 	 * and the card walks the transition its own record allows (#1133).
 	 */
-	| ({ kind: "decide"; lane: Lane; why: unknown; artifact?: ArtifactProof } & HolderLabel)
+	| ({ kind: "decide"; lane?: Lane; why?: unknown; artifact?: ArtifactProof } & HolderLabel)
 	| ({ kind: "note"; text: unknown } & HolderLabel)
 	/**
 	 * Write the contract and the plan it is executed against. `artifact` is what the caller

@@ -26,7 +26,7 @@
 import { type Card, dependsOf } from "../board/card.ts";
 import { contractApproved, missingContractFields } from "../board/contract.ts";
 import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
-import { currentReview } from "../board/sign.ts";
+import { speaks } from "../board/sign.ts";
 import { isUntold } from "./answer.ts";
 import { liveRequest } from "./signs.ts";
 import { labelKey } from "../session/who.ts";
@@ -52,7 +52,7 @@ export function gateOf(card: Card): Gate | undefined {
 		if (missingContractFields(card.contract).length > 0 || card.planPath === undefined) return "contract";
 		return contractApproved(card.contract) ? undefined : "approval";
 	}
-	if (card.lane === "execute") return currentReview(card) === undefined ? "review" : undefined;
+	if (card.lane === "execute") return speaks(card, "review") === undefined ? "review" : undefined;
 	return undefined;
 }
 
@@ -212,7 +212,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 		// The pool splits on one fact: a shelved card is nobody's too, and counting it as work nobody
 		// has picked up is the nagging the shelf exists to stop.
 		if (card.lane === "backlog") {
-			if (card.shelved !== undefined) shelved.push(card);
+			if (card.waiting !== undefined) shelved.push(card);
 			else if (isReady(card, board)) ready.push(card);
 			else unassigned.push(card);
 		}

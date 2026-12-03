@@ -18,6 +18,7 @@ import { SEAT_VERSION, type SeatNamer, type SeatRead } from "../../lib/workflow/
 import { type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
+import { promiseEvidence } from "../../lib/board/sign.ts";
 import {
 	Answer,
 	BASE,
@@ -125,6 +126,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			by: "gavin",
 			at: 10,
 			verified: { cmd: "true", exit: 0, at: 10, root: "/tree", branch: "worktree-one", sha: REVIEWED },
+			evidence: promiseEvidence({}),
 		},
 	} as Partial<Card>);
 

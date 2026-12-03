@@ -47,7 +47,7 @@ export function fixturePlanPath(planDir: string, slug: string): string {
 /** One card, built the way the store would hold it. */
 function card(overrides: Partial<Card> & Pick<Card, "id" | "title">): Card {
 	return {
-		v: 2,
+		v: 3,
 		lane: "backlog",
 		paths: [],
 		notes: [],
@@ -110,7 +110,7 @@ const BLOCKED = card({
 	lane: "blocked",
 	owner: { id: "s-core", label: "billing-core" },
 	paths: ["src/api/gateway"],
-	blocked: { kind: "decision", note: "the gateway owner has to confirm the algorithm" },
+	waiting: { why: "the gateway owner has to confirm the algorithm", by: "billing-core", at: NOW - 60_000 },
 	notes: [{ by: "billing-core", at: NOW - 60_000, text: "waiting on the gateway owner" }],
 	rev: 5,
 	by: "billing-core",
@@ -305,7 +305,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 				},
 			],
 			details: {
-				action: "move",
+				action: "advance",
 				me: ME,
 				card: AWAITING,
 				error:

@@ -22,15 +22,15 @@ so a call with an id is this page and a call without one is [`board`](board.md)'
 | Take a card | `card take 4` — into `plan`, owned by this session, if the lane has room |
 | Give it back | `card release 4` — to `backlog`; `from <owner>` takes back a stopped owner's |
 | Fix what it says | `card edit 4 title … paths … type … priority … dependsOn …`; `[]` clears a list |
-| Move it on | `card move 4 lane: "execute"` — one step from where it is; `backlog` is `release`'s |
+| Move it on | `card advance 4` — to `execute` once its contract is approved, or `done` once its work is spot-checked; the refusal names the one fact missing |
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
 | Ask for the contract's signature | `card present 4` — the approval gate, then a person types `/board sign 4` |
-| Block a card | `card move 4 lane: "blocked" blocker "dependency" blockedBy "waiting on the API owner"` |
-| Answer a decision | `card decide 4 lane: "plan" why "keep the old schema"` — the pen records the ruling, and it lands as a note |
+| Park a card | `card park 4 why "waiting on the API owner" [until "30d"]` — the reason is required |
+| Answer a park | `card resume 4 why "keep the old schema"` — the ruling lands as a note |
 | Explain something | `card note 4 "why the retry is capped at three"` |
 | Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
-| Set it aside | `card shelve 4 note "waiting on the API owner" until "30d"`; `card unshelve 4` puts it back |
-| Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card move 4 lane: "done"` |
+| Set a pool card aside | `card park 4 why "waiting on the API owner" until "30d"`; `card resume 4` puts it back |
+| Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card advance 4` |
 | Put a finished card away | `card archive 4` — never one an open card still waits on; nothing un-archives |
 | Delete one | `card drop 4` — a `backlog` or a `done` card, or one you hold |
 | Land a reviewed card | `card land 4` — from the seat, on the trunk |
@@ -55,17 +55,16 @@ rest: contract, approval, execute, review, done.
 
 ## Reference
 
-**Verbs.** Fifteen, eight of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `move`, `decide`, `note`, `contract`, `present`, `hand`, `shelve`, `unshelve`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `lane` says which verb takes it.
+**Verbs.** Fourteen, eight of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `advance`, `park`, `resume`, `note`, `contract`, `present`, `hand`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
 
-**Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person, and `done` is closed. A `move` makes one step from where the card is: `plan`→`execute` or `blocked`, `execute`→`plan`, `blocked`, or `done`, `blocked`→`plan` or `execute`. Nothing moves *into* `backlog` — that is `release`’s word — and nothing moves out of `done`. `execute`
+**Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person or a decision, and `done` is closed. A lane is computed from the card's facts, never stored: a merge closes it, a park on an owned card blocks it, an approval that still covers the wording opens `execute`, an owned card is being planned, and nobody's card is in the pool. So `advance` is needed only for the step the facts have not taken yet, and re-planning an executing card is `contract`, which drops the approval with the wording. A park records one `why` — no kind, no second field — and `resume` puts the card back in the lane its facts derive. `execute`
 needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
-needs the spot-check, a landing, the same plan, and is refused while a dependency is open. `blocked` requires a
-`blocker` — `contract`, `dependency`, or `decision` — and a `blockedBy` sentence; the way out follows what the card
-already has, so a card blocked from `execute` resumes there and one blocked from `plan` has to be planned again.
-`execute` and `done` re-read the plan where the write lands and refuse a card whose plan is gone. The seat parks a card
-it does not hold with `blocker "decision"`, and lifts it with `decide`: the pen answers, and the ruling is the record. A
-card parked by somebody other than its holder resumes only for that session or the person, and one a person held (`/board
-hold 4` at a keyboard) resumes for a person alone — autonomy decides around a human decision, never through it.
+needs the spot-check, a landing and the same plan, and is refused while a dependency is open. `park` records one
+`why` — there is no kind — and `resume` clears it: the lane the card returns to is the one its facts derive, so a
+card parked out of `execute` resumes there and one parked out of `plan` has to be planned again. `execute` and
+`done` re-read the plan where the write lands and refuse a card whose plan is gone. A card parked by somebody other
+than its holder resumes only for that session or the person, and one a person held (`/board hold 4` at a keyboard)
+resumes for a person alone — autonomy decides around a human decision, never through it.
 
 **Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. `release` gives it back to `backlog` and
 frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims
@@ -85,13 +84,14 @@ card no longer owes is refused rather than silently kept.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and
 the shell, which is judged by lane rather than by path. A card in `plan`, `blocked`, or the pool refuses those
-writes, naming `card move <id> lane: "execute"`; a session holding no card writes as it always did. An `edit` that
+writes, naming `card advance <id>`; a session holding no card writes as it always did. An `edit` that
 changes the paths of a card in `execute` claims what it added and releases what it removed, claiming first so a
 conflict releases nothing. Past twelve hints the refusal asks for the directory they share, one prefix where five
 files would have been, because the paths are a boundary before they are a list.
 
-**Shelving, archiving, dropping.** `shelve` keeps the card in the pool but takes it out of offers and the
-unassigned count until `until` (`30d`, `12h`, `90m`) or an `unshelve`; a claim puts it back too. `archive` is one
+**Parking, archiving, dropping.** `park` keeps a card in the pool but takes it out of offers and the unassigned
+count until `until` (`30d`, `12h`, `90m`) or a `resume`; a claim puts it back too. On an owned card it moves the card
+to `blocked`. `archive` is one
 finished card, refused while another open card still records it as a dependency. `drop` is the delete: a `backlog`
 or a `done` card, or one this session holds, refused while another card waits on it — and it is also the only way
 to remove an archived card, since nothing un-archives.

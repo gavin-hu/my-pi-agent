@@ -33,8 +33,28 @@ import { isInside } from "../core/path.ts";
 import { isContainedPlan, isPlanFileName, legacyPlanStore, resolvePlanArg } from "../plans/paths.ts";
 import type { Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import { contractRoute } from "./transitions.ts";
 import type { ArtifactCheck, ArtifactProof } from "./answer.ts";
+
+/**
+ * How a card records its plan again, in the lane it is in.
+ *
+ * `contract` is written in `plan` and in `execute` — re-planning an executing card is one verb, and it
+ * drops the approval with the wording it changed. From the pool the missing step is the claim; a
+ * finished card cannot be re-planned at all. Here rather than beside the plan gates because it is a
+ * lane rule and every refusal that names a door has to agree.
+ */
+export function contractRoute(card: Pick<Card, "lane">): string {
+	switch (card.lane) {
+		case "blocked":
+			return "resume it, then record it with `contract`.";
+		case "backlog":
+			return "claim it, then record it with `contract`.";
+		case "done":
+			return "a finished card's plan cannot change.";
+		default:
+			return "record it with `contract`.";
+	}
+}
 
 /** The fact itself, taking the question now. */
 export function proved(proof: ArtifactProof): ArtifactCheck {

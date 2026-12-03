@@ -60,12 +60,14 @@ function factsOf(card: Card): Fact[] {
 	const priority = priorityOf(card);
 	if (priority !== DEFAULT_PRIORITY) facts.push({ text: priority, tone: "muted" });
 	facts.push({ text: card.lane, tone: LANE_WORDS[card.lane].role });
-	// A pool card's holder word reads the same whether somebody set it aside or nobody has looked
-	// at it, so the row says which: `shelved` is the one fact that tells those two apart.
-	if (card.shelved !== undefined) facts.push({ text: "shelved", tone: REASON_TONE.shelved });
+	// A pool card held by nobody reads the same whether somebody parked it or nobody has looked at
+	// it, so the row says which: `shelved` is the one fact that tells those two apart.
+	if (card.owner === undefined && card.waiting !== undefined)
+		facts.push({ text: "shelved", tone: REASON_TONE.shelved });
 	// What a parked card waits on, beside the lane word that says it is parked. The sentence is the
-	// listing's own (`format.ts`), so a `board read` line and this row cannot word one block twice.
-	if (card.blocked !== undefined) facts.push({ text: blockText(card.blocked), tone: DECISION_TONE.blocked });
+	// listing's own (`format.ts`), so a `board read` line and this row cannot word one park twice.
+	if (card.lane === "blocked" && card.waiting !== undefined)
+		facts.push({ text: blockText(card.waiting), tone: DECISION_TONE.blocked });
 	// What the card owes before it can move on, in the words the Team queue's pills use. A card
 	// that owes no gate says nothing: `planned` was a word about a file, and it read the same as
 	// a card waiting for a signature.

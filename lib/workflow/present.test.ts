@@ -80,9 +80,11 @@ describe("a presentation", () => {
 	});
 
 	test("refuses a gate somebody has already signed", () => {
+		// An approved card is already in `execute`: the approval is the fact that opens the lane, so
+		// a second approval is refused by the lane rather than by a second sign.
 		const card = approved();
 		expect(refusal(applyOp(card, presentOf(card), LEAD, NOW, boardOf(card)))).toBe(
-			"#4's contract is already approved.",
+			"#4 is in execute; a contract is approved in plan.",
 		);
 		const done = reviewed();
 		expect(refusal(applyOp(done, { kind: "present", sign: "review" }, CORE, NOW, boardOf(done)))).toBe(
@@ -117,16 +119,20 @@ describe("a presentation", () => {
 });
 
 describe("the request a sign answers", () => {
-	test("a fresh presentation speaks, and a stale one does not", () => {
+	test("a fresh presentation speaks until the promise it covers changes", () => {
 		const card = written();
 		const presented = stepOf(card, presentOf(card), CORE);
 		expect(liveRequest(presented)?.by).toBe(CORE.label);
-		// One write after the presentation is the card outgrowing it: `signStale` is the compare, so a
-		// case proves it with a clock rather than a second rule. The write is the kind, a state write
-		// because it chooses the CHANGELOG section `land` writes (card #1078).
-		const moved = applyOp(presented, { kind: "edit", type: "bug" }, CORE, NOW + 1, boardOf(presented));
-		expect(moved.ok).toBe(true);
-		expect(liveRequest(moved.ok ? moved.card : card)).toBeUndefined();
+		// A card-shaped edit is not a change to the promise the presentation was read against, so the
+		// ask stays open; a contract write is, and drops it with the wording.
+		const edited = stepOf(presented, { kind: "edit", type: "bug" }, CORE);
+		expect(liveRequest(edited)?.by).toBe(CORE.label);
+		const replanned = stepOf(
+			presented,
+			{ kind: "contract", artifact: provedFor(presented), goal: "a new promise" },
+			CORE,
+		);
+		expect(liveRequest(replanned)).toBeUndefined();
 	});
 
 	test("the person's word is refused before anything was presented, naming the call that would", () => {
@@ -135,13 +141,16 @@ describe("the request a sign answers", () => {
 		);
 	});
 
-	test("a sign that arrives after the card moved names the presenter and the call that re-presents it", () => {
+	test("a contract edit drops the presentation, so the next sign is told to present it again", () => {
 		const card = written();
 		const presented = stepOf(card, presentOf(card), CORE);
-		const moved = applyOp(presented, { kind: "edit", type: "bug" }, CORE, NOW + 1, boardOf(presented));
-		const stale = moved.ok ? moved.card : presented;
-		expect(requestRefusal(stale)).toBe(
-			`#4 changed since ${CORE.label} presented it — \`board\` action \`approve\` presents it again.`,
+		const replanned = stepOf(
+			presented,
+			{ kind: "contract", artifact: provedFor(presented), goal: "a new promise" },
+			CORE,
+		);
+		expect(requestRefusal(replanned)).toBe(
+			"#4 has nothing presented: `board` action `approve` presents it, and this word signs it.",
 		);
 	});
 
@@ -156,12 +165,11 @@ describe("the request a sign answers", () => {
 });
 
 describe("the presentation", () => {
-	test("is a write like any other: one revision, the writer's name, and the moment a sign speaks for", () => {
+	test("is a write like any other: one revision and the writer's name", () => {
 		const card = written();
 		const presented = stepOf(card, { kind: "present", sign: "approve", artifact: provedFor(card) }, CORE);
 		expect(presented.rev).toBe(card.rev + 1);
 		expect(presented.by).toBe(CORE.label);
-		expect(presented.stateAt).toBe(NOW);
 		expect(presented.lane).toBe(card.lane);
 	});
 

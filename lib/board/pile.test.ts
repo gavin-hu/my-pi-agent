@@ -9,6 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { CARD_VERSION } from "./card.ts";
 import { readCard } from "./pile.ts";
+import { promiseEvidence } from "./sign.ts";
 import { billingCard as card } from "../../test/helpers/fixtures/board.ts";
 
 describe("readCard", () => {
@@ -103,7 +104,7 @@ describe("readCard", () => {
 			v: CARD_VERSION,
 			lane: "execute",
 			planPath: "p.md",
-			blocked: { kind: "decision", note: "legal has to sign" },
+			waiting: { why: "legal has to sign" },
 			log: [{ lane: "execute", at: 1, by: "billing-core" }],
 		});
 		// The old spellings do not survive the read: one record, one name.
@@ -143,19 +144,52 @@ describe("readCard", () => {
 		).toBeUndefined();
 	});
 
-	test("keeps a v1 sentence-only block as a sentence, and invents no kind for it", () => {
+	test("keeps a v1 sentence-only park as its reason, and invents no kind for it", () => {
 		const { lane, ...rest } = card({ lane: "blocked", owner: { label: "billing-core" } });
 		const read = readCard({ ...rest, v: 1, status: lane, blockedBy: "legal has to sign" });
-		expect(read?.blocked).toEqual({ note: "legal has to sign" });
+		expect(read?.waiting?.why).toBe("legal has to sign");
 	});
 
-	test("a card that already says lane keeps it, and is not repaired", () => {
+	test("derives a v3 card's lane, and does not read a stray one", () => {
 		expect(readCard(card())?.lane).toBe("backlog");
-		expect(readCard({ ...card(), lane: "execute", status: "backlog" })).toBeUndefined();
+		// A v3 file carries no lane: the facts decide, even when a hand edit left a stale word behind.
+		expect(readCard({ ...card(), lane: "execute", status: "backlog" })?.lane).toBe("backlog");
+	});
+
+	test("gives a sign an older build wrote the evidence it would carry now, and only when it has none", () => {
+		// A sign written before the digest existed cannot answer "does this still speak", so the read
+		// stamps the promise it covers: the file is untouched, and the card's next write states it.
+		const contract = { goal: "G", acceptance: "A", scopeOut: "S", verify: "bun test" };
+		const promise = promiseEvidence({ contract, planPath: "plan.md" });
+		const approval = { by: "the person", at: 5, person: true as const };
+		const read = readCard(
+			card({
+				lane: "execute",
+				owner: { label: "billing-core" },
+				planPath: "plan.md",
+				contract: { ...contract, approved: approval },
+				review: approval,
+			}),
+		);
+		expect(read?.contract?.approved?.evidence).toBe(promise);
+		expect(read?.review?.evidence).toBe(promise);
+		// A sign that already records one is left exactly as it was: a read may not rewrite evidence.
+		const written = { ...approval, evidence: "deadbeef" };
+		const kept = readCard(
+			card({
+				lane: "execute",
+				owner: { label: "billing-core" },
+				planPath: "plan.md",
+				contract: { ...contract, approved: written },
+				review: written,
+			}),
+		);
+		expect(kept?.contract?.approved?.evidence).toBe("deadbeef");
+		expect(kept?.review?.evidence).toBe("deadbeef");
 	});
 
 	test("refuses what isCard refuses", () => {
-		expect(readCard({ ...card(), v: 3 })).toBeUndefined();
+		expect(readCard({ ...card(), v: 4 })).toBeUndefined();
 		expect(readCard("not a card")).toBeUndefined();
 		expect(readCard(undefined)).toBeUndefined();
 	});
