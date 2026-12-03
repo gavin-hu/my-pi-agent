@@ -11,6 +11,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createSessionBus, type SessionBus } from "../../../extensions/session-bus/runtime.ts";
 import { registerTools } from "../../../extensions/session-bus/tools.ts";
+import { fakePane } from "../bus.ts";
 import { fakeCtx } from "../context.ts";
 import { createFakePi } from "../fakes.ts";
 
@@ -54,11 +55,14 @@ export function busToolSession(
 	/** Entries the branch carries, so a case can put a session in a mode (#835's seat). */
 	entries: readonly unknown[] = [],
 ): BusToolSession {
+	// One bus is one pane, and membership is keyed on the process: two peers sharing one pane would be
+	// a single session wearing two ids, which is the confusion the bus no longer makes.
 	const bus = createSessionBus({} as ExtensionAPI, {
 		dir,
 		repo: { root, key: "shared" },
 		now: () => 1_000,
 		heartbeatMs: 0,
+		...fakePane(),
 	});
 	const fake = createFakePi();
 	fake.pi.setSessionName(name);

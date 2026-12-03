@@ -1,19 +1,17 @@
 /**
  * session-bus — coordinate parallel Pi sessions on one repository.
  *
- * No session joins on start: it joins through `/team join`, in any mode — the one
- * exception is a `/new`, whose process was already on the bus: it re-joins the row it
- * kept, because a record nobody beats is one a peer's prune takes (`own-record.ts`).
- * `/sessions` and `status` only read, so a fresh board is empty and a peer never
- * appears merely because the package loaded. The factory only registers; the
- * runtime owns the heartbeat and removes the registry entry when the process ends — but
- * a `/new` keeps it, because a reset replaces the transcript and not the session a peer
- * addresses (`own-record.ts`). Nothing arms an
- * inbox watch that a join never asked for — the join may be one from an earlier run of the
- * same session, which a start adopts so the mode a user set survives a restart — and delivery
- * stays pull-based until then: with the watch armed, new mail is reported at the next turn, or
- * — with `wake` — raises one turn as soon as the agent is idle, including right after a
- * running turn settles.
+ * No session joins on start: it joins through `/team join`, in any mode. A start adopts the row its
+ * own pane already owns, and beats it — so a `/reload` and a `/new` go on serving the row, its
+ * name, its claims and its mail, because a row nobody beats is one a peer's prune takes
+ * (`own-record.ts`). A pane that owns no row is a reader, so `/sessions` and `status` only read and a
+ * fresh board is empty. The factory only registers; the runtime owns the heartbeat and removes the
+ * row when the pane ends — a quit, a `/resume` and a `/fork` — while a `/reload` and a `/new` write
+ * nothing, because a reload replaces the extension runtime and a reset replaces the transcript, not
+ * the pane a peer addresses. Nothing arms an inbox watch that a join never asked for — the join may
+ * be one from an earlier runtime of the same pane, whose mode the start adopts — and delivery stays
+ * pull-based until then: with the watch armed, new mail is reported at the next turn, or — with
+ * `wake` — raises one turn as soon as the agent is idle, including right after a running turn settles.
  *
  * Load with:  pi --extension ./extensions/session-bus
  */

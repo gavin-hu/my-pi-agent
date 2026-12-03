@@ -14,8 +14,8 @@
  *
  * `close()` is the other half of the same rule: the row is removed on the way out, and a write
  * still queued at that moment would re-create it — an atomic write even makes the directory. So
- * both doors that end a membership drain first, and `open()` is what lets a `leave` followed by a
- * join write the same id again.
+ * both doors that end a membership drain first, and a membership is one writer: a join after a
+ * leave makes another rather than re-opening a chain that was closed.
  */
 
 import { messageOf } from "../../lib/core/errors.ts";
@@ -26,8 +26,6 @@ import type { SessionRecord } from "./types.ts";
 export interface RecordWriterOptions {
 	store(): BusStore | undefined;
 	record(): SessionRecord | undefined;
-	/** Whether the record is the bus's yet: a turn before a join stamps nobody. */
-	joined(): boolean;
 }
 
 /** The record as its one writer: the cursor's fields, the turn, and the one write. */
@@ -73,8 +71,6 @@ export interface RecordWriter {
 	startBeat(ms: number, interval: RepeatTimer, body: () => Promise<void>): () => void;
 	/** Stop accepting writes and drain what is queued, before the row can be removed. */
 	close(): Promise<void>;
-	/** Accept writes again: a `leave` followed by a join serves the same id. */
-	open(): void;
 }
 
 /** Whether two id lists name the same set, so a write with nothing new is not a write. */
@@ -88,7 +84,7 @@ export function createRecordWriter(
 	/** Where the beat's two lines go. The default is the terminal's stderr. */
 	sink?: (line: string) => void,
 ): RecordWriter {
-	const { store, record, joined } = options;
+	const { store, record } = options;
 	let writing: Promise<void> = Promise.resolve();
 	let accepting = true;
 	const report = sink ?? ((line: string) => void process.stderr.write(line));
@@ -195,9 +191,6 @@ export function createRecordWriter(
 		},
 
 		async writeTurn(at) {
-			// A session that never joined stamps nobody: the same gate the turn's own write had,
-			// kept because this is the field's only door now.
-			if (!joined()) return;
 			const target = record();
 			if (target === undefined || store() === undefined) return;
 			if (at === undefined) delete target.turnAt;
@@ -208,10 +201,6 @@ export function createRecordWriter(
 		async close() {
 			accepting = false;
 			await writing;
-		},
-
-		open() {
-			accepting = true;
 		},
 	};
 }

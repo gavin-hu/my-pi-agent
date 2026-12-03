@@ -544,6 +544,11 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			// The caller's set can lag, so this read only adds to it rather than deciding who
 			// survives — except for a record whose process is gone, which the caller knows and the
 			// file cannot: it keeps its row until the heartbeat ages out, and owns nothing.
+			//
+			// An id the caller declares active is spared the age test too: that set is who the caller
+			// knows is alive — itself by definition, and every row it read as live — while the TTL is how
+			// it judges the rows it cannot vouch for. Without this a pane whose own beat has not landed
+			// yet would delete its own row on the first door it opened.
 			const live = new Set(activeIds);
 			const gone = new Set(goneIds ?? []);
 			const lapsed: ClaimRecord[] = [];
@@ -552,7 +557,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			// where it is and said out loud, which is the rule `session-mail.ts` keeps for a message.
 			const { records, refused } = await readSessionFiles();
 			for (const session of records) {
-				if (at - session.lastSeen > sessionTtlMs) {
+				if (at - session.lastSeen > sessionTtlMs && !live.has(session.id)) {
 					await rm(sessionFile(session.id), { force: true });
 					await dropIfEmpty(inboxDir(session.id));
 					live.delete(session.id);

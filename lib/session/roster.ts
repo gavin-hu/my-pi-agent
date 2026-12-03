@@ -210,12 +210,14 @@ export interface PeerRow {
  */
 export type PeerSource = RosterFacts & Pick<RosterSession, "id" | "label" | "watching">;
 
-/** One session record as addressing reads it: its liveness at `now`, and the watch it carries. */
-export function peerRowOf(session: PeerSource, now: number): PeerRow {
+/**
+ * One record as addressing reads it: its liveness at `now` and the watch it carries, judged by the
+ * caller's seams — so a recipient is read the way the caller reads its own row. */
+export function peerRowOf(session: PeerSource, now: number, seams: RosterSeams = {}): PeerRow {
 	return {
 		id: session.id,
 		label: session.label,
-		state: rosterStateOf(session, now),
+		state: rosterStateOf(session, now, SESSION_TTL_MS, seams),
 		...(session.watching === undefined ? {} : { listening: session.watching.armed }),
 	};
 }
