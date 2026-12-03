@@ -2,10 +2,10 @@
 
 Plan mode keeps the session read-only, then hands you a plan to approve.
 
-<img src="../../assets/screens/plan.png" alt="The terminal plan review: a Plan Review title rule, a changed-section notice, the plan body with ◼/◻ step boxes, a scroll gauge naming the section and line range, and the Esc/a/r/w, scroll, and section-jump hints" width="2000" height="1582">
+<img src="../../assets/screens/plan.png" alt="The terminal plan review: a Plan Review title rule, a changed-section notice, a GAPS block naming the two sections a review expects and this plan lacks, the plan body with ◼/◻ step boxes and a margin dot on the section that changed, a scroll gauge with the visible line range, and the Esc/a/r/w, scroll, and section-jump hints" width="2000" height="1582">
 
-On that screen `◼` is a done step and `◻` a pending one, and after a
-refinement a midline dot in the margin marks each section that changed.
+On that screen `◼` is a done step, `◻` a pending one, the `?` rows above the body
+are sections a review expects and this plan lacks, and a dot marks what changed.
 
 - **Use it for** any change you would want to read before it lands.
 - **`/plan <task>`** starts one; `Shift+Tab` toggles plan mode too.
