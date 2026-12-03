@@ -662,6 +662,7 @@ export const ROOT_SUITES: readonly string[] = [
 	"tool-rows",
 	"tui-conventions",
 	"wait-budget",
+	"wait-load",
 	"web-classes",
 ];
 

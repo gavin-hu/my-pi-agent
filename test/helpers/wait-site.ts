@@ -20,10 +20,14 @@ import { posixPath } from "./files.ts";
 
 /** What an expired wait knows about itself. */
 export interface WaitTimeout {
-	/** The budget the caller asked for, as given. */
+	/** The budget the caller asked for, as given: the wait's quiet cost. */
 	budgetMs: number;
+	/** The deadline the budget was retried to, when the caller retried it at all. */
+	ceilingMs?: number;
 	/** Real time spent polling before the deadline passed. */
 	elapsedMs: number;
+	/** The machine at the throw, when the caller read it; absent where a host reports no load. */
+	load?: { load1: number; cores: number };
 	/** The predicate's own source, for two waits in one test that differ by it. */
 	predicate: string;
 	/** `Error().stack` captured where the wait expired. */
@@ -111,7 +115,8 @@ export const CONTENTION_HINT =
 
 /**
  * The one-line message an expired wait throws: how long it spent, against what
- * budget, where it waited, on which predicate, and what to do about it.
+ * budget and ceiling, where it waited, on which predicate, what the machine was
+ * doing, and what to do about it.
  */
 export async function waitTimeoutMessage(
 	timeout: WaitTimeout,
@@ -120,7 +125,24 @@ export async function waitTimeoutMessage(
 	const site = callSite(timeout.stack);
 	const where = site === undefined ? "an unknown call site" : await describeSite(site, read);
 	const spent = `${timeout.elapsedMs}ms of a ${timeout.budgetMs}ms budget`;
-	return `waitFor timed out after ${spent} — ${where}, predicate: ${flatten(timeout.predicate)} — ${CONTENTION_HINT}`;
+	return `waitFor timed out after ${spent}${retryClause(timeout.ceilingMs)}${loadClause(timeout.load)} — ${where}, predicate: ${flatten(timeout.predicate)} — ${CONTENTION_HINT}`;
+}
+
+/**
+ * The deadline the quiet budget was retried to, when it was retried: the fact that turns a red
+ * into a budget rather than a timeout, and the one a reader needs to size the next budget by.
+ */
+function retryClause(ceilingMs: number | undefined): string {
+	return ceilingMs === undefined ? "" : `, retried to ${ceilingMs}ms`;
+}
+
+/**
+ * The machine at the throw, or nothing: a host that reports no load average is not a quiet one,
+ * so a zero is dropped rather than printed as evidence.
+ */
+function loadClause(load: WaitTimeout["load"]): string {
+	if (load === undefined || !(load.load1 > 0) || !(load.cores > 0)) return "";
+	return `, on a host at load ${load.load1.toFixed(2)} across ${load.cores} cores`;
 }
 
 /** A site as `"describe > test" (path:line)`, or the bare path when no title encloses it. */
