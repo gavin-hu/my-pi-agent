@@ -58,7 +58,9 @@ const removal: Verb<BoardRow, VerbContext> = {
 			case "claim":
 				return pressRelease(row.claim, ctx);
 			case "session":
-				return row.row.session.state === "gone" ? pressRemove(row.row, ctx) : { kind: "say", text: sessionDoor(row.row) };
+				return row.row.session.state === "gone"
+					? pressRemove(row.row, ctx)
+					: { kind: "say", text: sessionDoor(row.row) };
 			default:
 				return { kind: "none" };
 		}

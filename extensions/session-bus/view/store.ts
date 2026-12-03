@@ -30,10 +30,18 @@ export function storeRows(status: SessionStatus | undefined): BoardRow[] {
 	if (!status) return [];
 	const records = sessionRows(status)
 		.filter((row) => row.session.state === "gone")
-		.sort(byAge((row: SessionRow) => row.session.lastSeen, (row) => row.session.label));
-	const mail = (status.unaccounted?.messages ?? [])
-		.slice()
-		.sort(byAge((entry) => entry.at, (entry) => entry.message.id));
+		.sort(
+			byAge(
+				(row: SessionRow) => row.session.lastSeen,
+				(row) => row.session.label,
+			),
+		);
+	const mail = (status.unaccounted?.messages ?? []).slice().sort(
+		byAge(
+			(entry) => entry.at,
+			(entry) => entry.message.id,
+		),
+	);
 	return [
 		...records.map((row): BoardRow => ({ kind: "session", row })),
 		...mail.map((entry): BoardRow => ({ kind: "message", message: entry.message, held: false })),

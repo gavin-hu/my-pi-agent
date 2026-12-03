@@ -62,9 +62,11 @@ export function messagePaths(message: BusMessage): string {
 export type PresenceWord = PeerMark | "working";
 
 /** The word a record's row carries, or undefined when it earns none. */
-export function presenceWord(
-	session: { state: RosterState | undefined; listening?: boolean; turnAt?: number },
-): PresenceWord | undefined {
+export function presenceWord(session: {
+	state: RosterState | undefined;
+	listening?: boolean;
+	turnAt?: number;
+}): PresenceWord | undefined {
 	const mark = peerMark(session);
 	if (mark !== undefined) return mark;
 	// Only a live record is at work: the heartbeat is the gate, so a stale stamp never reads as busy.
