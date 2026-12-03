@@ -22,7 +22,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { useAgentDir, tempDir } from "../../test/helpers/env.ts";
 import { fakeTheme, fakeTui, screenText } from "../../test/helpers/fakes.ts";
-import { openSession, type Session } from "../../test/helpers/kernel/session.ts";
+import { openSession, type Session } from "../../test/kernel/session.ts";
 import { TODO_TOOL } from "../../lib/host/tool-names.ts";
 import todo, { TODO_NUDGE_CONTEXT_TYPE } from "./index.ts";
 
