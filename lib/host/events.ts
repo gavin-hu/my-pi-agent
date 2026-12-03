@@ -107,23 +107,15 @@ export interface WorktreeChangedEvent {
 	borrowed?: boolean;
 }
 
-/** EventBus channel: the teammate slot a session in this process holds, or that it left. */
-export const TEAMMATE_CHANNEL = "my-pi-agent/teammate";
-
 /**
- * Payload on {@link TEAMMATE_CHANNEL}: the name the team calls one transcript.
+ * EventBus channel: a session's record changed — a door joined or left, so a bar should look again.
  *
- * The team's word, not the bus's: an address is derived and a title is the user's, so the only
- * layer that can answer "what is this session called" is the one that holds the slot. `name` is
- * absent for a session that holds none — a leave, or a slot a person retired — and the bar draws
- * no chip rather than the address it would otherwise have to guess at.
+ * No payload, deliberately. A name is a fact of the record: the surface draws it by reading the row
+ * that is this session's, so the value never travels and a listener cannot lose it by comparing the
+ * wrong id — a `/new` moves the transcript's id while the row keeps the one it minted (#915).
+ * Whoever hears this re-reads, and whoever misses it is one tick behind rather than wrong.
  */
-export interface TeammateEvent {
-	/** The Pi id of the transcript the name is drawn on, which is what its own footer compares. */
-	id: string;
-	/** The teammate's name, or nothing when this session holds no slot. */
-	name?: string;
-}
+export const TEAMMATE_CHANNEL = "my-pi-agent/teammate";
 
 /** EventBus channel: `web-access` resolved its search provider for this session. */
 export const WEB_SEARCH_PROVIDER_CHANNEL = "my-pi-agent/web-search-provider";

@@ -47,10 +47,10 @@ describe("the command", () => {
 });
 
 describe("the bar hears a door", () => {
-	/** The membership values the entry's announcement seam was handed, in order. */
+	/** How many times a door told the bar to look again, and the seam that counts them. */
 	function announced() {
-		const seen: boolean[] = [];
-		return { seen, announce: async (_ctx: unknown, on: boolean) => void seen.push(on) };
+		const seen: number[] = [];
+		return { seen, announce: async () => void seen.push(1) };
 	}
 
 	test("a landed join announces the membership it took, and the leave announces the clear", async () => {
@@ -59,7 +59,7 @@ describe("the bar hears a door", () => {
 		await command.handler("join billing-core", ctx);
 		// One event, on the frame the command returns: a command starts no turn, so a door that waited
 		// for one would be a chip the bar draws at the next message or never.
-		expect(join.seen).toEqual([true]);
+		expect(join.seen).toEqual([1]);
 
 		const leaving = announced();
 		const leave = mount({
@@ -69,7 +69,7 @@ describe("the bar hears a door", () => {
 			announce: leaving.announce,
 		});
 		await leave.command.handler("leave", leave.ctx);
-		expect(leaving.seen).toEqual([false]);
+		expect(leaving.seen).toEqual([1]);
 	});
 
 	test("a refused join announces nothing, so no chip is drawn for a name it never took", async () => {

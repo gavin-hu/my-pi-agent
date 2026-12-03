@@ -136,6 +136,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `bytefly`: the footer's team chip is a read of the session's row, so a reset cannot lose it (#1177)
+
 - `session-bus`: a `/reload` leaves the pane off the bus until `/team join` is typed again (#1174)
 
 - `board`: the stale-rules guard speaks at the first write, so a session can work twenty turns on moved rules (#1172)

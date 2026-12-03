@@ -312,7 +312,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"discovery",
 		"refusal",
 	],
-	team: ["commands", "exit", "extension", "join", "notice", "standing", "round", "teammate", "who"],
+	team: ["commands", "exit", "extension", "join", "notice", "standing", "round", "who"],
 	todo: ["lag-reminder", "runtime", "tools", "view/todo-screen"],
 	watch: ["files", "format", "logs", "pattern", "runtime", "tools", "stray-field", "view/watch-screen"],
 	serve: ["registry", "extension"],
