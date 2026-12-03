@@ -7,15 +7,20 @@
  * text extractor, other textual types as-is, and binary types as a short note.
  * The HTTP runner and the PDF extractor are injectable through `FetchDeps`, so
  * no module-level state is needed.
+ *
+ * Time is the call budget's, not this pipeline's: every await is a stage of it
+ * (`resolve`, `read`, `extract`), so a hop, a lookup, or a PDF parse that never
+ * answers ends the call with the stage named instead of parking the session.
  */
 
+import type { Budget } from "../../../lib/core/budget.ts";
 import type { WebFetchConfig } from "./config.ts";
 import { extractReadable } from "./extract.ts";
 import { renderStructured } from "./structured.ts";
 import { extractPdfText, type PdfExtractor } from "../../../lib/host/pdf.ts";
 import { createFetchRunner, type HttpRunner, type HttpResponse } from "../http.ts";
 import { decodeHtml } from "../charset.ts";
-import { assertAllowedUrl } from "./ssrf.ts";
+import { assertAllowedUrl, type LookupImpl } from "./ssrf.ts";
 import type { FetchRequest } from "./types.ts";
 
 export class WebFetchError extends Error {
@@ -41,6 +46,8 @@ function redirectHeaders(current: string, origin: string, headers: Record<string
 export interface FetchDeps {
 	http?: HttpRunner;
 	pdf?: PdfExtractor;
+	/** The DNS lookup the SSRF guard resolves with; tests replace it to answer for a name. */
+	lookup?: LookupImpl;
 }
 
 export interface PageResult {
@@ -70,42 +77,46 @@ const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
 
 /**
  * Fetch `target`, following redirects manually so every hop is re-validated by
- * the SSRF guard. A shared deadline keeps redirects from multiplying the
- * timeout. 301/302/303 switch a POST to a bodyless GET, as the Fetch spec does.
+ * the SSRF guard. The budget bounds the whole loop, so redirects cannot multiply
+ * it. 301/302/303 switch a POST to a bodyless GET, as the Fetch spec does.
  */
 async function fetchWithRedirects(
 	target: URL,
 	request: FetchRequest,
 	config: WebFetchConfig,
 	http: HttpRunner,
-	signal: AbortSignal | undefined,
+	budget: Budget,
+	lookupImpl?: LookupImpl,
 ): Promise<HttpResponse> {
-	const deadline = Date.now() + config.timeoutMs;
 	const origin = target.origin;
 	let current = target.toString();
 	let method: "GET" | "POST" = request.method;
 	let body = request.body;
 
 	for (let hop = 0; hop <= config.maxRedirects; hop++) {
-		const remaining = deadline - Date.now();
-		if (remaining <= 0) throw new WebFetchError(`Request timed out after ${config.timeoutMs}ms.`);
-
-		const response = await http(
-			{
-				url: current,
-				method,
-				headers: redirectHeaders(current, origin, request.headers),
-				body,
-				redirect: "manual",
-				timeoutMs: remaining,
-				maxBytes: config.maxBytes,
-			},
-			signal,
+		budget.stage("read");
+		const response = await budget.race(
+			http(
+				{
+					url: current,
+					method,
+					headers: redirectHeaders(current, origin, request.headers),
+					body,
+					redirect: "manual",
+					maxBytes: config.maxBytes,
+				},
+				budget.signal,
+			),
 		);
 
 		if (!REDIRECT_STATUS.has(response.status) || !response.location) return response;
 
-		const next = await assertAllowedUrl(new URL(response.location, current).toString(), config.allowPrivateHosts);
+		const next = await assertAllowedUrl(
+			new URL(response.location, current).toString(),
+			config.allowPrivateHosts,
+			budget,
+			lookupImpl,
+		);
 		current = next.toString();
 
 		if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === "POST")) {
@@ -117,15 +128,15 @@ async function fetchWithRedirects(
 	throw new WebFetchError(`Too many redirects (more than ${config.maxRedirects}).`);
 }
 
-/** Fetch `url` and return its extracted text. Throws `WebFetchError`/`SsrfError`/`Http*Error`. */
+/** Fetch `url` and return its extracted text. Throws `WebFetchError`/`SsrfError`/`Http*Error`/`BudgetExpired`. */
 export async function runFetch(
 	url: string,
 	request: FetchRequest,
 	config: WebFetchConfig,
-	signal: AbortSignal | undefined,
+	budget: Budget,
 	deps: FetchDeps = {},
 ): Promise<PageResult> {
-	const target = await assertAllowedUrl(url, config.allowPrivateHosts);
+	const target = await assertAllowedUrl(url, config.allowPrivateHosts, budget, deps.lookup);
 	const http = deps.http ?? createFetchRunner();
 
 	const headers: Record<string, string> = {
@@ -135,8 +146,9 @@ export async function runFetch(
 		...request.headers,
 	};
 
-	const response = await fetchWithRedirects(target, { ...request, headers }, config, http, signal);
+	const response = await fetchWithRedirects(target, { ...request, headers }, config, http, budget, deps.lookup);
 
+	budget.check();
 	if (response.status >= 400) {
 		throw new WebFetchError(`HTTP ${response.status} for ${response.finalUrl}.`);
 	}
@@ -144,26 +156,36 @@ export async function runFetch(
 	let title = "";
 	let text: string;
 	if (isPdfType(response.contentType) && config.pdfEnabled) {
+		budget.stage("extract");
 		try {
-			text = await extractPdfText(response.bytes ?? new Uint8Array(), deps.pdf);
+			text = await budget.race(extractPdfText(response.bytes ?? new Uint8Array(), deps.pdf));
 		} catch (error) {
+			// A spent budget is the reason there is no text, and its sentence says which stage.
+			budget.check();
 			const reason = error instanceof Error ? error.message : String(error);
 			text = `(binary content: ${response.contentType || "application/pdf"}, ${response.sizeBytes} bytes; PDF text extraction failed: ${reason})`;
 		}
-	} else if (isHtmlType(response.contentType)) {
-		// `bytes` carries the raw body, so a page that declares GBK in a `<meta>` tag
-		// but not in the header is still decoded correctly.
-		const html = response.bytes ? decodeHtml(response.bytes, response.contentType) : response.body;
-		const page = extractReadable(html, response.finalUrl);
-		title = page.title;
-		text = page.text;
-	} else if (isTextualType(response.contentType)) {
-		// Rendered here, once per fetch, because the result is what the cache stores:
-		// paging and `find` then read one stable string instead of a fresh rendering.
-		text = renderStructured(response.body, response.contentType) ?? response.body;
 	} else {
-		text = `(binary content: ${response.contentType || "unknown"}, ${response.sizeBytes} bytes; web_fetch returns text only)`;
+		// Extraction is synchronous for every other type, so it cannot be raced: the
+		// budget is checked before it starts and the parse then runs to its own end.
+		budget.stage("extract");
+		if (isHtmlType(response.contentType)) {
+			// `bytes` carries the raw body, so a page that declares GBK in a `<meta>` tag
+			// but not in the header is still decoded correctly.
+			const html = response.bytes ? decodeHtml(response.bytes, response.contentType) : response.body;
+			const page = extractReadable(html, response.finalUrl);
+			title = page.title;
+			text = page.text;
+		} else if (isTextualType(response.contentType)) {
+			// Rendered here, once per fetch, because the result is what the cache stores:
+			// paging and `find` then read one stable string instead of a fresh rendering.
+			text = renderStructured(response.body, response.contentType) ?? response.body;
+		} else {
+			text = `(binary content: ${response.contentType || "unknown"}, ${response.sizeBytes} bytes; web_fetch returns text only)`;
+		}
 	}
+
+	budget.check();
 
 	return {
 		url: target.toString(),

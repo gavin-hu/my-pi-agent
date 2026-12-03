@@ -18,13 +18,7 @@ import { bomCharset, charsetOf, decodeBytes, decodeHtml, sniffHtmlCharset } from
 import { loadFetchConfig, loadSearchConfig } from "./config.ts";
 import { DEFAULT_FETCH_CONFIG } from "./fetch/config.ts";
 import { TOOL_NAME as FETCH_TOOL } from "./fetch/tool.ts";
-import {
-	createFetchRunner,
-	HttpAbortError,
-	HttpTimeoutError,
-	HttpTooLargeError,
-	HttpUnavailableError,
-} from "./http.ts";
+import { createFetchRunner, HttpAbortError, HttpTooLargeError, HttpUnavailableError } from "./http.ts";
 import webAccess from "./index.ts";
 import { DEFAULT_SEARCH_CONFIG } from "./search/config.ts";
 import { TOOL_NAME as SEARCH_TOOL } from "./search/tool.ts";
@@ -200,6 +194,24 @@ function streamedResponse(chunks: string[], init: { cancel?: () => void } = {}):
 	return { status: 200, url: "https://x/", headers: new Headers(), body } as unknown as Response;
 }
 
+/**
+ * A response whose chunks arrive one read at a time, so an abort can land between
+ * them: `before` runs at the second pull, and the body never closes.
+ */
+function tricklingResponse(before: () => void, cancel: () => void): Response {
+	const chunks = [new TextEncoder().encode("ab"), new TextEncoder().encode("cd")];
+	let index = 0;
+	const body = new ReadableStream<Uint8Array>({
+		pull(controller) {
+			if (index === 1) before();
+			if (index >= chunks.length) return;
+			controller.enqueue(chunks[index++]);
+		},
+		cancel,
+	});
+	return { status: 200, url: "https://x/", headers: new Headers(), body } as unknown as Response;
+}
+
 describe("createFetchRunner", () => {
 	test("returns status, body, content type, final url, and size", async () => {
 		const response = {
@@ -210,7 +222,7 @@ describe("createFetchRunner", () => {
 			text: async () => "hello",
 		} as unknown as Response;
 		const fetchImpl = (async () => response) as unknown as typeof fetch;
-		const result = await createFetchRunner(fetchImpl)({ url: "https://start.example/", timeoutMs: 1000 });
+		const result = await createFetchRunner(fetchImpl)({ url: "https://start.example/" });
 		expect(result.status).toBe(200);
 		expect(result.body).toBe("hello");
 		expect(result.contentType).toContain("text/plain");
@@ -228,7 +240,6 @@ describe("createFetchRunner", () => {
 		} as unknown as Response;
 		const result = await createFetchRunner((async () => response) as unknown as typeof fetch)({
 			url: "https://x/",
-			timeoutMs: 1000,
 		});
 		expect(result.body).toBe("中文页面");
 	});
@@ -241,7 +252,6 @@ describe("createFetchRunner", () => {
 		}) as unknown as typeof fetch;
 		const result = await createFetchRunner(fetchImpl)({
 			url: "https://x/",
-			timeoutMs: 1000,
 			redirect: "manual",
 		});
 		expect(seen?.redirect).toBe("manual");
@@ -260,7 +270,6 @@ describe("createFetchRunner", () => {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: '{"a":1}',
-			timeoutMs: 1000,
 		});
 		expect(seen?.method).toBe("POST");
 		expect(seen?.body).toBe('{"a":1}');
@@ -269,28 +278,24 @@ describe("createFetchRunner", () => {
 
 	test("does not throw on a non-2xx status", async () => {
 		const fetchImpl = (async () => new Response("nope", { status: 503 })) as unknown as typeof fetch;
-		const result = await createFetchRunner(fetchImpl)({ url: "https://x/", timeoutMs: 1000 });
+		const result = await createFetchRunner(fetchImpl)({ url: "https://x/" });
 		expect(result.status).toBe(503);
 	});
 
 	test("rejects a declared content-length over the byte limit", async () => {
 		const fetchImpl = (async () =>
 			new Response("small", { status: 200, headers: { "content-length": "999999" } })) as unknown as typeof fetch;
-		await expect(createFetchRunner(fetchImpl)({ url: "https://x/", timeoutMs: 1000, maxBytes: 10 })).rejects.toThrow(
-			HttpTooLargeError,
-		);
+		await expect(createFetchRunner(fetchImpl)({ url: "https://x/", maxBytes: 10 })).rejects.toThrow(HttpTooLargeError);
 	});
 
 	test("rejects an actual body over the byte limit", async () => {
 		const fetchImpl = (async () => new Response("0123456789", { status: 200 })) as unknown as typeof fetch;
-		await expect(createFetchRunner(fetchImpl)({ url: "https://x/", timeoutMs: 1000, maxBytes: 5 })).rejects.toThrow(
-			HttpTooLargeError,
-		);
+		await expect(createFetchRunner(fetchImpl)({ url: "https://x/", maxBytes: 5 })).rejects.toThrow(HttpTooLargeError);
 	});
 
 	test("assembles a multi-chunk stream under the byte limit", async () => {
 		const fetchImpl = (async () => streamedResponse(["ab", "cd"])) as unknown as typeof fetch;
-		const result = await createFetchRunner(fetchImpl)({ url: "https://x/", timeoutMs: 1000, maxBytes: 10 });
+		const result = await createFetchRunner(fetchImpl)({ url: "https://x/", maxBytes: 10 });
 		expect(result.body).toBe("abcd");
 		expect(result.sizeBytes).toBe(4);
 	});
@@ -299,36 +304,50 @@ describe("createFetchRunner", () => {
 		let cancelled = false;
 		const fetchImpl = (async () =>
 			streamedResponse(["0123456789"], { cancel: () => (cancelled = true) })) as unknown as typeof fetch;
-		await expect(createFetchRunner(fetchImpl)({ url: "https://x/", timeoutMs: 1000, maxBytes: 5 })).rejects.toThrow(
-			HttpTooLargeError,
-		);
+		await expect(createFetchRunner(fetchImpl)({ url: "https://x/", maxBytes: 5 })).rejects.toThrow(HttpTooLargeError);
 		expect(cancelled).toBe(true);
 	});
 
-	test("times out a hanging request", async () => {
+	test("honours the caller's abort while a request hangs, and reads no clock of its own", async () => {
+		const controller = new AbortController();
 		const fetchImpl = ((_url: string, init?: RequestInit) =>
 			new Promise((_resolve, reject) => {
 				init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
 			})) as unknown as typeof fetch;
-		await expect(createFetchRunner(fetchImpl)({ url: "https://x/", timeoutMs: 10 })).rejects.toThrow(HttpTimeoutError);
+		const pending = createFetchRunner(fetchImpl)({ url: "https://x/" }, controller.signal);
+		pending.catch(() => undefined);
+		controller.abort();
+		await expect(pending).rejects.toThrow(HttpAbortError);
+	});
+
+	test("stops reading a body that keeps arriving once the signal aborts", async () => {
+		const controller = new AbortController();
+		let cancelled = false;
+		const response = tricklingResponse(
+			() => controller.abort(),
+			() => (cancelled = true),
+		);
+		const fetchImpl = (async () => response) as unknown as typeof fetch;
+		await expect(createFetchRunner(fetchImpl)({ url: "https://x/" }, controller.signal)).rejects.toThrow(
+			HttpAbortError,
+		);
+		expect(cancelled).toBe(true);
 	});
 
 	test("reports caller cancellation", async () => {
 		const controller = new AbortController();
 		controller.abort();
 		const fetchImpl = (async () => new Response("late", { status: 200 })) as unknown as typeof fetch;
-		await expect(
-			createFetchRunner(fetchImpl)({ url: "https://x/", timeoutMs: 1000 }, controller.signal),
-		).rejects.toThrow(HttpAbortError);
+		await expect(createFetchRunner(fetchImpl)({ url: "https://x/" }, controller.signal)).rejects.toThrow(
+			HttpAbortError,
+		);
 	});
 
 	test("wraps a network failure", async () => {
 		const fetchImpl = (async () => {
 			throw new Error("ENOTFOUND");
 		}) as unknown as typeof fetch;
-		await expect(createFetchRunner(fetchImpl)({ url: "https://x/", timeoutMs: 1000 })).rejects.toThrow(
-			HttpUnavailableError,
-		);
+		await expect(createFetchRunner(fetchImpl)({ url: "https://x/" })).rejects.toThrow(HttpUnavailableError);
 	});
 });
 

@@ -30,9 +30,6 @@ import { docResult, makeReadFixture, type ReadTool } from "../../test/helpers/fi
 import { buildPdf, legacyDocBytes } from "../../test/helpers/fixtures/documents.ts";
 import { tempDir, useEnv, withAgentDir, withEnv } from "../../test/helpers/env.ts";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
-import { settle } from "../../test/helpers/process.ts";
-
-const TIMEOUT = "Extraction did not finish within 20 ms (file-read.extractTimeoutMs).";
 
 const fixture = makeReadFixture();
 const agentDir = tempDir("doc-tool-agent-");
