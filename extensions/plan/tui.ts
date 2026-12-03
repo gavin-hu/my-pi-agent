@@ -46,7 +46,8 @@ import { emptyState, checkbox } from "../../lib/tui/rows.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { planTitle, type StoredPlan } from "./plans.ts";
 import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./plan-text.ts";
-import { bands, type BandLine, parseRecord, type PlanComment, type PlanPromise } from "./record.ts";
+import { bands, type BandLine, type PlanComment, type PlanPromise } from "./record.ts";
+import { readPlanDocument } from "./document.ts";
 import { extractSections } from "./headings.ts";
 import type { ApprovalEffects } from "./types.ts";
 
@@ -356,8 +357,8 @@ export class PlanViewComponent implements Component {
 		const lines: string[] = [];
 		// The promise first, so a reader meets what they are approving before the work: the
 		// section offsets start below it, which keeps the gauge and the jump entries honest.
-		const read = parseRecord(this.options.plan.content);
-		if (read.ok) lines.push(...promiseLines(this.theme, read.record, width, read.record.comments));
+		const read = readPlanDocument(this.options.plan.content);
+		if (read.ok) lines.push(...promiseLines(this.theme, read.document.promise, width, read.document.comments));
 		const sections: SectionOffset[] = [];
 		chunks.forEach((chunk, index) => {
 			const moved = changed[index] === true;

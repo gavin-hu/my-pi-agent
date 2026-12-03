@@ -90,6 +90,22 @@ export function extractSections(plan: string): PlanSection[] {
 }
 
 /**
+ * One section's text without its heading line, matched by title, or undefined when the plan holds
+ * none.
+ *
+ * Exported so every reader of a named section — a promise band, a verification list — asks this
+ * scan instead of splitting the body its own way: two readings of "the section called X" are two
+ * answers to one question, and they disagree first on a repeated heading.
+ */
+export function sectionText(body: string, title: string): string | undefined {
+	const wanted = normalizeHeadingText(title).toLowerCase();
+	const section = extractSections(body).find((entry) => entry.title.toLowerCase() === wanted);
+	if (section === undefined) return undefined;
+	const lines = section.text.split("\n");
+	return lines.slice(section.level === 0 ? 0 : 1).join("\n");
+}
+
+/**
  * One key per section that tells two identically titled headings apart: the title
  * and which occurrence of it this is, in document order. The review pairs a
  * baseline digest with the section it belongs to by it, and the feedback codec

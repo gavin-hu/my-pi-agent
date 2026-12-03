@@ -21,7 +21,8 @@ import {
 } from "./feedback.ts";
 import { planBody, sanitizePlanText } from "./plan-text.ts";
 import { blockChangeMarks, changedSections, pageRevision, type SectionDigest } from "./plan-text.ts";
-import { bands, parseRecord, type BandLine } from "./record.ts";
+import { bands, type BandLine } from "./record.ts";
+import { readPlanDocument } from "./document.ts";
 import { extractPlanSteps } from "./steps.ts";
 import { planTitle } from "./plans.ts";
 import type { ReviewCaller, ReviewRole } from "./types.ts";
@@ -182,7 +183,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		const language = fenceLanguage(fenceInfo(block.lines[0] ?? ""));
 		if (language) code[String(block.start)] = highlightLines(codeBody(block), language);
 	}
-	const record = parseRecord(input.content);
+	const record = readPlanDocument(input.content);
 	return {
 		base: input.base,
 		// The document's own H1 reads better than the file-name slug, and the slug is
@@ -194,7 +195,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		...(blockMarks.compared ? { blockMarks: true } : {}),
 		annotations: read.annotations,
 		outline,
-		promise: record.ok ? bands(record.record) : [],
+		promise: record.ok ? bands(record.document.promise) : [],
 		steps: {
 			done: stepList.filter((step) => step.status === "completed").length,
 			total: stepList.length,

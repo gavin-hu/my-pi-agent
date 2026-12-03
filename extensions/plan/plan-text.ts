@@ -21,7 +21,7 @@
 import { createHash } from "node:crypto";
 import { stripControlChars } from "../../lib/core/text.ts";
 import { displayFeedback, stripFeedback } from "./feedback.ts";
-import { parseRecord } from "./record.ts";
+import { readPlanDocument } from "./document.ts";
 import { extractSections, sectionKeys, type PlanSection } from "./headings.ts";
 import { planBlocks } from "./blocks.ts";
 
@@ -116,8 +116,8 @@ export function pageRevision(content: string): string {
  * changed the first time its block was rewritten.
  */
 export function planBody(content: string): string {
-	const read = parseRecord(content);
-	return read.ok ? read.body : content;
+	const read = readPlanDocument(content);
+	return read.ok ? read.document.body : content;
 }
 
 /** One digest per heading section of the body, in document order, for a persisted baseline. */
