@@ -59,8 +59,6 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		promptGuidelines: GUIDELINES,
 		parameters: JobParams,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-		executionMode: "sequential",
-
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			let call: JobCall;
 			try {
