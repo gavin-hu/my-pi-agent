@@ -24,7 +24,7 @@ import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import type { Policy } from "../../lib/host/policy.ts";
 import { toolResultDetails } from "../../lib/host/tool-result.ts";
-import { PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/host/tool-names.ts";
+import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/host/tool-names.ts";
 import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
@@ -74,12 +74,16 @@ export const SEEDED_TYPE = "plan-seeded";
 const STATUS_NAME_LENGTH = 28;
 
 /**
- * The one tool plan mode keeps in the active set in both modes. Every other tool
- * follows the policy, which is about writing files and cannot answer for a tool
- * whose actions are the mode's own verbs: hiding it while planning would hide the
- * way to write the plan and the way out.
+ * The tools plan mode keeps in the active set in both modes.
+ *
+ * The `plan` tool is here because every other tool follows the policy, which is about writing files
+ * and cannot answer for a tool whose actions are the mode's own verbs: hiding it while planning would
+ * hide the way to write the plan and the way out. The `git` reader is here because the tool is
+ * registered inactive and admitted by its `none` class alone, so without this ask a mode with no
+ * shell would read no repository history at all. A name nobody registered is dropped by the registry,
+ * so a disabled `git` extension costs this a re-derive and nothing else.
  */
-const MODE_TOOLS = [PLAN_TOOL];
+const MODE_TOOLS = [PLAN_TOOL, GIT_TOOL];
 
 /** The name plan mode's narrowing answers to in the host's registry. */
 const PLAN_OWNER = "plan";

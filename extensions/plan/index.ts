@@ -2,12 +2,13 @@
  * plan — a file-backed planning mode for Pi.
  *
  * While plan mode is on, tools that are not read-only are removed from the
- * active set or blocked: write and edit are hidden, bash is limited to a single
- * read-only git command, powershell is blocked, and everything else that mutates
- * (worktree, MCP tools) is blocked. `subagent` stays active but is forced
- * read-only. The one permitted write is the `plan` tool's `write` action, which
- * saves the plan in the agent directory. The model investigates, saves the plan,
- * and calls `plan` action `exit` to read the file back and ask for approval.
+ * active set or blocked: write and edit are hidden, every shell is blocked, and
+ * everything else that mutates (worktree, MCP tools) is blocked. `subagent` stays
+ * active but is forced read-only, and the read-only `git` tool is activated so the
+ * mode still reads the repository's state and history. The one permitted write is
+ * the `plan` tool's `write` action, which saves the plan in the agent directory. The
+ * model investigates, saves the plan, and calls `plan` action `exit` to read the file
+ * back and ask for approval.
  *
  * Toggle with `/plan` (or Shift+Tab, which bytefly's editor binds), or start with
  * `--plan`. The state is
@@ -66,7 +67,7 @@ export function planModeContext(goal?: Goal | null): string {
 		PLAN_MODE_MARKER,
 		"",
 		`- Do not modify anything except the plan file: while planning, ${READ_ONLY_SUMMARY}.`,
-		"- bash is git-only: read-only git commands chain with && or ; — no pipes, redirection, or substitution, and no powershell. The cwd is already the project root, so skip cd, and read files with read, grep, find, and ls.",
+		"- Read the repository with the `git` tool: it is active while planning and takes no shell, which is refused here.",
 		"- Investigate and design a concrete plan, then save it with `plan` action `write` and call `plan` action `exit` with the returned plan_path for approval.",
 		// The shape lives here, not in the always-on description: it is read while writing and
 		// paid for by the sessions that plan, which are the only ones that can write a plan.

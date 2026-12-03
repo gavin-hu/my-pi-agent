@@ -158,10 +158,7 @@ export interface ExtensionReport {
 
 // --- The table --------------------------------------------------------------
 
-/**
- * The `git` binary, described in terms of the extension that needs it. One
- * shared sentence would name another extension's features in this one's report.
- */
+/** The `git` binary: a shared sentence would name another extension's features in this one's report. */
 function gitCheck(enables: string): BinaryCheck {
 	return {
 		kind: "binary",
