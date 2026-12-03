@@ -23,6 +23,7 @@ import { isExtensionEnabled } from "../../../lib/host/env.ts";
 import { createRegister, createUnregister, type Register, type Unregister } from "../../../lib/session/client.ts";
 import { lazy } from "../../../lib/core/lazy.ts";
 import { type BoardSession, openBoardSession } from "../../../lib/workflow/session.ts";
+import type { BoardDeferred } from "../index.ts";
 import { registerCommands } from "./commands.ts";
 
 export interface TeamDeps {
@@ -32,9 +33,17 @@ export interface TeamDeps {
 	team?: Register;
 	/** Test seam: the unregister, so a suite records it instead of asking a bus. */
 	leave?: Unregister;
+	/**
+	 * The entry's record of deferred modules.
+	 *
+	 * Required, and built by `board()` before it calls here: this half runs before the cards' own gate,
+	 * so the record has to outlive it — and a leaf with a fallback literal would be a second deferred
+	 * site for a module the record already loads (#1208).
+	 */
+	defer: BoardDeferred;
 }
 
-export function registerRound(pi: ExtensionAPI, deps: TeamDeps = {}): void {
+export function registerRound(pi: ExtensionAPI, deps: TeamDeps): void {
 	if (!isExtensionEnabled("team")) return;
 	const session = deps.session ?? openBoardSession(pi);
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to
@@ -64,5 +73,5 @@ export function registerRound(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 		pi.events.emit(TEAMMATE_CHANNEL, undefined);
 	};
 
-	registerCommands(pi, session, { team, leave, announce });
+	registerCommands(pi, session, { team, leave, announce, defer: deps.defer });
 }

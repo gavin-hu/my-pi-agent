@@ -12,6 +12,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Deliver } from "../../lib/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
+import type { BoardDeferred } from "./index.ts";
 import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { BOARD_VERBS, CARD_VERBS, type Verbs } from "../../lib/workflow/actions.ts";
 import { type BoardArgs, BoardParams, type CardArgs, CardParams } from "../../lib/workflow/params.ts";
@@ -70,7 +71,7 @@ export const CARD_SNIPPET = "One card by id: its lane, contract, notes, and the 
 export function registerTools(
 	pi: ExtensionAPI,
 	runtime: BoardSession,
-	deps: { notify?: Deliver; verify?: VerifyRun } = {},
+	deps: { notify?: Deliver; verify?: VerifyRun; defer: BoardDeferred },
 ): void {
 	pi.registerTool({
 		name: BOARD_TOOL,
@@ -96,7 +97,8 @@ export function registerTools(
 				ctx,
 				deps,
 				args: params as BoardArgs,
-				readState: (input) => import("./state-read.ts").then((module) => module.readState(input)),
+				readState: (input) =>
+					import("./state-read.ts").then((module) => module.readState(input, { load: () => deps.defer.context.get() })),
 			});
 		},
 		renderCall: renderBoardCall,

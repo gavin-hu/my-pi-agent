@@ -12,6 +12,7 @@ import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -21,7 +22,7 @@ const NOW = 100_000;
 /** The two tools, over one temporary board. */
 function harness() {
 	const board = boardHarness({ now: NOW, track: temps.track });
-	registerTools(board.fake.pi, board.runtime, {});
+	registerTools(board.fake.pi, board.runtime, { defer: stubDeferred() });
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");

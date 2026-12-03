@@ -26,6 +26,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { provedPlan } from "../../lib/workflow/proof.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -82,7 +83,7 @@ describe("a reclaim's message", () => {
 			sessionId,
 			...dirs,
 		});
-		registerTools(board.fake.pi, board.runtime, { notify });
+		registerTools(board.fake.pi, board.runtime, { defer: stubDeferred(), notify });
 		if (sessionId === LEAD_ID) await takeSeatFor(board);
 		const tool = board.fake.pi.tools.get("board");
 		const cardTool = board.fake.pi.tools.get("card");
@@ -234,7 +235,7 @@ async function executable(claims: Claims): Promise<{
 		lastSeen: NOW,
 		details: { team: { name: HOLDER } },
 	});
-	registerTools(board.fake.pi, board.runtime);
+	registerTools(board.fake.pi, board.runtime, { defer: stubDeferred() });
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");

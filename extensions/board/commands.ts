@@ -20,6 +20,7 @@ import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-c
 import { cardRef, type Card } from "../../lib/board/card.ts";
 import { type Deliver } from "../../lib/session/client.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
+import type { BoardDeferred } from "./index.ts";
 import type { VerifyRun } from "../../lib/workflow/answer.ts";
 import { boardTeamClause } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
@@ -259,6 +260,8 @@ export interface Door {
 	page: BoardPage;
 	notify?: Deliver;
 	verify?: VerifyRun;
+	/** The entry's record, so a leaf below loads its module through the same memo (#1208). */
+	defer: BoardDeferred;
 }
 
 /** What one word does, given its row and the words that row's grammar read. */
@@ -268,7 +271,7 @@ const runNext: Runner = async (door, ctx) => {
 	// The boundary is this session's own: what it still holds is the one fact that decides whether
 	// a fresh transcript is a start or an escape. A `blocked` card is parked by somebody else's
 	// decision, so it does not hold the door — and can say so on the next session's own line.
-	const refusal = nextRefusal(await heldOrFailure(door.session, ctx));
+	const refusal = nextRefusal(await heldOrFailure(door, ctx));
 	if (refusal !== undefined) return say(ctx, { text: refusal, tone: "warning" });
 	// A replacement mid-stream is the one call whose order the host documents: waiting first is
 	// what `rewind` does before it replaces a view, and a command is the door this is safe at.
@@ -332,9 +335,9 @@ export function registerCommands(
 	pi: ExtensionAPI,
 	session: BoardSession,
 	page: BoardPage,
-	deps: { notify?: Deliver; verify?: VerifyRun } = {},
+	deps: { notify?: Deliver; verify?: VerifyRun; defer: BoardDeferred },
 ): void {
-	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify };
+	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
 	pi.registerCommand(BOARD_COMMAND, {
 		description: `Open the shared board's page in a local browser, sign the one gate a card owes as the person at the keyboard, lend that pen to one session, or start and end this session: ${usageLine()}`,
 		getArgumentCompletions: (prefix: string) => {
@@ -391,7 +394,7 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
 	// browser prints it here, and a tab closed by mistake is one command from being opened again. The
 	// team clause rides the same line: a session on no team is told where the door is rather than
 	// carried through it, which is what #1053 took off this door.
-	const clause = await boardTeamClause({ session: door.session, ctx, pi: door.pi });
+	const clause = await boardTeamClause({ session: door.session, ctx, pi: door.pi, join: await door.defer.join.get() });
 	say(ctx, {
 		text:
 			started.kind === "attached"
@@ -443,8 +446,8 @@ export function nextRefusal(ask: NextAsk): string | undefined {
 }
 
 /** The cards this session holds, or the answer that says the board could not be read for them. */
-async function heldOrFailure(session: BoardSession, ctx: ExtensionCommandContext): Promise<NextAsk> {
-	const { heldCards } = await import("./context.ts");
-	const held = await heldCards(session, ctx);
+async function heldOrFailure(door: Door, ctx: ExtensionCommandContext): Promise<NextAsk> {
+	const { heldCards } = await door.defer.context.get();
+	const held = await heldCards(door.session, ctx);
 	return held === undefined ? { unreadable: true } : { held };
 }

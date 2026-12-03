@@ -34,9 +34,16 @@ export async function joinClause(input: {
 	ctx: ExtensionCommandContext;
 	me: StandingActor;
 	taken: string | undefined;
+	/**
+	 * The two bodies this line reads, from the entry's record through the caller that has it (#1208).
+	 *
+	 * Taken rather than imported: `joinClause`'s only caller is `round/commands.ts`, and a second
+	 * `import()` here would be a second deferred site for two modules the record already loads.
+	 */
+	namePool: typeof import("../../../lib/workflow/join.ts").namePool;
+	freeNames: typeof import("../../../lib/team/name.ts").freeNames;
 }): Promise<string> {
-	const { freeNames } = await import("../../../lib/team/name.ts");
-	const { namePool } = await import("../../../lib/workflow/join.ts");
+	const { freeNames, namePool } = input;
 	// One read of this machine's roster for both halves of the line: the pool it draws from is
 	// `namePool`'s, answered over rows a pid can be judged on, and the mail beside it comes from the same
 	// rows — a line that counted mail from the other read would be reading two rosters for one sentence.

@@ -15,6 +15,7 @@ import { stubSession } from "../../../test/helpers/board.ts";
 import { withEnv } from "../../../test/helpers/env.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { registerRound as team } from "./register.ts";
+import { stubDeferred } from "../../../test/helpers/board.ts";
 
 /**
  * The environment every test here wants: the empty disable list, so the factory
@@ -26,7 +27,7 @@ describe("the team extension", () => {
 	test("registers one command, no tool, and opens nothing", async () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
-			team(fake.pi, { session: stubSession() });
+			team(fake.pi, { session: stubSession(), defer: stubDeferred() });
 			// A handoff is `card hand`, a question is `session send`, and the seat is `board seat`: the
 			// round needs no verb of its own, so a second tool over the same cards cannot drift from them.
 			expect(fake.tools.size).toBe(0);
@@ -38,7 +39,7 @@ describe("the team extension", () => {
 	test("registers nothing when the package disabled it", async () => {
 		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "team" }, () => {
 			const fake = createFakePi();
-			team(fake.pi, { session: stubSession() });
+			team(fake.pi, { session: stubSession(), defer: stubDeferred() });
 			expect(fake.tools.size).toBe(0);
 			expect(fake.commands.size).toBe(0);
 		});
@@ -47,7 +48,7 @@ describe("the team extension", () => {
 	test("registers no turn handler, so nothing announces a name", async () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
-			team(fake.pi, { session: stubSession() });
+			team(fake.pi, { session: stubSession(), defer: stubDeferred() });
 			// The one handler this entry keeps is the cwd a command completes against. The turn's announce
 			// is gone: a name is a fact of the record, drawn by whoever reads it, and a handler here would
 			// be a second answer to "what is this session called".

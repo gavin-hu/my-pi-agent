@@ -17,6 +17,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { BOARD_COMMAND, NEXT_CANCELLED, nextRefusal, registerCommands } from "./commands.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -76,7 +77,7 @@ function commandBoard(options: { tainted?: boolean } = {}) {
 		// One list per run: two lines typed in one case are two boundaries, not one long one.
 		order.length = 0;
 		const fake = createFakePi();
-		registerCommands(fake.pi, session, pageWithNoRecording());
+		registerCommands(fake.pi, session, pageWithNoRecording(), { defer: stubDeferred() });
 		const command = fake.commands.get(BOARD_COMMAND);
 		if (!command) throw new Error("the board command was not registered");
 		const { ctx, notices } = fakeCtx({

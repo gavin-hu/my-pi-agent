@@ -43,6 +43,15 @@ export interface SnapshotContext {
 	 * working directory — and a name a card records means nothing until it is joined to it.
 	 */
 	planDir: () => Promise<string>;
+	/**
+	 * The seat's reader, from the entry's record through the page (#1208).
+	 *
+	 * Taken rather than imported: the page is one of two files in this entry that read the lease, and a
+	 * second `import()` here would be a second deferred site for a module the record already loads.
+	 */
+	readSeat: (dir: string) => ReturnType<typeof import("../../lib/workflow/seat-lease.ts").readSeat>;
+	/** The team's rows, again from the record: the page and the transcript must name a session one way. */
+	namedRows: (rows: readonly RosterSession[]) => Promise<TeammateRow[]>;
 }
 
 /** A pile already read: the cards, the files the reader refused, and the bytes they take. */
@@ -57,14 +66,14 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	const host = await context.host();
 	// The team's name for each session, from the record the read already opened: since #1099 it rides
 	// the row, so a frame pays no second read and no directory's mtime.
-	const named = roster === undefined ? undefined : await namedOf(roster);
+	const named = roster === undefined ? undefined : await context.namedRows(roster);
 	// One read of the pile answers every question a frame asks: the cards, the files it refused,
 	// and the bytes they occupy. Asking `list` and `skipped` separately parsed every card twice,
 	// once a second, for as long as a tab is open.
 	const { cards, skipped, bytes } = pile ?? (await context.store.scan());
 	// The seat, as the Team tab marks it: the lease's holder, while the lease still holds. A lapsed
 	// lease is nobody's, so no row is the lead — the mark follows the role, not a name a session wears.
-	const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
+	const { readSeat } = context;
 	const read = await readSeat(context.store.dir).catch(() => undefined);
 	const seat = read?.kind === "lease" && read.lease.leaseUntil > context.now() ? read.lease.holder.id : undefined;
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
@@ -91,20 +100,6 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			...(host === undefined ? {} : { host }),
 		}),
 	);
-}
-
-/**
- * The bus's records with the team's name for each.
- *
- * `session-teammate.ts` is reached with `import()`: what this needs is one pure rule over the rows the
- * caller read, and a static import would put it in the page's module graph for a name.
- */
-async function namedOf(roster: readonly RosterSession[]): Promise<TeammateRow[]> {
-	const { namedRows } = await import("../../lib/team/teammate.ts");
-	// One body with the terminal's listings (`board read`, `/team`): the page and the transcript must name
-	// a session the same way, and two copies of this mapping is how `kate` and `my-pi-agent-51d173` came
-	// to print on two surfaces of one board.
-	return namedRows(roster);
 }
 
 /** One page's frames, and the pile they share while nothing is written. */
