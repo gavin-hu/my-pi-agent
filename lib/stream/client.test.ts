@@ -10,14 +10,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	CLIENT_RUNTIME_JS,
-	type LiveState,
-	type StreamEvent,
-	type LiveStreamOptions,
-	liveStream,
-	paintLiveState,
-} from "./client-runtime.ts";
+import { CLIENT_RUNTIME_JS, paintLiveState } from "../web/client-runtime.ts";
+import { advance, type LiveState, liveStream, type LiveStreamOptions, type StreamEvent } from "./client.ts";
 
 /** One stand-in for the browser's event source: every listener, and every way to drive it. */
 class FakeStream {
@@ -266,5 +260,29 @@ describe("the live-stream client", () => {
 
 	test("carries one body, safe to splice", () => {
 		expect(CLIENT_RUNTIME_JS.split(String(liveStream)).length).toBe(2);
+	});
+});
+
+describe("the transition table on its own", () => {
+	// The fold the shell drives, with no `EventSource` and no DOM: every transition the three
+	// pages disagreed about is decided here, and this is the half that has to be right.
+	test("a connection or a frame is proof of life, and the run of failures resets", () => {
+		expect(advance("connecting", 0, "open", 3)).toEqual({ state: "live", misses: 0 });
+		expect(advance("reconnecting", 2, "open", 3)).toEqual({ state: "live", misses: 0 });
+		// A stream that came back after dying is live again, not dead for good.
+		expect(advance("dead", 5, "open", 3)).toEqual({ state: "live", misses: 0 });
+	});
+
+	test("a failure short of the count reconnects a stream that had opened, and says nothing otherwise", () => {
+		expect(advance("live", 0, "failed", 3)).toEqual({ state: "reconnecting", misses: 1 });
+		expect(advance("reconnecting", 1, "failed", 3)).toEqual({ state: "reconnecting", misses: 2 });
+		// A stream that never opened stays connecting: a word about a connection nobody made is
+		// a word about nothing, which is the disagreement this table replaced.
+		expect(advance("connecting", 0, "failed", 3)).toEqual({ state: "connecting", misses: 1 });
+	});
+
+	test("the count is the page's, and the failure that reaches it is dead", () => {
+		expect(advance("live", 1, "failed", 2)).toEqual({ state: "dead", misses: 2 });
+		expect(advance("connecting", 0, "failed", 1)).toEqual({ state: "dead", misses: 1 });
 	});
 });

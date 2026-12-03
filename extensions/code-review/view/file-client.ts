@@ -18,7 +18,8 @@
  */
 
 import { pageSource } from "../../../lib/core/text.ts";
-import { CLIENT_BASE_JS, liveStream } from "../../../lib/web/client-runtime.ts";
+import { CLIENT_BASE_JS } from "../../../lib/web/client-runtime.ts";
+import { advance, liveStream } from "../../../lib/stream/client.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/web/index.ts";
 
 /** Where the file view's script is served, beside the shared theme restore. */
@@ -33,6 +34,7 @@ export const FILE_CLIENT_JS_PATH = "/file.js";
  */
 export const FILE_CLIENT_JS = `(function () {
 ${CLIENT_BASE_JS}
+${pageSource(advance)}
 ${pageSource(liveStream)}
   var token = new URLSearchParams(location.search).get("token") || "";
   if (token !== "") {
