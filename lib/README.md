@@ -32,6 +32,7 @@ one flat namespace.
 | [`core/`](./core/) | The floor: values, text, files and paths. No Pi, no domain word, no surface; `test/layering.test.ts` holds the rungs. |
 | [`core/copy.ts`](./core/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
 | [`core/errors.ts`](./core/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
+| [`core/html.ts`](./core/html.ts) | `Html`, `raw`, `escaped`. |
 | [`core/escape.ts`](./core/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
 | [`core/files.ts`](./core/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `DIR_MODE`, `FILE_MODE`. |
 | [`core/highlight.ts`](./core/highlight.ts), [`core/highlight-scan.ts`](./core/highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for `js/ts`, `json`, `css`, `html`, `shell`, `python`, `java`, `yaml` and `sql`, and the scan budget (`createBudget`, `spendStep`). |

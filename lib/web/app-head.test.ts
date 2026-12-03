@@ -9,12 +9,13 @@
 
 import { describe, expect, test } from "bun:test";
 import { type AppHeadOptions, appHead } from "../page/atoms.ts";
+import { raw } from "../../lib/core/html.ts";
 
 /** A one-row head: the board's zones and no controls, which is all a case needs. */
 const ROW: AppHeadOptions = {
 	product: "board",
 	subject: { id: "board-repo", label: "my-pi-agent", title: "/tmp/my-pi-agent" },
-	facts: '<span class="bf-live" id="board-status">connecting</span>',
+	facts: raw('<span class="bf-live" id="board-status">connecting</span>'),
 };
 
 describe("the app head", () => {
@@ -44,7 +45,7 @@ describe("the app head", () => {
 	test("puts one rule between the rows, and the page's own class on each", () => {
 		const html = appHead({
 			...ROW,
-			controls: '<div class="bf-app__group">controls</div>',
+			controls: raw('<div class="bf-app__group">controls</div>'),
 			controlsClass: "review-actions",
 			identityClass: "review-bar",
 		});

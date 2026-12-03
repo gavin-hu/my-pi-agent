@@ -36,6 +36,7 @@ import { REVIEW_PRESETS, presetTitle, type ReviewPreset, type ReviewScope } from
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { wrapButton } from "./wrap.ts";
+import { raw } from "../../../lib/core/html.ts";
 
 /** What the client is told about the page; the island carries it as one value. */
 export interface ReviewData {
@@ -350,8 +351,8 @@ ${docHead({ title: tabTitle("review", input.repo, drafts.length > 0 ? plural(dra
 ${appHead({
 	product: "review",
 	subject: { id: "rv-repo", label: input.repo, title: input.root },
-	facts,
-	controls,
+	facts: raw(facts),
+	controls: raw(controls),
 })}
 <div class="bf-app__body">
   <details class="bf-app__sidebar rv-sidebar" open>
@@ -452,9 +453,9 @@ ${docHead({ title: tabTitle("review", subject), css: pageSheet(REVIEW_CSS), base
 ${appHead({
 	product: "review",
 	subject: { label: subject, title: subject },
-	facts: options.facts,
+	facts: raw(options.facts),
 	keys: false,
-	...(options.controls === undefined ? {} : { controls: options.controls }),
+	...(options.controls === undefined ? {} : { controls: raw(options.controls) }),
 })}
 <main class="bf-app__main" id="rv-main">
 ${options.main}

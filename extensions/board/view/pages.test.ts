@@ -1,11 +1,10 @@
 /**
  * The document and the client bundle.
  *
- * The document is checked for the property that matters most on a page whose store
- * is model-writable: **it carries no card text**, so there is no path from a card
- * file into the page's HTML. The client is checked for the matching rule — every
- * value goes through `textContent`, and `innerHTML` appears nowhere — because no
- * type checker sees a template string.
+ * The document is checked for the property that matters most on a page whose store is
+ * model-writable: **it carries no card text**, so no card file reaches the page's HTML. The
+ * client is checked for the matching rule — every value goes through `textContent`, and
+ * `innerHTML` appears nowhere — because no type checker sees a template string.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -14,6 +13,7 @@ import { WEB_BASE_CSS } from "../../../lib/web/base.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
 import { WEB_LAYOUT_CSS } from "../../../lib/web/layout.ts";
 import { WEB_THEME_CSS } from "../../../lib/web/tokens.ts";
+import { raw } from "../../../lib/core/html.ts";
 import { duplicateDeclarations, unfilledPlaceholders, unreadPublications } from "../../../test/helpers/bundle.ts";
 import { boardDocument as pageOf, ownRules } from "../../../test/helpers/board-document.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
@@ -493,7 +493,7 @@ describe("the class contract", () => {
 	/** The kit's vocabulary: its stylesheets, plus the class names its atoms emit. */
 	const KIT = defined([WEB_BASE_CSS, WEB_THEME_CSS, WEB_LAYOUT_CSS, WEB_COMPONENTS_CSS].join("\n"), "bf-");
 	for (const atom of [
-		appHead({ product: "board", subject: { label: "board", title: "board" }, facts: "" }),
+		appHead({ product: "board", subject: { label: "board", title: "board" }, facts: raw("") }),
 		themeToggle(),
 		chip({ label: "board-core", tone: "accent" }),
 		button({ label: "Add card", variant: "primary" }),
