@@ -96,10 +96,12 @@ __LABEL_KEY__
       }
     }
     // The card's own sentence, from the one rule: the page's faces and the transcript read the
-    // same body, so a block and a contract cannot be described two ways.
+    // same body, so a block and a contract cannot be described two ways. The body answers a
+    // record — its sentence beside the age that one row restamps — so the sentence is what this
+    // hands a caller: a row that read the record as a string printed [object Object] instead.
     function why(card, fallback) {
       var reason = board.reasonFor(card, ago);
-      return reason === undefined ? fallback : reason;
+      return reason === undefined ? fallback : reason.text;
     }
     // The four moves only the seat can finish, in DECISION_KINDS' rank order: the same table the
     // pill and the tone come from, so a row's place is its precedence and not the order these
@@ -120,10 +122,11 @@ __LABEL_KEY__
     // without the field that tells them apart, so the sentence names both remedies.
     add(round.untold, function () { return "its notice was never announced \u2014 sign or assign again to send it"; }, "untold");
     // A card a session presented: the one row whose remedy is a keystroke a person can type now, and
-    // the reason it sits above the two queues that also count it.
+    // the reason it sits above the two queues that also count it. The sentence is the card's own and
+    // already opens with the pill's word, so the row adds none of its own.
     add(
       round.requested,
-      function (card) { return "presented \u2014 " + why(card, "a person signs with /board sign") ; },
+      function (card) { return why(card, "a person signs with /board sign"); },
       "requested"
     );
     // A complete contract nobody has read is the seat's decision, and the one the flow stops on.

@@ -1,26 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { withRailsSuppressed } from "../../lib/host/rails.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { lastWidget } from "../../test/helpers/entries.ts";
-import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { fakeTheme, makeFakePi } from "../../test/helpers/fakes.ts";
-import { resultEntry, todoEntry } from "../../test/helpers/fixtures/goal.ts";
-import { DEFAULT_GOAL_CONFIG, loadGoalConfig, normalizeGoalConfig } from "./config.ts";
+import { olderGoalEntry, resultEntry, todoEntry } from "../../test/helpers/fixtures/goal.ts";
 import { createGoalRuntime } from "./runtime.ts";
-import { settle } from "../../lib/goal/record.ts";
 import { lastGoal } from "../../lib/goal/replay.ts";
 import { openTodoCount } from "./open-todos.ts";
 import type { Goal } from "./types.ts";
 
-const planning = (objective: string): Goal => ({ objective, status: "planning" });
 const active = (objective: string): Goal => ({ objective, status: "active" });
-const achieved = (objective: string): Goal => ({ objective, status: "achieved" });
+const done = (objective: string): Goal => ({ objective, status: "done" });
 
 describe("goal state", () => {
 	test("reads the last goal written on the branch", () => {
-		expect(lastGoal([resultEntry(active("first")), resultEntry(achieved("second"))])).toEqual(achieved("second"));
+		expect(lastGoal([resultEntry(active("first")), resultEntry(done("second"))])).toEqual(done("second"));
 	});
 
 	test("reads a command entry and honours an explicit clear", () => {
@@ -33,10 +27,9 @@ describe("goal state", () => {
 		expect(lastGoal([])).toBeNull();
 	});
 
-	test("reads the planning phase off the branch", () => {
-		expect(lastGoal([resultEntry(planning("design it"))])).toEqual(planning("design it"));
-		const command = { type: "custom", customType: "goal", data: { goal: planning("from command") } };
-		expect(lastGoal([command])).toEqual(planning("from command"));
+	test("maps the states an older build wrote", () => {
+		expect(lastGoal([olderGoalEntry("design it", "planning")])).toEqual(active("design it"));
+		expect(lastGoal([olderGoalEntry("finished it", "achieved")])).toEqual(done("finished it"));
 	});
 
 	test("openTodoCount counts only the items the list still has open", async () => {
@@ -50,68 +43,17 @@ describe("goal state", () => {
 		expect(await openTodoCount(branch)).toBe(2);
 		expect(await openTodoCount([])).toBe(0);
 	});
-
-	test("a draft is promoted only once plan mode is off", () => {
-		expect(settle(planning("ship it"), false)).toEqual(active("ship it"));
-		expect(settle(planning("ship it"), true)).toBeNull();
-	});
-
-	test("a final goal is never rewritten", () => {
-		expect(settle(active("ship it"), false)).toBeNull();
-		expect(settle(achieved("ship it"), false)).toBeNull();
-		expect(settle(null, false)).toBeNull();
-	});
-});
-
-describe("goal config", () => {
-	test("returns the base for missing input and defaults to hiding achieved goals", () => {
-		const base = normalizeGoalConfig(undefined, DEFAULT_GOAL_CONFIG);
-		expect(base).toEqual(DEFAULT_GOAL_CONFIG);
-		expect(normalizeGoalConfig({}, base).achieved).toBe("hide");
-	});
-
-	test("accepts show/hide and falls back on retired or unknown values", () => {
-		expect(normalizeGoalConfig({ achieved: "show" }, DEFAULT_GOAL_CONFIG).achieved).toBe("show");
-		expect(normalizeGoalConfig({ achieved: "hide" }, DEFAULT_GOAL_CONFIG).achieved).toBe("hide");
-		for (const bad of ["collapse", "block", "nope"]) {
-			expect(normalizeGoalConfig({ achieved: bad }, DEFAULT_GOAL_CONFIG).achieved).toBe("hide");
-		}
-	});
-
-	test("returns the defaults when no files exist", async () => {
-		await withAgentDir(() => {
-			expect(loadGoalConfig(tempDir("goal-repo-"))).toEqual(DEFAULT_GOAL_CONFIG);
-		}, "goal-global-");
-	});
-
-	test("merges global then project, with project winning", async () => {
-		const repo = tempDir("goal-repo-");
-		mkdirSync(join(repo, ".pi"), { recursive: true });
-		writeFileSync(join(repo, ".pi", "bytefly.json"), JSON.stringify({ goal: { achieved: "hide" } }));
-
-		await withAgentDir((globalDir) => {
-			writeFileSync(join(globalDir, "bytefly.json"), JSON.stringify({ goal: { achieved: "show" } }));
-			expect(loadGoalConfig(repo).achieved).toBe("hide");
-		}, "goal-global-");
-	});
-
-	test("ignores malformed files", async () => {
-		await withAgentDir((globalDir) => {
-			writeFileSync(join(globalDir, "bytefly.json"), "{ not json");
-			expect(loadGoalConfig(tempDir("goal-repo-"))).toEqual(DEFAULT_GOAL_CONFIG);
-		}, "goal-global-");
-	});
 });
 
 describe("goal runtime", () => {
 	test("getGoal returns a copy that cannot mutate the live goal", () => {
 		const runtime = createGoalRuntime();
-		runtime.setGoal({ objective: "ship it", status: "active" });
+		runtime.setGoal(active("ship it"));
 
 		const snapshot = runtime.getGoal();
 		snapshot!.objective = "mutated";
 
-		expect(runtime.getGoal()).toEqual({ objective: "ship it", status: "active" });
+		expect(runtime.getGoal()).toEqual(active("ship it"));
 	});
 
 	test("sets a rail widget on a TUI session and clears it with the goal", () => {
@@ -134,16 +76,12 @@ describe("goal runtime", () => {
 		expect(widgetCalls).toHaveLength(0);
 	});
 
-	test("hides an achieved goal by default and shows it when configured", () => {
+	test("a done goal leaves the rail", () => {
 		const runtime = createGoalRuntime();
 		const { ctx, widgetCalls } = fakeCtx({ mode: "tui" });
 
-		runtime.setGoal(achieved("done"), ctx);
+		runtime.setGoal(done("finished it"), ctx);
 		expect(lastWidget(widgetCalls)).toBeUndefined();
-
-		runtime.setConfig({ achieved: "show" });
-		runtime.setGoal(achieved("done"), ctx);
-		expect(lastWidget(widgetCalls)).toBeInstanceOf(Function);
 	});
 
 	test("reconstructs the goal from the branch and syncs the widget", async () => {
@@ -156,26 +94,25 @@ describe("goal runtime", () => {
 		expect(lastWidget(widgetCalls)).toBeInstanceOf(Function);
 	});
 
-	test("reconstructs a hidden achieved goal without rendering it", async () => {
+	test("reconstructs a done goal without rendering it", async () => {
 		const runtime = createGoalRuntime();
-		const { ctx, widgetCalls } = fakeCtx({ mode: "tui", branch: [resultEntry(achieved("done"))] });
+		const { ctx, widgetCalls } = fakeCtx({ mode: "tui", branch: [resultEntry(done("finished it"))] });
 
 		await runtime.reconstruct(ctx);
 
-		expect(runtime.getGoal()).toEqual(achieved("done"));
+		expect(runtime.getGoal()).toEqual(done("finished it"));
 		expect(lastWidget(widgetCalls)).toBeUndefined();
 	});
 
 	test("announces a rail change only when a visible goal is set", () => {
 		const { pi } = makeFakePi();
 		const runtime = createGoalRuntime(pi);
-		runtime.setConfig({ achieved: "hide" });
 		let announces = 0;
 		pi.events.on("my-pi-agent/rails-changed/goal", () => announces++);
 		const { ctx } = fakeCtx({ mode: "tui" });
 
-		// Achieved + `hide` removes the rail, so the rails below it need no re-assert.
-		runtime.setGoal(achieved("ship it"), ctx);
+		// A done goal removes the rail, so the rails below it need no re-assert.
+		runtime.setGoal(done("ship it"), ctx);
 		expect(announces).toBe(0);
 
 		// A visible (active) goal re-asserts the stack under it.
@@ -220,16 +157,15 @@ describe("goal runtime", () => {
 		expect(lastWidget(widgetCalls)).toBeUndefined();
 	});
 
-	test("renders the rail with the configured achieved style", () => {
+	test("renders the rail as one label-first line", () => {
 		const runtime = createGoalRuntime();
 		const { ctx, widgetCalls } = fakeCtx({ mode: "tui" });
-		runtime.setConfig({ achieved: "show" });
-		runtime.setGoal(achieved("done"), ctx);
+		runtime.setGoal(active("ship it"), ctx);
 
 		const factory = lastWidget(widgetCalls) as (
 			tui: unknown,
 			theme: typeof fakeTheme,
 		) => { render(w: number): string[] };
-		expect(factory(undefined, fakeTheme).render(40)).toEqual(["Goal · achieved · done"]);
+		expect(factory(undefined, fakeTheme).render(40)).toEqual(["Goal · active · ship it"]);
 	});
 });

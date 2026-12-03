@@ -18,10 +18,9 @@ import type { Goal } from "./types.ts";
 import { overLimit } from "../../lib/core/copy.ts";
 
 const active: Goal = { objective: "Ship the parser", status: "active" };
-const planning: Goal = { objective: "Ship the parser", status: "planning" };
-const achieved: Goal = { objective: "Ship the parser", status: "achieved" };
+const done: Goal = { objective: "Ship the parser", status: "done" };
 const longGoal: Goal = { objective: "rework ".repeat(80).trim(), status: "active" };
-const GOAL_STATUS_LABELS: Goal["status"][] = ["planning", "active", "achieved"];
+const GOAL_STATUS_LABELS: Goal["status"][] = ["active", "done"];
 
 describe("goal schema", () => {
 	test("treats a missing or blank objective as a clear", () => {
@@ -37,10 +36,10 @@ describe("goal schema", () => {
 		expect(normalizeGoal({ objective: ["nope"] })).toBeNull();
 	});
 
-	test("rejects a blank objective that tries to mark the goal achieved", () => {
-		expect(() => normalizeGoal({ objective: "", status: "achieved" })).toThrow("resend the full objective");
-		expect(() => normalizeGoal({ objective: "   \n", status: "achieved" })).toThrow("resend the full objective");
-		expect(() => normalizeGoal({ status: "achieved" })).toThrow("resend the full objective");
+	test("rejects a blank objective that tries to mark the goal done", () => {
+		expect(() => normalizeGoal({ objective: "", status: "done" })).toThrow("resend the full objective");
+		expect(() => normalizeGoal({ objective: "   \n", status: "done" })).toThrow("resend the full objective");
+		expect(() => normalizeGoal({ status: "done" })).toThrow("resend the full objective");
 	});
 
 	test("still clears a blank objective for an active or default goal", () => {
@@ -56,11 +55,11 @@ describe("goal schema", () => {
 	});
 
 	test("accepts and normalizes an explicit status", () => {
-		expect(normalizeGoal({ objective: "Ship it", status: "achieved" })).toEqual({
+		expect(normalizeGoal({ objective: "Ship it", status: "done" })).toEqual({
 			objective: "Ship it",
-			status: "achieved",
+			status: "done",
 		});
-		expect(normalizeGoal({ objective: "Ship it", status: "ACHIEVED" })?.status).toBe("achieved");
+		expect(normalizeGoal({ objective: "Ship it", status: "DONE" })?.status).toBe("done");
 		expect(normalizeGoal({ objective: "Ship it", status: "  Active " })?.status).toBe("active");
 	});
 
@@ -76,7 +75,9 @@ describe("goal schema", () => {
 	});
 
 	test("rejects an unknown status, even when the objective is empty", () => {
-		expect(() => normalizeGoal({ objective: "Ship it", status: "blocked" })).toThrow("status must be one of");
+		// The build before this one had a third state; it is not accepted as a write.
+		expect(() => normalizeGoal({ objective: "Ship it", status: "planning" })).toThrow("status must be one of");
+		expect(() => normalizeGoal({ objective: "Ship it", status: "achieved" })).toThrow("status must be one of");
 		expect(() => normalizeGoal({ objective: "Ship it", status: 42 })).toThrow("status must be one of");
 		expect(() => normalizeGoal({ objective: "", status: "blocked" })).toThrow("status must be one of");
 		expect(() => normalizeGoal({ status: "blocked" })).toThrow("status must be one of");
@@ -91,51 +92,43 @@ describe("goal schema", () => {
 });
 
 describe("goal headers and labels", () => {
-	test("the status header names the goal and its phase", () => {
+	test("the status header names the goal and its state", () => {
 		expect(goalHeader(active, theme)).toBe("Goal · active");
-		expect(goalHeader(planning, theme)).toBe("Goal · planning");
-		expect(goalHeader(achieved, theme)).toBe("Goal · achieved");
+		expect(goalHeader(done, theme)).toBe("Goal · done");
 	});
 
 	test("status labels are the words the surfaces show", () => {
-		expect(GOAL_STATUS_LABELS.map(goalStatusLabel)).toEqual(["planning", "active", "achieved"]);
+		expect(GOAL_STATUS_LABELS.map(goalStatusLabel)).toEqual(["active", "done"]);
 	});
 
 	test("the one-line rail is label-first and names the status", () => {
 		expect(goalLine(active, theme)).toBe("Goal · active · Ship the parser");
-		expect(goalLine(planning, theme)).toBe("Goal · planning · Ship the parser");
-		expect(goalLine(achieved, theme)).toBe("Goal · achieved · Ship the parser");
+		expect(goalLine(done, theme)).toBe("Goal · done · Ship the parser");
 	});
 
-	test("the objective is dimmed once achieved", () => {
+	test("the objective is dimmed once the goal is done", () => {
 		expect(goalObjective(active, coloringTheme)).toBe("[text]Ship the parser");
-		expect(goalObjective(planning, coloringTheme)).toBe("[text]Ship the parser");
-		expect(goalObjective(achieved, coloringTheme)).toBe("[dim]Ship the parser");
+		expect(goalObjective(done, coloringTheme)).toBe("[dim]Ship the parser");
 	});
 });
 
 describe("model-facing text", () => {
-	test("an active goal restates the objective and how to complete it", () => {
+	test("an active goal restates the objective and how to finish it", () => {
 		const text = formatGoalText(active);
 		expect(text).toContain("Ship the parser");
-		expect(text).toContain("mark it achieved");
+		expect(text).toContain("mark it done");
 	});
 
-	test("a draft says the plan finalizes it", () => {
-		expect(formatGoalText(planning)).toContain("Goal (planning): Ship the parser");
-		expect(formatGoalText(planning)).toContain("set from the plan when it is approved");
+	test("a done goal confirms completion", () => {
+		expect(formatGoalText(done)).toBe("Goal done: Ship the parser");
 	});
 
-	test("an achieved goal confirms completion", () => {
-		expect(formatGoalText(achieved)).toBe("Goal achieved: Ship the parser");
-	});
-
-	test("an achieved goal names the todo items still open", () => {
-		expect(formatGoalText(achieved, 1)).toBe(
-			"Goal achieved: Ship the parser\n1 todo item is still open; close or clear the list if that work is done.",
+	test("a done goal names the todo items still open", () => {
+		expect(formatGoalText(done, 1)).toBe(
+			"Goal done: Ship the parser\n1 todo item is still open; close or clear the list if that work is done.",
 		);
-		expect(formatGoalText(achieved, 3)).toContain("3 todo items are still open");
-		expect(formatGoalText(achieved, 0)).toBe("Goal achieved: Ship the parser");
+		expect(formatGoalText(done, 3)).toContain("3 todo items are still open");
+		expect(formatGoalText(done, 0)).toBe("Goal done: Ship the parser");
 		expect(formatGoalText(null, 3)).toBe("Goal cleared.");
 		expect(formatGoalText(active, 3)).not.toContain("todo");
 	});
@@ -144,22 +137,22 @@ describe("model-facing text", () => {
 		expect(formatGoalText(null)).toBe("Goal cleared.");
 	});
 
-	test("notices describe every state and the planning exits", () => {
-		expect(formatGoalNotice(planning)).toBe(
-			"Goal (planning): Ship the parser\nApprove the plan to set the final goal; leaving plan mode keeps this wording.",
-		);
+	test("notices describe both states", () => {
 		expect(formatGoalNotice(active)).toBe("Goal (active): Ship the parser");
-		expect(formatGoalNotice(achieved)).toBe("Goal achieved: Ship the parser");
+		expect(formatGoalNotice(done)).toBe("Goal done: Ship the parser");
 	});
 
-	test("help names the set form and the verbs, without terminal escapes", () => {
+	test("help names the set form and the three verbs, without terminal escapes", () => {
 		expect(GOAL_HELP).toContain("/goal <what you want to accomplish>");
-		expect(GOAL_HELP).toContain("/goal raw <prompt>");
-		expect(GOAL_HELP).toContain("/goal edit");
 		expect(GOAL_HELP).toContain("/goal done");
 		expect(GOAL_HELP).toContain("/goal clear");
 		expect(GOAL_HELP).toContain("/goal help");
+		expect(GOAL_HELP).toContain("restated before every turn");
 		expect(GOAL_HELP).not.toContain("\u001b");
+		// The verbs this build does not have are not offered.
+		for (const gone of ["/goal raw", "/goal edit", "/goal set"]) {
+			expect(GOAL_HELP).not.toContain(gone);
+		}
 	});
 });
 
@@ -177,10 +170,10 @@ describe("transcript call text", () => {
 		expect(formatCallText("Ship the parser", true)).toBe("→ set: Ship the parser");
 	});
 
-	test("an achieved call reads as achieve, even with an empty objective", () => {
-		expect(formatCallText("Ship the parser", true, "achieved")).toBe("→ achieve: Ship the parser");
-		expect(formatCallText("", true, "achieved")).toBe("→ achieve");
-		expect(formatCallText("   ", true, "achieved")).toBe("→ achieve");
+	test("a done call reads as done, even with an empty objective", () => {
+		expect(formatCallText("Ship the parser", true, "done")).toBe("→ done: Ship the parser");
+		expect(formatCallText("", true, "done")).toBe("→ done");
+		expect(formatCallText("   ", true, "done")).toBe("→ done");
 	});
 
 	test("a long objective is truncated", () => {
@@ -203,19 +196,12 @@ describe("previewObjective", () => {
 });
 
 describe("goal widget lines", () => {
-	test("renders one label-first rail line in each phase", () => {
+	test("renders one label-first rail line while the goal is active", () => {
 		expect(goalWidgetLines(active, theme, 40)).toEqual(["Goal · active · Ship the parser"]);
-		expect(goalWidgetLines(planning, theme, 40)).toEqual(["Goal · planning · Ship the parser"]);
-		expect(goalWidgetLines(achieved, theme, 40)).toEqual(["Goal · achieved · Ship the parser"]);
 	});
 
-	test("a draft is visible even when achieved goals are hidden", () => {
-		expect(goalWidgetLines(planning, theme, 40, { achieved: "hide" })).toEqual(["Goal · planning · Ship the parser"]);
-	});
-
-	test("shows or hides an achieved goal as configured", () => {
-		expect(goalWidgetLines(achieved, theme, 40, { achieved: "show" })).toEqual(["Goal · achieved · Ship the parser"]);
-		expect(goalWidgetLines(achieved, theme, 40, { achieved: "hide" })).toEqual([]);
+	test("a done goal leaves the rail", () => {
+		expect(goalWidgetLines(done, theme, 40)).toEqual([]);
 	});
 
 	test("clips a long objective to one line", () => {
@@ -227,7 +213,7 @@ describe("goal widget lines", () => {
 
 	test("keeps every line within the requested width", () => {
 		for (const width of [1, 2, 3, 5, 12, 40, 120]) {
-			for (const goal of [active, achieved, longGoal]) {
+			for (const goal of [active, done, longGoal]) {
 				for (const line of goalWidgetLines(goal, theme, width)) {
 					expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 				}
@@ -242,9 +228,8 @@ describe("GoalWidget", () => {
 		expect(widget.render(0)).toEqual(goalWidgetLines(active, theme, 1));
 	});
 
-	test("passes the achieved style through", () => {
-		expect(new GoalWidget(achieved, theme, { achieved: "hide" }).render(40)).toEqual([]);
-		expect(new GoalWidget(achieved, theme, { achieved: "show" }).render(40)[0]).toContain("Goal · achieved");
+	test("renders nothing once the goal is done", () => {
+		expect(new GoalWidget(done, theme).render(40)).toEqual([]);
 	});
 });
 
@@ -264,17 +249,17 @@ describe("GoalHeader", () => {
 
 	test("updates in place for reuse", () => {
 		const view = new GoalHeader(active, theme);
-		view.update(achieved, theme);
-		expect(view.render(40)).toEqual(["", "Goal · achieved"]);
+		view.update(done, theme);
+		expect(view.render(40)).toEqual(["", "Goal · done"]);
 	});
 
 	test("serves a repeat frame, and rebuilds when the goal moves", () => {
 		const view = new GoalHeader(active, theme);
 		const first = view.render(40);
 		expect(view.render(40)).toBe(first);
-		view.update(achieved, theme);
+		view.update(done, theme);
 		expect(view.render(40)).not.toBe(first);
-		expect(view.render(40)).toEqual(["", "Goal · achieved"]);
+		expect(view.render(40)).toEqual(["", "Goal · done"]);
 		view.invalidate();
 		expect(view.render(40)).not.toBe(first);
 	});

@@ -1,30 +1,25 @@
 /**
- * The goal record's own rules: what a stored value reads as, which phase a write may take,
- * and what a draft becomes when the plan it waited for is gone.
+ * The goal record's own rules: what a stored value reads as, what a write becomes, and how
+ * the two states an older build wrote are mapped onto the ones this build keeps.
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	type Goal,
-	GOAL_STATUSES,
-	isGoal,
-	isPursued,
-	MAX_OBJECTIVE,
-	mayPromote,
-	readGoal,
-	resolveGoal,
-	settle,
-} from "./record.ts";
+import { type Goal, GOAL_STATUSES, isGoal, isPursued, MAX_OBJECTIVE, readGoal, resolveGoal } from "./record.ts";
 
 const ACTIVE: Goal = { objective: "ship it", status: "active" };
-const DRAFT: Goal = { objective: "ship it", status: "planning" };
-const DONE: Goal = { objective: "ship it", status: "achieved" };
+const DONE: Goal = { objective: "ship it", status: "done" };
 
 describe("readGoal", () => {
-	test("reads every declared phase", () => {
+	test("reads every declared state", () => {
 		for (const status of GOAL_STATUSES) {
 			expect(readGoal({ objective: "ship it", status })?.status).toBe(status);
 		}
+	});
+
+	test("maps the states an older build wrote", () => {
+		// `planning` was a draft being designed, and `achieved` was the finished state.
+		expect(readGoal({ objective: "ship it", status: "planning" })?.status).toBe("active");
+		expect(readGoal({ objective: "ship it", status: "achieved" })?.status).toBe("done");
 	});
 
 	test("honours an explicit clear", () => {
@@ -36,7 +31,7 @@ describe("readGoal", () => {
 		for (const value of unreadable) expect(readGoal(value), JSON.stringify(value)).toBeUndefined();
 	});
 
-	test("answers undefined for a phase it does not know", () => {
+	test("answers undefined for a state it does not know", () => {
 		expect(readGoal({ objective: "ship it", status: "doing" })).toBeUndefined();
 		expect(readGoal({ objective: "ship it" })).toBeUndefined();
 	});
@@ -66,69 +61,30 @@ describe("isGoal", () => {
 });
 
 describe("isPursued", () => {
-	test("pursues a draft or a final goal", () => {
-		expect(isPursued(DRAFT)).toBe(true);
+	test("pursues an active goal", () => {
 		expect(isPursued(ACTIVE)).toBe(true);
 	});
 
-	test("does not pursue an achieved goal or no goal", () => {
+	test("does not pursue a finished goal or no goal", () => {
 		expect(isPursued(DONE)).toBe(false);
 		expect(isPursued(null)).toBe(false);
 	});
 });
 
 describe("resolveGoal", () => {
-	test("records the objective as active when the caller sends no phase", () => {
-		expect(resolveGoal({ objective: "ship it" }, "model")).toEqual({ goal: ACTIVE });
-	});
-
-	test("lets the workflow open a draft and refuses it to the model", () => {
-		expect(resolveGoal({ objective: "ship it", status: "planning" }, "workflow")).toEqual({ goal: DRAFT });
-		expect(resolveGoal({ objective: "ship it", status: "planning" }, "model")).toEqual({
-			refusal: "model-cannot-draft",
-		});
+	test("records the objective as active when the caller sends no state", () => {
+		expect(resolveGoal({ objective: "ship it" })).toEqual({ goal: ACTIVE });
 	});
 
 	test("reads a blank objective as a clear", () => {
-		expect(resolveGoal({ objective: "" }, "model")).toEqual({ goal: null });
+		expect(resolveGoal({ objective: "" })).toEqual({ goal: null });
 	});
 
-	test("refuses to complete a goal with no objective", () => {
-		expect(resolveGoal({ objective: "", status: "achieved" }, "model")).toEqual({ refusal: "blank-achieve" });
+	test("refuses to finish a goal with no objective", () => {
+		expect(resolveGoal({ objective: "", status: "done" })).toEqual({ refusal: "blank-done" });
 	});
 
 	test("records completion with the objective it completes", () => {
-		expect(resolveGoal({ objective: "ship it", status: "achieved" }, "model")).toEqual({ goal: DONE });
-	});
-});
-
-describe("mayPromote", () => {
-	test("an approval sets a goal a session does not have", () => {
-		expect(mayPromote(null)).toBe(true);
-	});
-
-	test("an approval promotes the draft it was designed against", () => {
-		expect(mayPromote(DRAFT)).toBe(true);
-	});
-
-	test("an approval never rewrites a goal the user finalised", () => {
-		expect(mayPromote(ACTIVE)).toBe(false);
-		expect(mayPromote(DONE)).toBe(false);
-	});
-});
-
-describe("settle", () => {
-	test("promotes a draft once plan mode has ended", () => {
-		expect(settle(DRAFT, false)).toEqual(ACTIVE);
-	});
-
-	test("leaves the draft while plan mode is on", () => {
-		expect(settle(DRAFT, true)).toBeNull();
-	});
-
-	test("has nothing to settle for a final, achieved, or absent goal", () => {
-		expect(settle(ACTIVE, false)).toBeNull();
-		expect(settle(DONE, false)).toBeNull();
-		expect(settle(null, false)).toBeNull();
+		expect(resolveGoal({ objective: "ship it", status: "done" })).toEqual({ goal: DONE });
 	});
 });

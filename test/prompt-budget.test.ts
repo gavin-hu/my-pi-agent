@@ -64,8 +64,8 @@ describe("injected prompt budget", () => {
 		expect(context.length).toBeLessThanOrEqual(1_470);
 	});
 
-	test("an achieved goal is not restated", () => {
-		expect(planModeContext({ objective: "done", status: "achieved" })).toBe(planModeContext());
+	test("a finished goal is not restated", () => {
+		expect(planModeContext({ objective: "finished it", status: "done" })).toBe(planModeContext());
 	});
 
 	test("goal context is the marker plus the objective, with no fixed prose", () => {

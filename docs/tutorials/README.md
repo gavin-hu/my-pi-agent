@@ -14,8 +14,8 @@ of you.
    and how to change the plan without touching it yourself.
 2. [Your first plan](./first-plan.md) — one change from a read-only investigation to
    a plan you approve.
-3. [Give the session a goal](./first-goal.md) — one objective across turns, answered
-   when the planning question comes and finished against the task list.
+3. [Give the session a goal](./first-goal.md) — one objective across turns, changed
+   by typing it again and finished against the task list.
 
 ## Take a change through
 

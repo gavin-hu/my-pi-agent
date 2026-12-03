@@ -7,7 +7,7 @@ import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { callTool, resultText } from "../../test/helpers/tools.ts";
 import { type BoundTool, boundPlanAction } from "../../test/helpers/plan-tool.ts";
-import { resultEntry } from "../../test/helpers/fixtures/goal.ts";
+import { olderGoalEntry, resultEntry } from "../../test/helpers/fixtures/goal.ts";
 import type { ExecResult } from "../../test/helpers/git.ts";
 import { planCtx, makePlanPi } from "../../test/helpers/fixtures/plan.ts";
 import { useEnv } from "../../test/helpers/env.ts";
@@ -980,25 +980,29 @@ describe("plan exit", () => {
 					(entry) => entry.name === "goal" && (entry.args as { objective: string }).objective === "Add rate limiting",
 				),
 			).toBe(true);
-			expect(result.content[0].text).toContain("Recorded the session goal: Add rate limiting.");
+			expect(result.content[0].text).toContain("Set the session goal from the plan: Add rate limiting.");
 		});
 
-		test("leaves an existing goal alone without asking", async () => {
+		test("replaces the goal the session already had, without asking", async () => {
+			// Approving the plan is the decision: the person read the claim it makes and signed it.
 			const { confirms, toolCalls, result } = await approve(aimedAt("Add rate limiting", "- [ ] One"), {
 				branch: [resultEntry({ objective: "the user's own goal", status: "active" })],
 			});
 
 			expect(confirms).toEqual([]);
-			expect(toolCalls.some((entry) => entry.name === "goal")).toBe(false);
-			expect(result.content[0].text).not.toContain("session goal");
+			expect(
+				toolCalls.some(
+					(entry) => entry.name === "goal" && (entry.args as { objective: string }).objective === "Add rate limiting",
+				),
+			).toBe(true);
+			expect(result.content[0].text).toContain("Set the session goal from the plan: Add rate limiting.");
 		});
 
-		test("promotes a planning goal to the plan's own Goal, without asking", async () => {
-			// The goal is the claim the plan makes, so a `planning` goal is promoted to it rather
-			// than the person being asked again.
+		test("replaces a draft an older build left on the branch", async () => {
+			// `planning` is not a state of this build; the fold maps it, so the approval is one write.
 			const content = aimedAt("Protect the public API", "- [ ] One");
 			const { confirms, toolCalls, result } = await approve(content, {
-				branch: [resultEntry({ objective: "protect the API", status: "planning" })],
+				branch: [olderGoalEntry("protect the API", "planning")],
 			});
 
 			expect(confirms).toEqual([]);
@@ -1013,27 +1017,13 @@ describe("plan exit", () => {
 			expect(result.content[0].text).toContain("Set the session goal from the plan: Protect the public API.");
 		});
 
-		test("takes the objective from the plan's own claim, not from the file's name", async () => {
-			// The file is named for the title `write` was given, and the goal is the claim the plan
-			// makes: nothing reads a meaning out of the name.
-			const content = aimedAt("Protect the public API", "- [ ] One");
-			const { toolCalls } = await approve(content, {
-				branch: [resultEntry({ objective: "protect the API", status: "planning" })],
-			});
-
-			const objectives = toolCalls
-				.filter((entry) => entry.name === "goal")
-				.map((entry) => (entry.args as { objective: string }).objective);
-			expect(objectives).toEqual(["Protect the public API"]);
-		});
-
 		test("reports a goal the goal tool refused", async () => {
 			const { result } = await approve(aimedAt("Add rate limiting", "- [ ] One"), {
 				executeError: "objective is longer than 2000 characters.",
 			});
 
 			expect(result.content[0].text).toContain(
-				"Could not record the session goal: objective is longer than 2000 characters.",
+				"Could not set the session goal: objective is longer than 2000 characters.",
 			);
 		});
 

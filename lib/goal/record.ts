@@ -1,5 +1,5 @@
 /**
- * The session's goal as a value: its shape, its cap, its phase, and the rules a write is
+ * The session's goal as a value: its shape, its cap, its states, and the rules a write is
  * held to.
  *
  * A session has one goal, and it is published as a `goal` custom entry — `goal` writes it,
@@ -7,30 +7,22 @@
  * turns the branch into this value. A reader re-validates what it finds, because branch
  * data can be tampered with, migrated, or written by an older build.
  *
- * Three rules live here because a surface would otherwise spell each one again:
- * {@link resolveGoal} is the gate every write passes — the model may never open a draft, and
- * an `achieved` goal must carry the objective it completes — while {@link mayPromote} is the
- * approval rule and {@link settle} is the repair a draft gets when the plan it was waiting
- * for is gone. `plan` asks all three rather than testing a status by hand.
+ * Two states and one gate: {@link resolveGoal} is what every write passes — an empty
+ * objective clears, and `done` must carry the objective it finishes. The build before this
+ * one wrote a third state (`planning`) and called the finished one `achieved`, so
+ * {@link readGoal} maps both; no rule survives them, because nothing but the words was left
+ * to keep.
  *
  * Value-only: no module state, no host access.
  */
 
 import { sanitizeLine } from "../core/text.ts";
 
-/** Every phase a goal can hold: being designed, final and pursued, or done. */
-export const GOAL_STATUSES = ["planning", "active", "achieved"] as const;
+/** Every state a goal can hold: being pursued, or finished. */
+export const GOAL_STATUSES = ["active", "done"] as const;
 
-/** One phase of a goal. */
+/** One state of a goal. */
 export type GoalStatus = (typeof GOAL_STATUSES)[number];
-
-/**
- * The phases a `goal` call may send.
- *
- * `planning` is the plan workflow's to open: it means a plan is being designed and the
- * objective is still a draft, so a single call can never claim a plan that does not exist.
- */
-export const MODEL_STATUSES = ["active", "achieved"] as const;
 
 /** Longest objective a write accepts, and the most a reader will replay. */
 export const MAX_OBJECTIVE = 2000;
@@ -46,21 +38,26 @@ export interface Goal {
 	status: GoalStatus;
 }
 
-/** Who is writing: the model's call, or the workflow around it. */
-export type GoalWriter = "model" | "workflow";
-
 /** What a write would store, before it is validated. */
 export interface GoalDraft {
 	/** The objective, already sanitized to one line. */
 	objective: string;
-	/** The phase to record; absent means `active`. */
+	/** The state to record; absent means `active`. */
 	status?: GoalStatus;
 }
 
 /** One reason a write is refused. */
-export type GoalRefusal = "model-cannot-draft" | "blank-achieve";
+export type GoalRefusal = "blank-done";
 
 const STATUS_SET: ReadonlySet<string> = new Set(GOAL_STATUSES);
+
+/**
+ * The states a build before this one wrote, and what each reads as now.
+ *
+ * A draft was being designed and a finished goal was `achieved`; here a draft is the
+ * objective the user chose to act on, so it reads `active`, and a finished one reads `done`.
+ */
+const LEGACY_STATUS: Readonly<Record<string, GoalStatus>> = { planning: "active", achieved: "done" };
 
 /**
  * The payload one write appends: the same envelope the replay folds.
@@ -78,6 +75,13 @@ export function isGoal(value: unknown): value is Goal {
 	return goal !== undefined && goal !== null;
 }
 
+/** The state a stored value stands for, including the two an older build wrote. */
+function storedStatus(value: unknown): GoalStatus | undefined {
+	if (typeof value !== "string") return undefined;
+	if (STATUS_SET.has(value)) return value as GoalStatus;
+	return LEGACY_STATUS[value];
+}
+
 /**
  * A stored goal: `undefined` when it cannot be read, `null` for an explicit clear,
  * otherwise the validated value.
@@ -89,55 +93,32 @@ export function readGoal(value: unknown): Goal | null | undefined {
 	if (value === null) return null;
 	if (!value || typeof value !== "object") return undefined;
 	const goal = value as { objective?: unknown; status?: unknown };
-	if (typeof goal.objective !== "string") return undefined;
-	if (typeof goal.status !== "string" || !STATUS_SET.has(goal.status)) return undefined;
+	const status = storedStatus(goal.status);
+	if (typeof goal.objective !== "string" || status === undefined) return undefined;
 	const objective = sanitizeLine(goal.objective);
 	if (!objective || objective.length > MAX_OBJECTIVE) return undefined;
-	return { objective, status: goal.status as GoalStatus };
+	return { objective, status };
 }
 
 /**
- * True while the goal steers the session: `planning` or `active`, never `achieved`.
+ * True while the goal steers the session: `active`, never `done`.
  *
- * The reminder, the widget and plan's context all ask this, so a draft being designed is
- * restated like one being executed.
+ * The reminder, the widget and plan's context all ask this, so a finished goal stops being
+ * restated without any of them testing the state by hand.
  */
 export function isPursued(goal: Goal | null): goal is Goal {
-	return goal?.status === "planning" || goal?.status === "active";
+	return goal?.status === "active";
 }
 
 /**
- * Whether this writer may record this draft, and what it becomes.
+ * Whether this write may record this draft, and what it becomes.
  *
- * `null` is the clear signal and is only reachable with a blank objective — an `achieved`
- * goal with no objective is refused instead, so completing a goal can never be mistaken for
- * clearing it, and the model cannot open a draft it would then have to design.
+ * `null` is the clear signal and is only reachable with a blank objective — a `done` goal
+ * with no objective is refused instead, so finishing a goal can never be mistaken for
+ * clearing it.
  */
-export function resolveGoal(draft: GoalDraft, by: GoalWriter): { goal: Goal | null } | { refusal: GoalRefusal } {
+export function resolveGoal(draft: GoalDraft): { goal: Goal | null } | { refusal: GoalRefusal } {
 	const status = draft.status ?? "active";
-	if (status === "planning" && by === "model") return { refusal: "model-cannot-draft" };
-	if (!draft.objective) return status === "achieved" ? { refusal: "blank-achieve" } : { goal: null };
+	if (!draft.objective) return status === "done" ? { refusal: "blank-done" } : { goal: null };
 	return { goal: { objective: draft.objective, status } };
-}
-
-/**
- * Whether an approval may set the session's goal from the plan.
- *
- * Approving the plan *is* the decision: a draft is promoted and a session with none is
- * given one, while a goal the user already finalised is never rewritten by ordinary work.
- */
-export function mayPromote(current: Goal | null): boolean {
-	return current === null || current.status === "planning";
-}
-
-/**
- * A draft whose plan phase has ended is the objective the user chose to act on.
- *
- * Plan mode can be left by the toggle, the shortcut, or a resumed branch, and none of those
- * can call a tool, so a draft still waiting for a plan is settled when the branch is next
- * read. Returns `null` when there is nothing to settle.
- */
-export function settle(goal: Goal | null, planModeOn: boolean): Goal | null {
-	if (goal?.status !== "planning" || planModeOn) return null;
-	return { objective: goal.objective, status: "active" };
 }

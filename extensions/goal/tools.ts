@@ -16,7 +16,6 @@ import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { formatCallText, formatGoalText } from "./format.ts";
-import { goalPhase } from "./plan-route.ts";
 import type { GoalRuntime } from "./runtime.ts";
 import { GoalParams, GoalResult, normalizeGoal, type GoalArgs } from "./schema.ts";
 import { recordGoal } from "./record.ts";
@@ -28,7 +27,7 @@ export const TOOL_NAME = GOAL_TOOL;
 
 /** Best-effort action of a rejected call, for the error result's details. */
 function attemptedAction(args: Partial<GoalArgs>): GoalAction {
-	if (args.status === "achieved") return "achieve";
+	if (args.status === "done") return "done";
 	if (typeof args.objective !== "string" || args.objective.trim() === "") return "clear";
 	return "set";
 }
@@ -67,12 +66,12 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 		label: "Goal",
 		description:
 			"Record and track the high-level objective for the current session. Send the complete objective on every call; " +
-			"it replaces the previous goal, and an empty objective clears it. Set `status` to `active` while pursuing the " +
-			"goal and `achieved` when done. It is shown above the editor and restated before each turn.",
+			"it replaces the previous goal, and an empty objective clears it. Set `status` to `done` when the objective is " +
+			"finished. It is shown above the editor and restated before each turn.",
 		promptSnippet: "Record the session's high-level objective.",
 		promptGuidelines: [
 			"Use goal to capture the session's high-level objective when starting a substantial task.",
-			'Mark it achieved by resending the objective with status "achieved"; a blank objective clears the goal, so it is rejected as a completion.',
+			'Mark it done by resending the objective with status "done"; a blank objective clears the goal, so it is rejected as a completion.',
 		],
 		parameters: GoalParams,
 		outputSchema: GoalResult,
@@ -83,28 +82,14 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 			const args = params as GoalArgs;
 			const previous = runtime.getGoal();
 			try {
-				const parsed = normalizeGoal(args);
-				if (parsed === null) {
+				const goal: Goal | null = normalizeGoal(args);
+				if (goal === null) {
 					recordGoal(pi, runtime, null, ctx);
 					return goalResult({ goal: null, action: "clear" });
 				}
-				// A `set` may start the planning phase: the phase is asked about and
-				// recorded in one place (`plan-route.ts`). An explicit status is the
-				// caller's decision — it finalizes a draft and is never asked about — while
-				// omitting it lets the workflow decide; `achieved` skips the question either
-				// way. A tool run without a context (a wrapped definition outside a session)
-				// records the objective without a dialog.
-				const explicit = args.status !== undefined;
-				const goal: Goal =
-					parsed.status === "achieved" || explicit
-						? parsed
-						: {
-								objective: parsed.objective,
-								status: ctx ? await goalPhase(pi, ctx, previous, { ask: true }) : "active",
-							};
 				recordGoal(pi, runtime, goal, ctx);
-				const action = goal.status === "achieved" ? "achieve" : "set";
-				const openTodos = action === "achieve" && ctx ? await openTodoCount(ctx.sessionManager.getBranch()) : 0;
+				const action = goal.status === "done" ? "done" : "set";
+				const openTodos = action === "done" && ctx ? await openTodoCount(ctx.sessionManager.getBranch()) : 0;
 				return goalResult({ goal, action }, { openTodos });
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
@@ -130,13 +115,13 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 			}
 			const details = outcome.details;
 			if (!details.goal) {
-				// A neutral marker, deliberately not the achieved check.
+				// A neutral marker, deliberately not the done check.
 				text.setText(paint(theme, "faint", `${GLYPHS.stopped} `) + paint(theme, "meta", "Cleared the goal"));
 				return text;
 			}
 			// An active goal is the widget's fact: it sits above the editor, and the call line names
-			// the objective. A finished or re-planned goal draws its word here, because the widget
-			// may be set to hide an achieved one and scrollback is then the only record.
+			// the objective. A finished goal draws its word here, because the widget has removed it
+			// and scrollback is then the only record.
 			if (details.goal.status === "active") {
 				text.setText("");
 				return text;

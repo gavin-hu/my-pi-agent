@@ -3,13 +3,11 @@
  *
  * The goal is reconstructed from the active branch on session start and tree
  * navigation, and the widget mirrors it whenever it changes. Only interactive
- * (`tui`) sessions get a widget; the tool works in every mode. The widget's row
- * budget and achieved-goal treatment come from the goal config.
+ * (`tui`) sessions get a widget; the tool works in every mode.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { announceRailChanged, onRailsSuppressed } from "../../lib/host/rails.ts";
-import { DEFAULT_GOAL_CONFIG, type GoalConfig } from "./config.ts";
 import { GoalWidget, WIDGET_KEY } from "./tui.ts";
 import type { Goal } from "./types.ts";
 
@@ -20,15 +18,12 @@ export interface GoalRuntime {
 	setGoal(goal: Goal | null, ctx?: ExtensionContext): void;
 	/** Rebuild the goal from the active branch. */
 	reconstruct(ctx: ExtensionContext): Promise<void>;
-	/** Apply the widget config (loaded per session). */
-	setConfig(config: GoalConfig): void;
 	/** Remove the widget, for example on shutdown. */
 	clear(ctx: ExtensionContext): void;
 }
 
 export function createGoalRuntime(pi?: Pick<ExtensionAPI, "events">): GoalRuntime {
 	let goal: Goal | null = null;
-	let config: GoalConfig = DEFAULT_GOAL_CONFIG;
 	// True while a dock screen owns the editor slot; the rail stays hidden.
 	let suppressed = false;
 	// Most recent TUI context, so a suppression change can re-sync the widget.
@@ -41,14 +36,14 @@ export function createGoalRuntime(pi?: Pick<ExtensionAPI, "events">): GoalRuntim
 			ctx.ui.setWidget(WIDGET_KEY, undefined);
 			return;
 		}
+		// A done goal is the transcript's fact, not the rail's.
 		const current = goal;
-		if (!current || (current.status === "achieved" && config.achieved === "hide")) {
+		if (!current || current.status === "done") {
 			ctx.ui.setWidget(WIDGET_KEY, undefined);
 			return;
 		}
 		const snapshot = current;
-		const options = { achieved: config.achieved };
-		ctx.ui.setWidget(WIDGET_KEY, (_tui, theme) => new GoalWidget(snapshot, theme, options));
+		ctx.ui.setWidget(WIDGET_KEY, (_tui, theme) => new GoalWidget(snapshot, theme));
 		// The goal is the top rail; announce so the rails below it (todo, then jobs)
 		// re-assert. Re-insertion always appends, so a stale goal update would
 		// otherwise sink the goal under them.
@@ -77,15 +72,11 @@ export function createGoalRuntime(pi?: Pick<ExtensionAPI, "events">): GoalRuntim
 			goal = lastGoal(ctx.sessionManager.getBranch());
 			sync(ctx);
 		},
-		setConfig: (next) => {
-			config = next;
-		},
 		clear: (ctx) => {
 			goal = null;
 			// Drop the cached context so a later rails event cannot set a widget on a
 			// context that `session_shutdown` has already invalidated.
 			lastTuiCtx = undefined;
-			if (!ctx) return;
 			if (ctx.mode === "tui") ctx.ui.setWidget(WIDGET_KEY, undefined);
 		},
 	};
