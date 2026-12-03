@@ -22,7 +22,8 @@ import {
 	pageFooter,
 	reloadChip,
 	tabTitle,
-} from "../../../lib/web/index.ts";
+} from "../../../lib/page/atoms.ts";
+import { raw } from "../../../lib/core/html.ts";
 import { BOARD_KEYS } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
@@ -62,10 +63,10 @@ ${docHead({ title: tabTitle("board"), css: BOARD_CSS, base })}
 ${appHead({
 	product: "board",
 	subject: { id: "board-repo", label: input.repo, title: input.root },
-	facts: `${liveChip({ id: "board-status", label: "connecting…" })}
-    ${reloadChip({ title: "Run /board again if this does not clear" })}`,
+	facts: raw(`${liveChip({ id: "board-status", label: "connecting…" })}
+    ${reloadChip({ title: "Run /board again if this does not clear" })}`),
 	controlsClass: N.bar,
-	controls: `<div class="bf-app__group">
+	controls: raw(`<div class="bf-app__group">
     <div class="bf-tabs" role="tablist" aria-label="View">
       <button type="button" class="bf-tabs__item" role="tab" id="tab-board" data-view="board" aria-controls="panel-board" aria-selected="${team ? "false" : "true"}" tabindex="${team ? "-1" : "0"}">Board</button>
       <button type="button" class="bf-tabs__item" role="tab" id="tab-team" data-view="team" aria-controls="panel-team" aria-selected="${team ? "true" : "false"}" tabindex="${team ? "0" : "-1"}">Team</button>
@@ -80,7 +81,7 @@ ${appHead({
       <span id="board-filter-label">filter cards</span><kbd class="bf-kbd">/</kbd>
     </button>
     <button type="button" class="bf-btn bf-btn--icon ${N.filterClear}" id="board-filter-clear" aria-label="Clear the filter" title="Clear the filter" hidden>×</button>
-  </div>`,
+  </div>`),
 })}
 <main class="bf-app__main ${N.main}" id="main" tabindex="-1">
   <section class="${N.panel}" id="panel-board" role="tabpanel" aria-labelledby="tab-board"${team ? " hidden" : ""}>

@@ -18,8 +18,10 @@
  */
 
 import { pageSource } from "../../../lib/core/text.ts";
-import { CLIENT_BASE_JS, liveStream } from "../../../lib/web/client-runtime.ts";
-import { THEME_TOGGLE_JS } from "../../../lib/web/index.ts";
+import { bundle, type Fragment } from "../../../lib/page/bundle.ts";
+import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
+import { liveStream, next } from "../../../lib/stream/client.ts";
+import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
 
 /** Where the file view's script is served, beside the shared theme restore. */
 export const FILE_CLIENT_JS_PATH = "/file.js";
@@ -31,9 +33,38 @@ export const FILE_CLIENT_JS_PATH = "/file.js";
  * splice helpers are `pageSource`ed, so no annotation or replacement pattern may survive into
  * the string — the bodies are the shared ones, and this file contributes none.
  */
-export const FILE_CLIENT_JS = `(function () {
-${CLIENT_BASE_JS}
-${pageSource(liveStream)}
+/**
+ * The page's fragments: its own body, and the four kit pieces spliced into its closure.
+ *
+ * `liveStream` reads `next`, and both are spliced inside the page's IIFE rather than beside
+ * it, so `bundle()` refuses a file view whose stream lost the table it folds through — the
+ * failure that looks like a working page until the first frame is missed.
+ */
+export function fileFragments(): Fragment[] {
+	return [
+		{ name: "base", provides: ["pageBase"], source: CLIENT_BASE_JS, into: { host: "file", at: "__CLIENT_BASE__" } },
+		{
+			name: "streamNext",
+			provides: ["next"],
+			source: pageSource(next),
+			into: { host: "file", at: "__NEXT__" },
+		},
+		{
+			name: "liveStream",
+			provides: ["liveStream"],
+			needs: ["next"],
+			source: pageSource(liveStream),
+			into: { host: "file", at: "__LIVE_STREAM__" },
+		},
+		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "file", at: "__THEME_TOGGLE__" } },
+		{ name: "file", provides: [], needs: ["pageBase", "next", "liveStream"], source: fileSource },
+	];
+}
+
+const fileSource = `(function () {
+__CLIENT_BASE__
+__NEXT__
+__LIVE_STREAM__
   var token = new URLSearchParams(location.search).get("token") || "";
   if (token !== "") {
     liveStream({
@@ -57,5 +88,8 @@ ${pageSource(liveStream)}
       setWrap(button.getAttribute("aria-pressed") !== "true");
     });
   }
-  ${THEME_TOGGLE_JS}
+  __THEME_TOGGLE__
 })();`;
+
+/** The script the file view serves. */
+export const FILE_CLIENT_JS = bundle(fileFragments());

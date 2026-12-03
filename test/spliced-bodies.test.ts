@@ -160,24 +160,45 @@ function splices(): Splice[] {
 }
 
 /**
- * A `__TOKEN__` a module's template spells and never replaces.
+ * The tokens a fragment declares it is spliced at, so `bundle()` fills them rather than a
+ * `.replace` beside the template.
+ *
+ * The declaration is the whole statement of the hole: a page whose body is one closure hands its
+ * kit pieces to `bundle()`, and `at` is the token they land at. Reading it here keeps the scan
+ * and the assembler one answer — a token in neither a `.replace` nor an `at` is a hole.
+ */
+function splicePoints(): Set<string> {
+	const tokens = new Set<string>();
+	for (const root of [libDir, extensionsDir]) {
+		for (const file of sourceFiles(root)) {
+			for (const match of textOf(file).matchAll(/at:\s*"(__[A-Z][A-Z0-9_]*__)"/g)) tokens.add(match[1] ?? "");
+		}
+	}
+	return tokens;
+}
+
+/**
+ * A `__TOKEN__` a module's template spells and nothing fills.
  *
  * A fragment is one `String.raw` template with the bodies at tokens in it, so a token left alone is
  * a name the page resolves at runtime and nothing else reports: the bundle parses, every suite that
- * does not open a browser is green, and the first draw throws.
+ * does not open a browser is green, and the first draw throws. `bundle()` refuses a hole in what it
+ * emits, so this case is the whole tree's answer: a template nothing builds yet is caught here
+ * rather than at the page's first paint.
  */
 function unfilled(): { file: string; token: string }[] {
 	const holes: { file: string; token: string }[] = [];
+	const points = splicePoints();
 	for (const root of [libDir, extensionsDir]) {
 		for (const file of sourceFiles(root)) {
 			const text = textOf(file);
 			// Only a module that splices at all is a fragment's builder: `__proto__` in a lookup table is
 			// not a token, and the uppercase spelling is what the convention already holds to.
-			if (!text.includes(".replace(")) continue;
+			if (!text.includes(".replace(") && !text.includes('at: "__')) continue;
 			for (const match of text.matchAll(/__(?!PROTO__)[A-Z][A-Z0-9_]*__/g)) {
 				const token = match[0];
 				const replaced = text.includes(`.replace("${token}",`) || text.includes(`.replace('${token}',`);
-				if (!replaced) holes.push({ file: relative(file), token });
+				if (!replaced && !points.has(token)) holes.push({ file: relative(file), token });
 			}
 		}
 	}

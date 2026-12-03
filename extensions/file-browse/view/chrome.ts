@@ -10,9 +10,10 @@
 
 import { escapeHtml } from "../../../lib/core/escape.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
-import { chip, liveChip, reloadChip } from "../../../lib/web/index.ts";
+import { chip, liveChip, reloadChip } from "../../../lib/page/atoms.ts";
 import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";
+import { escaped } from "../../../lib/core/html.ts";
 
 /** The header's git chip: the branch, or the detached head; changes are the changes chip's job. */
 export function renderGit(git: GitStatus | undefined): string {
@@ -23,7 +24,7 @@ export function renderGit(git: GitStatus | undefined): string {
 	const aria = git.branch ? `git branch ${git.branch}` : `git detached at ${git.head ?? ""}`;
 	return chip({
 		label: name,
-		icon: escapeHtml(glyph),
+		icon: escaped(glyph),
 		className: "browse-git",
 		attrs: { title: aria, "aria-label": aria },
 	});

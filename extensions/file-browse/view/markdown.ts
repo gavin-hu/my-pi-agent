@@ -19,7 +19,7 @@
  * page keeps the only `h1`.
  *
  * Kept free of the page renderer: it imports only `lib/escape.ts`,
- * `lib/highlight.ts`, `lib/web/markdown-blocks.ts`, and this directory's
+ * `lib/highlight.ts`, `lib/markdown/scan.ts`, and this directory's
  * `raw-html.ts`, `markdown-inline.ts` and `urls.ts`, so `html.ts` can compose it
  * without a module cycle. This module owns the document — its definitions, its
  * heading anchors, the raw-HTML sink and the block emitters — while the block
@@ -34,7 +34,7 @@ import {
 	type MarkdownBlock,
 	type MarkdownListItem,
 	scanBlocks,
-} from "../../../lib/web/markdown-blocks.ts";
+} from "../../../lib/markdown/scan.ts";
 import { fenceLanguage, highlightLines } from "../../../lib/core/highlight.ts";
 import { type InlineContext, type LinkDefinition, referenceLabel, renderInline } from "./markdown-inline.ts";
 import {
@@ -182,7 +182,7 @@ function stripIndent(line: string, columns: number): string {
 /**
  * Walk the kit's scan and emit HTML.
  *
- * The classification is `lib/web/markdown-blocks.ts`'s now: this half answers only what a
+ * The classification is `lib/markdown/scan.ts`'s now: this half answers only what a
  * README's page decides — which tags are allowed (the `htmlEnd` hook), the anchor id a
  * heading gets, the `<pre class="md-code">` a fence is highlighted into, and the two rules
  * that are the page's rather than Markdown's: a delimiter row that does not match its header

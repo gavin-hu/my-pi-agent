@@ -8,7 +8,7 @@
  * already rules.
  */
 
-import { collapsedShell } from "../../../lib/web/index.ts";
+import { collapsedShell } from "../../../lib/web/shell.ts";
 
 /**
  * The breakpoint the rail folds at, in px.
