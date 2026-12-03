@@ -397,7 +397,10 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// 88 -> 89 (#864): `doctor/schema.ts` reads `RUN_DOCTOR_TOOL`, so the entry pays `lib/tool-names.ts` — the
 	// constants module sibling entries already evaluate — and board pays nothing: `runtime.ts` is deferred.
 	bytefly: 89,
-	board: 62, // 62 <= 62 (#1102)
+	board: 58, // 62 -> 58 (#1144): the `git` tool and its argv builder left for their own entry.
+	// 5 (#1144): the tool, its schema module, the shared names it registers under, the effective-cwd
+	// reader, and the runner's result type — a reader that opens no store and starts nothing.
+	git: 5,
 	// The kit's block scan is the plan's one splitter as well as browse's, so the entry pays
 	// one pure module where it used to carry a second scanner (58 = 57 + markdown-blocks), and
 	// one more for lib/json: the temp name plan-files used to spell for itself is the owner's
