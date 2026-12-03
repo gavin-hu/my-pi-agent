@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS, mix } from "./tokens.ts";
-import { contrast, over } from "../../test/helpers/contrast.ts";
+import { AA, PAIRS, QUIET, STEP, over, ratio } from "./contrast.ts";
 import darkTheme from "../../themes/bytefly-dark.json";
 import lightTheme from "../../themes/bytefly-light.json";
 
@@ -80,12 +80,12 @@ describe("web tokens", () => {
 			const text = vars.text ?? "";
 			expect(WEB_THEME_TOKENS[appearance]["--border"]).toBe(mix(canvas, text, steps.border));
 			expect(WEB_THEME_TOKENS[appearance]["--border-strong"]).toBe(mix(canvas, text, steps.strong));
-			const hairline = contrast(WEB_THEME_TOKENS[appearance]["--border"], canvas);
+			const hairline = ratio(WEB_THEME_TOKENS[appearance]["--border"], canvas);
 			expect(hairline, `${appearance} hairline`).toBeGreaterThanOrEqual(steps.band[0]);
 			expect(hairline, `${appearance} hairline`).toBeLessThanOrEqual(steps.band[1]);
 			// The strong rule stays a step above the hairline, so a border that means something can
 			// still be told from a separator.
-			expect(contrast(WEB_THEME_TOKENS[appearance]["--border-strong"], canvas)).toBeGreaterThan(hairline);
+			expect(ratio(WEB_THEME_TOKENS[appearance]["--border-strong"], canvas)).toBeGreaterThan(hairline);
 		}
 	});
 
@@ -117,9 +117,9 @@ describe("web tokens", () => {
 			// The two tiers a card prints on it: the meta line, and the id and kind.
 			for (const tier of ["--muted", "--dim"] as const) {
 				expect(
-					contrast(tokens[tier] as string, paper),
+					ratio(tokens[tier] as string, paper),
 					`${appearance} ${tier} on the search paper`,
-				).toBeGreaterThanOrEqual(4.5);
+				).toBeGreaterThanOrEqual(AA);
 			}
 		}
 	});
@@ -138,9 +138,9 @@ describe("web tokens", () => {
 			// The two surfaces a page draws it on: the raised plane it was failing, and the canvas.
 			for (const surface of ["--raised", "--canvas"] as const) {
 				expect(
-					contrast(tokens["--warn"] as string, tokens[surface] as string),
+					ratio(tokens["--warn"] as string, tokens[surface] as string),
 					`${appearance} warn on ${surface}`,
-				).toBeGreaterThanOrEqual(4.5);
+				).toBeGreaterThanOrEqual(AA);
 			}
 		}
 	});
@@ -160,20 +160,18 @@ describe("web tokens", () => {
 		}
 	});
 
-	test("keeps body text at WCAG AA against both surfaces", () => {
+	test("keeps every pair the kit paints at the floor it owes", () => {
+		// The table is the kit's promise, not the suite's: a token retune that drops a word under AA —
+		// or a status colour under the 3 a UI boundary owes — fails here, naming the pair.
 		for (const appearance of ["dark", "light"] as const) {
 			const tokens = WEB_THEME_TOKENS[appearance];
-			for (const surface of ["--canvas", "--surface", "--raised"]) {
-				expect(contrast(tokens["--text"], tokens[surface]), `${appearance} text/${surface}`).toBeGreaterThanOrEqual(
-					4.5,
-				);
-				expect(contrast(tokens["--muted"], tokens[surface]), `${appearance} muted/${surface}`).toBeGreaterThanOrEqual(
-					4.5,
-				);
-				expect(contrast(tokens["--accent"], tokens[surface]), `${appearance} accent/${surface}`).toBeGreaterThanOrEqual(
-					4.5,
-				);
-			}
+			const missed = PAIRS.map((pair) => ({
+				pair,
+				got: ratio(tokens[pair.fg] as string, tokens[pair.bg] as string),
+			}))
+				.filter(({ pair, got }) => got < pair.floor)
+				.map(({ pair, got }) => `${appearance} ${pair.on}: ${got.toFixed(2)} under ${pair.floor}`);
+			expect(missed, "a colour pair the kit paints no longer clears its floor").toEqual([]);
 		}
 	});
 
@@ -181,28 +179,8 @@ describe("web tokens", () => {
 		for (const appearance of ["dark", "light"] as const) {
 			const tokens = WEB_THEME_TOKENS[appearance];
 			// A raised plane needs more than the 1.09:1 a surface has against the canvas.
-			expect(contrast(tokens["--raised"], tokens["--canvas"]), `${appearance} raised`).toBeGreaterThanOrEqual(1.1);
+			expect(ratio(tokens["--raised"], tokens["--canvas"]), `${appearance} raised`).toBeGreaterThanOrEqual(STEP);
 			expect(tokens["--raised"]).not.toBe(tokens["--surface"]);
-		}
-	});
-
-	test("keeps status colours legible as UI", () => {
-		for (const appearance of ["dark", "light"] as const) {
-			const tokens = WEB_THEME_TOKENS[appearance];
-			for (const token of ["--success", "--danger", "--warn"]) {
-				expect(contrast(tokens[token], tokens["--canvas"]), `${appearance} ${token}`).toBeGreaterThanOrEqual(3);
-			}
-		}
-	});
-
-	test("keeps a label on the accent fill at AA", () => {
-		// The primary button's label is the one pairing that must clear 4.5 rather than 3.
-		for (const appearance of ["dark", "light"] as const) {
-			const tokens = WEB_THEME_TOKENS[appearance];
-			expect(
-				contrast(tokens["--on-accent"], tokens["--accent"]),
-				`${appearance} on-accent/accent`,
-			).toBeGreaterThanOrEqual(4.5);
 		}
 	});
 
@@ -216,10 +194,9 @@ describe("web tokens", () => {
 			const tokens = WEB_THEME_TOKENS[appearance];
 			for (const plane of ["--canvas", "--surface", "--raised"]) {
 				const wash = over(tokens["--accent-soft"], tokens[plane]);
-				expect(
-					contrast(tokens["--text"], wash),
-					`${appearance} --text on the wash over ${plane}`,
-				).toBeGreaterThanOrEqual(4.5);
+				expect(ratio(tokens["--text"], wash), `${appearance} --text on the wash over ${plane}`).toBeGreaterThanOrEqual(
+					AA,
+				);
 			}
 		}
 	});
@@ -262,10 +239,10 @@ describe("web tokens", () => {
 		for (const appearance of ["dark", "light"] as const) {
 			const tokens = WEB_THEME_TOKENS[appearance];
 			for (const surface of ["--canvas", "--surface", "--raised"]) {
-				const faint = contrast(tokens["--dim"], tokens[surface]);
-				const muted = contrast(tokens["--muted"], tokens[surface]);
-				expect(faint, `${appearance} dim/${surface}`).toBeGreaterThanOrEqual(4.5);
-				expect(faint / muted, `${appearance} dim/muted on ${surface}`).toBeLessThanOrEqual(0.94);
+				const faint = ratio(tokens["--dim"], tokens[surface]);
+				const muted = ratio(tokens["--muted"], tokens[surface]);
+				expect(faint, `${appearance} dim/${surface}`).toBeGreaterThanOrEqual(AA);
+				expect(faint / muted, `${appearance} dim/muted on ${surface}`).toBeLessThanOrEqual(QUIET);
 			}
 		}
 	});

@@ -20,7 +20,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { WEB_COMPONENTS_CSS, WEB_LAYOUT_CSS } from "./index.ts";
+import { WEB_COMPONENTS_CSS } from "./components.ts";
+import { WEB_SHELL_CSS } from "./shell.ts";
 import { rulesClass } from "../../test/helpers/web-classes.ts";
 
 /** One component the sheet rules, and the word the vocabulary sentence names it by. */
@@ -124,7 +125,7 @@ function vocabularySentence(): string {
 
 /** Every root the sheets rule, from both sheets the kit ships. */
 function kitRoots(): string[] {
-	return rootsIn(`${WEB_LAYOUT_CSS}${WEB_COMPONENTS_CSS}`);
+	return rootsIn(`${WEB_SHELL_CSS}${WEB_COMPONENTS_CSS}`);
 }
 
 /** Whether the sentence says a word, whole and in any case: `mark` must not be answered by `markdown`. */
@@ -157,7 +158,7 @@ describe("the kit's vocabulary", () => {
 	test("rules every root the table names, exactly", () => {
 		// The other direction: the class is gone, or its name changed under it.
 		expect(
-			TERMS.filter((term) => !rulesClass(`${WEB_LAYOUT_CSS}${WEB_COMPONENTS_CSS}`, term.root)).map((term) => term.root),
+			TERMS.filter((term) => !rulesClass(`${WEB_SHELL_CSS}${WEB_COMPONENTS_CSS}`, term.root)).map((term) => term.root),
 		).toEqual([]);
 	});
 

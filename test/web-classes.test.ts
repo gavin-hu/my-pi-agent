@@ -18,7 +18,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { kitNamesIn, rule, rulesClass, sourcesUnder } from "./helpers/web-classes.ts";
-import { WEB_COMPONENTS_CSS, WEB_LAYOUT_CSS } from "../lib/web/index.ts";
+import { WEB_COMPONENTS_CSS } from "../lib/web/components.ts";
+import { WEB_SHELL_CSS } from "../lib/web/shell.ts";
 import { BOARD_CSS } from "../extensions/board/view/styles.ts";
 import { REVIEW_CSS } from "../extensions/plan/web-page.ts";
 import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/code-review/view/styles.ts";
@@ -123,7 +124,7 @@ const PAGES: readonly ServedPage[] = [
 
 /** Everything a page answers for: the kit's blocks, then its own sheet. */
 function shippedCss(page: ServedPage): string {
-	return `${WEB_LAYOUT_CSS}${WEB_COMPONENTS_CSS}${page.css}`;
+	return `${WEB_SHELL_CSS}${WEB_COMPONENTS_CSS}${page.css}`;
 }
 
 /** The names one page writes, with its own sheet taken out of the text when the two share a file. */

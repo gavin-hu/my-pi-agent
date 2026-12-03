@@ -12,23 +12,49 @@
  * and `bun build --no-bundle` needs no separate asset.
  */
 
-import {
-	CLIENT_BASE_JS,
-	CLIENT_RUNTIME_JS,
-	keysDialogScript,
-	NARROW_MAX_PX,
-	THEME_TOGGLE_JS,
-} from "../../../lib/web/index.ts";
+import { bundle, type Fragment } from "../../../lib/page/bundle.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/page/client-script.ts";
+import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
+import { keysDialogScript } from "../../../lib/page/keys.ts";
+import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
+import { NARROW_MAX_PX } from "../../../lib/web/components/code.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
 
-export const CLIENT_JS = `(function () {
+/**
+ * The page's fragments: its own body, and the kit pieces spliced into that closure.
+ *
+ * The shell's body is one closure — the table's rows, the store, and the keymap are read by
+ * every fragment below it — so the kit's pieces are spliced inside it rather than beside it,
+ * and `into` is what says so.
+ */
+export function browseFragments(): Fragment[] {
+	return [
+		{ name: "base", provides: ["pageBase"], source: CLIENT_BASE_JS, into: { host: "browse", at: "__CLIENT_BASE__" } },
+		{
+			name: "runtime",
+			provides: RUNTIME_PROVIDES,
+			source: CLIENT_RUNTIME_JS,
+			into: { host: "browse", at: "__CLIENT_RUNTIME__" },
+		},
+		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "browse", at: "__THEME_TOGGLE__" } },
+		{
+			name: "keysDialog",
+			provides: [],
+			source: keysDialogScript("keys-open"),
+			into: { host: "browse", at: "__KEYS_DIALOG__" },
+		},
+		{ name: "browse", provides: [], needs: ["pageBase", ...RUNTIME_PROVIDES], source: browseSource },
+	];
+}
+
+const browseSource = `(function () {
 	"use strict";
 	/* Spliced at the outermost scope: every fragment below builds its URLs from it. */
-${CLIENT_BASE_JS}
+__CLIENT_BASE__
 	/* The kit's browser runtime, which the live chip's painter comes from. */
-${CLIENT_RUNTIME_JS}
+__CLIENT_RUNTIME__
 	var rows = Array.prototype.slice.call(document.querySelectorAll("table.bf-table tbody tr"));
 ${TREE_CLIENT_JS}
 	Array.prototype.forEach.call(document.querySelectorAll("img.bf-table__thumb"), function (img) {
@@ -49,7 +75,7 @@ ${TREE_CLIENT_JS}
 	};
 
 	// Shared theme toggle; the element contract is #theme-toggle / .theme-glyph.
-	${THEME_TOGGLE_JS}
+	__THEME_TOGGLE__
 
 	var sortButtons = Array.prototype.slice.call(document.querySelectorAll("table.bf-table th .bf-sort"));
 
@@ -227,7 +253,7 @@ ${PALETTE_CLIENT_JS}
 	}
 
 	// Keyboard: the shared shortcut sheet and the per-page actions the server rendered.
-	${keysDialogScript("keys-open")}
+	__KEYS_DIALOG__
 
 	function toggleRaw() {
 		var next = document.querySelector(".browse-head-actions .bf-tabs .bf-tabs__item:not([aria-current])");
@@ -293,3 +319,6 @@ ${PALETTE_CLIENT_JS}
 
 ${LIVE_CLIENT_JS}})();
 `;
+
+/** The script the page serves. */
+export const CLIENT_JS = bundle(browseFragments());

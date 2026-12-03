@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { DiffLine } from "../../../lib/diff/parse.ts";
-import { liveStream } from "../../../lib/web/client-runtime.ts";
+import { liveStream } from "../../../lib/stream/client.ts";
 import { duplicateDeclarations, duplicateFunctions, unfilledPlaceholders } from "../../../test/helpers/bundle.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import { FILE_CLIENT_JS } from "./file-client.ts";

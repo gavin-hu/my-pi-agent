@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { fakeClientDom, shippedRenderOutline } from "../../test/helpers/fixtures/plan-web.ts";
-import type { ClientNode } from "../../lib/web/client-runtime.ts";
+import type { ClientNode } from "../../lib/page/client/dom.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { applyView, blockAtLine, blockElements, moveActive, setActive, WEB_BLOCKS_JS } from "./web-blocks.ts";
 import { draftTextarea, guardDraft, WEB_DRAFT_JS } from "./web-draft.ts";

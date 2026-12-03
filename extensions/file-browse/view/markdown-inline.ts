@@ -4,7 +4,7 @@
  * A block renderer hands this module the text of one block and gets safe HTML back: code
  * spans, emphasis, strikethrough, inline and reference links, images, autolinks, raw HTML
  * through the allowlist, and character references. The block walk is
- * `lib/web/markdown-blocks.ts`'s and the document around it is `markdown.ts`'s; what lands
+ * `lib/markdown/scan.ts`'s and the document around it is `markdown.ts`'s; what lands
  * here reads a sentence rather than a document, so the two halves do not share a file whose
  * job is neither.
  *

@@ -1,67 +1,53 @@
 /**
- * The Bytefly web brand system: theme tokens, base rules, components, layout,
- * HTML atoms, and the client runtime. Assertions hold the markup/selector
- * contract the pages and clients share.
+ * The Bytefly web brand system: tokens, the reset, components, the shell, and the sheet.
+ * Assertions hold the markup/selector contract the pages and clients share; what the reader's
+ * device says is `media.test.ts`, beside the module that words it.
  */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_BASE_CSS } from "./base.ts";
+import { WEB_RESET_CSS } from "./reset.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { SIDEBAR_COLLAPSE_MAX, WEB_LAYOUT_CSS } from "./layout.ts";
-import { appHead, button, chip, docHead, keysSheet, markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "./markup.ts";
-import {
-	dialogScript,
-	keysDialogScript,
-	THEME_JS,
-	THEME_JS_PATH,
-	THEME_TOGGLE_JS,
-	WEB_THEME_STORAGE_KEY,
-} from "./runtime.ts";
-import { KEBAB, namesScript } from "./names.ts";
-import { INLINE_MARKDOWN_JS } from "./markdown.ts";
-import { CLIENT_RUNTIME_JS, chipNode, el, paintStatus, postJson, typing } from "./client-runtime.ts";
+import { SIDEBAR_COLLAPSE_MAX, WEB_SHELL_CSS } from "./shell.ts";
+import { appHead, button, chip, docHead, keysSheet } from "../page/atoms.ts";
+import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
+import { dialogScript, keysDialogScript } from "../page/keys.ts";
+import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS, WEB_THEME_STORAGE_KEY } from "../page/theme.ts";
+import { KEBAB, namesScript } from "../page/names.ts";
+import { INLINE_MARKDOWN_JS } from "../markdown/inline.ts";
+import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
+import { chipNode, el } from "../page/client/dom.ts";
+import { postJson } from "../page/client/http.ts";
+import { typing } from "../page/client/keys.ts";
+import { paintStatus } from "../page/client/status.ts";
+import { raw } from "../../lib/core/html.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 
 /** Every custom property the theme layer defines. */
 const definedTokens = new Set([...WEB_THEME_CSS.matchAll(/--[a-z0-9-]+:/g)].map((match) => match[0].slice(0, -1)));
 
-describe("web base", () => {
+describe("web reset", () => {
 	test("resets the body margin so the shell can fill the viewport", () => {
-		expect(WEB_BASE_CSS).toContain("html,body{margin:0}");
+		expect(WEB_RESET_CSS).toContain("html,body{margin:0}");
 	});
 
-	test("normalises box sizing and hidden", () => {
-		expect(WEB_BASE_CSS).toContain("*{box-sizing:border-box}");
-		expect(WEB_BASE_CSS).toContain("[hidden]{display:none!important}");
+	test("normalises box sizing, and leaves hidden to the sheet's own line", () => {
+		expect(WEB_RESET_CSS).toContain("*{box-sizing:border-box}");
+		expect(WEB_RESET_CSS).not.toContain("[hidden]");
 	});
 
 	test("styles links from tokens, never literals", () => {
-		expect(WEB_BASE_CSS).toContain("a{color:var(--accent)");
+		expect(WEB_RESET_CSS).toContain("a{color:var(--accent)");
 	});
 
 	test("gives every focusable element one ring", () => {
-		expect(WEB_BASE_CSS).toContain("outline:var(--focus-ring) solid var(--accent)");
-		expect(WEB_BASE_CSS).toContain(":focus-visible");
+		expect(WEB_RESET_CSS).toContain("outline:var(--focus-ring) solid var(--accent)");
+		expect(WEB_RESET_CSS).toContain(":focus-visible");
 	});
 
 	test("carries the skip link and screen-reader helper", () => {
-		expect(WEB_BASE_CSS).toContain(".skip{");
-		expect(WEB_BASE_CSS).toContain(".skip:focus{");
-		expect(WEB_BASE_CSS).toContain(".sr-only{");
-	});
-
-	test("prints the document without its chrome", () => {
-		expect(WEB_BASE_CSS).toContain("@media print{");
-		expect(WEB_BASE_CSS).toContain(
-			".bf-app__head,.bf-app__sidebar,.bf-app__foot,.bf-gauge,.skip,.bf-dialog{display:none!important}",
-		);
-		expect(WEB_BASE_CSS).toContain("overflow:visible!important}");
-	});
-
-	test("keeps the drawn controls legible in forced colours", () => {
-		expect(WEB_BASE_CSS).toContain("@media (forced-colors:active){");
-		expect(WEB_BASE_CSS).toContain(".bf-md .md-check:checked{forced-color-adjust:none;background:Highlight");
-		expect(WEB_BASE_CSS).toContain("outline-color:CanvasText");
+		expect(WEB_RESET_CSS).toContain(".skip{");
+		expect(WEB_RESET_CSS).toContain(".skip:focus{");
+		expect(WEB_RESET_CSS).toContain(".sr-only{");
 	});
 });
 
@@ -201,36 +187,36 @@ describe("web layout", () => {
 			".bf-app__main{",
 			".bf-app__foot{",
 		]) {
-			expect(WEB_LAYOUT_CSS).toContain(selector);
+			expect(WEB_SHELL_CSS).toContain(selector);
 		}
 	});
 
 	test("collapses the sidebar to one column on narrow screens", () => {
-		expect(WEB_LAYOUT_CSS).toContain(`@media (max-width:${SIDEBAR_COLLAPSE_MAX}px)`);
-		expect(WEB_LAYOUT_CSS).toContain(".bf-app__body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}");
-		expect(WEB_LAYOUT_CSS).toContain(".bf-app__sidebar .bf-panel__summary{");
+		expect(WEB_SHELL_CSS).toContain(`@media (max-width:${SIDEBAR_COLLAPSE_MAX}px)`);
+		expect(WEB_SHELL_CSS).toContain(".bf-app__body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}");
+		expect(WEB_SHELL_CSS).toContain(".bf-app__sidebar .bf-panel__summary{");
 	});
 
 	test("fills the viewport so the panes scroll inside the shell", () => {
 		// A definite height is what bounds the panes; min-height alone lets the
 		// document scroll instead, which breaks the sticky headers and the panes.
-		expect(WEB_LAYOUT_CSS).toContain(
+		expect(WEB_SHELL_CSS).toContain(
 			".bf-app{display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;",
 		);
 		// The fallback first, then the unit that follows a phone's visible viewport.
-		expect(WEB_LAYOUT_CSS).toContain(".bf-app{height:100dvh}");
+		expect(WEB_SHELL_CSS).toContain(".bf-app{height:100dvh}");
 	});
 
 	test("scrolls the sidebar on its own box", () => {
 		// A `<details>` gives its content a block wrapper with no definite height,
 		// so a `.bf-panel` inside cannot shrink to the sidebar and scroll itself;
 		// the sidebar has to be the scroll container.
-		expect(WEB_LAYOUT_CSS).toContain("overflow-x:hidden;overflow-y:auto;background:var(--raised)");
+		expect(WEB_SHELL_CSS).toContain("overflow-x:hidden;overflow-y:auto;background:var(--raised)");
 	});
 
 	test("keeps the pane the only page scroll when the sidebar collapses", () => {
-		expect(WEB_LAYOUT_CSS).toContain(".bf-app__main{flex:1 1 auto;min-width:0;min-height:0;");
-		expect(WEB_LAYOUT_CSS).toContain("overflow-x:hidden;overflow-y:auto");
+		expect(WEB_SHELL_CSS).toContain(".bf-app__main{flex:1 1 auto;min-width:0;min-height:0;");
+		expect(WEB_SHELL_CSS).toContain("overflow-x:hidden;overflow-y:auto");
 	});
 });
 
@@ -266,7 +252,7 @@ function iconSvgs(markup: string): string[] {
 
 describe("web markup", () => {
 	test("renders the shared document head", () => {
-		const head = docHead({ title: "browse · <dir>", css: "body{}" });
+		const head = docHead({ title: "browse · <dir>", css: raw("body{}") });
 		expect(head).toContain('<meta charset="utf-8">');
 		expect(head).toContain('name="color-scheme"');
 		expect(head).toContain("<style>body{}</style>");
@@ -275,7 +261,7 @@ describe("web markup", () => {
 	});
 
 	test("links the brand mark as the tab icon, in the appearance the tab is in", () => {
-		const head = docHead({ title: "browse", css: "body{}" });
+		const head = docHead({ title: "browse", css: raw("body{}") });
 		// Two links, not one: an icon is its own document and cannot read the page's tokens,
 		// so the appearance is chosen by the link rather than by a stylesheet.
 		const links = head.split("\n").filter((line) => line.startsWith('<link rel="icon"'));
@@ -296,7 +282,7 @@ describe("web markup", () => {
 		// The shape is written once: a second copy is a mark that drifts the first time it is
 		// redrawn, and the lockup and the tab would stop being the same mark.
 		const rects = (svg: string) => svg.match(/<rect [^>]*\/>/g)?.join("");
-		const lockup = appHead({ product: "board", subject: { label: "a", title: "a" }, facts: "" });
+		const lockup = appHead({ product: "board", subject: { label: "a", title: "a" }, facts: raw("") });
 		for (const svg of iconSvgs(icon)) {
 			expect(svg).toContain('viewBox="0 0 4 2"');
 			expect(rects(svg)).toBe(rects(lockup));
@@ -361,7 +347,7 @@ describe("web markup", () => {
 	});
 
 	test("renders a chip glyph as trusted markup", () => {
-		const rendered = chip({ label: "ok", icon: "<svg></svg>" });
+		const rendered = chip({ label: "ok", icon: raw("<svg></svg>") });
 		expect(rendered).toContain("<svg></svg>");
 	});
 
