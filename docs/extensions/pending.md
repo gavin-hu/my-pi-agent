@@ -70,6 +70,6 @@ Nothing to configure. Switch it off with `PI_DISABLED_EXTENSIONS=pending`, in
 
 ## Learn more
 
-- [`job`](./job.md) and [`watch`](./watch.md) — the two that most often owe something.
+- [`job`](./job.md) — the two verbs that most often owe something, jobs and watchers.
 - [`session-bus`](./session-bus.md) — mail and handoffs between panes.
 - [Context and prompt budget](./context.md) — why a count beats a burst.

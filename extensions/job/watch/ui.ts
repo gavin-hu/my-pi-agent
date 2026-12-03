@@ -7,8 +7,8 @@
  * counts, and message text — is watch-specific.
  */
 
-import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import { createStatusController, type StatusChip, type StatusController } from "../../lib/tui/status-controller.ts";
+import { GLYPHS, STATUS_KEYS } from "../../../lib/tui/glyphs.ts";
+import { createStatusController, type StatusChip, type StatusController } from "../../../lib/tui/status-controller.ts";
 import type { WatchConfig } from "./config.ts";
 import { shortLabel } from "./format.ts";
 import type { WatchRecord } from "./types.ts";

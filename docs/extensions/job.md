@@ -1,114 +1,127 @@
-# job — run long commands in the background
+# job — long commands in the background, and the lines they write
 
-A build, a test suite, a dev server, a watcher: `job` starts it in the background
-and keeps the turn free. The command keeps running across tool calls — poll it,
-read its log, wait for it, or kill it.
+A build, a test suite, a dev server: `job` starts it in the background and keeps the
+turn free — poll it, read its log, wait for it, or kill it. `watch` is the extension's
+second verb, for the same reason a job exists: it tails a file or a command's output,
+matches every new line against a pattern, and keeps the matches. One entry, one report
+to the next turn, one set of chips.
+
+<img src="../../assets/screens/watch.png" alt="The /watchers screen: a Watchers title rule with a running and match summary, a selected file watcher and a finished command watcher, the focused watcher's path and pattern with its line and match counts, and the key hints" width="1680" height="436">
 
 <img src="../../assets/screens/job.png" alt="The /jobs screen: a title rule with four jobs and two running, one failed; rows carrying j2, j1, j3, and j4 with their commands and elapsed times; the focused job's command, working directory, pid, and last output line; and the close, select, logs, kill, and clear hints" width="1600" height="576">
 
-- **Started immediately, in the background**, with stdout and stderr streamed to
-  a log that rotates instead of filling the disk.
-- **`/jobs` is the one screen**: running jobs first, then recent ones, each row
-  showing its id, a command label, and how long it has run, with the focused row
-  adding the directory, outcome, and last output line.
-- **A finish can reach you**: the next turn opens with a count of what finished and
-  `` `job logs <id>` ``, or — with `wake` — the finish raises a turn as soon as the
-  agent is idle, carrying its last line.
-- **`detached` keeps the job when the session ends** — the store's daemon holds it
-  on every platform.
+- **Started immediately, in the background**, with stdout and stderr streamed to a
+  log that rotates instead of filling the disk.
+- **Two screens**: `/jobs` lists running jobs first, then recent ones; `/watchers`
+  lists each watcher with its match count and its last match.
+- **A finish or a match can reach you**: the next turn opens with a count and the
+  command that expands it, or — with `wake` — it raises a turn as soon as the agent
+  is idle.
+- **`detached` keeps a job when the session ends**; watchers are session-only.
+- **Everything is bounded**: log segments, matches per watcher, raw lines, long
+  lines, and how many of each run at once.
 
 ## What you can do
 
 | What you want | What to do |
 |---|---|
 | Run something in the background | ask for it: "run the test suite in the background" |
-| See what is running | `/jobs` |
-| Read a job's output | `Enter` on the screen, or ask for the log tail |
-| Wait for one to finish | ask it to wait, with a timeout if you care |
-| Kill one | `d` on the screen (it asks), or ask for a kill |
-| Feed a running program | a job started with stdin; `send` writes a line or a keystroke |
-| Get told when it finishes | ask for a wake, or set `wakeOnFinish` |
-| Clear finished jobs | `x` on the screen |
-| Keep it after the session ends | start it detached |
+| See what is running | `/jobs`, or `/watchers` for the watchers |
+| Read a job's output | `Enter` on `/jobs`, or ask for the log tail |
+| Watch a log for errors | ask: "watch server.log for ERROR and tell me" |
+| Read what a watcher matched | `/watchers matches <id>`, or `Enter` on the screen |
+| Be woken by a finish or a match | ask for a wake, or set `wakeOnFinish`/`wakeOnMatch` |
+| Kill a job, stop a watcher | `d` / `x` on either screen (both ask), or ask |
+| Feed a running program | a job started with stdin |
+| Keep a job past the session | start it detached |
 
 ## Try it
 
 ```text
-Run the full test suite in the background and tell me when it fails.
+Run the full test suite in the background, and watch its log for FAIL.
 ```
 
-Then:
-
-```text
-/jobs
-```
-
-`↑`/`↓` or `j`/`k` select, `g`/`G` jump to the ends, `Enter`/`l` opens the log
-(`g`/`G` jump there too, `Esc` returns), `d` kills after a `y`/`N` prompt, `x`
-clears finished jobs after one, and `Esc` closes the list.
-[Run long work in the background](../tutorials/first-background.md) walks a job,
-its screen, and the watcher that reads the same log.
+`/jobs` shows the run; `/watchers` shows the matches as they land, each with its
+line. On either screen `↑`/`↓` or `j`/`k` select, `g`/`G` jump to the ends, `Enter`
+or `l` opens, `d`/`x` stops after a `y`/`N` prompt, and `Esc` closes.
+[Run long work in the background](../tutorials/first-background.md) walks the pair.
 
 ## Reference
 
-**Actions.** One tool, shaped by action: `start`, `list`, `status`, `logs`,
-`wait`, `send`, `kill`, `clear`. `start` takes the command, a `timeoutMs` to cap
-its wall clock, `stdin: true` to drive it later, `wake` to wake the agent when it
-finishes, and `detached` to keep it past the session. `wait` blocks for its `timeoutMs`
-(30 s when unnamed) and never past ten minutes: a longer request is capped rather
-than refused, and a capped result names the block it asked for and the one it used.
-`kill` sends `SIGTERM`, then `SIGKILL` after `killGraceMs`.
+**Actions.** `job` is one tool shaped by action: `start`, `list`, `status`, `logs`,
+`wait`, `send`, `kill`, `clear`. `start` takes the command, a `timeoutMs` to cap its
+wall clock, `stdin: true` to drive it later, `wake` to wake the agent when it
+finishes, and `detached` to keep it past the session. `wait` blocks for its
+`timeoutMs` (30 s when unnamed) and never past ten minutes: a longer request is
+capped rather than refused, and a capped result names both blocks. `kill` sends
+`SIGTERM`, then `SIGKILL` after `killGraceMs`.
 
-**The screen.** Running jobs first, then recent ones, with a summary line counting
-running, failed, and peer jobs. One daemon owns the store and applies one policy:
-any session may read, send to, kill or clear any job by id, though the screen tags
-a row another session started `peer` and keeps `d` and `x` on your own rows.
+`watch add` takes the source (`path` or a command), an include pattern, optional
+`exclude`, `caseSensitive`, `fromStart`, and `wake`; `list`, `status`, `matches`,
+`logs`, `stop` and `clear` manage what exists. A pattern written the way the tool
+prints it — `/ERROR/`, `/ERROR/i` — is read as that expression, delimiters included.
+`/watchers` takes the same words as subcommands; a bare `clear` drops the stopped
+watchers and names the ones still running with the `all:true` that stops them.
 
-**Exit codes.** The daemon holds each child, so its close event is the exit code.
-A job whose daemon died before reaping it is settled from the code its shell
-trapped beside it, and the daemon that takes the store over re-asks that pid every
-second until it turns, so a crash under a live child leaves no row reading `running`.
+**Delivery.** The next turn opens with one line per source from
+[`pending`](./pending.md) — `job: N background jobs finished` and `watch: N watched
+lines matched` — each naming its own command, so a log line never spends the turn's
+context. A `wake` source raises one triggered turn as soon as the agent is idle,
+including right after a running turn settles; with `notify` on, a waking match also
+leaves the terminal.
 
-**Where they live.** `~/.pi/agent/repos/<repo-id>/jobs/` — beside the board, so one
-repository's state is one directory — holds the daemon's `jobd.sock` and `jobd.pid`
-and one directory per job: `meta.json`, `exit`, and `log`/`log.1`. That is why a job
-a new session finds still has its output and its real exit code. A store an older
-build left at `~/.pi/agent/jobs/<project>/` is taken across once, and its
-`registry-*.json` files become job directories, each file kept as `.imported`.
+**Exit codes.** The daemon holds each child, so its close event is the exit code. A
+job whose daemon died before reaping it is settled from the code its shell trapped
+beside it, and the daemon that takes the store over re-asks that pid every second
+until it turns, so a crash under a live child leaves no row reading `running`.
 
-**Logs.** `maxLogLines` bounds what `logs` returns; `maxLogBytes` trims the live
-segment to its last half and keeps that tail in `log.1`. The daemon holds the
-descriptor, so a detached job's log is trimmed the same way.
+**Where they live.** `~/.pi/agent/repos/<repo-id>/jobs/` holds the daemon's
+`jobd.sock` and `jobd.pid` and one directory per job: `meta.json`, `exit`, and
+`log`/`log.1`. A store an older build left at `~/.pi/agent/jobs/<project>/` is taken
+across once, its `registry-*.json` files becoming job directories. Watchers are live
+state in memory, so a resumed session starts with none.
 
 ## Limits
 
-- stdin is a pipe, not a terminal: line-oriented programs work, full-screen ones
-  do not; a job whose stdin has closed cannot be fed again.
-- Output splits on newlines only, so a progress bar that rewrites one line stays
-  one line.
-- A finished job stays until a session clears it, or `maxJobs` drops the oldest.
-- A job whose daemon died before it ended settles `unknown` where the shell
-  could not record its code: a POSIX job usually kept one, a Windows one never does.
-- A trimmed log loses the bytes written while the daemon copied the retained tail.
+- stdin is a pipe, not a terminal: line-oriented programs work, full-screen ones do
+  not; a job whose stdin has closed cannot be fed again.
+- Output splits on newlines only, so a progress bar that rewrites one line stays one.
+- A finished job stays until a session clears it, or `maxJobs` drops the oldest. A job
+  whose daemon died before it ended settles `unknown` where the shell kept no code.
+- A file watcher polls every `pollMs` — it is not an inotify watcher — so a line can
+  take that long to surface.
+- Matching is per line: a pattern cannot span a newline, and a line longer than
+  `matchChars` is matched on its first `matchChars` characters.
+- A pattern's safety check is a shape check, not a proof. It refuses a group whose own
+  tail repeats without a bound (`(a+)+`), one whose iteration can end in two places
+  (`(\w+\s?)+`), and branches that match one text two ways (`(a|aa)+`); it keeps
+  `(\w+\s)+` and `(a|ab)+`. No setting turns it off, so the rewrite the sentence names
+  is the way through.
+- Only a **wake** match notifies the desktop, and only when `notify` is on.
 
 ## Settings
 
 | Key | Default | What it does |
 |---|---|---|
-| `showStatus` | `true` | Show the `▸ N` / `✗ N` footer chips. |
-| `wakeOnFinish` | `false` | Wake the agent when any job finishes. |
-| `maxJobs` | `20` | Finished jobs kept before the oldest go. |
-| `maxLogBytes` | `8388608` | Bytes per log segment before the daemon trims it. |
-| `killGraceMs` | `5000` | Grace before `SIGTERM` escalates to `SIGKILL`. |
+| `job.showStatus` | `true` | Show the `▸ N` / `✗ N` footer chips. |
+| `job.wakeOnFinish` | `false` | Wake the agent when any job finishes. |
+| `job.maxJobs` | `20` | Finished jobs kept before the oldest go. |
+| `job.maxLogBytes` | `8388608` | Bytes per log segment before the daemon trims it. |
+| `job.killGraceMs` | `5000` | Grace before `SIGTERM` escalates to `SIGKILL`. |
+| `watch.wakeOnMatch` | `false` | Default wake for a new watcher; its own `wake` overrides it. |
+| `watch.maxMatches` | `200` | Matches kept per watcher before the oldest are dropped. |
+| `watch.pollMs` | `500` | How often a file watcher checks. |
+| `watch.showStatus` | `true` | Show the `⊚ N` and `! N` chips. |
 
-The rest — `enabled`, `detachedByDefault`, `maxLogLines`, `maxRunning`,
-`repaintMs`, `daemonIdleMs`, and `registryDir` — are in
-[configuration](../configuration-reference.md#job--background-jobs). To switch the
-extension off, toggle `job` in `/bytefly`.
+The rest — `job`'s `enabled`, `detachedByDefault`, `maxLogLines`, `maxRunning`,
+`repaintMs`, `daemonIdleMs` and `registryDir`, and `watch`'s `enabled`, `maxRecords`,
+`maxLogLines`, `maxLogBytes`, `matchLines` and `matchChars` — are in
+[configuration](../configuration-reference.md). The two halves keep their own switch:
+toggle `job` or `watch` in `/bytefly`, and `PI_DISABLED_EXTENSIONS` names either.
 
 ## Learn more
 
 - [Run long work in the background](../tutorials/first-background.md) — the
   walkthrough.
-- [`watch`](../extensions/watch.md) — react to a line, not a whole job.
-- [`subagent`](../extensions/subagent.md) — hand a long task to another agent.
+- [`pending`](./pending.md) — the one line a turn opens with.
+- [`subagent`](./subagent.md) — hand a long task to another agent.

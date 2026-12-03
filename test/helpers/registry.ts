@@ -23,7 +23,7 @@ import { TOOL_NAME as memory } from "../../extensions/memory/tools.ts";
 import { PLAN_TOOL } from "../../extensions/plan/runtime.ts";
 import { TOOL_NAME as session } from "../../extensions/session-bus/tools.ts";
 import { TOOL_NAME as subagent } from "../../extensions/subagent/index.ts";
-import { TOOL_NAME as watch } from "../../extensions/watch/tools.ts";
+import { TOOL_NAME as watch } from "../../extensions/job/watch/tools.ts";
 import { TOOL_NAME as webFetch } from "../../extensions/web-access/fetch/tool.ts";
 import { TOOL_NAME as webSearch } from "../../extensions/web-access/search/tool.ts";
 import { TOOL_NAME as wechatSend } from "../../extensions/wechat/tools.ts";

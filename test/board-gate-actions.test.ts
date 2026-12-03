@@ -12,7 +12,7 @@
 import { describe, expect, test } from "bun:test";
 import { ACTION_JUDGED } from "../extensions/board/write-gate.ts";
 import { JOB_ACTIONS } from "../extensions/job/types.ts";
-import { WATCH_ACTIONS } from "../extensions/watch/types.ts";
+import { WATCH_ACTIONS } from "../extensions/job/watch/types.ts";
 import { JOB_TOOL, WATCH_TOOL } from "../lib/host/tool-names.ts";
 
 describe("the write gate's action table", () => {

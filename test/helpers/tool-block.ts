@@ -26,7 +26,6 @@ import sessionBus from "../../extensions/session-bus/index.ts";
 import subagent from "../../extensions/subagent/index.ts";
 import team from "../../extensions/team/index.ts";
 import todo from "../../extensions/todo/index.ts";
-import watch from "../../extensions/watch/index.ts";
 import webAccess from "../../extensions/web-access/index.ts";
 import wechat from "../../extensions/wechat/index.ts";
 import { registerTools as registerWorktreeTools } from "../../extensions/worktree/tools.ts";
@@ -45,7 +44,6 @@ export const EXTENSIONS: Array<(pi: any) => void> = [
 	sessionBus,
 	subagent,
 	todo,
-	watch,
 	webAccess,
 	wechat,
 	board,

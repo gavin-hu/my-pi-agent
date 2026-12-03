@@ -14,7 +14,7 @@ import { askViaTui } from "../../extensions/question/view/question-screen.ts";
 import { ContextComponent } from "../../extensions/context/view/context-report.ts";
 import { RewindListComponent } from "../../extensions/rewind/view/rewind-tui.ts";
 import { TodoListComponent } from "../../extensions/todo/view/todo-screen.ts";
-import { WatchListComponent } from "../../extensions/watch/view/watch-screen.ts";
+import { WatchListComponent } from "../../extensions/job/watch/view/watch-screen.ts";
 import { SessionListComponent } from "../../extensions/session-bus/view/session-list.ts";
 import { WorktreeListComponent } from "../../extensions/worktree/screen.ts";
 import { StatusScreenComponent } from "../../extensions/wechat/view/status-screen.ts";

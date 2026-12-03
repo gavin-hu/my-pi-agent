@@ -68,7 +68,7 @@ repository root rather than the active working directory.
 | [`code-review`](extensions/code-review.md) | `code-review` | The diff a review reads and the page's limits. |
 | [`goal`](extensions/goal.md) | `goal` | Widget behaviour, such as keeping an achieved goal visible. |
 | [`job`](extensions/job.md) | `job` | Log-tail size and other job limits. |
-| [`watch`](extensions/watch.md) | `watch` | Watch limits, wake behaviour, and poll interval. |
+| [`watch`](extensions/job.md#settings) | `watch` | Watch limits, wake behaviour, and poll interval. |
 | [`plan`](extensions/plan.md) | `plan` | The stored plans' bound: how many are kept, and for how long. |
 | [`memory`](extensions/memory.md) | `memory` | Note injection limits. |
 | [`rewind`](extensions/rewind.md) | `rewind` | Snapshot scope and retention. |

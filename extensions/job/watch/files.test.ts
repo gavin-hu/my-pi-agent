@@ -11,7 +11,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { makeHarnessSuite, runtimeHarness } from "../../test/helpers/fixtures/watch.ts";
+import { makeHarnessSuite, runtimeHarness } from "../../../test/helpers/fixtures/watch.ts";
 
 const suite = makeHarnessSuite();
 afterEach(() => suite.cleanup());

@@ -3,14 +3,14 @@ import type { ExtensionToolContext, ToolDefinition } from "@earendil-works/pi-co
 import type { TSchema } from "typebox";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createFakePi, fakeTheme } from "../../test/helpers/fakes.ts";
-import { makeCtx, makeHarnessSuite } from "../../test/helpers/fixtures/watch.ts";
-import type { SpawnFn } from "../../lib/host/spawn.ts";
+import { createFakePi, fakeTheme } from "../../../test/helpers/fakes.ts";
+import { makeCtx, makeHarnessSuite } from "../../../test/helpers/fixtures/watch.ts";
+import type { SpawnFn } from "../../../lib/host/spawn.ts";
 import { DEFAULT_CONFIG } from "./config.ts";
 import { createWatchRuntime } from "./runtime.ts";
 import { registerCommands } from "./commands.ts";
 import { registerTools, TOOL_NAME } from "./tools.ts";
-import { resultText } from "../../test/helpers/tools.ts";
+import { resultText } from "../../../test/helpers/tools.ts";
 import type { WatchDetails } from "./types.ts";
 
 const suite = makeHarnessSuite();

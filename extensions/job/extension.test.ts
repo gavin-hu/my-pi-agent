@@ -37,13 +37,24 @@ function setup() {
 }
 
 describe("jobs extension", () => {
-	test("registers nothing when disabled through PI_DISABLED_EXTENSIONS", async () => {
-		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "job" }, () => {
-			const { pi, tools, commands, handlers } = createFakePi();
+	test("each half is switched by its own name", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "watch" }, () => {
+			const { pi, tools, commands } = createFakePi();
 			jobs(pi);
-			expect(tools.size).toBe(0);
-			expect(commands.size).toBe(0);
-			expect(handlers.size).toBe(0);
+			expect(tools.has(TOOL_NAME)).toBe(true);
+			expect(commands.has("jobs")).toBe(true);
+			expect(tools.has("watch")).toBe(false);
+			expect(commands.has("watchers")).toBe(false);
+		});
+		// The other way round: the watch half loads before this half's gate, so a session
+		// that turned jobs off keeps its watchers.
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "job" }, () => {
+			const { pi, tools, commands } = createFakePi();
+			jobs(pi);
+			expect(tools.has(TOOL_NAME)).toBe(false);
+			expect(commands.has("jobs")).toBe(false);
+			expect(tools.has("watch")).toBe(true);
+			expect(commands.has("watchers")).toBe(true);
 		});
 	});
 
