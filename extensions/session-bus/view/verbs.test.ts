@@ -15,7 +15,8 @@ import { busBoard, busClaim, busMessage, busStatus } from "../../../test/helpers
 import { sessionRows } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import { SessionListComponent } from "./session-list.ts";
-import { BOARD_VERBS, type BoardRow, type VerbContext, type VerbPress, discardLine, sessionDoor } from "./verbs.ts";
+import type { VerbPress } from "../../../lib/tui/verbs.ts";
+import { BOARD_VERBS, type BoardRow, type VerbContext, discardLine, sessionDoor } from "./verbs.ts";
 
 /** The verb a key names, or a failed lookup that says which one is missing. */
 function verb(key: string) {
@@ -30,6 +31,7 @@ function context(overrides: Partial<VerbContext> = {}): VerbContext {
 		me: "abcdef123456",
 		release: async () => true,
 		discard: async (ids) => ({ discarded: [...ids], kept: [] }),
+		reply: async () => "Delivered to backend (2-b).",
 		...overrides,
 	};
 }
@@ -43,6 +45,12 @@ function messageRow(): BoardRow {
 function orphanRow(): BoardRow {
 	const message = busMessage();
 	return { kind: "message", message, held: false };
+}
+
+/** An ask this inbox holds, which is the one row `m` is offered on. */
+function askRow(): BoardRow {
+	const message = busMessage({ kind: "ask", key: "a4f42df", about: "#1198" });
+	return { kind: "message", message, held: true };
 }
 
 /** This session's own claim, and a peer's, read off one board. */
@@ -116,16 +124,61 @@ describe("the board's verb table", () => {
 		expect(peer).toEqual({ kind: "say", text: "A peer's row is its own: it leaves when its process does." });
 		expect(sessionDoor(sessionRows(busBoard())[0] as never)).toContain("/team leave");
 	});
+
+	test("m is offered on an ask this inbox holds, and nowhere a send would refuse it", () => {
+		const ctx = context();
+		expect(verb("m").hint(askRow(), ctx)).toBe("reply");
+		// A notice is not answerable, an ask no record holds cannot carry a `replyTo` from here, and
+		// a claim or a session row has nothing to answer at all.
+		expect(verb("m").hint(messageRow(), ctx)).toBeUndefined();
+		expect(verb("m").hint(orphanRow(), ctx)).toBeUndefined();
+		expect(verb("m").hint(claims().own, ctx)).toBeUndefined();
+		expect(verb("m").hint(sessionRow(false), ctx)).toBeUndefined();
+		expect(verb("m").hint(undefined, ctx)).toBeUndefined();
+	});
+
+	test("m says what each row it refuses is, rather than looking dead", () => {
+		expect(verb("m").press(messageRow(), context())).toEqual({
+			kind: "say",
+			text: "That is a message: only an ask is answered.",
+		});
+		expect(verb("m").press(orphanRow(), context())).toEqual({
+			kind: "say",
+			text: "No record holds this copy: nothing here can answer it.",
+		});
+		expect(verb("m").press(claims().own, context())).toEqual({
+			kind: "say",
+			text: "Nothing on this row can be answered.",
+		});
+	});
+
+	test("m asks in a line, and hands the body to the door with the ask it answers", async () => {
+		const sent: Array<[string, string]> = [];
+		const pressed = verb("m").press(
+			askRow(),
+			context({
+				reply: async (message, text) => {
+					sent.push([message.id, text]);
+					return `Replied to ${message.fromLabel}.`;
+				},
+			}),
+		);
+		expect(pressed.kind === "compose" ? pressed.prompt : "").toBe("reply to backend:");
+		if (pressed.kind !== "compose") throw new Error("not a compose");
+		expect(await pressed.run("on it")).toBe("Replied to backend.");
+		expect(sent).toEqual([["1-a", "on it"]]);
+	});
 });
 
 describe("a press on the board", () => {
 	interface Recorded {
 		renders: number;
 		discards: string[][];
+		replies: Array<[string, string]>;
 	}
 
 	function events(): Recorded {
-		return { renders: 0, discards: [] };
+		return { renders: 0, discards: [], replies: [] };
 	}
 
 	function board(overrides: Partial<SessionStatus> = {}, messages: BusMessage[] = []): BoardSnapshot {
@@ -142,6 +195,10 @@ describe("a press on the board", () => {
 				discard: async (ids) => {
 					recorded.discards.push([...ids]);
 					return { discarded: [...ids], kept: [] };
+				},
+				reply: async (message, text) => {
+					recorded.replies.push([message.id, text]);
+					return `Replied to ${message.fromLabel}.`;
 				},
 			},
 			onClose: () => {},
@@ -163,6 +220,30 @@ describe("a press on the board", () => {
 		await Promise.resolve();
 		expect(recorded.discards).toEqual([["1-a"]]);
 		expect(view.render(80).join("\n")).toContain("Discarded the message from backend.");
+	});
+
+	test("m opens the footer's field, and Enter sends what was typed as the reply", async () => {
+		const recorded = events();
+		const ask = busMessage({ kind: "ask" });
+		const view = screen(board({}, [ask]), recorded, "inbox");
+		view.handleInput("m");
+		expect(view.render(80).join("\n")).toContain("reply to backend:");
+		// The list never sees a key while the field is up: `x` here is a letter, not a discard.
+		view.handleInput("x");
+		expect(recorded.discards).toEqual([]);
+		view.handleInput("\r");
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(recorded.replies).toEqual([[ask.id, "x"]]);
+		expect(view.render(80).join("\n")).toContain("Replied to backend.");
+	});
+
+	test("m on a notice says what it is, and opens no field", () => {
+		const recorded = events();
+		const view = screen(board({}, [busMessage()]), recorded, "inbox");
+		view.handleInput("m");
+		expect(view.render(80).join("\n")).toContain("That is a message: only an ask is answered.");
+		expect(recorded.replies).toEqual([]);
 	});
 
 	test("x on a session row says the door, and never touches the bus", () => {

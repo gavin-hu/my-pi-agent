@@ -29,10 +29,11 @@ describe("the /sessions screen", () => {
 		toggles: string[];
 		releases: string[];
 		discards: string[][];
+		replies: Array<[string, string]>;
 	}
 
 	function events(): Events {
-		return { renders: 0, closed: false, toggles: [], releases: [], discards: [] };
+		return { renders: 0, closed: false, toggles: [], releases: [], discards: [], replies: [] };
 	}
 
 	function screen(initial: BoardSnapshot, recorded: Events): SessionListComponent {
@@ -53,6 +54,10 @@ describe("the /sessions screen", () => {
 				discard: async (ids) => {
 					recorded.discards.push([...ids]);
 					return { discarded: [...ids], kept: [] };
+				},
+				reply: async (message, text) => {
+					recorded.replies.push([message.id, text]);
+					return `Replied to ${message.fromLabel}.`;
 				},
 			},
 			onClose: () => {

@@ -1,17 +1,18 @@
 /**
- * The board's removals, as one table: what a row offers, what it asks, and what it says when it will
- * not touch the row at all.
+ * The board's keys, as one table: what a row offers, what it asks, and what it says when it will not
+ * touch the row at all.
  *
- * `x` removes what is under the cursor — a claim this session holds, a message it may clear. It is
- * a key and not a `session` action because it destroys evidence: a person does it, in a screen that
- * can ask, and no tool call can. One table over the three surfaces a key has — its hint, its
- * question, its answer — so a key cannot be hinted and unknown, or known and unoffered.
+ * The shape is [`lib/tui/verbs.ts`](../../../lib/tui/verbs.ts)'s, generic over this board's row and the
+ * context its verbs read — so the bus's vocabulary stays here (`MailScope` was the last of it that
+ * leaked) while the rule that a key cannot be hinted and unknown lives in the kit, where the next
+ * screen gets it too.
  *
  * Nothing here waits on the clock: the time-to-live sweep is the heartbeat's, and a person who wants
  * a message gone now asks for that row, not for the hour that took it.
  */
 
 import { sanitizeLine } from "../../../lib/core/text.ts";
+import type { Verb, VerbPress } from "../../../lib/tui/verbs.ts";
 import type { SessionRow } from "../rows.ts";
 import type { BusMessage, ClaimRecord, DiscardResult } from "../types.ts";
 
@@ -21,43 +22,25 @@ export type BoardRow =
 	| { kind: "message"; message: BusMessage; held: boolean }
 	| { kind: "claim"; claim: ClaimRecord };
 
-/** What a verb may reach: the bus's two removals, and this session's id to read a row as its own. */
+/** What a verb may reach: the bus's removals, the answer to an ask, and this session's own id. */
 export interface VerbContext {
 	/** This session's id: a claim under another owner is not this session's to release. */
 	readonly me: string;
 	release(path: string): Promise<boolean>;
 	discard(ids: readonly string[]): Promise<DiscardResult>;
-}
-
-/**
- * What one press does: act, ask first, say why not — or nothing, when the key is not this row's.
- *
- * `run` answers with the line the footer shows, so a verb owns its own sentence and the screen
- * never spells one.
- */
-export type VerbPress =
-	| { kind: "run"; run: () => Promise<string> }
-	| { kind: "ask"; prompt: string; run: () => Promise<string> }
-	| { kind: "say"; text: string }
-	| { kind: "none" };
-
-export interface BoardVerb {
-	readonly key: string;
-	/** The words beside the key, or undefined when this row has no such act to offer. */
-	hint(row: BoardRow | undefined, ctx: VerbContext): string | undefined;
-	/** What pressing it does here, row and tab included. */
-	press(row: BoardRow | undefined, ctx: VerbContext): VerbPress;
+	/** Send the line back as a reply to `message`, answered with the delivery's own sentence. */
+	reply(message: BusMessage, text: string): Promise<string>;
 }
 
 /**
  * `x`: remove what is under the cursor — a claim this session holds, or a message it may clear.
  *
- * A peer's claim is refused with its holder's name, and a session row is not a thing `x` removes at
- * all: its row goes when its process does, and this session's own row goes through `/team leave`,
- * which owns the blockers. Neither is hinted, because the footer does not advertise what it cannot
- * do — but pressing the key there still answers, which is cheaper than a key that looks dead.
+ * A peer's claim is refused with its holder's name, and a session row is not a thing `x` removes:
+ * its row goes when its process does, and this session's own row goes through `/team leave`, which
+ * owns the blockers. Neither is hinted, because the footer does not advertise what it cannot do —
+ * but pressing the key there still answers, which is cheaper than a key that looks dead.
  */
-const removal: BoardVerb = {
+const removal: Verb<BoardRow, VerbContext> = {
 	key: "x",
 	hint(row, ctx) {
 		if (row?.kind === "message") return "discard";
@@ -78,8 +61,37 @@ const removal: BoardVerb = {
 	},
 };
 
-/** The board's removals, in the order the footer shows them. */
-export const BOARD_VERBS: readonly BoardVerb[] = [removal];
+/**
+ * `m`: answer the ask under the cursor, in one line.
+ *
+ * The bus takes a `replyTo` only on a `message`, and only naming an ask this inbox holds or one a
+ * `read` showed it — so the key is offered on exactly those rows: a message whose kind is `ask`, in
+ * an inbox a record holds. A notice, an event, a handoff, or a copy no record holds gets a sentence
+ * instead, because a send would refuse those and a key that looks dead is worse than one that
+ * explains itself.
+ */
+const reply: Verb<BoardRow, VerbContext> = {
+	key: "m",
+	hint(row) {
+		return row?.kind === "message" && row.held && row.message.kind === "ask" ? "reply" : undefined;
+	},
+	press(row, ctx) {
+		if (row?.kind !== "message") return { kind: "say", text: "Nothing on this row can be answered." };
+		if (!row.held) return { kind: "say", text: "No record holds this copy: nothing here can answer it." };
+		if (row.message.kind !== "ask") {
+			const what = row.message.kind === "handoff" ? "a handoff" : `a ${sanitizeLine(row.message.kind)}`;
+			return { kind: "say", text: `That is ${what}: only an ask is answered.` };
+		}
+		return {
+			kind: "compose",
+			prompt: `reply to ${sanitizeLine(row.message.fromLabel)}:`,
+			run: (text) => ctx.reply(row.message, text),
+		};
+	},
+};
+
+/** The board's keys, in the order the footer shows them. */
+export const BOARD_VERBS: readonly Verb<BoardRow, VerbContext>[] = [removal, reply];
 
 /** What discarding one message did, as the line a person reads. */
 export function discardLine(result: DiscardResult, message: BusMessage): string {
