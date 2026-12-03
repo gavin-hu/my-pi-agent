@@ -2,8 +2,7 @@
  * The `exit` action of the `plan` tool.
  *
  * It presents the saved plan for approval, then seeds the approved steps into
- * the todo list and finalizes the session goal: a `planning` goal becomes the
- * plan's own `## Goal`, and a session with no goal is given the same. The
+ * the todo list and sets the session goal from the plan's own objective. The
  * review loop and the browser lifecycle belong to `review.ts`; the nested writes
  * belong to `todo-seed.ts` and the goal tool.
  */
@@ -17,7 +16,6 @@ import {
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../lib/core/text.ts";
-import { mayPromote } from "../../../lib/goal/record.ts";
 import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
 import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
@@ -44,46 +42,34 @@ export interface ExitPlanModeArgs {
 	plan_path?: string;
 }
 
-/** How the goal ended up: no action when it was already final. */
+/** How the goal ended up: nothing to do when the goal tool is not registered. */
 interface GoalOutcome {
 	objective: string;
-	/** `recorded` for a session with no goal, `promoted` for one that was planning. */
-	action?: "recorded" | "promoted";
+	/** True once the goal tool accepted the write. */
+	set?: boolean;
 	error?: string;
 }
 
 /**
- * What approving would do to the session goal, asked both before the review — so
- * the screen can say it — and after it, so the act reads one rule.
+ * Whether an approval can set the session goal at all: the goal extension is loaded.
  *
- * Approving the plan *is* the decision, so neither a `planning` goal nor a session
- * with none is asked again. A final goal (`active` or `achieved`) is the user's
- * own: approving ordinary work never rewrites it. A missing `goal` tool leaves
- * nothing to report and nothing to act on.
- *
- * The branch fold is loaded here rather than at registration: an approval is one of two
- * things in this extension that reads the goal, and the plan entry does not pay a module for
- * a verb most sessions never run.
+ * Approving the plan *is* the decision — the person read the outcome and signed it — so
+ * there is no second predicate. A missing `goal` tool leaves nothing to report and nothing
+ * to act on.
  */
-async function goalAction(pi: ExtensionAPI, ctx: ExtensionToolContext): Promise<GoalOutcome["action"]> {
-	if (!pi.getAllTools().some((tool) => tool.name === GOAL_TOOL)) return undefined;
-	const { lastGoal } = await import("../../../lib/goal/replay.ts");
-	const current = lastGoal(ctx.sessionManager.getBranch());
-	if (!mayPromote(current)) return undefined;
-	return current === null ? "recorded" : "promoted";
+function setsGoal(pi: ExtensionAPI): boolean {
+	return pi.getAllTools().some((tool) => tool.name === GOAL_TOOL);
 }
 
 /**
- * Finalise the session goal from the approved plan, when {@link goalAction} says
- * there is one to set. Recording runs through the goal tool — validation and the
- * widget stay goal's, and no model turn is spent.
+ * Finalise the session goal from the approved plan, when the tool is loaded. Recording runs
+ * through the goal tool — validation and the widget stay goal's, and no model turn is spent.
  */
 async function finalizeGoal(pi: ExtensionAPI, ctx: ExtensionToolContext, plan: StoredPlan): Promise<GoalOutcome> {
 	const objective = planObjective(plan);
-	const action = await goalAction(pi, ctx);
-	if (action === undefined) return { objective };
+	if (!setsGoal(pi)) return { objective };
 	const outcome = await ctx.executeTool(GOAL_TOOL, { objective, status: "active" });
-	return outcome.isError ? { objective, action, error: firstTextLine(outcome) } : { objective, action };
+	return outcome.isError ? { objective, error: firstTextLine(outcome) } : { objective, set: true };
 }
 
 /** The plan's own objective: its `## Goal` section, else the `# heading`, else the slug. */
@@ -286,7 +272,7 @@ export async function executeExit(
 		plans: runtime.plans,
 		baselines: runtime,
 		plan: file,
-		approval: { steps: seeded, setsGoal: (await goalAction(pi, ctx)) !== undefined },
+		approval: { steps: seeded, setsGoal: setsGoal(pi) },
 		signal,
 	});
 
@@ -406,13 +392,11 @@ export async function executeExit(
 					? mergeSummary(merged, steps)
 					: ` Could not read the todo list. Record these steps with the todo tool before you start, and tick them off with ${TICK_CALL}.`;
 	const goalNote =
-		goal.action === undefined
-			? ""
-			: goal.error !== undefined
-				? ` Could not ${goal.action === "recorded" ? "record" : "update"} the session goal: ${goal.error}. Use the goal tool to set it.`
-				: goal.action === "recorded"
-					? ` Recorded the session goal: ${goal.objective}.`
-					: ` Set the session goal from the plan: ${goal.objective}.`;
+		goal.error !== undefined
+			? ` Could not set the session goal: ${goal.error}. Use the goal tool to set it.`
+			: goal.set === true
+				? ` Set the session goal from the plan: ${goal.objective}.`
+				: "";
 	const browserNote = decision.comments.length
 		? `\n\nThe user approved from the browser review with these comments:\n${feedbackSummary(decision.comments)}`
 		: "";

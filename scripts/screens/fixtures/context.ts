@@ -69,7 +69,7 @@ const MESSAGES = [
 	},
 	{
 		role: "custom",
-		customType: "goal",
+		customType: "goal-context",
 		content: "Get the release check green on all three platforms without widening the change.",
 		display: false,
 		timestamp: 0,

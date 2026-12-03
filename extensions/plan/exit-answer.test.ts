@@ -182,7 +182,7 @@ describe("the facts exit hands the screen", () => {
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 0, setsGoal: true });
 	});
 
-	test("drops the goal when the user's own goal is already final", async () => {
+	test("names the goal in the approval whatever the branch already holds", async () => {
 		const { plan, runtime } = harness();
 		await enter(plan, runtime, root);
 		const path = await savePlan(plan, planBody("- [ ] one"));
@@ -195,7 +195,8 @@ describe("the facts exit hands the screen", () => {
 		});
 		const result = await act(plan, "exit", { plan_path: path }, ctx);
 
-		expect(handedApproval(customCalls[0])).toEqual({ steps: 1, setsGoal: false });
+		// Approving the plan sets the goal, so the clause is offered whatever the branch holds.
+		expect(handedApproval(customCalls[0])).toEqual({ steps: 1, setsGoal: true });
 		expect(result.details.approved).toBe(false);
 	});
 

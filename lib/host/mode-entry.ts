@@ -6,8 +6,8 @@
  * the footer; lead mode's owner is the board. A tool context can reach the owner
  * through `ctx.executeTool`, but a command context cannot
  * (`ExtensionCommandContext` has no `executeTool`), so a request travels on
- * `pi.events` as an in-process request/response: plan's own enter, toggle and
- * leave channels are here, and the caller asks the user with the consent sentence
+ * `pi.events` as an in-process request/response: plan's own toggle and leave
+ * channels are here, and the caller asks the user with the consent sentence
  * below, so the session never asks twice for one decision.
  *
  * The consent sentence, the read-only summary and {@link modeRefusal} live here
@@ -19,14 +19,11 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type BusAnswer, requestOverBus } from "./bus-request.ts";
 import { dialogLanguage, isRemoteTurn, type UIContextCarrier } from "./interaction.ts";
-import { isPlanModeEnabled, type SessionMode } from "./mode-state.ts";
+import type { SessionMode } from "./mode-state.ts";
 import { PLAN_TOOL } from "./tool-names.ts";
 
 /** A mode that refuses code: the two a session gates, never `auto`. */
 export type LeashedMode = Exclude<SessionMode, "auto">;
-
-/** EventBus channel on which a caller asks `plan` to enable plan mode. */
-export const PLAN_ENTER_REQUEST = "my-pi-agent/plan-mode/enter";
 
 /** EventBus channel on which a caller asks `plan` to flip the mode. */
 export const PLAN_TOGGLE_REQUEST = "my-pi-agent/plan-mode/toggle";
@@ -83,7 +80,7 @@ export function modeRefusal(action: string): string {
 	return `Plan mode is read-only. Approve the plan before ${action}.`;
 }
 
-/** What a caller sends on {@link PLAN_ENTER_REQUEST} or {@link PLAN_TOGGLE_REQUEST}. */
+/** What a caller sends on {@link PLAN_TOGGLE_REQUEST}. */
 export interface PlanModeRequest {
 	/** The caller's context; `plan` uses it for the footer status. */
 	ctx: ExtensionContext;
@@ -96,27 +93,6 @@ export interface PlanModeRequest {
  */
 export function isPlanExtensionLoaded(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
 	return pi.getAllTools().some((tool) => tool.name === PLAN_TOOL);
-}
-
-/**
- * Ask `plan` to turn plan mode on, and report whether it is on afterwards.
- *
- * Resolves `true` without asking when the branch is already planning, and
- * `false` when the `plan` tool is not registered — so `goal` loaded alone keeps
- * working and nothing waits on a listener that is not there. The listener claims
- * synchronously; the shared handshake is what guarantees a resolution.
- */
-export function requestPlanMode(
-	pi: Pick<ExtensionAPI, "events" | "getAllTools">,
-	ctx: ExtensionContext,
-): Promise<boolean> {
-	if (isPlanModeEnabled(ctx.sessionManager.getBranch())) return Promise.resolve(true);
-	if (!isPlanExtensionLoaded(pi)) return Promise.resolve(false);
-	return requestOverBus<boolean, PlanModeRequest>(pi, {
-		channel: PLAN_ENTER_REQUEST,
-		payload: (respond) => ({ ctx, respond }),
-		unclaimed: () => false,
-	});
 }
 
 /**

@@ -1,10 +1,10 @@
 /**
  * Model-facing and transcript text for the goal (pure).
  *
- * The transcript result is the status header (`Goal · active`) under the call
- * line, which already names the objective; the persistent widget is a plain
- * label-first line (`Goal · active · <objective>`) matching the `todo` and
- * `jobs` widgets. The status labels live here.
+ * The transcript result is the status header (`Goal · done`) under the call line, which
+ * already names the objective; the persistent widget is a plain label-first line
+ * (`Goal · active · <objective>`) matching the `todo` and `jobs` widgets. The status labels
+ * live here.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -16,51 +16,46 @@ import type { Goal, GoalStatus } from "./types.ts";
 /** Longest objective preview shown in the transcript call line. */
 const CALL_PREVIEW_WIDTH = 48;
 
-/** Human label for a status, e.g. `active`. */
+/** Human label for a state, e.g. `active`. */
 export function goalStatusLabel(status: GoalStatus): string {
-	if (status === "achieved") return "achieved";
-	return status === "planning" ? "planning" : "active";
+	return status;
 }
 
-/** Status word styling: success once done, warn while planning, dim while active. */
-function statusPaint(status: GoalStatus): "ok" | "warn" | "faint" {
-	if (status === "achieved") return "ok";
-	return status === "planning" ? "warn" : "faint";
+/** Status word styling: success once the goal is done, dim while it is pursued. */
+function statusPaint(status: GoalStatus): "ok" | "faint" {
+	return status === "done" ? "ok" : "faint";
 }
 
 /**
- * Header row: `Goal · active` or `Goal · achieved`. The label is accented and
- * the status word is dim while active, success-colored once achieved.
+ * Header row: `Goal · active` or `Goal · done`. The label is accented and
+ * the status word is dim while active, success-colored once the goal is done.
  */
 export function goalHeader(goal: Goal, theme: Theme): string {
 	const label = paint(theme, "accent", "Goal");
 	const separator = paint(theme, "faint", SEPARATORS.item);
-	const word = goalStatusLabel(goal.status);
-	return `${label}${separator}${paint(theme, statusPaint(goal.status), word)}`;
+	return `${label}${separator}${paint(theme, statusPaint(goal.status), goalStatusLabel(goal.status))}`;
 }
 
 /**
  * One-line rail for the persistent widget:
- * `Goal · active · <objective>` or `Goal · achieved · <objective>`.
- * Label-first to match the `todo` and `jobs` widgets; no leading glyph.
- * Callers clip it to the available width.
+ * `Goal · active · <objective>`. Label-first to match the `todo` and `jobs`
+ * widgets; no leading glyph. Callers clip it to the available width.
  */
 export function goalLine(goal: Goal, theme: Theme): string {
 	const separator = paint(theme, "faint", SEPARATORS.item);
-	const word = goalStatusLabel(goal.status);
-	return `${paint(theme, "accent", "Goal")}${separator}${paint(theme, statusPaint(goal.status), word)}${separator}${goalObjective(goal, theme)}`;
+	return `${paint(theme, "accent", "Goal")}${separator}${paint(theme, statusPaint(goal.status), goalStatusLabel(goal.status))}${separator}${goalObjective(goal, theme)}`;
 }
 
-/** Themed objective text: dim once achieved, normal while active. */
+/** Themed objective text: dim once done, normal while active. */
 export function goalObjective(goal: Goal, theme: Theme): string {
-	return goal.status === "achieved" ? paint(theme, "faint", goal.objective) : paint(theme, "label", goal.objective);
+	return goal.status === "done" ? paint(theme, "faint", goal.objective) : paint(theme, "label", goal.objective);
 }
 
 /**
  * One sentence about a todo list that still holds open items, or `undefined`
  * when nothing is open.
  *
- * Shared by the tool result and `/goal done`'s notice, so completing the *what*
+ * Shared by the tool result and `/goal done`'s notice, so finishing the *what*
  * points at the *how* the same way on both paths.
  */
 function openTodoNote(openTodos: number): string | undefined {
@@ -71,35 +66,23 @@ function openTodoNote(openTodos: number): string | undefined {
 
 /**
  * Model-facing result text. `openTodos` counts the todo items the branch still
- * has open, so marking a goal achieved can point at work the list still holds.
+ * has open, so finishing a goal can point at work the list still holds.
  */
 export function formatGoalText(goal: Goal | null, openTodos = 0): string {
 	if (goal === null) return "Goal cleared.";
-	if (goal.status === "achieved") {
-		const text = `Goal achieved: ${goal.objective}`;
+	if (goal.status === "done") {
+		const text = `Goal done: ${goal.objective}`;
 		const note = openTodoNote(openTodos);
 		return note === undefined ? text : `${text}\n${note}`;
 	}
-	if (goal.status === "planning") {
-		return `Goal (planning): ${goal.objective}\nDesign the plan before changing anything; the goal is set from the plan when it is approved.`;
-	}
-	return `Goal: ${goal.objective}\nKeep this objective in mind as you work, and mark it achieved with the goal tool when it is done.`;
+	return `Goal: ${goal.objective}\nKeep this objective in mind as you work, and mark it done with the goal tool when it is finished.`;
 }
 
-/**
- * One-line notification text for the `/goal` command.
- *
- * A draft adds its exits: `Goal (planning): …` alone says what the state is, not
- * how to leave it, and the two ways out are not guessable from the widget.
- */
+/** One-line notification text for the `/goal` command. */
 export function formatGoalNotice(goal: Goal): string {
-	if (goal.status === "achieved") return `Goal achieved: ${goal.objective}`;
-	const line = `Goal (${goalStatusLabel(goal.status)}): ${goal.objective}`;
-	return goal.status === "planning" ? `${line}\n${PLANNING_HINT}` : line;
+	if (goal.status === "done") return `Goal done: ${goal.objective}`;
+	return `Goal (active): ${goal.objective}`;
 }
-
-/** How a planning phase ends, in one line: the two exits a user can take. */
-const PLANNING_HINT = "Approve the plan to set the final goal; leaving plan mode keeps this wording.";
 
 /**
  * First-run usage shown by a bare `/goal` with no goal set, and by
@@ -108,10 +91,8 @@ const PLANNING_HINT = "Approve the plan to set the final goal; leaving plan mode
  */
 export const GOAL_HELP = [
 	"Set a goal with /goal <what you want to accomplish> and start working on it.",
-	"It asks once whether to plan first; planning keeps the goal as a draft until the plan is approved.",
-	"/goal raw <prompt> records your words verbatim, without confirming them first.",
-	"/goal set <prompt> records the goal without starting work; /goal edit [<prompt>] changes it.",
-	"/goal done (or achieved)  ·  /goal clear  ·  /goal help (or -h / --help)",
+	"/goal done finishes it and names the todo items still open; /goal clear erases it; /goal help lists these.",
+	"While it is active the goal is restated before every turn and shown above the editor.",
 ].join("\n");
 
 /** Truncate an objective to `max` display columns, appending `…` when cut. */
@@ -132,7 +113,7 @@ export function previewObjective(objective: string, max = CALL_PREVIEW_WIDTH): s
 export function formatCallText(objective: string | undefined, argsComplete = true, status?: GoalStatus): string {
 	if (objective === undefined) return argsComplete ? `${ARROW} clear` : `${ARROW} …`;
 	const text = objective.trim();
-	if (!text) return status === "achieved" ? `${ARROW} achieve` : `${ARROW} clear`;
-	const verb = status === "achieved" ? "achieve" : "set";
+	if (!text) return status === "done" ? `${ARROW} done` : `${ARROW} clear`;
+	const verb = status === "done" ? "done" : "set";
 	return `${ARROW} ${verb}: ${previewObjective(text)}`;
 }

@@ -26,7 +26,6 @@ export const LEGACY_FILES: ReadonlyArray<readonly [file: string, section: string
 	["worktree.json", "worktree"],
 	["rewind.json", "rewind"],
 	["todo.json", "todo"],
-	["goal.json", "goal"],
 	["jobs.json", "job"],
 	["web-access.json", "web-access"],
 	["file-browse.json", "file-browse"],
