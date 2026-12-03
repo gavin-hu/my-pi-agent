@@ -1,69 +1,129 @@
 /**
- * The teammate chip's input: the name the team announced, and the frame that draws it.
+ * The teammate chip's input: the name the bar reads off this session's row.
  *
- * `team` is loaded before `bytefly` in `package.json`, so its `session_start` announces before this
- * entry installs the bar. That order is the reason the name is kept as an event and resolved by id
- * where the bar reads, rather than dropped at the door; `footer.test.ts` owns the bar itself.
+ * The bar does not keep a name it was told — it reads the row that is this session's own, by the
+ * transcript's id and else by this pane — so a reset, a door's write and a row that goes quiet are
+ * one mechanism: the next read. `footer.test.ts` owns the bar itself and
+ * `lib/session/roster.test.ts` the row rule; these cases are the seam between them, with the reader
+ * injected so a case states the row rather than building a bus.
  */
 
 import { describe, expect, test } from "bun:test";
 import { TEAMMATE_CHANNEL } from "../../../lib/host/events.ts";
-import { withRegisteredFooter } from "../../../test/helpers/fixtures/footer.ts";
+import { settleRead, withRegisteredFooter } from "../../../test/helpers/fixtures/footer.ts";
 
-/** This footer's transcript id, which is the one `fakeFooterCtx` reports. */
-const ME = { id: "sess", name: "billing-core" };
+/** The word one session's row carries, as a case moves it: the reader the bar asks. */
+function reader(initial: string | null) {
+	let name = initial;
+	return {
+		readName: async () => name,
+		say(next: string | null): void {
+			name = next;
+		},
+	};
+}
 
 describe("registerFooter teammate name", () => {
-	test("draws a name announced before the bar was installed, as a resume does", async () => {
-		await withRegisteredFooter(undefined, async (h) => {
-			// `team` is loaded before `bytefly`, so its `session_start` announces before this entry's install
-			// runs: the bar keeps the event and resolves it by id where it reads, so the chip is on the
-			// first frame rather than lost for the session.
-			h.pi.events.emit(TEAMMATE_CHANNEL, ME);
-			await h.start();
-			expect(h.render().join("\n")).toContain("[billing-core]");
-		});
+	test("draws the name its row carries, on the first frame", async () => {
+		const row = reader("billing-core");
+		await withRegisteredFooter(
+			undefined,
+			async (h) => {
+				await h.start();
+				expect(h.render().join("\n")).toContain("[billing-core]");
+			},
+			{ readName: row.readName },
+		);
 	});
 
-	test("draws no chip for another transcript's name", async () => {
-		await withRegisteredFooter(undefined, async (h) => {
-			h.pi.events.emit(TEAMMATE_CHANNEL, { id: "s-other", name: "ops-helper" });
-			await h.start();
-			expect(h.render().join("\n")).not.toContain("ops-helper");
-		});
+	test("a reset keeps the chip, because the next start reads the row again", async () => {
+		const row = reader("billing-core");
+		await withRegisteredFooter(
+			undefined,
+			async (h) => {
+				await h.start();
+				expect(h.render().join("\n")).toContain("[billing-core]");
+				// `/new` and `/reload`: the bar goes and a new transcript installs. Nothing is announced —
+				// the id a reset changes is not the id the name lives under.
+				await h.stop();
+				await h.start();
+				expect(h.render().join("\n")).toContain("[billing-core]");
+			},
+			{ readName: row.readName },
+		);
 	});
 
-	test("asks the host for a frame when a name arrives, so the chip draws now", async () => {
-		await withRegisteredFooter(undefined, async (h) => {
-			await h.start();
-			// The first frame is what hands the bar its host; until then there is nothing to ask.
-			h.render();
-			expect(h.frames()).toBe(0);
-			h.pi.events.emit(TEAMMATE_CHANNEL, ME);
-			expect(h.frames()).toBe(1);
-		});
+	test("a door's invalidation reads again, drawing a join and clearing a leave", async () => {
+		const row = reader(null);
+		await withRegisteredFooter(
+			undefined,
+			async (h) => {
+				await h.start();
+				expect(h.render().join("\n")).not.toContain("billing-core");
+				row.say("billing-core");
+				h.pi.events.emit(TEAMMATE_CHANNEL, undefined);
+				await settleRead();
+				expect(h.render().join("\n")).toContain("[billing-core]");
+				row.say(null);
+				h.pi.events.emit(TEAMMATE_CHANNEL, undefined);
+				await settleRead();
+				expect(h.render().join("\n")).not.toContain("billing-core");
+			},
+			{ readName: row.readName },
+		);
 	});
 
-	test("asks for no frame for another transcript's name", async () => {
-		await withRegisteredFooter(undefined, async (h) => {
-			await h.start();
-			h.render();
-			h.pi.events.emit(TEAMMATE_CHANNEL, { id: "s-other", name: "ops-helper" });
-			expect(h.frames()).toBe(0);
-		});
+	test("the tick reads again, so a row that goes quiet stops naming a teammate", async () => {
+		const row = reader("billing-core");
+		await withRegisteredFooter(
+			undefined,
+			async (h) => {
+				await h.start();
+				expect(h.render().join("\n")).toContain("[billing-core]");
+				row.say(null);
+				await h.tick();
+				expect(h.render().join("\n")).not.toContain("billing-core");
+			},
+			{ readName: row.readName },
+		);
 	});
 
-	test("forgets the name at shutdown, and draws the clear the next session announces", async () => {
-		await withRegisteredFooter(undefined, async (h) => {
-			h.pi.events.emit(TEAMMATE_CHANNEL, ME);
-			await h.start();
-			expect(h.render().join("\n")).toContain("[billing-core]");
-			await h.stop();
-			// The id a shutdown dropped is what lets the next transcript's announcement land at all; its
-			// own `session_start` announces a leave as an event with no name.
-			h.pi.events.emit(TEAMMATE_CHANNEL, { id: "sess" });
-			await h.start();
-			expect(h.render().join("\n")).not.toContain("[billing-core]");
-		});
+	test("asks the host for a frame only when the word changed", async () => {
+		const row = reader("billing-core");
+		await withRegisteredFooter(
+			undefined,
+			async (h) => {
+				await h.start();
+				h.render();
+				expect(h.frames()).toBe(0);
+				// The same word is not a repaint: the bar redraws for a change, not for a message.
+				h.pi.events.emit(TEAMMATE_CHANNEL, undefined);
+				await settleRead();
+				expect(h.frames()).toBe(0);
+				row.say("ops-helper");
+				await h.tick();
+				expect(h.frames()).toBe(1);
+			},
+			{ readName: row.readName },
+		);
+	});
+
+	test("keeps no name across a shutdown, so a new transcript reads its own", async () => {
+		const row = reader("billing-core");
+		await withRegisteredFooter(
+			undefined,
+			async (h) => {
+				await h.start();
+				expect(h.render().join("\n")).toContain("[billing-core]");
+				await h.stop();
+				// The row moved on between the transcripts: the next start draws what the row says now,
+				// not the word the previous one left behind.
+				row.say("ops-helper");
+				await h.start();
+				expect(h.render().join("\n")).toContain("[ops-helper]");
+				expect(h.render().join("\n")).not.toContain("billing-core");
+			},
+			{ readName: row.readName },
+		);
 	});
 });

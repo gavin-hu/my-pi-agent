@@ -31,13 +31,14 @@ import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unn
 export const TEAM_COMMAND = "team";
 
 /**
- * The bar's seam: whether this session is on the team, as the entry that owns the announcement asks.
+ * The bar's seam: a door tells the footer that this session's row changed.
  *
- * The `on` is membership, not a name: the bar resolves the name by id itself, so a door says only
- * whether the session is on the team (`true`) or has just left it (`false`). A command starts no
- * turn, so a door that did not say it would leave the chip to wait for the next message.
+ * No name and no membership in the payload: the bar reads the name off the row that is this
+ * session's own, so the door has one fact to report — something was written — and a chip cannot be
+ * lost by a listener that compared the wrong id. A command starts no turn, so a door that said
+ * nothing would leave the chip to the next tick.
  */
-export type Announce = (ctx: ExtensionCommandContext, on: boolean) => Promise<void>;
+export type Announce = (ctx: ExtensionCommandContext) => Promise<void>;
 
 /**
  * The words the command accepts besides the round itself.
@@ -168,7 +169,7 @@ export function registerCommands(
 				}
 				// After the record is written and before the person is told: the bar reads the standing, so its
 				// announcement has to come from a file that already holds this name.
-				await announce(ctx, true);
+				await announce(ctx);
 				const name = teammateOf(joined.record.details)?.name;
 				const displayed = displayName({ id: joined.record.id, name });
 				const displaced = answer.kind === "take" ? answer.displaced : undefined;
@@ -203,7 +204,7 @@ export function registerCommands(
 				const { text, level, left } = await leaveWord(session, ctx, leaving);
 				// Only a leave that landed tells the bar: a refusal leaves the team and the standing as they
 				// were, so a chip cleared here would be a word this session still holds.
-				if (left) await announce(ctx, false);
+				if (left) await announce(ctx);
 				ctx.ui.notify(text, level);
 				return;
 			}
