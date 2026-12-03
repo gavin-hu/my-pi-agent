@@ -26,45 +26,30 @@ describe("plan-mode tool guard", () => {
 		expect(edit.block).toBe(true);
 	});
 
-	test("allows only read-only git through the shell while enabled", async () => {
+	test("refuses every shell while enabled, and says why in the mode's own words", async () => {
 		const { fakePi } = await enabledPlanPi();
 		const { ctx } = planCtx();
 
-		const [allowed] = await emit(fakePi.pi, "tool_call", { toolName: "bash", input: { command: "git status" } }, ctx);
-		expect(allowed).toBeUndefined();
-
-		const [chained] = await emit(
-			fakePi.pi,
-			"tool_call",
-			{ toolName: "bash", input: { command: "git status && git diff --stat" } },
-			ctx,
-		);
-		expect(chained).toBeUndefined();
-
-		for (const command of ["rm -rf x", "git commit -m x", "git status; rm -rf x"]) {
+		for (const command of ["git status", "git status && git diff --stat", "rm -rf x", "git commit -m x", ""]) {
 			const [result] = await emit(fakePi.pi, "tool_call", { toolName: "bash", input: { command } }, ctx);
-			expect(result.block).toBe(true);
-			expect(result.reason).toContain("Plan mode");
+			expect(result.block, command).toBe(true);
+			expect(result.reason).toContain("not read-only");
 		}
-
-		const [cd] = await emit(fakePi.pi, "tool_call", { toolName: "bash", input: { command: "cd /tmp && ls" } }, ctx);
-		expect(cd.block).toBe(true);
-		expect(cd.reason).toContain("working directory");
-		expect(cd.reason).toContain("read, grep, find, and ls");
 	});
 
-	test("accepts a Windows path separator in a read-only git command", async () => {
+	test("keeps repository history through the git tool, which the mode activates", async () => {
 		const { fakePi } = await enabledPlanPi();
 		const { ctx } = planCtx();
 
-		const [allowed] = await emit(
+		// The tool is registered inactive, so the active set is the proof that the mode asked for it.
+		expect(fakePi.activeTools()).toContain(GIT_TOOL);
+		const [result] = await emit(
 			fakePi.pi,
 			"tool_call",
-			{ toolName: "bash", input: { command: "git diff -- extensions\\plan" } },
+			{ toolName: GIT_TOOL, input: { action: "diff", path: "extensions\\plan" } },
 			ctx,
 		);
-
-		expect(allowed).toBeUndefined();
+		expect(result).toBeUndefined();
 	});
 
 	test("blocks powershell outright", async () => {

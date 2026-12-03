@@ -165,9 +165,9 @@ describe("the modes", () => {
 	const plan = planMode(piWith([]));
 
 	/** The sets, frozen: the names each hand-kept list carried, written out, so this file is the
-	 * record of what those lists were. Plan's fourteen plus the doctor and git. */
+	 * record of what those lists were. Plan's thirteen plus the doctor and git. */
 	const FROZEN = {
-		plan: "read grep find ls read_doc todo goal bash question web_search web_fetch subagent board card run_doctor git",
+		plan: "read grep find ls read_doc todo goal question web_search web_fetch subagent board card run_doctor git",
 		rewind: "read grep find ls read_doc web_search web_fetch run_doctor todo goal question git",
 	};
 	const frozen = (names: string): string[] => names.split(" ").sort();
@@ -189,7 +189,7 @@ describe("the modes", () => {
 		[TODO_TOOL, true, true], // a tracker
 		[QUESTION_TOOL, true, true], // a tracker
 		[PLAN_TOOL, false, false], // the plan file: not plan's own
-		[BASH_TOOL, true, false], // judged by plan, held by neither
+		[BASH_TOOL, false, false], // process, with no read-only form in either mode
 		["powershell", false, false], // process, with no read-only form
 		[WRITE_TOOL, false, false], // tree
 		[EDIT_TOOL, false, false], // tree
@@ -221,9 +221,9 @@ describe("the cell: planning beside a second record", () => {
 		expect(both.check(CARD_TOOL, { action: "take" })?.reason).toBe(
 			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `exit` and get approval before using it.",
 		);
-		// The other record grants no process, so the shell is plan's to word and stays plan's to refuse.
-		expect(both.check(BASH_TOOL, { command: "rm -rf x" })?.reason).toBe(
-			'only read-only git commands run in the shell while planning (got "rm"). Use the read, grep, find, and ls tools for files. Call `plan` action `exit` and get approval before using it.',
+		// Neither record grants a process, so the shell is the class's to refuse, in the mode's hatch.
+		expect(both.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
+			'"bash" is not read-only. Call `plan` action `exit` and get approval before using it.',
 		);
 	});
 
@@ -258,11 +258,11 @@ describe("a mode is data", () => {
 describe("the refusals, to the byte", () => {
 	const plan = stack([planMode(piWith([]))]);
 
-	test("the shell's git-only sentence, with the readers and the exit plan has always named", () => {
-		expect(plan.check(BASH_TOOL, { command: "git log" })).toBeUndefined();
-		expect(plan.check(BASH_TOOL, { command: "git log | cat" })?.reason).toBe(
-			"a `|` is refused even inside quotes while planning, because this guard reads no quoting — write the argument without it. Use the read, grep, find, and ls tools for files. Call `plan` action `exit` and get approval before using it.",
+	test("the shell's refusal is the class's, with the exit plan has always named", () => {
+		expect(plan.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
+			'"bash" is not read-only. Call `plan` action `exit` and get approval before using it.',
 		);
+		expect(plan.allows(BASH_TOOL)).toBe(false);
 	});
 
 	test("the board's two verb refusals, and the hatch one space after the full stop", () => {

@@ -30,9 +30,11 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 		why: "one tokenizer per language over a shared escape-first scan",
 	},
 	"lib/host/requirements.ts": {
-		lines: 804,
+		lines: 802,
 		why: "one prerequisite table plus the pure probe over its injected seams",
 	},
+	// 804 -> 802 with #1144: the `git` extension's row is one new line, paid for by tightening
+	// `gitCheck`'s docblock, which is the trade this ratchet asks a table row to make.
 	"extensions/plan/feedback.ts": {
 		lines: 616,
 		why: "one codec: the marker grammar and its escapes",
@@ -47,7 +49,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
  * or leaves the ledger: naming one is the alternative to splitting it, so its height
  * arrives with the entry rather than out of another module's slack.
  */
-const LONG_MODULE_TOTAL = 2375;
+const LONG_MODULE_TOTAL = 2373;
 
 /** One scanned module: its repository path, and its height. */
 interface ModuleSize {
