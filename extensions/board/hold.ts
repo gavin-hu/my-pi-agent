@@ -14,7 +14,7 @@
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
-import { MAX_BLOCKED } from "../../lib/board/lane.ts";
+import { MAX_WAITING } from "../../lib/board/lane.ts";
 import { personActor } from "../../lib/board/sign.ts";
 import { messageOf } from "../../lib/core/errors.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
@@ -45,9 +45,9 @@ export async function holdLine(door: Door, ctx: ExtensionCommandContext, parsed:
 			tone: "warning",
 		};
 	}
-	if (why.length > MAX_BLOCKED) {
+	if (why.length > MAX_WAITING) {
 		return {
-			text: `board: a hold is one line of at most ${MAX_BLOCKED} characters; this one is ${why.length}`,
+			text: `board: a hold is one line of at most ${MAX_WAITING} characters; this one is ${why.length}`,
 			tone: "warning",
 		};
 	}
@@ -59,12 +59,7 @@ export async function holdLine(door: Door, ctx: ExtensionCommandContext, parsed:
 			return { text: `board: ${cardRef(id)} is not on this board`, tone: "info" };
 		// The person, and nobody else: a `/` word is a keystroke, which is the one fact this system can
 		// read as attendance. The park's own record is what carries it (`blockFields`' `byPerson`).
-		result = await store.mutate(
-			id,
-			{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: why },
-			personActor(),
-			door.session.now(),
-		);
+		result = await store.mutate(id, { kind: "move", lane: "blocked", why }, personActor(), door.session.now());
 	} catch (error) {
 		return { text: `board: hold ${cardRef(id)} failed — ${messageOf(error)}`, tone: "error" };
 	}

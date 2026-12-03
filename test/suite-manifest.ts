@@ -474,6 +474,7 @@ export const LIB_SUITES: readonly string[] = [
 	"workflow/plan-gate",
 	"workflow/pool-ready",
 	"board/pile",
+	"board/sign",
 	"workflow/reason",
 	"workflow/reclaim",
 	"workflow/present",

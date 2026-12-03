@@ -18,8 +18,8 @@ import {
 	paintedRole as colour,
 	resultCard as card,
 } from "../../test/helpers/fixtures/board.ts";
-import { LANE_RULES } from "../../lib/workflow/transitions.ts";
-import { GATES, GATE_WORD, REASON_TONE } from "../../lib/workflow/tone.ts";
+import { promiseEvidence } from "../../lib/board/sign.ts";
+import { GATES, GATE_WORD, LANE_WORDS, REASON_TONE } from "../../lib/workflow/tone.ts";
 import { collapsedLine, resultInput } from "./render.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
@@ -28,10 +28,10 @@ describe("the transcript row", () => {
 	test("paints a lane in its own role, not in one accent for all five", () => {
 		const planning = boardRowLineFor()(card({ lane: "plan" }), WIDTH, coloringTheme);
 		const blocked = boardRowLineFor()(card({ lane: "blocked" }), WIDTH, coloringTheme);
-		expect(planning).toContain(`${colour(TONE_ROLE[LANE_RULES.plan.role])}plan`);
-		expect(blocked).toContain(`${colour(TONE_ROLE[LANE_RULES.blocked.role])}blocked`);
+		expect(planning).toContain(`${colour(TONE_ROLE[LANE_WORDS.plan.role])}plan`);
+		expect(blocked).toContain(`${colour(TONE_ROLE[LANE_WORDS.blocked.role])}blocked`);
 		// The two lanes are two colours: the defect this replaces painted both `accent`.
-		expect(LANE_RULES.plan.role).not.toBe(LANE_RULES.blocked.role);
+		expect(LANE_WORDS.plan.role).not.toBe(LANE_WORDS.blocked.role);
 	});
 
 	test("gives a card that still owes its contract the warn the page gives the same fact", () => {
@@ -56,7 +56,7 @@ describe("the transcript row", () => {
 			card({
 				lane: "execute",
 				planPath: "plans/4.md",
-				review: { by: "billing-lead", at: 3_000 },
+				review: { by: "billing-lead", at: 3_000, evidence: promiseEvidence({ planPath: "plans/4.md" }) },
 				log: [{ lane: "execute", at: 2_000, by: "billing-core" }],
 			}),
 			WIDTH,

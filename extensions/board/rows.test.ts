@@ -11,6 +11,7 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
 import { type Card } from "../../lib/board/card.ts";
+import { promiseEvidence } from "../../lib/board/sign.ts";
 import type { Actor } from "../../lib/board/contract.ts";
 import type { RoundSummary } from "../../lib/workflow/round.ts";
 import { resultInput } from "./render.ts";
@@ -60,7 +61,7 @@ const LONG_HEAD = "#4 Retry branches merge cleanly into main";
 
 describe("the facts a gate cannot state", () => {
 	test("says what a parked card waits on, in the words the listing uses", () => {
-		const parked = card({ lane: "blocked", blocked: { kind: "decision", note: "waiting on the API owner" } });
+		const parked = card({ lane: "blocked", waiting: { why: "waiting on the API owner", by: "billing-core", at: 1 } });
 		// The rollup's index line names the card and nothing else, so the row is the only place the
 		// reason is readable without opening the record — and it is the block's own sentence.
 		expect(boardRowLineFor()(parked, 120, fakeTheme)).toContain("waiting on the API owner");
@@ -68,7 +69,11 @@ describe("the facts a gate cannot state", () => {
 
 	test("says a sign nobody heard, and stays quiet once it landed", () => {
 		const executed = { planPath: "plans/7.md", log: [{ lane: "execute" as const, at: 2_000, by: "api-core" }] };
-		const owed = card({ lane: "execute", ...executed, review: { by: "lead", at: 3_000 } });
+		const owed = card({
+			lane: "execute",
+			...executed,
+			review: { by: "lead", at: 3_000, evidence: promiseEvidence({ planPath: "plans/7.md" }) },
+		});
 		expect(boardRowLineFor()(owed, 120, fakeTheme)).toContain("untold");
 		// Told is the record of a message that landed: the same card, one fact further on.
 		const heard = card({ lane: "execute", ...executed, review: { by: "lead", at: 3_000, told: { at: 4_000 } } });

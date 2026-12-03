@@ -16,7 +16,12 @@ describe("activityOf", () => {
 			card({
 				log: [
 					{ lane: "plan", at: NOW - 5_000, by: "team-lead" },
-					{ lane: "blocked", at: NOW - 4_000, by: "team-lead", block: { kind: "decision", note: "ask" } },
+					{
+						lane: "blocked",
+						at: NOW - 4_000,
+						by: "team-lead",
+						waiting: { why: "ask", by: "team-lead", at: NOW - 4_000 },
+					},
 				],
 				notes: [{ by: "team-lead", at: NOW - 3_000, text: "start here" }],
 				contract: {

@@ -18,6 +18,7 @@ import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/board/card.ts";
+import { promiseEvidence } from "../../lib/board/sign.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
@@ -78,7 +79,7 @@ describe("a session with no card in flight", () => {
 		const held = [planned()];
 		expect(gate(held, "read", { path: "lib/board/card.ts" })).toBeUndefined();
 		expect(gate(held, "grep", { pattern: "lane" })).toBeUndefined();
-		expect(gate(held, "board", { action: "move", card: "928", lane: "execute" })).toBeUndefined();
+		expect(gate(held, "board", { action: "advance", card: "928" })).toBeUndefined();
 		expect(gate(held, "session", { action: "claim", paths: "a.ts" })).toBeUndefined();
 		expect(gate(held, "todo", { items: [] })).toBeUndefined();
 	});
@@ -133,13 +134,11 @@ describe("a card on its way to execute", () => {
 	});
 
 	test("judges a blocked card by what its contract still owes", () => {
-		const blocked = planned({ lane: "blocked", blocked: { kind: "decision", note: "a ruling" } });
+		const blocked = planned({ lane: "blocked", waiting: { why: "a ruling", by: "billing-core", at: 1 } });
 		expect(gate([blocked], "write", { path: "a.ts" })).toContain(
 			"board: #928 is in blocked; a file write needs the card in execute.",
 		);
-		expect(gate([blocked], "write", { path: "a.ts" })).toContain(
-			"Move it back to plan, then record it with `contract`.",
-		);
+		expect(gate([blocked], "write", { path: "a.ts" })).toContain("Resume it, then record it with `contract`.");
 	});
 
 	test("refuses every shell, because no grammar admits a read-only one", () => {
@@ -175,7 +174,7 @@ describe("a session holding more than one card", () => {
 	});
 
 	test("names each lane when the cards disagree", () => {
-		const blocked = planned({ id: "929", lane: "blocked", blocked: { kind: "decision", note: "a ruling" } });
+		const blocked = planned({ id: "929", lane: "blocked", waiting: { why: "a ruling", by: "billing-core", at: 1 } });
 		expect(gate([planned(), blocked], "write", { path: "a.ts" })).toContain(
 			"board: #928 is in plan and #929 is in blocked;",
 		);
@@ -314,11 +313,13 @@ const ENABLED = { [ENV_DISABLED_EXTENSIONS]: "" };
 const boardAt = (options: { seat?: boolean; claim?: boolean; bus?: boolean; branch?: unknown[] } = {}) =>
 	guardedBoard({ track: temps.track, ...options });
 
-/** Where the card lands next, written straight to its file: the lanes' gates are not this suite's. */
-function relane(next: Awaited<ReturnType<typeof boardAt>>, lane: Card["lane"]): void {
+function relane(next: Awaited<ReturnType<typeof boardAt>>): void {
 	const file = cardFile(next.harness.agentDir, next.card.id);
 	const record = JSON.parse(readFileSync(file, "utf8")) as Card;
-	writeFileSync(file, JSON.stringify({ ...record, lane }));
+	const contract = record.contract ?? { goal: "", acceptance: "", scopeOut: "" };
+	const evidence = promiseEvidence({ contract, planPath: record.planPath });
+	record.contract = { ...contract, approved: { by: "the person", at: 1, person: true, evidence } };
+	writeFileSync(file, JSON.stringify(record));
 }
 
 describe("the handler the model meets", () => {
@@ -328,9 +329,8 @@ describe("the handler the model meets", () => {
 			const refused = await next.call("write", { path: "extensions/board/write-gate.ts" });
 			expect(refused?.block).toBe(true);
 			expect(refused?.reason).toContain(`#${next.card.id} is in plan`);
-			expect(refused?.reason).toContain("Record it with `contract`.");
 
-			relane(next, "execute");
+			relane(next);
 			// The board call is what tells the gate the set moved: one scan per turn, cleared by a
 			// call that writes cards — including this read, which costs one scan rather than a stale lane.
 			expect(await next.call("board", { action: "list" })).toBeUndefined();
@@ -343,7 +343,7 @@ describe("the handler the model meets", () => {
 		await withEnv(ENABLED, async () => {
 			const next = await boardAt();
 			expect((await next.call("write", { path: "a.ts" }))?.block).toBe(true);
-			relane(next, "execute");
+			relane(next);
 			// The same turn, after a move nobody reported: the cached lane still refuses. Cheap, and a
 			// stale allow is the failure this cache must never make.
 			expect((await next.call("write", { path: "extensions/board/write-gate.ts" }))?.block).toBe(true);

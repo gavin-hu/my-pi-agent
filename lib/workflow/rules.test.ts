@@ -19,6 +19,7 @@ import {
 	accepted,
 	applyOp,
 	approved,
+	approveOf,
 	boardOf,
 	CONTRACT,
 	claimed,
@@ -31,6 +32,8 @@ import {
 	mayOp,
 	NOW,
 	OTHER,
+	PERSON,
+	presentedApproval,
 	proved,
 	provedFor,
 	pulled,
@@ -191,15 +194,6 @@ describe("the contract", () => {
 		expect(repointed.contract?.goal).toBe(CONTRACT.goal);
 	});
 
-	test("re-recording the same plan and lines keeps the sign, and is a no-op", () => {
-		const card = approved();
-		const same = accepted(
-			applyOp(card, { kind: "contract", artifact: proved(), ...CONTRACT }, CORE, NOW, boardOf(card)),
-		);
-		expect(same.changed).toBe(false);
-		expect(same.card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
-	});
-
 	test("a changed line drops the approval, because the sign named a wording", () => {
 		const card = approved();
 		const reworded = stepOf(
@@ -230,7 +224,7 @@ describe("the contract", () => {
 		const pool = created();
 		expect(
 			refusal(applyOp(pool, { kind: "contract", artifact: proved(), ...CONTRACT }, LEAD, NOW, boardOf(pool))),
-		).toBe("#4 is in backlog; its contract is written in plan.");
+		).toBe("#4 is in backlog; its contract is written in plan or execute.");
 		const card = claimed();
 		expect(
 			refusal(applyOp(card, { kind: "contract", ...CONTRACT, artifact: proved("p.md") }, OTHER, NOW, boardOf(card))),
@@ -268,17 +262,17 @@ describe("move", () => {
 		expect(stepOf(complete, opening, CORE).lane).toBe("execute");
 	});
 
-	test("execute refuses a proof that belongs to another recorded path", () => {
-		const card = approved();
+	test("an approval refuses a proof that belongs to another recorded path", () => {
+		const card = presentedApproval(written());
 		const elsewhere = { record: "plans/other.md" };
-		expect(
-			refusal(applyOp(card, { kind: "move", lane: "execute", artifact: elsewhere }, CORE, NOW, boardOf(card))),
-		).toBe("#4's plan changed while it was being read; record it with `contract`.");
+		expect(refusal(applyOp(card, { kind: "approve", artifact: elsewhere }, PERSON, NOW, boardOf(card)))).toBe(
+			"#4's plan changed while it was being read; record it with `contract`.",
+		);
 	});
 
-	test("execute refuses a caller that recorded a plan but did not prove it", () => {
-		const card = approved();
-		expect(refusal(applyOp(card, { kind: "move", lane: "execute" }, CORE, NOW, boardOf(card)))).toBe(
+	test("an approval refuses a caller that recorded a plan but did not prove it", () => {
+		const card = presentedApproval(written());
+		expect(refusal(applyOp(card, { kind: "approve" }, PERSON, NOW, boardOf(card)))).toBe(
 			"#4's plan was not checked; record it with `contract`.",
 		);
 	});
@@ -300,52 +294,41 @@ describe("move", () => {
 		const checked = reviewed();
 		const noPlan = { ...checked, planPath: undefined } as Card;
 		expect(refusal(applyOp(noPlan, doneOf(noPlan), CORE, NOW, boardOf(noPlan)))).toBe(
-			"#4 has no plan recorded; move it back to plan, then record it with `contract`.",
+			"#4 has no plan recorded; record it with `contract`.",
 		);
 		expect(stepOf(checked, doneOf(checked), CORE).lane).toBe("done");
 	});
 
-	test("plan to done is not a route, and the refusal names the ones that are", () => {
-		const card = approved();
-		expect(refusal(applyOp(card, doneOf(card), CORE, NOW, boardOf(card)))).toBe(
-			"#4 is in plan; it can move to execute, or blocked, not done.",
-		);
+	test("a card in plan cannot close without a spot-check", () => {
+		const card = written();
+		expect(refusal(applyOp(card, doneOf(card), CORE, NOW, boardOf(card)))).toContain("no spot-check recorded");
 	});
 
-	test("a block records its kind and its sentence, and both are required of the kind", () => {
+	test("a park records its reason, and marks who and when", () => {
 		const card = executing();
-		expect(
-			refusal(applyOp(card, { kind: "move", lane: "blocked", blockedBy: "legal signs" }, CORE, NOW, boardOf(card))),
-		).toBe("a block needs a blocker: contract, dependency, decision.");
-		const blocked = stepOf(
-			card,
-			{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "legal signs" },
-			CORE,
-		);
-		expect(blocked).toMatchObject({ lane: "blocked", blocked: { kind: "decision", note: "legal signs" } });
+		const blocked = stepOf(card, { kind: "move", lane: "blocked", why: "legal signs" }, CORE);
+		expect(blocked).toMatchObject({ lane: "blocked", waiting: { why: "legal signs", by: CORE.label, at: NOW } });
 	});
 
-	test("a blocked card routes by its contract, not by the kind it was parked on", () => {
-		// Parked from `plan`: the contract gate still stands in front of `execute`, so the way
-		// back is planning — the kind of block has nothing to do with where the card may go.
-		const planned = stepOf(claimed(), { kind: "move", lane: "blocked", blocker: "decision" }, CORE);
+	test("a parked plan card resumes to plan, and a parked executing card to execute", () => {
+		// Parked from `plan`: the contract gate still stands in front of `execute`, so the way back is
+		// planning — a card resumes in the lane its own facts allow.
+		const planned = stepOf(claimed(), { kind: "move", lane: "blocked", why: "parked" }, CORE);
 		expect(
 			refusal(
 				applyOp(planned, { kind: "move", lane: "execute", artifact: provedFor(planned) }, CORE, NOW, boardOf(planned)),
 			),
 		).toContain("missing: goal, acceptance, scopeOut, verify.");
 		expect(stepOf(planned, { kind: "move", lane: "plan" }, CORE).lane).toBe("plan");
-		// Parked from `execute`: it already carries the contract and its approval, so it resumes.
-		const parked = stepOf(executing(), { kind: "move", lane: "blocked", blocker: "dependency" }, CORE);
+		// Parked from `execute`: it already carries the contract and its approval, so it resumes there.
+		const parked = stepOf(executing(), { kind: "move", lane: "blocked", why: "parked" }, CORE);
 		expect(stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE).lane).toBe("execute");
-		// And a parked card may still be re-planned, as it may from `execute`.
-		expect(stepOf(parked, { kind: "move", lane: "plan" }, CORE).lane).toBe("plan");
 	});
 
 	test("a spot-check does not survive a park, so finishing needs a fresh look", () => {
 		// The look was at work somebody then decided was not finished, so the gate asks again
 		// rather than signing the older state.
-		const parked = stepOf(reviewed(), { kind: "move", lane: "blocked", blocker: "decision" }, CORE);
+		const parked = stepOf(reviewed(), { kind: "move", lane: "blocked", why: "parked" }, CORE);
 		expect("review" in parked).toBe(false);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
@@ -354,28 +337,17 @@ describe("move", () => {
 	});
 
 	test("a blocked card resumes in execute, and its block is cleared on the way", () => {
-		const parked = stepOf(
-			executing(),
-			{ kind: "move", lane: "blocked", blocker: "dependency", blockedBy: "a link" },
-			CORE,
-		);
+		const parked = stepOf(executing(), { kind: "move", lane: "blocked", why: "a link" }, CORE);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(resumed.lane).toBe("execute");
-		expect("blocked" in resumed).toBe(false);
+		expect("waiting" in resumed).toBe(false);
 		// The transition that parked it keeps what it was: the present record is deleted, the
 		// history is not, so "why did this sit" survives the resume.
-		expect(resumed.log?.find((entry) => entry.lane === "blocked")?.block).toEqual({
-			kind: "dependency",
-			note: "a link",
-		});
+		expect(resumed.log?.find((entry) => entry.lane === "blocked")?.waiting?.why).toBe("a link");
 	});
 
 	test("a block lives only in the blocked lane: leaving it clears the record", () => {
-		const parked = stepOf(
-			executing(),
-			{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "legal" },
-			CORE,
-		);
+		const parked = stepOf(executing(), { kind: "move", lane: "blocked", why: "legal" }, CORE);
 		// Release and reclaim are the two routes back to the pool, and neither may carry a block
 		// into a lane that does not have one. The log keeps what the park was.
 		for (const [op, actor] of [
@@ -384,68 +356,43 @@ describe("move", () => {
 		] as const) {
 			const back = stepOf(parked, op, actor);
 			expect(back.lane).toBe("backlog");
-			expect("blocked" in back).toBe(false);
-			expect(back.log?.find((entry) => entry.lane === "blocked")?.block).toEqual({ kind: "decision", note: "legal" });
+			expect("waiting" in back).toBe(false);
+			expect(back.log?.find((entry) => entry.lane === "blocked")?.waiting?.why).toBe("legal");
 		}
-		// And a claim out of the pool starts clean, so an executing card never reads a block.
+		// And a claim out of the pool starts clean, so an executing card never reads a park.
 		const released = stepOf(parked, { kind: "release" }, CORE);
 		const reclaimed = stepOf(released, { kind: "claim" }, CORE);
-		expect(reclaimed.lane).toBe("plan");
-		expect("blocked" in reclaimed).toBe(false);
+		// A released card keeps its contract and approval, so taking it back opens `execute` by derivation.
+		expect(reclaimed.lane).toBe("execute");
+		expect("waiting" in reclaimed).toBe(false);
 	});
 
 	test("a resume into a full lane says what a blocked card can do about it", () => {
 		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
 		// A park frees a slot rather than reserving one, so the lane can refill while it waits.
-		const parked = stepOf(
-			executing(),
-			{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "legal" },
-			CORE,
-		);
+		const parked = stepOf(claimed(), { kind: "move", lane: "blocked", why: "legal" }, CORE);
 		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
 		expect(refusal(applyOp(parked, { kind: "move", lane: "plan" }, CORE, NOW, boardOf(...full, parked), config))).toBe(
 			"#4 cannot enter plan: 3 cards are already being planned (the limit is 3); wait for a slot, or release it back to the pool.",
 		);
 	});
 
-	test("a blocker belongs to a move into blocked, and nowhere else", () => {
+	test("a park is recorded by a move to blocked, and nowhere else", () => {
 		const card = approved();
-		expect(
-			refusal(
-				applyOp(
-					card,
-					{ kind: "move", lane: "execute", blocker: "decision", artifact: provedFor(card) },
-					CORE,
-					NOW,
-					boardOf(card),
-				),
-			),
-		).toBe("a blocker is recorded by a move to blocked, not to execute.");
+		expect(refusal(applyOp(card, { kind: "move", lane: "execute", why: "legal" }, CORE, NOW, boardOf(card)))).toBe(
+			"a park is recorded by a move to blocked, not to execute.",
+		);
 	});
 
 	test("a reason is fixed while the card is parked, and the refusal says how to change it", () => {
-		const parked = stepOf(
-			executing(),
-			{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "legal" },
-			CORE,
-		);
-		expect(
-			refusal(
-				applyOp(
-					parked,
-					{ kind: "move", lane: "blocked", blocker: "dependency", blockedBy: "a link" },
-					CORE,
-					NOW,
-					boardOf(parked),
-				),
-			),
-		).toBe(
-			"#4 is blocked; its reason is fixed while the card is parked — resume it, then park it again with the new sentence.",
+		const parked = stepOf(executing(), { kind: "move", lane: "blocked", why: "legal" }, CORE);
+		expect(refusal(applyOp(parked, { kind: "move", lane: "blocked", why: "a link" }, CORE, NOW, boardOf(parked)))).toBe(
+			"#4 is parked; its reason is fixed while the card is parked — resume it, then park it again with the new sentence.",
 		);
 	});
 
 	test("a spot-check does not survive a park, so finishing needs a fresh look", () => {
-		const parked = stepOf(reviewed(), { kind: "move", lane: "blocked", blocker: "decision" }, CORE);
+		const parked = stepOf(reviewed(), { kind: "move", lane: "blocked", why: "parked" }, CORE);
 		expect("review" in parked).toBe(false);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
@@ -453,10 +400,11 @@ describe("move", () => {
 		);
 	});
 
-	test("execute to plan is re-planning, and it clears the spot-check", () => {
+	test("contract re-plans an executing card, dropping the approval", () => {
 		const card = reviewed();
-		const replanned = stepOf(card, { kind: "move", lane: "plan" }, CORE);
+		const replanned = stepOf(card, { kind: "contract", artifact: provedFor(card), ...CONTRACT }, CORE);
 		expect(replanned.lane).toBe("plan");
+		expect(replanned.contract?.approved).toBeUndefined();
 		expect("review" in replanned).toBe(false);
 	});
 
@@ -495,46 +443,27 @@ describe("move", () => {
 		).toBe(false);
 	});
 
-	test("refuses the execute pull when that lane is full", () => {
-		const full = ["1", "2", "3", "4", "5"].map((id) => executing(ready(id, CORE)));
-		const queued = ready("9", CORE);
+	test("an approval refuses a full execute lane", () => {
+		const full = ["1", "2", "3", "4", "5"].map((id) => ready(id, CORE));
+		const base = stepOf(pulled("9", CORE), { kind: "contract", artifact: proved("plans/9.md"), ...CONTRACT }, CORE);
+		const queued = presentedApproval(base);
 		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
-		expect(
-			refusal(
-				applyOp(
-					queued,
-					{ kind: "move", lane: "execute", artifact: provedFor(queued) },
-					CORE,
-					NOW,
-					boardOf(...full, queued),
-					config,
-				),
-			),
-		).toBe(
+		expect(refusal(applyOp(queued, approveOf(queued), PERSON, NOW, boardOf(...full, queued), config))).toBe(
 			"#9 cannot enter execute: 5 cards are already executing (the limit is 5); finish, block, or release one first.",
 		);
 	});
 
-	test("an unfinished dependency gates execute and done, not planning", () => {
+	test("an unfinished dependency gates the approval and the close, not planning", () => {
 		const blocker = ready("1", OTHER);
-		const waiting = { ...ready("2", CORE), dependsOn: [blocker.id] };
+		const base = stepOf(pulled("2", CORE), { kind: "contract", artifact: proved("plans/2.md"), ...CONTRACT }, CORE);
+		const waiting = { ...presentedApproval(base), dependsOn: [blocker.id] };
 		// Planning a card that waits is allowed: the contract is what the wait is read against.
-		expect(
-			refusal(
-				applyOp(
-					waiting,
-					{ kind: "move", lane: "execute", artifact: provedFor(waiting) },
-					CORE,
-					NOW,
-					boardOf(blocker, waiting),
-				),
-			),
-		).toContain("waits on");
+		expect(refusal(applyOp(waiting, approveOf(waiting), PERSON, NOW, boardOf(blocker, waiting)))).toContain("waits on");
 		// Finishing is the other question the link answers: work that starts late cannot close
 		// first, and a link recorded while the card was already executing is the way in.
 		const finished = { ...reviewed(), dependsOn: [blocker.id] };
 		expect(refusal(applyOp(finished, doneOf(finished), CORE, NOW, boardOf(blocker, finished)))).toBe(
-			"#4 waits on #1 (plan).",
+			"#4 waits on #1 (execute).",
 		);
 	});
 });
@@ -602,7 +531,7 @@ describe("note and edit", () => {
 		// entry and the oldest drops.
 		let card = claimed();
 		for (let round = 0; round < MAX_LOG + 2; round++) {
-			card = stepOf(card, { kind: "move", lane: "blocked", blocker: "contract" }, CORE);
+			card = stepOf(card, { kind: "move", lane: "blocked", why: "parked" }, CORE);
 			card = stepOf(card, { kind: "move", lane: "plan" }, CORE);
 		}
 		expect(card.log?.length).toBe(MAX_LOG);

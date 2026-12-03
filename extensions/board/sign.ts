@@ -64,6 +64,9 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 		return { text: `board: sign ${cardRef(id)} failed — ${messageOf(error)}`, tone: "error" };
 	}
 	if (!result.ok) return { text: `board: ${result.error}`, tone: "info" };
+	// An approval is the crossing into `execute`, so the bus claims the card's paths here, exactly as
+	// the tool's own write would: the sign is the lane change now.
+	if (sign === "approve" && result.changed) await door.session.cross(ctx, result).catch(() => undefined);
 	// The noun is the gate's, because the lane is what decided which signature the person just wrote.
 	const noun = sign === "approve" ? "contract" : "work";
 	// The close is a review's fact and never an approval's, so the word decides whether the card is
