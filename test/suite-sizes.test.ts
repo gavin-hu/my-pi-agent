@@ -103,7 +103,7 @@ const LONG_SUITES: Record<string, number> = {
 	// this card split it, which is why there is no entry for it here.
 	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
 	// modules and the request matrix are one question — which edge is allowed — asked four ways.
-	"test/layering.test.ts": 519,
+	"test/layering.test.ts": 518,
 	"test/dependencies.test.ts": 627,
 	"test/release.test.ts": 601,
 	"test/settings-coverage.test.ts": 493,
@@ -124,7 +124,7 @@ const LONG_SUITES: Record<string, number> = {
  * runtime double moved to `test/helpers/plan-command.ts` (#862), and the `any` ban's pass took 124
  * more off it.
  */
-const LONG_SUITE_TOTAL = 46221;
+const LONG_SUITE_TOTAL = 46220;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 
