@@ -20,6 +20,7 @@ import { basename, resolve } from "node:path";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../lib/core/text.ts";
+import { lazy } from "../../lib/core/lazy.ts";
 import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import type { Policy } from "../../lib/host/policy.ts";
@@ -29,7 +30,7 @@ import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
 import { sameSections, sectionDigests, type SectionDigest } from "./plan-text.ts";
-import type { PlanModeEntry, ReviewBaselineEntry, SeededStepsEntry } from "./types.ts";
+import type { PlanDeferred, PlanModeEntry, ReviewBaselineEntry, SeededStepsEntry } from "./types.ts";
 
 /** The one model-facing tool: every planning verb is one of its actions. */
 export const PLAN_TOOL = PLAN_TOOL_NAME;
@@ -106,6 +107,11 @@ export interface PlanRuntime {
 	restore(ctx: ExtensionContext): void;
 	/** Plan-file storage for the `write` and `exit` actions. */
 	plans: PlanStore;
+	/**
+	 * The four modules a call needs and registration does not: one loader each, so a target has
+	 * one `import()` literal and every site shares its first load.
+	 */
+	deferred: PlanDeferred;
 	/** Whether `toolName` is the `plan` tool (not a same-named impostor) the read-only guard exempts. */
 	isOwnTool(toolName: string): boolean;
 	/** Path of the most recently written plan, for the footer chip. */
@@ -215,6 +221,23 @@ function statusName(path: string): string {
 	return truncateToWidth(name, STATUS_NAME_LENGTH, "…");
 }
 
+/**
+ * The record every site reaches its deferred modules through.
+ *
+ * One `lazy` per target and one literal per target: a module the entry defers from several
+ * places — the store's writes, the sweep after a save, the one at session start — is evaluated
+ * once, and a site that already holds the runtime needs no parameter of its own. `lazy`
+ * remembers a successful load only, so a failed one can be asked again.
+ */
+export function planDeferred(): PlanDeferred {
+	return {
+		planFiles: lazy(() => import("./plan-files.ts")),
+		planCompose: lazy(() => import("./plan-compose.ts")),
+		prune: lazy(() => import("./prune.ts")),
+		storePaths: lazy(() => import("../../lib/store-paths.ts")),
+	};
+}
+
 export function createPlanRuntime(
 	pi: ExtensionAPI,
 	policy: Pick<Policy, "allows">,
@@ -228,7 +251,8 @@ export function createPlanRuntime(
 	const reviewedPlans = new Map<string, SectionDigest[]>();
 	/** The steps each approval appended, so the next approval can replace its own leftovers. */
 	const seededPlans = new Map<string, string[]>();
-	const plans = createPlanStore(pi);
+	const deferred = planDeferred();
+	const plans = createPlanStore(pi, { deferred });
 	// What plan mode hides is the registry's, and only names it hid itself come back: a list kept here
 	// would be a second memory of a set that has one owner (#1154).
 	const tools = createToolSetNarrowings(pi);
@@ -331,6 +355,7 @@ export function createPlanRuntime(
 			if (ctx) setStatus(ctx);
 		},
 		plans,
+		deferred,
 		isOwnTool,
 		lastPlanPath: () => lastPlanPath,
 		setLastPlan: (ctx, path) => {
