@@ -114,15 +114,16 @@ const LONG_SUITES: Record<string, number> = {
 };
 
 /**
- * The named suites' total, written down so only a split can move it.
+ * The ceiling the named suites' heights must stay under.
  *
- * 43,485 was the ceiling for the declared suites; the seven root contracts named below it are
- * 4,274 more. The ledger measures 41,711 + 4,274 = 45,985 against the 46,272 below, and the
- * 287-line gap is history rather than permission — a split lowers the ceiling, and nothing raises
- * it again. `extensions/plan/commands.test.ts` left this table when its store's words moved to
- * `plans-command.test.ts`, which took 515 off it (#1105); it had come down 48 before that when its
- * runtime double moved to `test/helpers/plan-command.ts` (#862), and the `any` ban's pass took 124
- * more off it.
+ * The check is `namedTotal(LONG_SUITES) <= LONG_SUITE_TOTAL`, so this is a ceiling above the entries'
+ * sum rather than the sum itself: the room between the two is spent when a recorded height grows, and
+ * a split is what lowers the ceiling itself. A row leaves this table when its suite falls back under
+ * the bar — the goal refactor `64ef1fecb` took two that way, and the ceiling did not move with them —
+ * while `staleEntries` fails a row whose suite fits again, so the table cannot keep one quietly.
+ *
+ * No count is written here on purpose: the two numbers that matter are the constant below and the sum
+ * of the table above, and a third would be one nobody recomputes.
  */
 const LONG_SUITE_TOTAL = 46183;
 
