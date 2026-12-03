@@ -43,7 +43,6 @@ import {
 	DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG,
 	normalizeConfig as normalizeFileBrowseConfig,
 } from "../extensions/file-browse/config/config.ts";
-import { DEFAULT_GOAL_CONFIG, normalizeGoalConfig } from "../extensions/goal/config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_JOB_CONFIG,
 	normalizeConfig as normalizeJobConfig,
@@ -182,12 +181,6 @@ const SECTIONS: readonly SectionCase[] = [
 			maxDiffLines: "a rendering limit, not a preference",
 			maxFiles: "a rendering limit, not a preference",
 		},
-	},
-	{
-		section: "goal",
-		defaults: DEFAULT_GOAL_CONFIG,
-		normalize: (raw) => normalizeGoalConfig(raw, DEFAULT_GOAL_CONFIG),
-		jsonOnly: { achieved: "how a finished goal looks, set once" },
 	},
 	{
 		section: "job",

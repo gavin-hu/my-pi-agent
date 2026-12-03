@@ -2,45 +2,38 @@
  * Terminal rendering for the goal.
  *
  * Two surfaces share one vocabulary. The persistent above-editor widget is a
- * single label-first rail line (`Goal · active · <objective>`, dimmed once
- * achieved), matching the `todo` and `jobs` widgets. The transcript result is
- * the status header alone (`Goal · active`): the call line already names the
- * objective, so the result only states the new status.
+ * single label-first rail line (`Goal · active · <objective>`, dimmed once the
+ * goal is done), matching the `todo` and `jobs` widgets. The transcript result is
+ * the status header alone (`Goal · done`): the call line already names the
+ * objective, so the result only states the new state.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type Component } from "@earendil-works/pi-tui";
 import { RenderCache } from "../../lib/tui/render-cache.ts";
 import { goalHeader, goalLine } from "./format.ts";
-import type { AchievedStyle, Goal } from "./types.ts";
+import type { Goal } from "./types.ts";
 
 /** Widget key used with `ctx.ui.setWidget()`. */
 export const WIDGET_KEY = "goal-widget";
 
-export interface GoalWidgetOptions {
-	/** `hide` removes an achieved goal; `show` renders the one-line rail. */
-	achieved?: AchievedStyle;
+/** Rows for the goal widget: a single rail line, or nothing once the goal is done. */
+export function goalWidgetLines(goal: Goal, theme: Theme, width: number): string[] {
+	if (goal.status === "done") return [];
+	return [truncateToWidth(goalLine(goal, theme), Math.max(1, width), "…")];
 }
 
-/** Rows for the goal widget: a single rail line, or nothing when hidden. */
-export function goalWidgetLines(goal: Goal, theme: Theme, width: number, options: GoalWidgetOptions = {}): string[] {
-	const w = Math.max(1, width);
-	if (goal.status === "achieved" && options.achieved === "hide") return [];
-	return [truncateToWidth(goalLine(goal, theme), w, "…")];
-}
-
-/** Persistent widget body shown above the editor whenever a goal exists. */
+/** Persistent widget body shown above the editor while the goal is pursued. */
 export class GoalWidget implements Component {
 	constructor(
 		private readonly goal: Goal,
 		private readonly theme: Theme,
-		private readonly options: GoalWidgetOptions = {},
 	) {}
 
 	invalidate(): void {}
 
 	render(width: number): string[] {
-		return goalWidgetLines(this.goal, this.theme, Math.max(1, width), this.options);
+		return goalWidgetLines(this.goal, this.theme, Math.max(1, width));
 	}
 }
 

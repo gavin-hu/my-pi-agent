@@ -1,6 +1,6 @@
 /**
- * The plan extension's Pi integration: registration and disablement, the enter and
- * toggle requests from other extensions, session restore and shutdown, injected context,
+ * The plan extension's Pi integration: registration and disablement, the toggle and
+ * leave requests from other extensions, session restore and shutdown, injected context,
  * and the command. The per-call tool gate has its own suite, `gate.test.ts`.
  *
  * Every hook is driven through the shared fake runtime and context doubles, so
@@ -11,12 +11,12 @@ import { describe, expect, test } from "bun:test";
 import planMode, { PLAN_MODE_MARKER } from "./index.ts";
 import { PLAN_TOOL } from "./runtime.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { requestPlanMode, requestPlanToggle } from "../../lib/host/mode-entry.ts";
+import { requestPlanToggle } from "../../lib/host/mode-entry.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { otherMessage } from "../../test/helpers/entries.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
-import { resultEntry } from "../../test/helpers/fixtures/goal.ts";
+import { olderGoalEntry, resultEntry } from "../../test/helpers/fixtures/goal.ts";
 import {
 	enabledPlanPi as enabledPi,
 	planCtx,
@@ -50,7 +50,7 @@ describe("plan-mode registration", () => {
 	});
 });
 
-describe("plan-mode entry requests", () => {
+describe("plan-mode requests", () => {
 	async function listening() {
 		const fakePi = makePlanPi({ active: ["read", "bash", "write", "todo", PLAN_TOOL] });
 		planMode(fakePi.pi);
@@ -58,42 +58,6 @@ describe("plan-mode entry requests", () => {
 		await emit(fakePi.pi, "session_start", { reason: "startup" }, start.ctx);
 		return fakePi;
 	}
-
-	test("enables plan mode for a caller that already has the user's consent", async () => {
-		const fakePi = await listening();
-		const caller = planCtx({ mode: "rpc", hasUI: true });
-
-		expect(await requestPlanMode(fakePi.pi, caller.ctx)).toBe(true);
-
-		const entry = fakePi.entries.at(-1)?.data as { enabled: boolean; removed: string[] };
-		expect(entry.enabled).toBe(true);
-		expect(entry.removed).toContain("write");
-		expect(fakePi.activeTools()).not.toContain("write");
-		// The caller's context paints the footer, so goal keeps the chip in sync.
-		expect(caller.statusCalls.at(-1)?.key).toBe("plan-mode");
-	});
-
-	test("reports an already-enabled mode without a second entry", async () => {
-		const fakePi = makePlanPi({ active: ["read", "write"] });
-		planMode(fakePi.pi);
-		await emit(fakePi.pi, "session_start", { reason: "startup" }, planCtx({ branch: [stateEntry(true)] }).ctx);
-		const before = fakePi.entries.length;
-
-		expect(await requestPlanMode(fakePi.pi, planCtx().ctx)).toBe(true);
-		expect(fakePi.entries.length).toBe(before);
-	});
-
-	test("reports false when the plan extension is not loaded", async () => {
-		const bare = makePlanPi();
-		expect(await requestPlanMode(bare.pi, planCtx().ctx)).toBe(false);
-	});
-
-	test("stops answering entry requests after shutdown", async () => {
-		const fakePi = await listening();
-		await emit(fakePi.pi, "session_shutdown", {}, planCtx().ctx);
-
-		expect(await requestPlanMode(fakePi.pi, planCtx().ctx)).toBe(false);
-	});
 
 	test("toggles for a caller, answering with each state", async () => {
 		const fakePi = await listening();
@@ -174,11 +138,12 @@ describe("plan-mode context injection", () => {
 		expect(result.message.content).toContain("- Current session goal: Add rate limiting");
 	});
 
-	test("restates a draft goal the plan is being designed against", async () => {
+	test("restates a goal an older build recorded as a draft", async () => {
+		// `planning` is not a state of this build; the fold reads it as active, and plan restates it.
 		const fakePi = makePlanPi({ active: ["read", "bash", PLAN_TOOL] });
 		planMode(fakePi.pi);
 		const { ctx } = planCtx({
-			branch: [stateEntry(true), resultEntry({ objective: "Add rate limiting", status: "planning" })],
+			branch: [stateEntry(true), olderGoalEntry("Add rate limiting", "planning")],
 		});
 		await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
 
@@ -187,11 +152,11 @@ describe("plan-mode context injection", () => {
 		expect(result.message.content).toContain("- Current session goal: Add rate limiting");
 	});
 
-	test("does not restate an achieved goal", async () => {
+	test("does not restate a finished goal", async () => {
 		const fakePi = makePlanPi({ active: ["read", "bash", PLAN_TOOL] });
 		planMode(fakePi.pi);
 		const { ctx } = planCtx({
-			branch: [stateEntry(true), resultEntry({ objective: "done already", status: "achieved" })],
+			branch: [stateEntry(true), olderGoalEntry("done already", "achieved")],
 		});
 		await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
 

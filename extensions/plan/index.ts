@@ -28,7 +28,6 @@ import { sanitizeLine } from "../../lib/core/text.ts";
 import { isPursued, type Goal } from "../../lib/goal/record.ts";
 import {
 	READ_ONLY_SUMMARY,
-	PLAN_ENTER_REQUEST,
 	PLAN_LEAVE_REQUEST,
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
@@ -147,9 +146,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	});
 
 	// Another extension asks on these channels instead of calling a tool it cannot
-	// reach from a command or editor context: `goal` offers plan mode as a phase, and
-	// bytefly's editor binds Shift+Tab to the toggle. The asker owns the user's answer,
-	// so enabling here must not ask again, and a toggle answers with the state it left.
+	// reach from a command or editor context: `board` needs plan off before a lead
+	// write, and bytefly's editor binds Shift+Tab to the toggle. The asker owns the
+	// user's answer, so a toggle answers with the state it left.
 	const unsubscribes: Array<() => void> = [];
 	const listenForRequests = (): void => {
 		for (const unsubscribe of unsubscribes) unsubscribe();
@@ -157,19 +156,6 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// The channel's own fact is the context it answers through; the rest of the guard — an object
 		// with a `respond` — is `answerOn`'s, here because four other listeners needed it too.
 		const answers = (request: PlanModeRequest): boolean => request.ctx !== undefined;
-		unsubscribes.push(
-			answerOn(
-				pi,
-				PLAN_ENTER_REQUEST,
-				(request) => {
-					if (!runtime.isEnabled()) runtime.enable(request.ctx);
-					// What the mode is rather than what the call was: a branch whose mode refuses plan
-					// answers `false`, so the asker proceeds without a phase it never entered.
-					return runtime.isEnabled();
-				},
-				answers,
-			),
-		);
 		unsubscribes.push(
 			answerOn(
 				pi,

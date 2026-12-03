@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `goal`: one displayed objective, two states, three verbs (#1184)
+
 - `docs`: plan file schema 2: markdown sections over a bottom ledger, signed per section (#1183)
 
 - `notices`: one session-wide pending drain — counts to the model, bodies to the tool (#1178)
