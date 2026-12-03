@@ -295,7 +295,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		// The close seam exists before any bridge can, so a shutdown never has to load it.
 		const seam = await closeSeam();
 		// The previous session's close may still be in flight: wait for it inside its own budget
-		// rather than opening a second poller onto the account it is releasing (#1199).
+		// rather than opening a second poller onto the account it is releasing (#1201).
 		await seam.reclaim("wechat");
 		if (stopped || signal?.aborted) return;
 		const built = bridge ?? (await ensure(ctx));
@@ -510,7 +510,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		stopped = true;
 		const ui = ctxRef?.ui;
 		// A session can end while its deferred start is still opening: abort it synchronously,
-		// and the close runs behind the deadline rather than on the host's clock (#1199).
+		// and the close runs behind the deadline rather than on the host's clock (#1201).
 		starting?.abort();
 		starting?.done.catch(() => {});
 		const closing = bridge;

@@ -263,7 +263,7 @@ export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}
 	});
 
 	pi.on("session_shutdown", () => {
-		// The close is bounded and backgrounded; the host gets nothing to await (#1199).
+		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void stop().catch(() => {});
 	});
 }
