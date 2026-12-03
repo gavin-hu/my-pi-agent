@@ -32,8 +32,8 @@ import {
 	watchChip,
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
-import type { VerbPress } from "../../../lib/tui/verbs.ts";
-import { storeCounts, storeRows } from "./store.ts";
+import { storeCounts, storeItems, storeRows } from "./store.ts";
+import { verbHints } from "../../../lib/tui/verbs.ts";
 import { BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The scopes `Tab` cycles through. */
@@ -244,6 +244,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 					watching,
 					this.board?.status.onBus !== false,
 					this.board?.status.unaccounted?.count ?? 0,
+					this.board?.status.degraded ?? [],
 				);
 			}
 			case "inbox": {
@@ -284,11 +285,23 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		// keeps the first hints and drops the rest, so the undiscoverable ones lead.
 		const tail: ScreenHint[] = [`${GLYPHS.update}/${GLYPHS.hintDown}`, "PgUp/PgDn"];
 		const open: ScreenHint[] = rows.length > 0 ? [{ text: "Enter open", color: "accent" }] : [];
-		return ["Esc", tab(this.nextScope()), ...this.verbHints(focused), ...open, this.watchHint(), ...tail];
+		return [
+			"Esc",
+			tab(this.nextScope()),
+			...verbHints(BOARD_VERBS, focused, this.verbContext()),
+			...open,
+			this.watchHint(),
+			...tail,
+		];
 	}
 
 	protected detailHints(row: BoardRow | undefined): ScreenHint[] {
-		return ["Esc back", ...this.verbHints(row), `${GLYPHS.update}/${GLYPHS.hintDown} scroll`, "g/G ends"];
+		return [
+			"Esc back",
+			...verbHints(BOARD_VERBS, row, this.verbContext()),
+			`${GLYPHS.update}/${GLYPHS.hintDown} scroll`,
+			"g/G ends",
+		];
 	}
 
 	protected detailFor(row: BoardRow): DetailContents {
@@ -353,61 +366,24 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			this.toggleWatch();
 			return;
 		}
-		this.press(key, focused);
+		this.pressVerb(BOARD_VERBS, key, focused, this.verbContext());
 	}
 
 	protected handleDetailVerb(key: string, row: BoardRow): boolean {
-		return this.press(key, row);
+		return this.pressVerb(BOARD_VERBS, key, row, this.verbContext());
 	}
 
-	/** One press of a board verb: say why not, ask first, or run it — and show the line it answers. */
-	private press(key: string, row: BoardRow | undefined): boolean {
-		const verb = BOARD_VERBS.find((candidate) => candidate.key === key);
-		if (verb === undefined) return false;
-		const pressed: VerbPress = verb.press(row, this.verbContext());
-		switch (pressed.kind) {
-			case "none":
-				return false;
-			case "say":
-				this.notify(pressed.text);
-				return true;
-			case "run":
-				this.runVerb(pressed.run);
-				return true;
-			case "compose":
-				this.compose(pressed.prompt, (text) => this.runVerb(() => pressed.run(text)));
-				return true;
-			case "ask":
-				this.confirm(pressed.prompt, () => this.runVerb(pressed.run));
-				return true;
-		}
-	}
-
-	/** Every verb's run ends the same way: its own line in the footer, or the failure it threw. */
-	private runVerb(run: () => Promise<string>): void {
-		void run()
-			.then((line) => this.notify(line))
-			.catch((error) => this.notify(messageOf(error)));
-	}
-
-	/** The verbs' view of the bus: this session's id, and the two removals it may reach. */
+	/** The verbs' view of the bus: this session's id, the tab it is looking at, and what it may end. */
 	private verbContext(): VerbContext {
 		return {
 			me: this.me(),
+			scope: this.scope,
+			unowned: () => storeItems(this.board?.status),
 			release: (path) => this.callbacks.releaseClaim(path),
 			discard: (ids) => this.callbacks.discard(ids),
 			reply: (message, text) => this.callbacks.reply(message, text),
 			removeRecord: (id) => this.callbacks.removeRecord(id),
 		};
-	}
-
-	/** The removals the footer offers for this row, in the table's order. */
-	private verbHints(row: BoardRow | undefined): ScreenHint[] {
-		const context = this.verbContext();
-		return BOARD_VERBS.flatMap((verb) => {
-			const label = verb.hint(row, context);
-			return label === undefined ? [] : [{ text: `${verb.key} ${label}`, color: "warn" as const }];
-		});
 	}
 
 	private me(): string {

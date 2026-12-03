@@ -11,7 +11,8 @@
  * - **A lead's card counts what waits for it.** The eye starts top-left while the queue is in
  *   the middle column, so the first card points at it: `1 needs you`.
  * - **A quiet session's pill carries its age.** "quiet" alone does not tell a lead whether to
- *   reclaim the card a session dropped; the heartbeat age does.
+ *   reclaim the card a session dropped; the heartbeat age does — and a working session's does the
+ *   same for its turn, so a long think reads differently from a stuck one.
  *
  * A label the bus has no record of, holding nothing, is history — not a row, and not a fold: the
  * column is about who is here, so the row that stated those labels once each is gone with them.
@@ -26,7 +27,6 @@ const fleetTemplate = String.raw`(function () {
   var board = window.bfBoard || (window.bfBoard = {});
   var el = board.el;
   var chipNode = board.chipNode;
-  var ago = board.ago;
   var plural = board.plural;
   var unreadableText = board.unreadableText;
 
@@ -55,7 +55,7 @@ const fleetTemplate = String.raw`(function () {
     return letters.slice(0, 2).join("").toUpperCase();
   }
 
-  /** How the session is doing, as a pill: the word, the age a quiet one needs, and a dot. */
+  /** How the session is doing, as a pill: the word, the age a quiet or a working one needs, and a dot. */
   function statePill(agent) {
     var pill = el("span", N.agentState);
     pill.setAttribute("data-state", agent.state);
@@ -65,16 +65,31 @@ const fleetTemplate = String.raw`(function () {
     pill.appendChild(dot);
     if (agent.working) {
       // A turn is a different fact from a heartbeat, and the one a lead picking a card up needs:
-      // "working" is a session that will read the handoff at the end of its turn.
-      pill.appendChild(document.createTextNode("working"));
-      pill.setAttribute("aria-label", "working, inside a turn");
+      // "working" is a session that will read the handoff at the end of its turn. The turn's age is
+      // what tells a long think from a stuck one, and it is a stamp rather than text: the ticker
+      // rewrites it, so a minute passing costs no frame and the column keeps the reader's place.
+      if (agent.turnAt === undefined) {
+        // A record written before the clock was carried: the word alone, never an age guessed at.
+        pill.appendChild(document.createTextNode("working"));
+        pill.setAttribute("aria-label", "working, inside a turn");
+        return pill;
+      }
+      pill.appendChild(document.createTextNode("working "));
+      pill.appendChild(board.stamp(agent.turnAt, "working for {age}", true));
+      // The group is spoken from the stamp beside its word, so the label moves with the age rather
+      // than freezing at the paint that made them both.
+      pill.setAttribute("data-at-spoken", "1");
+      board.speak(pill);
       return pill;
     }
     var word = STATE_WORD[agent.state] || agent.state;
     if (agent.state === "quiet" && agent.seen !== undefined) {
       pill.appendChild(document.createTextNode("quiet "));
-      pill.appendChild(board.stamp(agent.seen, undefined, true));
-      pill.setAttribute("aria-label", "quiet for " + ago(agent.seen));
+      // The wording is the stamp's as well as the pill's: one string templates the hover and the
+      // spoken name, which is what keeps a second copy from drifting.
+      pill.appendChild(board.stamp(agent.seen, "quiet for {age}", true));
+      pill.setAttribute("data-at-spoken", "1");
+      board.speak(pill);
       return pill;
     }
     pill.appendChild(document.createTextNode(word));
@@ -253,9 +268,10 @@ const fleetTemplate = String.raw`(function () {
    * The column, as a signature and a builder: the facts its cards print, and the drawing.
    *
    * The signature is what keeps a frame from repainting a card the reader is on: it lists the
-   * facts the rows read and nothing that moves on its own — a heartbeat is not one, and a
-   * working turn is. The filter is not one either: it narrows the cards, and this column is
-   * about who is here.
+   * facts the rows read and nothing that moves on its own — a heartbeat is not one, an age is not
+   * one, and a turn's *start* is. A fact no cell draws is not one either: the landed count is on
+   * the row and printed nowhere here, so signing it bought a rebuild without a pixel. The
+   * filter is not one either: it narrows the cards, and this column is about who is here.
    */
   board.fleetColumn = function (view, decisions) {
     var joined = board.rosterOf(view);
@@ -269,8 +285,8 @@ const fleetTemplate = String.raw`(function () {
         ids.push(agent.cards.live[i].id + ":" + agent.cards.live[i].rev + ":" + agent.cards.live[i].updatedAt);
       }
       return [
-        agent.label, agent.name, agent.state, agent.working ? 1 : 0, agent.lead ? 1 : 0,
-        agent.mail, agent.listening, ids.join("+"), agent.cards.done.length
+        agent.label, agent.name, agent.state, agent.turnAt ?? (agent.working ? 1 : 0), agent.lead ? 1 : 0,
+        agent.mail, agent.listening, ids.join("+")
       ].join(",");
     }
     for (var i = 0; i < agents.length; i++) sig.push(row(agents[i]));

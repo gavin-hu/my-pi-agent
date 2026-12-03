@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSyn
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { scratchDir, useEnv } from "../../test/helpers/env.ts";
-import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
+import { fixedPlanDate, planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createAtomic, keepRevision, removePlanFile } from "./plan-files.ts";
 import { createPlanStore } from "./plans.ts";
@@ -36,7 +36,7 @@ afterAll(() => {
 
 /** A store in a fresh repository rooted at `root`, with a frozen clock. */
 function repoStore(root: string) {
-	return createPlanStore(planRepoPi(root), { now: () => fixedPlanDate() });
+	return createPlanStore(planRepoPi(root), { now: () => fixedPlanDate(), deferred: planDeferred() });
 }
 
 describe("a new plan's name", () => {

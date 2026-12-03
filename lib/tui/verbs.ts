@@ -1,6 +1,6 @@
 /**
  * A key's three surfaces as one table: what a row offers, what it asks, and what it says when it
- * will not touch the row at all.
+ * will not touch the row at all — and the one line the footer prints from it.
  *
  * A screen that acts on a row has to keep one key in three places — its hint, its question, its
  * answer — and the bug is always the same shape: a key offered where it does nothing, or an act no
@@ -9,11 +9,14 @@
  * of one key. The row and the context are both parameters on purpose: what a verb may reach is the
  * screen's vocabulary, and a table that learned one screen's would not be shared.
  *
- * Nothing here knows a screen. `run`, `ask` and `compose` hand the work back to whoever pressed, and
- * `say` is the sentence a refusal prints, so every one of these is a shape rather than a function.
- * The module is types only, which is what makes adopting it free: an `import type` is erased, so no
- * entry's static graph moves.
+ * The table is types; {@link verbHints} is the one value, because the footer's line is the table's own
+ * reading and every screen would otherwise spell it the same way. A screen presses through
+ * `DockListScreen.pressVerb`, which is the other half and stays with the screen that owns the
+ * confirm layer and the field.
  */
+
+import type { ScreenHint } from "./frame.ts";
+import type { TuiRole } from "./tokens.ts";
 
 /** A verb's work, answered with the line the footer shows. */
 export type PressRun = () => Promise<string>;
@@ -40,4 +43,23 @@ export interface Verb<Row, Ctx> {
 	hint(row: Row | undefined, ctx: Ctx): string | undefined;
 	/** What pressing it does here, row and context included. */
 	press(row: Row | undefined, ctx: Ctx): VerbPress;
+}
+
+/**
+ * The footer's words for one row: a hint per verb that offers it, in the table's order.
+ *
+ * The map is here rather than in each screen because it is the table's own reading — `key` beside
+ * `hint`, every verb that answered, nothing that refused — and a screen that spelled it again would
+ * be the second copy of the one rule this module exists to keep.
+ */
+export function verbHints<Row, Ctx>(
+	verbs: readonly Verb<Row, Ctx>[],
+	row: Row | undefined,
+	ctx: Ctx,
+	color: TuiRole = "warn",
+): ScreenHint[] {
+	return verbs.flatMap((verb) => {
+		const label = verb.hint(row, ctx);
+		return label === undefined ? [] : [{ text: `${verb.key} ${label}`, color }];
+	});
 }

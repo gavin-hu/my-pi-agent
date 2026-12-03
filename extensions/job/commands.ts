@@ -12,6 +12,20 @@ import type { ClaimResult, JobsRuntime } from "./types.ts";
 /** How often the open log pane re-reads the log file. */
 const LOG_POLL_MS = 500;
 
+/** The screen kit's shape, named once: the entry defers the module, so this is a type read of it. */
+type ScreenSession = typeof import("../../lib/tui/screen-session.ts");
+
+/**
+ * The dock screen kit, the entry's one deferral of it.
+ *
+ * `/jobs` and `/watchers` mount different screens through the same kit, and a second `import()`
+ * of it in `watch/commands.ts` would name one module twice for no second load — the registry
+ * caches a dynamic import, so both halves share this promise rather than a memo.
+ */
+export function loadScreenSession(): Promise<ScreenSession> {
+	return import("../../lib/tui/screen-session.ts");
+}
+
 /** The sentence a claim's answer reads as, for the command and the screen that both ask. */
 function claimLine(id: string, result: ClaimResult): { text: string; severity: "info" | "warning" } {
 	if (result.job !== undefined) return { text: `Claimed ${formatCompletion(result.job)}.`, severity: "info" };
@@ -44,7 +58,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: JobsRuntime): void {
 
 			// The screen and the dock it mounts are the TUI's, not the listener's: the text
 			// listing above and registration load neither.
-			const { withPolledScreen } = await import("../../lib/tui/screen-session.ts");
+			const { withPolledScreen } = await loadScreenSession();
 			const { JobListComponent } = await import("./view/jobs-screen.ts");
 			// The screen draws synchronously from this tail cache; the poll fills it from the client.
 			const tails = new Map<string, { lines: string[]; more?: boolean }>();
@@ -58,22 +72,24 @@ export function registerCommands(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						{
 							sessionId: () => runtime.sessionId,
 							logs: (id) => tails.get(id) ?? { lines: [], more: false },
-							kill: (id) => {
-								void runtime.kill(id);
-							},
-							claim: (id) => {
-								void runtime.claim(id).then((result) => {
-									const line = claimLine(id, result);
-									ctx.ui.notify(line.text, line.severity);
-									screen.requestRender();
-								});
-							},
-							clear: () => {
-								void runtime.clear(undefined, false).then((result) => {
-									if (result.cleared > 0) {
-										ctx.ui.notify(`Cleared ${result.cleared} job${result.cleared === 1 ? "" : "s"}.`, "info");
+							drop: async (job) => {
+								// One door and three tenses: the row's state decides which write it is, and the
+								// screen's prompt has already named the act and what it costs.
+								if (job.held) {
+									const claimed = await runtime.claim(job.id);
+									if (claimed.job === undefined) {
+										screen.requestRender();
+										return claimed.refused ?? `could not claim ${job.id}.`;
 									}
-								});
+								}
+								if (job.status === "running") {
+									await runtime.kill(job.id);
+									screen.requestRender();
+									return `Stopped ${job.id}.`;
+								}
+								const cleared = await runtime.clear(job.id, false);
+								screen.requestRender();
+								return cleared.cleared > 0 ? `Dropped ${job.id}.` : (cleared.refused ?? `${job.id} was gone.`);
 							},
 						},
 						screen.close,

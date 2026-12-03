@@ -34,7 +34,7 @@ import { repoKeyOf } from "../../lib/repo-key.ts";
 import { shortenPath } from "../../lib/core/text.ts";
 import { createFakePi, fakeTheme as theme } from "../../test/helpers/fakes.ts";
 import { withEnv } from "../../test/helpers/env.ts";
-import { fixedPlanDate, planRepoPi, planStoreDir } from "../../test/helpers/fixtures/plan.ts";
+import { fixedPlanDate, planDeferred, planRepoPi, planStoreDir } from "../../test/helpers/fixtures/plan.ts";
 import { settle } from "../../test/helpers/process.ts";
 
 const FIXED = fixedPlanDate(); // 2026-10-08 15:30 local
@@ -78,7 +78,7 @@ function noRepoPi() {
 
 /** A store in a fresh repository rooted at `root`. */
 function repoStore(root: string) {
-	return createPlanStore(planRepoPi(root), { now: () => FIXED });
+	return createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 }
 
 /** A fake pi whose `git rev-parse` answers for the directory it is asked about. */
@@ -130,14 +130,14 @@ describe("plan store — directory resolution", () => {
 	});
 
 	test("files a directory outside a repository under a local- name in the one layout", async () => {
-		const store = createPlanStore(noRepoPi(), { now: () => FIXED });
+		const store = createPlanStore(noRepoPi(), { now: () => FIXED, deferred: planDeferred() });
 		expect(await store.dirFor(process.cwd())).toBe(join(AGENT, "repos", `local-${repoKeyOf(process.cwd())}`, "plans"));
 	});
 
 	test("is the same store from the main checkout and from a worktree", async () => {
 		const main = tempDir();
 		const worktree = tempDir();
-		const store = createPlanStore(worktreePi(main, worktree), { now: () => FIXED });
+		const store = createPlanStore(worktreePi(main, worktree), { now: () => FIXED, deferred: planDeferred() });
 
 		expect(await store.dirFor(main)).toBe(storeDir(main));
 		await withEnv({ [ENV_ROOT]: worktree }, async () => {
@@ -148,7 +148,7 @@ describe("plan store — directory resolution", () => {
 	test("writes from a worktree into the shared store and shows the path from home", async () => {
 		const main = tempDir();
 		const worktree = tempDir();
-		const store = createPlanStore(worktreePi(main, worktree), { now: () => FIXED });
+		const store = createPlanStore(worktreePi(main, worktree), { now: () => FIXED, deferred: planDeferred() });
 
 		await withEnv({ [ENV_ROOT]: worktree }, async () => {
 			const file = await store.write(main, { title: "Add rate limiting", content: "# Plan\n1. Do it" });
@@ -314,7 +314,7 @@ describe("plan store — index", () => {
 		seed(main, "2026-10-01-0900-main.md", "# Main checkout plan", 1_700_000_000);
 		const own = seed(worktree, "2026-10-02-0900-worktree.md", "# Worktree plan", 1_700_000_500, storeDir(main));
 		// Both checkouts share one key, so a plan written in either is a plan in both.
-		const store = createPlanStore(worktreePi(main, worktree), { now: () => FIXED });
+		const store = createPlanStore(worktreePi(main, worktree), { now: () => FIXED, deferred: planDeferred() });
 
 		const rows = await store.index(worktree);
 

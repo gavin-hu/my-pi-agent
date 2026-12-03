@@ -25,6 +25,7 @@ import { type FakeCtxOptions } from "./context.ts";
 import type { FakePiOptions } from "./fakes.ts";
 import { makeTempTracker } from "./git.ts";
 import { registerTools } from "../../extensions/board/tools.ts";
+import { stubDeferred } from "./board.ts";
 
 /** The clock every case in these suites reads, so a stamp is comparable across them. */
 export const NOW = 100_000;
@@ -113,7 +114,10 @@ export function boardTools(options: ToolsOptions = {}): ToolsHarness {
 	if (bus === true) board.fake.pi.allTools = [{ name: "session" }];
 	// A contract names a command, so `present` at the review gate runs one: this answers without
 	// starting a process, and a case about the run passes its own.
-	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
+	registerTools(board.fake.pi, board.runtime, {
+		defer: stubDeferred(),
+		verify: async () => ({ exit: 0, output: "", killed: false }),
+	});
 	const boardTool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!boardTool) throw new Error("the board tool was not registered");

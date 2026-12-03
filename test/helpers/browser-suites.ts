@@ -21,6 +21,7 @@
 
 /** Every suite that boots a browser, repo-relative. The hook rule and the declaration read this. */
 export const BROWSER_SUITES: readonly string[] = [
+	"extensions/board/view/agent-age.test.ts",
 	"extensions/board/view/behaviour.test.ts",
 	"extensions/board/view/chrome.test.ts",
 	"extensions/board/view/dialog-behaviour.test.ts",

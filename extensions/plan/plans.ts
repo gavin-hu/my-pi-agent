@@ -35,6 +35,7 @@ import { sanitizeLine, shortenPath } from "../../lib/core/text.ts";
 import { isContainedPlan, isPlanFileName, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "../../lib/plans/paths.ts";
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import type { FieldNote } from "./field-note.ts";
+import type { PlanDeferred } from "./types.ts";
 import { pageRevision } from "./plan-text.ts";
 import { extractSections } from "./headings.ts";
 import { extractPlanSteps, matchesStepText, setStepStatuses, type StepUpdate } from "./steps.ts";
@@ -209,8 +210,6 @@ function uniquePath(dir: string, base: string): string {
 	return candidate;
 }
 
-/** A repository (or worktree) root is applied before any path here is resolved. */
-
 /** How many legacy plans one migration moves, so a pathological directory cannot stall a tool call. */
 const MAX_MIGRATED_PLANS = 200;
 
@@ -222,9 +221,9 @@ const MAX_MIGRATED_PLANS = 200;
  * landed, a file that cannot move is left where it is, and the old directory
  * goes only when what remains is the ignore file this package used to write.
  */
-async function migrateLegacyStore(dir: string, legacy: string): Promise<number> {
+async function migrateLegacyStore(dir: string, legacy: string, deferred: PlanDeferred): Promise<number> {
 	if (!existsSync(legacy)) return 0;
-	const { ensurePlanDir, movePlanFile } = await import("./plan-files.ts");
+	const { ensurePlanDir, movePlanFile } = await deferred.planFiles.get();
 	let names: string[];
 	try {
 		names = readdirSync(legacy);
@@ -257,8 +256,10 @@ async function migrateLegacyStore(dir: string, legacy: string): Promise<number> 
 	return moved;
 }
 
-export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } = {}): PlanStore {
+export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; deferred: PlanDeferred }): PlanStore {
 	const now = options.now ?? (() => new Date());
+	// The store's own record: `saveFeedback` has an `options` of that call's, so this is held here.
+	const deferred = options.deferred;
 	// One `git rev-parse` per effective root; a worktree switch changes that root.
 	const dirCache = new Map<string, { dir: string; root: string | undefined }>();
 	let notice: string | undefined;
@@ -283,7 +284,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 	const resolve = async (cwd: string): Promise<{ dir: string; root: string | undefined }> => {
 		// The repository key needs `git`, the heaviest thing a planning start could pay for: no plan
 		// is read or written before this call, so the cluster loads here rather than at import.
-		const { repoStoreDirFor } = await import("../../lib/store-paths.ts");
+		const { repoStoreDirFor } = await deferred.storePaths.get();
 		const base = baseOf(cwd);
 		const cached = dirCache.get(base);
 		if (cached) return cached;
@@ -299,7 +300,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 			// A second migration, and the one the shared helper cannot express: a store an older
 			// version left in the checkout moves in *file by file*, with a fresh name for a
 			// collision, rather than as one directory renamed into place.
-			const moved = await migrateLegacyStore(dir, join(base, CONFIG_DIR_NAME, "plans"));
+			const moved = await migrateLegacyStore(dir, join(base, CONFIG_DIR_NAME, "plans"), deferred);
 			if (moved > 0) notice = `Moved ${moved} plan${moved === 1 ? "" : "s"} to ${shortenPath(dir)}.`;
 		}
 		return { dir, root: repo.fromGit ? repo.root : undefined };
@@ -308,7 +309,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 	const dirFor = async (cwd: string): Promise<string> => (await resolve(cwd)).dir;
 
 	const write = async (cwd: string, input: WritePlanInput): Promise<WrittenPlan> => {
-		const { createAtomic, ensurePlanDir, keepRevision, writeAtomic } = await import("./plan-files.ts");
+		const { createAtomic, ensurePlanDir, keepRevision, writeAtomic } = await deferred.planFiles.get();
 		const base = baseOf(cwd);
 		const title = input.title.trim();
 		if (!title) throw new Error("A plan title is required.");
@@ -401,7 +402,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 	const remove = async (cwd: string, planPath: string): Promise<{ removed: string; revisions: number } | undefined> => {
 		const plan = await read(cwd, planPath);
 		if (!plan) return undefined;
-		const { removePlanFile } = await import("./plan-files.ts");
+		const { removePlanFile } = await deferred.planFiles.get();
 		return removePlanFile(plan.path);
 	};
 
@@ -414,7 +415,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 		resolvePlanArg(await dirFor(cwd), planPath);
 
 	const setSteps = async (cwd: string, planPath: string, updates: StepUpdate[]): Promise<StoredPlan> => {
-		const { writeAtomic } = await import("./plan-files.ts");
+		const { writeAtomic } = await deferred.planFiles.get();
 		const resolved = await queueKey(cwd, planPath);
 		// One read-modify-write per plan file: a browser save or a refinement arriving beside
 		// this call would otherwise be written back over from the copy read before it landed.
@@ -463,8 +464,8 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 	 * same path-safe write as `setSteps`.
 	 */
 	const setApproval = async (cwd: string, planPath: string, at: string): Promise<StoredPlan> => {
-		const { writeAtomic } = await import("./plan-files.ts");
-		const { stampApproval } = await import("./plan-compose.ts");
+		const { writeAtomic } = await deferred.planFiles.get();
+		const { stampApproval } = await deferred.planCompose.get();
 		const resolved = await queueKey(cwd, planPath);
 		return withFileMutationQueue(resolved, async () => {
 			const plan = await read(cwd, planPath);
@@ -487,7 +488,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 		annotations: PlanAnnotation[],
 		options: { author?: string; expect?: string; notes?: readonly FieldNote[] } = {},
 	): Promise<StoredPlan> => {
-		const { writeAtomic } = await import("./plan-files.ts");
+		const { writeAtomic } = await deferred.planFiles.get();
 		const resolved = await queueKey(cwd, planPath);
 		// The same per-plan turn `setSteps` takes: a tick that lands between this save's read and
 		// its write would be discarded, which is how a comment vanished under a tick.

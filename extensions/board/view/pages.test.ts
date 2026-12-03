@@ -107,7 +107,7 @@ describe("the document", () => {
 		expect(page).toContain("<code>board add</code>");
 		expect(page).toContain('id="board-no-match-clear" hidden>Clear filter</button>');
 		// The sheet says what a dialog keeps, so a key that does nothing is not read as broken.
-		expect(page).toContain("A card dialog keeps /, t, and ? for itself; Esc closes it.");
+		expect(page).toContain("A dialog keeps /, t, and ? for itself; Esc closes it.");
 	});
 
 	test("carries no card text at all", () => {
@@ -250,7 +250,7 @@ describe("the client bundle", () => {
 		// One control for two tabs, and one subject: the cards' own query rule, which `list` reads
 		// too. A narrow reader should not open on an empty lane, and a clipped line should still
 		// be readable on hover.
-		expect(BOARD_CLIENT_JS).toContain("board.matches(card, query)");
+		expect(BOARD_CLIENT_JS).toContain("board.rank(card, query) !== undefined");
 		expect(BOARD_CLIENT_JS).not.toContain("function mailMatches");
 		expect(BOARD_CLIENT_JS).not.toContain("agent.label.toLowerCase()");
 		expect(BOARD_CLIENT_JS).toContain("laneWithWork(view)");
@@ -394,13 +394,13 @@ describe("the client bundle", () => {
 		expect(BOARD_CLIENT_JS).toContain("board.plural = plural;");
 	});
 
-	test("filters through the module's one query rule, spliced in", () => {
-		// Same reason as the plural: the filter box and `board list query:` must find the
-		// same cards, and a copy in the bundle is how they stopped doing that.
+	test("filters through the module's one rank, spliced in", () => {
+		// Same reason as the plural: the palette's list, the lanes and `board list query:` must
+		// find the same cards, and a copy in the bundle is how they stopped doing that.
 		expect(BOARD_CLIENT_JS).toContain("card.planPath.toLowerCase().includes(needle)");
 		expect(BOARD_CLIENT_JS).toContain("card.notes.some");
-		expect(BOARD_CLIENT_JS).not.toContain("__MATCHES__");
-		expect(BOARD_CLIENT_JS).toContain("board.matches = matches;");
+		expect(BOARD_CLIENT_JS).not.toContain("__MATCH_RANK__");
+		expect(BOARD_CLIENT_JS).toContain("board.rank = rank;");
 	});
 
 	test("reads what the snapshot decided instead of deciding it again", () => {
@@ -501,7 +501,6 @@ describe("the class contract", () => {
 	]) {
 		for (const name of used(atom, "bf-")) KIT.add(name);
 	}
-
 	const DOCUMENTS = [pageOf("board"), pageOf("team")];
 	const SOURCES = [...DOCUMENTS, BOARD_CLIENT_JS];
 	/** The page's own vocabulary: what its table declares, the kit's names aside. */
@@ -519,6 +518,7 @@ describe("the class contract", () => {
 		"data-base": "the prefix the page was served under, read by the client",
 		"data-pane": "a column's panes are found by the name they hold",
 		"data-at-title": "a stamp's own wording, which the ticker fills from the same stamp",
+		"data-at-spoken": "a group whose age its own stamp draws, so the ticker can speak it",
 		"data-card": "the open card is found by its id",
 		"data-fold": "a fold control names its key, so focus finds it again after the repaint it caused",
 		"data-host": "a machine's row carries the machine it is about, which a rendered case reads",

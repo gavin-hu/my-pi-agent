@@ -22,7 +22,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Message one session | `session send to billing-web text "the API route is free"` |
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
 | Read your mail | `session read` — one bounded page, marked told; every file stays, and the tail names the `after` that continues it |
-| Clear one message | the board's Inbox or Store tab: `x` on the row, after a y/N |
+| Clear one message | the board's Inbox or Store tab: `x` on the row, after a y/N; `X` clears the Store tab whole |
 | Answer an ask | `m` on the ask's row — one line, sent back as a reply the asker reads at its next turn |
 | Lock the files a card names | `card move <id> lane: "execute"` — the card's `paths` are claimed as it enters, and released as it leaves |
 | Release a claim | `x` on the board, under your own row |
@@ -42,9 +42,9 @@ a claim you hold, or a message — after a confirmation. It joins nothing by its
 
 The board is the bus's whole door, and `/sessions` takes no argument. `x` releases a claim, discards
 a message from this inbox, or clears one no record holds — the copy another session still has is
-refused, with its holder named — and on a session whose process is gone it removes the record. `m`
-answers the ask under the cursor in one line. Every question is asked in the footer first, and none
-of them touches a live session's row: that one leaves with its process, or through `/team leave`.
+refused, with its holder named — and on a session whose process is gone it removes the record. `X`
+clears the Store tab in one ask, any copy a live session kept said back. Neither key touches a live
+session's row, and the board opens even when a step was skipped, saying which: `no host identity`.
 
 ## Reference
 
@@ -78,9 +78,10 @@ messages — session read` — and a handoff carries its own head, because that 
 cannot parse is named rather than counted, and its TTL is the only thing that ends it. Mail whose
 recipient's record was pruned has no row to hang a number on: `session status` names it under
 `Unaccounted (N)`, and the board's Store tab rows it beside the records nothing owns any more, `x` to
-end one. A heartbeat ends expired mail in its own inbox and in the ones no record holds; a stopped
-inbox is swept once its record ages out, and each file still ends at its own TTL. None of that is a
-`session` action: a message is evidence, and the store refuses another session's mail.
+end one or `X` to end the tab — needing no membership: a copy no record holds has no reader, so no
+peer's mail is taken. A heartbeat ends expired mail in the ones no record holds, and a stopped inbox
+is swept once its record ages out, each file still ending at its own TTL. None of that is a `session`
+action: a message is evidence, and the store refuses another session's mail.
 
 **Addresses.** A record's label is the bus's own word for a session: the name a team door put on it (`/team
 join`), else the **tail of its id**, which cannot be forgotten, guessed or shared. No register, command or tool

@@ -106,6 +106,17 @@ describe("the /sessions screen", () => {
 		expectBounded(lines, 80);
 	});
 
+	test("names a start step the bus did without, in the summary the counts sit in", () => {
+		// The board opens on a degraded start, so the words belong beside the numbers rather than in a
+		// notice that a redraw would replace: what this bus cannot answer is a fact about every row.
+		const status = { ...busBoard(), degraded: ["no host identity", "no start token"] };
+		const lines = screen(snapshot(status), events()).render(80);
+		expect(lines.join("\n")).toContain("no host identity");
+		expect(lines.join("\n")).toContain("no start token");
+		expectBounded(lines, 80);
+		expectBounded(screen(snapshot(status), events()).render(40), 40);
+	});
+
 	test("Tab moves to the unread mail, and Enter opens it as prose", () => {
 		const view = screen(snapshot(busBoard(), [busMessage()]), events());
 		view.handleInput("\t");

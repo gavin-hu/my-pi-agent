@@ -17,7 +17,7 @@ import { PlanIndexComponent, type PlanIndexOptions } from "./plan-index.ts";
 import { createPlanStore, type PlanSummary } from "./plans.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { coloringTheme, fakeTheme } from "../../test/helpers/fakes.ts";
-import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
+import { fixedPlanDate, planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 import { settle } from "../../test/helpers/process.ts";
 
 const FIXED = fixedPlanDate();
@@ -72,7 +72,7 @@ function screen(rows: readonly PlanSummary[], reloads: PlanSummary[][] = [], ext
 describe("the name a row shows", () => {
 	test("is the document's own H1, not a heading inside a code sample", async () => {
 		const root = tempDir("pi-plan-index-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const dir = await store.dirFor(root);
 		mkdirSync(dir, { recursive: true });
 		// A plan that opens with a shell sample: `# build` is a comment in it, not a title.
@@ -85,7 +85,7 @@ describe("the name a row shows", () => {
 
 	test("falls back to the file-name slug when the plan has no heading", async () => {
 		const root = tempDir("pi-plan-index-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const dir = await store.dirFor(root);
 		mkdirSync(dir, { recursive: true });
 		writeFileSync(join(dir, "2026-10-08-1530-no-heading.md"), "Body only.\n");

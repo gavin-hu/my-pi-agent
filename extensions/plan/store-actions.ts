@@ -94,7 +94,7 @@ export async function removePlan(door: StoreDoor, plan: StoredPlan): Promise<Pla
  */
 export async function sweepAnswer(door: StoreDoor, scope: SweepScope): Promise<SweepAnswer> {
 	const nowMs = Date.now();
-	const { pruneAll, pruneText, sweepOne, sweepQuestion } = await import("./prune.ts");
+	const { pruneAll, pruneText, sweepOne, sweepQuestion } = await door.runtime.deferred.prune.get();
 	if (scope === "machine") {
 		const planned = await pruneAll(door.pi, door.ctx.cwd, { dryRun: true, nowMs });
 		if (planned.removed === 0) return { report: pruneText(planned, true) };

@@ -18,6 +18,7 @@ import { describe, expect, test } from "bun:test";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { fakeBoardSession, pageWithNoRecording, runBoard as run } from "../../test/helpers/board-command.ts";
 import { BOARD_COMMAND, BOARD_WORDS, type BoardWord, registerCommands, TEAM_FLAG } from "./commands.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 /** A word as the warning lists it: the word and its slots, never its flags. */
 const short = (entry: BoardWord): string => {
@@ -105,7 +106,7 @@ describe("/board's words", () => {
 
 	test("completes only the words it has, whatever case it is typed in", async () => {
 		const fake = createFakePi();
-		registerCommands(fake.pi, fakeBoardSession(), pageWithNoRecording());
+		registerCommands(fake.pi, fakeBoardSession(), pageWithNoRecording(), { defer: stubDeferred() });
 		const command = fake.commands.get(BOARD_COMMAND);
 		const complete = (prefix: string) => command.getArgumentCompletions(prefix);
 		const values = (prefix: string) => complete(prefix)?.map((item: { value: string }) => item.value);
@@ -122,7 +123,7 @@ describe("/board's words", () => {
 
 	test("names itself in the command table", async () => {
 		const fake = createFakePi();
-		registerCommands(fake.pi, fakeBoardSession(), pageWithNoRecording());
+		registerCommands(fake.pi, fakeBoardSession(), pageWithNoRecording(), { defer: stubDeferred() });
 		const description = fake.commands.get(BOARD_COMMAND)?.description ?? "";
 		// The words are parsed by this suite and described here, so the table says what the surface is
 		// for: one sign, because the card decides which gate it is.

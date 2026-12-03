@@ -16,7 +16,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/core/text.ts";
 import { clip, label, LABEL_WIDTH } from "../../lib/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
-import { byRunningFirst, statusRow, type StatusRow } from "../../lib/tui/rows.ts";
+import { statusRow, type StatusRow } from "../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
 import type { JobDetails, JobRecord, JobStatus } from "./types.ts";
 
@@ -75,27 +75,36 @@ export function shortLabel(job: JobRecord): string {
 }
 
 /** One row for the `/jobs` screen and its transcript mirror: selection marker,
- *  status glyph, id, label, and a right-aligned elapsed value, tagged `peer`
- *  when another session owns it. `statusRow` owns the clipping and alignment. */
+ *  status glyph, id, label, and a right-aligned cell that states what the row is —
+ *  the elapsed clock while it runs, the outcome once it settled, and one tag.
+ *  `statusRow` owns the clipping and alignment. */
 export function jobRow(
 	job: JobRecord,
 	theme: Theme,
 	width: number,
-	options: Pick<StatusRow, "selected" | "marker"> & { foreign?: boolean; held?: boolean } = {},
+	options: Pick<StatusRow, "selected" | "marker"> & { foreign?: boolean; held?: boolean; unreported?: boolean } = {},
 ): string {
-	const elapsed = formatDuration(elapsedMs(job, Date.now()));
-	// A held row is a peer's by definition, and its one fact is that nobody was told: the tag says
-	// held rather than peer so the key that claims it reads as the answer.
-	const tag = options.held === true ? "held" : options.foreign === true ? "peer" : undefined;
+	// While it runs, the clock is the fact; once it settled, the outcome is.
+	const value = job.status === "running" ? formatDuration(elapsedMs(job, Date.now())) : jobOutcome(job);
+	const tag = jobTag(options);
 	return statusRow(theme, width, {
 		...options,
 		glyph: statusGlyphChar(job.status),
 		glyphRole: statusRole(job.status),
 		label: `${job.id}  ${shortLabel(job)}`,
 		labelRole: options.selected ? "accent" : "label",
-		// The tag rides the right-aligned cell, which survives a narrow terminal.
-		trailing: tag === undefined ? elapsed : `${elapsed}${SEPARATORS.item}${tag}`,
+		// The tag rides the right-aligned cell, which survives a narrow terminal, and it is one word:
+		// a held row is nobody's and is owed the loudest, then a peer's, then one nobody was told.
+		trailing: tag === undefined ? value : `${value}${SEPARATORS.item}${tag}`,
+		trailingRole: job.status === "failed" ? "bad" : job.status === "running" ? "meta" : "faint",
 	});
+}
+
+/** The one word a row's trailing cell carries, if any: `held`, `peer`, or `unreported`. */
+function jobTag(options: { foreign?: boolean; held?: boolean; unreported?: boolean }): string | undefined {
+	if (options.held === true) return "held";
+	if (options.foreign === true) return "peer";
+	return options.unreported === true ? "unreported" : undefined;
 }
 
 /** One-line job summary shared by the model output and the `/jobs` screen. */
@@ -198,8 +207,42 @@ export function formatCallText(action: string, args: Record<string, unknown>, ar
 	}
 }
 
-/** Order jobs for display: running first, then by most recent start. */
-export const compareJobs = byRunningFirst<JobRecord>((job) => job.status === "running");
+/** The comparator for a list nobody asked about: the same ranks, newest first inside one. */
+export const compareJobs = (a: JobRecord, b: JobRecord): number =>
+	attentionRank(a) - attentionRank(b) || b.startedAt - a.startedAt;
+
+/**
+ * A settled job whose outcome this session was never told about.
+ *
+ * Distinct from {@link pendingFailures}, which is the chip's count and takes failures only: this is
+ * any outcome nobody here has seen, and it is what the row's `unreported` tag, the list's first rank
+ * and the pane's warning all read. A held job counts whoever reads it, because its owner is gone and
+ * nobody was told; a peer's live job does not, because that session was.
+ */
+export function unreported(job: JobRecord, ownSessionId?: string): boolean {
+	if (job.status === "running" || job.seen) return false;
+	return job.held || ownSessionId === undefined || job.sessionId === ownSessionId;
+}
+
+/**
+ * How much a row wants a person, lowest first — the order the list is drawn in.
+ *
+ * The order is the filter: a screen that ranks by need does not need a scope to hide what a person
+ * cannot act on, because what they can act on is the top of the list.
+ */
+export function attentionRank(job: JobRecord, ownSessionId?: string): number {
+	if (unreported(job, ownSessionId)) return 0;
+	if (job.status === "failed") return 1;
+	if (job.status === "running") return 2;
+	return job.status === "killed" ? 3 : 4;
+}
+
+/** The jobs a person should see first, newest first inside a rank. */
+export function byNeed(jobs: Iterable<JobRecord>, ownSessionId?: string): JobRecord[] {
+	return [...jobs].sort(
+		(a, b) => attentionRank(a, ownSessionId) - attentionRank(b, ownSessionId) || b.startedAt - a.startedAt,
+	);
+}
 
 export interface JobCounts {
 	total: number;
@@ -264,15 +307,43 @@ export function formatJobOutcomeLine(job: JobRecord, theme: Theme, now = Date.no
 	);
 }
 
-/** Unstyled, sanitized detail lines for the `/jobs` focus pane. */
-export function formatJobDetail(job: JobRecord, now = Date.now(), ownSessionId?: string): string[] {
-	const lines = [
+/** The two lines every surface prints first: what the job runs, and where, with how it went. */
+function jobHeader(job: JobRecord, now: number): string[] {
+	return [
 		sanitizeUntrustedLine(`command: ${job.command}`),
-		sanitizeUntrustedLine(`cwd: ${job.cwd} · ${jobOutcome(job)} · ${formatDuration(elapsedMs(job, now))}`),
+		sanitizeUntrustedLine(`cwd: ${job.cwd} \u00b7 ${jobOutcome(job)} \u00b7 ${formatDuration(elapsedMs(job, now))}`),
 	];
+}
+
+/**
+ * The list's footnote under the focused row: what it runs, where, and the last line it wrote.
+ *
+ * Three lines at most, because every line here costs the list a row — the record's other facts
+ * (its owner, its flags, and what dropping an untold outcome costs) are the pane's, where a person
+ * has opened the job to read them.
+ */
+export function formatJobBlock(job: JobRecord, now = Date.now()): string[] {
+	const lines = jobHeader(job, now);
+	const last = sanitizeUntrustedLine(job.lastLine);
+	if (last !== "") lines.push(`last: ${last}`);
+	return lines;
+}
+
+/** Unstyled, sanitized detail lines for the `/jobs` focus pane: the block's, then everything else. */
+export function formatJobDetail(job: JobRecord, now = Date.now(), ownSessionId?: string): string[] {
+	const lines = jobHeader(job, now);
 	if (ownSessionId !== undefined && job.sessionId !== ownSessionId) lines.push("owner: another session");
 	if (job.held) lines.push("held: its session is gone, so this one was not told");
+	// The flags a caller chose are facts about how the job runs, and the warning after them is what
+	// dropping it costs — the same thing the key's question says in one line.
+	const flags = [job.stdin ? "stdin" : undefined, job.wake ? "wake" : undefined, job.detached ? "detached" : undefined]
+		.filter((flag): flag is string => flag !== undefined)
+		.join(" \u00b7 ");
+	if (flags !== "") lines.push(`flags: ${flags}`);
+	if (unreported(job, ownSessionId)) {
+		lines.push("unreported: the agent has not been told, so dropping it discards the outcome");
+	}
 	const last = sanitizeUntrustedLine(job.lastLine);
-	if (last) lines.push(`last: ${last}`);
+	if (last !== "") lines.push(`last: ${last}`);
 	return lines;
 }
