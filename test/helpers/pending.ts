@@ -5,7 +5,8 @@
  * that has not asked for a turn.
  */
 
-import type { PendingBurst } from "../../lib/host/pending.ts";
+import { PENDING_COLLECT_CHANNEL, type PendingBurst, type PendingCollectEvent } from "../../lib/host/events.ts";
+import pending from "../../extensions/pending/index.ts";
 import { emitFirst } from "./fakes.ts";
 
 /** One burst; `overrides` change the fields the case is about. */
@@ -23,6 +24,37 @@ export function pendingBurst(overrides: Partial<PendingBurst> = {}): PendingBurs
 }
 
 /** The turn's notice, as the host reads it: the one handler every case asks. */
-export async function askTurn(pi: unknown): Promise<{ message?: { content: string } } | undefined> {
+export async function askTurn(
+	pi: unknown,
+): Promise<{ message?: { customType: string; content: string } } | undefined> {
 	return await emitFirst(pi, "before_agent_start", {}, {});
+}
+
+/** Ask the drain's channel what a source owes, as the drain's collect does. */
+export function collectBursts(pi: { events: { emit(channel: string, data: unknown): void } }): PendingBurst[] {
+	const bursts: PendingBurst[] = [];
+	pi.events.emit(PENDING_COLLECT_CHANNEL, {
+		add: (next: readonly PendingBurst[]) => bursts.push(...next),
+	} satisfies PendingCollectEvent);
+	return bursts;
+}
+
+/** A gate a suite settles by hand, so "still landing" is asserted instead of raced. */
+export function heldGate(): { landed: Promise<void>; release: () => void } {
+	let release: () => void = () => {};
+	const landed = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	return { landed, release };
+}
+
+/**
+ * Mount the drain on a fake host.
+ *
+ * A source's suite proves delivery by mounting the pair, and an extension may not
+ * import another's modules — so the one import of `extensions/pending` lives here,
+ * with the rest of the suite scaffolding.
+ */
+export function mountDrain(pi: unknown): void {
+	pending(pi as never);
 }

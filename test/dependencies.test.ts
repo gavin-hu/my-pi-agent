@@ -443,7 +443,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	memory: 27,
 	question: 18,
 	serve: 12,
-	context: 8, pending: 6, // pending: the entry, the drain, the notice type, the burst contract, `core/text.ts`
+	context: 8, pending: 7, // pending: the entry, the drain, the notice, the burst contract, the channels, `core/text.ts`
 	"file-open": 3,
 	// The registration path pays what Pi reads before any page exists: the tool and its
 	// schema, the command, the notice assembly, and the reporter channel. The page,
@@ -538,15 +538,15 @@ describe("registration module budget", () => {
 	});
 
 	test("the injected-context rule is loaded by the handler that needs it", () => {
-		// The property, not a row: `lib/notice.ts` already sits in bytefly, job, session-bus and
-		// watch, and the five extensions that only prune their own injected message must not pay
-		// it at registration — a static import put back would still pass every row (#658).
+		// The property, not a row: the five that only prune their own message must not pay
+		// `lib/notice.ts`, while the one that builds it and the one that draws it do (#658).
 		const viaHandler = ["goal", "todo", "plan", "memory", "board"];
 		const notice = join(REPO, "lib", "host", "notice.ts");
 		const paying = ENTRIES.filter((entry) => viaHandler.includes(extensionOf(entry)) && staticGraph(entry).has(notice));
 		expect(paying.map(extensionOf), "load the rule inside the context handler that calls it").toEqual([]);
-		// The four entries that already paid it are the premise of no row moving.
-		const loaders = ["bytefly", "job", "session-bus", "watch"];
+		// The two that pay it are the premise of no row moving: `pending` assembles the notice and
+		// bytefly draws it, and a source no longer builds one.
+		const loaders = ["bytefly", "pending"];
 		const missing = loaders.filter((name) => {
 			const entry = ENTRIES.find((candidate) => extensionOf(candidate) === name);
 			return entry === undefined || !staticGraph(entry).has(notice);

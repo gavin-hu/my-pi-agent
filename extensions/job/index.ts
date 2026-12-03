@@ -14,42 +14,42 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { JOB_FINISHED_CHANNEL, type JobFinishedEvent } from "../../lib/host/events.ts";
-import { burstText, noticeMessage, type NoticeMessage } from "../../lib/host/notice.ts";
-import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
+import { type PendingBurst } from "../../lib/host/events.ts";
+import { registerPendingChannel } from "../../lib/host/pending-source.ts";
 import { registerCommands } from "./commands.ts";
 import { createJobsClient } from "./daemon.ts";
 import { formatCompletion, jobOutcome, shortLabel } from "./format.ts";
 import { registerTools } from "./tools.ts";
 import type { JobRecord, JobsRuntime } from "./types.ts";
 
-/** Marker embedded in the injected completion context. */
-const JOB_CONTEXT_MARKER = "[BACKGROUND JOBS]";
-
-function buildContext(jobs: JobRecord[]): string {
-	const count = jobs.length;
-	return burstText({
-		marker: JOB_CONTEXT_MARKER,
-		headline: `${count} background job${count === 1 ? "" : "s"} finished`,
-		lines: jobs.map((job) => formatCompletion(job)),
-		hint: "Run `job logs <id>` for output.",
-	});
+/** One severity per job, which is what the drawer's glyph and the rail read. */
+function severityOf(job: JobRecord): "bad" | "ok" | "warn" {
+	return job.status === "failed" ? "bad" : job.status === "exited" ? "ok" : "warn";
 }
 
-/** The shared notice for pending completions: model text plus renderer details. */
-function jobNotice(jobs: JobRecord[]): NoticeMessage {
+/**
+ * The pending completions as one burst: a count for the model, a row per job, and
+ * the whole line only for a job that asked to wake the agent — the one case where
+ * the text decides what happens next.
+ */
+function jobBurst(jobs: JobRecord[]): PendingBurst {
 	const count = jobs.length;
-	return noticeMessage({
-		content: buildContext(jobs),
-		details: {
-			source: "job",
-			title: `${count} background job${count === 1 ? "" : "s"} finished`,
-			items: jobs.map((job) => ({
-				label: `${job.id} ${shortLabel(job)}`,
-				detail: jobOutcome(job),
-				severity: job.status === "failed" ? "bad" : job.status === "exited" ? "ok" : "warn",
-			})),
-		},
-	});
+	const waking = jobs.filter((job) => job.wake);
+	return {
+		source: "job",
+		count,
+		headline: `${count} background job${count === 1 ? "" : "s"} finished`,
+		expand: "`job logs <id>`",
+		ids: jobs.map((job) => job.id),
+		rows: jobs.map((job) => ({
+			label: `${job.id} ${shortLabel(job)}`,
+			detail: jobOutcome(job),
+			severity: severityOf(job),
+		})),
+		...(waking.length === 0 ? {} : { bodies: waking.map((job) => formatCompletion(job)) }),
+		wake: waking.length > 0,
+		at: Math.min(...jobs.map((job) => job.finishedAt ?? job.startedAt)),
+	};
 }
 
 /** Trim a finished record to the fields the event bus carries. */
@@ -72,29 +72,24 @@ export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
 	if (!isExtensionEnabled("job")) return;
 	const runtime = deps.runtime ?? createJobsClient({ pi });
 
-	// Opt-in wake: a `wake` job finished. The reporter reports *all* pending
-	// completions, not just the waking one, so a job that finished earlier is not
-	// silently marked seen and dropped, and it retries a completion that arrived
-	// mid-turn once the run settles.
-	const reporter = createPendingReporter<JobRecord>({
-		wake: (notice) => pi.sendMessage(notice, { triggerTurn: true }),
-		pending: () => runtime.pendingCompletions(),
-		markReported: (records) => runtime.markReported(records.map((job) => job.id)),
-		buildNotice: jobNotice,
-		source: "job",
-		wakeRequested: () => runtime.pendingCompletions().some((job) => job.wake),
-	});
-
 	registerTools(pi, runtime);
 	registerCommands(pi, runtime);
 
+	// Every pending completion, not just the waking one: a job that finished earlier
+	// is not silently marked seen and dropped. `wake` on the burst is the opt-in, so
+	// one `wake` job in the group raises the turn for the whole group.
 	registerPendingChannel(pi, {
-		reporter,
+		source: "job",
 		runtime,
-		// `shutdown` clears these; a reload or session replacement reuses the
-		// runtime, so re-arm them on every session start.
-		onSessionStart: () => {
-			runtime.onFinish = () => reporter.report();
+		pending: () => {
+			const jobs = runtime.pendingCompletions();
+			return jobs.length === 0 ? undefined : jobBurst(jobs);
+		},
+		settle: (ids) => runtime.markReported([...ids]),
+		// Armed after the drain's listeners, so a completion replays into a channel
+		// that answers rather than into one that is still being wired.
+		onSessionStart: (_ctx, trigger) => {
+			runtime.onFinish = () => trigger.nudge();
 			// Notify-listening extensions follow completions on the shared bus; the
 			// runtime only knows the callback, never the channel.
 			runtime.onComplete = (job) => {

@@ -29,7 +29,8 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { pruneStaleNotices, type NoticeMessage } from "../../lib/host/notice.ts";
-import { PENDING_COLLECT_CHANNEL, PENDING_SETTLE_CHANNEL, pendingNotice, type PendingBurst } from "../../lib/host/pending.ts";
+import { PENDING_COLLECT_CHANNEL, PENDING_SETTLE_CHANNEL, type PendingBurst } from "../../lib/host/events.ts";
+import { pendingNotice } from "../../lib/host/pending.ts";
 
 /** The host seam a suite drives: the bus it asks on, and the one way it sends. */
 export type DrainHost = Pick<ExtensionAPI, "events" | "sendMessage">;
@@ -80,10 +81,22 @@ export function createDrain(pi: DrainHost): Drain {
 		}
 	};
 
-	/** Raise one turn for what asked for one; the retry path is the settle. */
-	const raise = (): void => {
+	/**
+	 * Raise one turn for what asked for one; the settle is the other retry path.
+	 *
+	 * A source that replays a held outcome while it loads fires inside its own session
+	 * start, which can run before the drain's listeners are armed, so a nudge that
+	 * collects nothing is retried once on the next microtask — by then every session
+	 * start has finished. One retry, because a nudge with nothing behind it is the
+	 * common case and a loop here would spin on it.
+	 */
+	const raise = (retry = true): void => {
 		if (busy || waking) return;
 		const bursts = collect();
+		if (bursts.length === 0) {
+			if (retry) queueMicrotask(() => raise(false));
+			return;
+		}
 		if (!bursts.some((burst) => burst.wake === true)) return;
 		const notice = pendingNotice(bursts);
 		if (notice === undefined) return;

@@ -15,49 +15,38 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { WATCH_MATCH_CHANNEL, type WatchMatchEvent } from "../../lib/host/events.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
-import { burstText, noticeMessage, type NoticeMessage } from "../../lib/host/notice.ts";
-import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
+import { type PendingBurst } from "../../lib/host/events.ts";
+import { registerPendingChannel } from "../../lib/host/pending-source.ts";
 import { registerCommands } from "./commands.ts";
 import { label } from "../../lib/tui/fit.ts";
-import { formatPendingMatch } from "./format.ts";
 import { createWatchRuntime, type WatchRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import type { PendingMatch } from "./types.ts";
 
-/** Marker embedded in the injected match context. */
-const WATCH_CONTEXT_MARKER = "[WATCH MATCHES]";
-
-/** At most this many match lines are injected in one message. */
+/** At most this many match rows are carried; the model reads the count alone. */
 const MAX_CONTEXT_MATCHES = 20;
 
-/** Build the model-facing text for the pending-match notice. */
-export function buildWatchContext(matches: PendingMatch[]): string {
-	const shown = matches.slice(0, MAX_CONTEXT_MATCHES);
-	const more = matches.length - shown.length;
-	return burstText({
-		marker: WATCH_CONTEXT_MARKER,
-		headline: `${matches.length} watched line${matches.length === 1 ? "" : "s"} matched`,
-		lines: shown.map((match) => formatPendingMatch(match)),
-		...(more > 0 ? { more: `… ${more} more match${more === 1 ? "" : "es"}` } : {}),
-		hint: "Read more with `watch matches <id>`.",
-	});
-}
-
-/** The shared notice for pending matches: model text plus renderer details. */
-function watchNotice(matches: PendingMatch[]): NoticeMessage {
+/**
+ * The pending matches as one burst. A watched line is never a body: the count names
+ * the watcher and `watch matches <id>` is one call away, so the text never has to
+ * carry a log line — which is the one thing here that can be arbitrarily long.
+ */
+export function watchBurst(matches: PendingMatch[], wakeOf: (match: PendingMatch) => boolean): PendingBurst {
 	const count = matches.length;
-	return noticeMessage({
-		content: buildWatchContext(matches),
-		details: {
-			source: "watch",
-			title: `${count} watched line${count === 1 ? "" : "s"} matched`,
-			items: matches.slice(0, MAX_CONTEXT_MATCHES).map((match) => ({
-				label: `${match.watcherId} ${label(match.label, { kind: "program" })}`,
-				detail: sanitizeLine(match.line),
-				severity: "warn",
-			})),
-		},
-	});
+	return {
+		source: "watch",
+		count,
+		headline: `${count} watched line${count === 1 ? "" : "s"} matched`,
+		expand: "`watch matches <id>`",
+		ids: matches.map((match) => String(match.seq)),
+		rows: matches.slice(0, MAX_CONTEXT_MATCHES).map((match) => ({
+			label: `${match.watcherId} ${label(match.label, { kind: "program" })}`,
+			detail: sanitizeLine(match.line),
+			severity: "warn",
+		})),
+		wake: matches.some((match) => wakeOf(match)),
+		at: Math.min(...matches.map((match) => match.at)),
+	};
 }
 
 export interface WatchDeps {
@@ -69,47 +58,51 @@ export default function watch(pi: ExtensionAPI, deps: WatchDeps = {}): void {
 	if (!isExtensionEnabled("watch")) return;
 	const runtime = deps.runtime ?? createWatchRuntime();
 
-	// Opt-in wake: a `wake` watcher matched. The reporter reports *all* pending
-	// matches, not just the waking one, so a non-wake match is not silently
-	// dropped, and it retries a burst that arrived mid-turn once the run settles.
-	const reporter = createPendingReporter<PendingMatch>({
-		wake: (notice) => pi.sendMessage(notice, { triggerTurn: true }),
-		pending: () => runtime.pendingMatches(),
-		markReported: (matches) => runtime.markReported(matches),
-		buildNotice: watchNotice,
-		source: "watch",
-		wakeRequested: () => runtime.pendingMatches().some((match) => runtime.get(match.watcherId)?.wake === true),
-		// A wake means the user is away from the terminal, so the alert also leaves
-		// the process. bytefly's notify capability owns delivery; this publishes the
-		// fact and never learns how it is sent. The newest match is the one an alert
-		// is about, while the count covers the whole cycle.
-		onWoke: (matches) => {
-			const newest = matches[matches.length - 1];
-			if (!newest) return;
-			try {
-				const event: WatchMatchEvent = {
-					count: matches.length,
-					watcherId: newest.watcherId,
-					label: newest.label,
-					line: newest.line,
-				};
-				pi.events.emit(WATCH_MATCH_CHANNEL, event);
-			} catch {
-				// A throwing listener must not cost the wake that already happened.
-			}
-		},
-	});
+	/**
+	 * A wake means the user is away from the terminal, so the alert also leaves the
+	 * process. bytefly's notify capability owns delivery; this publishes the fact and
+	 * never learns how it is sent. The newest match is the one an alert is about,
+	 * while the count covers the whole burst.
+	 */
+	const announce = (matches: PendingMatch[]): void => {
+		const newest = matches[matches.length - 1];
+		if (newest === undefined) return;
+		try {
+			const event: WatchMatchEvent = {
+				count: matches.length,
+				watcherId: newest.watcherId,
+				label: newest.label,
+				line: newest.line,
+			};
+			pi.events.emit(WATCH_MATCH_CHANNEL, event);
+		} catch {
+			// A throwing listener must not cost the wake that already happened.
+		}
+	};
 
 	registerTools(pi, runtime);
 	registerCommands(pi, runtime);
 
+	// Every pending match, not just the waking one: a non-wake match is not silently
+	// dropped. `wake` on the burst is the opt-in, and the settle says whether the
+	// turn it raised actually happened.
 	registerPendingChannel(pi, {
-		reporter,
+		source: "watch",
 		runtime,
-		// `shutdown` clears this; a reload or session replacement reuses the
-		// runtime, so re-arm it on every session start.
-		onSessionStart: () => {
-			runtime.onMatch = () => reporter.report();
+		pending: () => {
+			const matches = runtime.pendingMatches();
+			if (matches.length === 0) return undefined;
+			return watchBurst(matches, (match) => runtime.get(match.watcherId)?.wake === true);
+		},
+		settle: (ids, woke) => {
+			const reported = runtime.pendingMatches().filter((match) => ids.includes(String(match.seq)));
+			if (woke) announce(reported);
+			runtime.markReported(reported);
+		},
+		// Armed after the drain's listeners, so a match that fires during the reload
+		// nudges a channel that answers.
+		onSessionStart: (_ctx, trigger) => {
+			runtime.onMatch = () => trigger.nudge();
 		},
 		onSessionShutdown: () => {
 			runtime.onMatch = undefined;

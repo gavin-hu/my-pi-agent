@@ -14,9 +14,9 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { Launch } from "../../lib/browser.ts";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { lazy, type Lazy } from "../../lib/core/lazy.ts";
-import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
+import { registerPendingChannel } from "../../lib/host/pending-source.ts";
 import { registerReviewCommand } from "./command.ts";
-import { reviewNotice, type ReviewSend } from "./report.ts";
+import { reviewBurst, type ReviewSend } from "./report.ts";
 import type { ReviewSession } from "./review/session.ts";
 import { registerReviewTool } from "./tools.ts";
 
@@ -35,21 +35,6 @@ export default function codeReview(pi: ExtensionAPI, deps: CodeReviewDeps = {}):
 	/** The comments waiting for a turn to be read in. */
 	const sends: ReviewSend[] = [];
 	const session: { slot?: Lazy<ReviewSession> } = {};
-
-	const reporter = createPendingReporter<ReviewSend>({
-		// The page's dialog says "at its next turn", so nothing here triggers one.
-		wake: (notice) => pi.sendMessage(notice, { triggerTurn: false }),
-		pending: () => [...sends],
-		markReported: (items) => {
-			for (const item of items) {
-				const index = sends.indexOf(item);
-				if (index >= 0) sends.splice(index, 1);
-			}
-		},
-		buildNotice: (items) => reviewNotice(items),
-		wakeRequested: () => false,
-		source: "code-review",
-	});
 
 	/**
 	 * The session's page, loaded on the first call.
@@ -89,8 +74,10 @@ export default function codeReview(pi: ExtensionAPI, deps: CodeReviewDeps = {}):
 	registerReviewTool(pi, ensure);
 	registerReviewCommand(pi, ensure);
 
+	// The page's dialog says "at its next turn", so this burst never asks for one:
+	// `wake` is absent, and the drain reports it when a turn does start.
 	registerPendingChannel(pi, {
-		reporter,
+		source: "code-review",
 		runtime: {
 			load: (ctx) => {
 				current = ctx;
@@ -101,6 +88,13 @@ export default function codeReview(pi: ExtensionAPI, deps: CodeReviewDeps = {}):
 				current = undefined;
 				await loaded?.close();
 			},
+		},
+		pending: () => (sends.length === 0 ? undefined : reviewBurst([...sends])),
+		settle: (ids) => {
+			for (const id of ids) {
+				const index = sends.findIndex((send) => send.id === id);
+				if (index >= 0) sends.splice(index, 1);
+			}
 		},
 	});
 }

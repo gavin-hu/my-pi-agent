@@ -7,7 +7,8 @@ import { createFakePi, emit, emitFirst, fakeTheme } from "../../../test/helpers/
 import { withEnv } from "../../../test/helpers/env.ts";
 import { makeCtx, makeHarnessSuite, makeWatchRecord as record } from "../../../test/helpers/fixtures/watch.ts";
 import { DEFAULT_CONFIG } from "../config.ts";
-import watch, { buildWatchContext } from "../index.ts";
+import watch, { watchBurst } from "../index.ts";
+import { mountDrain } from "../../../test/helpers/pending.ts";
 import { TOOL_NAME } from "../tools.ts";
 import { WatchResult } from "../render.ts";
 import { WatchListComponent } from "./watch-screen.ts";
@@ -21,6 +22,8 @@ function setup() {
 	const h = suite.makeHarness();
 	const { pi, tools, commands, handlers, customMessages } = createFakePi();
 	watch(pi, { runtime: h.runtime });
+	// Delivery is the drain's now, so the pair is what these cases prove.
+	mountDrain(pi);
 	const { ctx, statuses, notices } = makeCtx();
 	return { h, pi, tools, commands, handlers, customMessages, ctx, statuses, notices };
 }
@@ -51,10 +54,11 @@ describe("watch extension", () => {
 		const result = await emitFirst(pi, "before_agent_start", {}, ctx);
 		expect(result?.message?.customType).toBe(NOTICE_TYPE);
 		expect(result?.message?.display).toBe(true);
-		expect(result?.message?.details?.source).toBe("watch");
-		expect(result?.message?.content).toContain("[WATCH MATCHES]");
-		expect(result?.message?.content).toContain("w1");
-		expect(result?.message?.content).toContain("FAIL: one");
+		expect(result?.message?.details?.source).toBe("pending");
+		// A watched line is never a body: the count plus `watch matches` is the answer.
+		expect(result?.message?.content).toContain("- watch: 1 watched line matched — `watch matches <id>`");
+		expect(result?.message?.content).not.toContain("FAIL: one");
+		expect(result?.message?.details?.items?.[0]?.detail).toBe("FAIL: one");
 	});
 
 	test("wakes the agent when a wake watcher matches while idle", async () => {
@@ -106,7 +110,7 @@ describe("watch extension", () => {
 		expect(customMessages).toHaveLength(0);
 
 		const result = await emitFirst(pi, "before_agent_start", {}, ctx);
-		expect(result?.message?.content).toContain("FAIL");
+		expect(result?.message?.content).toContain("1 watched line matched");
 	});
 
 	test("does not announce a match it did not wake for", async () => {
@@ -152,7 +156,7 @@ describe("watch extension", () => {
 		h.children[0].write("FAIL\n");
 
 		const result = await emitFirst(pi, "before_agent_start", {}, ctx);
-		expect(result?.message?.content).toContain("FAIL");
+		expect(result?.message?.content).toContain("1 watched line matched");
 	});
 
 	test("keeps only the newest injected match note in context", async () => {
@@ -162,14 +166,14 @@ describe("watch extension", () => {
 			customType: NOTICE_TYPE,
 			content,
 			display: true,
-			details: { source: "watch", title: content },
+			details: { source: "pending", title: content },
 		});
 		const messages = [{ role: "user", content: "hi" }, note("old"), note("new")];
 		const result = await emitFirst(pi, "context", { messages }, ctx);
 		expect(result.messages).toHaveLength(2);
 		expect(
 			result.messages
-				.filter((message: { details?: { source?: string } }) => message.details?.source === "watch")
+				.filter((message: { details?: { source?: string } }) => message.details?.source === "pending")
 				.map((message: { content: string }) => message.content),
 		).toEqual(["new"]);
 	});
@@ -189,8 +193,8 @@ describe("watch extension", () => {
 	});
 });
 
-describe("buildWatchContext", () => {
-	test("caps the injected lines and notes the rest", () => {
+describe("watchBurst", () => {
+	test("rows are capped at the drawer's budget while the count stays whole", () => {
 		const matches: PendingMatch[] = Array.from({ length: 25 }, (_, i) => ({
 			watcherId: "w1",
 			label: "ci",
@@ -198,11 +202,25 @@ describe("buildWatchContext", () => {
 			line: `line ${i + 1}`,
 			at: i,
 		}));
-		const text = buildWatchContext(matches);
-		expect(text).toContain("25 watched lines matched");
-		expect(text).toContain("line 20");
-		expect(text).not.toContain("line 21");
-		expect(text).toContain("5 more matches");
+		const burst = watchBurst(matches, () => false);
+		expect(burst.count).toBe(25);
+		expect(burst.headline).toBe("25 watched lines matched");
+		expect(burst.rows).toHaveLength(20);
+		expect(burst.rows.at(-1)?.detail).toBe("line 20");
+		// The seq is what a settle names, so those are the ids.
+		expect(burst.ids).toHaveLength(25);
+		expect(burst.ids[0]).toBe("1");
+		// A log line is never a body: the count plus `watch matches` is the whole answer.
+		expect(burst.bodies).toBeUndefined();
+	});
+
+	test("one wake watcher in the burst asks for the turn, and the oldest match dates it", () => {
+		const matches: PendingMatch[] = [
+			{ watcherId: "w1", label: "ci", seq: 1, line: "a", at: 30 },
+			{ watcherId: "w2", label: "dev", seq: 2, line: "b", at: 10 },
+		];
+		expect(watchBurst(matches, (match) => match.watcherId === "w2").wake).toBe(true);
+		expect(watchBurst(matches, (match) => match.watcherId === "w2").at).toBe(10);
 	});
 });
 
