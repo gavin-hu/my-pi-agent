@@ -344,8 +344,14 @@ That is why there is no `test/surface/` — `extensions/goal/replay.test.ts` *is
 for the behaviour and filed where the next session looks for it — and no `test/contracts/`: a
 package-wide rule is a flat `test/<rule>.test.ts`, named for the rule it holds.
 
-`test/kernel/` is the first tier: `session.ts` and its siblings, plus the suite that checks them
-against the real host.
+Three tiers exist, and each joined the list in `test/layout.test.ts` with the first file to live in it:
+`test/kernel/` (the session double, `session.ts`), `test/property/` (`generators.ts` and the two suites
+that assert its invariants) and `test/acceptance/` — `session.test.ts`, which writes the same state
+through a real `SessionManager` and through `openSession` and asserts that both of `lib/`'s folds answer
+the same over both branches. That last one is what keeps this honest: the double is checked against Pi,
+not only against itself. A real session needs no model, no credential and no network —
+`SessionManager.create(cwd, sessionDir)` is the whole machine — and `ExtensionRunner` is deliberately
+not used, because it wants a `ModelRegistry` and this question does not need one.
 
 `kernel/session.ts` is the one double that spans a session: `openSession(factory,
 options?)` composes the shared `FakePi` and `fakeCtx` and gives them a single branch, so
