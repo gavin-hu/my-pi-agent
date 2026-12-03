@@ -168,6 +168,14 @@ function sectionNamed(plan: string, title: string): { start: number; end: number
 	return start < 0 ? undefined : { start, end: lines.length };
 }
 
+/**
+ * Which schema's heading a caller means, when the text cannot say for itself.
+ *
+ * A stored file answers by holding a ledger or a promise block; a body being composed answers
+ * nothing, so the caller states it rather than the reader guessing.
+ */
+export type StepSchema = "approach" | "steps";
+
 /** The heading a schema-2 plan's step list sits under. */
 const APPROACH = "approach";
 /** The heading a schema-1 plan's step list sits under. */
@@ -183,8 +191,11 @@ const STEPS = "steps";
  * exactly the migration accident this rule exists to prevent. A v2 plan naming both means the
  * name it moved to.
  */
-function stepsSection(plan: string): { start: number; end: number } | undefined {
-	return sectionNamed(plan, hasLedger(plan) ? APPROACH : STEPS);
+function stepsSection(plan: string, schema?: StepSchema): { start: number; end: number } | undefined {
+	// A caller that is *composing* a schema-2 file holds a body with no ledger yet, so the file
+	// cannot answer: it says which schema it means and the rule stays one rule.
+	const title = schema === "approach" ? APPROACH : schema === "steps" ? STEPS : hasLedger(plan) ? APPROACH : STEPS;
+	return sectionNamed(plan, title);
 }
 
 /**
@@ -241,8 +252,11 @@ export function elideStep(content: string): string {
 }
 
 /** Top-level steps from a plan, in order, as the file words them: the cap's view. */
-export function extractPlanSteps(plan: string): PlanStep[] {
-	return topLevelItems(plan).map((item) => ({ content: item.step.content, status: item.step.status }));
+export function extractPlanSteps(plan: string, schema?: StepSchema): PlanStep[] {
+	return topLevelItems(plan, MAX_STEPS, stepsSection(plan, schema)).map((item) => ({
+		content: item.step.content,
+		status: item.step.status,
+	}));
 }
 
 /** The full cost of a plan's step list, for the warning the `write` action reports. */
@@ -254,8 +268,8 @@ export interface PlanStepSummary {
 }
 
 /** Uncapped step count, elision count, and the source those counts came from. */
-export function planStepSummary(plan: string): PlanStepSummary {
-	const section = stepsSection(plan);
+export function planStepSummary(plan: string, schema?: StepSchema): PlanStepSummary {
+	const section = stepsSection(plan, schema);
 	const items = topLevelItems(plan, Number.POSITIVE_INFINITY, section);
 	return {
 		total: items.length,
