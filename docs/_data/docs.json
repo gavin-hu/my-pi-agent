@@ -182,13 +182,7 @@
       "path": "extensions/job.md",
       "title": "job",
       "group": "Plan and delegate",
-      "summary": "Long-lived shell commands in the background, with logs, waits, and kills."
-    },
-    {
-      "path": "extensions/watch.md",
-      "title": "watch",
-      "group": "Plan and delegate",
-      "summary": "Tail a file or a command and match each new line against patterns."
+      "summary": "Long-lived shell commands in the background, and watchers over the lines they write."
     },
     {
       "path": "extensions/pending.md",

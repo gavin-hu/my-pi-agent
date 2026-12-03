@@ -31,7 +31,7 @@ import { DEFAULT_PLAN_CONFIG } from "../extensions/plan/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "../extensions/rewind/config/config.ts";
 import { DEFAULT_SUBAGENT_CONFIG } from "../extensions/subagent/config.ts";
 import { DEFAULT_TODO_CONFIG } from "../extensions/todo/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "../extensions/watch/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "../extensions/job/watch/config.ts";
 import { DEFAULT_SERVE_CONFIG } from "../lib/host/serve-config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "../extensions/wechat/config.ts";
 import { DEFAULT_FETCH_CONFIG } from "../extensions/web-access/fetch/config.ts";

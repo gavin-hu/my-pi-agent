@@ -26,7 +26,7 @@ import { MESSAGE_FIELDS } from "../extensions/wechat/tools.ts";
 import { MAX_ENTRY_CHARS } from "../extensions/memory/schema.ts";
 import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "../extensions/job/schema.ts";
 import { MAX_WAIT_MS } from "../extensions/job/waiters.ts";
-import { MAX_LABEL as WATCH_LABEL, MAX_EXCLUDE, MAX_PATTERN, MAX_SOURCE } from "../extensions/watch/schema.ts";
+import { MAX_LABEL as WATCH_LABEL, MAX_EXCLUDE, MAX_PATTERN, MAX_SOURCE } from "../extensions/job/watch/schema.ts";
 import { MAX_LABEL } from "../lib/session/who.ts";
 import { MAX_PATHS as MAX_SESSION_PATHS, MIN_PATHS } from "../extensions/session-bus/protocol.ts";
 import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/todo/item.ts";

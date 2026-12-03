@@ -9,7 +9,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { TailResult, type TailResultInput } from "../../lib/tui/tool.ts";
+import { TailResult, type TailResultInput } from "../../../lib/tui/tool.ts";
 import { watchRow } from "./format.ts";
 import type { WatchRecord } from "./types.ts";
 

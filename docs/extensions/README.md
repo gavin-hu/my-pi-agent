@@ -11,7 +11,6 @@ half — the commands, the keys, the limits, and the settings worth changing.
 - [`goal`](./goal.md)
 - [`question`](./question.md)
 - [`job`](./job.md)
-- [`watch`](./watch.md)
 - [`pending`](./pending.md)
 - [`session-bus`](./session-bus.md)
 - [`serve`](./serve.md)

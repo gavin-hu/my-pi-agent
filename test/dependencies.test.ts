@@ -422,7 +422,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// session that never opens a page stops paying for the server it would have asked for.
 	plan: 54, // 54 <= 54
 	team: 54, // 54 <= 54 (#748)
-	job: 35, // 46 -> 35 (#1150): the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/core/files.ts` write left; the synchronous guard stays (#896).
+	job: 49, // 35 -> 49 (#1181): `watch` moved in beside the daemon, so one entry pays the union of two graphs — 49, against the 35 + 36 = 71 the two entries paid apart; the row rises because an entry now carries two verbs, and the measured total falls by 17. #1150's own 46 -> 35 history stands: the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/core/files.ts` write left, and the synchronous guard stays (#896).
 	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.
 	"session-bus": 42,
 	subagent: 34,
@@ -435,7 +435,6 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// a hand-rolled row builder would be a second block grammar beside `lib/tui`.
 	worktree: 45,
 	goal: 36,
-	watch: 36, // 34 -> 35 (#985) for `pattern.ts`, 35 -> 36 (#987) for `logs.ts`: both are splits the 600-line bar forced, and neither can defer — the check runs before `add` starts a watcher, and a running watcher's tail is synchronous by nature.
 	todo: 32,
 	wechat: 32,
 	"file-read": 30,

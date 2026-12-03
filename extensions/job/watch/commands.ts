@@ -92,7 +92,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: WatchRuntime): void 
 
 			// The dock screen and its poll loop are the TUI's: the listing above and
 			// registration load neither.
-			const { withPolledScreen } = await import("../../lib/tui/screen-session.ts");
+			const { withPolledScreen } = await import("../../../lib/tui/screen-session.ts");
 			const { WatchListComponent } = await import("./view/watch-screen.ts");
 			await withPolledScreen(
 				pi,

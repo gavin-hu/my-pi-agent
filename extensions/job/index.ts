@@ -1,12 +1,13 @@
 /**
- * job — manage long-running background shell commands.
+ * job — manage long-running background shell commands, and the line sources beside them.
  *
- * Registers the `job` tool and `/jobs` command. Jobs run as detached shell
- * processes with their output streamed to log files; the status chip shows
- * running and unreported-failure counts, and finished jobs are reported to the
- * model — and shown as a bytefly notice — at the next turn, or by triggering one
- * turn for a `wake` job as soon as the agent is idle, including right after a
- * running turn settles.
+ * Registers the `job` tool, the `watch` tool, and their `/jobs` and `/watchers`
+ * commands. A job runs as a detached shell process with its output streamed to a
+ * log file; a watcher tails a file or a command's merged output and matches each
+ * new line. Both are a background source whose product is lines, both report what
+ * they owe at the next turn through `pending`, and both show a chip — so they are
+ * one entry with two verbs rather than two entries with the same six parts. The
+ * watch half lives in `watch/register.ts` and keeps its own enable name.
  *
  * Load with:  pi --extension ./extensions/job
  */
@@ -21,6 +22,7 @@ import { createJobsClient } from "./daemon.ts";
 import { formatCompletion, jobOutcome, shortLabel } from "./format.ts";
 import { registerTools } from "./tools.ts";
 import type { JobRecord, JobsRuntime } from "./types.ts";
+import { registerWatch } from "./watch/register.ts";
 
 /** One severity per job, which is what the drawer's glyph and the rail read. */
 function severityOf(job: JobRecord): "bad" | "ok" | "warn" {
@@ -69,6 +71,10 @@ export interface JobsDeps {
 }
 
 export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
+	// The second verb, behind its own enable name and before this half's gate: one entry,
+	// two switches, so `PI_DISABLED_EXTENSIONS=job` does not take a watcher with it.
+	registerWatch(pi);
+
 	if (!isExtensionEnabled("job")) return;
 	const runtime = deps.runtime ?? createJobsClient({ pi });
 

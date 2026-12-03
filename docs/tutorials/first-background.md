@@ -97,7 +97,7 @@ exit code, the code the daemon reaped. A running job's log is trimmed at
 
 - [`job`](../extensions/job.md) — actions, the screen, exit codes, and every
   setting.
-- [`watch`](../extensions/watch.md) — patterns, bounds, and how a match reaches
+- [`watch`, in the `job` page](../extensions/job.md) — patterns, bounds, and how a match reaches
   you.
 - [`subagent`](../extensions/subagent.md) — handing the work to another agent
   instead of another process.
