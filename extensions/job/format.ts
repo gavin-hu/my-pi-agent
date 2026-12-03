@@ -244,8 +244,6 @@ export function byNeed(jobs: Iterable<JobRecord>, ownSessionId?: string): JobRec
 	);
 }
 
-/** Unstyled, sanitized detail lines for the `/jobs` focus pane. */
-
 export interface JobCounts {
 	total: number;
 	running: number;
@@ -309,24 +307,43 @@ export function formatJobOutcomeLine(job: JobRecord, theme: Theme, now = Date.no
 	);
 }
 
-/** Unstyled, sanitized detail lines for the `/jobs` focus pane. */
-export function formatJobDetail(job: JobRecord, now = Date.now(), ownSessionId?: string): string[] {
-	const lines = [
+/** The two lines every surface prints first: what the job runs, and where, with how it went. */
+function jobHeader(job: JobRecord, now: number): string[] {
+	return [
 		sanitizeUntrustedLine(`command: ${job.command}`),
-		sanitizeUntrustedLine(`cwd: ${job.cwd} · ${jobOutcome(job)} · ${formatDuration(elapsedMs(job, now))}`),
+		sanitizeUntrustedLine(`cwd: ${job.cwd} \u00b7 ${jobOutcome(job)} \u00b7 ${formatDuration(elapsedMs(job, now))}`),
 	];
+}
+
+/**
+ * The list's footnote under the focused row: what it runs, where, and the last line it wrote.
+ *
+ * Three lines at most, because every line here costs the list a row — the record's other facts
+ * (its owner, its flags, and what dropping an untold outcome costs) are the pane's, where a person
+ * has opened the job to read them.
+ */
+export function formatJobBlock(job: JobRecord, now = Date.now()): string[] {
+	const lines = jobHeader(job, now);
+	const last = sanitizeUntrustedLine(job.lastLine);
+	if (last !== "") lines.push(`last: ${last}`);
+	return lines;
+}
+
+/** Unstyled, sanitized detail lines for the `/jobs` focus pane: the block's, then everything else. */
+export function formatJobDetail(job: JobRecord, now = Date.now(), ownSessionId?: string): string[] {
+	const lines = jobHeader(job, now);
 	if (ownSessionId !== undefined && job.sessionId !== ownSessionId) lines.push("owner: another session");
 	if (job.held) lines.push("held: its session is gone, so this one was not told");
-	// The flags a caller chose are facts about how the job runs, and the last line is the one that
-	// says what dropping it costs — the same warning the key's prompt carries.
+	// The flags a caller chose are facts about how the job runs, and the warning after them is what
+	// dropping it costs — the same thing the key's question says in one line.
 	const flags = [job.stdin ? "stdin" : undefined, job.wake ? "wake" : undefined, job.detached ? "detached" : undefined]
 		.filter((flag): flag is string => flag !== undefined)
-		.join(" · ");
+		.join(" \u00b7 ");
 	if (flags !== "") lines.push(`flags: ${flags}`);
 	if (unreported(job, ownSessionId)) {
 		lines.push("unreported: the agent has not been told, so dropping it discards the outcome");
 	}
 	const last = sanitizeUntrustedLine(job.lastLine);
-	if (last) lines.push(`last: ${last}`);
+	if (last !== "") lines.push(`last: ${last}`);
 	return lines;
 }

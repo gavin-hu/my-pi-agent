@@ -69,9 +69,15 @@ const drop: Verb<JobRecord, JobContext> = {
 	press(job, ctx) {
 		if (job === undefined) return { kind: "none" };
 		if (!droppable(job, ctx)) {
+			// A peer's row is that session's to end: while it runs it will be told, and once it
+			// settled the outcome is addressed to it. Either way a person who means it has `job kill`
+			// and `job clear` on the prompt line.
 			return {
 				kind: "say",
-				text: `${job.id} is another session's; you can drop it once it settles.`,
+				text:
+					job.status === "running"
+						? `${job.id} is another session's; it is told when it ends.`
+						: `${job.id} is another session's; its outcome is addressed to it.`,
 			};
 		}
 		return { kind: "ask", prompt: question(job, ctx), run: () => ctx.drop(job) };
