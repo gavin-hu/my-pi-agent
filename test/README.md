@@ -189,7 +189,10 @@ there is much likelier to be contention than a bug. The failure says so itself:
 `waitFor` and the spawn watchdog both end with `CONTENTION_HINT`
 (`helpers/wait-site.ts`), which names the test that waited. That name is the
 diagnosis, and a second red on the same test is a card: it is a wait whose budget no
-longer fits its work.
+longer fits its work. A wait is therefore retried past its budget rather than failed at
+it — `waitFor`'s ask is the quiet cost, and `waitCeilingMs` (`helpers/budget.ts`) is the
+deadline, four times the ask and never past the 55 s watchdog — so a starved wait
+reports the ceiling it hit and the host's load, and only a real hang reds there.
 `test/helpers/preload.ts` additionally snapshots and restores the tracked env
 vars (`PI_CODING_AGENT_DIR`, `PI_CODING_AGENT_SESSION_DIR`, `PI_WORKTREE_ROOT`,
 `PI_WORKTREE_BRANCH`, `PI_WORKTREE_MAIN`) around every test, and clears them for
@@ -346,10 +349,14 @@ wrap them; tests must not re-declare a theme double, a `makeFakePi` wrapper, or
   loaded runner takes longer over that write than any fixed number of ~1 ms
   turns. `waitFor` therefore takes an elapsed-time budget (2 s by default) — not
   an attempt count — and times out loudly rather than turning runner load into a
-  coin flip. Reach for it only when the completion point is genuinely outside
-  the test; otherwise `settle()` plus an assertion. A timeout names the test that
-  waited, its `path:line`, the predicate, and the elapsed time against the
-  budget (`helpers/wait-site.ts`), so a red is diagnosed from its log instead of
+  coin flip. The budget is the wait's quiet cost and the deadline is
+  `waitCeilingMs(budget)` (`helpers/budget.ts`), so a busy machine costs a slow case
+  instead of a red one; the clock is a parameter, so a case that asserts the retry
+  drives it rather than sleeping. Reach for it only when the completion point is
+  genuinely outside the test; otherwise `settle()` plus an assertion. A timeout names
+  the test that waited, its `path:line`, the predicate, the elapsed time against the
+  budget, the ceiling, and the host's load (`helpers/wait-site.ts`), so a red is
+  diagnosed from its log instead of
   re-run to see whether it repeats.
 - No `Date.now()` / `new Date()` in tests; inject `makeClock` (`helpers/clock.ts`).
   `waitFor` is the exception, for the reason above.
@@ -539,6 +546,7 @@ test/
   tool-render.test.ts      # every tool's call and result through the shared frame
   tool-rows.test.ts        # the rows a collapsed block may draw, and the token each must keep
   wait-budget.test.ts      # no test waits on `waitFor` for a literal budget under a second, and a timeout names its test
+  wait-load.test.ts        # a starved wait's deadline is a ceiling of its budget, and its report names the ceiling and the load
   browser-budget.test.ts   # no browser case waits on `networkidle`, and every boot helper is in the declaration
 ```
 

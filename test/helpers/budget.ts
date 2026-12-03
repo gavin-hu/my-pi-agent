@@ -29,3 +29,26 @@ export const REPORT_MARGIN_MS = 5_000;
 
 /** The one clock for a spawned process — a shell, or a git call — so a red names itself first. */
 export const SPAWN_WATCHDOG_MS = CASE_BUDGET_MS - REPORT_MARGIN_MS;
+
+/**
+ * How many times its quiet budget a wait may spend before it reds.
+ *
+ * `waitFor`'s budget is what a wait costs when the machine is quiet, and the deadline is the
+ * bound a starved one fails at: a sweep is 569 files in one process, and the waits that starve
+ * there are waiting on the host's own queue rather than on anything broken, so they finish —
+ * later. Measured on 2026-12-03: `extensions/subagent/` is 205 pass in 1.4 s quiet and 1.4 s
+ * beside a concurrent `tsc --noEmit` (load 3.9 on 8 cores), so the starved need is under this
+ * factor; it is 4 rather than a measured multiple because the shape that starves the waits is
+ * the whole-suite sweep, which does not reproduce on demand.
+ */
+export const WAIT_CEILING_FACTOR = 4;
+
+/**
+ * The deadline a wait's quiet budget is retried to, never past the watchdog its case is held to.
+ *
+ * The clamp is the point: a starved wait has to report itself inside the case budget the spawn
+ * watchdog already derives, or the case is taken away before the wait can say what it waited on.
+ */
+export function waitCeilingMs(askMs: number): number {
+	return Math.min(askMs * WAIT_CEILING_FACTOR, SPAWN_WATCHDOG_MS);
+}
