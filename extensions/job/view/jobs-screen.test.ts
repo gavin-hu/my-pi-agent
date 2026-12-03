@@ -88,11 +88,12 @@ describe("job tui format", () => {
 		expect(elapsedMs(record({ startedAt: 100, finishedAt: 300 }), 9999)).toBe(200);
 	});
 
-	test("compareJobs sorts running before finished, then newest first", () => {
-		const running = record({ id: "a", status: "running" });
-		const old = record({ id: "b", status: "exited", startedAt: 1 });
-		const recent = record({ id: "c", status: "exited", startedAt: 99 });
-		expect([old, running, recent].sort(compareJobs).map((entry) => entry.id)).toEqual(["a", "c", "b"]);
+	test("compareJobs orders by need: an outcome nobody was told, then failed, running, and what finished", () => {
+		const untold = record({ id: "u", status: "exited", exitCode: 0, seen: false, startedAt: 1 });
+		const failed = record({ id: "f", status: "failed", exitCode: 1, seen: true, startedAt: 2 });
+		const running = record({ id: "r", status: "running", seen: true, startedAt: 3 });
+		const done = record({ id: "d", status: "exited", exitCode: 0, seen: true, startedAt: 4 });
+		expect([done, running, failed, untold].sort(compareJobs).map((entry) => entry.id)).toEqual(["u", "f", "r", "d"]);
 	});
 
 	test("shortLabel clips wide characters by display column, not code unit", () => {
@@ -269,9 +270,10 @@ describe("JobListComponent", () => {
 		const { component } = makeComponent(jobs, {});
 		const text = component.render(70).join("\n");
 		expect(text).toContain("2 jobs · 1 running · 1 failed");
+		// The failed row nobody was told about leads, so the pane below is its facts.
 		expect(text).toContain("command: npm run build");
-		expect(text).toContain("cwd: /repo · pid 1234");
-		expect(text).toContain("last: compiled 42 modules");
+		expect(text).toContain("cwd: /repo · exit 1");
+		expect(text).toContain("unreported: the agent has not been told");
 	});
 
 	test("shows whether the log pane follows the tail or is paused", () => {
