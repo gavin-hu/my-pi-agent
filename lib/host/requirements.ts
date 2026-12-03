@@ -196,8 +196,16 @@ export const REQUIREMENTS: Readonly<Record<string, ExtensionRequirements>> = {
 	todo: {},
 	goal: {},
 	serve: { notes: ["Without it `/board`, `/browse`, and the plan's browser page refuse, naming it."] },
-	board: { notes: ["`card hand` needs `session-bus` loaded to deliver a handoff; without it the card is untouched. The entry also carries the `team` half (#1182), whose own prerequisites are the `team` row below it."] },
-	team: { notes: ["The `team` half of the `board` entry since #1182: this name is still the switch (`PI_DISABLED_EXTENSIONS=team`) and this row is still what `doctor` reports; the code lives in `extensions/board/round/`, and the entry's own row is `board`."] },
+	board: {
+		notes: [
+			"`card hand` needs `session-bus` loaded to deliver a handoff; without it the card is untouched. The entry also carries the `team` half (#1182), whose own prerequisites are the `team` row below it.",
+		],
+	},
+	team: {
+		notes: [
+			"The `team` half of the `board` entry since #1182: this name is still the switch (`PI_DISABLED_EXTENSIONS=team`) and this row is still what `doctor` reports; the code lives in `extensions/board/round/`, and the entry's own row is `board`.",
+		],
+	},
 	plan: {
 		notes: ["Needs an interactive UI to enter plan mode."],
 	},

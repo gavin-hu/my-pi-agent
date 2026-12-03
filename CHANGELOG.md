@@ -62,6 +62,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `board`: the board and team REQUIREMENTS rows land unformatted, so main's format gate is red (#1190)
+
 - `board`: the round moves in beside the cards (#1182)
 
 - `job`: watch moves in as a second line source (#1181)
