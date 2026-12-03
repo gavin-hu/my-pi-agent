@@ -2,12 +2,31 @@
  * Shared types for the plan-mode extension.
  */
 
+import type { Lazy } from "../../lib/core/lazy.ts";
 import type { PlanAnnotation } from "./feedback.ts";
 import type { SectionDigest } from "./plan-text.ts";
 import type { PlanAction } from "./runtime.ts";
 
 export type { PlanAction };
 import type { StepUpdate } from "./steps.ts";
+
+/**
+ * The four modules the plan entry reaches only from a call, one loader each.
+ *
+ * `runtime.ts` builds the record and is the only place any of the four `import()` literals
+ * appears; every other site calls `.get()` on the loader it was handed, so a module deferred
+ * from several places is evaluated once per session rather than once per site.
+ */
+export interface PlanDeferred {
+	/** The write helpers: the atomic write, the revision chain, and the store's own removal. */
+	planFiles: Lazy<typeof import("./plan-files.ts")>;
+	/** The schema-2 rules: composing a first write, and stamping an approval into one. */
+	planCompose: Lazy<typeof import("./plan-compose.ts")>;
+	/** The pruning passes, and the sentence a person's pass prints. */
+	prune: Lazy<typeof import("./prune.ts")>;
+	/** The store's directory, resolved by the one body every owner shares. */
+	storePaths: Lazy<typeof import("../../lib/store-paths.ts")>;
+}
 
 /**
  * Who is looking at a plan page: the session that opened it (`owner`, the only

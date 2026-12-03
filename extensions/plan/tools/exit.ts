@@ -91,6 +91,7 @@ function planObjective(plan: StoredPlan): string {
 async function writeRecord(
 	file: StoredPlan,
 	update: (record: PlanRecord) => PlanRecord,
+	deferred: PlanRuntime["deferred"],
 	close?: { unproven: readonly number[]; at: string },
 ): Promise<void> {
 	const { readPlanFile } = await import("../plan-file.ts");
@@ -108,7 +109,7 @@ async function writeRecord(
 		text = renderRecord(update(read.file.record), read.file.body);
 	}
 	await withFileMutationQueue(file.path, async () => {
-		const { writeAtomic } = await import("../plan-files.ts");
+		const { writeAtomic } = await deferred.planFiles.get();
 		writeAtomic(file.path, text);
 	});
 }
@@ -124,6 +125,7 @@ async function closeApproved(
 	ctx: ExtensionToolContext,
 	file: StoredPlan,
 	document: PlanDocument,
+	deferred: PlanRuntime["deferred"],
 ): Promise<AgentToolResult<PlanDetails>> {
 	// Deferred: a close is the one action that needs the close grammar, and registration does not.
 	const { closeWith } = await import("../close.ts");
@@ -153,7 +155,7 @@ async function closeApproved(
 	}
 
 	const numbered = unproven.map((claim) => checks.findIndex((check) => check.claim === claim) + 1);
-	const note = await writeRecord(file, (record) => closeWith(record, unproven), {
+	const note = await writeRecord(file, (record) => closeWith(record, unproven), deferred, {
 		unproven: numbered,
 		at: new Date().toISOString(),
 	})
@@ -211,7 +213,7 @@ export async function executeExit(
 	// An approved plan is presented again at the end: that is the close, and it runs whether
 	// or not plan mode is on, because the approval is what ended the mode.
 	const held = readPlanDocument(file.content);
-	if (held.ok && held.document.approved !== undefined) return closeApproved(ctx, file, held.document);
+	if (held.ok && held.document.approved !== undefined) return closeApproved(ctx, file, held.document, runtime.deferred);
 
 	if (!runtime.isEnabled()) {
 		return planRefusal("exit", "Not in plan mode; there is no plan to approve.");
