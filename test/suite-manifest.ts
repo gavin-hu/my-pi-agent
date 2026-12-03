@@ -383,6 +383,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	"web-access": [
 		"fetch/extract",
 		"fetch/fetch",
+		"fetch/hostile",
 		"fetch/schema",
 		"fetch/structured",
 		"fetch/tool",
