@@ -24,7 +24,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { REGISTERED } from "./helpers/registry.ts";
+import { registeredTools } from "./helpers/registered.ts";
 
 const NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
 
@@ -56,7 +56,9 @@ const LEADING_VERBS = new Set([
 	"run",
 ]);
 
-const names = REGISTERED.map((entry) => entry.name);
+const surface = await registeredTools();
+const names = surface.map((tool) => tool.name);
+const owners = new Map(surface.map((tool) => [tool.name, tool.owner]));
 const nameSet = new Set(names);
 
 /** A backticked token shaped like a tool name rather than a `/command` or `--flag`. */
@@ -96,8 +98,8 @@ const chineseTools = toolColumn(readFileSync(join(import.meta.dir, "..", "README
 
 describe("extension tool naming", () => {
 	test("every name is lowercase snake_case", () => {
-		for (const { extension, name } of REGISTERED) {
-			expect(NAME_PATTERN.test(name), `${extension}: ${name}`).toBe(true);
+		for (const name of names) {
+			expect(NAME_PATTERN.test(name), `${owners.get(name) ?? "?"}: ${name}`).toBe(true);
 		}
 	});
 

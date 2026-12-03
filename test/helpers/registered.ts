@@ -14,7 +14,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import { ROOT_TOOL_NAMES } from "../../extensions/worktree/root-tools.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./env.ts";
@@ -56,6 +56,11 @@ export interface RegisteredTool {
 	name: string;
 	/** The extension entry that registered it, for a failure that names where to look. */
 	entry: string;
+	/**
+	 * The extension directory that owns it, derived from `entry` — `./extensions/todo/index.ts` is
+	 * `todo`. It exists so a failure message can say where to look now that no hand list does.
+	 */
+	owner: string;
 	description: string;
 	promptSnippet: string;
 	promptGuidelines: readonly string[];
@@ -106,6 +111,7 @@ function toolOf(name: string, entry: string, definition: unknown): RegisteredToo
 	return {
 		name,
 		entry,
+		owner: basename(dirname(entry)),
 		description: tool.description ?? "",
 		promptSnippet: tool.promptSnippet ?? "",
 		promptGuidelines: tool.promptGuidelines ?? [],
