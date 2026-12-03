@@ -21,6 +21,8 @@
 import { FENCE, HEADING, normalizeHeadingText } from "./headings.ts";
 import { renderLedger } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
+import { promisesHash } from "./record.ts";
+import { renderRecord } from "./record-write.ts";
 import type { PlanRecord } from "./record.ts";
 import { hasSection, sectionGaps, signatureMap, signaturesAgree } from "./signature.ts";
 import { extractPlanSteps } from "./steps.ts";
@@ -232,4 +234,34 @@ export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 	};
 	const text = `${body.trimEnd()}\n\n${renderLedger(ledger)}`;
 	return { ok: true, text, body: body.trim() };
+}
+
+/** A file with an approval written into it, or the refusal that stopped it. */
+export type StampResult = { ok: true; text: string } | { ok: false; message: string };
+
+/**
+ * The same plan file with an approval stamped into it.
+ *
+ * Two stamps, one meaning: schema 2 signs the document, one digest per section, so a tick or a
+ * re-wrap never voids it and one edited sentence names its section; schema 1 signs its four fields,
+ * which is what a plan already on disk was approved as.
+ *
+ * An approval is not an edit: the revision does not move, so "approved at revision 3" still names
+ * the text the person read.
+ */
+export function stampApproval(content: string, at: string): StampResult {
+	const parsed = readPlanFile(content);
+	if (!parsed.ok) return { ok: false, message: parsed.error.message };
+	if (parsed.file.schema === 1) {
+		const text = renderRecord(
+			{ ...parsed.file.record, approved: { at, promises: promisesHash(parsed.file.record) } },
+			parsed.file.body,
+		);
+		return { ok: true, text };
+	}
+	const body = parsed.file.body;
+	return {
+		ok: true,
+		text: `${body}\n\n${renderLedger({ ...parsed.file.ledger, approved: { at, sections: signatureMap(body) } })}`,
+	};
 }

@@ -50,7 +50,9 @@ describe("the step list's heading", () => {
 	});
 
 	test("a `## Steps` inside a fence is an example", () => {
-		const plan = ["## Approach", "", "- [ ] real", "", "```text", "## Steps", "- [ ] not this", "```", "", LEDGER].join("\n");
+		const plan = ["## Approach", "", "- [ ] real", "", "```text", "## Steps", "- [ ] not this", "```", "", LEDGER].join(
+			"\n",
+		);
 		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["real"]);
 	});
 

@@ -31,7 +31,8 @@ import { sanitizePlanText, taskMarker } from "../plan-text.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import { extractPlanSteps, MAX_STEPS, planStepSummary } from "../steps.ts";
-import { parseRecord, type PlanRecord } from "../record.ts";
+import { readPlanDocument, type PlanDocument } from "../document.ts";
+import type { PlanRecord } from "../record.ts";
 import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
 import type { PlanWebReview } from "../web.ts";
 import { firstTextLine } from "./nested.ts";
@@ -87,8 +88,8 @@ async function finalizeGoal(pi: ExtensionAPI, ctx: ExtensionToolContext, plan: S
 
 /** The plan's own objective: its `## Goal` section, else the `# heading`, else the slug. */
 function planObjective(plan: StoredPlan): string {
-	const read = parseRecord(plan.content);
-	if (read.ok && read.record.outcome !== "") return sanitizeLine(read.record.outcome);
+	const read = readPlanDocument(plan.content);
+	if (read.ok && read.document.promise.outcome !== "") return sanitizeLine(read.document.promise.outcome);
 	const heading = /^ {0,3}#\s+(.+)$/m.exec(plan.content)?.[1];
 	const title = heading === undefined ? "" : sanitizeLine(heading).trim();
 	return title || planTitle(basename(plan.path));
@@ -101,11 +102,25 @@ function planObjective(plan: StoredPlan): string {
  * these two verbs are the tool's, so the write comes from here and takes the same per-plan
  * queue (`withFileMutationQueue`) that a browser save does.
  */
-async function writeRecord(file: StoredPlan, update: (record: PlanRecord) => PlanRecord): Promise<void> {
-	const read = parseRecord(file.content);
-	if (!read.ok) throw new Error(`${file.relativePath} has no promise block: ${read.error.message}`);
-	const { renderRecord } = await import("../record-write.ts");
-	const text = renderRecord(update(read.record), read.body);
+async function writeRecord(
+	file: StoredPlan,
+	update: (record: PlanRecord) => PlanRecord,
+	close?: { unproven: readonly number[]; at: string },
+): Promise<void> {
+	const { readPlanFile } = await import("../plan-file.ts");
+	const read = readPlanFile(file.content);
+	if (!read.ok) throw new Error(`${file.relativePath} is not a plan this build can close: ${read.error.message}`);
+	let text: string;
+	if (read.file.schema === 2) {
+		// A schema-2 close records the answer: one fact in the ledger, rather than a checkbox and a
+		// `closed` block that can disagree about the same check.
+		const { renderLedger } = await import("../ledger.ts");
+		if (close === undefined) throw new Error(`${file.relativePath} is a schema-2 plan; a close needs its answer`);
+		text = `${read.file.body}\n\n${renderLedger({ ...read.file.ledger, closed: { at: close.at, unproven: [...close.unproven] } })}`;
+	} else {
+		const { renderRecord } = await import("../record-write.ts");
+		text = renderRecord(update(read.file.record), read.file.body);
+	}
 	await withFileMutationQueue(file.path, async () => {
 		const { writeAtomic } = await import("../plan-files.ts");
 		writeAtomic(file.path, text);
@@ -122,22 +137,24 @@ async function writeRecord(file: StoredPlan, update: (record: PlanRecord) => Pla
 async function closeApproved(
 	ctx: ExtensionToolContext,
 	file: StoredPlan,
-	record: PlanRecord,
+	document: PlanDocument,
 ): Promise<AgentToolResult<PlanDetails>> {
 	// Deferred: a close is the one action that needs the close grammar, and registration does not.
-	const { closeRead, closeWith } = await import("../close.ts");
-	const read = closeRead(record);
-	const total = record.checks.length;
+	const { closeWith } = await import("../close.ts");
+	const checks = document.promise.checks;
+	const total = checks.length;
 	const all = await ctx.ui.confirm(
 		`Close ${file.relativePath}: all ${total === 1 ? "1 check" : `${total} checks`} proven?`,
-		read.lines.map((line) => (line.kind === "run" ? `    $ ${line.text}` : `- ${line.text}`)).join("\n"),
+		checks
+			.flatMap((check) => (check.run === undefined ? [`- ${check.claim}`] : [`- ${check.claim}`, `    $ ${check.run}`]))
+			.join("\n"),
 	);
 	const unproven: string[] = [];
 	if (!all) {
 		// One question per check still unanswered, and a way to stop: a person who misses one
 		// names it, and the loop ends when they say they are done.
 		const done = "Done — close with what I answered";
-		const remaining = [...record.checks.map((check) => check.claim), done];
+		const remaining = [...checks.map((check) => check.claim), done];
 		for (;;) {
 			const pick = await ctx.ui.select("Which check was not proven?", remaining);
 			// An answer that names no check still open — a dismissal, or a value the surface
@@ -149,12 +166,15 @@ async function closeApproved(
 		}
 	}
 
-	const note = await writeRecord(file, (record) => closeWith(record, unproven))
+	const numbered = unproven.map((claim) => checks.findIndex((check) => check.claim === claim) + 1);
+	const note = await writeRecord(file, (record) => closeWith(record, unproven), {
+		unproven: numbered,
+		at: new Date().toISOString(),
+	})
 		.then(() => undefined)
 		.catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
-	const listing = read.lines
-		.filter((line) => line.kind === "check")
-		.map((line) => `${unproven.includes(line.text) ? "?" : GLYPHS.check} ${line.text}`)
+	const listing = checks
+		.map((check) => `${unproven.includes(check.claim) ? "?" : GLYPHS.check} ${check.claim}`)
 		.join("\n");
 	const summary =
 		unproven.length === 0
@@ -204,8 +224,8 @@ export async function executeExit(
 
 	// An approved plan is presented again at the end: that is the close, and it runs whether
 	// or not plan mode is on, because the approval is what ended the mode.
-	const held = parseRecord(file.content);
-	if (held.ok && held.record.approved !== undefined) return closeApproved(ctx, file, held.record);
+	const held = readPlanDocument(file.content);
+	if (held.ok && held.document.approved !== undefined) return closeApproved(ctx, file, held.document);
 
 	if (!runtime.isEnabled()) {
 		return planRefusal("exit", "Not in plan mode; there is no plan to approve.");
