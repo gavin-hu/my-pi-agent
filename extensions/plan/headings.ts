@@ -26,10 +26,10 @@ export interface PlanSection {
 	level: number;
 }
 
-import { FENCE, HEADING } from "../../lib/web/markdown-blocks.ts";
+import { FENCE, HEADING } from "../../lib/markdown/scan.ts";
 
 /**
- * The kit owns how a heading line and a fence line are read (`lib/web/markdown-blocks.ts`),
+ * The kit owns how a heading line and a fence line are read (`lib/markdown/scan.ts`),
  * because the block scan reads the same two lines: a heading split one way by the outline
  * and another way by the block model is a `# comment` in a shell example appearing in one
  * and not the other.

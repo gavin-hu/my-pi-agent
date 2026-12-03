@@ -2,8 +2,12 @@
 
 Every terminal surface in this pack is drawn with one kit, and the kit is Pi's:
 the same block grammar, the same color roles, the same glyphs, no private visual
-language. The browser surfaces are drawn by [the web layer](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/web/README.md)
-instead, which derives its palette from these themes and has components of its own.
+language. The browser surfaces are drawn by four layers of their own instead, and each
+derives from these themes: [the look](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/web/README.md)
+(palette, reset, shell, components), [the assembly](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/page/README.md)
+(atoms, class table, client fragments), [the wire](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/stream/README.md)
+(the event stream both halves) and [the document](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/markdown/README.md)
+(the block scan and the one inline renderer).
 This page is the terminal kit's rule set — what a mark means when you *read* a
 screen, and what a surface must do when you *write* one. The module-by-module
 contract that implements it lives beside the code, in

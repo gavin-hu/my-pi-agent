@@ -1,11 +1,10 @@
-/**
- * The review page's own contract: the tab it opens, the roles it renders, the plan
- * and its data island, the print and view rules, and the fragments the shipped
- * bundle is assembled from.
- */
+/** The review page's own contract: its tab, roles, island, print rules, and the fragments its bundle splices. */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_BASE_CSS, WEB_COMPONENTS_CSS, WEB_LAYOUT_CSS, WEB_THEME_CSS } from "../../lib/web/index.ts";
+import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "../../lib/web/reset.ts";
+import { WEB_COMPONENTS_CSS } from "../../lib/web/components.ts";
+import { WEB_SHELL_CSS } from "../../lib/web/shell.ts";
+import { WEB_THEME_CSS } from "../../lib/web/tokens.ts";
 import { argumentlessCalls, declaredFunctions, missingBundleBodies } from "../../test/helpers/bundle.ts";
 import { islandOf, reviewPage } from "../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
@@ -84,9 +83,9 @@ describe("review page", () => {
 	test("ships each shared stylesheet block once", () => {
 		// The kit cannot check this: it does not know which page concatenates it.
 		for (const [name, block] of [
-			["base", WEB_BASE_CSS],
+			["base", WEB_RESET_CSS],
 			["theme", WEB_THEME_CSS],
-			["layout", WEB_LAYOUT_CSS],
+			["layout", WEB_SHELL_CSS],
 			["components", WEB_COMPONENTS_CSS],
 		] as const) {
 			expect(REVIEW_CSS.split(block).length - 1, `${name} block`).toBe(1);
@@ -97,7 +96,7 @@ describe("review page", () => {
 		// The base layer hides a filtered block with !important, so the print rule has to
 		// match it: without that, a printed Changed view is a partial plan, which is the one
 		// thing the print block promises it is not.
-		expect(WEB_BASE_CSS).toContain("[hidden]{display:none!important}");
+		expect(WEB_HIDDEN_CSS).toBe("[hidden]{display:none!important}");
 		expect(REVIEW_CSS).toContain(".bf-block[hidden]{display:block!important}");
 		expect(REVIEW_CSS).toContain(".bf-comments[hidden]{display:flex!important}");
 	});

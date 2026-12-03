@@ -20,7 +20,7 @@
  */
 
 import { pageSource } from "../../lib/core/text.ts";
-import type { ClientNode } from "../../lib/web/client-runtime.ts";
+import type { ClientNode } from "../../lib/page/client/dom.ts";
 import type { ReviewRole } from "./types.ts";
 
 /** What a key may do: one callback per action the page owns. */

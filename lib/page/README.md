@@ -1,0 +1,196 @@
+# lib/page — how a document is assembled
+
+The trust wall and the atoms, the class table, the dialog scripts, the client runtime and the
+fragment graph that builds a page's script: the assembly, and nothing that decides how it looks.
+The look is [`../web/`](../web/); the wire is [`../stream/`](../stream/); the document is
+[`../markdown/`](../markdown/). Both loopback pages are assembled here —
+[`../../extensions/plan/web-page.ts`](../../extensions/plan/web-page.ts) and
+[`../../extensions/board/page.ts`](../../extensions/board/page.ts) — and the module-by-module
+inventory is the `page/` row of [`../README.md`](../README.md).
+
+## One body, one builder, one published name
+
+Three surfaces render pages from a bundle held as a template literal, and each had written
+the same three helpers for itself: an element builder, a "did this key land in a field?"
+test, and a status line's paint. No type checker and no AST scan compares text inside a
+string, so the plan's `el(tag, className)` and the board's `el(tag, className, text)` were
+two builders, and the plan compared `INPUT` where the board lowercased the tag.
+
+`client-script.ts` holds the bodies in the order a client reads them and exports
+`CLIENT_RUNTIME_JS` — with `RUNTIME_PROVIDES`, the names they bind, so a page that splices the
+runtime under `bundle()` declares what it gets. A page carries it the way it carries `plural` and
+its class table: the source crosses the boundary, and the page runs the function instead of a copy
+of it.
+
+The bodies are JavaScript on purpose — no annotation survives into the string, and no
+backtick or `${` may appear in one. The DOM is reached through `globalThis`, because this
+project compiles without a DOM lib; the cast names the guarantee the page makes.
+
+What stays page-side: what a state *says*. `paintStatus` owns the text, its tooltip, and
+the `bf-status--<tone>` class; `paintLive` owns the live state's tone modifier, its word,
+and its tooltip — and the board composes `live · 3m` while browse puts the stream's own
+`up 2m 14s · 37 requests` in the hover. A shared runtime that also decided the wording
+would be a second copy of the page's voice.
+
+## The script is a graph, not a concatenation
+
+A page's client is assembled from fragments, and [`bundle.ts`](./bundle.ts) is the one assembler:
+a `Fragment` names what its source binds (`provides`), what it reads from another (`needs`), its
+source, and — for a body spliced inside another's function, which is where a page keeps its state —
+the host and token it lands at (`into`).
+
+`bundle()` refuses what would otherwise be a `ReferenceError` on somebody's first paint: two
+fragments named one thing, two owners of one bind, a need nothing in the fragment's scope binds (a
+body spliced into a *third* fragment's closure is not in scope), a host that is not a fragment or is
+itself spliced, a token the host does not spell, two fragments at one token, a cycle, and a hole
+nothing filled. The rest is a stable topological order — a fragment after what it needs, and
+fragments with no edge in the order they were declared, which is the load order a page's top-level
+statements rely on.
+
+Four pages splice the kit *inside* their one closure, so those fragments are `into` the page's own
+and their top-level graph is one node; the board is the page that exercises the order, because its
+class table binds `N` before the nine fragments that read it. [`bundle-pages.test.ts`](./bundle-pages.test.ts)
+runs each served script against a document that holds none of its markup, and refuses a page's list
+without the fragment that binds what it reads.
+
+## One toolbar, one bar, one footer
+
+A served page's chrome is a fixed head and foot with one scroll box between them, and each
+band has one job:
+
+- `.bf-app__head` is two rows, split by a plain `.bf-app__rule`, on the page's own canvas and
+  closed by one hairline: a bar above a flat sheet needs no elevation of its own. One atom writes
+  it, `appHead`: a page passes its name, its subject, its facts and its controls, and a head with
+  no control row is one row and gets no rule. `.bf-app__id`
+  carries the lockup, the subject (`pageSubject`: mono, grows, truncates its head so a path keeps
+  the folder being read), the live line and the reload, with `.bf-app__chrome` (key sheet, theme
+  toggle) at the end — a page that serves no key sheet passes `keys: false` and the chrome zone
+  draws the toggle alone; `.bf-app__ctl` is the page's own controls and nothing else, and a page adds
+  its own class to either row with `identityClass` / `controlsClass`.
+- `.bf-app__main` is the only scroller, so a lane's head or a column's caption pins to it.
+- `.bf-app__foot` is one `.bf-footer__facts` line naming where the content came from and
+  what it holds. It wraps rather than truncating, and it states no fact the head owns: the
+  live state is the head's, not a footer clause.
+
+The live state is `liveChip` plus `reloadChip`, and neither is a pill: a glyph and a word in
+the tone's own colour, and a rule is what a state earns only when it is a tag. The line is
+not a live region — the header is where a reader looks for the state, not a place to
+announce every repaint — and the reload is the one action a page whose stream has gone can
+offer. It is a control rather than a confirm dialog because nothing here has a consequence
+to confirm: nothing is unsaved, and a modal over a stale page covers what the reader can
+still use. Reloading is not a write, so the rule that a served page offers no write
+surface holds.
+
+## A body crosses as page source
+
+A page holds a helper's *body*, under its own name: a fragment splices one function's source, because
+a bundle has no import graph. The host transpiles an extension before it runs it, though, and it
+rewrites a call to an **imported** binding into a member of that module's namespace — `sameLabel(a, b)`
+becomes `(0, _sessionLabel.sameLabel)(a, b)` — so a body written in one module and needed in another
+reached the page calling a module nothing holds: `_sessionLabel is not defined`, on the first paint,
+with every static check green, because `bun`'s transpiler leaves the call site alone.
+
+`pageSource` ([`../core/text.ts`](../core/text.ts)) writes the member back to the name it exports, in both
+forms a body can use, so a spliced body may call a helper the page also holds whatever module declares
+it — which is what the class table and the Markdown renderer already assumed. A default import it
+refuses rather than splicing a page that throws: the local name it stood for is gone, and a body that
+needs one belongs with it.
+
+Every `*_JS` constant crosses through it, and [`../../test/spliced-bodies.test.ts`](../../test/spliced-bodies.test.ts)
+holds each site to that.
+
+## Name a class once, in a table
+
+A page's document is TypeScript and its client is a string inside a template literal, so
+the two halves cannot import from each other: a class name used to be a literal in each,
+and one assembled at runtime (`"board-card__reason" + kind`) could not be found by
+reading either half. That is how a class reaches a stylesheet with no rule behind it —
+an unstyled element, and nothing fails.
+
+So a page declares its vocabulary once, in a `ClassNames` table beside its own modules,
+and both halves read it: the document interpolates `${N.toolbar}`, the bundle carries
+`namesScript(table)`. A name is then a symbol, and a test can compare the set a page
+wears with the set its stylesheet draws, in both directions.
+
+`namesScript` is the boundary, and it throws rather than trusting a caller: a value must
+be `KEBAB` — lowercase, hyphenated — because the table is spliced into a template
+literal, and a backtick would end the string while `${` would interpolate at build time.
+The global it binds must be a JavaScript identifier. The table's *keys* are the page's
+own English; its *values* are what CSS matches, and nothing else in the page may spell
+one.
+
+## Element and script contracts
+
+These names are one agreement between a page, its client, and tests:
+
+| Contract | Owner |
+|---|---|
+| `#theme-toggle` with a `.theme-glyph` | `themeToggle()` (`atoms.ts`) |
+| `THEME_JS_PATH` served by both routers | `theme.ts` |
+| `pi-web-theme` in `localStorage` | `WEB_THEME_STORAGE_KEY` |
+| `#keys-dialog` (hidden, `aria-modal`) and `#keys-close` | `keysSheet` (`atoms.ts`) |
+| `#keys-open` | `keysButton` (`atoms.ts`) |
+| `.bf-live` with a `.bf-live__text` child, and `#reload-hint` | `liveChip` / `reloadChip`, painted by `paintLive` (`client/status.ts`) |
+| the page's own sheet trigger id | `keysDialogScript(triggerId)` |
+| `window.bfKeys` — `open` / `toggle` / `close` / `isOpen` | `dialogScript` |
+
+`dialogScript(options)` is the one modal implementation: it opens and closes,
+closes on a backdrop click, traps `Tab` inside the panel, closes on `Esc` in the
+capture phase (so a page's keymap cannot peel a different layer first), restores
+focus to whatever opened it, and exposes `window[globalName]`. It renders nothing
+when the element is absent, so a page can embed it unconditionally. A page adds
+only its own confirm button's listener.
+
+`THEME_JS` is the pre-paint bootstrap and lives in the head; `THEME_TOGGLE_JS`
+paints the glyph, follows the system until the reader chooses, and then keeps the
+choice. Neither page reloads for a theme.
+
+## Markup atoms and escaping
+
+`docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`,
+`keysSheet`, `keysButton`, `liveChip`, `reloadChip`, and `pageFooter` return strings.
+`appHead` is the header's one entry: the lockup, the subject and the chrome zone are its own
+parts, so a page names its product and subject rather than drawing the rows. The chrome zone
+draws the key sheet's trigger unless the page passes `keys: false` — a page that includes no
+sheet has no control to draw, and the file view and a refusal are both such pages. `docHead` links the
+mark as the tab icon — two SVG
+data URIs from the same blocks the lockup draws, the dark one plain and the light
+one behind `prefers-color-scheme` — because an icon is its own document and
+cannot read the page's tokens.
+
+`tabTitle` is where the three served pages' tab titles agree: `<page> · <subject> ·
+<count>`, the page's name lowercase and the same word `appHead`'s `product` carries, a part
+the page does not have left out rather than drawn empty. The board's count is live, so
+its page repaints the title on every frame and the body crosses into the bundle as
+`TAB_TITLE_JS`, the way `plural` does — one shape for the string, not two. Every dynamic **value** goes through `escapeHtml` from
+[`../core/escape.ts`](../core/escape.ts); the fields documented as trusted (`css`, an
+`icon` glyph, an attribute key, a client id) are code-authored constants, never
+model or file text. A page that renders its own document follows the same rule.
+
+The kit is HTML and CSS only; plan text stays out of the page markup and arrives
+through the review's JSON island, so the client writes `textContent` and never
+markup.
+
+## Markup is a type
+
+`lib/core/html.ts` holds the brand a markup slot takes: `Html`, `raw()` for source this repository
+wrote, and `escaped()` for a value. Only `Html` reaches `docHead({head, body})`, so a plain string in
+a markup slot is a compile error rather than the forty-fifth string concatenation — the place an
+escape gets forgotten. `test/spliced-bodies.test.ts` keeps the string boundary honest on the other
+side: a spliced body names nothing of its own with a leading underscore, and spells none of the
+four forms `.replace` reads in a replacement.
+
+## Keyboard
+
+Every interactive element gets the one focus ring from [`../web/reset.ts`](../web/reset.ts); a
+component must not declare its own, or the ring disappears surface by surface. A dialog
+traps `Tab`. Within a page, `j`/`k`, arrows, and `?` follow the TUI's vocabulary
+where they mean the same thing; the browse tree is one tab stop with arrows, and
+`Enter` follows the focused link.
+
+## Tests
+
+[`bundle.test.ts`](./bundle.test.ts) holds the graph's refusals on fragments written for the case,
+and [`bundle-pages.test.ts`](./bundle-pages.test.ts) the five served scripts. The kit's own
+markup, escaping and contract cases are in [`../web/web.test.ts`](../web/web.test.ts), which reads
+this directory's atoms; a page's suite adds what only its own document can say.

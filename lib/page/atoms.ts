@@ -7,16 +7,17 @@
  */
 
 import { escapeHtml } from "../core/escape.ts";
+import { type Html, raw } from "../core/html.ts";
 import { pageSource } from "../core/text.ts";
-import { THEME_JS_PATH } from "./runtime.ts";
-import { WEB_THEME_TOKENS } from "./tokens.ts";
+import { THEME_JS_PATH } from "./theme.ts";
+import { WEB_THEME_TOKENS } from "../web/tokens.ts";
 
 /** Options for {@link docHead}. */
 export interface DocHeadOptions {
 	/** Page title, escaped. */
 	title: string;
-	/** Trusted CSS assembled by the page. */
-	css: string;
+	/** Trusted CSS assembled by the page, brand-marked by whoever owns the sheet. */
+	css: Html;
 	/**
 	 * The mount prefix this page answers under, e.g. `/files`; `""` for the origin's
 	 * root. A page's scripts and links are emitted under it, because a session serves
@@ -64,14 +65,14 @@ export function baseAttribute(base: string): string {
  * CSS, and the pre-paint theme bootstrap. The body and its scripts stay with
  * each page.
  */
-export function docHead(options: DocHeadOptions): string {
-	return `<meta charset="utf-8">
+export function docHead(options: DocHeadOptions): Html {
+	return raw(`<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>${escapeHtml(options.title)}</title>
 ${markIcon()}
 <style>${options.css}</style>
-<script src="${options.base ?? ""}${THEME_JS_PATH}"></script>`;
+<script src="${options.base ?? ""}${THEME_JS_PATH}"></script>`);
 }
 
 /**
@@ -124,15 +125,15 @@ function markSvg(fills: { top: string; bottom: string }): string {
  * browser that reads no `media` query on an icon keeps it. The light one is the
  * override, so a light tab does not carry a mark tuned for a dark one.
  */
-export function markIcon(): string {
+export function markIcon(): Html {
 	const dark = encodeURIComponent(
 		markSvg({ top: WEB_THEME_TOKENS.dark["--accent"], bottom: WEB_THEME_TOKENS.dark["--warn"] }),
 	);
 	const light = encodeURIComponent(
 		markSvg({ top: WEB_THEME_TOKENS.light["--accent"], bottom: WEB_THEME_TOKENS.light["--warn"] }),
 	);
-	return `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${dark}">
-<link rel="icon" type="image/svg+xml" media="(prefers-color-scheme: light)" href="data:image/svg+xml,${light}">`;
+	return raw(`<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${dark}">
+<link rel="icon" type="image/svg+xml" media="(prefers-color-scheme: light)" href="data:image/svg+xml,${light}">`);
 }
 
 /**
@@ -149,8 +150,10 @@ function brandLockup(product: string): string {
  * The theme toggle button. Keeps the `#theme-toggle` id and `.theme-glyph`
  * span the shared `THEME_TOGGLE_JS` scripts find.
  */
-export function themeToggle(): string {
-	return `<button type="button" class="bf-btn bf-btn--icon bf-theme-toggle" id="theme-toggle" aria-label="Toggle light and dark theme" title="Toggle light and dark theme"><span class="theme-glyph" aria-hidden="true">\u263E</span></button>`;
+export function themeToggle(): Html {
+	return raw(
+		`<button type="button" class="bf-btn bf-btn--icon bf-theme-toggle" id="theme-toggle" aria-label="Toggle light and dark theme" title="Toggle light and dark theme"><span class="theme-glyph" aria-hidden="true">\u263E</span></button>`,
+	);
 }
 
 /**
@@ -195,12 +198,14 @@ export function liveChip(options: {
 	title?: string;
 	hidden?: boolean;
 	attrs?: Record<string, string>;
-}): string {
+}): Html {
 	const title = options.title === undefined ? "" : ` title="${escapeHtml(options.title)}"`;
 	const attrs = Object.entries(options.attrs ?? {})
 		.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`)
 		.join("");
-	return `<span class="bf-live bf-tone--accent" id="${escapeHtml(options.id)}"${title}${attrs}${options.hidden ? " hidden" : ""}><span class="bf-live__glyph" aria-hidden="true">◉</span><span class="bf-live__text">${escapeHtml(options.label)}</span></span>`;
+	return raw(
+		`<span class="bf-live bf-tone--accent" id="${escapeHtml(options.id)}"${title}${attrs}${options.hidden ? " hidden" : ""}><span class="bf-live__glyph" aria-hidden="true">◉</span><span class="bf-live__text">${escapeHtml(options.label)}</span></span>`,
+	);
 }
 
 /**
@@ -210,19 +215,23 @@ export function liveChip(options: {
  * drew changed on disk, or the stream it reads has gone. Reloading is not a write: a page
  * that cannot change a card can still ask the server for the page again.
  */
-export function reloadChip(options: { title: string }): string {
-	return `<button type="button" class="bf-reload bf-tone--warn" id="reload-hint" title="${escapeHtml(options.title)}" hidden><span aria-hidden="true">⟳</span>reload</button>`;
+export function reloadChip(options: { title: string }): Html {
+	return raw(
+		`<button type="button" class="bf-reload bf-tone--warn" id="reload-hint" title="${escapeHtml(options.title)}" hidden><span aria-hidden="true">⟳</span>reload</button>`,
+	);
 }
 
 /** The `?` button that opens {@link keysSheet}, which is the one trigger both pages use. */
-export function keysButton(): string {
-	return button({
-		label: "?",
-		variant: "icon",
-		id: "keys-open",
-		title: "Keyboard shortcuts",
-		attrs: { "aria-haspopup": "dialog" },
-	});
+export function keysButton(): Html {
+	return raw(
+		button({
+			label: "?",
+			variant: "icon",
+			id: "keys-open",
+			title: "Keyboard shortcuts",
+			attrs: { "aria-haspopup": "dialog" },
+		}),
+	);
 }
 
 /** The app's chrome, in the identity row's last zone: the key sheet, then the theme toggle. */
@@ -237,12 +246,12 @@ export interface AppHeadOptions {
 	/** The page's subject, as the identity row's one truncating label reads it. */
 	subject: PageSubjectOptions;
 	/** Trusted markup for the facts zone: the live line, its reload, or the page's own sentence. */
-	facts: string;
+	facts: Html;
 	/**
 	 * Trusted markup for the page's own controls. Absent on a page with none, which has one row —
 	 * and so no rule, because a line with nothing under it draws the head's border twice.
 	 */
-	controls?: string;
+	controls?: Html;
 	/** A page's own class on the identity row, code-authored. */
 	identityClass?: string;
 	/** A page's own class on the control row, code-authored. */
@@ -265,12 +274,14 @@ export interface AppHeadOptions {
  * and the control row are written only for a page that passes controls. A page's classes reach
  * its own row through `identityClass` and `controlsClass`; the zones themselves are the kit's.
  */
-export function appHead(options: AppHeadOptions): string {
+export function appHead(options: AppHeadOptions): Html {
 	const identity = options.identityClass === undefined ? "" : ` ${options.identityClass}`;
 	const row = `<header class="bf-app__head"><div class="bf-app__id${identity}">${brandLockup(options.product)}${pageSubject(options.subject)}<div class="bf-app__facts">${options.facts}</div>${toolbarChrome(options.keys !== false)}</div>`;
-	if (options.controls === undefined) return `${row}</header>`;
+	if (options.controls === undefined) return raw(`${row}</header>`);
 	const controls = options.controlsClass === undefined ? "" : ` ${options.controlsClass}`;
-	return `${row}<div class="bf-app__rule"></div><div class="bf-app__ctl${controls}">${options.controls}</div></header>`;
+	return raw(
+		`${row}<div class="bf-app__rule"></div><div class="bf-app__ctl${controls}">${options.controls}</div></header>`,
+	);
 }
 
 /**
@@ -282,9 +293,11 @@ export function appHead(options: AppHeadOptions): string {
  * survives. `factsId` is for a page whose client keeps the line true after a frame; the
  * facts ride the document so a slow frame never leaves the footer blank.
  */
-export function pageFooter(options: { facts: string; factsId?: string }): string {
+export function pageFooter(options: { facts: string; factsId?: string }): Html {
 	const id = options.factsId === undefined ? "" : ` id="${escapeHtml(options.factsId)}"`;
-	return `<footer class="bf-app__foot"><span class="bf-footer__facts"${id}>${escapeHtml(options.facts)}</span></footer>`;
+	return raw(
+		`<footer class="bf-app__foot"><span class="bf-footer__facts"${id}>${escapeHtml(options.facts)}</span></footer>`,
+	);
 }
 
 /** A state's tone, mapping to a `bf-tone--*` modifier. */
@@ -297,7 +310,7 @@ export interface ChipOptions {
 	/** Optional tone modifier. */
 	tone?: ChipTone;
 	/** Trusted leading glyph or SVG. */
-	icon?: string;
+	icon?: Html;
 	/** A page's own class, code-authored, appended after the kit's own. */
 	className?: string;
 	/** Extra code-authored attributes — a tooltip, an accessible name; keys and values escaped. */
@@ -305,14 +318,14 @@ export interface ChipOptions {
 }
 
 /** A status tag: a glyph and a word on a 2px rail, with no box around them. */
-export function chip(options: ChipOptions): string {
+export function chip(options: ChipOptions): Html {
 	const tone = options.tone ? ` bf-tone--${options.tone}` : "";
 	const page = options.className ? ` ${options.className}` : "";
 	const icon = options.icon ? `<span class="bf-tag__glyph" aria-hidden="true">${options.icon}</span>` : "";
 	const attrs = Object.entries(options.attrs ?? {})
 		.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`)
 		.join("");
-	return `<span class="bf-tag${tone}${page}"${attrs}>${icon}${escapeHtml(options.label)}</span>`;
+	return raw(`<span class="bf-tag${tone}${page}"${attrs}>${icon}${escapeHtml(options.label)}</span>`);
 }
 
 /** A button variant, mapping to a `bf-btn--*` modifier. */
@@ -335,7 +348,7 @@ export interface ButtonOptions {
 }
 
 /** A `type="button"` control wired to the kit classes. */
-export function button(options: ButtonOptions): string {
+export function button(options: ButtonOptions): Html {
 	const classes = options.variant ? `bf-btn bf-btn--${options.variant}` : "bf-btn";
 	const attrs: Array<[string, string]> = [];
 	if (options.id) attrs.push(["id", options.id]);
@@ -343,7 +356,7 @@ export function button(options: ButtonOptions): string {
 	if (options.pressed !== undefined) attrs.push(["aria-pressed", String(options.pressed)]);
 	for (const [key, value] of Object.entries(options.attrs ?? {})) attrs.push([key, value]);
 	const rendered = attrs.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`).join("");
-	return `<button type="button" class="${classes}"${rendered}>${escapeHtml(options.label)}</button>`;
+	return raw(`<button type="button" class="${classes}"${rendered}>${escapeHtml(options.label)}</button>`);
 }
 
 /** One row of the keyboard sheet: the key or chord, and what it does. */
@@ -362,19 +375,19 @@ export interface KeyHint {
  * for the sheet, `#keys-close` for its own close button — and its trigger is
  * {@link keysButton}.
  */
-export function keysSheet(rows: readonly KeyHint[], note?: string): string {
+export function keysSheet(rows: readonly KeyHint[], note?: string): Html {
 	const kbd = (key: string): string => `<kbd class="bf-kbd">${escapeHtml(key)}</kbd>`;
 	const body = rows
 		.map((row) => {
 			const keys = typeof row.keys === "string" ? kbd(row.keys) : row.keys.map(kbd).join(" ");
-			return `<div><dt>${keys}</dt><dd>${escapeHtml(row.label)}</dd></div>`;
+			return raw(`<div><dt>${keys}</dt><dd>${escapeHtml(row.label)}</dd></div>`);
 		})
 		.join("\n");
-	return `<div class="bf-dialog" id="keys-dialog" hidden>
+	return raw(`<div class="bf-dialog" id="keys-dialog" hidden>
 <div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="keys-title">
 <div class="bf-dialog__head"><h2 id="keys-title">Keyboard shortcuts</h2><span class="bf-spacer"></span><button type="button" class="bf-btn" id="keys-close">Close</button></div>
 <dl class="bf-keys">${body}</dl>
 ${note === undefined ? "" : `<p class="bf-keys__note">${escapeHtml(note)}</p>`}
 </div>
-</div>`;
+</div>`);
 }

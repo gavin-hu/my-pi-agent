@@ -12,7 +12,7 @@
  */
 
 import { pageSource } from "../../lib/core/text.ts";
-import type { ClientNode } from "../../lib/web/client-runtime.ts";
+import type { ClientNode } from "../../lib/page/client/dom.ts";
 
 /** The island's view of one block, as far as navigation needs it. */
 export interface IslandBlock {

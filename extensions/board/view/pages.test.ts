@@ -1,25 +1,19 @@
 /**
  * The document and the client bundle.
  *
- * The document is checked for the property that matters most on a page whose store
- * is model-writable: **it carries no card text**, so there is no path from a card
- * file into the page's HTML. The client is checked for the matching rule — every
- * value goes through `textContent`, and `innerHTML` appears nowhere — because no
- * type checker sees a template string.
+ * The document is checked for the property that matters most on a page whose store is
+ * model-writable: **it carries no card text**, so no card file reaches the page's HTML. The
+ * client is checked for the matching rule — every value goes through `textContent`, and
+ * `innerHTML` appears nowhere — because no type checker sees a template string.
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	appHead,
-	button,
-	chip,
-	keysSheet,
-	themeToggle,
-	WEB_BASE_CSS,
-	WEB_COMPONENTS_CSS,
-	WEB_LAYOUT_CSS,
-	WEB_THEME_CSS,
-} from "../../../lib/web/index.ts";
+import { appHead, button, chip, keysSheet, themeToggle } from "../../../lib/page/atoms.ts";
+import { WEB_RESET_CSS } from "../../../lib/web/reset.ts";
+import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
+import { WEB_SHELL_CSS } from "../../../lib/web/shell.ts";
+import { WEB_THEME_CSS } from "../../../lib/web/tokens.ts";
+import { raw } from "../../../lib/core/html.ts";
 import { duplicateDeclarations, unfilledPlaceholders, unreadPublications } from "../../../test/helpers/bundle.ts";
 import { boardDocument as pageOf, ownRules } from "../../../test/helpers/board-document.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
@@ -144,7 +138,7 @@ describe("the document", () => {
 	});
 
 	test("ships each shared stylesheet block once, and the page's own rules once", () => {
-		for (const block of [WEB_BASE_CSS, WEB_THEME_CSS, WEB_LAYOUT_CSS, WEB_COMPONENTS_CSS]) {
+		for (const block of [WEB_RESET_CSS, WEB_THEME_CSS, WEB_SHELL_CSS, WEB_COMPONENTS_CSS]) {
 			expect(BOARD_CSS.split(block)).toHaveLength(2);
 		}
 		expect(BOARD_CSS.split(".board-dialog__facts{display:grid")).toHaveLength(2);
@@ -429,9 +423,9 @@ describe("the client bundle", () => {
 	});
 
 	test("fills every template rule it splices", () => {
-		// `renderJs` replaces five `__NAME__` rules with `lib/` sources; a lost `.replace`
-		// leaves the literal in the served script, where it is a ReferenceError on the
-		// page's first paint and nothing else sees it.
+		// The renderer's bodies are spliced by `bundle()` at the tokens its source spells, its
+		// five values beside them; a hole refuses in `bun`, or reaches the page as a name nothing
+		// declares — a ReferenceError on the first paint that nothing else sees.
 		expect(unfilledPlaceholders(BOARD_CLIENT_JS)).toEqual([]);
 	});
 
@@ -497,9 +491,9 @@ describe("the class contract", () => {
 	}
 
 	/** The kit's vocabulary: its stylesheets, plus the class names its atoms emit. */
-	const KIT = defined([WEB_BASE_CSS, WEB_THEME_CSS, WEB_LAYOUT_CSS, WEB_COMPONENTS_CSS].join("\n"), "bf-");
+	const KIT = defined([WEB_RESET_CSS, WEB_THEME_CSS, WEB_SHELL_CSS, WEB_COMPONENTS_CSS].join("\n"), "bf-");
 	for (const atom of [
-		appHead({ product: "board", subject: { label: "board", title: "board" }, facts: "" }),
+		appHead({ product: "board", subject: { label: "board", title: "board" }, facts: raw("") }),
 		themeToggle(),
 		chip({ label: "board-core", tone: "accent" }),
 		button({ label: "Add card", variant: "primary" }),
