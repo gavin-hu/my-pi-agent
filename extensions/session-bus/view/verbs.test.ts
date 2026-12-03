@@ -1,11 +1,11 @@
 /**
- * The board's removals: `x` on a row and `c` on a mail tab.
+ * The board's removals: `x` on a row.
  *
  * The table is the subject — what a row offers, what it asks before destroying, what it says when it
  * will not touch a row at all — and the screen is exercised for the one thing a table cannot prove:
  * that a press reaches it, asks in the footer, and shows the line the verb answered.
  *
- * Two verbs and not `session` actions, because they destroy evidence and only a person in a screen
+ * One verb and not a `session` action, because it destroys evidence and only a person in a screen
  * can be asked. The lines here are the ones a person reads, so they are asserted whole.
  */
 
@@ -28,18 +28,21 @@ function verb(key: string) {
 function context(overrides: Partial<VerbContext> = {}): VerbContext {
 	return {
 		me: "abcdef123456",
-		scope: "inbox",
-		ttl: "1d",
 		release: async () => true,
 		discard: async (ids) => ({ discarded: [...ids], kept: [] }),
-		clean: async () => ({ removed: 1, left: 0 }),
 		...overrides,
 	};
 }
 
 function messageRow(): BoardRow {
 	const message = busMessage();
-	return { kind: "message", message };
+	return { kind: "message", message, held: true };
+}
+
+/** The same message in an inbox no record holds: the Unaccounted tab's row. */
+function orphanRow(): BoardRow {
+	const message = busMessage();
+	return { kind: "message", message, held: false };
 }
 
 /** This session's own claim, and a peer's, read off one board. */
@@ -77,16 +80,10 @@ describe("the board's verb table", () => {
 		expect(verb("x").hint(undefined, ctx)).toBeUndefined();
 	});
 
-	test("c is offered on the two mail tabs, because a tab is the object it acts on", () => {
-		expect(verb("c").hint(messageRow(), context({ scope: "inbox" }))).toBe("clean");
-		expect(verb("c").hint(messageRow(), context({ scope: "unaccounted" }))).toBe("clean");
-		expect(verb("c").hint(undefined, context({ scope: undefined }))).toBeUndefined();
-	});
-
 	test("asks about one message by its sender, and says which inbox it is clearing", () => {
-		const mine = verb("x").press(messageRow(), context({ scope: "inbox" }));
+		const mine = verb("x").press(messageRow(), context());
 		expect(mine.kind === "ask" ? mine.prompt : "").toBe("Discard the message from backend? y/N");
-		const orphan = verb("x").press(messageRow(), context({ scope: "unaccounted" }));
+		const orphan = verb("x").press(orphanRow(), context());
 		expect(orphan.kind === "ask" ? orphan.prompt : "").toBe(
 			"Discard it? No record holds it, and nothing can read it again. y/N",
 		);
@@ -119,31 +116,16 @@ describe("the board's verb table", () => {
 		expect(peer).toEqual({ kind: "say", text: "A peer's row is its own: it leaves when its process does." });
 		expect(sessionDoor(sessionRows(busBoard())[0] as never)).toContain("/team leave");
 	});
-
-	test("clean asks with the TTL it will apply, and runs the sweep the tab stands for", async () => {
-		const inbox = verb("c").press(undefined, context({ scope: "inbox", clean: async () => ({ removed: 2, left: 1 }) }));
-		expect(inbox.kind === "ask" ? inbox.prompt : "").toBe("Clean this inbox of mail older than 1d? y/N");
-		expect(await answer(inbox)).toBe("Cleaned 2 messages older than 1d. 1 left.");
-		const orphan = verb("c").press(
-			undefined,
-			context({ scope: "unaccounted", clean: async () => ({ removed: 0, left: 0 }) }),
-		);
-		expect(orphan.kind === "ask" ? orphan.prompt : "").toBe("Clean the mail older than 1d that no record holds? y/N");
-		expect(await answer(orphan)).toBe("Nothing on this tab was older than 1d.");
-		// A tab that is not mail has nothing to sweep, and pressing there is not an act at all.
-		expect(verb("c").press(undefined, context({ scope: undefined }))).toEqual({ kind: "none" });
-	});
 });
 
 describe("a press on the board", () => {
 	interface Recorded {
 		renders: number;
 		discards: string[][];
-		cleans: string[];
 	}
 
 	function events(): Recorded {
-		return { renders: 0, discards: [], cleans: [] };
+		return { renders: 0, discards: [] };
 	}
 
 	function board(overrides: Partial<SessionStatus> = {}, messages: BusMessage[] = []): BoardSnapshot {
@@ -160,10 +142,6 @@ describe("a press on the board", () => {
 				discard: async (ids) => {
 					recorded.discards.push([...ids]);
 					return { discarded: [...ids], kept: [] };
-				},
-				clean: async (scope) => {
-					recorded.cleans.push(scope);
-					return { removed: 1, left: 0 };
 				},
 			},
 			onClose: () => {},
@@ -185,20 +163,6 @@ describe("a press on the board", () => {
 		await Promise.resolve();
 		expect(recorded.discards).toEqual([["1-a"]]);
 		expect(view.render(80).join("\n")).toContain("Discarded the message from backend.");
-	});
-
-	test("c on the unaccounted tab sweeps that tab and names the TTL", async () => {
-		const recorded = events();
-		const status = { ...busBoard(), unaccounted: { count: 1, messages: [{ message: busMessage(), at: 1_000 }] } };
-		const view = screen({ status, messages: [] }, recorded, "unaccounted");
-		expect(view.render(80).join("\n")).toContain("1 message");
-		view.handleInput("c");
-		expect(view.render(80).join("\n")).toContain("Clean the mail older than 1d that no record holds? y/N");
-		view.handleInput("y");
-		await Promise.resolve();
-		await Promise.resolve();
-		expect(recorded.cleans).toEqual(["unaccounted"]);
-		expect(view.render(80).join("\n")).toContain("Cleaned 1 message older than 1d.");
 	});
 
 	test("x on a session row says the door, and never touches the bus", () => {

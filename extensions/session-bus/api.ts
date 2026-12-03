@@ -22,11 +22,9 @@ import type { BusStore } from "./store.ts";
 import type {
 	BusMessage,
 	ClaimConflict,
-	CleanResult,
 	DeliveryFailure,
 	DiscardResult,
 	InboxPeek,
-	MailScope,
 	SessionStatus,
 	WatchMode,
 } from "./types.ts";
@@ -169,14 +167,6 @@ export interface SessionChannel {
 	 * refuses an id one of those holds, so a mistaken id costs a sentence rather than somebody's mail.
 	 */
 	discard(ids: readonly string[]): Promise<DiscardResult>;
-	/**
-	 * End the mail past the message TTL in the inboxes one tab stands for — the door `c` opens.
-	 *
-	 * No tool action calls this: the mail reached this session and went unread, so a person clears
-	 * it. It never joins, and it reaches one session's inbox or the ones nobody holds, so a peer's
-	 * mail is out of reach by construction rather than by a guard.
-	 */
-	clean(scope: MailScope): Promise<CleanResult>;
 	/** Release a claim by its stored repository-relative path. */
 	releaseStored(path: string): Promise<boolean>;
 	/**

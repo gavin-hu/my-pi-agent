@@ -10,12 +10,12 @@
  * parenthesises the paths, the screen prefixes them.
  */
 
-import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../lib/core/text.ts";
+import { ageWords, clipText, formatAge, sanitizeLine } from "../../lib/core/text.ts";
 import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/session/mail.ts";
 import { peerMark } from "../../lib/session/roster.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
-import type { BusMessage, ClaimRecord, CleanResult, SessionStatus, UnaccountedPage } from "./types.ts";
+import type { BusMessage, ClaimRecord, SessionStatus, UnaccountedPage } from "./types.ts";
 
 /** The separator as a glyph, for the scan that neutralizes it inside a value. */
 const SEPARATOR_GLYPH = SEPARATORS.item.trim();
@@ -142,22 +142,6 @@ export function unaccountedLines(page: UnaccountedPage, now: number): string[] {
 	const rest = page.count - Math.min(page.messages.length, UNACCOUNTED_LINES);
 	if (rest > 0) lines.push(`- and ${rest} more`);
 	return lines;
-}
-
-/**
- * What one sweep did: the mail that went, and how much the swept inboxes still hold.
- *
- * The age is the message TTL's own spelling, because that is the only cutoff a surface can ask for:
- * the sentence names the rule that ran rather than a rounding of it. "Left" is the swept inboxes'
- * own count, which is the half a person checks next.
- */
-export function formatClean(result: CleanResult, olderThan: string): string {
-	const aged = sanitizeLine(olderThan);
-	const went =
-		result.removed === 0
-			? `Nothing on this tab was older than ${aged}.`
-			: `Cleaned ${plural(result.removed, "message")} older than ${aged}.`;
-	return result.left === 0 ? went : `${went} ${result.left} left.`;
 }
 
 /**

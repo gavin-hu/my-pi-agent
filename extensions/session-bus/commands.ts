@@ -2,15 +2,14 @@
  * The `/sessions` command: the board, and nothing else.
  *
  * In the TUI it opens the live board: `Tab` cycles Sessions, Inbox, Unaccounted, and Claims, and
- * `x`/`c`/`w` act on the row under the cursor and on this session's own watch. Every other mode
+ * `x`/`w` act on the row under the cursor and on this session's own watch. Every other mode
  * prints the compact listing, because there is no dock to mount the screen in and the acts need a
  * screen to ask in — so the listing says that rather than pretending the door is read-only.
  *
  * The acts are the board's and not this file's: `x` removes what is under the cursor (a claim this
- * session holds, a message this inbox or no record holds) and `c` ends the mail the message TTL has
- * already taken in the tab in front of the person. Both destroy evidence, so both belong to the
- * screen's y/N line and to no session's tool call. Reading is not joining, so the board is empty
- * until this session joins — and a command context cannot name a session, so the join is
+ * session holds, a message this inbox or no record holds), which destroys evidence, so it belongs
+ * to the screen's y/N line and to no session's tool call. Reading is not joining, so the board is
+ * empty until this session joins — and a command context cannot name a session, so the join is
  * `session({action:"join"})`, `/team join [<label>]`, or the board's `w`.
  */
 
@@ -91,11 +90,6 @@ async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext
 						if (holder.screen) await reader(holder.screen);
 						return result;
 					},
-					clean: async (scope) => {
-						const cleared = await bus.clean(scope);
-						if (holder.screen) await reader(holder.screen);
-						return cleared;
-					},
 				},
 				onClose: screen.close,
 				requestRender: screen.requestRender,
@@ -143,7 +137,7 @@ async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: Session
 		// nothing here to confirm in. The line names them, so the limit is stated rather than silent.
 		const listing = formatStatus(await bus.status(), Date.now());
 		return {
-			text: `${listing}\n\nThe board's acts are keys — \`x\` and \`c\` — and need the TUI; this listing is read-only.`,
+			text: `${listing}\n\nThe board's acts are keys — \`x\` and \`w\` — and need the TUI; this listing is read-only.`,
 			kind: "info",
 		};
 	});
@@ -158,7 +152,7 @@ export function registerCommands(pi: ExtensionAPI, bus: SessionChannel): void {
 			const typed = args.trim().split(/\s+/).filter(Boolean)[0];
 			if (typed !== undefined) {
 				ctx.ui.notify(
-					`sessions takes no words — the board acts with x, c, and w; "${sanitizeLine(typed)}" was not run`,
+					`sessions takes no words — the board acts with x and w; "${sanitizeLine(typed)}" was not run`,
 					"warning",
 				);
 			}
