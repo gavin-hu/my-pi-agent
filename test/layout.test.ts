@@ -24,11 +24,29 @@ function layoutTestFiles(): string[] {
 		.sort();
 }
 
+/**
+ * The directories `test/` may hold.
+ *
+ * `helpers/` is the shared doubles every case may import; a tier holds library code *and the cases about
+ * that library*, which is why it is a directory rather than another helper: the kernel's own suite will
+ * sit beside the doubles it checks. A tier joins this list with the first file that lives in it — nothing
+ * is admitted in advance, because a directory that holds nothing is a promise rather than a place.
+ */
+const TIERS: readonly string[] = ["helpers", "kernel"];
+
 describe("test layout", () => {
-	test("test/ holds only helpers and package-level tests", () => {
-		expect(dirsOf(testDir)).toEqual(["helpers"]);
+	test("test/ holds only the tiers and package-level tests", () => {
+		const dirs = dirsOf(testDir);
+		expect(
+			dirs.filter((name) => !TIERS.includes(name)),
+			"add the tier to TIERS with the first file that lives in it",
+		).toEqual([]);
+		// The shared helpers are the one directory that always exists: every tier imports them, and a
+		// tree without them would pass this check while failing everything else.
+		expect(dirs).toContain("helpers");
 		// The manifest's fourth list is the whole set: a contract here that is not declared, or a
-		// declared one that is gone, is the same failure in either direction.
+		// declared one that is gone, is the same failure in either direction. This list is read flat,
+		// so a tier that comes to hold a suite of its own adds that walk with it.
 		const rootTests = readdirSync(testDir)
 			.filter((name) => name.endsWith(".test.ts"))
 			.map((name) => `test/${name}`)

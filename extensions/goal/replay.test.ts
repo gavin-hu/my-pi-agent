@@ -17,7 +17,7 @@ import { describe, expect, test } from "bun:test";
 import { GOAL_ENTRY_TYPE } from "../../lib/goal/record.ts";
 import { GOAL_TOOL } from "../../lib/host/tool-names.ts";
 import { fakeTheme, fakeTui, screenText } from "../../test/helpers/fakes.ts";
-import { openSession, type Session } from "../../test/helpers/kernel/session.ts";
+import { openSession, type Session } from "../../test/kernel/session.ts";
 import goal from "./index.ts";
 
 /** The rail as a reader sees it, or `undefined` when the session draws none. */
