@@ -139,17 +139,38 @@ describe("the row a join mints", () => {
 			startedAt: 500,
 			details: { team: { name: "tom" } },
 		});
-		const minted = mintRecord(facts(), prior);
+		const minted = mintRecord(facts(), { record: prior, state: "gone" });
 		// The clock is the session's, not this join's: a resumed pane must not read as new.
 		expect(minted.startedAt).toBe(500);
 		expect(minted.label).toBe("tom");
 		expect(minted.details).toEqual({ team: { name: "tom" } });
 	});
 
+	test("takes over the id of a row whose process died", async () => {
+		const { store } = await bus();
+		// A resumed transcript: the row under this id was written by a process that has since died, so
+		// the id is this join's. Taking it is what makes the address a peer sends to resolve again.
+		const prior = await row(store, { id: "new-session", pid: PID + 1, startToken: "gone-with-it", startedAt: 500 });
+		const minted = mintRecord(facts(), { record: prior, state: "gone" });
+		expect(minted.id).toBe("new-session");
+		expect(minted.startedAt).toBe(500);
+		expect(minted.pid).toBe(PID);
+	});
+
+	test("mints an id of its own for a row another process is still serving", async () => {
+		const { store } = await bus();
+		// Two live panes under one id: the second must not overwrite the first's row and strip the
+		// claims a card is worked under, so it takes an id of its own and the row keeps what it has.
+		const prior = await row(store, { id: "new-session", pid: PID + 1 });
+		const minted = mintRecord(facts(), { record: prior, state: "live" });
+		expect(minted.id.startsWith("new-session~")).toBe(true);
+		expect(minted.pid).toBe(PID);
+	});
+
 	test("claims no watch, whatever the row it succeeds said", async () => {
 		const { store } = await bus();
 		const prior = await row(store, { watch: "wake", watching: { armed: true, wake: true } });
-		const minted = mintRecord(facts(), prior);
+		const minted = mintRecord(facts(), { record: prior, state: "gone" });
 		// A mode is a door's to write: a minted row that carried one would say a session listens
 		// before anything armed it.
 		expect(minted.watch).toBeUndefined();

@@ -199,6 +199,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	goal: ["format", "tools", "runtime", "record", "extension"],
 	job: [
 		"daemon-client",
+		"dial",
 		"launch",
 		"daemon/adopt",
 		"daemon/import",
@@ -485,6 +486,7 @@ export const LIB_SUITES: readonly string[] = [
 	"workflow/present",
 	"workflow/refusal-order",
 	"workflow/round",
+	"workflow/round-history",
 	"workflow/round-text",
 	"workflow/shelved",
 	"workflow/settings-root",

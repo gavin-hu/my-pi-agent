@@ -275,7 +275,7 @@ const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "proof.ts", why: "the proof a command reports" },
 	{ module: "reason.ts", why: "the page's sentence for what happens next" },
 	{ module: "round.ts", why: "the round a page builds" },
-	{ module: "round-text.ts", why: "the history line the transcript and the page share" },
+	{ module: "round-text.ts", why: "the round's lines and its two budgets" },
 	{ module: "row.ts", why: "the block a row prints" },
 	{ module: "seat-answer.ts", why: "the hand `/lead` writes the lease with" },
 	{ module: "seat-lease.ts", why: "the lease a page's driver holds" },

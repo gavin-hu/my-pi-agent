@@ -1,42 +1,26 @@
 /**
- * A session's job client: one socket to its store's daemon, and the cache its tools read.
+ * A session's job client: its cache of the store's rows, and the surface its tools read.
  *
  * The surface is `JobsRuntime`'s, so the entry swaps one for the other. What moved is where the truth
  * lives: the daemon holds the children and writes the store, so a job is a row pushed over the socket
  * rather than an object this process mutates. Three calls therefore cross the wire and answer later —
  * `logs`, `send` and `clear` — while `list`, `get` and `runningCount` read the cache synchronously.
  *
- * Connecting is the whole of ownership. A missing socket is a daemon that has not started, so it is
- * launched (detached, stdio ignored) after any stale address and pid file are cleared, and the client
- * retries with backoff rather than doing the work itself. A daemon on another version is the one
- * refusal a retry cannot fix: it is signalled through `jobd.pid`, its address removed, and replaced
- * once. A close is the lease ending: it re-dials and re-registers, and the daemon decides what stays.
+ * The link itself is `dial.ts`'s, reached through `import()` when a call first needs it: connecting,
+ * the retries behind a missing daemon, and the deadlines that end a handshake or a reply are one
+ * module's subject, and a session that never runs a job does not load it. Here is what a frame
+ * becomes — a row in the cache, an outcome to deliver — and what a load or a start makes of a link.
  */
 
-import { unlinkSync } from "node:fs";
-import { connect, type Socket } from "node:net";
-import { fileURLToPath } from "node:url";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { hasErrorCode, messageOf } from "../../lib/core/errors.ts";
-import { abortableSleep } from "../../lib/core/timer.ts";
+import { messageOf } from "../../lib/core/errors.ts";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, type JobsConfig } from "./config.ts";
+import type { ClientRequest, DialBounds, Dialer, Link } from "./dial.ts";
 import type { LogsResult } from "./daemon/logs.ts";
-import { daemonLaunch, readPidFile, spawnDaemon, type DaemonSpawn } from "./launch.ts";
+import type { DaemonSpawn } from "./launch.ts";
 import { compareJobs, formatLogs } from "./format.ts";
-import { jobdPidPath, jobdSocketPath } from "./paths.ts";
-import {
-	LIMITS_ENV,
-	PROTOCOL_VERSION,
-	STORE_ENV,
-	type DecodedFrame,
-	type JobEvent,
-	type JobRequest,
-	createFrameReader,
-	decodeFrame,
-	encodeFrame,
-	isVersionRefusal,
-} from "./protocol.ts";
+import type { JobEvent } from "./protocol.ts";
 import { createStoreResolver } from "./store-dir.ts";
 import type {
 	ClaimResult,
@@ -56,24 +40,6 @@ import { createWaiters, waitFor } from "./waiters.ts";
 /** Characters of a job's log a model-facing tail may carry. */
 const LOG_MODEL_CHARS = 16 * 1024;
 
-/** The daemon's program, beside this module: the file a launcher runs. */
-const DAEMON_SCRIPT = fileURLToPath(new URL("./daemon/main.ts", import.meta.url));
-
-/** How long each retry after a spawn waits for the socket, adding up to about ten seconds. */
-const RETRY_STEPS_MS: readonly number[] = [20, 40, 80, 160, 320, 640, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000];
-
-/** A request as a caller writes one: the version and the seq are the client's to add. */
-type ClientRequest = JobRequest extends infer R ? (R extends JobRequest ? Omit<R, "v" | "seq"> : never) : never;
-
-/** One live connection: its frames, the calls the daemon has not answered, and its lease. */
-interface Link {
-	socket: Socket;
-	reader: { push(chunk: string): string[] };
-	/** The session this connection has subscribed as, once the daemon answered. */
-	lease: string | undefined;
-	calls: Map<number, { resolve(value: unknown): void; reject(error: Error): void }>;
-}
-
 export interface JobsClientOptions {
 	/** The host, for the one call that needs git: which repository's store this session files under. */
 	pi?: Pick<ExtensionAPI, "exec">;
@@ -83,6 +49,8 @@ export interface JobsClientOptions {
 	sessionId?: string;
 	/** How the daemon is started, for a suite that proves the store a spawn runs in. */
 	spawnDaemon?: DaemonSpawn;
+	/** The link's deadlines, for a suite that proves a bound fires without waiting for one. */
+	bounds?: () => DialBounds;
 }
 
 export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
@@ -90,6 +58,8 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	let sessionId = options.sessionId ?? "session";
 	let storeDir = "";
 	let disposed = false;
+	/** The last context a load was given, so a failed one can be tried again by `ready`. */
+	let lastCtx: ExtensionContext | undefined;
 
 	const rows = new Map<string, JobRecord>();
 	/** Jobs the daemon says this session has not been told about. */
@@ -101,12 +71,9 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		getSessionId: () => sessionId,
 	});
 
-	let current: Link | undefined;
-	let dialing: Promise<Link> | undefined;
+	/** The link layer, loaded on the first call that needs a socket, and kept for the session. */
+	let links: Promise<Dialer> | undefined;
 	let loading: Promise<void> = Promise.resolve();
-	let sequence = 0;
-	/** The last error a spawned daemon reported instead of running, so a refusal can say it. */
-	let spawnError: string | undefined;
 
 	let onCompleteHandler: ((job: JobRecord) => void) | undefined;
 	let onFinishHandler: ((job: JobRecord) => void) | undefined;
@@ -175,181 +142,23 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		ui.setStatus();
 	};
 
-	/** One line from the daemon: the answer to a call, a push, or a frame this build cannot read. */
-	const receive = (link: Link, decoded: DecodedFrame): void => {
-		if (decoded.kind === "reply") {
-			const call = link.calls.get(decoded.reply.seq);
-			if (call === undefined) return;
-			link.calls.delete(decoded.reply.seq);
-			if (decoded.reply.ok) call.resolve(decoded.reply.result);
-			else call.reject(new Error(decoded.reply.refusal));
-			return;
-		}
-		if (decoded.kind === "event") apply(decoded.event);
-		// Anything else is a refusal: a line this side did not write, so there is no call to settle.
-	};
+	/** The link layer for this client: dialling, a bounded request, and a lease. */
+	const dialer = async (): Promise<Dialer> =>
+		(links ??= import("./dial.ts").then((module) =>
+			module.createDialer({
+				storeDir: () => storeDir,
+				sessionId: () => sessionId,
+				disposed: () => disposed,
+				limits: () => daemonLimitsOf(config),
+				receive: apply,
+				spawnDaemon: options.spawnDaemon,
+				bounds: options.bounds,
+			}),
+		));
 
-	const request = <T>(link: Link, frame: ClientRequest): Promise<T> =>
-		new Promise<T>((resolve, reject) => {
-			const seq = ++sequence;
-			link.calls.set(seq, { resolve: (value) => resolve(value as T), reject });
-			// The frame is this union plus the two fields the client owns, so the cast claims nothing more.
-			link.socket.write(encodeFrame({ ...frame, v: PROTOCOL_VERSION, seq } as JobRequest));
-		});
-
-	/** A dropped connection: every call on it fails, and the lease is taken again in the background. */
-	const lost = (link: Link): void => {
-		if (current !== link) return;
-		current = undefined;
-		for (const call of link.calls.values()) call.reject(new Error("the job daemon closed the connection."));
-		link.calls.clear();
-		link.lease = undefined;
-		if (disposed) return;
-		void connection().catch(() => undefined);
-	};
-
-	const attach = (socket: Socket): Link => {
-		const link: Link = { socket, reader: createFrameReader(), lease: undefined, calls: new Map() };
-		socket.setEncoding("utf8");
-		socket.on("data", (chunk: string) => {
-			for (const line of link.reader.push(chunk)) receive(link, decodeFrame(line));
-		});
-		socket.on("error", () => {
-			// A peer that vanished is the close event's business: that is where the lease ends.
-		});
-		socket.on("close", () => lost(link));
-		return link;
-	};
-
-	const openSocket = (): Promise<Socket> =>
-		new Promise<Socket>((resolve, reject) => {
-			const socket = connect(jobdSocketPath(storeDir));
-			const failed = (error: Error): void => reject(error);
-			socket.once("error", failed);
-			socket.once("connect", () => {
-				socket.off("error", failed);
-				resolve(socket);
-			});
-		});
-
-	/** Remove an address and a pid file left by a daemon that is gone. */
-	const clearStale = (): void => {
-		for (const path of [jobdSocketPath(storeDir), jobdPidPath(storeDir)]) {
-			try {
-				unlinkSync(path);
-			} catch (error) {
-				if (!hasErrorCode(error, "ENOENT")) throw error;
-			}
-		}
-	};
-
-	/** Start one daemon for this store: detached, silent, and never this session's child. */
-	const startDaemon = async (): Promise<void> => {
-		const launch = daemonLaunch(DAEMON_SCRIPT);
-		if ("refusal" in launch) throw new Error(launch.refusal);
-		// The cwd is the store, which the daemon's own bind creates: a fresh store is made here
-		// first, privately, because a spawn into a directory that is not there never starts.
-		const { ensurePrivateDir } = await import("../../lib/core/files.ts");
-		ensurePrivateDir(storeDir);
-		spawnError = undefined;
-		const child = (options.spawnDaemon ?? spawnDaemon)(launch.command, launch.args, {
-			cwd: storeDir,
-			env: { ...process.env, [STORE_ENV]: storeDir, [LIMITS_ENV]: JSON.stringify(daemonLimitsOf(config)) },
-		});
-		// A spawn that fails emits `error` rather than throwing, so the message is kept here for the
-		// refusal the retries end with instead of escaping as an unhandled event.
-		child.on("error", (error) => {
-			spawnError = messageOf(error);
-		});
-		child.unref?.();
-	};
-
-	/** Wait for a daemon this client just started: a bound socket, or the last reason it did not come up. */
-	const waitForSocket = async (): Promise<Socket> => {
-		let last: unknown;
-		for (const wait of RETRY_STEPS_MS) {
-			await abortableSleep(wait);
-			try {
-				return await openSocket();
-			} catch (error) {
-				last = error;
-				// A spawn that reported an error started no daemon, so no retry can answer it.
-				if (spawnError !== undefined) break;
-			}
-		}
-		const reason = spawnError === undefined ? messageOf(last) : `${messageOf(last)}; ${spawnError}`;
-		throw new Error(`the job daemon did not answer at ${jobdSocketPath(storeDir)}: ${reason}`);
-	};
-
-	/** A socket to this store's daemon, spawning one when the address is missing or refused. */
-	const connectSocket = async (): Promise<Socket> => {
-		try {
-			return await openSocket();
-		} catch (error) {
-			if (!hasErrorCode(error, "ENOENT") && !hasErrorCode(error, "ECONNREFUSED")) throw error;
-			clearStale();
-			await startDaemon();
-			return waitForSocket();
-		}
-	};
-
-	/** Replace a daemon that speaks another protocol version: signal it, clear its address, start one. */
-	const replaceDaemon = async (): Promise<Socket> => {
-		const pid = readPidFile(jobdPidPath(storeDir));
-		if (pid !== undefined) {
-			try {
-				process.kill(pid, "SIGTERM");
-			} catch {
-				// A pid that is already gone is the same state as one this could signal.
-			}
-		}
-		clearStale();
-		await startDaemon();
-		return waitForSocket();
-	};
-
-	/** Register this session as the connection's lease, and take the replay that answers it. */
-	const lease = async (link: Link, id: string): Promise<void> => {
-		if (link.lease === id) return;
-		const reply = await request<{ sessionId: string }>(link, { op: "subscribe", sessionId: id });
-		link.lease = reply.sessionId;
-	};
-
-	/** Dial and subscribe, giving the socket up when the lease is refused. */
-	const leased = async (socket: Socket): Promise<Link> => {
-		const link = attach(socket);
-		try {
-			await lease(link, sessionId);
-		} catch (error) {
-			socket.destroy();
-			throw error;
-		}
-		return link;
-	};
-
-	/** Dial, and — when the daemon speaks another version — replace it once and dial again. */
-	const dial = async (): Promise<Link> => {
-		const first = await connectSocket();
-		let link: Link;
-		try {
-			link = await leased(first);
-		} catch (error) {
-			// A version this build does not speak is the one refusal a retry cannot satisfy: the daemon
-			// holding the address is replaced once, and a second mismatch is the caller's to see.
-			if (!isVersionRefusal(messageOf(error))) throw error;
-			link = await leased(await replaceDaemon());
-		}
-		current = link;
-		return link;
-	};
-
-	const connection = (): Promise<Link> => {
-		if (current !== undefined) return Promise.resolve(current);
-		dialing ??= dial().finally(() => {
-			dialing = undefined;
-		});
-		return dialing;
-	};
+	const connection = async (): Promise<Link> => (await dialer()).connect();
+	const request = async <T>(link: Link, frame: ClientRequest): Promise<T> => (await dialer()).request(link, frame);
+	const lease = async (link: Link, id: string): Promise<void> => (await dialer()).lease(link, id);
 
 	/** Replace the cache with the store's rows, keeping a row a replay pushed that the list has not named. */
 	const refresh = async (link: Link): Promise<void> => {
@@ -367,6 +176,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	const effectiveCwd = (ctx: ExtensionContext): string => resolveEffectiveCwd(ctx.cwd);
 
 	const load = async (ctx: ExtensionContext): Promise<void> => {
+		lastCtx = ctx;
 		disposed = false;
 		announced.clear();
 		unreported.clear();
@@ -383,6 +193,23 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		ui.setStatus();
 	};
 
+	/**
+	 * The session's load, or one more attempt at a load that failed.
+	 *
+	 * A load runs once per session, and a *failure* is not remembered: one store read that could not
+	 * finish would otherwise refuse every call for the life of the process — the shape `config.ts`
+	 * already holds for a deferred module, and the reason a daemon that came up late can still be
+	 * reached by the next call (`#1203`).
+	 */
+	const ensureLoaded = async (): Promise<void> => {
+		try {
+			await loading;
+		} catch (error) {
+			if (lastCtx === undefined) throw error;
+			await (loading = load(lastCtx));
+		}
+	};
+
 	const pendingCompletions = (): JobRecord[] =>
 		[...unreported].flatMap((id) => {
 			const row = rows.get(id);
@@ -391,7 +218,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 
 	const start = async (startOptions: StartOptions, ctx: ExtensionContext): Promise<Job> => {
 		if (!config.enabled) throw new Error("jobs are disabled.");
-		await loading;
+		await ensureLoaded();
 		// A start before any load takes the store its own working directory names, as the runtime did.
 		if (storeDir === "") storeDir = await storeDirFor(ctx.cwd);
 		ui.attach(ctx);
@@ -527,24 +354,14 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	};
 
 	const ready = async (): Promise<void> => {
-		await loading;
-		if (dialing !== undefined) await dialing;
+		await ensureLoaded();
+		await (await dialer()).pending();
 	};
 
 	const shutdown = async (): Promise<void> => {
 		disposed = true;
 		waiters.resolveAll();
-		const link = current;
-		current = undefined;
-		if (link !== undefined) {
-			for (const call of link.calls.values()) {
-				call.reject(new Error("the job client shut down before the daemon answered."));
-			}
-			link.calls.clear();
-			// Closing the socket is the whole shutdown: the daemon applies each job's `detached` policy,
-			// keeping what the session asked it to keep and signalling the rest.
-			link.socket.end();
-		}
+		(await dialer()).close();
 		ui.detach();
 	};
 

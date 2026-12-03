@@ -384,8 +384,10 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// paths it held by the time the next session asks for one.
 			await prune();
 			// A pane with no row mints one here — this door is the only join — and takes over the row a
-			// dead process left under the same id: its age and its name are the session's, not this join's.
-			const target = record ?? mintRecord(self, await store.session(self.id));
+			// dead process left under the same id: its age, name and state, so a dead owner's id comes back.
+			const prior = await store.session(self.id);
+			const target =
+				record ?? mintRecord(self, prior === undefined ? undefined : { record: prior, state: stateOf(prior) });
 			// The block is merged and measured before anything is written, so a refusal is a record that
 			// never changed — and before the join, so a caller that sent a block past the limit is not put
 			// on the bus on its way to being told.
