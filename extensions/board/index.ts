@@ -15,14 +15,13 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { requestMount } from "../../lib/http/mount.ts";
 import { busLoaded, createDeliver } from "../../lib/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../../lib/workflow/session.ts";
-import { LEAD_COMMAND, registerCommands } from "./commands.ts";
+import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
@@ -94,7 +93,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const page =
 		deps.page ??
 		createLazyBoardPage(session, {
-			mount: (spec) => requestMount(pi, spec),
+			// The mount travels with the page it serves: a session that never opens one pays nothing for the
+			// contract, and the registration graph keeps the room the completer needs (see `ENTRY_BUDGET`).
+			mount: (spec) => import("../../lib/http/mount.ts").then((module) => module.requestMount(pi, spec)),
 			session: () => sessionId,
 		});
 	/**
@@ -174,9 +175,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * What a card this session works says about taking the seat.
 	 *
 	 * The seat is not a work grant: `lead.ts`'s `seatTakes` refuses a card to whoever holds it, because
-	 * the session that approves a contract must not be the one that builds it. Two doors take the seat
-	 * (`/lead` and the board tool's `take`), so the question and its sentence are the seat's own
-	 * module's; this door supplies the store and the session and asks once.
+	 * the session that approves a contract must not be the one that builds it. One door takes the seat —
+	 * `/lead` — so the question and its sentence are the seat's own module's; this door supplies the store
+	 * and the session and asks once.
 	 */
 	const seatBusy = async (ctx: ExtensionContext): Promise<string | undefined> => {
 		const store = await session.store(ctx.cwd);
@@ -185,6 +186,26 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		return seatTakeRefusal({ store, me });
 	};
 	const leadDoor: LeadDoor = {
+		async seat(ctx) {
+			// The same reconcile every door comes through, then one read of the record and one of the roster: the
+			// chip is the standing truth, so a lease this session is not in force over is reported, not claimed.
+			const runtime = await lead(ctx);
+			const store = await session.store(ctx.cwd);
+			const [{ readSeat }, { wordFor }, { seatReport }] = await Promise.all([
+				import("../../lib/workflow/seat-lease.ts"),
+				import("../../lib/team/teammate.ts"),
+				import("./lead-read.ts"),
+			]);
+			const rows = await leadDeps.rows(ctx).catch(() => []);
+			return seatReport({
+				seated: runtime.isEnabled(),
+				read: await readSeat(store.dir),
+				holder: await leadDeps.holder(ctx),
+				aside: runtime.situation(),
+				namer: (id) => wordFor(id, rows),
+				now: session.now(),
+			});
+		},
 		async take(ctx, options) {
 			// A seat with no bus can coordinate but cannot sign, and the signature is the half of the job this
 			// mode exists for. The board is still a solo work list; it is just not a team.
@@ -236,7 +257,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// registration graph keeps its room.
 	pi.registerCommand(LEAD_COMMAND, {
 		description:
-			"Take the board's seat: a second call renews it. The seat is a licence, not a filter — it removes no tool and refuses no call; on a `board.authority: lead` board it also holds the pen. `/lead drop` gives it back; `/lead steal` displaces a live holder, who is told.",
+			"Report the board's seat, and move it: `/lead` says who holds it and for how long, `take` takes or renews it, `drop` gives it back, `steal` displaces a live holder who is told, and `hand <peer>` passes it on. The seat is a licence, not a filter — it removes no tool and refuses no call; on a `board.authority: lead` board it also holds the pen.",
+		getArgumentCompletions: leadCompletions,
 		handler: async (args, ctx) => {
 			const { runLead } = await import("./lead-command.ts");
 			const answer = await runLead({ door: leadDoor, ctx }, args);

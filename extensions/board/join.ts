@@ -2,12 +2,12 @@
  * The board's side of the team: what a `/board` line says about it.
  *
  * The user's surface is `/board` and `team`; the session bus is the transport under them. The board
- * joins for nobody: `/team join` puts a session on the team and `/lead` takes the seat, so a page that
+ * joins for nobody: `/team join` puts a session on the team and `/lead take` takes the seat, so a page that
  * opened was a second door onto a decision the person had not made (#1053). What the page does instead
  * is read the team and say where the session stands — the clause below, on both of the board's lines.
  *
  * The join itself is `lib/workflow/join.ts`'s `joinTeam`, and the board still asks it in one place: the
- * seat's own reconcile (`index.ts`), which is what `/lead` means. `teamLine` is the pure half — a state
+ * seat's own reconcile (`index.ts`), which is what a take means. `teamLine` is the pure half — a state
  * and a name into a clause — so a suite can pin the words without a bus; `boardTeamClause` is the read.
  */
 

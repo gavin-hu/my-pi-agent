@@ -212,7 +212,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			return failed(error);
 		}
 		// The page is a view: it names no session and grants nothing, so a page outlives whichever
-		// session serves it and a closed tab costs no role. The seat is a lease `/lead` takes, and the
+		// session serves it and a closed tab costs no role. The seat is a lease `/lead take` writes, and the
 		// page reads it with the cards rather than wearing it.
 		/** Watch the page another session serves: its note is the URL. */
 		const attach = async (pointer: PagePointer): Promise<PageStart> => {

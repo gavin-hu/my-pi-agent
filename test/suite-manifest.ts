@@ -74,6 +74,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"lead-command",
 		"lead-context",
 		"lead-drop",
+		"lead-read",
 		"plan-gone",
 		"record",
 		"recipient",
