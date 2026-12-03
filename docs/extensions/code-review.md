@@ -33,13 +33,13 @@ review: my-pi-agent vs origin/main — 5 files
 review: http://127.0.0.1:4781/review/new
 ```
 
-Press **Send feedback** in the page; the session reads one notice at its next turn:
+Press **Send feedback** in the page; the session's next turn opens with one line from
+[`pending`](./pending.md), and the rows sit under it in the transcript:
 
 ```text
-[CODE REVIEW]
-1 review comment sent:
-gateway.ts:6-7 — Name the bound where the caller can read it…
-Run `code_review` action "comments" for all of them.
+[PENDING]
+- code-review: 1 review comment sent — `code_review` action "comments"
+> code-review: gateway.ts:6-7 · Name the bound where the caller can read it…
 ```
 
 ## Reference

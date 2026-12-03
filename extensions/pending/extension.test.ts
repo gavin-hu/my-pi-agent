@@ -30,7 +30,9 @@ describe("the entry", () => {
 	test("arms the nudge at registration and releases it on shutdown", async () => {
 		const fake = createFakePi();
 		pending(fake.pi);
-		fake.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => event.add([pendingBurst({ wake: true })]));
+		fake.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) =>
+			event.add([pendingBurst({ wake: true })]),
+		);
 
 		// Armed before any session start, because a source replays a held outcome
 		// inside its own start.
@@ -49,7 +51,9 @@ describe("the entry", () => {
 	test("a second session start re-arms one listener rather than two", async () => {
 		const fake = createFakePi();
 		pending(fake.pi);
-		fake.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => event.add([pendingBurst({ wake: true })]));
+		fake.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) =>
+			event.add([pendingBurst({ wake: true })]),
+		);
 
 		await emit(fake.pi, "session_start", { type: "session_start", reason: "startup" }, {});
 		await emit(fake.pi, "session_start", { type: "session_start", reason: "reload" }, {});

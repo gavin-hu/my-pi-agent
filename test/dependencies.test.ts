@@ -443,12 +443,12 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	memory: 27,
 	question: 18,
 	serve: 12,
-	context: 8, pending: 7, // pending: the entry, the drain, the notice, the burst contract, the channels, `core/text.ts`
+	context: 8,
+	pending: 7, // pending: the entry, the drain, the notice, the burst contract, the channels, `core/text.ts`
 	"file-open": 3,
 	// The registration path pays what Pi reads before any page exists: the tool and its
-	// schema, the command, the notice assembly, and the reporter channel. The page,
-	// the reader, the routes, and the session load on the first open; the row is the
-	// graph this tree measured, and it may only fall.
+	// schema, the command, the notice, and the drain's channel. The page, the reader, the
+	// routes, and the session load on the first open; the row may only fall.
 	"code-review": 13,
 	"file-browse": 2,
 };

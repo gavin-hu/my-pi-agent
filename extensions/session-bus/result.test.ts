@@ -208,5 +208,4 @@ describe("the mail burst", () => {
 	test("a wake-mode inbox is the one mail burst that asks for a turn", () => {
 		expect(mailBurst([busMessage()], true).wake).toBe(true);
 	});
-
 });

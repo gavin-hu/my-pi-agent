@@ -9,7 +9,14 @@
 
 import { describe, expect, test } from "bun:test";
 import { NOTICE_TYPE } from "../../lib/host/notice.ts";
-import { PENDING_COLLECT_CHANNEL, PENDING_NUDGE_CHANNEL, PENDING_SETTLE_CHANNEL, type PendingBurst, type PendingCollectEvent, type PendingSettleEvent } from "../../lib/host/events.ts";
+import {
+	PENDING_COLLECT_CHANNEL,
+	PENDING_NUDGE_CHANNEL,
+	PENDING_SETTLE_CHANNEL,
+	type PendingBurst,
+	type PendingCollectEvent,
+	type PendingSettleEvent,
+} from "../../lib/host/events.ts";
 import { createFakePi, emit, type FakePi } from "../../test/helpers/fakes.ts";
 import pending from "./index.ts";
 import { askTurn, pendingBurst } from "../../test/helpers/pending.ts";

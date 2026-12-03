@@ -11,7 +11,12 @@
 import { describe, expect, test } from "bun:test";
 import { isNotice, noticeMessage } from "../../lib/host/notice.ts";
 import { pendingNotice } from "../../lib/host/pending.ts";
-import { PENDING_COLLECT_CHANNEL, PENDING_SETTLE_CHANNEL, type PendingBurst, type PendingCollectEvent } from "../../lib/host/events.ts";
+import {
+	PENDING_COLLECT_CHANNEL,
+	PENDING_SETTLE_CHANNEL,
+	type PendingBurst,
+	type PendingCollectEvent,
+} from "../../lib/host/events.ts";
 import { createFakePi, emitFirst } from "../../test/helpers/fakes.ts";
 import pending from "./index.ts";
 import { askTurn, pendingBurst } from "../../test/helpers/pending.ts";
@@ -92,10 +97,23 @@ describe("the collect across sources", () => {
 describe("the context it prunes", () => {
 	test("keeps the newest pending notice, leaves every other source's alone", async () => {
 		const fake = mount();
-		const earlier = { role: "custom", customType: "my-pi-agent/notice", content: "a", details: pendingNotice([pendingBurst()])?.details };
-		const newest = { role: "custom", customType: "my-pi-agent/notice", content: "b", details: pendingNotice([pendingBurst()])?.details };
+		const earlier = {
+			role: "custom",
+			customType: "my-pi-agent/notice",
+			content: "a",
+			details: pendingNotice([pendingBurst()])?.details,
+		};
+		const newest = {
+			role: "custom",
+			customType: "my-pi-agent/notice",
+			content: "b",
+			details: pendingNotice([pendingBurst()])?.details,
+		};
 		const other = {
-			...noticeMessage({ content: "a job, reported by an older build", details: { source: "job", title: "1 finished" } }),
+			...noticeMessage({
+				content: "a job, reported by an older build",
+				details: { source: "job", title: "1 finished" },
+			}),
 			role: "custom",
 		};
 		const messages = [earlier, { role: "user", content: "hello" }, other, newest] as never[];

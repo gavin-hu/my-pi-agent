@@ -24,9 +24,7 @@ export function pendingBurst(overrides: Partial<PendingBurst> = {}): PendingBurs
 }
 
 /** The turn's notice, as the host reads it: the one handler every case asks. */
-export async function askTurn(
-	pi: unknown,
-): Promise<{ message?: { customType: string; content: string } } | undefined> {
+export async function askTurn(pi: unknown): Promise<{ message?: { customType: string; content: string } } | undefined> {
 	return await emitFirst(pi, "before_agent_start", {}, {});
 }
 

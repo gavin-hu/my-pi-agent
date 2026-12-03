@@ -56,10 +56,12 @@ them, rather than answering as if the table were empty. On the screen:
 `j`/`k` move, `g`/`G` jump to the ends, `Enter`/`l` opens matches, `x`/`K` stops
 behind a `y`/`N` confirm, `d` clears stopped ones, `Esc` closes.
 
-**Delivery.** Matches are reported to the model at the start of the next turn. A
-watcher with `wake` raises one triggered turn as soon as the agent is idle,
-including right after a running turn settles; with `notify` on, that match also
-leaves the terminal as a desktop notification.
+**Delivery.** The next turn opens with one line from
+[`pending`](./pending.md) — `watch: N watched lines matched — watch matches <id>` —
+and the matched lines themselves stay on the screen, so a log line never spends the
+turn's context. A watcher with `wake` raises one triggered turn as soon as the agent
+is idle, including right after a running turn settles; with `notify` on, that match
+also leaves the terminal as a desktop notification.
 
 **Bounds.** `maxMatches` per watcher, `maxLogLines` and `maxLogBytes` for the
 raw tail, `matchChars` for what a pattern is run against, `maxWatchers` live at

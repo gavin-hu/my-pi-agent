@@ -580,5 +580,4 @@ describe("the transcript notice", () => {
 	test("pruneStaleNotices answers undefined when nothing is stale", () => {
 		expect(pruneStaleNotices([user, notice("job")], "job")).toBeUndefined();
 	});
-
 });

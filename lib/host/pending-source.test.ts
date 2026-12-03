@@ -8,7 +8,12 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { PENDING_NUDGE_CHANNEL, PENDING_SETTLE_CHANNEL, type PendingBurst, type PendingSettleEvent } from "../../lib/host/events.ts";
+import {
+	PENDING_NUDGE_CHANNEL,
+	PENDING_SETTLE_CHANNEL,
+	type PendingBurst,
+	type PendingSettleEvent,
+} from "../../lib/host/events.ts";
 import { registerPendingChannel, type PendingSourceRuntime } from "./pending-source.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import { collectBursts as collect, pendingBurst } from "../../test/helpers/pending.ts";
