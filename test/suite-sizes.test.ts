@@ -72,7 +72,7 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/rewind/state/runtime.test.ts": 909,
 	"extensions/rewind/transport/store.test.ts": 628,
 	"extensions/board/extension.test.ts": 402,
-	"extensions/session-bus/runtime.test.ts": 942,
+	"extensions/session-bus/runtime.test.ts": 941,
 	"extensions/subagent/agents.test.ts": 421,
 	"extensions/subagent/extension.test.ts": 511,
 	"extensions/subagent/render.test.ts": 578,
