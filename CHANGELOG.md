@@ -150,6 +150,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `tui`: a docked detail pane draws one row more than the terminal holds (#1146)
+
 - `job`: an outcome is addressed to the owning session, and an orphan is claimed, not broadcast (#1191)
 
 - `scripts`: the plan review screen's fixture is a plan in neither schema, so the docs shot draws nothing (#1185)
