@@ -1,9 +1,9 @@
 /**
  * A landing that dies before its card write (#1161): the tree it was handed, and the close that reads it.
  *
- * `land` writes git and, before this card, nothing else: the record's `landed` was written by the
- * holder's own `done`, resolved from `card.review.verified.sha`. So a process that died after the
- * push — or a release that withdrew the sign afterwards — left a card whose reviewed tree no longer
+ * `land` runs git and, before this card, wrote nothing to the board: the record's `landed` was written by
+ * the holder's own `done`, resolved from `card.review.verified.sha`. So a process that died after the
+ * merge — or a release that withdrew the sign afterwards — left a card whose reviewed tree no longer
  * existed to sign, and `override` was the only door left.
  *
  * The cases below are the moments of that repair: the door records the reviewed tree *before* the
@@ -52,7 +52,7 @@ async function scriptedStore(overrides: Partial<Card>): Promise<{ session: Sessi
 	const board = bench();
 	await board.peer.call({ action: "add", title: CARD.title });
 	const store = await board.peer.board.runtime.store(board.peer.board.ctx.cwd);
-	// The fixture card's own id and title, because the scripted changelog is the one its bullet makes.
+	// The fixture card's own id and title, because the scripted landing is the one that subject makes.
 	const seeded: Card = {
 		...CARD,
 		lane: "execute",
@@ -94,7 +94,6 @@ async function land(store: BoardStore, script: Record<string, Answer | Answer[]>
 		ctx: { cwd: "/checkout" },
 		me: { id: "gavin", label: "gavin" },
 		card: CARD.id,
-		write: () => {},
 	});
 	return { answer, git };
 }
@@ -104,7 +103,7 @@ describe("the tree a landing was handed, recorded before the merge", () => {
 		const { store } = await scriptedStore({});
 		const { answer } = await land(store, cleanLanding());
 		expect(answer.kind).toBe("landed");
-		// The process died after the push: nothing wrote `landed`, and a later release withdrew the sign —
+		// The process died after the merge: nothing wrote `landed`, and a later release withdrew the sign —
 		// the two facts the close used to read. What survives is the record taken before the merge.
 		const card = await store.read(CARD.id);
 		expect(card?.landing).toEqual({ sha: REVIEWED, branch: "worktree-one", at: expect.any(Number) });
