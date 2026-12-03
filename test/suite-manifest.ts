@@ -349,7 +349,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"discovery",
 		"refusal",
 	],
-	todo: ["lag-reminder", "runtime", "tools", "view/todo-screen"],
+	todo: ["lag-reminder", "replay", "runtime", "tools", "view/todo-screen"],
 	pending: ["channels", "drain", "extension"],
 	serve: ["registry", "extension"],
 	"session-bus": [

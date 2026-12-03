@@ -1,6 +1,6 @@
 /**
  * One session, driven the way Pi drives an extension: the factory, the registrations it
- * makes, the entries it writes, and the branch those entries are.
+ * makes, the rows it writes, and the branch those rows are.
  *
  * The doubles already existed — `createFakePi` is a superset `ExtensionAPI` and `fakeCtx` an
  * `ExtensionContext` — but each was built on its own, so `appendEntry` pushed onto one list
@@ -10,18 +10,23 @@
  * `/resume` lives in the details or a custom entry, rebuilt from the branch") failing to be
  * testable. Here they are one array, and `restart()` opens a second session over it.
  *
+ * Both kinds of write land in it, because the host writes both: `pi.appendEntry` a custom entry,
+ * and then — when `execute` returns — the call's tool result. `goal` publishes a custom entry and
+ * `todo` publishes tool-result `details`, and a double that carried only one of them would fit one
+ * extension and misrepresent the other.
+ *
  * The kernel is plumbing, not judgement: it exposes the recorders and the branch, and says
  * nothing about what a session *shows*. A projection belongs to the surface that shows it.
  *
- * Deliberate limits, so nothing here has to be guessed at later: the branch holds what the
- * extension wrote and no tool-result entry, because a result's details would let `goal`'s
- * legacy fold arm answer for the entry this card exists to prove. Clock, disk, child and socket
- * arrive with the first extension that reaches one.
+ * Deliberate limits, so nothing here has to be guessed at later: the branch holds no *messages*
+ * the conversation would have carried, and a run's model turns are not replayed. Clock, child and
+ * socket arrive with the first extension that reaches one.
  */
 
 import type { AgentToolResult, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Check, Errors } from "typebox/value";
 import { fakeCtx, type FakeCtxResult } from "../context.ts";
+import { toolResultEntry } from "../entries.ts";
 import { createFakePi, emitCollect } from "../fakes.ts";
 import { callTool } from "../tools.ts";
 
@@ -40,6 +45,8 @@ export interface SessionOptions {
 	/** `"tui"` by default, so the surfaces that draw are drawn. */
 	mode?: string;
 	hasUI?: boolean;
+	/** The working directory the context reports; a temp dir keeps a config read off this repo. */
+	cwd?: string;
 }
 
 /** A registered tool, spelled from the host's own registration so the two cannot drift. */
@@ -58,9 +65,9 @@ export interface Session {
 	readonly commands: ReadonlyMap<string, RegisteredCommand>;
 	/** The recorders `fakeCtx` keeps: notices, widgets, tool calls, dialogs. */
 	readonly record: FakeCtxResult;
-	/** What the extension wrote, in order. */
+	/** The custom entries the extension appended, in order — the branch rows of that kind. */
 	readonly entries: readonly AppendedEntry[];
-	/** The same entries as the branch the host would hand `sessionManager.getBranch()`. */
+	/** The whole branch, both kinds of write, as `sessionManager.getBranch()` would hand it. */
 	branch(): unknown[];
 	/** Call a registered tool as Pi does, once its arguments pass the tool's own schema. */
 	call(name: string, params: unknown): Promise<AgentToolResult<unknown>>;
@@ -82,15 +89,15 @@ export async function openSession(factory: SessionFactory, options: SessionOptio
 	return open(factory, [], options);
 }
 
-async function open(factory: SessionFactory, entries: AppendedEntry[], options: SessionOptions): Promise<Session> {
+async function open(factory: SessionFactory, rows: unknown[], options: SessionOptions): Promise<Session> {
 	const fake = createFakePi();
 	// The kernel's one intervention on the double: every session appends to the one branch, so a
 	// `restart()` folds exactly what the previous session wrote. Without this the fake's own list
 	// and the context's branch are two arrays, which is the defect this helper exists to remove.
 	fake.pi.appendEntry = (customType: string, data?: unknown) => {
-		entries.push({ type: "custom", customType, data });
+		rows.push({ type: "custom", customType, data });
 	};
-	const record = fakeCtx({ mode: options.mode ?? "tui", hasUI: options.hasUI, branch: entries });
+	const record = fakeCtx({ mode: options.mode ?? "tui", hasUI: options.hasUI, cwd: options.cwd, branch: rows });
 	const ctx = record.ctx as ExtensionContext;
 
 	factory(fake.pi as ExtensionAPI);
@@ -104,8 +111,12 @@ async function open(factory: SessionFactory, entries: AppendedEntry[], options: 
 		tools: fake.tools as ReadonlyMap<string, RegisteredTool>,
 		commands: fake.commands as ReadonlyMap<string, RegisteredCommand>,
 		record,
-		entries,
-		branch: () => [...entries],
+		// The one cast here: `rows` holds both kinds of branch write, and this is the kind filter
+		// over a shape the host's own `BranchEntryLike` declares.
+		get entries(): readonly AppendedEntry[] {
+			return rows.filter((row): row is AppendedEntry => (row as { type?: unknown }).type === "custom");
+		},
+		branch: () => [...rows],
 		async call(name, params) {
 			const tool = fake.tools.get(name) as RegisteredTool | undefined;
 			if (tool === undefined) throw new Error(`the extension registered no tool named "${name}"`);
@@ -116,7 +127,12 @@ async function open(factory: SessionFactory, entries: AppendedEntry[], options: 
 			if (first !== undefined) {
 				throw new Error(`"${name}" would never receive that: ${first.message} at ${first.instancePath || "/"}`);
 			}
-			return callTool(tool, params, record.ctx) as Promise<AgentToolResult<unknown>>;
+			const result = (await callTool(tool, params, record.ctx)) as AgentToolResult<unknown>;
+			// The host appends a call's result to the branch as `execute` returns, and an extension
+			// that replays through `details` reads it there. A double that kept the result only in
+			// the caller's hand would never let such an extension replay at all.
+			rows.push(toolResultEntry(name, result.details));
+			return result;
 		},
 		async command(name, arg) {
 			const command = fake.commands.get(name) as RegisteredCommand | undefined;
@@ -124,7 +140,7 @@ async function open(factory: SessionFactory, entries: AppendedEntry[], options: 
 			await command.handler(arg, record.ctx);
 		},
 		emit,
-		restart: (next?: SessionOptions) => open(factory, entries, next ?? options),
+		restart: (next?: SessionOptions) => open(factory, rows, next ?? options),
 	};
 
 	await emit("session_start", { reason: "startup" });
