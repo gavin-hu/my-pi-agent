@@ -106,7 +106,7 @@ what is listed without a second renderer; both default to the screen's options.
 A table of verbs — what a key offers on a row, what it asks first, and what it
 answers — is [`verbs.ts`](./verbs.ts)'s, generic over the row and the context, so two
 screens cannot hold two copies of one key and a key cannot be offered where it does
-nothing: `hintRow` prints its footer line, and `DockListScreen.pressVerb` presses it, so the
+nothing: `verbHints` prints its footer line, and `DockListScreen.pressVerb` presses it, so the
 hint and the press are one decision.
 
 A destructive action asks through [`confirm.ts`](./confirm.ts):

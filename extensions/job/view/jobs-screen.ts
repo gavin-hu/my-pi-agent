@@ -37,7 +37,7 @@ import {
 } from "../format.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import type { JobRecord } from "../types.ts";
-import { hintRow } from "../../../lib/tui/verbs.ts";
+import { verbHints } from "../../../lib/tui/verbs.ts";
 import { JOB_VERBS, type JobContext } from "./verbs.ts";
 
 export interface JobListCallbacks {
@@ -151,7 +151,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 			"Esc close",
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
 			{ text: "Enter logs", color: "accent" },
-			...hintRow(JOB_VERBS, focused, this.verbContext()),
+			...verbHints(JOB_VERBS, focused, this.verbContext()),
 		];
 	}
 
@@ -160,7 +160,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 			"Esc back",
 			`${GLYPHS.update}/${GLYPHS.hintDown} scroll`,
 			"g/G ends",
-			...hintRow(JOB_VERBS, job, this.verbContext()),
+			...verbHints(JOB_VERBS, job, this.verbContext()),
 		];
 	}
 

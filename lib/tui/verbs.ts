@@ -9,7 +9,7 @@
  * of one key. The row and the context are both parameters on purpose: what a verb may reach is the
  * screen's vocabulary, and a table that learned one screen's would not be shared.
  *
- * The table is types; {@link hintRow} is the one value, because the footer's line is the table's own
+ * The table is types; {@link verbHints} is the one value, because the footer's line is the table's own
  * reading and every screen would otherwise spell it the same way. A screen presses through
  * `DockListScreen.pressVerb`, which is the other half and stays with the screen that owns the
  * confirm layer and the field.
@@ -52,7 +52,7 @@ export interface Verb<Row, Ctx> {
  * `hint`, every verb that answered, nothing that refused — and a screen that spelled it again would
  * be the second copy of the one rule this module exists to keep.
  */
-export function hintRow<Row, Ctx>(
+export function verbHints<Row, Ctx>(
 	verbs: readonly Verb<Row, Ctx>[],
 	row: Row | undefined,
 	ctx: Ctx,

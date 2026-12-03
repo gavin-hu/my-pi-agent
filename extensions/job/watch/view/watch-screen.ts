@@ -21,7 +21,7 @@ import { paint } from "../../../../lib/tui/tokens.ts";
 import { compareWatches, formatWatchDetail, shortLabel, watchRow } from "../format.ts";
 import type { WatchRecord } from "../types.ts";
 import { GLYPHS } from "../../../../lib/tui/glyphs.ts";
-import { hintRow } from "../../../../lib/tui/verbs.ts";
+import { verbHints } from "../../../../lib/tui/verbs.ts";
 import { WATCH_VERBS, type WatchContext } from "./verbs.ts";
 
 export interface WatchListCallbacks {
@@ -103,7 +103,7 @@ export class WatchListComponent extends DockListScreen<WatchRecord> {
 			"Esc close",
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
 			{ text: "Enter matches", color: "accent" },
-			...hintRow(WATCH_VERBS, focused, this.verbContext()),
+			...verbHints(WATCH_VERBS, focused, this.verbContext()),
 		];
 	}
 
@@ -112,7 +112,7 @@ export class WatchListComponent extends DockListScreen<WatchRecord> {
 			"Esc back",
 			`${GLYPHS.update}/${GLYPHS.hintDown} scroll`,
 			"g/G ends",
-			...hintRow(WATCH_VERBS, watch, this.verbContext()),
+			...verbHints(WATCH_VERBS, watch, this.verbContext()),
 		];
 	}
 

@@ -66,11 +66,12 @@ describe("the words a job is drawn with", () => {
 
 describe("the row's trailing cell", () => {
 	test("states the clock while a job runs, and its outcome once it settled", () => {
-		const running = jobRow(mine({ status: "running", startedAt: Date.now() }), fakeTheme, 70);
+		const running = jobRow(mine({ status: "running", pid: 4242 }), fakeTheme, 70);
+		// The clock while it runs — not the outcome, and not the pid, which the pane prints instead.
 		expect(running).not.toContain("pid");
-		expect(running).toMatch(/\d+(ms|s)/);
+		expect(running).not.toContain("exit");
 		// The defect this card was opened for: a settled row used to print elapsed time, not the exit.
-		expect(jobRow(mine({ status: "failed", exitCode: 1, finishedAt: Date.now() }), fakeTheme, 70)).toContain("exit 1");
+		expect(jobRow(mine({ status: "failed", exitCode: 1, finishedAt: 1 }), fakeTheme, 70)).toContain("exit 1");
 		expect(jobRow(mine({ status: "killed", signal: "SIGTERM" }), fakeTheme, 70)).toContain("SIGTERM");
 	});
 

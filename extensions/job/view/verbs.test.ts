@@ -108,14 +108,16 @@ describe("the jobs table", () => {
 		expect(dropped).toEqual(["j9"]);
 	});
 
-	test("hint and press cannot disagree, for every row and for none", () => {
+	test("hint and press cannot disagree, for every row and for no row", () => {
 		const { verb, ctx } = table();
-		for (const { name, job } of [...rows, { name: "no row", job: undefined as unknown as JobRecord }]) {
-			const row = job as JobRecord | undefined;
-			const offered = verb.hint(row, ctx) !== undefined;
-			const presses = verb.press(row, ctx);
+		for (const { name, job } of rows) {
+			const offered = verb.hint(job, ctx) !== undefined;
+			const presses = verb.press(job, ctx);
 			// Offered means it asks or acts; not offered means it says why or is somebody else's key.
 			expect(offered, name).toBe(presses.kind === "ask" || presses.kind === "run" || presses.kind === "compose");
 		}
+		// An empty list still takes the key, and it is nobody's act.
+		expect(verb.hint(undefined, ctx)).toBeUndefined();
+		expect(verb.press(undefined, ctx)).toEqual({ kind: "none" });
 	});
 });
