@@ -81,6 +81,8 @@ one flat namespace.
 | [`plans/paths.ts`](./plans/paths.ts) | Where a plan lives and which paths are one: `PLANS_DIR_NAME`, `plansDir`, `isPlanFileName`, `isContainedPlan`, `resolvePlanArg`. |
 | [`tui/fit.ts`](./tui/fit.ts) | `usableWidth`, `clip`, `clipLine`, `LineClip`, `padTo`, `cells`, `CellsOptions`, `flowCells`, `label`, `Kind`, `TEXT_POLICY`, `sanitizeFor`, `LABEL_WIDTH`, `BODY_INDENT`, `IndentOptions`, `indentBlockLines`, `bodyLines`, `isBlank`. |
 | [`tui/screen-session.ts`](./tui/screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watchers`, `/memory`. |
+| [`tui/verbs.ts`](./tui/verbs.ts) | A key's hint, question and answer: `Verb`, `VerbPress`. |
+| [`tui/compose.ts`](./tui/compose.ts) | The footer's one-line field: `ComposeState`. |
 | [`workflow/`](./workflow/) | The feature board: the record, its lifecycle, the store, and the shapes every surface renders. |
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
