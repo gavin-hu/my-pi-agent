@@ -21,6 +21,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { useAgentDir, tempDir } from "../../test/helpers/env.ts";
+import { lastWidget } from "../../test/helpers/entries.ts";
 import { fakeTheme, fakeTui, screenText } from "../../test/helpers/fakes.ts";
 import { openSession, type Session } from "../../test/kernel/session.ts";
 import { TODO_TOOL } from "../../lib/host/tool-names.ts";
@@ -58,7 +59,7 @@ function open(options: { mode?: string } = {}): Promise<Session> {
 
 /** The rail as a reader sees it, or `undefined` when the session draws none. */
 function railOf(view: Session): string | undefined {
-	const content = view.record.widgetCalls.at(-1)?.content;
+	const content = lastWidget(view.record.widgetCalls);
 	if (content === undefined) return undefined;
 	if (typeof content !== "function") throw new Error("the todo rail is a widget factory");
 	const component = content(fakeTui(24), fakeTheme) as Parameters<typeof screenText>[0];
@@ -176,5 +177,19 @@ describe("todo through one session", () => {
 		expect(railOf(view)).toBeUndefined();
 		// The same state `goal` proves: at two consumers it is the kernel's contract, not one hook's.
 		await expect(view.call(TODO_TOOL, { todos: OPEN_LIST })).rejects.toThrow(/shut down/);
+	});
+
+	test("a print session draws no list and answers through the notice", async () => {
+		const view = await open({ mode: "print" });
+
+		// Written first, so the absence below is about the mode and not an empty list.
+		await view.call(TODO_TOOL, { todos: OPEN_LIST });
+		await view.command("todos", "");
+
+		expect(lastWidget(view.record.widgetCalls)).toBeUndefined();
+		expect(view.record.widgetCalls).toEqual([]);
+		// In `print` the command answers with its listing instead of mounting the screen it opens in `tui`.
+		expect(view.record.customCalls).toEqual([]);
+		expect(listingOf(view)).toContain("Write the kernel");
 	});
 });

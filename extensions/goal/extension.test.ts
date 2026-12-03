@@ -4,14 +4,14 @@
  * Pure formatting, the tool and runtime state live in their own suites.
  *
  * Reconstruction from a branch — `session_start`, `session_tree`, the entry a `/goal` write
- * leaves, and the end of a session — is `replay.test.ts`'s: it drives the same factory through
- * the host boundary with a branch the extension itself wrote, so those cases would build a
- * second fixture for a fact already asserted (#1230, #1233).
+ * leaves, the end of a session, and the mode it opens in — is `replay.test.ts`'s: it drives the
+ * same factory through the host boundary with a branch the extension itself wrote, so those
+ * cases would build a second fixture for a fact already asserted (#1230, #1233, #1234).
  */
 import { describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
-import { lastWidget, otherMessage } from "../../test/helpers/entries.ts";
+import { otherMessage } from "../../test/helpers/entries.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { emitCollect as emit, makeFakePi } from "../../test/helpers/fakes.ts";
 import { goalContextMessage, resultEntry, todoEntry } from "../../test/helpers/fixtures/goal.ts";
@@ -117,21 +117,6 @@ describe("goal extension registration and lifecycle", () => {
 		await commands.get("goal").handler("", ctx);
 
 		expect(notifications.at(-1)).toBe("Goal (active): design it");
-	});
-
-	test("sets the widget on session start in interactive mode but not in print mode", async () => {
-		const tui = makeFakePi();
-		goal(tui.pi);
-		const interactive = fakeCtx({ mode: "tui", branch: [resultEntry(active("one"))] });
-		await emit(tui.pi, "session_start", { reason: "startup" }, interactive.ctx);
-		expect(interactive.widgetCalls.at(-1)?.key).toBe(WIDGET_KEY);
-		expect(lastWidget(interactive.widgetCalls)).toBeInstanceOf(Function);
-
-		const print = makeFakePi();
-		goal(print.pi);
-		const headless = fakeCtx({ mode: "print", branch: [resultEntry(active("one"))] });
-		await emit(print.pi, "session_start", { reason: "startup" }, headless.ctx);
-		expect(headless.widgetCalls).toHaveLength(0);
 	});
 
 	test("a done goal from the branch sets no widget", async () => {
