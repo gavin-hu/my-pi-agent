@@ -10,11 +10,10 @@
  * launched (detached, stdio ignored) after any stale address and pid file are cleared, and the client
  * retries with backoff rather than doing the work itself. A daemon on another version is the one
  * refusal a retry cannot fix: it is signalled through `jobd.pid`, its address removed, and replaced
- * once. A close is the lease ending, so it re-dials and re-registers the session; the daemon decides
- * what a closed lease keeps, which is why `shutdown` only closes the socket.
+ * once. A close is the lease ending: it re-dials and re-registers, and the daemon decides what stays.
  */
 
-import { readFileSync, unlinkSync } from "node:fs";
+import { unlinkSync } from "node:fs";
 import { connect, type Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -22,8 +21,8 @@ import { hasErrorCode, messageOf } from "../../lib/core/errors.ts";
 import { abortableSleep } from "../../lib/core/timer.ts";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, type JobsConfig } from "./config.ts";
-import type { LogsResult } from "./daemon/server.ts";
-import { daemonLaunch, spawnDaemon, type DaemonSpawn } from "./launch.ts";
+import type { LogsResult } from "./daemon/logs.ts";
+import { daemonLaunch, readPidFile, spawnDaemon, type DaemonSpawn } from "./launch.ts";
 import { compareJobs, formatLogs } from "./format.ts";
 import { jobdPidPath, jobdSocketPath } from "./paths.ts";
 import {
@@ -38,8 +37,9 @@ import {
 	encodeFrame,
 	isVersionRefusal,
 } from "./protocol.ts";
-import { jobsDir } from "./store-dir.ts";
+import { createStoreResolver } from "./store-dir.ts";
 import type {
+	ClaimResult,
 	Job,
 	JobRecord,
 	JobsRuntime,
@@ -95,7 +95,11 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	/** Jobs the daemon says this session has not been told about. */
 	const unreported = new Set<string>();
 	const waiters = createWaiters();
-	const ui = createUiController({ getJobs: () => rows.values(), getConfig: () => config });
+	const ui = createUiController({
+		getJobs: () => rows.values(),
+		getConfig: () => config,
+		getSessionId: () => sessionId,
+	});
 
 	let current: Link | undefined;
 	let dialing: Promise<Link> | undefined;
@@ -112,24 +116,8 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	/** Jobs already announced once, so a reconnect's replay does not announce them again. */
 	const announced = new Set<string>();
 
-	/**
-	 * Each working directory's store, resolved once per client.
-	 *
-	 * The identity is a git call, so the answer is kept; a failure is not, because a store that could
-	 * not be opened once is asked again rather than filed as a truth.
-	 */
-	const stores = new Map<string, Promise<string>>();
-	const storeDirFor = (cwd: string): Promise<string> => {
-		const key = `${cwd}\u0000${config.registryDir ?? ""}`;
-		const kept = stores.get(key);
-		if (kept !== undefined) return kept;
-		const resolved = jobsDir(cwd, config.registryDir, options.pi).catch((error: unknown) => {
-			stores.delete(key);
-			throw error;
-		});
-		stores.set(key, resolved);
-		return resolved;
-	};
+	/** The working directory's store, resolved once per client by `store-dir.ts`. */
+	const storeDirFor = createStoreResolver(() => config.registryDir, options.pi);
 
 	/** A row as the `Job` the surfaces read: the client holds no handle, so nothing is owned. */
 	const asJob = (row: JobRecord): Job => ({ ...row, owned: false });
@@ -159,20 +147,30 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		else safely(onFinishHandler, job);
 	};
 
-	/** One push, applied to the cache: a replay of the unreported jobs, or one job's ending. */
+	/** One push, applied to the cache: what this session is owed, one row, or one outcome. */
 	const apply = (event: JobEvent): void => {
 		if (event.event === "replay") {
 			for (const job of event.jobs) {
+				// A replay is addressed. A row for another session here is a daemon this build does
+				// not trust, and it is not this session's outcome to deliver.
+				if (job.sessionId !== sessionId) continue;
 				rows.set(job.id, job);
 				unreported.add(job.id);
 				announce(job);
 			}
 			return;
 		}
+		if (event.event === "row") {
+			// Every subscriber may cache a row, which is what ends a `wait` on a peer's job.
+			rows.set(event.job.id, event.job);
+			waiters.resolve(event.job.id);
+			ui.setStatus();
+			return;
+		}
+		// The outcome is the delivery, and its address is the whole of who may receive it.
+		if (event.job.sessionId !== sessionId) return;
 		rows.set(event.job.id, event.job);
 		unreported.add(event.job.id);
-		// Resolved before the listeners run, so a `wait` answers with the row the daemon pushed.
-		waiters.resolve(event.job.id);
 		announce(event.job);
 		ui.setStatus();
 	};
@@ -295,21 +293,9 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		}
 	};
 
-	/** The pid a daemon wrote for itself, or undefined when the file is gone or unusable. */
-	const daemonPid = (): number | undefined => {
-		try {
-			const parsed: unknown = JSON.parse(readFileSync(jobdPidPath(storeDir), "utf-8"));
-			if (typeof parsed !== "object" || parsed === null || !("pid" in parsed)) return undefined;
-			const pid = (parsed as { pid?: unknown }).pid;
-			return typeof pid === "number" && Number.isInteger(pid) ? pid : undefined;
-		} catch {
-			return undefined;
-		}
-	};
-
 	/** Replace a daemon that speaks another protocol version: signal it, clear its address, start one. */
 	const replaceDaemon = async (): Promise<Socket> => {
-		const pid = daemonPid();
+		const pid = readPidFile(jobdPidPath(storeDir));
 		if (pid !== undefined) {
 			try {
 				process.kill(pid, "SIGTERM");
@@ -383,13 +369,14 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	const load = async (ctx: ExtensionContext): Promise<void> => {
 		disposed = false;
 		announced.clear();
+		unreported.clear();
 		heldCompletions = [];
 		heldWakes = [];
 		config = options.config ?? (await loadConfig(ctx.cwd));
 		sessionId = options.sessionId ?? ctx.sessionManager.getSessionId();
 		storeDir = await storeDirFor(ctx.cwd);
 		const link = await connection();
-		// A reload or `/new` re-registers the lease: the daemon answers a new subscribe with a new replay.
+		// A reload or `/new` re-registers the lease, so the owed set is dropped before its replay.
 		await lease(link, sessionId);
 		await refresh(link);
 		ui.attach(ctx);
@@ -429,14 +416,8 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		const reply = await request<LogsResult>(link, { op: "logs", id, lines });
 		rows.set(reply.job.id, reply.job);
 		const job = asJob(reply.job);
-		const formatted = formatLogs(job, reply.lines, LOG_MODEL_CHARS);
-		// The trim copies the retained tail and then truncates the live segment, so bytes written in that
-		// window are gone; the header states the window once rather than a ledger of the same loss.
-		const text =
-			reply.window > 0
-				? `${formatted.text}\n… the daemon keeps ${reply.window} bytes of a trimmed log: output written while it trimmed is lost.`
-				: formatted.text;
-		return { job, text, lines: reply.lines, truncated: formatted.truncated, more: reply.more };
+		const formatted = formatLogs(job, reply.lines, LOG_MODEL_CHARS, reply.window);
+		return { job, text: formatted.text, lines: reply.lines, truncated: formatted.truncated, more: reply.more };
 	};
 
 	const send = async (id: string, sendOptions: SendOptions): Promise<SendResult> => {
@@ -458,6 +439,24 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		rows.set(reply.job.id, reply.job);
 		ui.setStatus();
 		return asJob(reply.job);
+	};
+
+	/**
+	 * Take a held or detached job. The daemon is the arbiter, so a live owner is its refusal to
+	 * give, not this client's guess; the reply is the delivery, so the row is cached and never
+	 * owed a second time at the next turn.
+	 */
+	const claim = async (id: string): Promise<ClaimResult> => {
+		const link = await connection();
+		try {
+			const reply = await request<{ job: JobRecord }>(link, { op: "claim", id });
+			rows.set(reply.job.id, reply.job);
+			unreported.delete(reply.job.id);
+			ui.setStatus();
+			return { job: asJob(reply.job) };
+		} catch (error) {
+			return { refused: messageOf(error) };
+		}
 	};
 
 	/** Drop the rows a `clear` removed, by the same rule the daemon applied to the store. */
@@ -568,6 +567,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		logs,
 		send,
 		kill,
+		claim,
 		wait,
 		clear,
 		pendingCompletions,

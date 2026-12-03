@@ -150,6 +150,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `job`: an outcome is addressed to the owning session, and an orphan is claimed, not broadcast (#1191)
+
 - `scripts`: the plan review screen's fixture is a plan in neither schema, so the docs shot draws nothing (#1185)
 
 - `web-access`: a call settles within one budget and names the stage it lost to (#1180)

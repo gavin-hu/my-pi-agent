@@ -21,10 +21,12 @@ export interface UiController extends StatusController {
 export interface UiOptions {
 	getJobs(): Iterable<JobRecord>;
 	getConfig(): JobsConfig;
+	/** This session's id, so the failure chip counts only what this pane owes. */
+	getSessionId(): string;
 }
 
 export function createUiController(options: UiOptions): UiController {
-	const { getJobs, getConfig } = options;
+	const { getJobs, getConfig, getSessionId } = options;
 
 	const controller = createStatusController({
 		keys: [STATUS_KEYS.jobs, STATUS_KEYS.jobsFailure],
@@ -34,7 +36,12 @@ export function createUiController(options: UiOptions): UiController {
 			const running = jobs.filter((job) => job.status === "running").length;
 			return [
 				{ key: STATUS_KEYS.jobs, glyph: GLYPHS.jobsRunning, count: running, role: "accent" },
-				{ key: STATUS_KEYS.jobsFailure, glyph: GLYPHS.jobsFailure, count: pendingFailures(jobs).length, role: "bad" },
+				{
+					key: STATUS_KEYS.jobsFailure,
+					glyph: GLYPHS.jobsFailure,
+					count: pendingFailures(jobs, getSessionId()).length,
+					role: "bad",
+				},
 			];
 		},
 	});

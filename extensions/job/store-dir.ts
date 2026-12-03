@@ -56,3 +56,28 @@ export async function jobsDir(cwd: string, override?: string, pi?: Pick<Extensio
 	const { repoStoreDirFor } = await import("../../lib/store-paths.ts");
 	return (await repoStoreDirFor(pi, base, agentDir, JOBS_DIR_NAME, () => registryDirFor(cwd))).dir;
 }
+
+/**
+ * A store resolver for one client: each working directory's store, resolved once.
+ *
+ * The identity is a git call, so the answer is kept; a failure is not, because a store that could
+ * not be opened once is asked again rather than filed as a truth.
+ */
+export function createStoreResolver(
+	registryDir: () => string | undefined,
+	pi: Pick<ExtensionAPI, "exec"> | undefined,
+): (cwd: string) => Promise<string> {
+	const stores = new Map<string, Promise<string>>();
+	return (cwd) => {
+		const override = registryDir();
+		const key = `${cwd}\u0000${override ?? ""}`;
+		const kept = stores.get(key);
+		if (kept !== undefined) return kept;
+		const resolved = jobsDir(cwd, override, pi).catch((error: unknown) => {
+			stores.delete(key);
+			throw error;
+		});
+		stores.set(key, resolved);
+		return resolved;
+	};
+}

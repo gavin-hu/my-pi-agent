@@ -8,6 +8,7 @@ import {
 	formatJobStatus,
 	formatLogs,
 	jobOutcome,
+	jobRow,
 	pendingFailures,
 	tailLines,
 } from "./format.ts";
@@ -255,6 +256,46 @@ describe("job format", () => {
 			record({ id: "c", status: "exited", seen: false }),
 		];
 		expect(pendingFailures(entries).map((entry) => entry.id)).toEqual(["a"]);
+	});
+
+	test("formatJobList marks a held job, and says whose outcome nobody was told", async () => {
+		const entries = [record({ id: "j1", sessionId: "peer", status: "exited", exitCode: 0, held: true })];
+		const text = formatJobList(entries, 5000, "me");
+		expect(text).toContain("(another session)");
+		expect(text).toContain("(held)");
+		// A live owner's row is not held: only the daemon's fact makes it so.
+		expect(formatJobList([record({ id: "j2", sessionId: "peer" })], 5000, "me")).not.toContain("(held)");
+	});
+
+	test("formatJobStatus names the claim that takes a held job", async () => {
+		const text = formatJobStatus(record({ sessionId: "peer", held: true }), 5000, "me");
+		expect(text).toContain("held:");
+		expect(text).toContain("/jobs claim <id>");
+		expect(formatJobStatus(record({ sessionId: "peer", held: false }), 5000, "me")).not.toContain("held:");
+	});
+
+	test("jobRow tags a held row where a peer's says peer, and the tag survives a narrow width", () => {
+		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 80, { foreign: true, held: true })).toContain(
+			"held",
+		);
+		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 80, { foreign: true })).toContain("peer");
+		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 40, { foreign: true, held: true })).toContain(
+			"held",
+		);
+	});
+
+	test("pendingFailures counts only this session's failures when an id is given", async () => {
+		const entries = [
+			record({ id: "mine", status: "failed", seen: false, sessionId: "me" }),
+			record({ id: "peer", status: "failed", seen: false, sessionId: "peer" }),
+		];
+		expect(pendingFailures(entries, "me").map((entry) => entry.id)).toEqual(["mine"]);
+	});
+
+	test("formatLogs states the trim window the daemon kept", async () => {
+		const text = formatLogs(record(), ["done"], 1000, 4096).text;
+		expect(text).toContain("4096 bytes");
+		expect(formatLogs(record(), ["done"], 1000).text).not.toContain("bytes of a trimmed log");
 	});
 
 	test("jobOutcome names pid, exit code, and signal", async () => {

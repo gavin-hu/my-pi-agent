@@ -8,7 +8,7 @@ to the next turn, one set of chips.
 
 <img src="../../assets/screens/watch.png" alt="The /watchers screen: a Watchers title rule with a running and match summary, a selected file watcher and a finished command watcher, the focused watcher's path and pattern with its line and match counts, and the key hints" width="1680" height="436">
 
-<img src="../../assets/screens/job.png" alt="The /jobs screen: a title rule with four jobs and two running, one failed; rows carrying j2, j1, j3, and j4 with their commands and elapsed times; the focused job's command, working directory, pid, and last output line; and the close, select, logs, kill, and clear hints" width="1600" height="576">
+<img src="../../assets/screens/job.png" alt="The /jobs screen: a title rule with four jobs, two running, one failed, one peer and one held; rows carrying j2, j1, j3, and j4 with their commands and elapsed times, the failed row tagged held; the focused job's command, working directory, pid, and last output line; and the close, select, logs, claim, kill, and clear hints" width="1600" height="576">
 
 - **Started immediately, in the background**, with stdout and stderr streamed to a
   log that rotates instead of filling the disk.
@@ -43,7 +43,7 @@ Run the full test suite in the background, and watch its log for FAIL.
 
 `/jobs` shows the run; `/watchers` shows the matches as they land, each with its
 line. On either screen `↑`/`↓` or `j`/`k` select, `g`/`G` jump to the ends, `Enter`
-or `l` opens, `d`/`x` stops after a `y`/`N` prompt, and `Esc` closes.
+or `l` opens, `a` claims a held job, `d`/`x` stops after a `y`/`N` prompt, and `Esc` closes.
 [Run long work in the background](../tutorials/first-background.md) walks the pair.
 
 ## Reference
@@ -63,12 +63,16 @@ prints it — `/ERROR/`, `/ERROR/i` — is read as that expression, delimiters i
 `/watchers` takes the same words as subcommands; a bare `clear` drops the stopped
 watchers and names the ones still running with the `all:true` that stops them.
 
-**Delivery.** The next turn opens with one line per source from
-[`pending`](./pending.md) — `job: N background jobs finished` and `watch: N watched
-lines matched` — each naming its own command, so a log line never spends the turn's
-context. A `wake` source raises one triggered turn as soon as the agent is idle,
-including right after a running turn settles; with `notify` on, a waking match also
-leaves the terminal.
+**Delivery.** An outcome is addressed to the session that started the job, and to no
+other: the next turn opens with one line per source from [`pending`](./pending.md) —
+`job: N background jobs finished` and `watch: N watched lines matched` — each naming
+its own command, so a log line never spends the turn's context. A `wake` source raises
+one triggered turn as soon as the agent is idle, including right after a running turn
+settles; with `notify` on, a waking match also leaves the terminal. A job whose session
+is gone is **held**: `/jobs` marks it, any session may read it, and nobody is told
+until someone claims it with `a` there or `/jobs claim <id>`. The daemon refuses while
+the owner still holds a lease — that session will be told — and a resumed owner is not
+an orphan, because it is the same address.
 
 **Exit codes.** The daemon holds each child, so its close event is the exit code. A
 job whose daemon died before reaping it is settled from the code its shell trapped
@@ -88,6 +92,8 @@ state in memory, so a resumed session starts with none.
 - Output splits on newlines only, so a progress bar that rewrites one line stays one.
 - A finished job stays until a session clears it, or `maxJobs` drops the oldest. A job
   whose daemon died before it ended settles `unknown` where the shell kept no code.
+- A held job is kept until its session resumes or someone claims it; `list`, `status`
+  and `logs` still answer for it, so nothing is lost by leaving it.
 - A file watcher polls every `pollMs` — it is not an inotify watcher — so a line can
   take that long to surface.
 - Matching is per line: a pattern cannot span a newline, and a line longer than

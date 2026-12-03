@@ -126,16 +126,36 @@ describe("job store", () => {
 		expect(await records.list()).toEqual([]);
 	});
 
-	test("a report marker is one empty file per session, named by the session's hash", async () => {
+	test("the ack names the address, and a session that is not it writes nothing", async () => {
 		const { dir, records } = store();
-		await records.writeMeta(jobFacts({ id: "j1" }));
-		await records.markReported("j1", "session-a");
-		await records.markReported("j1", "session-a");
-		await records.markReported("j1", "session-b");
-		const markers = readdirSync(join(jobDir(dir, "j1"), "report")).sort();
-		expect(markers).toEqual([sessionHash("session-a"), sessionHash("session-b")].sort());
-		expect((await records.read("j1"))?.reports).toEqual(markers);
-		expect(readFileSync(join(jobDir(dir, "j1"), "report", markers[0] ?? ""), "utf-8")).toBe("");
+		await records.writeMeta(jobFacts({ id: "j1", sessionId: "session-a" }));
+		expect(await records.markReported("j1", "session-b")).toBe(false);
+		expect((await records.read("j1"))?.acked).toBe(false);
+		expect(existsSync(join(jobDir(dir, "j1"), "report"))).toBe(false);
+
+		expect(await records.markReported("j1", "session-a")).toBe(true);
+		expect(await records.markReported("j1", "session-a")).toBe(true);
+		expect(readdirSync(join(jobDir(dir, "j1"), "report"))).toEqual([sessionHash("session-a")]);
+		expect((await records.read("j1"))?.acked).toBe(true);
+	});
+
+	test("a claim moves the address once, and the ack follows the address it names", async () => {
+		const { dir, records } = store();
+		await records.writeMeta(jobFacts({ id: "j1", sessionId: "session-a" }));
+		expect((await records.read("j1"))?.owner).toBe("session-a");
+
+		expect(await records.claim("j1", "session-a")).toBe(false);
+		expect(await records.claim("j1", "session-b")).toBe(true);
+		expect(await records.claim("j1", "session-c")).toBe(false);
+		expect((await records.read("j1"))?.owner).toBe("session-b");
+		expect(JSON.parse(readFileSync(join(jobDir(dir, "j1"), "owner"), "utf-8"))).toMatchObject({
+			sessionId: "session-b",
+		});
+
+		// The old address cannot mark, and the new one is the only ack the store reads.
+		expect(await records.markReported("j1", "session-a")).toBe(false);
+		expect(await records.markReported("j1", "session-b")).toBe(true);
+		expect((await records.read("j1"))?.acked).toBe(true);
 	});
 
 	test("prune drops the oldest settled jobs past maxJobs and never a running one", async () => {

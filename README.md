@@ -92,7 +92,7 @@ and command surface, opening with its capabilities.
 | [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list, one item in progress, in a one-line widget. |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | An objective kept in a widget and restated each turn. |
 | [`question`](./docs/extensions/question.md) | `question` | Ask a question with labelled options, and wait for the answer. |
-| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background, and tail a file or command for matches. |
+| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background, and tail a file or command for matches; a job's outcome reaches only the session that started it. |
 | [`pending`](./docs/extensions/pending.md) | — | A count per source for what is pending, and how to expand it. |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, claims. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |

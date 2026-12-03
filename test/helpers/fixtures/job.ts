@@ -55,6 +55,7 @@ export function jobRecord(overrides: Partial<JobRecord> = {}): JobRecord {
 		stdin: false,
 		sessionId: "old",
 		seen: false,
+		held: false,
 		lastLine: "",
 		startToken: null,
 		...overrides,
