@@ -5,9 +5,14 @@
  * resolution, politeness spacing, and turning provider errors into a
  * model-readable `WebSearchError`. Providers stay pure. The throttle is a value
  * object created per extension instance, so there is no module-level state.
+ *
+ * Both waits are stages of the call's budget: the throttle's spacing and the
+ * provider's request. A provider that never answers is what the budget exists
+ * for, and a failure names the stage it lost to.
  */
 
 import { abortableSleep } from "../../../lib/core/timer.ts";
+import type { Budget } from "../../../lib/core/budget.ts";
 import { createFetchRunner, type HttpRunner } from "../http.ts";
 import { resolveSearchApiKey, type WebSearchConfig } from "./config.ts";
 import { resolveProvider } from "./registry.ts";
@@ -85,7 +90,7 @@ function notConfigured(id: SearchProviderId): string {
 export async function runSearch(
 	request: SearchRequest,
 	config: WebSearchConfig,
-	signal: AbortSignal | undefined,
+	budget: Budget,
 	deps: SearchDeps = {},
 ): Promise<SearchOutcome> {
 	const provider = resolveProvider(config);
@@ -93,18 +98,24 @@ export async function runSearch(
 
 	const http = deps.http ?? createFetchRunner();
 	const throttle = deps.throttle ?? createThrottle();
-	await throttle.wait(config.minIntervalMs, signal);
+	budget.stage("throttle");
+	await budget.race(throttle.wait(config.minIntervalMs, budget.signal));
 
+	budget.stage("request");
 	let result: { answer: string; results: SearchResult[] };
 	try {
-		result = await provider.search({
-			request,
-			config,
-			http,
-			signal,
-			apiKey: resolveSearchApiKey(config),
-		});
+		result = await budget.race(
+			provider.search({
+				request,
+				config,
+				http,
+				signal: budget.signal,
+				apiKey: resolveSearchApiKey(config),
+			}),
+		);
 	} catch (error) {
+		// A spent budget is the reason there is no answer, and its own sentence says where.
+		budget.check();
 		if (error instanceof WebSearchError) throw error;
 		const { messageOf } = await import("../../../lib/core/errors.ts");
 		throw new WebSearchError(`Search failed: ${messageOf(error)}`);

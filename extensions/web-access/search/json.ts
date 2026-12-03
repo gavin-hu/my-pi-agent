@@ -22,11 +22,10 @@ export function asRecord(value: unknown): Record<string, unknown> {
 	return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
 
-/** A provider JSON GET: the URL, headers, and limits; the method is always GET. */
+/** A provider JSON GET: the URL, headers and byte cap; the method is always GET. */
 interface JsonRequest {
 	url: string;
 	headers: Record<string, string>;
-	timeoutMs: number;
 	maxBytes: number;
 }
 

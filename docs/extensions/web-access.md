@@ -55,6 +55,14 @@ capped by `maxBytes` while they stream, and the model-facing text by
 `maxOutputChars`. A PDF is extracted only when `pdfEnabled` and `unpdf` are
 present.
 
+**One deadline per call.** `timeoutMs` bounds the whole call, not one request: the
+lookup, every redirect hop, the body read, and a PDF parse are its stages, so a
+dependency that never answers cannot park the session. A call that runs out says
+which stage it lost to — `web_fetch ran out of its 20000 ms budget at the read
+stage (web-access.fetch.timeoutMs); it got as far as resolve → read.` The HTML
+parse runs in process and cannot be interrupted, so that stage is checked before
+it starts rather than cut short.
+
 **Security.** Only `http(s)` URLs, transport headers refused, request bodies
 capped, and every redirect hop re-validated against loopback, private, link-local,
 unique-local, multicast, and metadata addresses. `allowPrivateHosts: true` opts
