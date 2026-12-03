@@ -1,19 +1,29 @@
 /**
  * The plan the review screen shows, and the digests the previous review saw.
  *
- * Its `Steps` section changed on this review, so exactly one section reads as
- * changed against the baseline.
+ * A schema-2 plan, because that is what the tool writes: the body is the markdown a
+ * person reads and the ledger below it is the machine's half, so the review reads this
+ * file through `readPlanDocument` instead of falling back to a body no schema claims.
+ *
+ * Its `## Approach` section changed on this review, so exactly one section reads as
+ * changed against the baseline. `## Design` and `## Risks` are absent on purpose: they
+ * are the sections a review calls gaps, and a plan holding all four expected sections
+ * would draw nothing above its body.
  */
 
+import { renderLedger } from "../../../extensions/plan/ledger.ts";
 import { sectionDigests } from "../../../extensions/plan/plan-text.ts";
 import type { StoredPlan } from "../../../extensions/plan/plans.ts";
+import { signatureMap } from "../../../extensions/plan/signature.ts";
 
-/** The plan the review screen shows; its `Steps` section changed on this review. */
+/** The plan the review screen shows; its `## Approach` section changed on this review. */
 export const PLAN_PATH = "/home/u/repo/.pi/plans/2026-10-18-1430-plan-review-change-marks.md";
-export const PLAN_CONTENT = [
+
+/** The markdown a person reads: the plan's sections, and the machine's half left off. */
+const PLAN_BODY = [
 	"# Plan review: mark the sections that changed",
 	"",
-	"## Goal",
+	"## Outcome",
 	"",
 	"Show a returning reviewer what changed since the last review, without leaving the plan review screen.",
 	"",
@@ -24,40 +34,47 @@ export const PLAN_CONTENT = [
 	"",
 	"## Approach",
 	"",
-	"- Persist the per-section digests of the reviewed plan with the approval.",
-	"- Diff the new plan against them and mark every heading that changed.",
-	"- Draw the scroll gauge from the shared kit, with `n`/`p` section jumps.",
-	"- Rejected: comparing whole plans, because one edited word would flag every section.",
+	"- [x] Persist the per-section digests of the reviewed plan with the approval",
+	"  - `runtime.ts` already persists the mode entry; this adds one field to it.",
+	"- [x] Diff the new plan against them and mark every heading that changed",
+	"- [x] Draw the scroll gauge from the shared kit, with `n`/`p` section jumps",
+	"- [ ] Mark changed headings in the section label",
+	"- [ ] Cover a second review in `tui.test.ts`",
 	"",
 	"## Visual",
 	"",
 	"The scroll row on a second review:",
 	"",
 	"```",
-	"▰▰▰▰▰▱▱▱▱▱ 52%  ≡ Steps · changed  lines 12–31 of 42", // allow:glyph: a quoted plan document, not a chip
+	"▰▰▰▰▰▱▱▱▱▱ 52%  ≡ Approach · changed  lines 12–31 of 42", // allow:glyph: a quoted plan document, not a chip
 	"```",
-	"",
-	"## Steps",
-	"",
-	"- [x] Store the review baseline alongside the approval",
-	"  - `runtime.ts` already persists the mode entry; this adds one field to it.",
-	"- [x] Diff sections on the next review",
-	"- [x] Draw the gauge from the shared kit",
-	"- [ ] Mark changed headings in the section label",
-	"- [ ] Cover a second review in `tui.test.ts`",
-	"",
-	"## Risks",
-	"",
-	"- A plan edited outside Pi has no baseline, so the marks only appear on a second review.",
-	"- The digests add state to the approval entry, which `/resume` must rebuild.",
 	"",
 	"## Verification",
 	"",
-	"```bash",
-	"bun test extensions/plan",
-	"bun run check",
-	"```",
+	"- A second review marks one section and draws the gauge — run: `bun test extensions/plan`",
+	"- The tree passes its own gates — run: `bun run check`",
+	"",
+	"## Not doing",
+	"",
+	"- No transcript change: the approved-plan preview draws plain text and has no margin to mark.",
+	"",
+	"## Considered",
+	"",
+	"- Per-section digests over whole-plan comparison — because one edited word would flag every section.",
 ].join("\n");
+
+/**
+ * The plan as the review reads it: the body, then the ledger a write would have left.
+ *
+ * The digests are `signatureMap`'s, the same function that signs a plan for approval, so
+ * the machine half names this body's real sections rather than plausible hex.
+ */
+export const PLAN_CONTENT = `${PLAN_BODY}\n\n${renderLedger({
+	schema: 2,
+	revision: 2,
+	sections: signatureMap(PLAN_BODY),
+	deviations: [],
+})}`;
 export const PLAN: StoredPlan = {
 	path: PLAN_PATH,
 	relativePath: ".pi/plans/2026-10-18-1430-plan-review-change-marks.md",
@@ -66,10 +83,10 @@ export const PLAN: StoredPlan = {
 };
 /**
  * The digests the previous review saw: the same plan before its two newest
- * steps, so exactly one section — `Steps` — reads as changed.
+ * steps, so exactly one section — `## Approach` — reads as changed.
  */
 export const PLAN_BASELINE = sectionDigests(
-	PLAN_CONTENT.replace(
+	PLAN_BODY.replace(
 		"- [ ] Mark changed headings in the section label\n- [ ] Cover a second review in `tui.test.ts`\n",
 		"",
 	),
