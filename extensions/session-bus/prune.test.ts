@@ -31,10 +31,11 @@ describe("the store's two halves", () => {
 		await store.writeSession(sessionRecord("s1", 100));
 		await store.writeMessage("s2", busMessage("100-a", "s2", 100));
 		await store.claimAll(["src/a.ts"], "s1", "one", 100);
-		// Both halves, in the order a heartbeat runs them.
+		// Both halves, in the order a heartbeat runs them. Nobody is vouched for: `activeIds` is the set a
+		// caller knows is alive, and a row in it is spared the age test.
 		const { claims } = await store.pruneRecords({
 			now: 1_000,
-			activeIds: new Set(["s1", "s2"]),
+			activeIds: new Set(),
 			sessionTtlMs: 500,
 		});
 		await store.pruneMail({ now: 1_000, messageTtlMs: 500, own: "s1" });

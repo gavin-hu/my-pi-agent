@@ -73,11 +73,17 @@ describe("leaving the bus", () => {
 		await owner.register({ details: { team: { name: "tom" } } });
 		await owner.claim(["src/a.ts"]);
 
-		// The other pane: the same id, a process that is not the row's owner.
+		// The other pane: the same transcript id, a process that is not the row's owner. Its join takes
+		// an id of its own rather than overwriting the owner's row — the id is a row's address — so its
+		// leave can only give up what it minted.
 		const mine = createSessionBus({} as ExtensionAPI, { ...bus, pid: 424_242 });
 		const { ctx: mineCtx } = fakeCtx({ cwd: "/repo/peer", sessionId: "s2", sessionName: "tom" });
 		await mine.start(mineCtx);
-		await expect(mine.unregister()).rejects.toThrow(/another pane/);
+		await mine.register({ listen: false });
+		const left = await mine.unregister();
+		expect(left.removed).toBe(true);
+		// The owner keeps the address: the second pane's row is its own id, not the one a peer resolves.
+		if (left.removed) expect(left.record.id).not.toBe("s2");
 
 		// The row is still the owner's, so its claim still is: a third session meets it by name.
 		const gavin = session(dir, "/repo/lead", "s1", "gavin");

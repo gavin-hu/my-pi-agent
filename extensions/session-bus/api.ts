@@ -99,9 +99,10 @@ export type Unregistration =
  */
 export interface SessionRegistry {
 	/**
-	 * Register this process: mint a row or serve the one it already has, put `details` on it, and listen
-	 * for mail unless `listen` is false. One action, because they are one act — a session on the bus
-	 * that will not hear mail is on it, but not on the team.
+	 * Register this process: adopt the row this pane owns or mint the one it does not, put `details` on
+	 * it, and listen for mail unless `listen` is false. One action, because they are one act — a session
+	 * on the bus that will not hear mail is on it, but not on the team. This is the only door that
+	 * creates a row.
 	 *
 	 * A block past the record's size or key limit is refused before anything is written, so the row a
 	 * caller reads after the refusal is the row it had before it.
@@ -115,9 +116,9 @@ export interface SessionRegistry {
 	 * card names — so a later `register` re-adds the same row under the same id rather than a
 	 * stranger's; `stop` stays the host's door and does this at the end of a process.
 	 *
-	 * Refused when another pane with this session id owns the row — a `/resume` in a second pane
-	 * registers one id twice, and the one leaving must not strip the one still working — and a failed
-	 * write leaves the session as it was rather than as a row nobody beats.
+	 * Refused only by a bus that does not answer, or by a write that failed — a failed removal leaves the
+	 * membership as it was rather than as a row nobody beats. A second pane on the same transcript is not
+	 * a conflict: its join takes an id of its own, so a leave here gives up only what this pane minted.
 	 */
 	unregister(): Promise<Unregistration>;
 }
@@ -131,20 +132,21 @@ export interface SessionRegistry {
  */
 export interface SessionChannel {
 	/**
-	 * Load this session's records, adopting the row this session already has, or serving the one a
-	 * `/new` left behind.
+	 * Load this session's records: adopt the row this pane owns, and beat it.
 	 *
-	 * The event is optional because a caller that is not the host's lifecycle has no reason to
-	 * give: a join request, a suite, a command. Without one, nothing is served and a record is
-	 * minted, which is what every one of those callers wants.
+	 * A start creates nothing and removes nothing. The row is looked up by the pane that owns it, not by
+	 * the lifecycle reason that produced the start, so a `/new`, a `/reload`, a `/resume` and a fresh
+	 * start ask the same question and take the same answer — and a pane that owns no row stays a reader
+	 * until a door joins it. The event is optional because a caller that is not the host's lifecycle has
+	 * no reason to give one: a join request, a suite, a command.
 	 */
 	start(ctx: ExtensionContext, event?: SessionStartEvent): Promise<void>;
 	/**
 	 * Release this session's resources.
 	 *
-	 * `"new"` and `"reload"` keep the record and its claims, because the process goes on serving them
-	 * under a new transcript or a re-evaluated runtime; every other reason ends the session and removes
-	 * what it held.
+	 * `"new"` and `"reload"` write nothing: the pane goes on serving the same row, from a new transcript
+	 * or a re-evaluated runtime, and the start that follows adopts and beats it. Every other reason ends
+	 * the pane — a quit, a `/resume` and a `/fork` — and removes the row and the claims it held.
 	 */
 	stop(event?: SessionShutdownEvent): Promise<void>;
 	status(): Promise<SessionStatus>;
