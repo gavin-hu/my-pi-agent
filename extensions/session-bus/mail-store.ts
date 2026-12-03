@@ -44,8 +44,11 @@ export type MailStore = Pick<BusStore, "peek"> & {
 	 * Remove the mail `ids` name from this session's inbox and from the inboxes no record holds — with
 	 * the holders given, because the records are the store's to read and this module never loads
 	 * `store.ts`.
+	 *
+	 * `own` is the inbox this session reads, absent for a pane that has only read the bus: it has no
+	 * mail of its own to clear, and the copies nobody holds are not a member's to be unable to end.
 	 */
-	discard(input: { ids: readonly string[]; own: string }, held: ReadonlyMap<string, string>): Promise<DiscardResult>;
+	discard(input: { ids: readonly string[]; own?: string }, held: ReadonlyMap<string, string>): Promise<DiscardResult>;
 };
 
 /** Create the mail family over one repository's bus directory. */
@@ -170,14 +173,16 @@ export function createMailStore(dir: string): MailStore {
 		 * inbox is not "another record's": it is the mail the person is looking at.
 		 */
 		async discard(
-			{ ids, own }: { ids: readonly string[]; own: string },
+			{ ids, own }: { ids: readonly string[]; own?: string },
 			held: ReadonlyMap<string, string>,
 		): Promise<DiscardResult> {
 			const wanted = new Set(ids);
 			const discarded: string[] = [];
 			const kept: KeptMail[] = [];
 			if (wanted.size === 0) return { discarded, kept };
-			const mine = storedName(own);
+			// No `own` is a caller that reads the bus without being on it: its own inbox is nobody's yet,
+			// and every inbox is then judged by its holder, which is the guard the rest of this needs.
+			const mine = own === undefined ? undefined : storedName(own);
 			const holders = new Map([...held].map(([id, label]) => [storedName(id), label]));
 			for (const name of await readdir(inboxRoot).catch(() => [] as string[])) {
 				const directory = join(inboxRoot, name);

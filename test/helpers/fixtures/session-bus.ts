@@ -8,6 +8,8 @@
 
 import type { RosterState } from "../../../lib/session/roster.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus } from "../../../extensions/session-bus/types.ts";
+import type { Verb } from "../../../lib/tui/verbs.ts";
+import { BOARD_VERBS, type BoardRow, type VerbContext } from "../../../extensions/session-bus/view/verbs.ts";
 
 /** A listed session, as the roster hands it over. */
 /** One `SessionStatus.sessions` row: the record, the mail it is owed, and the answers it owes. */
@@ -51,6 +53,27 @@ export function busMessage(overrides: Partial<BusMessage> = {}): BusMessage {
 		kind: "message",
 		text: "is checkout.ts free?",
 		at: 9_500,
+		...overrides,
+	};
+}
+
+/** The board's verb for one key: the table is the vocabulary, so a missing key is a broken suite. */
+export function verbOf(key: string): Verb<BoardRow, VerbContext> {
+	const found = BOARD_VERBS.find((candidate) => candidate.key === key);
+	if (found === undefined) throw new Error(`no ${key} verb`);
+	return found;
+}
+
+/** A verb context over a bus a suite never talks to: a table only reads what it answers. */
+export function verbContext(overrides: Partial<VerbContext> = {}): VerbContext {
+	return {
+		me: "abcdef123456",
+		scope: "sessions",
+		unowned: () => ({ records: [], messages: [] }),
+		release: async () => true,
+		discard: async (ids) => ({ discarded: [...ids], kept: [] }),
+		reply: async () => "Delivered to backend (2-b).",
+		removeRecord: async (id) => `Removed ${id}'s record.`,
 		...overrides,
 	};
 }

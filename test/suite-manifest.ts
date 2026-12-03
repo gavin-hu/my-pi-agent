@@ -386,6 +386,8 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"own-record",
 		"leave",
 		"after-new",
+		"start-degraded",
+		"view/store-clear",
 	],
 	"web-access": [
 		"fetch/extract",

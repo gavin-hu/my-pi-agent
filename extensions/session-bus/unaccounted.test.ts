@@ -25,6 +25,26 @@ import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
 import type { BusMessage, SessionDetails } from "./types.ts";
 
+/**
+ * A bus that is started and has not joined: the pane a board reads from before anyone names it.
+ *
+ * The pid is its own because a pane is a *process* — two runtimes in one process are one pane by
+ * `samePane`, so a reader in this test would otherwise adopt the record the other harness wrote —
+ * and the token is stubbed so the start is not degraded on the host's `ps` either.
+ */
+function readerBus(dir: string): SessionBus {
+	return createSessionBus({} as ExtensionAPI, {
+		dir,
+		repo: { root: "/repo", key: "shared" },
+		now: () => NOW,
+		heartbeatMs: 0,
+		watchMs: 0,
+		alive: () => true,
+		pid: 9_001,
+		startTokenFn: () => "reader-token",
+	});
+}
+
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
@@ -223,6 +243,37 @@ describe("the store's discard", () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const bus = createSessionBus({} as ExtensionAPI, { dir, heartbeatMs: 0, watchMs: 0 });
 		await expect(bus.discard([ORPHAN])).rejects.toThrow("session bus is not started.");
+	});
+
+	test("ends an unheld message from a pane that never joined, which is the board's read-only case", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		// A reader: started, never registered, so it has no inbox of its own to clear.
+		const reader = readerBus(dir);
+		const { ctx } = fakeCtx({ cwd: "/repo", sessionId: "s-reader", mode: "json" });
+		await reader.start(ctx as ExtensionContext);
+		await land(dir, "s-gone");
+		expect((await reader.status()).onBus).toBe(false);
+		expect((await reader.status()).unaccounted?.count).toBe(1);
+		expect(await reader.discard([ORPHAN])).toEqual({ discarded: [ORPHAN], kept: [] });
+		expect((await reader.status()).unaccounted).toBeUndefined();
+		await reader.stop();
+	});
+
+	test("still refuses a copy a live record holds, from a pane that never joined", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const { bus: joined } = await harness(dir);
+		await land(dir, "s-live");
+		// The membership is what the guard must keep: without one, a mistaken id is still only a refusal
+		// naming the reader, because nobody-holds is read off the records rather than off this caller.
+		const reader = readerBus(dir);
+		const { ctx } = fakeCtx({ cwd: "/repo", sessionId: "s-reader", mode: "json" });
+		await reader.start(ctx as ExtensionContext);
+		expect(await reader.discard([ORPHAN])).toEqual({
+			discarded: [],
+			kept: [{ id: ORPHAN, reason: "held", holder: "frontend" }],
+		});
+		await reader.stop();
+		await joined.stop();
 	});
 });
 
