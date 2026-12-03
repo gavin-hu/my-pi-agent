@@ -59,7 +59,7 @@ import { DEFAULT_TODO_CONFIG, normalizeTodoConfig } from "../extensions/todo/con
 import {
 	DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG,
 	normalizeConfig as normalizeWatchConfig,
-} from "../extensions/watch/config.ts";
+} from "../extensions/job/watch/config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG,
 	normalizeConfig as normalizeWechatConfig,

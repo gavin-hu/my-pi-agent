@@ -3,7 +3,7 @@
  *
  * Every number in a comment here was measured warm through `compileRegex` on one `$`-anchored
  * line that must fail to match — that is the cost the rule in `pattern.ts` exists for. The
- * cases sit beside the module they cover; `docs/extensions/watch.md` owns what the check
+ * cases sit beside the module they cover; `docs/extensions/job.md` owns what the check
  * covers and what it misses.
  */
 

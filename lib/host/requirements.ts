@@ -222,12 +222,12 @@ export const REQUIREMENTS: Readonly<Record<string, ExtensionRequirements>> = {
 		],
 		notes: [
 			"Windows: a job can detach, because the daemon holds it rather than the shell, and a job the daemon reaps reports its exit code; a job reattached after a daemon crash on a platform with no shell `EXIT` trap settles `unknown`.",
-			"`ps` is used for the pid-reuse guard and is POSIX-only.",
+			"`ps` is used for the pid-reuse guard and is POSIX-only. The entry also carries the `watch` half (#1181), whose own prerequisites are the row below its own name.",
 		],
 	},
 	watch: {
 		notes: [
-			"A command watcher spawns a shell; its process tree is killed when the watcher stops or the session ends.",
+			"The `watch` half of the `job` entry since #1181: this name is still the switch (`PI_DISABLED_EXTENSIONS=watch`) and this row is still what `doctor` reports; the code lives in `extensions/job/watch/`. A command watcher spawns a shell; its process tree is killed when the watcher stops or the session ends.",
 			"File watchers poll, so a line can take up to `watch.pollMs` to surface.",
 		],
 	},

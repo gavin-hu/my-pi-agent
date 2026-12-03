@@ -5,7 +5,7 @@
  * run synchronously on the poll clock, so one line from a file nobody vouched for is what this
  * refuses before `add` starts anything. It reads the expression as text rather than asking the
  * engine, because the cost is a property of the shape and not of a match;
- * `docs/extensions/watch.md` owns what it covers and what it misses.
+ * `docs/extensions/job.md` owns what it covers and what it misses.
  */
 
 /**

@@ -208,6 +208,14 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"transcript",
 		"view/jobs-screen",
 		"extension",
+		"watch/files",
+		"watch/format",
+		"watch/logs",
+		"watch/pattern",
+		"watch/runtime",
+		"watch/tools",
+		"watch/stray-field",
+		"watch/view/watch-screen",
 	],
 	memory: [
 		"store",
@@ -315,7 +323,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	],
 	team: ["commands", "exit", "extension", "join", "notice", "standing", "round", "who"],
 	todo: ["lag-reminder", "runtime", "tools", "view/todo-screen"],
-	watch: ["files", "format", "logs", "pattern", "runtime", "tools", "stray-field", "view/watch-screen"],
 	pending: ["channels", "drain", "extension"],
 	serve: ["registry", "extension"],
 	"session-bus": [
