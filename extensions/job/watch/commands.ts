@@ -8,6 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { loadScreenSession } from "../commands.ts";
 import { formatWatchList, shortLabel } from "./format.ts";
 import type { WatchRuntime } from "./runtime.ts";
 
@@ -91,8 +92,8 @@ export function registerCommands(pi: ExtensionAPI, runtime: WatchRuntime): void 
 			}
 
 			// The dock screen and its poll loop are the TUI's: the listing above and
-			// registration load neither.
-			const { withPolledScreen } = await import("../../../lib/tui/screen-session.ts");
+			// registration load neither. The kit itself is the job half's one deferral of it.
+			const { withPolledScreen } = await loadScreenSession();
 			const { WatchListComponent } = await import("./view/watch-screen.ts");
 			await withPolledScreen(
 				pi,
