@@ -102,5 +102,5 @@ extension off, toggle `subagent` in `/bytefly`; the tool goes with it.
 
 - [Hand a task to another agent](../tutorials/first-delegate.md) — the walkthrough.
 - [`plan`](../extensions/plan.md) — read-only delegation while planning.
-- [`team`](../extensions/team.md) — delegating between sessions, not agents.
+- [`board`](../extensions/board.md) — delegating between sessions, not agents.
 - [`worktree`](../extensions/worktree.md) — where a worker's writes land.

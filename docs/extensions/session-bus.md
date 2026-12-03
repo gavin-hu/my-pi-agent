@@ -129,7 +129,7 @@ cards stay workable ([what that costs](../minimal-install.md#what-switching-one-
 ## Learn more
 
 - [Several sessions](../multi-session.md) — the bus, the cards, and the lead's round together.
-- [`team`](../extensions/team.md) — the `/team` round over this bus, and the membership door.
+- [`board`](../extensions/board.md) — the `/team` round over this bus, and the membership door.
 - [`board`](../extensions/board.md) — the collection a card is taken from.
 - [`card`](../extensions/card.md) — one card, and the paths its move claims.
 - [`subagent`](../extensions/subagent.md) — delegation inside one session.

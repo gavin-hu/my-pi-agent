@@ -335,8 +335,8 @@ describe("the dependency layers", () => {
 		]);
 	});
 
-	test("team uses the domain and never board", () => {
-		expect(offenders("team", ["extensions/board/"])).toEqual([]);
+	test("the round, the entry's second half (#1182), reaches the cards through lib and never their modules", () => {
+		expect(offenders(join("board", "round"), ["extensions/board/card/", "extensions/board/seat/"])).toEqual([]);
 	});
 
 	test("the ladder holds: the floor, the record and the vocabulary stay below what is above them", () => {

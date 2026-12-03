@@ -47,7 +47,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `/review` | [code-review](./extensions/code-review.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
 | `/rewind` | [rewind](./extensions/rewind.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
 | `/sessions` | [session-bus](./extensions/session-bus.md) | Who is working in this repository, what each session holds, and the mail only a person clears. |
-| `/team` | [team](./extensions/team.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |
+| `/team` | [board](./extensions/board.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |
 | `/todos` | [todo](./extensions/todo.md) | The whole task list, scrollable, when the rail's one line is not enough. |
 | `/watchers` | [job](./extensions/job.md) | List watchers, read their matches, and stop or clear them. |
 | `/wechat` | [wechat](./extensions/wechat.md) | The bridge's control screen; `login` pairs an account, `start` answers it. |

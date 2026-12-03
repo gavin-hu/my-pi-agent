@@ -16,7 +16,6 @@ half — the commands, the keys, the limits, and the settings worth changing.
 - [`serve`](./serve.md)
 - [`board`](./board.md)
 - [`git`](./git.md)
-- [`team`](./team.md)
 - [`context`](./context.md)
 - [`worktree`](./worktree.md)
 - [`rewind`](./rewind.md)

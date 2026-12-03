@@ -8,7 +8,7 @@
  * retirement, and no directory of slots.
  */
 
-import { registerCommands, TEAM_COMMAND } from "../../extensions/team/commands.ts";
+import { registerCommands, TEAM_COMMAND } from "../../extensions/board/round/commands.ts";
 import { readRoster } from "../../lib/session/roster.ts";
 import { teammateOf } from "../../lib/team/teammate.ts";
 import { type Deliver, type Register, type Registered, type RegisterInput } from "../../lib/session/client.ts";

@@ -24,7 +24,6 @@ import planMode from "../../extensions/plan/index.ts";
 import question from "../../extensions/question/index.ts";
 import sessionBus from "../../extensions/session-bus/index.ts";
 import subagent from "../../extensions/subagent/index.ts";
-import team from "../../extensions/team/index.ts";
 import todo from "../../extensions/todo/index.ts";
 import webAccess from "../../extensions/web-access/index.ts";
 import wechat from "../../extensions/wechat/index.ts";
@@ -47,7 +46,6 @@ export const EXTENSIONS: Array<(pi: any) => void> = [
 	webAccess,
 	wechat,
 	board,
-	team,
 	// The tool's renderers only: the extension's root-tool wrappers shadow `edit`/`write`/`bash`
 	// for an isolated session, and these suites draw tool blocks rather than a session.
 	(pi: any) => registerWorktreeTools(pi),

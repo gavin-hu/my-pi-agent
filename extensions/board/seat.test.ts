@@ -59,7 +59,7 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		// about a lease is a case about one id and the word its record happens to carry.
 		rows: async (ctx) => namedRows((await harness.runtime.roster(ctx.cwd)) ?? []),
 		// The team is a seam with no wire here: the team's own cases drive the factory below.
-		// The notice itself is proved in `extensions/team/seat.test.ts`, where a bus is a seam; here
+		// The notice itself is proved in `extensions/board/seat.test.ts`, where a bus is a seam; here
 		// the line says whether it landed, which is the fact a reader acts on.
 		notify: async () => "no bus in this fixture",
 		onTeam: async () => true,
