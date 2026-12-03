@@ -7,23 +7,18 @@
  * suite never reaches the network or the wall clock.
  */
 
-import { beforeEach, describe, expect, it, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createFetchRunner, HttpTooLargeError, type HttpResponse, type HttpRunner } from "../http.ts";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { tempDir, useEnv } from "../../../test/helpers/env.ts";
-import { createFakePi, emit, fakeTheme } from "../../../test/helpers/fakes.ts";
-import { concatBytes, htmlResponse } from "../../../test/helpers/fixtures/web-access.ts";
+import { budgetFor, concatBytes } from "../../../test/helpers/fixtures/web-access.ts";
 import type { PdfExtractor } from "../../../lib/host/pdf.ts";
 import { createPageCache, type CachedPage } from "./cache.ts";
 import { DEFAULT_FETCH_CONFIG, normalizeFetchConfig, type WebFetchConfig } from "./config.ts";
 import { findPassages, toCodePointOffset, type FindOptions } from "./find.ts";
 import { formatMatches, formatPage } from "./format.ts";
 import { runFetch } from "./page.ts";
-import { resolveRequest, type FetchResponse, type WebFetchArgs } from "./schema.ts";
-import { BudgetExpired, createBudget, type Budget } from "../../../lib/core/budget.ts";
+import { resolveRequest, type WebFetchArgs } from "./schema.ts";
+import { BudgetExpired, createBudget } from "../../../lib/core/budget.ts";
 import { assertAllowedUrl, isBlockedHostname, isBlockedIp, SsrfError, type LookupImpl } from "./ssrf.ts";
-import { registerFetchTool, TOOL_NAME } from "./tool.ts";
 import type { FetchRequest } from "./types.ts";
 import { overLimit } from "../../../lib/core/copy.ts";
 
@@ -368,11 +363,6 @@ describe("formatPage", () => {
 
 const CONFIG = { ...DEFAULT_FETCH_CONFIG, timeoutMs: 5000 };
 
-/** The budget a call creates for itself, as `web_fetch` does. */
-function budgetFor(config: { timeoutMs: number } = CONFIG, signal?: AbortSignal): Budget {
-	return createBudget({ timeoutMs: config.timeoutMs, signal });
-}
-
 function baseRequest(overrides: Partial<FetchRequest> = {}): FetchRequest {
 	return {
 		url: "https://1.1.1.1/start",
@@ -443,7 +433,9 @@ describe("runFetch redirects", () => {
 			seen.push(request.url);
 			return Promise.resolve(request.url.endsWith("/start") ? redirect("https://1.1.1.1/next") : html());
 		};
-		const page = await runFetch("https://1.1.1.1/start", baseRequest(), CONFIG, budgetFor(), { http: runner });
+		const page = await runFetch("https://1.1.1.1/start", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+		});
 		expect(seen).toEqual(["https://1.1.1.1/start", "https://1.1.1.1/next"]);
 		expect(page.text).toContain("next");
 	});
@@ -451,14 +443,14 @@ describe("runFetch redirects", () => {
 	test("refuses a redirect to a private address", async () => {
 		const runner: HttpRunner = () => Promise.resolve(redirect("http://169.254.169.254/latest/meta-data"));
 		await expect(
-			runFetch("https://1.1.1.1/start", baseRequest(), CONFIG, budgetFor(), { http: runner }),
+			runFetch("https://1.1.1.1/start", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), { http: runner }),
 		).rejects.toThrow(/internal/);
 	});
 
 	test("throws when there are too many redirects", async () => {
 		const runner: HttpRunner = () => Promise.resolve(redirect("https://1.1.1.1/loop"));
 		await expect(
-			runFetch("https://1.1.1.1/start", baseRequest(), CONFIG, budgetFor(), { http: runner }),
+			runFetch("https://1.1.1.1/start", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), { http: runner }),
 		).rejects.toThrow(/Too many redirects/);
 	});
 
@@ -468,9 +460,15 @@ describe("runFetch redirects", () => {
 			calls.push({ method: request.method, body: request.body });
 			return Promise.resolve(calls.length === 1 ? redirect("https://1.1.1.1/result", 303) : html());
 		};
-		await runFetch("https://1.1.1.1/start", baseRequest({ method: "POST", body: "a=1" }), CONFIG, budgetFor(), {
-			http: runner,
-		});
+		await runFetch(
+			"https://1.1.1.1/start",
+			baseRequest({ method: "POST", body: "a=1" }),
+			CONFIG,
+			budgetFor(CONFIG.timeoutMs),
+			{
+				http: runner,
+			},
+		);
 		expect(calls[0]).toEqual({ method: "POST", body: "a=1" });
 		expect(calls[1]).toEqual({ method: "GET", body: undefined });
 	});
@@ -485,7 +483,7 @@ describe("runFetch redirects", () => {
 			"https://1.1.1.1/start",
 			baseRequest({ method: "POST", body: "{}", headers: { "Content-Type": "application/json" } }),
 			CONFIG,
-			budgetFor(),
+			budgetFor(CONFIG.timeoutMs),
 			{ http: runner },
 		);
 		expect(received?.method).toBe("POST");
@@ -501,14 +499,18 @@ describe("runFetch charset", () => {
 		const page = gbkPage("");
 		page.contentType = "text/html; charset=gbk";
 		const runner: HttpRunner = () => Promise.resolve(page);
-		const result = await runFetch("https://1.1.1.1/gbk", baseRequest(), CONFIG, budgetFor(), { http: runner });
+		const result = await runFetch("https://1.1.1.1/gbk", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+		});
 		expect(result.text).toContain("中文页面");
 		expect(result.text).not.toContain("\uFFFD");
 	});
 
 	test("falls back to the page's own <meta charset>", async () => {
 		const runner: HttpRunner = () => Promise.resolve(gbkPage('<meta charset="gbk">'));
-		const result = await runFetch("https://1.1.1.1/gbk", baseRequest(), CONFIG, budgetFor(), { http: runner });
+		const result = await runFetch("https://1.1.1.1/gbk", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+		});
 		expect(result.text).toContain("中文页面");
 		expect(result.text).not.toContain("\uFFFD");
 	});
@@ -516,7 +518,9 @@ describe("runFetch charset", () => {
 	test("keeps using the decoded body when raw bytes are absent", async () => {
 		const page = { ...html("<article><p>Hello</p></article>"), bytes: undefined };
 		const runner: HttpRunner = () => Promise.resolve(page);
-		const result = await runFetch("https://1.1.1.1/start", baseRequest(), CONFIG, budgetFor(), { http: runner });
+		const result = await runFetch("https://1.1.1.1/start", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+		});
 		expect(result.text).toContain("Hello");
 	});
 });
@@ -526,7 +530,10 @@ describe("runFetch PDF", () => {
 
 	test("extracts PDF text with the injected extractor", async () => {
 		const pdf: PdfExtractor = async () => "PDF body";
-		const page = await runFetch("https://1.1.1.1/file.pdf", baseRequest(), CONFIG, budgetFor(), { http: runner, pdf });
+		const page = await runFetch("https://1.1.1.1/file.pdf", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+			pdf,
+		});
 		expect(page.text).toBe("PDF body");
 	});
 
@@ -534,7 +541,10 @@ describe("runFetch PDF", () => {
 		const pdf: PdfExtractor = async () => {
 			throw new Error("no unpdf");
 		};
-		const page = await runFetch("https://1.1.1.1/file.pdf", baseRequest(), CONFIG, budgetFor(), { http: runner, pdf });
+		const page = await runFetch("https://1.1.1.1/file.pdf", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+			pdf,
+		});
 		expect(page.text).toContain("PDF text extraction failed");
 		expect(page.text).toContain("no unpdf");
 	});
@@ -544,7 +554,7 @@ describe("runFetch PDF", () => {
 			"https://1.1.1.1/file.pdf",
 			baseRequest(),
 			{ ...CONFIG, pdfEnabled: false },
-			budgetFor(),
+			budgetFor(CONFIG.timeoutMs),
 			{ http: runner },
 		);
 		expect(page.text).toContain("binary content");
@@ -564,7 +574,9 @@ describe("runFetch textual bodies", () => {
 	test("passes a body through when it is not JSON", async () => {
 		const body = "not json at all";
 		const runner: HttpRunner = () => Promise.resolve(textResponse(body, "application/json"));
-		const page = await runFetch("https://1.1.1.1/data", baseRequest(), CONFIG, budgetFor(), { http: runner });
+		const page = await runFetch("https://1.1.1.1/data", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+		});
 		expect(page.text).toBe(body);
 		expect(page.contentType).toBe("application/json");
 	});
@@ -572,21 +584,27 @@ describe("runFetch textual bodies", () => {
 	test("passes prose through unchanged", async () => {
 		const body = "Plain prose, with a comma and no columns.";
 		const runner: HttpRunner = () => Promise.resolve(textResponse(body, "text/plain; charset=utf-8"));
-		const page = await runFetch("https://1.1.1.1/data", baseRequest(), CONFIG, budgetFor(), { http: runner });
+		const page = await runFetch("https://1.1.1.1/data", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+		});
 		expect(page.text).toBe(body);
 	});
 
 	test("passes a malformed XML body through", async () => {
 		const body = "<a><b></a>";
 		const runner: HttpRunner = () => Promise.resolve(textResponse(body, "application/xml"));
-		const page = await runFetch("https://1.1.1.1/data", baseRequest(), CONFIG, budgetFor(), { http: runner });
+		const page = await runFetch("https://1.1.1.1/data", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+		});
 		expect(page.text).toBe(body);
 	});
 
 	test("renders a structured body through the whole fetch", async () => {
 		const body = JSON.stringify([{ id: 1, name: "Ada" }]);
 		const runner: HttpRunner = () => Promise.resolve(textResponse(body, "application/json"));
-		const page = await runFetch("https://1.1.1.1/data", baseRequest(), CONFIG, budgetFor(), { http: runner });
+		const page = await runFetch("https://1.1.1.1/data", baseRequest(), CONFIG, budgetFor(CONFIG.timeoutMs), {
+			http: runner,
+		});
 		// The padding itself is `structured.test.ts`'s subject; this only proves the
 		// arm is wired, so it asserts the fields and the header, not the columns.
 		expect(page.text.split("\n")[0]).toBe("id  name");
@@ -751,7 +769,7 @@ describe("assertAllowedUrl", () => {
 		const url = await assertAllowedUrl(
 			"https://example.com/page",
 			false,
-			budgetFor(),
+			budgetFor(CONFIG.timeoutMs),
 			lookupReturning("93.184.216.34"),
 		);
 		expect(url.hostname).toBe("example.com");
@@ -759,25 +777,25 @@ describe("assertAllowedUrl", () => {
 
 	test("rejects a non-http scheme and invalid urls", async () => {
 		await expect(
-			assertAllowedUrl("ftp://example.com/", false, budgetFor(), lookupReturning("1.1.1.1")),
+			assertAllowedUrl("ftp://example.com/", false, budgetFor(CONFIG.timeoutMs), lookupReturning("1.1.1.1")),
 		).rejects.toThrow(SsrfError);
-		await expect(assertAllowedUrl("not a url", false, budgetFor(), lookupReturning("1.1.1.1"))).rejects.toThrow(
-			SsrfError,
-		);
+		await expect(
+			assertAllowedUrl("not a url", false, budgetFor(CONFIG.timeoutMs), lookupReturning("1.1.1.1")),
+		).rejects.toThrow(SsrfError);
 	});
 
 	test("rejects internal hostnames and literal addresses", async () => {
 		await expect(
-			assertAllowedUrl("http://localhost:8080/", false, budgetFor(), lookupReturning("127.0.0.1")),
+			assertAllowedUrl("http://localhost:8080/", false, budgetFor(CONFIG.timeoutMs), lookupReturning("127.0.0.1")),
 		).rejects.toThrow(SsrfError);
-		await expect(assertAllowedUrl("http://10.0.0.5/", false, budgetFor(), lookupReturning("10.0.0.5"))).rejects.toThrow(
-			SsrfError,
-		);
+		await expect(
+			assertAllowedUrl("http://10.0.0.5/", false, budgetFor(CONFIG.timeoutMs), lookupReturning("10.0.0.5")),
+		).rejects.toThrow(SsrfError);
 	});
 
 	test("rejects a public name that resolves to a private address", async () => {
 		await expect(
-			assertAllowedUrl("https://evil.example/", false, budgetFor(), lookupReturning("10.0.0.1")),
+			assertAllowedUrl("https://evil.example/", false, budgetFor(CONFIG.timeoutMs), lookupReturning("10.0.0.1")),
 		).rejects.toThrow(SsrfError);
 	});
 
@@ -785,16 +803,16 @@ describe("assertAllowedUrl", () => {
 		const failing = (async () => {
 			throw new Error("ENOTFOUND");
 		}) as unknown as LookupImpl;
-		await expect(assertAllowedUrl("https://nope.example/", false, budgetFor(), failing)).rejects.toThrow(
-			/Could not resolve/,
-		);
+		await expect(
+			assertAllowedUrl("https://nope.example/", false, budgetFor(CONFIG.timeoutMs), failing),
+		).rejects.toThrow(/Could not resolve/);
 	});
 
 	test("skips checks when private hosts are allowed", async () => {
 		const failIfCalled = (async () => {
 			throw new Error("should not resolve");
 		}) as unknown as LookupImpl;
-		const url = await assertAllowedUrl("http://localhost/", true, budgetFor(), failIfCalled);
+		const url = await assertAllowedUrl("http://localhost/", true, budgetFor(CONFIG.timeoutMs), failIfCalled);
 		expect(url.hostname).toBe("localhost");
 	});
 });
@@ -896,341 +914,5 @@ describe("the call budget", () => {
 		const pending = runFetch("https://example.test/page", baseRequest(), TIGHT, budget, { http: runner, lookup });
 		expect(await lostStage(pending)).toBe("resolve");
 		expect(resolutions).toBe(2);
-	});
-});
-
-describe("web_fetch tool", () => {
-	const DEFAULT_HTML =
-		"<html><head><title>Example</title></head><body><article><p>Hello page</p></article></body></html>";
-	const ctx = { cwd: tempDir("web-access-fetch-cwd-"), mode: "tui", hasUI: true };
-
-	interface FetchTool {
-		execute: (
-			id: string,
-			params: Record<string, unknown>,
-			signal?: AbortSignal,
-			onUpdate?: unknown,
-			context?: unknown,
-		) => Promise<{
-			content: Array<{ type: string; text: string }>;
-			details: FetchResponse;
-			structuredContent: FetchResponse;
-			isError?: boolean;
-		}>;
-	}
-
-	function installTool(runner?: HttpRunner) {
-		const { pi, tools } = createFakePi();
-		registerFetchTool(pi, { http: runner });
-		return { pi, tool: tools.get(TOOL_NAME) as FetchTool };
-	}
-
-	function httpResponse(overrides: Partial<HttpResponse> = {}): HttpResponse {
-		return { ...htmlResponse(DEFAULT_HTML, "https://1.1.1.1/page"), ...overrides };
-	}
-
-	beforeEach(() => {
-		useEnv({ PI_CODING_AGENT_DIR: tempDir("web-access-fetch-agent-") });
-	});
-
-	test("registers web_fetch as a direct, active, parallel, read-only tool", () => {
-		const { pi, tools } = createFakePi();
-		registerFetchTool(pi);
-		const tool = tools.get(TOOL_NAME);
-		expect(tool).toBeDefined();
-		expect(tool.exposure).toBeUndefined();
-		expect(tool.defaultActive).toBeUndefined();
-		expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: true });
-		expect(tool.executionMode).toBeUndefined();
-		expect(tool.outputSchema).toBeDefined();
-	});
-
-	test("execute returns the page text, details, and matching structuredContent", async () => {
-		const { tool } = installTool(() => Promise.resolve(httpResponse()));
-
-		const result = await tool.execute("call-1", { url: "https://1.1.1.1/page" }, undefined, undefined, ctx);
-		const page = result.details;
-		expect(result.content[0].text).toContain("Title: Example");
-		expect(result.content[0].text).toContain("Hello page");
-		expect(page.title).toBe("Example");
-		expect(page.cached).toBe(false);
-		expect(page.error).toBe("");
-		expect(page.matches).toEqual([]);
-		expect(page.matchesTruncated).toBe(false);
-		expect(result.structuredContent).toEqual(result.details);
-	});
-
-	test("keeps the paging hint and exposes the next index in details", async () => {
-		const long = `<html><head><title>Long</title></head><body><article><p>${"word ".repeat(60_000)}</p></article></body></html>`;
-		const { tool } = installTool(() => Promise.resolve(htmlResponse(long, "https://1.1.1.1/long")));
-
-		const result = await tool.execute("call-long", { url: "https://1.1.1.1/long" }, undefined, undefined, ctx);
-		const page = result.details;
-		expect(page.truncated).toBe(true);
-		expect(page.nextIndex).toBeGreaterThan(0);
-		expect(result.content[0].text).toContain(`call web_fetch again with startIndex=${page.nextIndex}`);
-		expect(Array.from(result.content[0].text).length).toBeLessThanOrEqual(20_000);
-
-		const next = await tool.execute(
-			"call-long-2",
-			{ url: "https://1.1.1.1/long", startIndex: page.nextIndex },
-			undefined,
-			undefined,
-			ctx,
-		);
-		expect(next.details.startIndex).toBe(page.nextIndex);
-		expect(next.details.text.length).toBeGreaterThan(0);
-	});
-
-	test("find returns matching passages with offsets", async () => {
-		const { tool } = installTool(() => Promise.resolve(httpResponse()));
-
-		const result = await tool.execute(
-			"call-2",
-			{ url: "https://1.1.1.1/page", find: ["Hello"] },
-			undefined,
-			undefined,
-			ctx,
-		);
-		const page = result.details;
-		expect(result.content[0].text).toContain("Matches for");
-		expect(page.matches).toHaveLength(1);
-		expect(page.matches[0].passage).toContain("Hello page");
-		expect(page.matchesTruncated).toBe(false);
-	});
-
-	test("notes when a find result hit the match cap", async () => {
-		const body = `<html><head><title>Many</title></head><body><article><p>${"hit ".repeat(50)}</p></article></body></html>`;
-		const { tool } = installTool(() => Promise.resolve(htmlResponse(body, "https://1.1.1.1/many")));
-
-		const result = await tool.execute(
-			"call-find-cap",
-			{ url: "https://1.1.1.1/many", find: ["hit"], maxMatches: 3 },
-			undefined,
-			undefined,
-			ctx,
-		);
-		const page = result.details;
-
-		expect(page.matches).toHaveLength(3);
-		expect(page.matchesTruncated).toBe(true);
-		expect(result.content[0].text).toContain("raise maxMatches");
-	});
-
-	test("notes when the character budget hid matches", async () => {
-		const paragraph = `<p>hit ${"x".repeat(150)}</p>`;
-		const body = `<html><head><title>Many</title></head><body><article>${paragraph.repeat(10)}</article></body></html>`;
-		const { tool } = installTool(() => Promise.resolve(htmlResponse(body, "https://1.1.1.1/many")));
-
-		const result = await tool.execute(
-			"call-find-budget",
-			{ url: "https://1.1.1.1/many", find: ["hit"], maxMatches: 10, contextChars: 150, maxChars: 400 },
-			undefined,
-			undefined,
-			ctx,
-		);
-		const page = result.details;
-
-		expect(page.matches.length).toBeLessThan(10);
-		expect(page.matchesTruncated).toBe(true);
-		expect(Array.from(result.content[0].text).length).toBeLessThanOrEqual(400);
-		expect(result.content[0].text).toContain(`showing ${page.matches.length} of 10 matches`);
-	});
-
-	test("serves a second call from the cache without refetching", async () => {
-		let calls = 0;
-		const { tool } = installTool(() => {
-			calls++;
-			return Promise.resolve(httpResponse());
-		});
-
-		const first = await tool.execute("call-3", { url: "https://1.1.1.1/page" }, undefined, undefined, ctx);
-		const second = await tool.execute("call-4", { url: "https://1.1.1.1/page" }, undefined, undefined, ctx);
-
-		expect(calls).toBe(1);
-		expect(first.details.cached).toBe(false);
-		expect(second.details.cached).toBe(true);
-	});
-
-	test("clears the cache on session_start and session_shutdown", async () => {
-		let calls = 0;
-		const { pi, tool } = installTool(() => {
-			calls++;
-			return Promise.resolve(httpResponse());
-		});
-
-		await tool.execute("call-c1", { url: "https://1.1.1.1/page" }, undefined, undefined, ctx);
-		await emit(pi, "session_start", { type: "session_start" }, ctx);
-		await tool.execute("call-c2", { url: "https://1.1.1.1/page" }, undefined, undefined, ctx);
-		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
-		await tool.execute("call-c3", { url: "https://1.1.1.1/page" }, undefined, undefined, ctx);
-
-		expect(calls).toBe(3);
-	});
-
-	test("refresh bypasses the cache", async () => {
-		let calls = 0;
-		const { tool } = installTool(() => {
-			calls++;
-			return Promise.resolve(httpResponse());
-		});
-
-		await tool.execute("call-5", { url: "https://1.1.1.1/page" }, undefined, undefined, ctx);
-		const refreshed = await tool.execute(
-			"call-6",
-			{ url: "https://1.1.1.1/page", refresh: true },
-			undefined,
-			undefined,
-			ctx,
-		);
-
-		expect(calls).toBe(2);
-		expect(refreshed.details.cached).toBe(false);
-	});
-
-	test("does not cache a POST and passes method/body/headers", async () => {
-		let calls = 0;
-		const seen: Array<{ method?: string; body?: string }> = [];
-		const { tool } = installTool((request) => {
-			calls++;
-			seen.push({ method: request.method, body: request.body });
-			return Promise.resolve(httpResponse());
-		});
-
-		const args = {
-			url: "https://1.1.1.1/page",
-			method: "POST" as const,
-			body: "{}",
-			headers: { "Content-Type": "application/json" },
-		};
-		await tool.execute("call-post-1", args, undefined, undefined, ctx);
-		const second = await tool.execute("call-post-2", args, undefined, undefined, ctx);
-
-		expect(calls).toBe(2);
-		expect(second.details.cached).toBe(false);
-		expect(seen[0]).toEqual({ method: "POST", body: "{}" });
-	});
-
-	test("names the stage and the config key when the whole call runs out of its budget", async () => {
-		// The section's own `timeoutMs` (1 s is its floor), and a runner that never answers.
-		const cwd = tempDir("web-access-budget-cwd-");
-		mkdirSync(join(cwd, ".pi"), { recursive: true });
-		writeFileSync(join(cwd, ".pi", "bytefly.json"), JSON.stringify({ "web-access": { fetch: { timeoutMs: 1000 } } }));
-		const { tool } = installTool(() => new Promise(() => undefined));
-
-		const result = await tool.execute("call-budget", { url: "https://1.1.1.1/page" }, undefined, undefined, {
-			...ctx,
-			cwd,
-		});
-
-		expect(result.isError).toBe(true);
-		expect(result.details.error).toContain("ran out of its 1000 ms budget at the read stage");
-		expect(result.details.error).toContain("(web-access.fetch.timeoutMs)");
-		expect(result.details.error).toContain("it got as far as read");
-	});
-
-	test("refuses an internal target without calling the runner", async () => {
-		const { tool } = installTool(() => {
-			throw new Error("the runner must not be called");
-		});
-
-		const result = await tool.execute("call-12", { url: "http://127.0.0.1/" }, undefined, undefined, ctx);
-		expect(result.details.error).toMatch(/Refusing to fetch internal/);
-		expect(result.isError).toBe(true);
-	});
-
-	test("rejects a missing url before any request", async () => {
-		const { tool } = installTool(() => {
-			throw new Error("the runner must not be called");
-		});
-
-		await expect(tool.execute("call-13", {}, undefined, undefined, ctx)).rejects.toThrow("url is required");
-	});
-
-	function renderer(): {
-		renderCall: (args: unknown, theme: unknown, context: unknown) => { render: (width: number) => string[] };
-		renderResult: (
-			result: unknown,
-			options: { expanded: boolean; isPartial?: boolean },
-			theme: unknown,
-			context: unknown,
-		) => { render: (width: number) => string[] };
-	} {
-		const { pi, tools } = createFakePi();
-		registerFetchTool(pi);
-		return tools.get(TOOL_NAME);
-	}
-
-	const renderPage = (overrides: Partial<FetchResponse> = {}): FetchResponse => ({
-		url: "https://x/",
-		finalUrl: "https://x/",
-		title: "",
-		status: 200,
-		contentType: "text/html",
-		text: "",
-		totalChars: 0,
-		startIndex: 0,
-		nextIndex: 0,
-		truncated: false,
-		cached: false,
-		matches: [],
-		matchesTruncated: false,
-		fetchedAt: "now",
-		error: "",
-		...overrides,
-	});
-
-	const rendered = (component: { render: (width: number) => string[] }): { lines: string[]; text: string } => {
-		const lines = component.render(80);
-		return { lines, text: lines.join("\n") };
-	};
-
-	it("humanizes the char count, status, cache marker, and redirect target", () => {
-		const tool = renderer();
-		const { text } = rendered(
-			tool.renderResult(
-				{
-					details: renderPage({ title: "Pi\u001b[31m\nHome", totalChars: 12_345, cached: true }),
-					content: [{ type: "text", text: "" }],
-				},
-				{ expanded: false },
-				fakeTheme,
-				{ lastComponent: undefined },
-			),
-		);
-		expect(text).toContain("12k chars");
-		expect(text).toContain("200");
-		expect(text).toContain("(cached)");
-		expect(text).not.toContain("\u001b");
-
-		const moved = rendered(
-			tool.renderResult(
-				{ details: renderPage({ title: "Moved", finalUrl: "https://x/new" }), content: [{ type: "text", text: "" }] },
-				{ expanded: false },
-				fakeTheme,
-				{ lastComponent: undefined },
-			),
-		);
-		expect(moved.text).toContain("https://x/new");
-	});
-
-	it("renders a live fetching line while partial", () => {
-		const tool = renderer();
-		const context = {
-			args: { url: "https://example.com/a" },
-			lastComponent: undefined,
-			state: {},
-			invalidate: () => {},
-		};
-		const { text } = rendered(
-			tool.renderResult({ details: undefined, content: [] }, { expanded: false, isPartial: true }, fakeTheme, context),
-		);
-		expect(text).toContain("Fetching example.com");
-		tool.renderResult(
-			{ details: renderPage(), content: [{ type: "text", text: "" }] },
-			{ expanded: false },
-			fakeTheme,
-			context,
-		);
 	});
 });
