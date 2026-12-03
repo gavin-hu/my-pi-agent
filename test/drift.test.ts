@@ -144,7 +144,7 @@ describe("the agent contract", () => {
 	 * replaces one, and a trim lowers this number in the same commit, so the comment cannot
 	 * go stale while the gate keeps headroom.
 	 */
-	const CEILING = 978;
+	const CEILING = 976;
 
 	const source = readFileSync(join(repo, "AGENTS.md"), "utf-8");
 
@@ -187,7 +187,7 @@ describe("the contributor guide", () => {
 	 * prevents deletes a file the checkout still holds, and its detail lives in the troubleshooting
 	 * row this paragraph links rather than here.
 	 */
-	const CEILING = 2349;
+	const CEILING = 2345;
 
 	test("CONTRIBUTING.md holds its word ceiling", () => {
 		const source = readFileSync(join(repo, "CONTRIBUTING.md"), "utf-8");

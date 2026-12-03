@@ -36,6 +36,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, posix as pathPosix, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { posixPath, walkFiles } from "./helpers/files.ts";
+import { duplicateMechanisms } from "../scripts/changelog.ts";
 
 const repo = join(import.meta.dir, "..");
 
@@ -482,49 +483,16 @@ function changelogWindows(markdown: string): ChangelogWindow[] {
 }
 
 /**
- * Consecutive words two `[Unreleased]` bullets must share before they read as one
- * mechanism told twice. Eight is where this file's own history stops colliding: at
- * six and seven, closers like "no tool parameter or config key changed" fire between
- * bullets that never met.
- */
-const MECHANISM_RUN = 8;
-
-/** A bullet's words, in order: markdown markers and punctuation are not words. */
-function wordsOf(text: string): string[] {
-	return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-}
-
-/** The extension or module a bullet opens on — `` `board`: … `` — if it names one. */
-function scopeOf(text: string): string | undefined {
-	return /^`([\w/.@+-]+)`/.exec(text.trim())?.[1];
-}
-
-/**
  * Bullets that tell one mechanism's story twice, as `lines A and B both say "…"`.
  *
- * Prose cannot be judged, but a sentence carried from one landing into the next can, and
- * that is the shape a second landing takes. Runs are indexed as the window is read, so the
- * earlier bullet owns one and a later bullet of the same scope that repeats it is the
- * duplicate. A bullet that names no scope is never compared: this reads a carried sentence,
- * not whether two descriptions mean the same thing.
+ * The rule is the writer's: `duplicateMechanisms` in `scripts/changelog.ts` is what
+ * `bun run sync:changelog` applies when it decides a card is already stated, so the gate and the
+ * generator cannot disagree about what one mechanism is. This only names the pair by its lines.
  */
 function repeatedMechanisms(bullets: readonly ChangelogBullet[]): string[] {
-	const owner = new Map<string, ChangelogBullet>();
-	const problems: string[] = [];
-	for (const bullet of bullets) {
-		const scope = scopeOf(bullet.text);
-		if (scope === undefined) continue;
-		const words = wordsOf(bullet.text);
-		let twin: { first: ChangelogBullet; run: string } | undefined;
-		for (let at = 0; at + MECHANISM_RUN <= words.length; at += 1) {
-			const run = words.slice(at, at + MECHANISM_RUN).join(" ");
-			const first = owner.get(run);
-			if (first === undefined) owner.set(run, bullet);
-			else if (twin === undefined && scopeOf(first.text) === scope) twin = { first, run };
-		}
-		if (twin !== undefined) problems.push(`lines ${twin.first.line} and ${bullet.line} both say "${twin.run}"`);
-	}
-	return problems;
+	return duplicateMechanisms(bullets.map((bullet) => bullet.text)).map(
+		(twin) => `lines ${bullets[twin.first]?.line ?? 0} and ${bullets[twin.second]?.line ?? 0} both say "${twin.run}"`,
+	);
 }
 
 describe("changelog shape", () => {

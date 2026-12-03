@@ -1,7 +1,7 @@
 /**
- * A changelog only grows: the landing appends one bullet, and a release cut moves lines under a dated
- * heading, so a commit whose `CHANGELOG.md` is shorter than its parent's emptied or truncated the
- * record rather than edited it.
+ * A changelog only grows: `bun run sync:changelog` adds one bullet per card a release landed and a
+ * cut moves lines under a dated heading, so a commit whose `CHANGELOG.md` is shorter than its
+ * parent's emptied or truncated the record rather than edited it.
  *
  * `a33bbd6b` is the instance (#1084): a hand-written bullet was staged while the edit that wrote it
  * was still truncating, so the commit recorded 9,653 deletions and the working tree got the file back
