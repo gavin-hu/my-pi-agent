@@ -166,8 +166,11 @@ export async function runFetch(
 			text = `(binary content: ${response.contentType || "application/pdf"}, ${response.sizeBytes} bytes; PDF text extraction failed: ${reason})`;
 		}
 	} else {
-		// Extraction is synchronous for every other type, so it cannot be raced: the
-		// budget is checked before it starts and the parse then runs to its own end.
+		// Extraction is synchronous for every other type, so it cannot be raced. It is
+		// bounded instead: the HTML pass spends one step budget derived from the body it
+		// was handed and truncates its text with a sentence when it runs out, so a hostile
+		// page cannot hold the main thread (#1199). The call budget still checks the stage
+		// before the pass starts.
 		budget.stage("extract");
 		if (isHtmlType(response.contentType)) {
 			// `bytes` carries the raw body, so a page that declares GBK in a `<meta>` tag

@@ -20,7 +20,7 @@
  */
 
 import { asRecord } from "../../../lib/core/value.ts";
-import { decodeEntities } from "../html.ts";
+import { decodeEntities, inlineText } from "../html.ts";
 import { charLength, sliceChars } from "../text.ts";
 
 /** Past this, the raw body — which pages — is the better answer. */
@@ -122,10 +122,6 @@ function oneLine(text: string): string {
 }
 
 /** Collapse a text node or an attribute to one line. */
-function collapse(text: string): string {
-	return text.replace(/\s+/g, " ").trim();
-}
-
 /** A value JSON stores as one atom: no nesting to walk. */
 function isScalar(value: unknown): boolean {
 	return value === null || typeof value !== "object";
@@ -424,7 +420,7 @@ function parseXml(body: string): XmlNode | undefined {
  * anything with attributes or children gets a line of its own and indented detail.
  */
 function renderXmlNode(node: XmlNode, depth: number, out: Output): void {
-	const text = collapse(node.text);
+	const text = inlineText(node.text);
 	if (node.children.length === 0 && node.attributes.length === 0) {
 		emitAt(out, text ? `${node.name}: ${text}` : node.name, depth);
 		return;
