@@ -93,6 +93,9 @@ __LABEL_KEY__
           name: mate.name,
           state: mate.state,
           working: mate.working === true,
+          // The turn's own clock, beside the word it dates: a row restates every field it draws, so
+          // a fact the snapshot adds reaches the card only by a line here.
+          turnAt: mate.turnAt,
           lead: mate.lead === true,
           mail: mate.mail,
           // Carried rather than derived: the row restates every field it draws, so a fact the
