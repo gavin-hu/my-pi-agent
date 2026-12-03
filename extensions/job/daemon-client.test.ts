@@ -96,7 +96,12 @@ async function startStub(options: StubOptions = {}): Promise<Stub> {
 		switch (request.op) {
 			case "subscribe":
 				reply({ sessionId: request.sessionId });
-				say(socket, { v: PROTOCOL_VERSION, event: "replay", jobs: options.replay ?? [] });
+				// A v2 replay is addressed: only the rows this session is owed, never a peer's.
+				say(socket, {
+					v: PROTOCOL_VERSION,
+					event: "replay",
+					jobs: (options.replay ?? []).filter((job) => job.sessionId === request.sessionId),
+				});
 				return;
 			case "list":
 				reply(jobs);
@@ -225,6 +230,22 @@ describe("the job client", () => {
 
 		expect(client.pendingCompletions()).toEqual([]);
 		expect(client.get("j1")?.sessionId).toBe("s9");
+		await client.shutdown();
+	});
+
+	test("a new session in the same process is owed nothing the old one was", async () => {
+		const stub = await startStub({
+			jobs: [jobRecord({ sessionId: "s1" })],
+			replay: [jobRecord({ sessionId: "s1" })],
+		});
+		const client = createJobsClient({ config: { ...DEFAULT_CONFIG, registryDir: stub.dir } satisfies JobsConfig });
+		await client.load(makeCtx({ cwd: stub.dir, sessionId: "s1" }).ctx);
+		expect(client.pendingCompletions().map((job) => job.id)).toEqual(["j1"]);
+
+		// `/new` keeps this process and the socket; only the address changes, and the old
+		// session's owed outcome must not be reported in the new one's first turn.
+		await client.load(makeCtx({ cwd: stub.dir, sessionId: "s2" }).ctx);
+		expect(client.pendingCompletions()).toEqual([]);
 		await client.shutdown();
 	});
 
