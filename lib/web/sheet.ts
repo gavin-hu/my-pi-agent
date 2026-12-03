@@ -8,6 +8,7 @@
  * join was three copies of a newline that decides where a page's own sheet begins.
  */
 
+import { type Html, raw } from "../core/html.ts";
 import { WEB_BASE_CSS } from "./base.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_LAYOUT_CSS } from "./layout.ts";
@@ -21,6 +22,6 @@ import { WEB_THEME_CSS } from "./tokens.ts";
  * them. `own` is trusted CSS the page assembles, the same way `docHead` trusts its `css`; a page
  * that needs a blank line between the kit and its first rule starts its own sheet with one.
  */
-export function pageSheet(own: string): string {
-	return `${WEB_BASE_CSS}\n${WEB_THEME_CSS}\n${WEB_LAYOUT_CSS}\n${WEB_COMPONENTS_CSS}\n${own}`;
+export function pageSheet(own: string): Html {
+	return raw(`${WEB_BASE_CSS}\n${WEB_THEME_CSS}\n${WEB_LAYOUT_CSS}\n${WEB_COMPONENTS_CSS}\n${own}`);
 }

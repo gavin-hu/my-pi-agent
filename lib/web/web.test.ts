@@ -1,7 +1,6 @@
 /**
- * The Bytefly web brand system: theme tokens, base rules, components, layout,
- * HTML atoms, and the client runtime. Assertions hold the markup/selector
- * contract the pages and clients share.
+ * The Bytefly web brand system: tokens, base rules, components, layout, and the sheet.
+ * Assertions hold the markup/selector contract the pages and clients share.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -19,6 +18,7 @@ import { chipNode, el } from "../page/client/dom.ts";
 import { postJson } from "../page/client/http.ts";
 import { typing } from "../page/client/keys.ts";
 import { paintStatus } from "../page/client/status.ts";
+import { raw } from "../../lib/core/html.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 
 /** Every custom property the theme layer defines. */
@@ -265,7 +265,7 @@ function iconSvgs(markup: string): string[] {
 
 describe("web markup", () => {
 	test("renders the shared document head", () => {
-		const head = docHead({ title: "browse · <dir>", css: "body{}" });
+		const head = docHead({ title: "browse · <dir>", css: raw("body{}") });
 		expect(head).toContain('<meta charset="utf-8">');
 		expect(head).toContain('name="color-scheme"');
 		expect(head).toContain("<style>body{}</style>");
@@ -274,7 +274,7 @@ describe("web markup", () => {
 	});
 
 	test("links the brand mark as the tab icon, in the appearance the tab is in", () => {
-		const head = docHead({ title: "browse", css: "body{}" });
+		const head = docHead({ title: "browse", css: raw("body{}") });
 		// Two links, not one: an icon is its own document and cannot read the page's tokens,
 		// so the appearance is chosen by the link rather than by a stylesheet.
 		const links = head.split("\n").filter((line) => line.startsWith('<link rel="icon"'));
@@ -295,7 +295,7 @@ describe("web markup", () => {
 		// The shape is written once: a second copy is a mark that drifts the first time it is
 		// redrawn, and the lockup and the tab would stop being the same mark.
 		const rects = (svg: string) => svg.match(/<rect [^>]*\/>/g)?.join("");
-		const lockup = appHead({ product: "board", subject: { label: "a", title: "a" }, facts: "" });
+		const lockup = appHead({ product: "board", subject: { label: "a", title: "a" }, facts: raw("") });
 		for (const svg of iconSvgs(icon)) {
 			expect(svg).toContain('viewBox="0 0 4 2"');
 			expect(rects(svg)).toBe(rects(lockup));
@@ -360,7 +360,7 @@ describe("web markup", () => {
 	});
 
 	test("renders a chip glyph as trusted markup", () => {
-		const rendered = chip({ label: "ok", icon: "<svg></svg>" });
+		const rendered = chip({ label: "ok", icon: raw("<svg></svg>") });
 		expect(rendered).toContain("<svg></svg>");
 	});
 

@@ -14,10 +14,11 @@ import { appHead, chip, keysButton, liveChip, pageFooter, reloadChip, themeToggl
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
 import { paintLive } from "../page/client/status.ts";
 import { rule } from "../../test/helpers/web-classes.ts";
+import { escaped, raw } from "../../lib/core/html.ts";
 
 describe("the chrome's atoms", () => {
 	test("draws the mark's own two-tone rule, out of the flow of the identity row", () => {
-		const brand = appHead({ product: "board", subject: { label: "a", title: "a" }, facts: "" });
+		const brand = appHead({ product: "board", subject: { label: "a", title: "a" }, facts: raw("") });
 		expect(brand).toContain('<span class="bf-brand__rule" aria-hidden="true"></span>');
 		// Out of flow, or a wrapped header stretches the rule beside the path instead of
 		// leaving it under the mark.
@@ -82,7 +83,7 @@ describe("the chrome's atoms", () => {
 	});
 
 	test("puts the app's chrome in its own quiet zone, last in the identity row", () => {
-		const chrome = appHead({ product: "board", subject: { label: "a", title: "a" }, facts: "" });
+		const chrome = appHead({ product: "board", subject: { label: "a", title: "a" }, facts: raw("") });
 		expect(chrome).toContain('<div class="bf-app__chrome">');
 		expect(chrome).toContain(keysButton());
 		expect(chrome).toContain(themeToggle());
@@ -194,7 +195,7 @@ describe("the kit's grammar", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-tag__glyph{");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-tag--trunc{");
 		// The markup half: a tone is one modifier and the glyph is decoration.
-		const rendered = chip({ label: "read-only", tone: "warn", icon: "⊘" });
+		const rendered = chip({ label: "read-only", tone: "warn", icon: escaped("⊘") });
 		expect(rendered).toContain('class="bf-tag bf-tone--warn"');
 		expect(rendered).toContain('<span class="bf-tag__glyph" aria-hidden="true">⊘</span>');
 		expect(rendered).toContain("read-only");

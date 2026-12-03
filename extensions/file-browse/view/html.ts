@@ -30,6 +30,7 @@ import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icon
 import { renderMarkdown } from "./markdown.ts";
 import { encodePath } from "../files/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
+import { raw } from "../../../lib/core/html.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -112,9 +113,9 @@ ${SPRITE}
 ${appHead({
 	product: "browse",
 	subject: { label: layout.rootLabel, title: layout.rootLabel },
-	facts: `${renderGit(layout.git)}
+	facts: raw(`${renderGit(layout.git)}
     ${renderChanges(layout.summary, layout.live)}
-    ${renderLiveChrome(layout.live)}`,
+    ${renderLiveChrome(layout.live)}`),
 })}
 <div class="bf-app__body">
   <details class="bf-app__sidebar browse-sidebar" open>

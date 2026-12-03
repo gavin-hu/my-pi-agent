@@ -29,6 +29,7 @@ import { pageSheet } from "../../lib/web/sheet.ts";
 import { keyRows, type KeySurface } from "./web-keys.ts";
 import type { ReviewRole } from "./types.ts";
 import type { ReviewPageData } from "./web-payload.ts";
+import { raw } from "../../lib/core/html.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
 // re-exported here because a page's data and the page's markup are read from the same
@@ -497,11 +498,11 @@ ${docHead({ title: tabTitle(pageName, data.title), css: REVIEW_CSS, base: data.b
 ${appHead({
 	product: pageName,
 	subject: { id: "plan-title", label: data.title, title: data.path },
-	facts: `${liveChip({ id: "review-state", label: "connecting\u2026" })}
+	facts: raw(`${liveChip({ id: "review-state", label: "connecting\u2026" })}
 ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
 <span class="bf-status" id="status"></span>
-<p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`,
-	controls: actions === "" ? undefined : actions,
+<p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
+	controls: actions === "" ? undefined : raw(actions),
 	identityClass: "review-bar",
 })}
 <div class="${bodyClass}">
