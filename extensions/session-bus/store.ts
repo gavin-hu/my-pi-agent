@@ -44,6 +44,13 @@ export interface BusStoreOptions {
 	 * writes claims an older build would have written.
 	 */
 	host?: string;
+	/**
+	 * Test seam: the mail family's module, so a suite can fail the load once and watch the next call
+	 * ask again — the shape `BoardSessionOptions.open` gives the board.
+	 *
+	 * The product supplies nothing: the one `import()` below is this entry's only load site for it.
+	 */
+	openMailStore?: () => Promise<typeof import("./mail-store.ts")>;
 }
 
 export interface BusStore {
@@ -425,15 +432,26 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	}
 
 	/**
-	 * The mail family, loaded on the first call that needs it.
+	 * The mail family, loaded on the first call that needs it — and a failure that is not kept.
 	 *
 	 * A deferral rather than a preference: this entry's static module budget is exactly full, and one
 	 * more evaluation fails `test/dependencies.test.ts`. `lib/lazy.ts` is the house idiom and is itself
-	 * a module this entry does not otherwise load, so the one-load promise is kept here instead.
+	 * a module this entry does not otherwise load, so the one-load promise is kept here instead — and
+	 * kept only when it settles, which is the half `??=` alone gets wrong: a rejected load is this
+	 * attempt's, so the next call asks again instead of replaying one failure for the life of the
+	 * process (#1217).
 	 */
+	const load = options.openMailStore ?? (() => import("./mail-store.ts"));
 	let mail: Promise<MailStore> | undefined;
 	const mailStore = (): Promise<MailStore> =>
-		(mail ??= import("./mail-store.ts").then((module) => module.createMailStore(dir)));
+		(mail ??= load()
+			.then((module) => module.createMailStore(dir))
+			.catch((error: unknown) => {
+				// This attempt's entry, not a newer one: the key is written only when absent, so clearing
+				// it cannot drop a load somebody else started in the meantime.
+				mail = undefined;
+				throw error;
+			}));
 
 	return {
 		dir,
