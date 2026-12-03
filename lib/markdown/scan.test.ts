@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { scanBlocks, scanDocument, splitLines } from "./markdown-blocks.ts";
+import { scanBlocks, scanDocument, splitLines } from "./scan.ts";
 
 /** `start:end:kind` for each block, so a whole scan is one comparable list. */
 function outline(source: string): string[] {

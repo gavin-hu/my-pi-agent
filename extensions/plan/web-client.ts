@@ -21,7 +21,8 @@
  * saved back to the server.
  */
 
-import { CLIENT_BASE_JS, CLIENT_RUNTIME_JS, INLINE_MARKDOWN_JS } from "../../lib/web/index.ts";
+import { INLINE_MARKDOWN_JS } from "../../lib/markdown/inline.ts";
+import { CLIENT_BASE_JS, CLIENT_RUNTIME_JS } from "../../lib/web/index.ts";
 import { WEB_STATE_JS } from "./web-state.ts";
 import { WEB_BOOT_JS } from "./web-boot.ts";
 import { WEB_CHROME_JS } from "./web-chrome.ts";

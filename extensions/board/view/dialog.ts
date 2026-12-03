@@ -8,7 +8,7 @@
  * it used to fill are gone from the document, and the only way a card changes is a tool.
  *
  * A note is the one field that is not a `textContent` write: its prose is Markdown, read by
- * the kit's one inline renderer (`lib/web/markdown.ts`), which appends text nodes and the
+ * the kit's one inline renderer (`lib/markdown/inline.ts`), which appends text nodes and the
  * four inline atoms and never parses markup. That renderer is spliced into this fragment
  * rather than the bundle's top level — it is only ever read here, and inside this closure it
  * resolves `el` to `board.el` instead of making the page's builder a `window` global.
@@ -28,7 +28,7 @@
  * The dialog fragment, with the inline Markdown renderer a note is read through spliced in,
  * and the path shortener the plan row is spelled with.
  *
- * The source crosses the boundary as text, because `lib/web/markdown.ts` and `lib/format.ts`
+ * The source crosses the boundary as text, because `lib/markdown/inline.ts` and `lib/format.ts`
  * are not importable from a page's bundle; `__INLINE_MARKDOWN__` and `__SHORTEN_PATH__` are
  * rules a served script must never carry, and `pages.test` fails an unfilled one.
  */

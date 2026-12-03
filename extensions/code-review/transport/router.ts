@@ -30,7 +30,7 @@ import {
 import { tokenMatches } from "../../../lib/http/token.ts";
 import { isInsideReal } from "../../../lib/core/path.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/web/index.ts";
-import type { StreamRegistry } from "../../../lib/web/streams.ts";
+import type { StreamRegistry } from "../../../lib/stream/server.ts";
 import type { ReviewSnapshot } from "../git/diff.ts";
 import type { ReviewCurrent } from "../review/current.ts";
 import { scopeRefusal, scopeWork } from "../review/scope-work.ts";

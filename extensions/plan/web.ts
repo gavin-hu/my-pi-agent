@@ -36,7 +36,7 @@ import { createShareSession, type ShareSession } from "./web-share-session.ts";
 // The leaf, not the kit's barrel: plan's entry budget counts static module evaluations, and
 // `lib/web/index.ts` re-exports eleven modules — taking the barrel here would put all of them
 // in plan's graph for one registry.
-import { createStreams } from "../../lib/web/streams.ts";
+import { createStreams } from "../../lib/stream/server.ts";
 import { createTokens } from "./web-tokens.ts";
 import type { NetworkInterfaces, ShareResult, ShareState } from "./web-share.ts";
 

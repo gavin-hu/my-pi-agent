@@ -24,12 +24,12 @@ import {
 	CLIENT_BASE_JS,
 	CLIENT_RUNTIME_JS,
 	dialogScript,
-	INLINE_MARKDOWN_JS,
 	keysDialogScript,
 	namesScript,
 	TAB_TITLE_JS,
 	THEME_TOGGLE_JS,
 } from "../../../lib/web/index.ts";
+import { INLINE_MARKDOWN_JS } from "../../../lib/markdown/inline.ts";
 import { RAN_CLAUSE_JS } from "../../../lib/workflow/round-text.ts";
 import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";
 import { unreadableText } from "../../../lib/session/mail.ts";
