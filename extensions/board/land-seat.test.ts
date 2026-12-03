@@ -1,10 +1,10 @@
 /**
  * Which record makes a session the seat, at the one door that used to ask the other one (#1069).
  *
- * `land` gated on `me.seat` — the `lead` branch entry `/lead` writes — while every other read of the
- * role asks `seat.json`, which `team seat take`/`hand`/`drop` and `renew` write. A session that took
- * the role the second way held it everywhere except here. These cases are the door's answer: the
- * lease decides, the mode decides nothing, and each state of the record has one sentence.
+ * `land` gated on `me.seat` — the `lead` branch entry a mode once wrote — while every other read of the
+ * role asks `seat.json`, which `/lead take`, `hand` and `drop` write. A session that took the role the
+ * second way held it everywhere except here. These cases are the door's answer: the lease decides, the
+ * mode decides nothing, and each state of the record has one sentence.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -128,10 +128,10 @@ describe("the seat a landing asks for", () => {
 			card: "856",
 		});
 		// The record is still somebody else's name, and the term says it is free: the sentence is the
-		// holder line, and the door it names is `team seat take`.
+		// holder line, and the door it names is the word that takes a lapsed seat.
 		const said = lapsed.kind === "refused" ? lapsed.error : "";
 		expect(said).toContain("lapsed");
-		expect(said).toContain("`/lead`");
+		expect(said).toContain("`/lead take`");
 	});
 
 	test("refuses a live peer's lease by name and term", async () => {
@@ -148,6 +148,8 @@ describe("the seat a landing asks for", () => {
 		const said = answer.kind === "refused" ? answer.error : "";
 		expect(said).toContain("jack holds it, 10m left");
 		expect(said).toContain("this session is tom");
+		// A live holder is displaced by the person's own word, so the door this sentence names is `steal`.
+		expect(said).toContain("`/lead steal` takes it over");
 	});
 
 	test("refuses a record it cannot read, naming the reason rather than guessing a holder", async () => {

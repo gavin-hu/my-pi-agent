@@ -556,9 +556,9 @@ export async function archiveSweep(
  * The line a hand answers with: the seat it went to, whose it was, and the clause a bus that refused
  * leaves off.
  *
- * Two surfaces hand the seat — `/board`'s `hand` and the round's `/lead hand` — and each prints
- * this one sentence, so the seat reads the same at both doors. The reason is the bus's own, absent
- * when the notice landed.
+ * One door hands the seat — `/lead hand <peer>` — and this is the sentence it answers with: where the
+ * office went, whose it was, and the clause a bus that refused leaves off. The card tool's own `hand`
+ * names a card, not this office, so the two words never share a line.
  */
 export function handedSeatLine(to: string, from: string, reason: string | undefined): string {
 	return reason === undefined

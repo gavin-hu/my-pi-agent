@@ -49,7 +49,7 @@ requests   board, team ───► lib/session/client.ts
 
 ## A round, in order
 
-1. **Join.** `/team join <label>` puts a session on the team, and `/lead` then seats it — the
+1. **Join.** `/team join <label>` puts a session on the team, and `/lead take` then seats it — the
    membership is its own door, and a session the bus does not hold is refused the seat; its
    `board` and `card` tools
    arrive at the next turn — a session on no team is offered neither, and its turn names
@@ -176,7 +176,7 @@ reason, rather than parsed.
 
 ## Turning it on, and off
 
-`/lead` puts the leading session in the seat, and `session status` reads the bus without
+`/lead take` puts the leading session in the seat, and `session status` reads the bus without
 joining it. To stop coordinating, toggle `session-bus` in `/bytefly`: the team goes,
 and the cards stay workable without it. What that costs, and what the other
 extensions cost while they run, is [A minimal install](./minimal-install.md).
