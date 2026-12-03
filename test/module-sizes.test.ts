@@ -30,7 +30,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 		why: "one tokenizer per language over a shared escape-first scan",
 	},
 	"lib/host/requirements.ts": {
-		lines: 811,
+		lines: 803,
 		why: "one prerequisite table plus the pure probe over its injected seams",
 	},
 	// 804 -> 803 with #1144: the `git` extension's row is one new line, and the docblock it shares
@@ -49,7 +49,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
  * or leaves the ledger: naming one is the alternative to splitting it, so its height
  * arrives with the entry rather than out of another module's slack.
  */
-const LONG_MODULE_TOTAL = 2382;
+const LONG_MODULE_TOTAL = 2374;
 
 /** One scanned module: its repository path, and its height. */
 interface ModuleSize {
