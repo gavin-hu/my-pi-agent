@@ -422,19 +422,19 @@ export abstract class DockListScreen<T> implements Component {
 		if (this.mode !== "detail") return this.renderList(w);
 		this.syncText(w);
 		const facts = this.detailFacts ? this.detailFacts(w) : [];
-		// `lead: facts.length` with the blank at the head of the body is the arithmetic this screen
-		// has always used, and it leaves the pane one row more than the frame draws when a row has
-		// facts. That is a bug with its own card (#1146); this one owns the counts, so it keeps the
-		// drawing and hands the repair over rather than changing a height inside a refactor.
+		// The blank under the facts is the lead's own row, not the body's first: the frame counts the
+		// lead it is given, so leaving the blank in the body would spend a row the pane still shows
+		// and draw one more line than the terminal holds.
+		const lead = facts.length > 0 ? [...facts, ""] : [];
 		const visible = frameRows(
-			{ summary: true, lead: facts.length },
+			{ summary: true, lead: lead.length },
 			this.options.viewportRowsSource,
 			this.pane.count,
 			SCREEN_DEFAULT_ROWS,
 		);
 		this.pane.fit(visible);
 
-		const body: string[] = facts.length > 0 ? [""] : [];
+		const body: string[] = [];
 		let range: string | undefined;
 		if (this.pane.count === 0) {
 			body.push(...emptyState(this.theme, w, { label: this.options.emptyDetail }));
@@ -451,7 +451,7 @@ export abstract class DockListScreen<T> implements Component {
 			width: w,
 			title: this.pane.title(this.options.detailTitle),
 			summary: clip(`  ${paint(this.theme, "faint", this.pane.subtitleLine())}`, w),
-			lead: facts,
+			lead,
 			body,
 			range,
 			hint: this.footer(w, this.detailHints(this.detailRow)),
