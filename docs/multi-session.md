@@ -12,7 +12,7 @@ page has its commands in full.
 | [`session-bus`](./extensions/session-bus.md) | discovery, mail, and path claims between sessions on one machine |
 | [`board`](./extensions/board.md) | the collection: one card per feature, and the round's rollup |
 | [`card`](./extensions/card.md) | one card by id: take it, contract it, present it, hand it on, close it |
-| [`team`](./extensions/team.md) | the `/team` round over the cards — who is live, and what waits on a decision |
+| [`board`](./extensions/board.md) | the `/team` round over the cards — who is live, and what waits on a decision |
 
 Nothing in them starts a process. A message lands in an inbox, so a session
 that is not running stays not running — and one listening with `wake` is woken for
@@ -186,6 +186,6 @@ extensions cost while they run, is [A minimal install](./minimal-install.md).
 - [Work a board](./tutorials/first-board.md) — one card through both signs.
 - [`board`](./extensions/board.md) — the collection, the lanes, and the store.
 - [`card`](./extensions/card.md) — one card's verbs, and the write boundary.
-- [`team`](./extensions/team.md) — the `/team` round, and who answers a label.
+- [`board`](./extensions/board.md) — the `/team` round, and who answers a label.
 - [`session-bus`](./extensions/session-bus.md) — labels, mail, claims, and TTLs.
 - [Security](./security.md) — the trust boundary the bus sits behind.

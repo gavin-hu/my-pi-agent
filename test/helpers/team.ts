@@ -11,7 +11,7 @@
  * bus: a suite that means a leave or a join records it instead.
  */
 
-import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/commands.ts";
+import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/board/round/commands.ts";
 import type { Register, Unregister } from "../../lib/session/client.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";

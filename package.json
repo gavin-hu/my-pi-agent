@@ -123,7 +123,6 @@
       "./extensions/memory/index.ts",
       "./extensions/context/index.ts",
       "./extensions/board/index.ts",
-      "./extensions/team/index.ts",
       "./extensions/session-bus/index.ts",
       "./extensions/wechat/index.ts",
       "./extensions/bytefly/index.ts"

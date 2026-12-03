@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RosterSession } from "../../lib/session/roster.ts";
-import { minuteOldCards } from "../../test/helpers/fixtures/board.ts";
+import type { RosterSession } from "../../../lib/session/roster.ts";
+import { minuteOldCards } from "../../../test/helpers/fixtures/board.ts";
 import { oneMember } from "./round.ts";
 
 const NOW = 1_000_000;

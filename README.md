@@ -79,7 +79,7 @@ Then, from inside Pi:
 
 ## What you get
 
-23 extensions, 4 packaged skills, and 2 themes, grouped by the work they serve.
+22 extensions, 4 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -96,9 +96,8 @@ and command surface, opening with its capabilities.
 | [`pending`](./docs/extensions/pending.md) | — | A count per source for what is pending, and how to expand it. |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, claims. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
-| [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead` | One board per repository: cards by id, and a lead whose pen signs. |
+| [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead`, `/team` | One board per repository: cards by id, a lead whose pen signs, and the round over who holds what. |
 | [`git`](./docs/extensions/git.md) | `git` | Read-only git inspection, with no shell. |
-| [`team`](./docs/extensions/team.md) | `/team` | The lead's round over that board, and its membership. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 
 ### Keep your work safe

@@ -221,12 +221,6 @@
       "summary": "One card by its id: take it, contract it, present it, move it, close it."
     },
     {
-      "path": "extensions/team.md",
-      "title": "team",
-      "group": "Plan and delegate",
-      "summary": "The /team round over the board: who is live, and what needs a decision."
-    },
-    {
       "path": "extensions/context.md",
       "title": "context",
       "group": "Plan and delegate",

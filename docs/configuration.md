@@ -208,7 +208,7 @@ store narrows on its next write.
 
 | Path | Holds | Written by | Mode |
 |---|---|---|---|
-| `bytefly.json` | the global document, one section per extension | `bytefly`'s settings screen, or `team`'s `/team join` | `—` |
+| `bytefly.json` | the global document, one section per extension | `bytefly`'s settings screen | `—` |
 | `memory.md` | global notes, injected into every run | [`memory`](./extensions/memory.md) | `0600` |
 | `agents/` | agent definitions a subagent may run | you | `—` |
 | `presence/` | this machine's own state, which a sync client must not replicate: one board's write lock per repository identity, and the host identity its bus records name | [`board`](./extensions/board.md), [`session-bus`](./extensions/session-bus.md) | `0700` |
@@ -235,7 +235,7 @@ writes, and whether it can be deleted:
 | Path | Holds | Written by | Safe to delete |
 |---|---|---|---|
 | `settings.json` | Pi's project settings, resource paths, and package declarations | `pi install --local`, or the settings screen's **Startup screen** and **Theme** rows | no — the project's packages go with it |
-| `bytefly.json` | this project's overrides, one section per extension | `bytefly`'s settings screen (**Project** scope), `team`'s `/team join`, or a hand edit | no |
+| `bytefly.json` | this project's overrides, one section per extension | `bytefly`'s settings screen (**Project** scope), or a hand edit | no |
 | `worktrees/` | managed checkouts, each on its own branch | [`worktree`](./extensions/worktree.md) | not while one is live; it prunes its own |
 | `agents/` | project agents, read-only | you | no |
 | `cache/` | the typecheck's build info and the gate's lock | `bun run check` | yes — the next run rewrites it |

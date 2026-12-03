@@ -51,7 +51,6 @@ import planMode from "../../extensions/plan/index.ts";
 import question from "../../extensions/question/index.ts";
 import sessionBus from "../../extensions/session-bus/index.ts";
 import subagent from "../../extensions/subagent/index.ts";
-import team from "../../extensions/team/index.ts";
 import todo from "../../extensions/todo/index.ts";
 import webAccess from "../../extensions/web-access/index.ts";
 import wechat from "../../extensions/wechat/index.ts";
@@ -111,7 +110,6 @@ const EXTENSIONS = [
 	webAccess,
 	wechat,
 	board,
-	team,
 	// The worktree tool's own renderers, not the extension's root-tool wrappers: the gallery
 	// draws tool blocks, and those wrappers shadow `edit`/`write`/`bash` for a session that is
 	// isolated, which no fixture here is.

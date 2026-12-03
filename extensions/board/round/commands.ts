@@ -13,7 +13,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { labelKey } from "../../lib/session/who.ts";
+import { labelKey } from "../../../lib/session/who.ts";
 import {
 	createDeliver,
 	createRegister,
@@ -22,9 +22,9 @@ import {
 	type Register,
 	type Registered,
 	type Unregister,
-} from "../../lib/session/client.ts";
-import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
-import { type BoardSession, stateOfRecord, wordOf } from "../../lib/workflow/session.ts";
+} from "../../../lib/session/client.ts";
+import { LEAD_ROUND } from "../../../lib/workflow/round-text.ts";
+import { type BoardSession, stateOfRecord, wordOf } from "../../../lib/workflow/session.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 
 /** The command's name, which is also the word a user types. */
@@ -141,9 +141,9 @@ export function registerCommands(
 				const door = await standing();
 				// The take decides the name before anything is written, so a refused one is a record that
 				// never changed — the same order every locked write keeps, done before the bus is asked at all.
-				const { namePool } = await import("../../lib/workflow/join.ts");
-				const { takeName } = await import("../../lib/team/name.ts");
-				const { displayName, teamPatch, teammateOf } = await import("../../lib/team/teammate.ts");
+				const { namePool } = await import("../../../lib/workflow/join.ts");
+				const { takeName } = await import("../../../lib/team/name.ts");
+				const { displayName, teamPatch, teammateOf } = await import("../../../lib/team/teammate.ts");
 				const pool = await namePool(session, ctx.cwd, me.name);
 				const answer = takeName({ ...pool, id: me.id, ...(label === "" ? {} : { wanted: label }), take });
 				if (answer.kind === "refused") {
@@ -218,7 +218,7 @@ export function registerCommands(
 			const now = session.now();
 			// The name a row draws is on its own record since #1099, so both shapes share one projection and
 			// no directory: the listing printed the slot where the round printed the record's label (#1083).
-			const { namedRows } = await import("../../lib/team/teammate.ts");
+			const { namedRows } = await import("../../../lib/team/teammate.ts");
 			const named = roster === undefined ? undefined : namedRows(roster);
 			// Loaded here rather than at registration: a session that never prints the round pays nothing
 			// for it, which is what keeps this entry's module count where the budget holds it.
@@ -246,7 +246,7 @@ async function leaveWord(
 ): Promise<{ text: string; level: "info" | "warning"; left: boolean }> {
 	// Loaded from the handler, the way the round and the standing's door are: `/team leave` is not on
 	// the path a session pays for at registration.
-	const { formatReleased, formatStillOn, leaveTeam } = await import("../../lib/workflow/leave.ts");
+	const { formatReleased, formatStillOn, leaveTeam } = await import("../../../lib/workflow/leave.ts");
 	const facts = await leaveTeam({ session, ctx, leave, door: "team" });
 	switch (facts.kind) {
 		case "blocked":
