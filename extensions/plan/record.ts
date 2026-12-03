@@ -135,7 +135,7 @@ const BLOCK_OPEN = /^---\s*$/;
  * Exported because a reader deciding which schema a file is in asks the same question this
  * module answers when it parses one: two answers would be two rules for one file.
  */
-export function startsBlock(content: string): boolean {
+export function opensPromiseBlock(content: string): boolean {
 	return BLOCK_OPEN.test(content.split("\n")[0] ?? "");
 }
 /** A `key: value` at the block's own indentation. */
