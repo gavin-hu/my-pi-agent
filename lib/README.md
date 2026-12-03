@@ -132,10 +132,8 @@ one flat namespace.
 | [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `presentGate`, `present`. |
 | [`workflow/decide.ts`](./workflow/decide.ts) | The pen answering a parked card. |
 | [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or reclaim. |
-| [`workflow/changelog.ts`](./workflow/changelog.ts) | The `[Unreleased]` line and the edits a landing sets aside: `headingFor`, `insertBullet`, `referencesOf`, `linkMoves`, `CHANGELOG_SECTIONS`. |
-| [`workflow/changelog-plan.ts`](./workflow/changelog-plan.ts) | The changelog a landing leaves, or why it refuses: `ChangelogPlan`, `changelogPlan`. |
-| [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`, `landBullet`. |
-| [`workflow/land-verb.ts`](./workflow/land-verb.ts) | Which verb runs: `VERB_SOURCES`, `verbSources`, `verbFingerprint`, `IMPORTED_LAND_FINGERPRINT`, `staleVerb`, `signedVerb`, `SignedVerb`. |
+| [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words, and the release's: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`. |
+| [`workflow/land-verb.ts`](./workflow/land-verb.ts) | Which verb runs: `VERB_SOURCES`, `verbFingerprint`, `IMPORTED_LAND_FINGERPRINT`, `staleVerb`. |
 | [`workflow/git-call.ts`](./workflow/git-call.ts) | One git answer, folded: `Call`, `GitCall`, `short`, `firstLine`. |
 | [`workflow/land.ts`](./workflow/land.ts) | The landing verb: `landCard`, `parseNumstat`, `RunGit`. |
 | [`workflow/stale-rule.ts`](./workflow/stale-rule.ts) | `RULE_SOURCES`, `digestOf`, `staleRule`. |

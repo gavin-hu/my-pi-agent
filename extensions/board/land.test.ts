@@ -3,8 +3,9 @@
  *
  * The seam is a fake `RunGit`, so every case is a script of git's answers rather than a
  * repository: what is pinned here is the order the commands run in, the exact argv of the two that
- * can destroy work (`reset --keep`, never `--hard`; `push <remote> <branch>:<branch>`, never bare),
- * and that a failure after the merge says the merge was undone.
+ * touch work (`merge --no-ff`, never a `commit`; `reset --keep`, never `--hard`), and that a failure
+ * after the merge says the merge was undone. The verb pushes nothing: a landing leaves `main` ahead
+ * of `origin/main` and the answer names the push a person owes.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -21,10 +22,8 @@ import {
 	Answer,
 	BASE,
 	BRANCH,
-	CHANGELOG,
 	cleanLanding,
 	fakeGit,
-	LANDED,
 	landingWith,
 	MERGE,
 	REVIEWED,
@@ -74,9 +73,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 	});
 
 	test("aborts a conflicting merge and says the branch is untouched", async () => {
-		const { git, answer } = landingWith(
-			cleanLanding({ merge: { code: 1, stdout: "CONFLICT (content): CHANGELOG.md" } }),
-		);
+		const { git, answer } = landingWith(cleanLanding({ merge: { code: 1, stdout: "CONFLICT (content): own.ts" } }));
 		expect(await answer).toMatchObject({ error: expect.stringContaining("the branch is untouched") });
 		expect(git.calls).toContainEqual(["merge", "--abort"]);
 		expect(git.argv("reset")).toEqual([]);
@@ -97,12 +94,14 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		expect(git.argv("reset").at(0)).toEqual(["reset", "--keep", BASE]);
 	});
 
-	test("undoes the merge when the push is refused, and says the remote moved", async () => {
-		const { git, answer } = landingWith(
-			cleanLanding({ push: { code: 1, stderr: "! [rejected] main -> main (fetch first)" } }),
-		);
-		expect(await answer).toMatchObject({ error: expect.stringContaining("the remote moved") });
-		expect(git.argv("reset").at(0)).toEqual(["reset", "--keep", BASE]);
+	test("lands the merge and owes the push, running no push of its own", async () => {
+		// The verb's last act is the proof: publishing is the person's, so the answer names the ref
+		// that is now behind the merge rather than moving it — and no argv ever spells `push`.
+		const { git, answer } = landingWith(cleanLanding());
+		const landed = await answer;
+		if ("error" in landed) throw new Error(landed.error);
+		expect(landed).toMatchObject({ merge: MERGE, owed: "origin main" });
+		expect(git.argv("push")).toEqual([]);
 	});
 });
 
@@ -117,9 +116,6 @@ describe("parseNumstat", () => {
 });
 
 describe("landCardDoor — the seat's questions, before any git", () => {
-	// A door case names no repository, and a landing writes one file: the recorder keeps the suite
-	// honest about the write without inventing a checkout for it.
-	const NO_WRITE = () => {};
 	const EXECUTED: Card = boardCard("856", {
 		lane: "execute",
 		title: "board: land is a reviewed card's verb, not a mode exit",
@@ -190,7 +186,6 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			notify,
 			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
-			write: NO_WRITE,
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
@@ -205,7 +200,6 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			notify,
 			...seated(card),
 			ctx: { cwd: "/checkout" },
-			write: NO_WRITE,
 			me: { id: "gavin", label: "gavin" },
 			card: "1",
 		});
@@ -219,58 +213,29 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			notify,
 			...seated(boardCard("1", { lane: "execute" })),
 			ctx: { cwd: "/checkout" },
-			write: NO_WRITE,
 			me: { id: "gavin", label: "gavin" },
 			card: "1",
 		});
 		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("has no spot-check") });
 	});
 
-	test("lands through the door: the line names the merge, the proof and the push", async () => {
+	test("lands through the door: the line names the merge, the proof and the push it owes", async () => {
 		const { pi, git, notify } = host(cleanLanding());
 		const answer = await landCardDoor({
 			pi,
 			notify,
 			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
-			write: NO_WRITE,
 			me: { id: "gavin", label: "gavin" },
 			card: "856",
 		});
 		expect(answer).toMatchObject({
 			kind: "landed",
-			text: "Landed: merge 44444444 — merge(board): land is a reviewed card's verb, not a mode exit (#856)\nproof: CHANGELOG.md 2/0 · extensions/board/lead-gate.test.ts 59/0 · pushed origin main\n  told jack",
+			text: "Landed: merge 44444444 — merge(board): land is a reviewed card's verb, not a mode exit (#856)\nproof: extensions/board/lead-gate.test.ts 59/0\npublish: git push origin main\n  told jack",
 		});
-		expect(git.calls.at(-1)).toEqual(["push", "origin", "main:main"]);
-	});
-
-	test("lands a card the section already names, and says already stated", async () => {
-		// The base is the first landing's file: it already carries this card's line, while the branch
-		// forked before it and never edited the changelog. The landing writes nothing and says so.
-		const { pi, notify } = host(
-			cleanLanding({
-				[`show ${BASE}:CHANGELOG.md`]: { stdout: LANDED },
-				[`merge-base ${BASE}`]: { stdout: REVIEWED },
-				[`show ${REVIEWED}:CHANGELOG.md`]: { stdout: CHANGELOG },
-				[`show ${MERGE}:CHANGELOG.md`]: { stdout: LANDED },
-				"diff --numstat": { stdout: "0\t0\tCHANGELOG.md\n1\t0\town.ts\n" },
-			}),
-		);
-		const answer = await landCardDoor({
-			pi,
-			notify,
-			...seated(EXECUTED),
-			ctx: { cwd: "/checkout" },
-			write: NO_WRITE,
-			me: { id: "gavin", label: "gavin" },
-			card: "856",
-		});
-		expect(answer).toMatchObject({
-			kind: "landed",
-			text: expect.stringContaining(
-				"already stated — the section already names this card, so no second bullet was written.",
-			),
-		});
+		// The last thing the door runs is the proof; the push is the person's, printed rather than made.
+		expect(git.calls.at(-1)).toEqual(["diff", "--numstat", BASE, MERGE]);
+		expect(git.argv("push")).toEqual([]);
 	});
 
 	test("tells the holder the merge is theirs to close, once, as the event the close hangs off", async () => {
@@ -282,7 +247,6 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			notify,
 			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
-			write: NO_WRITE,
 			me: { id: "gavin", label: "gavin" },
 			card: "856",
 		});
@@ -293,7 +257,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 	});
 
 	test("a refused send costs a clause, and the landing stands", async () => {
-		// The merge is pushed before the message is composed, so a bus that refuses can never undo
+		// The merge is on `main` before the message is composed, so a bus that refuses can never undo
 		// it: the seat reads who was not told, and the card is landed all the same.
 		const { pi, git, notify } = host(cleanLanding(), { fail: "the session bus is not loaded" });
 		const answer = await landCardDoor({
@@ -301,12 +265,11 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			notify,
 			...seated(EXECUTED),
 			ctx: { cwd: "/checkout" },
-			write: NO_WRITE,
 			me: { id: "gavin", label: "gavin" },
 			card: "856",
 		});
 		expect(answer.kind).toBe("landed");
 		expect(answer.kind === "landed" ? answer.text : "").toContain("jack was not told (the session bus is not loaded)");
-		expect(git.calls.at(-1)).toEqual(["push", "origin", "main:main"]);
+		expect(git.argv("push")).toEqual([]);
 	});
 });

@@ -1,19 +1,22 @@
 /**
- * The merge subject a card earns, and the bullet its landing writes.
+ * The merge subject a card earns, and the words a release reads back out of it.
  *
- * Both are derived from the record rather than supplied, because a landed sha cannot be repaired:
- * a title is already the sentence about what moved, and the paths already name the surface a reader
- * looks for. The subject states that once — `merge(<scope>): <title> (#<id>)` — and the bullet is the
- * same sentence as the changelog spells it, which is the one line a landing adds to the signed tree.
+ * Derived rather than supplied, because a landed sha cannot be repaired: a title is already the
+ * sentence about what moved, and the paths already name the surface a reader looks for. The subject
+ * states that once — `merge(<scope>): <title> (#<id>)` — and its trailing id is the board's
+ * declaration grammar, which `landing.ts` reads to name a landing no merge can carry (#440, #1070).
+ *
+ * The landing writes no changelog: a release derives that section from the cards it landed, and
+ * reads the same two facts here — {@link landScope} and {@link landTitle} — so one sentence is
+ * spelled in one place whichever surface asks for it.
  *
  * Pure: paths in, words out, no git and no filesystem, so the landing keeps its commands and this
  * keeps the reading. It moved out of `land.ts` when the bullet arrived and took the verb past its
- * 600-line bar.
+ * 600-line bar; the bullet has gone, and the words stayed because the subject still earns them.
  */
 
 import { posixPath } from "../core/path.ts";
 import type { Card } from "../board/card.ts";
-import { lowerFirst } from "./changelog.ts";
 
 /**
  * A card's title often opens with its scope — `board:`, or the `docs(board):` a typed title uses.
@@ -149,23 +152,16 @@ export function landScopeProblem(card: Pick<Card, "title" | "paths">): string | 
  * sentence about what moved, and the one `scope:` prefix a title often carries is dropped so the
  * subject states it once.
  */
-/** A card's title as a landing states it: the one `scope:` prefix dropped, whitespace collapsed. */
-function landTitle(card: Pick<Card, "title">): string {
+/**
+ * A card's title as a landing states it: the one `scope:` prefix dropped, whitespace collapsed.
+ *
+ * Exported because the release reads it too: a changelog bullet is this sentence with its first
+ * word lowercased, so the two surfaces cannot come to spell a card two ways.
+ */
+export function landTitle(card: Pick<Card, "title">): string {
 	return card.title.replace(TITLE_SCOPE, "").replace(/\s+/g, " ").trim();
 }
 
 export function landSubject(card: Pick<Card, "id" | "title" | "paths">): string {
 	return `merge(${landScope(card)}): ${landTitle(card)} (#${card.id})`;
-}
-
-/**
- * The bullet this card's landing writes into `CHANGELOG.md`: the subject's scope and title, and the id.
- *
- * Derived rather than typed for the subject's own reason — a landed sha cannot be repaired — and for
- * one more: this line is the only difference between the signed tree and the landed one, so it has to
- * be the record's sentence rather than a second copy of it. Its first word is lowercased where the
- * file's own bullets all open that way; `lowerFirst` says where that stops.
- */
-export function landBullet(card: Pick<Card, "id" | "title" | "paths">): string {
-	return `- \`${landScope(card)}\`: ${lowerFirst(landTitle(card))} (#${card.id})`;
 }

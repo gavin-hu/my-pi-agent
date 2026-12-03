@@ -95,7 +95,6 @@ describe("the seat a landing asks for", () => {
 			notify,
 			...door({ read: leased(HOLDER.id), now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
-			write: () => undefined,
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
@@ -109,7 +108,6 @@ describe("the seat a landing asks for", () => {
 			notify,
 			...door({ read: { kind: "none" }, now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
-			write: () => undefined,
 			me: { id: "s-tom", label: "tom", seat: "held" },
 			card: "856",
 		});
@@ -123,7 +121,6 @@ describe("the seat a landing asks for", () => {
 			notify,
 			...door({ read: leased(HOLDER.id, NOW - 60_000), now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
-			write: () => undefined,
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
@@ -141,7 +138,6 @@ describe("the seat a landing asks for", () => {
 			notify,
 			...door({ read: leased("s-jack"), now: NOW, namer }),
 			ctx: { cwd: "/checkout" },
-			write: () => undefined,
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
@@ -163,7 +159,6 @@ describe("the seat a landing asks for", () => {
 				namer,
 			}),
 			ctx: { cwd: "/checkout" },
-			write: () => undefined,
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
