@@ -1,12 +1,13 @@
 /**
- * Configuration for the watch extension.
+ * Configuration for the watch half.
  *
- * The `watch` section of the shared `bytefly.json` (global then project,
- * project wins). Missing or malformed documents are ignored, and every value is
- * clamped to a safe range.
+ * The `watch` section of the shared `bytefly.json` (global then project, project wins), with
+ * its defaults and its clamp here and its load in `../config.ts`, which owns the entry's one
+ * deferral of the document: both halves read it at the same session start (card #1193).
  */
 
 import { clampInteger } from "../../../lib/core/value.ts";
+import { type ConfigLoader, loadSection } from "../config.ts";
 
 export interface WatchConfig {
 	/** Allow starting watchers; false refuses `add`. Default: true. */
@@ -88,8 +89,6 @@ export function normalizeConfig(raw: Record<string, unknown> | undefined, base: 
 	};
 }
 
-/** Load the effective config for a working directory. */
-export async function loadConfig(cwd: string): Promise<WatchConfig> {
-	const { loadConfigSection } = await import("../../../lib/host/config.ts");
-	return loadConfigSection(cwd, "watch", DEFAULT_CONFIG, normalizeConfig);
-}
+/** Load the effective `watch` config for a working directory. */
+export const loadConfig = (cwd: string, load?: ConfigLoader): Promise<WatchConfig> =>
+	loadSection(cwd, "watch", DEFAULT_CONFIG, normalizeConfig, load);
