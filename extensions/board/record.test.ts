@@ -23,6 +23,7 @@ import { formatBoard, formatCard } from "../../lib/workflow/row.ts";
 import { registerTools } from "./tools.ts";
 import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -211,7 +212,7 @@ describe("the archive result", () => {
 	/** Both tools over this suite's harness: the details a call hands the transcript block. */
 	async function archiveTool() {
 		const suite = board();
-		registerTools(suite.harness.fake.pi, suite.harness.runtime);
+		registerTools(suite.harness.fake.pi, suite.harness.runtime, { defer: stubDeferred() });
 		const tool = suite.harness.fake.pi.tools.get(BOARD_TOOL);
 		if (!tool) throw new Error("the board tool was not registered");
 		const cardTool = suite.harness.fake.pi.tools.get(CARD_TOOL);
@@ -306,7 +307,7 @@ describe("a session that cannot say who it is", () => {
 				throw new Error("the roster is unreadable");
 			},
 		};
-		registerTools(harness.fake.pi, blind);
+		registerTools(harness.fake.pi, blind, { defer: stubDeferred() });
 		const tool = harness.fake.pi.tools.get(BOARD_TOOL);
 		if (!tool) throw new Error("the board tool was not registered");
 		const result = (await tool.execute("call-1", { action: "read" }, undefined, undefined, harness.ctx)) as {

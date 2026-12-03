@@ -15,6 +15,7 @@ import { advance } from "../../test/helpers/board-flow.ts";
 import { drawnOf } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { viewOf } from "./snapshot.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -34,6 +35,8 @@ describe("a plan that is gone", () => {
 		await advance(store, card.id, "execute", { owner: ME, planPath: path }, NOW);
 		const snapshot = () =>
 			viewOf({
+				readSeat: async (dir) => (await stubDeferred().seatLease.get()).readSeat(dir),
+				namedRows: async (rows) => (await stubDeferred().teammate.get()).namedRows(rows),
 				store,
 				now: () => NOW,
 				bus: async () => ({ roster: undefined, waiting: { messages: [], replies: new Set<string>() } }),
@@ -67,6 +70,8 @@ describe("a plan that is gone", () => {
 		rmSync(path, { force: true });
 
 		const view = await viewOf({
+			readSeat: async (dir) => (await stubDeferred().seatLease.get()).readSeat(dir),
+			namedRows: async (rows) => (await stubDeferred().teammate.get()).namedRows(rows),
 			store,
 			now: () => NOW,
 			bus: async () => ({ roster: undefined, waiting: { messages: [], replies: new Set<string>() } }),

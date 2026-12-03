@@ -290,12 +290,18 @@ describe("watch transcript view", () => {
 });
 
 describe("WatchListComponent", () => {
-	function build(onStop: (id: string) => void = () => {}) {
-		const watches = [record()];
+	function build(onDrop: (id: string) => void = () => {}, watch = record()) {
+		const watches = [watch];
 		return new WatchListComponent(
 			() => watches,
 			fakeTheme,
-			{ lines: () => ({ lines: ["error: boom"], more: false }), stop: onStop, clear: () => {} },
+			{
+				lines: () => ({ lines: ["error: boom"], more: false }),
+				drop: async (row) => {
+					onDrop(row.id);
+					return `Dropped ${row.id}.`;
+				},
+			},
 			() => {},
 			() => {},
 			24,
@@ -315,12 +321,28 @@ describe("WatchListComponent", () => {
 		expect(component.render(80).join("\n")).toContain("error: boom");
 	});
 
-	test("stopping a running watcher asks for confirmation", () => {
-		const stopped: string[] = [];
-		const component = build((id) => stopped.push(id));
-		component.handleInput("x");
-		expect(component.render(80).join("\n")).toContain("Stop w1");
-		component.handleInput("y");
-		expect(stopped).toEqual(["w1"]);
+	test("x stops a running watcher after a prompt, and drops a stopped one", () => {
+		const dropped: string[] = [];
+		const running = build((id) => dropped.push(id));
+		running.handleInput("x");
+		expect(running.render(80).join("\n")).toContain("Stop w1");
+		running.handleInput("y");
+		expect(dropped).toEqual(["w1"]);
+
+		const stopped = build((id) => dropped.push(id), record({ id: "w2", status: "stopped" }));
+		stopped.handleInput("x");
+		expect(stopped.render(80).join("\n")).toContain("Drop w2? Its matches go with it. y/N");
+		stopped.handleInput("y");
+		expect(dropped).toEqual(["w1", "w2"]);
+	});
+
+	test("d and K are not keys: no prompt, no door", () => {
+		const dropped: string[] = [];
+		for (const key of ["d", "K"]) {
+			const component = build((id) => dropped.push(id));
+			component.handleInput(key);
+			expect(component.render(80).join("\n")).not.toContain("y/N");
+		}
+		expect(dropped).toEqual([]);
 	});
 });

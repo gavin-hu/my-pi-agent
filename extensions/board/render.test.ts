@@ -15,6 +15,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -22,7 +23,7 @@ afterAll(() => temps.flush());
 /** The registered tools, and the calls a case needs to make a board worth listing. */
 function harness() {
 	const board = boardHarness({ now: 50_000, track: temps.track });
-	registerTools(board.fake.pi, board.runtime, {});
+	registerTools(board.fake.pi, board.runtime, { defer: stubDeferred() });
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");

@@ -37,6 +37,7 @@ import { type BoardStore } from "../../lib/workflow/door.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
+import type { BoardDeferred } from "./index.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
 import { BOARD_CLIENT_JS } from "./view/client.ts";
 import { type PageView, renderBoardPage } from "./view/page.ts";
@@ -93,6 +94,13 @@ export type PageStart =
 
 /** Test seams and the one place a caller may redirect the browser. */
 export interface BoardPageDeps {
+	/**
+	 * The entry's record of deferred modules.
+	 *
+	 * Required, so a leaf below never keeps a fallback `import()` of a module the record already loads
+	 * (#1208); a suite builds one through `test/helpers/board.ts`.
+	 */
+	defer: BoardDeferred;
 	/** Record the tab the page asked for, instead of launching one (tests). */
 	open?: (url: string) => void;
 	/** Drive the launcher to a failure, so a case sees the notice (tests). */
@@ -261,6 +269,8 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				bus: () => runtime.bus(ctx.cwd),
 				host: () => runtime.host(),
 				planDir: () => runtime.planDir(ctx.cwd),
+				readSeat: async (dir) => (await deps.defer.seatLease.get()).readSeat(dir),
+				namedRows: async (rows) => (await deps.defer.teammate.get()).namedRows(rows),
 			});
 			const started = await createBoardServer({
 				mount: deps.mount,

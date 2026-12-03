@@ -8,18 +8,17 @@ to the next turn, one set of chips.
 
 <img src="../../assets/screens/watch.png" alt="The /watchers screen: a Watchers title rule with a running and match summary, a selected file watcher and a finished command watcher, the focused watcher's path and pattern with its line and match counts, and the key hints" width="1680" height="436">
 
-<img src="../../assets/screens/job.png" alt="The /jobs screen: a title rule with four jobs, two running, one failed, one peer and one held; rows carrying j2, j1, j3, and j4 with their commands and elapsed times, the failed row tagged held; the focused job's command, working directory, pid, and last output line; and the close, select, logs, claim, kill, and clear hints" width="1600" height="576">
+<img src="../../assets/screens/job.png" alt="The /jobs screen: a summary counting one unreported, one failed, two running, one peer and four jobs; the held row j4 first with its exit code, then two running rows with their clocks and a finished one with exit 0; the focused job's command, working directory, outcome and last output line; and the close, select, logs and drop hints" width="1600" height="576">
 
 - **Started immediately, in the background**, with stdout and stderr streamed to a
   log that rotates instead of filling the disk.
-- **Two screens**: `/jobs` lists running jobs first, then recent ones; `/watchers`
+- **Two screens**: `/jobs` lists what needs you first, then recent ones; `/watchers`
   lists each watcher with its match count and its last match.
 - **A finish or a match can reach you**: the next turn opens with a count and the
   command that expands it, or — with `wake` — it raises a turn as soon as the agent
   is idle.
 - **`detached` keeps a job when the session ends**; watchers are session-only.
-- **Everything is bounded**: log segments, matches per watcher, raw lines, long
-  lines, and how many of each run at once.
+- **Everything is bounded**: log segments, matches per watcher, long lines, and how many run at once.
 
 ## What you can do
 
@@ -31,7 +30,7 @@ to the next turn, one set of chips.
 | Watch a log for errors | ask: "watch server.log for ERROR and tell me" |
 | Read what a watcher matched | `/watchers matches <id>`, or `Enter` on the screen |
 | Be woken by a finish or a match | ask for a wake, or set `wakeOnFinish`/`wakeOnMatch` |
-| Kill a job, stop a watcher | `d` / `x` on either screen (both ask), or ask |
+| End a job or a watcher | `x` on either screen — stop it while it runs, drop it once it stopped — or ask |
 | Feed a running program | a job started with stdin |
 | Keep a job past the session | start it detached |
 
@@ -41,9 +40,10 @@ to the next turn, one set of chips.
 Run the full test suite in the background, and watch its log for FAIL.
 ```
 
-`/jobs` shows the run; `/watchers` shows the matches as they land, each with its
-line. On either screen `↑`/`↓` or `j`/`k` select, `g`/`G` jump to the ends, `Enter`
-or `l` opens, `a` claims a held job, `d`/`x` stops after a `y`/`N` prompt, and `Esc` closes.
+`/jobs` shows the run; `/watchers` shows the matches as they land, each with its line. On
+either screen `↑`/`↓` or `j`/`k` select, `g`/`G` jump to the ends, `Enter` opens, and `x` ends
+the row after a `y`/`N` prompt: stop it while it runs, drop it once it stopped, and on a held
+row take its outcome over first.
 [Run long work in the background](../tutorials/first-background.md) walks the pair.
 
 ## Reference
@@ -70,7 +70,7 @@ its own command, so a log line never spends the turn's context. A `wake` source 
 one triggered turn as soon as the agent is idle, including right after a running turn
 settles; with `notify` on, a waking match also leaves the terminal. A job whose session
 is gone is **held**: `/jobs` marks it, any session may read it, and nobody is told
-until someone claims it with `a` there or `/jobs claim <id>`. The daemon refuses while
+until someone takes it with `x` there — which claims it first — or `/jobs claim <id>`. The daemon refuses while
 the owner still holds a lease — that session will be told — and a resumed owner is not
 an orphan, because it is the same address.
 
@@ -79,11 +79,11 @@ job whose daemon died before reaping it is settled from the code its shell trapp
 beside it, and the daemon that takes the store over re-asks that pid every second
 until it turns, so a crash under a live child leaves no row reading `running`.
 
-**Where they live.** `~/.pi/agent/repos/<repo-id>/jobs/` holds the daemon's
-`jobd.sock` and `jobd.pid` and one directory per job: `meta.json`, `exit`, and
-`log`/`log.1`. A store an older build left at `~/.pi/agent/jobs/<project>/` is taken
-across once, its `registry-*.json` files becoming job directories. Watchers are live
-state in memory, so a resumed session starts with none.
+**Where they live.** `~/.pi/agent/repos/<repo-id>/jobs/` holds the daemon's `jobd.sock` and `jobd.pid`
+and one directory per job: `meta.json`, `exit`, `log`/`log.1`. An older build's store at
+`~/.pi/agent/jobs/<project>/` is taken across once; watchers are memory, so a resumed session starts
+with none. A job's directory leaves whole when `x` drops it or `job.maxJobs` takes the oldest; to
+empty the store, stop the daemon and delete that directory — the one door that can take a live pid.
 
 **When it does not answer.** A connect, a subscribe and a reply each carry a bound, so a
 daemon that is there and silent becomes a line in the result — `the job daemon did not

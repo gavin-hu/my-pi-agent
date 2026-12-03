@@ -16,6 +16,7 @@ import { recordingLaunch } from "../../test/helpers/launcher.ts";
 import { markRemote, quietChannel } from "../../test/helpers/remote-ui.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { createBoardPage } from "./page.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -35,6 +36,7 @@ function harness(
 	const board = boardHarness({ now: NOW, track: temps.track, ...options });
 	const opened: string[] = [];
 	const page = createBoardPage(board.runtime, {
+		defer: stubDeferred(),
 		// A real server with no session behind it: the socket `serve` would have handed over.
 		mount: testMountSource(),
 		session: () => "s1",
