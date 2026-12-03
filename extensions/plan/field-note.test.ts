@@ -97,7 +97,12 @@ const NOTES = [
 ];
 
 /** A plan written by the store, so the whole path is what is under test. */
-async function written(): Promise<{ root: string; store: ReturnType<typeof createPlanStore>; path: string; relative: string }> {
+async function written(): Promise<{
+	root: string;
+	store: ReturnType<typeof createPlanStore>;
+	path: string;
+	relative: string;
+}> {
 	const root = tempDir("pi-plan-note-");
 	const store = createPlanStore(planRepoPi(root));
 	const file = await store.write(root, { title: "Add rate limiting", content: composed() });
@@ -117,7 +122,11 @@ describe("a note on a row", () => {
 		const file = await store.read(root, relative);
 		expect(file).toBeDefined();
 		if (!file) return;
-		const schemaTwo = withFieldNotes(file.content, [{ field: "outcome", author: "lily", text: "say what it answers" }], "lily");
+		const schemaTwo = withFieldNotes(
+			file.content,
+			[{ field: "outcome", author: "lily", text: "say what it answers" }],
+			"lily",
+		);
 		const second = readPlanDocument(schemaTwo);
 		expect(second.ok).toBe(true);
 		if (!second.ok) return;
@@ -140,7 +149,11 @@ describe("a note on a row", () => {
 		const twice = withFieldNotes(once, NOTES, "lily");
 		expect(readPlanDocument(twice)).toEqual(readPlanDocument(once));
 
-		const theirs = withFieldNotes(once, [{ field: "outcome", author: "sam", text: "and what it does with a burst" }], "sam");
+		const theirs = withFieldNotes(
+			once,
+			[{ field: "outcome", author: "sam", text: "and what it does with a burst" }],
+			"sam",
+		);
 		const read = readPlanDocument(theirs);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
@@ -166,9 +179,9 @@ describe("a note the plan cannot show", () => {
 		expect(() => withFieldNotes(composed(), [{ field: "design", author: "lily", text: "x" }], "lily")).toThrow(
 			FieldNoteRefused,
 		);
-		expect(() => withFieldNotes(composed(), [{ field: "outcome", index: 3, author: "lily", text: "x" }], "lily")).toThrow(
-			FieldNoteRefused,
-		);
+		expect(() =>
+			withFieldNotes(composed(), [{ field: "outcome", index: 3, author: "lily", text: "x" }], "lily"),
+		).toThrow(FieldNoteRefused);
 	});
 
 	test("a note with no words is refused", () => {

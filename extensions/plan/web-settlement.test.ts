@@ -36,6 +36,8 @@ describe("review settlement", () => {
 			role: () => "owner",
 			mine: () => [{ anchor: 1 }],
 			annotations: () => [{ anchor: 1 }, { anchor: 2 }],
+			notes: () => [{ field: "outcome", text: "say more" }],
+			mineNotes: () => [{ field: "outcome", text: "say more" }],
 			// The revision this page rendered: every write posts it back.
 			rev: () => "7cfd09448eea",
 			settled: () => false,
@@ -81,7 +83,11 @@ describe("review settlement", () => {
 		await submitAnnotations(reviewer.deps, "/api/comment", "posted", "failed: ", null);
 		// The reviewer's payload is her own write, not the page's whole comment list — and it
 		// names the revision her page rendered, which is what the server anchors the write to.
-		expect(sent).toEqual({ annotations: [{ anchor: 1 }], rev: "7cfd09448eea" });
+		expect(sent).toEqual({
+			annotations: [{ anchor: 1 }],
+			notes: [{ field: "outcome", text: "say more" }],
+			rev: "7cfd09448eea",
+		});
 	});
 
 	test("a success clears the draft, paints the sentence, and reports it once", async () => {

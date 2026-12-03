@@ -58,10 +58,7 @@ export function coerceFieldNotes(value: unknown): FieldNote[] | undefined {
 		const held = item as Record<string, unknown>;
 		if (typeof held.field !== "string" || held.field === "") return undefined;
 		if (typeof held.text !== "string" || held.text.trim() === "") return undefined;
-		if (
-			held.index !== undefined &&
-			(typeof held.index !== "number" || !Number.isInteger(held.index) || held.index < 0)
-		)
+		if (held.index !== undefined && (typeof held.index !== "number" || !Number.isInteger(held.index) || held.index < 0))
 			return undefined;
 		if (held.author !== undefined && typeof held.author !== "string") return undefined;
 		notes.push({
@@ -102,7 +99,11 @@ export function mergeFieldNotes(
 			continue;
 		}
 		stated.delete(rowKey(comment));
-		merged.push({ ...note, author, ...(comment.text === note.text && comment.resolved !== undefined ? { resolved: comment.resolved } : {}) });
+		merged.push({
+			...note,
+			author,
+			...(comment.text === note.text && comment.resolved !== undefined ? { resolved: comment.resolved } : {}),
+		});
 	}
 	for (const note of stated.values()) merged.push({ ...note, author });
 	return merged;

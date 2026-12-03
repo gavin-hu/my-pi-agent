@@ -74,7 +74,12 @@ export interface ReviewContext {
 	 * `notes` are the field notes the same page wrote, and they ride the same write: one save,
 	 * one revision guard, one byte cap, and neither channel can land without the other.
 	 */
-	save: (annotations: PlanAnnotation[], notes: readonly FieldNote[], caller: ReviewCaller, rev: string) => Promise<SaveResult>;
+	save: (
+		annotations: PlanAnnotation[],
+		notes: readonly FieldNote[],
+		caller: ReviewCaller,
+		rev: string,
+	) => Promise<SaveResult>;
 	/** Start sharing the review, or report why it cannot be shared. */
 	share: () => Promise<ShareResult>;
 	/** Mint one more reviewer link, so each teammate holds their own. */

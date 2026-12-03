@@ -36,6 +36,11 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   // own words: a plan that moved and a link bound to another name both land here.
   var PLAN_MOVED = "The plan changed on disk \u2014 reload to review again.";
   var annotations = Array.isArray(data.annotations) ? data.annotations.slice() : [];
+  /**
+   * The field notes the plan carries, and the ones this tab added: the same list the page draws
+   * under a promise row, so a repaint reads it instead of the DOM.
+   */
+  var fieldNotes = Array.isArray(data.fieldNotes) ? data.fieldNotes.slice() : [];
   var saved = false;
   var approved = false;
   var closed = false;
