@@ -22,6 +22,16 @@ export const BOARD_CLASS = {
 	picker: "board-picker",
 	progress: "board-progress",
 	filter: "board-filter",
+	// The × beside the quick open, which is the way back for a mouse while the palette is closed.
+	filterClear: "board-filter-clear",
+	// The palette's panel: a panel width of its own, so the list is a column of one-line rows.
+	filterPanel: "board-filter-dialog__panel",
+	// One ranked match: the number a transcript prints, the lane, what it says, and whose it is.
+	match: "board-match",
+	matchRef: "board-match__ref",
+	matchLane: "board-match__lane",
+	matchTitle: "board-match__title",
+	matchOwner: "board-match__owner",
 	noCards: "board-no-cards",
 	skeleton: "board-skeleton",
 

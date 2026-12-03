@@ -276,17 +276,20 @@ export function laneSince(card: Card): number | undefined {
 }
 
 /**
- * Whether `query` names `card`: its id, its title, its holder, its kind, a path hint, its plan,
- * or a note.
+ * How strongly `query` names `card`, or `undefined` when it does not.
  *
- * The page's filter and `board read`'s `query` are the same question, so they are the
- * same rule here — and the same *body*: this function's source is spliced into the
- * browser bundle as `MATCHES_QUERY_JS`. A second copy in the page is exactly what drifted before.
+ * The page's filter, `board read`'s `query`, and the quick open's ranking are one question,
+ * so they are the same rule here — and the same *body*: this function's source is spliced
+ * into the browser bundle as `MATCH_RANK_JS`. A second copy in the page is exactly what
+ * drifted before, and a rank that disagreed with the match would list a card the board did
+ * not draw.
  *
- * The order is the answer's weight: a title hit is what a reader meant, then who holds
- * it and what kind of work it is, then where it lives, and only then the reasoning — a
- * plan path and the notes, which are the two fields that make a card findable by what it
- * says. The kind is here because a label a reader can see is a word they will type.
+ * The number is the answer's weight, which is the order a reader means when they type:
+ * their id exactly, then a title that opens with it, then a title that holds it, then who
+ * holds the card and what kind of work it is, then where it lives, and only then the
+ * reasoning — a plan path and the notes, which are the two fields that make a card findable
+ * by what it says. The kind is here because a label a reader can see is a word they will type.
+ * Equal ranks are the caller's order to settle; the page keeps the frame's.
  *
  * The id is the handle a reader already has, so it is answered exactly rather than as a
  * substring — a bare `1` naming #1, #10–#19 and #100 would be a query nobody typed — and a
@@ -294,22 +297,32 @@ export function laneSince(card: Card): number | undefined {
  * That reading is inline because the page gets this body and no other code: a helper beside
  * it would be a name the bundle does not have.
  */
-export function matchesQuery(card: Card, query: string): boolean {
+export function matchRank(card: Card, query: string): number | undefined {
 	const needle = query.trim().toLowerCase();
-	if (needle === "") return true;
+	// An empty query names every card equally: the page draws no list for it, and a read that
+	// names no query keeps the whole board.
+	if (needle === "") return 0;
 	const ref = needle.replace(/^#/, "").replace(/^0+(?=\d)/, "");
-	if (card.id === ref) return true;
-	if (card.title.toLowerCase().includes(needle)) return true;
-	if (card.owner !== undefined && card.owner.label.toLowerCase().includes(needle)) return true;
-	if (card.type !== undefined && card.type.includes(needle)) return true;
-	if (card.breaking === true && "breaking".includes(needle)) return true;
-	if (card.paths.some((path) => path.toLowerCase().includes(needle))) return true;
-	if (card.planPath !== undefined && card.planPath.toLowerCase().includes(needle)) return true;
-	return card.notes.some((note) => note.text.toLowerCase().includes(needle));
+	if (card.id === ref) return 0;
+	const title = card.title.toLowerCase();
+	if (title.startsWith(needle)) return 1;
+	if (title.includes(needle)) return 2;
+	if (card.owner !== undefined && card.owner.label.toLowerCase().includes(needle)) return 3;
+	if (card.type !== undefined && card.type.includes(needle)) return 3;
+	if (card.breaking === true && "breaking".includes(needle)) return 3;
+	if (card.paths.some((path) => path.toLowerCase().includes(needle))) return 4;
+	if (card.planPath !== undefined && card.planPath.toLowerCase().includes(needle)) return 5;
+	if (card.notes.some((note) => note.text.toLowerCase().includes(needle))) return 6;
+	return undefined;
 }
 
-/** The same body, as the browser receives it: one rule for the tool and the filter box. */
-export const MATCHES_QUERY_JS = pageSource(matchesQuery);
+/** Whether `query` names `card` at all: the rank's own answer, read as a boolean. */
+export function matchesQuery(card: Card, query: string): boolean {
+	return matchRank(card, query) !== undefined;
+}
+
+/** The same body, as the browser receives it: one rule for the tool, the lanes, and the list. */
+export const MATCH_RANK_JS = pageSource(matchRank);
 
 /** One note's text: a single sanitized line, or why it cannot be one — the refusal names the tool's `note`. */
 export function normalizeNote(raw: unknown): { text: string } | FieldError {

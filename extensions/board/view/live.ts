@@ -139,12 +139,15 @@ const liveTemplate = String.raw`(function () {
 
   board.showView = showView;
 
+  /**
+   * Put the reader in the quick open, on the query the board already carries.
+   *
+   * One door for the three callers — the slash key, the bar's trigger, and the no-match state's way
+   * back — because the palette, the query and the board are one state: opening it anywhere means
+   * the same thing, and the fragment that owns the palette owns what that is.
+   */
   board.focusFilter = function () {
-    var input = document.getElementById("board-filter");
-    if (input) {
-      input.focus();
-      input.select();
-    }
+    board.openFilter();
   };
 
   /** Apply the filter box's text to the board, without waiting for a frame. */
@@ -313,6 +316,14 @@ const liveTemplate = String.raw`(function () {
     if (filter) {
       filter.addEventListener("input", function () {
         board.applyFilter();
+      });
+    }
+    // The × beside the trigger: the query outlives the palette, so the closed bar needs its own
+    // way back for a reader with no keyboard, and it is the same clear the Esc ladder runs.
+    var clearFilter = document.getElementById("board-filter-clear");
+    if (clearFilter) {
+      clearFilter.addEventListener("click", function () {
+        board.clearFilter();
       });
     }
     // The no-match state's one control: a view action, like the tab switch, and it puts the

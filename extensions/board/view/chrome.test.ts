@@ -89,13 +89,13 @@ describe("the toolbar", () => {
 describe("the bar under it", () => {
 	test("holds the board's own controls, in the order a reader uses them", () => {
 		// The header answers who the board is of and whether it is live; the switch, the meter,
-		// and the filter answer what the reader is looking at, so they get the row below it.
+		// and the quick open answer what the reader is looking at, so they get the row below it.
 		const page = pageOf("board");
 		const bar = page.slice(page.indexOf('<div class="bf-app__ctl board-bar">'));
-		for (const id of ['id="tab-board"', 'id="tab-team"', 'id="board-progress"', 'id="board-filter"']) {
+		for (const id of ['id="tab-board"', 'id="tab-team"', 'id="board-progress"', 'id="board-quick-open"']) {
 			expect(bar, id).toContain(id);
 		}
-		expect(bar.indexOf('id="board-filter"')).toBeGreaterThan(bar.indexOf('id="board-progress"'));
+		expect(bar.indexOf('id="board-quick-open"')).toBeGreaterThan(bar.indexOf('id="board-progress"'));
 	});
 
 	test("keeps the done meter at every width", () => {

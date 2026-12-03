@@ -419,7 +419,7 @@ __LABEL_KEY__
    * in it alone.
    */
   board.activeColumn = function (view, decisions, query, filtering) {
-    var keep = function (card) { return board.matches(card, query); };
+    var keep = function (card) { return board.rank(card, query) !== undefined; };
     var shown = decisions.filter(function (entry) { return keep(entry.card); });
     // One list, so one fold: whether it is folded is a fact the frame prints, and a fold the
     // signature missed would open and close without a repaint.
