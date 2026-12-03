@@ -1,18 +1,29 @@
 /**
- * The folded `plan` tool, bound the way a case drives one of its actions.
+ * The folded `plan` tool, bound the way a case drives one of its actions, and the world one case
+ * needs to drive them.
  *
  * The tool is one registration with an `action` discriminant, so a case that exercises `write`
  * passes `write`'s fields and this adds the verb. The seam is the tool's real `execute` and
  * `renderResult`, not a stand-in for them: a moved signature fails here, and the details a case
  * reads come back as the union the extension declares rather than as `any`.
  *
- * Declared in `test/helpers/` for two reasons — the suite that uses it is over the size bar, and a
+ * Declared in `test/helpers/` for two reasons — the suites that use it are over the size bar, and a
  * protocol this precise belongs beside the other plan doubles (`plan-command.ts`, `plan-view.ts`)
  * rather than at the top of one file.
+ *
+ * The world below — the agent-dir scope, the repository root, the fake `pi` with its five bound
+ * verbs, the plan fixtures and the three web doubles — was `tools.test.ts`'s own top half until that
+ * suite was split one tool per file (#1241). It lives here because five suites need it and the
+ * shared-helper guard fails a body declared in two test files.
  */
 
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeEach, expect } from "bun:test";
 import type {
 	AgentToolResult,
+	ExtensionContext,
 	ExtensionToolContext,
 	Theme,
 	ToolDefinition,
@@ -21,9 +32,22 @@ import type {
 import type { Component } from "@earendil-works/pi-tui";
 import type { Static } from "typebox";
 import { asRecord } from "../../lib/core/value.ts";
+import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
+import { repoKeyOf } from "../../lib/repo-key.ts";
+import { readPlanDocument } from "../../extensions/plan/document.ts";
+import type { PlanAnnotation } from "../../extensions/plan/feedback.ts";
+import { sectionText } from "../../extensions/plan/headings.ts";
+import { createPlanPolicy } from "../../extensions/plan/policy.ts";
+import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "../../extensions/plan/runtime.ts";
 import type { PlanParams } from "../../extensions/plan/tools.ts";
+import { registerTools } from "../../extensions/plan/tools.ts";
 import type { PlanAction, PlanDetails } from "../../extensions/plan/types.ts";
+import type { PlanReviewOptions, PlanWebReview } from "../../extensions/plan/web.ts";
 import { toolRenderContext } from "./fakes.ts";
+import { useEnv } from "./env.ts";
+import { makePlanPi, planCtx } from "./fixtures/plan.ts";
+import type { ExecResult } from "./git.ts";
+import { callTool } from "./tools.ts";
 
 /** The registered plan tool, with the details its renderers read. */
 export type PlanTool = ToolDefinition<typeof PlanParams, PlanDetails>;
@@ -78,4 +102,206 @@ export function boundPlanAction(plan: PlanTool, action: PlanAction): BoundTool {
 				toolRenderContext(options) as Parameters<typeof render>[3],
 			),
 	};
+}
+
+/** The exec seam the fake `pi` calls; `killed` is optional there, so it is left out. */
+export type PlanToolExec = (command: string, args: string[]) => Promise<Omit<ExecResult, "killed">>;
+
+/**
+ * One agent directory for the calling suite, scoped for each case and removed after it.
+ *
+ * The plan store lives under the agent directory, so a suite that writes a plan must not reach the
+ * machine's real one. Registered here rather than in five suites: the hooks are one body, and a
+ * suite that spelled its own would be a copy of this one.
+ */
+export function planAgentScope(prefix: string): { plansDir(root: string): string } {
+	const agent = mkdtempSync(join(tmpdir(), prefix));
+	let scoped: { restore: () => void } | undefined;
+	beforeEach(() => {
+		scoped = useEnv({ PI_CODING_AGENT_DIR: agent });
+	});
+	afterEach(() => {
+		scoped?.restore();
+		scoped = undefined;
+	});
+	afterAll(() => {
+		rmSync(agent, { recursive: true, force: true });
+	});
+	return {
+		/** The store one repository's plans land in, keyed by its common git dir. */
+		plansDir: (root: string) => join(agent, "repos", `local-${repoKeyOf(root)}`, "plans"),
+	};
+}
+
+/** A fake `pi` whose `git rev-parse` names `root`, which is how a case's store gets a home. */
+function repoExec(root: string): PlanToolExec {
+	return async (command: string, args: string[]) =>
+		command === "git" && args[0] === "rev-parse"
+			? { stdout: `${root}\n`, stderr: "", code: 0 }
+			: { stdout: "", stderr: "", code: 1 };
+}
+
+/** The world one plan tools case drives: a real repository root, the runtime, and five bound verbs. */
+export function planToolWorld(web?: PlanWebReview, options: { allTools?: unknown[]; exec?: PlanToolExec } = {}) {
+	const root = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-plan-tools-")));
+	const fake = makePlanPi({
+		active: ["read", "bash", "write", "edit", PLAN_TOOL, "todo"],
+		exec: options.exec ?? repoExec(root),
+		// A normal install has `goal` registered by its sibling extension; the approval probes for it
+		// before recording the session goal.
+		allTools: options.allTools ?? [{ name: GOAL_TOOL }],
+	});
+	const runtime = createPlanRuntime(fake.pi, createPlanPolicy(fake.pi));
+	registerTools(fake.pi, runtime, web);
+	const plan = fake.tools.get(PLAN_TOOL);
+	return {
+		...fake,
+		runtime,
+		root,
+		plan,
+		enter: boundPlanAction(plan, "enter"),
+		exit: boundPlanAction(plan, "exit"),
+		cancel: boundPlanAction(plan, "cancel"),
+		write: boundPlanAction(plan, "write"),
+		setSteps: boundPlanAction(plan, "steps"),
+	};
+}
+
+/**
+ * A plan's body: what the file says under the promise block `write` puts on it.
+ *
+ * The block is bookkeeping a reader never edits by hand, so an assertion about the plan's words
+ * reads the body; a file with no block (written straight to disk) is its own body.
+ */
+function planBody(path: string): string {
+	const read = readPlanDocument(readFileSync(path, "utf-8"));
+	return read.ok ? read.document.body : readFileSync(path, "utf-8");
+}
+
+/** The lines under a plan's step list, which is what a tick rewrites. */
+export function planStepList(path: string): string {
+	return (sectionText(planBody(path), "Approach") ?? "").trim();
+}
+
+/** A plan whose steps are the list under its `Approach` heading — the only list approval reads. */
+export function planStepsFixture(content: string): string {
+	return [
+		"# Test plan",
+		"",
+		"## Outcome",
+		"The change lands.",
+		"",
+		"## Context",
+		"Why now.",
+		"",
+		"## Approach",
+		content,
+		"",
+		"## Verification",
+		"",
+		"- [ ] The suites pass — run: `bun test`",
+		"",
+		"## Not doing",
+		"",
+		"- Not renaming anything",
+	].join("\n");
+}
+
+/** A branch carrying one successful todo tool result. */
+export function planTodoBranch(todos: Array<{ content: string; status: string }>, error?: string): unknown[] {
+	return [
+		{
+			type: "message",
+			message: {
+				role: "toolResult",
+				toolName: TODO_TOOL,
+				details: error === undefined ? { todos, action: "write" } : { todos, action: "write", error },
+			},
+		},
+	];
+}
+
+/** A web review controller whose session resolves with `annotations` saved. */
+export function planSavingWeb(annotations: PlanAnnotation[]): PlanWebReview {
+	return {
+		start: async (_cwd, plan) => ({
+			url: "http://127.0.0.1:1234/?token=tok",
+			port: 1234,
+			done: Promise.resolve({
+				status: "saved" as const,
+				plan: { ...plan, content: `${plan.content}\n> [!REVIEW] ${annotations[0]?.comment ?? ""}` },
+				annotations,
+			}),
+			close: async () => {},
+		}),
+		current: () => undefined,
+		share: async () => undefined,
+		stopSharing: async () => undefined,
+		shareState: () => undefined,
+		closeAll: async () => {},
+	};
+}
+
+/** A web review controller whose session resolves cancelled. */
+export function planCancellingWeb(): PlanWebReview {
+	return {
+		start: async () => ({
+			url: "http://127.0.0.1:1234/?token=tok",
+			port: 1234,
+			done: Promise.resolve({ status: "cancelled" as const }),
+			close: async () => {},
+		}),
+		current: () => undefined,
+		share: async () => undefined,
+		stopSharing: async () => undefined,
+		shareState: () => undefined,
+		closeAll: async () => {},
+	};
+}
+
+/** A web review controller whose session resolves approved, recording its start options. */
+export function planApprovingWeb(annotations: PlanAnnotation[]): { web: PlanWebReview; starts: PlanReviewOptions[] } {
+	const starts: PlanReviewOptions[] = [];
+	const web: PlanWebReview = {
+		start: async (_cwd, plan, options) => {
+			starts.push(options ?? {});
+			return {
+				url: "http://127.0.0.1:1234/?token=tok",
+				port: 1234,
+				done: Promise.resolve({ status: "approved" as const, plan, annotations }),
+				close: async () => {},
+			};
+		},
+		current: () => undefined,
+		share: async () => undefined,
+		stopSharing: async () => undefined,
+		shareState: () => undefined,
+		closeAll: async () => {},
+	};
+	return { web, starts };
+}
+
+/** Enter plan mode through the real tool, in a repository rooted at `cwd`. */
+export async function enterPlanThroughTool(enter: BoundTool, runtime: PlanRuntime, cwd: string): Promise<void> {
+	const { ctx } = planCtx({ confirm: true, cwd });
+	await callTool(enter, {}, ctx);
+	expect(runtime.isEnabled()).toBe(true);
+}
+
+/** Save a plan file through the real tool and return its path. */
+export async function savePlanThroughTool(write: BoundTool, ctx: ExtensionContext, content: string): Promise<string> {
+	const result = await callTool(write, { title: "Test plan", content }, ctx);
+	expect(result.isError).toBeUndefined();
+	return (result.details as { path: string }).path;
+}
+
+/** Approve a saved plan through the real tool, leaving plan mode. */
+export async function approvePlanThroughTool(exit: BoundTool, planPath: string, cwd: string): Promise<void> {
+	await callTool(exit, { plan_path: planPath }, planCtx({ select: "approve", cwd }).ctx);
+}
+
+/** A plan whose `Approach` section holds `count` top-level steps. */
+export function planWithStepCount(count: number): string {
+	const steps = Array.from({ length: count }, (_, index) => `- [ ] step ${index}`).join("\n");
+	return planStepsFixture(steps);
 }
