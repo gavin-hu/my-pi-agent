@@ -443,7 +443,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	memory: 27,
 	question: 18,
 	serve: 12,
-	context: 8,
+	context: 8, pending: 6, // pending: the entry, the drain, the notice type, the burst contract, `core/text.ts`
 	"file-open": 3,
 	// The registration path pays what Pi reads before any page exists: the tool and its
 	// schema, the command, the notice assembly, and the reporter channel. The page,
