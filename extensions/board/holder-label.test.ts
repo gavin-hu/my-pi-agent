@@ -21,6 +21,7 @@ import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { mutate } from "../../lib/workflow/writes.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const NOW = 100_000;
 const CORE = "s-core";
@@ -29,7 +30,10 @@ const CORE_NAME = shortId(CORE);
 /** A registered pair of tools, its board, and the reads a case makes: `call`, `callCard`, and the store behind them. */
 function harness() {
 	const board = boardHarness({ now: NOW });
-	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
+	registerTools(board.fake.pi, board.runtime, {
+		defer: stubDeferred(),
+		verify: async () => ({ exit: 0, output: "", killed: false }),
+	});
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");

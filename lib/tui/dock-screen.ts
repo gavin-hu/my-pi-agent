@@ -22,6 +22,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { frameRows, screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
+import { messageOf } from "../core/errors.ts";
 import { ComposeState } from "./compose.ts";
 import { ConfirmState } from "./confirm.ts";
 import { formatRange, IdCursor, isCloseKey, navIntent, wheelDelta } from "./cursor.ts";
@@ -30,6 +31,7 @@ import { SEPARATORS } from "./glyphs.ts";
 import { LinePane } from "./line-pane.ts";
 import { emptyState } from "./rows.ts";
 import { paint } from "./tokens.ts";
+import { type PressRun, type Verb } from "./verbs.ts";
 
 /** Rows the body shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
@@ -210,6 +212,51 @@ export abstract class DockListScreen<T> implements Component {
 	protected resort(): void {
 		this.cursor.clamp(this.rows(), (row) => this.idOf(row));
 		this.options.requestRender();
+	}
+
+	/**
+	 * Press one key against a table: say why not, ask first, ask for a line, or run it.
+	 *
+	 * The five shapes a verb answers with are the base's business because every docked screen asks
+	 * them the same way — `ask` goes through {@link confirm}, `compose` through {@link compose}, and
+	 * either answer runs through {@link runVerb}, so a verb's sentence always lands in the footer's
+	 * one line. Answers whether the key was this table's at all.
+	 *
+	 * The table is `lib/tui/verbs.ts`'s, and it carries the rows: a screen hands over its own and
+	 * never a key list, which is what makes a hint and a press one decision.
+	 */
+	protected pressVerb<Row, Ctx>(
+		verbs: readonly Verb<Row, Ctx>[],
+		key: string,
+		row: Row | undefined,
+		ctx: Ctx,
+	): boolean {
+		const verb = verbs.find((candidate) => candidate.key === key);
+		if (verb === undefined) return false;
+		const pressed = verb.press(row, ctx);
+		switch (pressed.kind) {
+			case "none":
+				return false;
+			case "say":
+				this.notify(pressed.text);
+				return true;
+			case "run":
+				this.runVerb(pressed.run);
+				return true;
+			case "compose":
+				this.compose(pressed.prompt, (text) => this.runVerb(() => pressed.run(text)));
+				return true;
+			case "ask":
+				this.confirm(pressed.prompt, () => this.runVerb(pressed.run));
+				return true;
+		}
+	}
+
+	/** Every verb's run ends the same way: its own line in the footer, or the failure it threw. */
+	protected runVerb(run: PressRun): void {
+		void run()
+			.then((line) => this.notify(line))
+			.catch((error) => this.notify(messageOf(error)));
 	}
 
 	invalidate(): void {}

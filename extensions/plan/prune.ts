@@ -24,6 +24,7 @@ import { formatSize, plural } from "../../lib/core/text.ts";
 import { PLANS_DIR_NAME, plansDirFor } from "../../lib/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
+import type { PlanDeferred } from "./types.ts";
 import { type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
 
 /** Removals one automatic pass may make, so a start pays a bound and a person pays the rest. */
@@ -39,11 +40,15 @@ export type SweepScope = "store" | "machine";
  * session that is starting, so a sweep is not allowed to become the failure they see. It is also
  * the one place `plan.enabled` is read — the person's own passes below override it.
  */
-export async function sweepQuietly(pi: ExtensionAPI, cwd: string, options: { nowMs?: number } = {}): Promise<void> {
+export async function sweepQuietly(
+	pi: ExtensionAPI,
+	cwd: string,
+	options: { nowMs?: number; deferred: PlanDeferred },
+): Promise<void> {
 	const config = loadPlanConfig(cwd);
 	if (!config.enabled) return;
 	const [{ repoStoreDirFor }, { resolveEffectiveCwd }] = await Promise.all([
-		import("../../lib/store-paths.ts"),
+		options.deferred.storePaths.get(),
 		import("../../lib/host/env.ts"),
 	]);
 	const agentDir = getAgentDir();

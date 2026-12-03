@@ -133,13 +133,19 @@ reason are in `shell.ts`.
 
 ## The `bf-*` kit
 
-`bf-` marks the kit, and the kit is seven families, one file each under
-[`components/`](./components/): identity (brand, mark, title, context, tag, live state, tones),
-control (buttons, key, tabs, fields), panel (gauge, badge, panel, status, note, empty, dialog,
-shortcut sheet), listing (tree, crumbs, table, sort, record, row, lane, section), code (the numbered
-panel and its wrap width, plus media), prose (the Markdown body) and comment (comment, composer,
-quote chip). [`components.ts`](./components.ts) composes them in the sheet's order; a rule that
-needs another family's selector is the drift the split exists to make visible.
+`bf-` marks the kit: brand and mark, toolbar and `bf-spacer`, title, context, buttons
+(`--primary`, `--ghost`, `--icon`, `--danger`, `--sm` for one inside a line of text),
+tags and their tones, tabs, field and input (`--button` is the prompt line a control
+wears when it opens one), textarea, panel, gauge, status, note, badge, empty state,
+dialog (head, body, actions, status, input, list, option), shortcut sheet and `bf-kbd`,
+tree, crumbs, table and sort, record, row, lane, section, live state and reload, code,
+media, Markdown body, comment, composer, and quote chip.
+
+The kit is seven families, one file each under [`components/`](./components/): identity (the lockup
+and its states), control (what a reader acts with), panel (what a thing sits in), listing (how a
+list is drawn), code (how code is read), prose (how a document reads) and comment (how a comment is
+written). [`components.ts`](./components.ts) composes them in the sheet's order; a rule that needs
+another family's selector is the drift the split exists to make visible.
 
 Four of those are renames: what the kit called a chip is a tag, a segmented control is a
 tab, progress is a gauge, and a card is a record.

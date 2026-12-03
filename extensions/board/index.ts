@@ -21,7 +21,7 @@ import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../../lib/workflow/session.ts";
-import { lazy } from "../../lib/core/lazy.ts";
+import { lazy, type Lazy } from "../../lib/core/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
@@ -64,11 +64,70 @@ export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_T
  */
 export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SESSION_TOOL];
 
+/**
+ * Every module this entry defers, behind one `lazy` each.
+ *
+ * One place, one idiom, because the shape it replaces cached a *rejected* load: a `??=` closure kept the
+ * loaded promise for the life of the process, so the first failure was every later turn's failure —
+ * and since these are reached from the hooks, it surfaced as a throwing `before_agent_start`,
+ * `tool_call` or `context` handler rather than as one refused call. `lazy` drops a rejection, so the
+ * next turn asks again, and it keeps a module the registry has already loaded, so a second call costs
+ * nothing.
+ *
+ * The type is exported because the record is *carried*: four dep objects this factory builds hand it
+ * to the modules outside the closure, so a leaf loads through the same memo (#1208). Required rather
+ * than defaulted — a fallback literal in a leaf would be a second deferred site.
+ */
+export interface BoardDeferred {
+	context: Lazy<typeof import("./context.ts")>;
+	ended: Lazy<typeof import("./ended.ts")>;
+	enterGate: Lazy<typeof import("./enter-gate.ts")>;
+	join: Lazy<typeof import("../../lib/workflow/join.ts")>;
+	modeState: Lazy<typeof import("../../lib/host/mode-state.ts")>;
+	name: Lazy<typeof import("../../lib/team/name.ts")>;
+	notice: Lazy<typeof import("../../lib/host/notice.ts")>;
+	policy: Lazy<typeof import("../../lib/host/policy.ts")>;
+	runtime: Lazy<typeof import("./runtime.ts")>;
+	seatLease: Lazy<typeof import("../../lib/workflow/seat-lease.ts")>;
+	staleNote: Lazy<typeof import("./stale-note.ts")>;
+	teammate: Lazy<typeof import("../../lib/team/teammate.ts")>;
+	writeGate: Lazy<typeof import("./write-gate.ts")>;
+}
+
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
+	/**
+	 * The entry's one record of deferred modules, built before the round half for one reason: `board()`
+	 * calls `registerRound(pi)` first, and before `isExtensionEnabled("board")` returns, so a record
+	 * built after the gate is a record the round half can never be handed. It holds `lazy` closures
+	 * only, so a session with the cards switched off pays nothing for it.
+	 *
+	 * Not at module scope: two factories in one process — every suite that boots an entry — must not
+	 * share a loaded module, and a call that fails in one must not answer the other. `lib/core/lazy.ts`
+	 * is already in this entry's static graph through `lazy-page.ts`, so the budget does not move.
+	 *
+	 * No `catch` anywhere, deliberately: whether a failure is a sentence or a silence is decided inside
+	 * the module being loaded, never by the loader — a broken tree stays loud every turn rather than
+	 * loud once and dead afterwards.
+	 */
+	const deferred: BoardDeferred = {
+		context: lazy(() => import("./context.ts")),
+		ended: lazy(() => import("./ended.ts")),
+		enterGate: lazy(() => import("./enter-gate.ts")),
+		join: lazy(() => import("../../lib/workflow/join.ts")),
+		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
+		name: lazy(() => import("../../lib/team/name.ts")),
+		notice: lazy(() => import("../../lib/host/notice.ts")),
+		policy: lazy(() => import("../../lib/host/policy.ts")),
+		runtime: lazy(() => import("./runtime.ts")),
+		seatLease: lazy(() => import("../../lib/workflow/seat-lease.ts")),
+		staleNote: lazy(() => import("./stale-note.ts")),
+		teammate: lazy(() => import("../../lib/team/teammate.ts")),
+		writeGate: lazy(() => import("./write-gate.ts")),
+	};
 	// The second half, behind its own enable name and before this half's gate: the round is a read of
 	// the cards, so turning the cards off must not take the round with it — and turning the round off
 	// must not take the cards (#1182).
-	registerRound(pi);
+	registerRound(pi, { defer: deferred });
 
 	if (!isExtensionEnabled("board")) return;
 	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
@@ -77,29 +136,14 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const deliver = createDeliver(pi);
 	/** The session the page serves as; the mount lands on this session's one server. */
 	let sessionId = "";
-	/**
-	 * The two surfaces this extension opens after a turn starts, not at registration: the first
-	 * turn's line, and the sweep that releases a card whose owner's session ended. Both are loaded
-	 * on first use, so a session that never touches a card pays nothing for them and the
-	 * registration graph stays small. (The claims a crossing makes are the session's now, and loaded
-	 * there on the first one.)
-	 */
-	let contextModule: Promise<typeof import("./context.ts")> | undefined;
-	let endedModule: Promise<typeof import("./ended.ts")> | undefined;
-	/**
-	 * The rules' clause about a moved tree, loaded on first use, and whether this session has heard it.
-	 *
-	 * `lazy` because the entry's budget must not move for it — the module is `import()`ed, not imported —
-	 * and because a rejected load is not remembered: one bad read is a bad turn, not the rest of the
-	 * session's (#1173).
-	 */
-	const staleNote = lazy(() => import("./stale-note.ts"));
+	/** Whether this session has heard the rules' clause about a moved tree. */
 	let staleTold = false;
-	// The shared retention rule, on the same terms: the `context` handler is where it is used.
-	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
 	const page =
 		deps.page ??
 		createLazyBoardPage(session, {
+			// The record the page's leaves load through: `SnapshotContext` takes two modules from it rather
+			// than importing them a second time (#1208).
+			defer: deferred,
 			// The mount travels with the page it serves: a session that never opens one pays nothing for the
 			// contract, and the registration graph keeps the room the completer needs (see `ENTRY_BUDGET`).
 			mount: (spec) => import("../../lib/http/mount.ts").then((module) => module.requestMount(pi, spec)),
@@ -111,9 +155,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * registered with, so a session that never serves a page pays nothing for the mode
 	 * and `board`'s registration graph keeps its size.
 	 */
-	let leadModule: Promise<typeof import("./runtime.ts")> | undefined;
 	let leadRuntime: LeadRuntime | undefined;
-	let branchState: Promise<typeof import("../../lib/host/mode-state.ts")> | undefined;
 	/**
 	 * The runtime, reconciled with what the branch and the page say together.
 	 *
@@ -123,7 +165,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * to go stale when the branch moves under it.
 	 */
 	const lead = async (ctx: ExtensionContext): Promise<LeadRuntime> => {
-		leadRuntime ??= (await (leadModule ??= import("./runtime.ts"))).createLeadRuntime(leadDeps);
+		leadRuntime ??= (await deferred.runtime.get()).createLeadRuntime(leadDeps);
 		// The store decides and the branch follows: a turn, a `/resume` and a `/tree` all come through
 		// here, so a seat the store has taken away cannot outlive it in a branch entry.
 		await leadRuntime.reconcile(ctx);
@@ -156,13 +198,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// The id, and nothing else: a lease records the identity a rename cannot move, and every line that
 			// prints the word resolves it from the roster at the moment it prints. The rule is `import()`ed,
 			// like the runtime it belongs to, so a session that never seats pays nothing for it.
-			const { seatHolderOf } = await import("../../lib/workflow/seat-lease.ts");
+			const { seatHolderOf } = await deferred.seatLease.get();
 			return seatHolderOf(await session.who(ctx, ctx.cwd));
 		},
 		// The word for a holder's id, from the roster the bus already keeps: one read per call that names
 		// somebody, and the id's tail when the bus is off or cannot be read — a seat still reads without one.
 		rows: async (ctx) => {
-			const { namedRows } = await import("../../lib/team/teammate.ts");
+			const { namedRows } = await deferred.teammate.get();
 			return namedRows((await session.roster(ctx.cwd)) ?? []);
 		},
 		notify: async (ctx, to, text) => {
@@ -173,7 +215,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// and a board with no bus is somebody's own work list.
 		onTeam: async (ctx) => {
 			if (!busLoaded(pi)) return false;
-			const { onTeam } = await import("../../lib/workflow/join.ts");
+			const { onTeam } = await deferred.join.get();
 			return onTeam(session, ctx);
 		},
 		now: () => session.now(),
@@ -189,7 +231,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const seatBusy = async (ctx: ExtensionContext): Promise<string | undefined> => {
 		const store = await session.store(ctx.cwd);
 		const me = actorOf(await session.who(ctx, ctx.cwd));
-		const { seatTakeRefusal } = await import("../../lib/workflow/seat-lease.ts");
+		const { seatTakeRefusal } = await deferred.seatLease.get();
 		return seatTakeRefusal({ store, me });
 	};
 	const leadDoor: LeadDoor = {
@@ -199,8 +241,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const runtime = await lead(ctx);
 			const store = await session.store(ctx.cwd);
 			const [{ readSeat }, { wordFor }, { seatReport }] = await Promise.all([
-				import("../../lib/workflow/seat-lease.ts"),
-				import("../../lib/team/teammate.ts"),
+				deferred.seatLease.get(),
+				deferred.teammate.get(),
 				import("./lead-read.ts"),
 			]);
 			const rows = await leadDeps.rows(ctx).catch(() => []);
@@ -228,7 +270,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			if (busy !== undefined) return { kind: "refused", text: `lead: not taken — ${busy}` };
 			// Planning strips the contract and the signature the seat exists for, so entering
 			// the seat leaves plan mode first: the one cross-mode sequence the table allows.
-			const { isPlanModeEnabled } = await (branchState ??= import("../../lib/host/mode-state.ts"));
+			const { isPlanModeEnabled } = await deferred.modeState.get();
 			if (isPlanModeEnabled(ctx.sessionManager.getBranch())) {
 				const { requestPlanLeave } = await import("../../lib/host/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
@@ -257,8 +299,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			});
 		},
 	};
-	registerTools(pi, session);
-	registerCommands(pi, session, page);
+	registerTools(pi, session, { defer: deferred });
+	registerCommands(pi, session, page, { defer: deferred });
 	// `/lead` is the mode's one door, registered here because this is where the seat's door lives. Its body
 	// is `import()`ed, so a session that never types the word pays nothing for it and this entry's
 	// registration graph keeps its room.
@@ -282,10 +324,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * entry pays at load. It is the only writer the board has: the seat does not touch the set, and no
 	 * card's lane does (#1173).
 	 */
-	let memberModule: Promise<typeof import("../../lib/workflow/join.ts")> | undefined;
 	let memberTools: MemberTools | undefined;
 	const offerTools = async (ctx: ExtensionContext): Promise<boolean> => {
-		const module = await (memberModule ??= import("../../lib/workflow/join.ts"));
+		const module = await deferred.join.get();
 		memberTools ??= module.createMemberTools(pi, session, MEMBER_TOOLS, { solo: true });
 		// The answer is whether the tool is offered now, which the turn start below needs: it is the
 		// fact that decides whether this turn draws the card line or the door.
@@ -318,14 +359,12 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * the gate's direction is that a board which cannot be read gates nothing (#1151).
 	 */
 	let memberNow: boolean | undefined;
-	let gateModule: Promise<typeof import("./write-gate.ts")> | undefined;
-	let enterModule: Promise<typeof import("./enter-gate.ts")> | undefined;
-	let policyModule: Promise<typeof import("../../lib/host/policy.ts")> | undefined;
+	/** The held cards and the membership, as the gate reads them: values, not loads. */
 
 	/** The held cards, read at most once per part of a turn; a board that cannot be read gates nothing. */
 	const heldForGate = async (ctx: ExtensionContext): Promise<Card[] | undefined> => {
 		if (heldNow !== undefined) return heldNow;
-		const context = await (contextModule ??= import("./context.ts"));
+		const context = await deferred.context.get();
 		const cards = await context.heldCards(session, ctx);
 		if (cards !== undefined) heldNow = cards;
 		return cards;
@@ -334,7 +373,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/** Membership, read at most once per part of a turn: the gate's licence, not a set writer. */
 	const memberForGate = async (ctx: ExtensionContext): Promise<boolean> => {
 		if (memberNow !== undefined) return memberNow;
-		const { onTeam } = await (memberModule ??= import("../../lib/workflow/join.ts"));
+		const { onTeam } = await deferred.join.get();
 		memberNow = await onTeam(session, ctx).catch(() => false);
 		return memberNow;
 	};
@@ -350,10 +389,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const enterRefusal = async (ctx: ExtensionContext, held: readonly Card[]): Promise<string | undefined> => {
 		const bus = busLoaded(pi);
 		if (bus) {
-			const { onTeam } = await (memberModule ??= import("../../lib/workflow/join.ts"));
+			const { onTeam } = await deferred.join.get();
 			if (!(await onTeam(session, ctx))) return undefined;
 		}
-		const { planEntryRefusal } = await (enterModule ??= import("./enter-gate.ts"));
+		const { planEntryRefusal } = await deferred.enterGate.get();
 		return planEntryRefusal(held, bus ? "team" : "solo");
 	};
 
@@ -380,7 +419,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			heldNow = undefined;
 			return undefined;
 		}
-		const { isPlanModeEnabled } = await (branchState ??= import("../../lib/host/mode-state.ts"));
+		const { isPlanModeEnabled } = await deferred.modeState.get();
 		if (isPlanModeEnabled(ctx.sessionManager.getBranch())) return undefined;
 		// One read and one unreadable guard for both questions below: a board that cannot be read
 		// gates nothing, which is the answer the table has always given.
@@ -391,9 +430,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			if (refused !== undefined) return refused;
 		}
 		const store = await session.store(ctx.cwd);
-		const { gateRefusal } = await (gateModule ??= import("./write-gate.ts"));
+		const { gateRefusal } = await deferred.writeGate.get();
 		// The pin is `lib/policy.ts`'s body, the one plan mode also runs; the gate only decides when.
-		const { pinReadOnlySubagent } = await (policyModule ??= import("../../lib/host/policy.ts"));
+		const { pinReadOnlySubagent } = await deferred.policy.get();
 		return gateRefusal(
 			held,
 			{ tool: toolName, input },
@@ -418,7 +457,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// load: a tree that moves after that write is refused, and one that moved before it is accepted
 		// whole, so the sentence the guard prints would be a promise the process never kept (#1172).
 		// Deferred, so the entry's static graph and its budget do not move.
-		await staleNote.get().then((note) => note.prime(session));
+		await deferred.staleNote.get().then((note) => note.prime(session));
 		// A session starts on whatever the record says, which for most sessions is no seat at all: the
 		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
 		// without waiting for a turn (#1133 — nothing on the branch can be a stale copy of this).
@@ -472,7 +511,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// the list tell one story: a sync that ran first would be a turn behind the standing.
 		const offered = await offerTools(ctx);
 		if (holding !== undefined) {
-			const context = await (contextModule ??= import("./context.ts"));
+			const context = await deferred.context.get();
 			const read = await context.leadFacts(session, ctx);
 			// The line is dropped rather than carried when the read raised: it is paid every turn, and the
 			// door behind it (`board state`) is where a reader asked, so that is the refusal the error goes in.
@@ -490,21 +529,21 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// reading as "no board anywhere". It does not spend `read` — the door is paid every turn
 		// while the session is on no team, and the turn it joins still gets the card line.
 		if (!offered) {
-			const door = await (contextModule ??= import("./context.ts"));
+			const door = await deferred.context.get();
 			const content = away === undefined ? door.doorContext() : `seat: ${away}\n${door.doorContext()}`;
 			return { message: { customType: door.BOARD_CONTEXT_TYPE, content, display: false } };
 		}
 		// The guard's own answer, asked before the line is skipped: a tree that moved under this process is
 		// the one thing a turn with no other news still has to say, and the turn it moved is the turn worth
 		// spending it on (#1172). Once, because the refusal is what a session that keeps working meets next.
-		const stale = staleTold ? undefined : await staleNote.get().then((note) => note.staleNote(session));
+		const stale = staleTold ? undefined : await deferred.staleNote.get().then((note) => note.staleNote(session));
 		if (read && stale === undefined) return undefined;
-		const context = await (contextModule ??= import("./context.ts"));
+		const context = await deferred.context.get();
 		// The sweep writes first, because a card it hands back this turn is one this session holds:
 		// reading the held list before it names the write in a note and leaves the card itself out of
 		// the line, which is the one turn a resumed session gets. It is also safe to run first — it
 		// catches its own failures — because the held read is the one a failure has to come from.
-		const swept = await (endedModule ??= import("./ended.ts")).then((ended) => ended.releaseEnded(session, ctx));
+		const swept = await deferred.ended.get().then((ended) => ended.releaseEnded(session, ctx));
 		const held = await heldForGate(ctx);
 		// A board that could not be read is asked again on the next turn: that is a failure, not
 		// an empty session, and only an answer is worth remembering.
@@ -547,8 +586,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep only
 	// the newest and the transcript cannot stack them.
 	pi.on("context", async (event) => {
-		const { isBoardContext } = await (contextModule ??= import("./context.ts"));
-		const { retainNewest } = await (retention ??= import("../../lib/host/notice.ts"));
+		const { isBoardContext } = await deferred.context.get();
+		const { retainNewest } = await deferred.notice.get();
 		const kept = retainNewest(event.messages, isBoardContext);
 		return kept ? { messages: kept } : undefined;
 	});

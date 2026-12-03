@@ -300,6 +300,7 @@ export function summaryCells(
 	watching: { armed: boolean; wake: boolean } | undefined,
 	onBus = true,
 	unaccounted = 0,
+	degraded: readonly string[] = [],
 ): string[] {
 	// This session's own unread, never the bus's: the Inbox tab counts the mail addressed here, and a
 	// word that meant two numbers would be read as the wrong one. Each row still carries its own.
@@ -315,6 +316,9 @@ export function summaryCells(
 	cells.push(paint(theme, "meta", plural(claims, "claim")));
 	if (watching) cells.push(watchChip(theme, watching));
 	if (!onBus) cells.push(paint(theme, "warn", "not on the bus"));
+	// A step the start skipped is a fact about what this bus can answer, so it sits with the numbers
+	// rather than in a notice: the board is open, and what it cannot say is named on it.
+	for (const word of degraded) cells.push(paint(theme, "warn", word));
 	return cells;
 }
 

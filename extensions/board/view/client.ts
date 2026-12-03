@@ -15,7 +15,7 @@
  */
 
 import { ACTIVITY_LABEL_JS } from "../../../lib/workflow/activity.ts";
-import { MATCHES_QUERY_JS } from "../../../lib/board/card.ts";
+import { MATCH_RANK_JS } from "../../../lib/board/card.ts";
 import { SPEAKS_JS } from "../../../lib/board/sign.ts";
 import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../../../lib/workflow/tone.ts";
@@ -36,6 +36,7 @@ import { bundle, type Fragment } from "../../../lib/page/bundle.ts";
 import { BOARD_CARD_JS } from "./card.ts";
 import { BOARD_CLASS } from "./names.ts";
 import { BOARD_EMPTY_JS } from "./empty.ts";
+import { BOARD_QUICK_OPEN_JS } from "./quick-open.ts";
 import { dialogFragment } from "./dialog.ts";
 import { BOARD_KEYS_JS } from "./keys.ts";
 import { renderSource } from "./render.ts";
@@ -101,12 +102,7 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			into: { host: "render", at: "__SKIPPED__" },
 		},
 		{ name: "tabTitle", provides: ["tabTitle"], source: TAB_TITLE_JS, into: { host: "render", at: "__TAB_TITLE__" } },
-		{
-			name: "matches",
-			provides: ["matchesQuery"],
-			source: MATCHES_QUERY_JS,
-			into: { host: "render", at: "__MATCHES__" },
-		},
+		{ name: "rank", provides: ["matchRank"], source: MATCH_RANK_JS, into: { host: "render", at: "__MATCH_RANK__" } },
 		{
 			name: "speaks",
 			provides: ["evidenceLine", "promiseDigest", "promiseEvidence", "speaks"],
@@ -149,6 +145,7 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 		{ name: "team", provides: [], needs: ["N"], source: teamJs() },
 		{ name: "card", provides: [], needs: ["N"], source: BOARD_CARD_JS },
 		{ name: "empty", provides: [], source: BOARD_EMPTY_JS },
+		{ name: "quickOpen", provides: [], source: BOARD_QUICK_OPEN_JS },
 		dialogFragment(),
 		{
 			name: "inlineMarkdown",
@@ -180,6 +177,11 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			name: "cardDialog",
 			provides: [],
 			source: dialogScript({ dialogId: "board-card-dialog", closeId: "card-dialog-close", globalName: "bfCard" }),
+		},
+		{
+			name: "filterDialog",
+			provides: [],
+			source: dialogScript({ dialogId: "board-filter-dialog", globalName: "bfPalette" }),
 		},
 		{ name: "keysDialog", provides: [], source: keysDialogScript("keys-open") },
 		{

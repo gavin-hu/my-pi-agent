@@ -292,6 +292,7 @@ const READS_AGENT_DIR = new Map<string, string>([
 	["extensions/bytefly/footer/register.ts", "hands the agent directory to the label follower"],
 	["extensions/bytefly/update/check.ts", "asks the package manager what is installed"],
 	["extensions/bytefly/update/register.ts", "wires the update check to the cache"],
+	["extensions/session-bus/open.ts", "reads this machine's identity file at the start, which a read may skip"],
 	["extensions/subagent/agents.ts", "reads the agent definitions Pi ships"],
 	["extensions/subagent/index.ts", "hands the agent directory to the log sweep at session start"],
 	["extensions/subagent/run.ts", "opens one run's log under the agent directory"],

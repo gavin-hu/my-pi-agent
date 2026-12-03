@@ -28,6 +28,7 @@ const PERSON = personActor();
 
 import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/board/page.ts";
 import type { VerifyRun } from "../../lib/workflow/answer.ts";
+import { stubDeferred } from "./board.ts";
 
 /** A page that records every call and answers with a fixed status. */
 export function fakeBoardPage(): { page: BoardPage; calls: string[] } {
@@ -266,6 +267,7 @@ export async function signingBoard(
 		// A contract names a command, so the doors under test run one: this seam answers without
 		// starting a process, and a case about the run passes its own.
 		verify: options.verify ?? runner(),
+		defer: stubDeferred(),
 	});
 	const command = fake.commands.get(BOARD_COMMAND);
 	if (!command) throw new Error("the board command was not registered");
@@ -305,7 +307,7 @@ export async function runBoard(
 	// the page's own line asks that before it reads a team at all. The default is a solo board, which is
 	// what most of these cases are: no team to be on, so no clause.
 	const fake = createFakePi({ allTools: options.bus === true ? [{ name: "session" }] : [] });
-	registerCommands(fake.pi, session, target);
+	registerCommands(fake.pi, session, target, { defer: stubDeferred() });
 	const command = fake.commands.get(BOARD_COMMAND);
 	if (!command) throw new Error("the board command was not registered");
 	// The id the fixture's session reports, so the roster it seeds is the record a join left.

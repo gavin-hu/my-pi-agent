@@ -141,7 +141,11 @@ async function doorRun(
 		const answer = await run();
 		if (answer !== undefined) ctx.ui.notify(answer.text, answer.kind);
 	} catch (error) {
-		ctx.ui.notify(`Session bus: ${messageOf(error)}`, "warning");
+		// Two paths can arrive here — the start, and the status read a screenless mode makes — and both fail with
+		// a sentence that names the session bus itself. Prefixing it said the name twice, so the door reports what
+		// the runtime wrote. The refusals that do name nothing (`NOT_ON_BUS`, a path or a field) are the tool's,
+		// and they come back as results on a surface that says which tool it was: they never reach this catch.
+		ctx.ui.notify(messageOf(error), "warning");
 	}
 }
 

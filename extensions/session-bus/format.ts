@@ -126,11 +126,18 @@ export function formatStatus(status: SessionStatus, now: number): string {
 	// A file this build cannot read is inside the count above and can never leave it except by its
 	// TTL, so the read that parsed it names it: a number nobody can act on is worse than a name.
 	const refused = unreadableText(status.unreadable ?? []);
+	// A start that skipped a step still reads: the board draws this bus, and only a peer on another
+	// machine, or a pid the host could not date, is what the missing step would have answered.
+	const degraded =
+		status.degraded === undefined || status.degraded.length === 0
+			? []
+			: [`Degraded: ${status.degraded.join(", ")} — a start step this bus can run without.`];
 	return [
 		`Sessions (${status.sessions.length})`,
 		...(sessions.length > 0 ? sessions : ["- none"]),
 		...(refused === "" ? [] : ["", refused]),
 		...(unaccounted.length > 0 ? ["", ...unaccounted] : []),
+		...(degraded.length > 0 ? ["", ...degraded] : []),
 		"",
 		`Claims (${status.claims.length})`,
 		...(claims.length > 0 ? claims : ["- none"]),

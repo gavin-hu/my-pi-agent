@@ -53,6 +53,14 @@ export interface SessionBusOptions {
 	 * too; one that names neither writes records and claims an older build would have written.
 	 */
 	host?: HostIdentity;
+	/**
+	 * Test seam: read this machine's identity, where the product writes `presence/host.json`.
+	 *
+	 * A start may not have one — nothing a board reads needs it — and the only way to make that step
+	 * fail is to hand the read in, because a caller naming its own `dir` skips the file. What it
+	 * returns is what the records and claims of that bus name.
+	 */
+	readHost?: () => Promise<HostIdentity>;
 	/** Test seam: skip git and use this repository identity, saying whether git would have resolved it. */
 	repo?: { root: string; key: string; fromGit?: boolean };
 	/** Heartbeat interval; 0 disables it (tests). */
@@ -165,6 +173,8 @@ export interface SessionChannel {
 	 * No tool action calls this: a person clears evidence, a session does not. It reaches this
 	 * session's own inbox and the inboxes no record holds, never another session's, and the store
 	 * refuses an id one of those holds, so a mistaken id costs a sentence rather than somebody's mail.
+	 * A pane that has not joined has no inbox here and ends only the copies nobody holds — the Store
+	 * tab's rows, which is what makes them reachable from a board read without a membership.
 	 */
 	discard(ids: readonly string[]): Promise<DiscardResult>;
 	/**

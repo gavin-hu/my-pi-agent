@@ -52,6 +52,7 @@ function harness(
 	const board = boardHarness({ now: NOW, track: temps.track, ...options });
 	const opened: string[] = [];
 	const page = createBoardPage(board.runtime, {
+		defer: board.defer,
 		// A real server with no session behind it: the socket `serve` would have handed over.
 		mount: options.mount ?? testMountSource(),
 		session: () => "s1",
@@ -488,22 +489,16 @@ describe("a board the page cannot read", () => {
 
 describe("a start that cannot write the board", () => {
 	test("fails with a reason, and leaves no listener or note behind", async () => {
-		const board = boardHarness({ now: NOW, track: temps.track });
-		const store = await board.runtime.store(board.cwd);
+		const { page, ctx, notifications, runtime, cwd } = harness({ mount: testMountSource() });
+		const store = await runtime.store(cwd);
 		// A file where the board's directory has to be: `ensure` fails before a port is bound, and
 		// the note that fails after one is `page-idle.test.ts`'s case.
 		mkdirSync(dirname(store.dir), { recursive: true });
 		writeFileSync(store.dir, "");
-		const page = createBoardPage(board.runtime, {
-			mount: testMountSource(),
-			session: () => "s1",
-			open: () => {},
-			idleMs: 40,
-		});
 
-		const start = await page.start(board.ctx);
+		const start = await page.start(ctx);
 		expect(start.kind).toBe("failed");
-		expect(board.notifications.join("\n")).toContain("board: the page did not start");
+		expect(notifications.join("\n")).toContain("board: the page did not start");
 		expect((await page.status()).running).toBe(false);
 		expect(await readPointer(store.dir)).toBeUndefined();
 	});

@@ -82,7 +82,7 @@ one flat namespace.
 | [`plans/paths.ts`](./plans/paths.ts) | Where a plan lives and which paths are one: `PLANS_DIR_NAME`, `plansDir`, `isPlanFileName`, `isContainedPlan`, `resolvePlanArg`. |
 | [`tui/fit.ts`](./tui/fit.ts) | `usableWidth`, `clip`, `clipLine`, `LineClip`, `padTo`, `cells`, `CellsOptions`, `flowCells`, `label`, `Kind`, `TEXT_POLICY`, `sanitizeFor`, `LABEL_WIDTH`, `BODY_INDENT`, `IndentOptions`, `indentBlockLines`, `bodyLines`, `isBlank`. |
 | [`tui/screen-session.ts`](./tui/screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watchers`, `/memory`. |
-| [`tui/verbs.ts`](./tui/verbs.ts) | A key's three surfaces: `Verb`, `VerbPress`. |
+| [`tui/verbs.ts`](./tui/verbs.ts) | A key's three surfaces and the footer's line: `Verb`, `VerbPress`, `PressRun`, `verbHints`. |
 | [`tui/compose.ts`](./tui/compose.ts) | The footer's field: `ComposeState`. |
 | [`workflow/`](./workflow/) | The feature board: the record, its lifecycle, the store, and the shapes every surface renders. |
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
@@ -171,10 +171,10 @@ one flat namespace.
 | [`todo/read.ts`](./todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
 | [`todo/replay.ts`](./todo/replay.ts) | Fold: `lastList`. |
 | [`todo/list.ts`](./todo/list.ts) | Facts: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
-| [`markdown/`](./markdown/) | The document: [`markdown/README.md`](./markdown/README.md), [`markdown/scan.ts`](./markdown/scan.ts), [`markdown/inline.ts`](./markdown/inline.ts). |
+| [`markdown/`](./markdown/) | Document: [`markdown/README.md`](./markdown/README.md), [`markdown/scan.ts`](./markdown/scan.ts), [`markdown/inline.ts`](./markdown/inline.ts). |
 | [`page/`](./page/) | Assembly: [`page/README.md`](./page/README.md), [`page/atoms.ts`](./page/atoms.ts), [`page/names.ts`](./page/names.ts), [`page/theme.ts`](./page/theme.ts), [`page/keys.ts`](./page/keys.ts), [`page/bundle.ts`](./page/bundle.ts), [`page/client-script.ts`](./page/client-script.ts), [`page/client/dom.ts`](./page/client/dom.ts), [`page/client/keys.ts`](./page/client/keys.ts), [`page/client/status.ts`](./page/client/status.ts), [`page/client/http.ts`](./page/client/http.ts), [`page/client/base.ts`](./page/client/base.ts). |
-| [`stream/`](./stream/) | The wire: [`stream/README.md`](./stream/README.md), [`stream/server.ts`](./stream/server.ts), [`stream/client.ts`](./stream/client.ts). |
-| [`web/`](./web/) | The web brand system shared by the browser surfaces, documented in `web/README.md`: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/reset.ts`](./web/reset.ts), [`web/media.ts`](./web/media.ts), [`web/components.ts`](./web/components.ts), [`web/contrast.ts`](./web/contrast.ts), [`web/components/identity.ts`](./web/components/identity.ts), [`web/components/control.ts`](./web/components/control.ts), [`web/components/panel.ts`](./web/components/panel.ts), [`web/components/listing.ts`](./web/components/listing.ts), [`web/components/code.ts`](./web/components/code.ts), [`web/components/prose.ts`](./web/components/prose.ts), [`web/components/comment.ts`](./web/components/comment.ts), [`web/shell.ts`](./web/shell.ts), [`web/sheet.ts`](./web/sheet.ts) |
+| [`stream/`](./stream/) | Wire: [`stream/README.md`](./stream/README.md), [`stream/server.ts`](./stream/server.ts), [`stream/client.ts`](./stream/client.ts). |
+| [`web/`](./web/) | The web brand system shared by the browser surfaces: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/reset.ts`](./web/reset.ts), [`web/media.ts`](./web/media.ts), [`web/components.ts`](./web/components.ts), [`web/contrast.ts`](./web/contrast.ts), [`web/components/identity.ts`](./web/components/identity.ts), [`web/components/control.ts`](./web/components/control.ts), [`web/components/panel.ts`](./web/components/panel.ts), [`web/components/listing.ts`](./web/components/listing.ts), [`web/components/code.ts`](./web/components/code.ts), [`web/components/prose.ts`](./web/components/prose.ts), [`web/components/comment.ts`](./web/components/comment.ts), [`web/shell.ts`](./web/shell.ts), [`web/sheet.ts`](./web/sheet.ts) |
 
 
 ## Conventions

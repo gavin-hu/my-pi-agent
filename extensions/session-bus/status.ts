@@ -27,6 +27,8 @@ interface StatusReaderOptions {
 	now(): number;
 	/** The watch as this session has it; whether it was armed is the reader's to decide. */
 	watching(): WatchingState;
+	/** The start steps the runtime skipped, so a row can say which; absent when it skipped none. */
+	degraded?(): readonly string[];
 }
 
 interface StatusReader {
@@ -42,7 +44,7 @@ interface StatusReader {
 }
 
 export function createStatusReader(options: StatusReaderOptions): StatusReader {
-	const { store, record, stateOf, now, watching } = options;
+	const { store, record, stateOf, now, watching, degraded } = options;
 
 	/** One row per record, each counting the mail that record has not been told about. */
 	function rowsOf(
@@ -103,6 +105,7 @@ export function createStatusReader(options: StatusReaderOptions): StatusReader {
 			return {
 				me: { id: me.id, label: me.label },
 				onBus: me.onBus,
+				...(degraded?.().length ? { degraded: degraded() } : {}),
 				sessions: rowsOf(
 					sessions,
 					(id) => untoldIn(mail, id),

@@ -18,7 +18,7 @@ import { planBlocks } from "./blocks.ts";
 import { carryFeedback, formatFeedback, parseFeedback, stripFeedback } from "./feedback.ts";
 import { createPlanStore } from "./plans.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
-import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
+import { fixedPlanDate, planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 
 const FIXED = fixedPlanDate();
 /** One agent directory for this file: plans live outside the project, so a test must not write the real one. */
@@ -39,7 +39,7 @@ describe("plan store — authored review comments", () => {
 	/** A repo store with one plan holding two steps. */
 	async function seeded(): Promise<{ root: string; store: ReturnType<typeof createPlanStore>; path: string }> {
 		const root = tempDir("pi-plan-authors-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Review", content: "# Plan\n- [ ] one\n- [ ] two" });
 		return { root, store, path: file.path };
 	}
@@ -124,7 +124,7 @@ describe("plan store — authored review comments", () => {
 
 	test("a new plan never inherits markers from the content it is given", async () => {
 		const root = tempDir("pi-plan-authors-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Fresh", content: "- [ ] one\n> [!REVIEW] stray" });
 		expect(file.content).toBe("- [ ] one");
 	});
@@ -134,7 +134,7 @@ describe("an owner's note that looks like a name's", () => {
 	/** A repo store with one plan holding two steps, and a store the codec can be read through. */
 	async function onePlan(): Promise<{ root: string; store: ReturnType<typeof createPlanStore>; path: string }> {
 		const root = tempDir("pi-plan-marks-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Looks", content: "# Plan\n- [ ] one\n- [ ] two" });
 		return { root, store, path: file.path };
 	}

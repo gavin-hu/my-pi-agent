@@ -6,8 +6,8 @@
  * as `textContent` from the JSON frame, which is the one property a page with a
  * model-writable store should have.
  *
- * The shell is complete before the script runs: the toolbar, both panels, the three
- * kit dialogs, the keyboard sheet, and the live region are in the markup, so a slow
+ * The shell is complete before the script runs: the toolbar, both panels, the four kit
+ * dialogs, the keyboard sheet, and the live region are in the markup, so a slow
  * frame shows a skeleton rather than an empty page. Every id here is a contract with
  * the client (`render.ts`, `team.ts`, `live.ts`, `actions.ts`), and the class
  * contract test holds every class to the kit or to this page's stylesheet.
@@ -23,10 +23,10 @@ import {
 	reloadChip,
 	tabTitle,
 } from "../../../lib/page/atoms.ts";
+import { raw } from "../../../lib/core/html.ts";
 import { BOARD_KEYS } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
-import { raw } from "../../../lib/core/html.ts";
 
 /** The two views the page offers. */
 export type PageView = "board" | "team";
@@ -77,9 +77,10 @@ ${appHead({
     </p>
   </div>
   <div class="bf-app__group">
-    <label class="bf-field bf-field--filter ${N.filter}"><span class="sr-only">Filter cards</span>
-      <input class="bf-input" id="board-filter" type="search" placeholder="filter cards" autocomplete="off">
-    </label>
+    <button type="button" class="bf-field bf-field--button ${N.filter}" id="board-quick-open" aria-haspopup="dialog" title="Filter the cards, or jump to one — / or Ctrl/Cmd+K">
+      <span id="board-filter-label">filter cards</span><kbd class="bf-kbd">/</kbd>
+    </button>
+    <button type="button" class="bf-btn bf-btn--icon ${N.filterClear}" id="board-filter-clear" aria-label="Clear the filter" title="Clear the filter" hidden>×</button>
   </div>`),
 })}
 <main class="bf-app__main ${N.main}" id="main" tabindex="-1">
@@ -155,7 +156,16 @@ ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
   </div>
 </div>
 
-${keysSheet(BOARD_KEYS, "A card dialog keeps /, t, and ? for itself; Esc closes it.")}
+<div class="bf-dialog" id="board-filter-dialog" hidden>
+  <div class="bf-dialog__panel ${N.filterPanel}" role="dialog" aria-modal="true" aria-labelledby="board-filter-title" tabindex="-1">
+    <h2 class="sr-only" id="board-filter-title">Filter the cards, or jump to one</h2>
+    <input class="bf-input bf-dialog__input" id="board-filter" type="search" role="combobox" aria-expanded="true" aria-controls="board-filter-list" aria-autocomplete="list" aria-describedby="board-filter-status" placeholder="a title, a note, an owner, or #12" autocomplete="off" spellcheck="false">
+    <ul class="bf-dialog__list" id="board-filter-list" role="listbox" aria-label="Matching cards"></ul>
+    <p class="bf-dialog__status" id="board-filter-status" role="status"></p>
+  </div>
+</div>
+
+${keysSheet(BOARD_KEYS, "A dialog keeps /, t, and ? for itself; Esc closes it.")}
 <script src="${base}/app.js" defer></script>
 </body>
 </html>

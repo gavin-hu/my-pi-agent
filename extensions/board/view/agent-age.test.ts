@@ -1,0 +1,174 @@
+/**
+ * What a session's activity word says, and what a frame is allowed to repaint.
+ *
+ * Two claims about the Agents column, both only a browser can hold: a session inside a turn prints
+ * *how long*, on a stamp the age ticker owns rather than on text a frame would have to rewrite; and
+ * the column's signature carries the facts its rows read, so a finished card leaving the board
+ * repaints nothing that did not change.
+ *
+ * The ages here read as years, because the page draws them with the browser's clock against this
+ * fixture's: that is what every age on a fixture page is, and it is why the case holds the stamp's
+ * `data-at` — the turn's own start, which is the fact that reached the pill — rather than its
+ * wording.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { Page } from "playwright-core";
+import { makeClock } from "../../../test/helpers/clock.ts";
+import type { Doc } from "../../../test/helpers/board-dom.ts";
+import { CORE, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import type { RosterSession } from "../../../lib/session/roster.ts";
+import { BOARD_CLIENT_JS } from "./client.ts";
+import {
+	BOARD_CHROME as CHROME,
+	BOARD_PAINT_MS as PAINT_MS,
+	type BoardBrowser,
+	drawn,
+	openBoardBrowser,
+} from "../../../test/helpers/board-browser.ts";
+
+/** A fixed clock: the page prints ages, and a case that read the wall clock would drift. */
+const clock = makeClock(1_760_000_000_000);
+
+/** How long the boot and the teardown may take: a browser, and the temp board behind it. */
+const HOOK_MS = 30_000;
+
+/** How long before the read the working session's turn began. */
+const TURN_MS = 120_000;
+
+/** The roster the Agents column draws: one session at work, two that are not. */
+const sessions = (now: number): RosterSession[] => [
+	{ id: "s-peer", label: "billing-peer", mode: "tui", lastSeen: now - 20_000, mail: 0 },
+	// The executing card's owner, inside a turn: the one row whose pill has an age to print.
+	{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: now - 5_000, mail: 0, turnAt: now - TURN_MS },
+	// A record written before the bus carried a turn's clock: the word alone, and no age invented.
+	{ id: "s-lead", label: "billing-lead", mode: "tui", lastSeen: now, mail: 0 },
+];
+
+let board: BoardBrowser;
+
+describe.skipIf(CHROME === undefined)("a session's activity word", () => {
+	beforeAll(async () => {
+		board = await openBoardBrowser({
+			now: clock.now,
+			seed: seedWorkingBoard,
+			roster: sessions,
+			display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/agent-age" },
+		});
+	}, HOOK_MS);
+
+	afterAll(async () => {
+		await board?.close();
+	}, HOOK_MS);
+
+	/** One pill per session, as the page drew it. */
+	async function pills(
+		page: Page,
+	): Promise<{ text: string; label: string | null; at: string | null; title: string | null }[]> {
+		return page.$$eval("#board-team .board-agent__state", (nodes) =>
+			Array.from(nodes as ArrayLike<Pill>).map((node) => ({
+				text: node.textContent ?? "",
+				label: node.getAttribute("aria-label"),
+				at: node.querySelector("[data-at]")?.getAttribute("data-at") ?? null,
+				title: node.querySelector("[data-at]")?.getAttribute("title") ?? null,
+			})),
+		);
+	}
+
+	/** The sliver of a pill a case reads: its words, and the stamp inside it. */
+	interface Pill {
+		textContent: string | null;
+		getAttribute(name: string): string | null;
+		querySelector(selector: string): { getAttribute(name: string): string | null } | null;
+	}
+
+	test("says how long the turn has run, on a stamp the ticker owns", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent__state", { timeout: PAINT_MS });
+		await drawn(page);
+		const drawnPills = await pills(page);
+		const working = drawnPills.filter((pill) => pill.text.startsWith("working"));
+		// One row is inside a turn, and the word carries the turn's own age beside it: the age is a
+		// stamp rather than text, which is what lets a minute pass without the column repainting.
+		expect(working).toHaveLength(1);
+		expect(working[0]?.text).toMatch(/^working \d+[a-z]+( ago)?$/);
+		expect(working[0]?.at).toBe(String(clock.now() - TURN_MS));
+		expect(working[0]?.title).toMatch(/^working for \d+[a-z]+( ago)?$/);
+		expect(working[0]?.label).toMatch(/^working for \d+[a-z]+( ago)?$/);
+		// Every other row keeps the word it had and claims no clock: two live sessions outside a turn,
+		// and the owner the fixture leaves holding a card no record answers to.
+		const others = drawnPills.filter((pill) => !pill.text.startsWith("working"));
+		expect(others.map((pill) => pill.text).filter((text) => text === "free")).toHaveLength(2);
+		expect(others.map((pill) => pill.at)).toEqual(others.map(() => null));
+	});
+
+	test("does not repaint the Agents column when a finished card leaves the board", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await drawn(page);
+		const agents = '#board-team [data-column="agents"]';
+		const sig = () => page.getAttribute(agents, "data-sig");
+		const before = await sig();
+		// A finished card this session holds: archiving it moves the owner's landed count and nothing
+		// the column draws, so a signature carrying that count rebuilds a column whose pixels did not
+		// change — which is exactly what the entry's removal says it should not.
+		const doneCount = '.board-lane[data-lane="done"] .bf-lane__count';
+		const counted = await page.textContent(doneCount);
+		const archived = await board.store.mutate("6", { kind: "archive" }, CORE, clock.now() + 60_000);
+		if (!archived.ok) throw new Error(archived.error);
+		expect(archived.archived).toBe(true);
+		// The frame has landed once the done lane counts something else: the write's own news, rather
+		// than a sleep asserting the machine was fast enough.
+		await page.waitForFunction(
+			({ was, selector }: { was: string | null; selector: string }) =>
+				((globalThis as unknown as { document: Doc }).document.querySelector(selector)?.textContent ?? "") !== was,
+			{ was: counted, selector: doneCount },
+			{ timeout: PAINT_MS },
+		);
+		await drawn(page);
+		expect(await sig()).toBe(before);
+	});
+
+	test("speaks the age it draws, and moves with it", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent__state [data-at]", { timeout: PAINT_MS });
+		await drawn(page);
+		const spokes = () => pills(page);
+		const before = (await spokes()).find((pill) => pill.text.startsWith("working"));
+		// One clock at the paint: the pill is spoken from the stamp beside its word, so the label is the
+		// sentence the stamp's own hover carries.
+		expect(before?.label).toBe(before?.title);
+		// The clock is folded rather than waited on: moving the stamp an hour back is what a minute of a
+		// loaded machine would otherwise have to pass for, and the boundary is one this case chose.
+		await page.evaluate(() => {
+			const document = (globalThis as unknown as { document: Doc }).document;
+			const stamp = document.querySelector("#board-team .board-agent__state [data-at]") as unknown as {
+				getAttribute(name: string): string | null;
+				setAttribute(name: string, value: string): void;
+			} | null;
+			// Ninety days further back, read off the stamp itself: the age crosses a unit boundary the
+			// case chose, which is what a fixed wall clock could not promise on a loaded machine.
+			stamp?.setAttribute("data-at", String(Number(stamp.getAttribute("data-at")) - 90 * 24 * 3_600_000));
+		});
+		await board.ticked(page);
+		const after = (await spokes()).find((pill) => pill.text.startsWith("working"));
+		// The drawn age moved, and the spoken one moved with it: a label written once at build keeps the
+		// age it was built with, which is the defect this case exists for.
+		expect(after?.text).not.toBe(before?.text);
+		expect(after?.title).not.toBe(before?.title);
+		expect(after?.label).toBe(after?.title);
+	});
+
+	test("builds no spoken age of its own, and marks the groups the ticker speaks", () => {
+		// The quiet branch's age is measured in tens of minutes, so no fast case can watch its text move
+		// — what is held instead is that neither branch keeps a label of its own to freeze with, and that
+		// both hand the job to the one body: `board.speak`.
+		expect(BOARD_CLIENT_JS).not.toContain('"working for " + ago(');
+		expect(BOARD_CLIENT_JS).not.toContain('"quiet for " + ago(');
+		expect(BOARD_CLIENT_JS).toContain('setAttribute("data-at-spoken", "1")');
+		expect(BOARD_CLIENT_JS).toContain("function speak(node) {");
+	});
+});

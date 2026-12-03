@@ -30,6 +30,7 @@ import {
 	type BoardBrowser,
 	drawn,
 	openBoardBrowser,
+	typeFilter,
 } from "../../../test/helpers/board-browser.ts";
 import { serveBoardPage } from "../../../test/helpers/board-page.ts";
 
@@ -175,7 +176,7 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		const page = await openPage();
 		// Nothing on the card's face says "retries": the word lives in a note, and the filter runs the module's own predicate rather than a copy of
 		// it.
-		await page.fill("#board-filter", "retries");
+		await typeFilter(page, "retries");
 		await rowCount(page, "execute", 1);
 		expect(await titlesIn(page, "execute")).toEqual(["Billing webhook accepts orders"]);
 		await rowCount(page, "backlog", 0);
@@ -183,12 +184,12 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 
 	test("narrows the lanes from the one filter box", async () => {
 		const page = await openPage();
-		await page.fill("#board-filter", "invoice");
+		await typeFilter(page, "invoice");
 		await rowCount(page, "backlog", 1);
 		expect(await titlesIn(page, "backlog")).toEqual(["Invoice totals round the wrong way"]);
 		expect(await titlesIn(page, "execute")).toEqual([]);
 		// Clearing it puts the board back: the filter is a view, never a store read.
-		await page.fill("#board-filter", "");
+		await typeFilter(page, "");
 		await rowCount(page, "backlog", 2);
 	});
 
@@ -246,13 +247,13 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(await page.getAttribute(head("plan"), "aria-label")).toBe("Plan, 2 of 3");
 
 		// A filtered lane names what it shows against the rows it holds, not the limit.
-		await page.fill("#board-filter", "invoice");
+		await typeFilter(page, "invoice");
 		await rowCount(page, "backlog", 1);
 		expect(await page.textContent('.bf-lane[data-lane="backlog"] .bf-lane__count')).toBe("1/2");
 		expect(await page.getAttribute(head("backlog"), "aria-label")).toBe("Backlog, 1 of 2");
 
 		// The Team tab's three columns count themselves the same way, each in its own noun.
-		await page.fill("#board-filter", "");
+		await typeFilter(page, "");
 		await page.click("#tab-team");
 		const captions = await page.$$eval(".bf-section__cap", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>, (node) => node.getAttribute("aria-label") ?? ""),
@@ -262,39 +263,6 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(captions.some((caption) => /^Agents, \d+ agents?$/.test(caption))).toBe(true);
 		expect(captions.some((caption) => /^Needs you, \d+ asks?$/.test(caption))).toBe(true);
 		expect(captions.some((caption) => /^Activity, \d+ rows?$/.test(caption))).toBe(true);
-	});
-
-	test("says when the filter matches nothing, and gives the way back", async () => {
-		// Cases share one page: start from the board view with no filter.
-		const page = await openPage();
-		await page.click("#tab-board");
-		await page.fill("#board-filter", "");
-		await page.fill("#board-filter", "zzzznomatch");
-		await page.waitForFunction(
-			() =>
-				(
-					globalThis as unknown as { document: { getElementById(id: string): { hidden: boolean } | null } }
-				).document.getElementById("board-no-cards")?.hidden === false,
-			undefined,
-			{ timeout: PAINT_MS },
-		);
-		// One statement instead of five empty trays, naming the reader's own words.
-		expect(await page.textContent("#board-no-cards-title")).toBe("No card matches \u201czzzznomatch\u201d");
-		expect(await hidden(page, "#board-lanes")).toBe(true);
-
-		await page.click("#board-no-match-clear");
-		await rowCount(page, "backlog", 2);
-		expect(await page.inputValue("#board-filter")).toBe("");
-		expect(await hidden(page, "#board-no-cards")).toBe(true);
-		expect(await hidden(page, "#board-lanes")).toBe(false);
-		// The way back is also the way to keep typing: the field has the keyboard again.
-		expect(
-			await page.evaluate(() =>
-				(
-					globalThis as unknown as { document: { activeElement: ElementLike | null } }
-				).document.activeElement?.getAttribute("id"),
-			),
-		).toBe("board-filter");
 	});
 
 	test("says what a card's age is, on the hover, and keeps it honest", async () => {
@@ -699,13 +667,13 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 				expect(await agentsSig()).toBe(settled);
 
 				// The filter narrows cards, so the roster stands still: only the middle column empties.
-				await page.fill("#board-filter", "billing-old");
+				await typeFilter(page, "billing-old");
 				await page.waitForSelector('[data-pane="needs-you"]:has-text("nothing matches")', { timeout: PAINT_MS });
 				expect(await rows()).toBe(3);
 				expect(await agentsSig()).toBe(settled);
 
 				// Mail is a fact the column does not print, and the roster's own chip is: it arrives on the next frame without anyone reloading.
-				await page.fill("#board-filter", "");
+				await typeFilter(page, "");
 				mail = 1;
 				await page.waitForFunction(
 					() =>

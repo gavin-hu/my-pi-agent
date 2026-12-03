@@ -37,8 +37,13 @@ type Composed = { text: string; body: string } | { refusal: string };
  * of a promise field, and the upgrade of a stored schema-1 plan — and is reached lazily because
  * registration does not need it.
  */
-async function compose(args: WritePlanArgs, content: string, previous: string | undefined): Promise<Composed> {
-	const { composeSchemaTwo } = await import("../plan-compose.ts");
+async function compose(
+	deferred: PlanRuntime["deferred"],
+	args: WritePlanArgs,
+	content: string,
+	previous: string | undefined,
+): Promise<Composed> {
+	const { composeSchemaTwo } = await deferred.planCompose.get();
 	const given = [
 		args.outcome === undefined ? "" : "outcome",
 		args.checks === undefined ? "" : "checks",
@@ -59,6 +64,9 @@ export async function executeWrite(
 	if (!runtime.isEnabled()) {
 		return planRefusal("write", "Not in plan mode; call `plan` action `enter` first.");
 	}
+	// The one record for the two modules this action reaches — the composer of the file and the
+	// sweep that keeps the store's bound after a save — so neither is deferred from here.
+	const { deferred } = runtime;
 	const title = args.title?.trim() ?? "";
 	if (title === "") {
 		return planRefusal("write", "`write` needs a title: a short name for the plan, used as the file-name slug.");
@@ -69,7 +77,7 @@ export async function executeWrite(
 	const previous =
 		args.plan_path === undefined ? undefined : (await runtime.plans.read(ctx.cwd, args.plan_path))?.content;
 	try {
-		const composed = await compose(args, content, previous);
+		const composed = await compose(deferred, args, content, previous);
 		if ("refusal" in composed) return planRefusal("write", composed.refusal);
 		const summary = planStepSummary(composed.body, "approach");
 		if (summary.total > MAX_STEPS) {
@@ -88,7 +96,7 @@ export async function executeWrite(
 		if (moved) ctx.ui.notify(moved, "info");
 		// The store's bound is kept here, not in `plans.ts`: a saved plan must not fail because a
 		// sweep did, so the pass is best-effort, bounded, and silent about itself.
-		await (await import("../prune.ts")).sweepQuietly(pi, ctx.cwd).catch(() => undefined);
+		await (await deferred.prune.get()).sweepQuietly(pi, ctx.cwd, { deferred }).catch(() => undefined);
 		// A refinement says where the text it replaced went: a reviewer's comment that was
 		// carried to a block that moved can be checked against what she actually read.
 		const kept =

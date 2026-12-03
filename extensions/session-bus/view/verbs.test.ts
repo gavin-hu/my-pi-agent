@@ -11,31 +11,20 @@
 
 import { describe, expect, test } from "bun:test";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
-import { busBoard, busClaim, busMessage, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
+import {
+	busBoard,
+	busClaim,
+	busMessage,
+	busSession,
+	busStatus,
+	verbContext as context,
+	verbOf as verb,
+} from "../../../test/helpers/fixtures/session-bus.ts";
 import { sessionRows } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import { SessionListComponent } from "./session-list.ts";
 import type { VerbPress } from "../../../lib/tui/verbs.ts";
-import { BOARD_VERBS, type BoardRow, type VerbContext, discardLine, sessionDoor } from "./verbs.ts";
-
-/** The verb a key names, or a failed lookup that says which one is missing. */
-function verb(key: string) {
-	const found = BOARD_VERBS.find((candidate) => candidate.key === key);
-	if (found === undefined) throw new Error(`no ${key} verb`);
-	return found;
-}
-
-/** A context over a bus this suite never talks to: the table only reads its answers. */
-function context(overrides: Partial<VerbContext> = {}): VerbContext {
-	return {
-		me: "abcdef123456",
-		release: async () => true,
-		discard: async (ids) => ({ discarded: [...ids], kept: [] }),
-		reply: async () => "Delivered to backend (2-b).",
-		removeRecord: async (id) => `Removed ${id}'s record.`,
-		...overrides,
-	};
-}
+import { type BoardRow, discardLine, sessionDoor } from "./verbs.ts";
 
 function messageRow(): BoardRow {
 	const message = busMessage();

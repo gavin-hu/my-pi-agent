@@ -14,6 +14,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { textResult } from "../../lib/host/tool-result.ts";
 import type { BoardSession } from "../../lib/workflow/session.ts";
+import type { BoardDeferred } from "./index.ts";
 import type { LeadFacts, LeadRead } from "./context.ts";
 import { refusal } from "../../lib/workflow/answer.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
@@ -83,15 +84,29 @@ export interface StateInput {
 /** What the door reads the facts through, so a case can answer a shape this build cannot make. */
 type ReadAnswer = (context: typeof import("./context.ts")) => Promise<unknown>;
 
+/** What a state read needs besides its input: the context module, and the seam a case answers through. */
+export interface StateReadOptions {
+	/**
+	 * The context module, from the entry's record through the caller that has it (#1208).
+	 *
+	 * Taken rather than imported: this module is reached only by the tool's `state` verb, which holds the
+	 * record, and a second `import()` here would be a second deferred site for one module.
+	 */
+	load: BoardDeferred["context"]["get"];
+	/** What the door reads the facts through; absent, the module's own `leadFacts`. */
+	answer?: ReadAnswer;
+}
+
 /**
  * The four sections, unfitted, or the refusal that says why there is none: the read raised, or it
  * answered a shape this build does not know.
  */
 export async function readState(
 	input: StateInput,
-	answer: ReadAnswer = (context) => context.leadFacts(input.runtime, input.ctx),
+	options: StateReadOptions,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
-	const context = await import("./context.ts");
+	const context = await options.load();
+	const answer = options.answer ?? ((module: typeof context) => module.leadFacts(input.runtime, input.ctx));
 	const read = stateAnswer(await answer(context));
 	if ("facts" in read) return textResult(context.leadState(read.facts), { action: "state", me: input.me });
 	if ("stale" in read) return refusal("state", input.me, stateStale());

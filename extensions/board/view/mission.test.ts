@@ -212,8 +212,10 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain('live: "free"');
 		expect(BOARD_CLIENT_JS).toContain('absent: "no record"');
 		expect(BOARD_CLIENT_JS).toContain("if (agent.working)");
-		// A quiet session's pill carries the age a lead needs to decide whether to reclaim.
-		expect(BOARD_CLIENT_JS).toContain('pill.setAttribute("aria-label", "quiet for " + ago(agent.seen))');
+		// A quiet session's pill carries the age a lead needs to decide whether to reclaim — through the
+		// stamp, so the spoken age moves with the drawn one instead of freezing at the paint (#1220).
+		expect(BOARD_CLIENT_JS).toContain('board.stamp(agent.seen, "quiet for {age}", true)');
+		expect(BOARD_CLIENT_JS).toContain("board.speak(pill)");
 		// The dot is coloured by the state, and a state with no record is a hollow ring.
 		for (const state of ["live", "quiet", "gone"]) {
 			expect(BOARD_CSS).toContain(`.board-dot[data-state="${state}"]{background:var(`);
@@ -325,8 +327,8 @@ describe("the mission control's contracts", () => {
 	test("names the filter's one subject, because it narrows cards", () => {
 		// A query empties two columns that have nothing to do with the card it names, so the box
 		// says what it reads: the roster and the mail queue stand still.
-		expect(pageOf("team")).toContain('placeholder="filter cards"');
-		expect(pageOf("team")).toContain('<span class="sr-only">Filter cards</span>');
+		expect(pageOf("team")).toContain('placeholder="a title, a note, an owner, or #12"');
+		expect(pageOf("team")).toContain('id="board-filter-title">Filter the cards, or jump to one');
 		expect(BOARD_CLIENT_JS).not.toContain("function mailMatches");
 		expect(BOARD_CLIENT_JS).not.toContain("agent.label.toLowerCase()");
 	});

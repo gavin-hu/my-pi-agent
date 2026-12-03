@@ -24,24 +24,22 @@ immediately — so you can read, edit, and ask questions while it runs.
 /jobs
 ```
 
-Running jobs come first, then recent ones, each row carrying its id, a label for
-its command, and how long it has run. The focused row adds the rest — directory,
-outcome, and last line:
+The row that needs you comes first — an outcome nobody was told, then a failure, then
+what is running, then what finished — each carrying its id, a label for its command, and
+either its clock or its outcome. The focused row adds the rest — directory, and last line:
 
 | Key | What it does |
 |---|---|
 | `↑`/`↓` or `j`/`k` | select |
-| `Enter` or `l` | open the log (`g`/`G` jump, `Esc` returns) |
-| `a` | claim a held job, after a prompt |
-| `d` | kill, after a `y`/`N` prompt |
-| `x` | clear this session's finished jobs, after a prompt |
+| `Enter` | open the log (`g`/`G` jump, `Esc` returns) |
+| `x` | end the row, after a `y`/`N` prompt |
 | `Esc` | close the list |
 
-Clearing is not free: a result it had not reported to the model goes with it.
-A job another session started is tagged `peer`, and one whose session has ended is
-`held`: `a` claims it, and its outcome is yours to report. Its log opens from here
-either way, and the screen keeps `d` and `x` on your own rows, but one daemon owns
-the store, so the model can kill, clear or feed any job by id.
+`x` is one key with three tenses: it stops a running job, drops a finished one, and on a
+row nobody owns it takes the outcome over and then drops it — which is the one prompt that
+says what is lost, because a result the model was never told about goes with it.
+A job another session started is tagged `peer` and one whose session has ended is `held`;
+one daemon owns the store, so the model can kill, clear or feed any job by id.
 
 ## Be told, instead of asking
 

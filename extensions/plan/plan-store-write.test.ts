@@ -18,7 +18,7 @@ import { saveOwnerAnnotations } from "./web-write.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
 import { shortenPath } from "../../lib/core/text.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
-import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
+import { fixedPlanDate, planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 
 const FIXED = fixedPlanDate();
 /** One agent directory for this file: plans live outside the project, so a test must not write the real one. */
@@ -38,7 +38,7 @@ afterAll(() => {
 describe("plan store — write", () => {
 	test("names the file by timestamp and slug in the keyed store", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Add rate limiting", content: "# Plan\n1. Do it" });
 
 		expect(file.path).toBe(
@@ -51,14 +51,17 @@ describe("plan store — write", () => {
 
 	test("writes nothing into the checkout, not even an ignore file", async () => {
 		const root = tempDir("pi-plan-write-");
-		await createPlanStore(planRepoPi(root), { now: () => FIXED }).write(root, { title: "Kept", content: "body" });
+		await createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() }).write(root, {
+			title: "Kept",
+			content: "body",
+		});
 
 		expect(readdirSync(root)).toEqual([]);
 	});
 
 	test("suffixes a colliding name instead of overwriting", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const first = await store.write(root, { title: "Same", content: "one" });
 		const second = await store.write(root, { title: "Same", content: "two" });
 		expect(second.path).not.toBe(first.path);
@@ -68,7 +71,7 @@ describe("plan store — write", () => {
 
 	test("overwrites an existing in-directory plan when plan_path is given", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const first = await store.write(root, { title: "First", content: "one" });
 		const refined = await store.write(root, { title: "First", content: "two", planPath: first.path });
 		expect(refined.path).toBe(first.path);
@@ -77,7 +80,7 @@ describe("plan store — write", () => {
 
 	test("rejects a plan_path outside the plans directory", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		await expect(store.write(root, { title: "x", content: "x", planPath: join(root, "escape.md") })).rejects.toThrow(
 			/inside the plans directory/,
 		);
@@ -85,7 +88,7 @@ describe("plan store — write", () => {
 
 	test("rejects an oversized plan and an empty title", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		await expect(store.write(root, { title: "big", content: "x".repeat(MAX_PLAN_BYTES + 1) })).rejects.toThrow(
 			/too large/,
 		);
@@ -99,7 +102,7 @@ describe("a save that would outgrow its limit", () => {
 
 	test("is refused before it writes, and the plan is left as it was", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Tight", content: "# Plan\n\nBody.\n" });
 
 		const failure = store.saveFeedback(root, file.path, flood);
@@ -110,7 +113,7 @@ describe("a save that would outgrow its limit", () => {
 
 	test("reaches the page as 413 with the store's own sentence", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Tight", content: "# Plan\n\nBody.\n" });
 		const rev = pageRevision(file.content);
 
@@ -127,7 +130,7 @@ describe("a save that would outgrow its limit", () => {
 describe("a save anchored to a revision", () => {
 	test("is refused against another revision, and written against its own", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Anchored", content: "# Plan\n\nBody.\n" });
 
 		await expect(
@@ -146,7 +149,7 @@ describe("a save anchored to a revision", () => {
 describe("an owner's save of a reviewer's note", () => {
 	test("flips the flag and keeps her words", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Settle", content: "# Plan\n\nBody." });
 		// A reviewer posts first: a new plan's own body carries no markers, so the fixture is the
 		// reviewer's write, the same path the page uses.
@@ -168,7 +171,7 @@ describe("an owner's save of a reviewer's note", () => {
 
 	test("never rewrites her note when the payload's text differs", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, { title: "Settle", content: "# Plan\n\nBody." });
 		await store.saveFeedback(root, file.path, [{ anchor: 2, author: "priya", comment: "why?" }], { author: "priya" });
 		const posted = readFileSync(file.path, "utf-8");
@@ -182,7 +185,7 @@ describe("an owner's save of a reviewer's note", () => {
 describe("plan store — steps", () => {
 	test("ticks a step written with inline markup from the plan's own line", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, {
 			title: "Markup",
 			content: "## Steps\n- [ ] Add `ageWords` to `lib/format.ts`\n- [ ] Name `AGE_WORDS_JS` in `lib/README.md`\n",
@@ -200,7 +203,7 @@ describe("plan store — steps", () => {
 
 	test("refuses a step whose words moved, naming the plan and both texts", async () => {
 		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED });
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, {
 			title: "Markup",
 			content: "## Steps\n- [ ] Add `ageWords` to `lib/format.ts`\n",

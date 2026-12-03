@@ -21,7 +21,7 @@
  * with is spliced into that fragment instead, so nothing reaches `window` that this page
  * does not place on `board.`.
  *
- * `plural`, `tabTitle`, `matchesQuery`, `reasonFor`, `el`, `typing`, and `paintStatus` are
+ * `plural`, `tabTitle`, `matchRank`, `reasonFor`, `el`, `typing`, and `paintStatus` are
  * not written here. Their one bodies live in `lib/` beside the rules they express, and the
  * assembler hands the source in — a second copy in the bundle is a second wording for
  * `1 card`, a second shape for the tab, a filter that finds a different card than the tool
@@ -334,8 +334,8 @@ __RUNTIME__
    * ticker calls this; it touches nothing else, so a filter, a folded lane, or an
    * open dialog survives it.
    *
-   * A stamp carries its own wording ("updated {age}", "last note {age} by …"), because a
-   * card now shows two ages and a ticker that assumed one of them would relabel the other.
+   * A stamp carries its own wording ("updated {age}", "last note {age} by …"), because a card now
+   * shows two ages and a ticker that assumed one would relabel the other, and speaks the groups too.
    */
   function refreshAges() {
     var nodes = document.querySelectorAll("[data-at]");
@@ -349,11 +349,11 @@ __RUNTIME__
       if (nodes[i].textContent !== next) nodes[i].textContent = next;
       if (wording !== null) nodes[i].title = board.sentence(wording, ago(at));
     }
+    board.speakAll();
   }
 
-  /** Whether the filter keeps a card: the module's one predicate, spliced in as source. */
-  var matches = __MATCHES__;
-
+  /** What a query names, and how strongly: the module's one rank, which each lane reads as its filter. */
+  var rank = __MATCH_RANK__;
   /** The spot-check rule reasonFor asks below, and the bodies it calls: lib/workflow/lead.ts's own. */
   __SPEAKS__
 
@@ -455,7 +455,7 @@ __RUNTIME__
       // into a flex-grow, so two cards earn more width than one and a title is not wrapped
       // for want of a column the lane is not using. A count, never text.
       section.style.setProperty("--lane-count", String(lane.cards.length));
-      var shown = lane.cards.filter(function (card) { return matches(card, query); });
+      var shown = lane.cards.filter(function (card) { return rank(card, query) !== undefined; });
       shownTotal += shown.length;
       var sig = lane.cards.map(faceSig).join(",") + "|" + query;
       if (section.getAttribute("data-sig") !== sig) {
@@ -547,6 +547,7 @@ __RUNTIME__
     board.changed = changedIds(previous, view);
     renderChrome(view);
     renderLanes(view);
+    board.renderQuickOpen(view);
     board.renderTeam(view);
     // The dialog module keeps an open record current — or closes it when its card left the
     // frame — so the panel and the board cannot disagree about one card.
@@ -568,7 +569,7 @@ __RUNTIME__
   board.ageWords = ageWords;
   board.findCard = findCard;
   board.drawnCards = drawnCards;
-  board.matches = matches;
+  board.rank = rank;
   board.reasonFor = reasonFor;
   board.decisionRank = decisionRank;
   board.labelMap = labelMap;
