@@ -12,8 +12,9 @@
  * The walk is the *registered* surface, loaded through the fake runtime the way
  * `extension-load.test.ts` loads it: a schema exported but never wired into
  * `registerTool` is a schema the model never receives, and a hand list of schemas would
- * pass it. `REGISTERED` (`helpers/registry.ts`) is the one name list, so a tool that is
- * named and documented cannot go missing here.
+ * pass it. It is also the only name list — `naming.test.ts` takes its names from the same
+ * walk and holds them to a reviewed snapshot — so a tool that is named and documented
+ * cannot go missing here.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -34,7 +35,6 @@ import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
 import { MAX_MESSAGE_TEXT } from "../lib/session/mail.ts";
 import { MAX_BODY_CHARS } from "../extensions/web-access/fetch/config.ts";
 import { MAX_HEADERS, MAX_HEADER_VALUE, MAX_URL_LENGTH } from "../extensions/web-access/fetch/schema.ts";
-import { REGISTERED } from "./helpers/registry.ts";
 import { registeredTools, type SchemaNode } from "./helpers/registered.ts";
 
 /** One schema node and where it sits, as `paths[items]` reads. */
@@ -136,11 +136,6 @@ const PROSE_ONLY: readonly { tool: string; at: string; value: number }[] = [
 ];
 
 describe("the tool surface's schema", () => {
-	test("every tool named in the registry is registered, and every registered tool is named", async () => {
-		const live = (await registeredTools()).map((tool) => tool.name).sort();
-		expect(live).toEqual(REGISTERED.map((entry) => entry.name).sort());
-	});
-
 	test("no parameter schema publishes anyOf or const, the form a provider may not support", async () => {
 		const offenders: string[] = [];
 		for (const tool of await registeredTools()) {
