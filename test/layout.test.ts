@@ -32,7 +32,7 @@ function layoutTestFiles(): string[] {
  * sit beside the doubles it checks. A tier joins this list with the first file that lives in it — nothing
  * is admitted in advance, because a directory that holds nothing is a promise rather than a place.
  */
-const TIERS: readonly string[] = ["helpers", "kernel", "property"];
+const TIERS: readonly string[] = ["helpers", "kernel", "property", "acceptance"];
 
 describe("test layout", () => {
 	test("test/ holds only the tiers and package-level tests", () => {
