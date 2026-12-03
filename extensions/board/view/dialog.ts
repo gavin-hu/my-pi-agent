@@ -25,18 +25,23 @@
  */
 
 /**
- * The dialog fragment, with the inline Markdown renderer a note is read through spliced in,
- * and the path shortener the plan row is spelled with.
+ * The dialog as a fragment: its three holes are bodies the assembler splices into it, and
+ * `bundle()` refuses a hole nothing fills, the failure `pages.test` used to hold alone.
  *
- * The source crosses the boundary as text, because `lib/markdown/inline.ts` and `lib/format.ts`
- * are not importable from a page's bundle; `__INLINE_MARKDOWN__` and `__SHORTEN_PATH__` are
- * rules a served script must never carry, and `pages.test` fails an unfilled one.
+ * The source crosses the boundary as text, because `lib/markdown/inline.ts` and
+ * `lib/workflow/round-text.ts` are not importable from a page's bundle; `__INLINE_MARKDOWN__`,
+ * `__SHORTEN_PATH__` and `__RAN_CLAUSE__` are rules a served script must never carry twice.
  */
-export function dialogJs(rules: { inlineMarkdown: string; shortenPath: string; ranClause: string }): string {
-	return dialogTemplate
-		.replace("__INLINE_MARKDOWN__", rules.inlineMarkdown)
-		.replace("__SHORTEN_PATH__", rules.shortenPath)
-		.replace("__RAN_CLAUSE__", rules.ranClause);
+
+import type { Fragment } from "../../../lib/page/bundle.ts";
+
+export function dialogFragment(): Fragment {
+	return {
+		name: "dialog",
+		provides: [],
+		needs: ["renderInline", "shortenPath", "ranClause"],
+		source: dialogTemplate,
+	};
 }
 
 const dialogTemplate = String.raw`(function () {

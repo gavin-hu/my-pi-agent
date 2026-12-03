@@ -22,7 +22,8 @@
  */
 
 import { PATH_REF_JS, PLURAL_JS } from "../../../lib/core/text.ts";
-import { CLIENT_RUNTIME_JS } from "../../../lib/page/client-script.ts";
+import { bundle, type Fragment } from "../../../lib/page/bundle.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/page/client-script.ts";
 import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
 import { dialogScript, keysDialogScript } from "../../../lib/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
@@ -33,10 +34,51 @@ import { REVIEW_LIVE_JS } from "./client-live.ts";
 import { REVIEW_PLACE_JS } from "./client-place.ts";
 import { REVIEW_REVEAL_JS } from "./client-reveal.ts";
 
-export const REVIEW_CLIENT_JS = String.raw`(function () {
+/**
+ * The page's fragments: its own body, and the kit pieces spliced into that closure.
+ *
+ * It is one closure and not a namespace because the fragments share state — `cursor`, `anchor`,
+ * `currentFile` — and a second copy of any of it is what a page split across `window.*` objects
+ * drifts into. So the kit's bodies are spliced *inside* the page's IIFE, which is what `into`
+ * declares, and `bundle()` refuses a page that needs `liveStream` with no runtime to bind it.
+ */
+export function reviewFragments(): Fragment[] {
+	return [
+		{ name: "base", provides: ["pageBase"], source: CLIENT_BASE_JS, into: { host: "review", at: "__CLIENT_BASE__" } },
+		{
+			name: "runtime",
+			provides: RUNTIME_PROVIDES,
+			source: CLIENT_RUNTIME_JS,
+			into: { host: "review", at: "__CLIENT_RUNTIME__" },
+		},
+		{ name: "plural", provides: ["plural"], source: PLURAL_JS, into: { host: "review", at: "__PLURAL__" } },
+		{ name: "pathRef", provides: ["pathRef"], source: PATH_REF_JS, into: { host: "review", at: "__PATH_REF__" } },
+		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "review", at: "__THEME_TOGGLE__" } },
+		{
+			name: "sendDialog",
+			provides: [],
+			source: dialogScript({ dialogId: "rv-send-dialog", closeId: "rv-send-close", globalName: "rvSend" }),
+			into: { host: "review", at: "__SEND_DIALOG__" },
+		},
+		{
+			name: "keysDialog",
+			provides: [],
+			source: keysDialogScript("keys-open"),
+			into: { host: "review", at: "__KEYS_DIALOG__" },
+		},
+		{
+			name: "review",
+			provides: [],
+			needs: ["pageBase", "plural", "pathRef", ...RUNTIME_PROVIDES],
+			source: reviewSource,
+		},
+	];
+}
+
+const reviewSource = String.raw`(function () {
   "use strict";
-${CLIENT_BASE_JS}
-${CLIENT_RUNTIME_JS}
+__CLIENT_BASE__
+__CLIENT_RUNTIME__
 
   var base = pageBase();
   var root = document.getElementById("rv-data");
@@ -106,10 +148,10 @@ ${CLIENT_RUNTIME_JS}
   }
   // The counted noun is lib/format.ts's body, spliced by the module that carries it to a page — board
   // reads the same constant — so the page cannot count differently from the notice it sends.
-${PLURAL_JS}
+__PLURAL__
   // A comment's reference is lib/format.ts's own body, spliced rather than copied, so the bar, the
   // send dialog and a thread label print what the notice and the comments tool print.
-${PATH_REF_JS}
+__PATH_REF__
 
   function toast(message) {
     var el = byId("rv-toast");
@@ -153,7 +195,10 @@ ${REVIEW_LIVE_JS}
   // A hash-only navigation does not reload, and the fragment names no element: without this the
   // browser has nothing to scroll to and the reader stays where they were.
   window.addEventListener("hashchange", restorePlace);
-${THEME_TOGGLE_JS}
-${dialogScript({ dialogId: "rv-send-dialog", closeId: "rv-send-close", globalName: "rvSend" })}
-${keysDialogScript("keys-open")}
+__THEME_TOGGLE__
+__SEND_DIALOG__
+__KEYS_DIALOG__
 })();`;
+
+/** The page's script, as the browser receives it. */
+export const REVIEW_CLIENT_JS = bundle(reviewFragments());

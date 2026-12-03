@@ -598,6 +598,7 @@ export const LIB_SUITES: readonly string[] = [
 	"web/web",
 	"web/web-chrome",
 	"web/tone",
+	"page/bundle",
 	"stream/client",
 	"stream/server",
 	"markdown/scan",

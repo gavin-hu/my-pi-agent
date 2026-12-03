@@ -22,7 +22,8 @@
  */
 
 import { INLINE_MARKDOWN_JS } from "../../lib/markdown/inline.ts";
-import { CLIENT_RUNTIME_JS } from "../../lib/page/client-script.ts";
+import { bundle, type Fragment } from "../../lib/page/bundle.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../lib/page/client-script.ts";
 import { CLIENT_BASE_JS } from "../../lib/page/client/base.ts";
 import { WEB_STATE_JS } from "./web-state.ts";
 import { WEB_BOOT_JS } from "./web-boot.ts";
@@ -42,13 +43,45 @@ import { WEB_KEYS_JS } from "./web-keys.ts";
 import { WEB_PLAN_JS } from "./web-plan.ts";
 import { WEB_SETTLE_JS } from "./web-settle.ts";
 
-export const REVIEW_CLIENT_JS = String.raw`(function () {
+/**
+ * The page's fragments: its own body, and the three kit pieces spliced into that closure.
+ *
+ * The kit's bodies are spliced *inside* the page's IIFE rather than beside it, because this
+ * page's fragments share one scope — the state, the handles, and the rules all live in one
+ * closure and no fragment owns a name another reads. `into` is what says so, so `bundle()`
+ * refuses a page that needs `el` with no runtime fragment to bind it.
+ */
+export function reviewClientFragments(): Fragment[] {
+	return [
+		{ name: "base", provides: ["pageBase"], source: CLIENT_BASE_JS, into: { host: "plan", at: "__CLIENT_BASE__" } },
+		{
+			name: "runtime",
+			provides: RUNTIME_PROVIDES,
+			source: CLIENT_RUNTIME_JS,
+			into: { host: "plan", at: "__CLIENT_RUNTIME__" },
+		},
+		{
+			name: "inlineMarkdown",
+			provides: ["renderInline"],
+			source: INLINE_MARKDOWN_JS,
+			into: { host: "plan", at: "__INLINE_MARKDOWN__" },
+		},
+		{
+			name: "plan",
+			provides: [],
+			needs: ["pageBase", "renderInline", ...RUNTIME_PROVIDES],
+			source: reviewSource,
+		},
+	];
+}
+
+const reviewSource = String.raw`(function () {
   "use strict";
-${CLIENT_BASE_JS}
+__CLIENT_BASE__
 
 ${WEB_STATE_JS}
 
-${CLIENT_RUNTIME_JS}
+__CLIENT_RUNTIME__
 
 ${WEB_OUTLINE_JS}${"\n\n"}${WEB_JUMP_JS}${"\n\n"}${WEB_VIEWS_JS}${"\n\n"}${WEB_BAND_JS}
 
@@ -72,7 +105,7 @@ ${WEB_COMMENTS_JS}
 
 ${WEB_COLLAB_JS}
 
-${INLINE_MARKDOWN_JS}
+__INLINE_MARKDOWN__
 
 ${WEB_MARKDOWN_JS}
 
@@ -320,3 +353,6 @@ ${WEB_MARKDOWN_JS}
 ${WEB_BOOT_JS}
 })();
 `;
+
+/** The page's script, as the browser receives it. */
+export const REVIEW_CLIENT_JS = bundle(reviewClientFragments());

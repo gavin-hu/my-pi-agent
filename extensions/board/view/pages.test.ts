@@ -423,9 +423,9 @@ describe("the client bundle", () => {
 	});
 
 	test("fills every template rule it splices", () => {
-		// `renderJs` replaces five `__NAME__` rules with `lib/` sources; a lost `.replace`
-		// leaves the literal in the served script, where it is a ReferenceError on the
-		// page's first paint and nothing else sees it.
+		// The renderer's bodies are spliced by `bundle()` at the tokens its source spells, its
+		// five values beside them; a hole refuses in `bun`, or reaches the page as a name nothing
+		// declares — a ReferenceError on the first paint that nothing else sees.
 		expect(unfilledPlaceholders(BOARD_CLIENT_JS)).toEqual([]);
 	});
 

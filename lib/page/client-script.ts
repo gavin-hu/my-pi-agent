@@ -1,35 +1,30 @@
 /**
  * The client runtime as one bundle receives it: the bodies, in the order a client reads them.
  *
- * `advance` precedes `liveStream`, because the shell folds each attempt through the table — a
- * bundle that ordered them the other way would throw on its first failure. This assembler is the
- * one `bundle()` replaces when a fragment declares what it provides; until then it is the list,
- * written once so four pages cannot order it four ways.
+ * `next` precedes `liveStream`, because the shell folds each attempt through the table — a
+ * bundle that ordered them the other way would throw on its first failure. The list is written
+ * once so four pages cannot order it four ways, and {@link RUNTIME_PROVIDES} is derived from it,
+ * so a page that splices the runtime under `bundle()` declares the bodies it actually binds.
  */
 
 import { pageSource } from "../core/text.ts";
-import { advance, liveStream } from "../stream/client.ts";
+import { liveStream, next } from "../stream/client.ts";
 import { chipNode, el } from "./client/dom.ts";
 import { typing } from "./client/keys.ts";
 import { paintLive, paintLiveState, paintStatus } from "./client/status.ts";
 import { postJson } from "./client/http.ts";
 
 /**
- * The runtime, as a bundle receives it: the bodies, in the order a client reads them.
- * `advance` comes before `liveStream`, because the shell folds each attempt through the table.
+ * The runtime's bodies, in the order a client reads them.
  *
- * `test` holds each to its module body and proves the string is safe to splice.
+ * `next` comes before `liveStream`, because the shell folds each attempt through the table.
+ * `test/spliced-bodies.test.ts` holds each to its module body and proves the string is safe to
+ * splice.
  */
-export const CLIENT_RUNTIME_JS = [
-	el,
-	chipNode,
-	typing,
-	paintStatus,
-	paintLive,
-	paintLiveState,
-	postJson,
-	advance,
-	liveStream,
-]
-	.map(pageSource)
-	.join("\n\n");
+const RUNTIME = [el, chipNode, typing, paintStatus, paintLive, paintLiveState, postJson, next, liveStream];
+
+/** The names the runtime binds in a page's scope, in the order its bodies are spliced. */
+export const RUNTIME_PROVIDES: readonly string[] = RUNTIME.map((body) => body.name);
+
+/** The runtime, as a bundle receives it: the bodies, joined in load order. */
+export const CLIENT_RUNTIME_JS = RUNTIME.map(pageSource).join("\n\n");

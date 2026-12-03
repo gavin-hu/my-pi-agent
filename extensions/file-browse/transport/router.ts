@@ -259,7 +259,7 @@ function disposition(rel: string, inline: boolean): string {
 	return `${inline ? "inline" : "attachment"}; filename="${name}"; filename*=UTF-8''${encoded}`;
 }
 
-async function raw(ctx: ServeContext, rawRel: string): Promise<ServeResponse> {
+async function serveRaw(ctx: ServeContext, rawRel: string): Promise<ServeResponse> {
 	const abs = await resolveRequestPath(ctx.root, rawRel);
 	const rel = relativePath(ctx.root, abs);
 	const info = await stat(abs).catch(() => undefined);
@@ -367,7 +367,7 @@ export async function handleRequest(
 		if (pathname.startsWith("/browse/")) return await browse(ctx, pathname.slice("/browse/".length));
 		if (pathname.startsWith("/view/"))
 			return await view(ctx, pathname.slice("/view/".length), search.get("raw") === "1");
-		if (pathname.startsWith("/raw/")) return await raw(ctx, pathname.slice("/raw/".length));
+		if (pathname.startsWith("/raw/")) return await serveRaw(ctx, pathname.slice("/raw/".length));
 		return failure(ctx, api, 404, "That page does not exist.");
 	} catch (error) {
 		const status = error instanceof HttpError ? error.status : 500;
