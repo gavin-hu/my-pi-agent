@@ -8,257 +8,261 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `goal`: one displayed objective, two states, three verbs (#1184)
+- `goal`: one displayed objective, two states, three verbs
 
-- `docs`: plan file schema 2: markdown sections over a bottom ledger, signed per section (#1183)
+- `docs`: plan file schema 2: markdown sections over a bottom ledger, signed per section
 
-- `notices`: one session-wide pending drain — counts to the model, bodies to the tool (#1178)
+- `notices`: one session-wide pending drain — counts to the model, bodies to the tool
 
-- `board`: /lead reports the seat on a bare word, and take/drop name the writes (#1176)
+- `board`: /lead reports the seat on a bare word, and take/drop name the writes
 
-- `board`: an unanswered ask reaches the lead's round line after a bound (#1095)
+- `board`: an unanswered ask reaches the lead's round line after a bound
 
-- `board`: the lead is required, and the pen is its office (#1133)
+- `board`: the lead is required, and the pen is its office
 
-- `board`: a seat may hold one card under an explicit work grant (#1044)
+- `board`: a seat may hold one card under an explicit work grant
 
-- `board`: the Waiting pane lists what is owed, the Agents column who is here (#1127)
+- `board`: the Waiting pane lists what is owed, the Agents column who is here
 
-- `board`: one tool per noun — `board`, `card`, `session` — and the `team` tool is gone (#1120)
+- `board`: one tool per noun — `board`, `card`, `session` — and the `team` tool is gone
 
-- `plan`: /plans takes no words, and the store keeps no board fact (#1110)
+- `plan`: /plans takes no words, and the store keeps no board fact
 
-- `board`: /lead takes and drops the seat (#1122)
+- `board`: /lead takes and drops the seat
 
-- `plan`: an item remembers the step it came from (#1112)
+- `plan`: an item remembers the step it came from
 
-- `plan`: the store gets its own /plans door, and /plan takes only tasks (#1105)
+- `plan`: the store gets its own /plans door, and /plan takes only tasks
 
-- `session-bus`: the board clears mail and claims, and `/sessions` takes no words (#1101)
+- `session-bus`: the board clears mail and claims, and `/sessions` takes no words
 
-- `session-bus`: register a session under a generic details block (#1098)
+- `session-bus`: register a session under a generic details block
 
-- `team`: a message's kind owns the reference it names (#1047)
+- `team`: a message's kind owns the reference it names
 
-- `board`: the pool says which cards are ready to execute (#1049)
+- `board`: the pool says which cards are ready to execute
 
-- `board`: the seat's turn line is a four-line contract with counted clipping (#1045)
+- `board`: the seat's turn line is a four-line contract with counted clipping
 
-- `board`: the Team tab names a session from the slot that holds it (#1060)
+- `board`: the Team tab names a session from the slot that holds it
 
-- `board`: an unattended seat requests a signature; only a person grants one (#1042)
+- `board`: an unattended seat requests a signature; only a person grants one
 
-- `board`: /lead opens and closes the lead mode, and /board is only the page (#1065)
+- `board`: /lead opens and closes the lead mode, and /board is only the page
 
-- `session-bus`: an address is derived from the session, never chosen for it (#1059)
+- `session-bus`: an address is derived from the session, never chosen for it
 
-- `team`: the teammate's name lives in its slot, and a join writes no title (#1057)
+- `team`: the teammate's name lives in its slot, and a join writes no title
 
-- `board`: the seat reads git as a tool and holds no shell (#1043)
+- `board`: the seat reads git as a tool and holds no shell
 
-- `team`: /team join takes a standing with liveness, not a config name (#1046)
+- `team`: /team join takes a standing with liveness, not a config name
 
-- `board`: a seat is a leased role in the store, not a mode on the branch (#1040)
+- `board`: a seat is a leased role in the store, not a mode on the branch
 
 ### Changed
 
-- `board`: the board and team REQUIREMENTS rows land unformatted, so main's format gate is red (#1190)
+- `board`: the board and team REQUIREMENTS rows land unformatted, so main's format gate is red
 
-- `board`: the round moves in beside the cards (#1182)
+- `board`: the round moves in beside the cards
 
-- `job`: watch moves in as a second line source (#1181)
+- `job`: watch moves in as a second line source
 
-- `refactor`: the git tool moves to its own extension and plan mode drops bash (#1144)
+- `refactor`: the git tool moves to its own extension and plan mode drops bash
 
-- `board`: the tool set is membership's, and a card's lane refuses in words, so no tool is hidden (#1173)
+- `board`: the tool set is membership's, and a card's lane refuses in words, so no tool is hidden
 
-- `refactor`: plan and lead are records over that judge, stacked by intersection (#1143)
+- `refactor`: plan and lead are records over that judge, stacked by intersection
 
-- `docs`: the landing clause states what the door accepts now (#1129)
+- `docs`: the landing clause states what the door accepts now
 
-- `docs`: lib/tui/README.md names the wrong suite for the design page's tables (#1135)
+- `docs`: lib/tui/README.md names the wrong suite for the design page's tables
 
-- `test`: the changelog plan is proven through its own seam (#1160)
+- `test`: the changelog plan is proven through its own seam
 
-- `subagent`: a run keeps a bounded record in the details and its full stream in a log (#1153)
+- `subagent`: a run keeps a bounded record in the details and its full stream in a log
 
-- `plan`: the read-only hint cannot admit a tool whose schema takes a path (#1142)
+- `plan`: the read-only hint cannot admit a tool whose schema takes a path
 
-- `job`: a per-store daemon owns every job, and a session is a lease (#1150)
+- `job`: a per-store daemon owns every job, and a session is a lease
 
-- `subagent`: background runs and /agents are removed, and the live-child pool owns every child (#1147)
+- `subagent`: background runs and /agents are removed, and the live-child pool owns every child
 
-- `plan`: plan artifact: a promise block the model and the person both read (#1134)
+- `plan`: plan artifact: a promise block the model and the person both read
 
-- `tui`: the frame owns its height, so no screen keeps chrome arithmetic (#1137)
+- `tui`: the frame owns its height, so no screen keeps chrome arithmetic
 
-- `plan`: the review page's client splits so the promise bands can be drawn (#1136)
+- `plan`: the review page's client splits so the promise bands can be drawn
 
-- `test`: lib/core/ splits into value, files, text and copy, and the budget pays (#1126)
+- `test`: lib/core/ splits into value, files, text and copy, and the budget pays
 
-- `test`: lib/ is split into core/ and host/, both rungs gated (#1125)
+- `test`: lib/ is split into core/ and host/, both rungs gated
 
-- `board`: the lead is the seat, not a configured name (#1121)
+- `board`: the lead is the seat, not a configured name
 
-- `watch`: /watchers lists and manages the watchers (#1117)
+- `watch`: /watchers lists and manages the watchers
 
-- `board`: the /board surface is one word per authority — sign, lend, next, stop (#1115)
+- `board`: the /board surface is one word per authority — sign, lend, next, stop
 
-- `board`: the card's record is lib/board, and the lifecycle is what stays above it (#1102)
+- `board`: the card's record is lib/board, and the lifecycle is what stays above it
 
-- `team`: the round lists the team, and /team keeps two words (#1114)
+- `team`: the round lists the team, and /team keeps two words
 
-- `todo`: the work table is policy's, not the nudge's (#1113)
+- `todo`: the work table is policy's, not the nudge's
 
-- `goal`: the record is one entry, and the phase has one owner (#1107)
+- `goal`: the record is one entry, and the phase has one owner
 
-- `session-bus`: the three unsplit floor modules, priced against the entry graph (#1106)
+- `session-bus`: the three unsplit floor modules, priced against the entry graph
 
-- `todo`: the list is a domain, its rules live in lib/todo (#1104)
+- `todo`: the list is a domain, its rules live in lib/todo
 
-- `session-bus`: a session's identity has one shape, and the bus and the team are two directories (#1100)
+- `session-bus`: a session's identity has one shape, and the bus and the team are two directories
 
-- `team`: a name lives on the session's record, so a /sessions row prints it (#1099)
+- `team`: a name lives on the session's record, so a /sessions row prints it
 
-- `session-bus`: answer the session API over one typed transport (#1097)
+- `session-bus`: answer the session API over one typed transport
 
-- `session-bus`: the slot join moves to the floor, so a bus row can name a session (#1089)
+- `session-bus`: the slot join moves to the floor, so a bus row can name a session
 
-- `board`: the Needs-you column's cases wait on the ask row, and assert the card it names (#1063)
+- `board`: the Needs-you column's cases wait on the ask row, and assert the card it names
 
-- `board`: an empty changelog is refused, and the race that emptied it is named (#1084)
+- `board`: an empty changelog is refused, and the race that emptied it is named
 
-- `board`: the page reads the team and names /team join instead of joining (#1053)
+- `board`: the page reads the team and names /team join instead of joining
 
-- `session-bus`: a name is the record's id, derived at read (#1077)
+- `session-bus`: a name is the record's id, derived at read
 
-- `session-bus`: the label module is named for the address it holds (#1064)
+- `session-bus`: the label module is named for the address it holds
 
-- `team`: the leave is one body, shared by /team exit and /lead (#1068)
+- `team`: the leave is one body, shared by /team exit and /lead
 
-- `session-bus`: a claim names a card, and only the board makes one (#1055)
+- `session-bus`: a claim names a card, and only the board makes one
 
-- `session-bus`: only a join makes a session addressable (#1054)
+- `session-bus`: only a join makes a session addressable
 
-- `session-bus`: the /sessions watch toggle toggles listening, never joins (#1052)
+- `session-bus`: the /sessions watch toggle toggles listening, never joins
 
-- `board`: one effect-class table decides what any role may call (#1041)
+- `board`: one effect-class table decides what any role may call
 
-- `session-bus`: /team join is the only word that opens the bus (#1051)
+- `session-bus`: /team join is the only word that opens the bus
 
-- `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite (#1038)
+- `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite
 
 ### Fixed
 
-- `tui`: a docked detail pane draws one row more than the terminal holds (#1146)
+- `board`: the turn clause and the write refusal stale through two seams, and one failed preload is cached as a rejection
 
-- `job`: an outcome is addressed to the owning session, and an orphan is claimed, not broadcast (#1191)
+- `board`: a reload restores the narrow tool set, so an execute holder has no shell
 
-- `scripts`: the plan review screen's fixture is a plan in neither schema, so the docs shot draws nothing (#1185)
+- `tui`: a docked detail pane draws one row more than the terminal holds
 
-- `web-access`: a call settles within one budget and names the stage it lost to (#1180)
+- `job`: an outcome is addressed to the owning session, and an orphan is claimed, not broadcast
 
-- `board`: a presented ask row prints its sentence, not an object (#1189)
+- `scripts`: the plan review screen's fixture is a plan in neither schema, so the docs shot draws nothing
 
-- `bytefly`: the footer's team chip is a read of the session's row, so a reset cannot lose it (#1177)
+- `web-access`: a call settles within one budget and names the stage it lost to
 
-- `session-bus`: a `/reload` leaves the pane off the bus until `/team join` is typed again (#1174)
+- `board`: a presented ask row prints its sentence, not an object
 
-- `board`: the stale-rules guard speaks at the first write, so a session can work twenty turns on moved rules (#1172)
+- `bytefly`: the footer's team chip is a read of the session's row, so a reset cannot lose it
 
-- `board`: the turn line names `defaultTools`, and an invented door is a red suite (#1171)
+- `session-bus`: a `/reload` leaves the pane off the bus until `/team join` is typed again
 
-- `board`: a landing that dies before the card write leaves a card only an instruction can close (#1161)
+- `board`: the stale-rules guard speaks at the first write, so a session can work twenty turns on moved rules
 
-- `board`: a landing adds its bullet twice when the section already names it (#1159)
+- `board`: the turn line names `defaultTools`, and an invented door is a red suite
 
-- `board`: a narrowing survives the process that made it, and an `execute` holder with no `bash` is told `/tools` (#1156)
+- `board`: a landing that dies before the card write leaves a card only an instruction can close
 
-- `board`: a narrowed session is told its set and the move that widens it (#1157)
+- `board`: a landing adds its bullet twice when the section already names it
 
-- `session-bus`: a read that cannot reach past the first page of a busy inbox (#1152)
+- `board`: a narrowing survives the process that made it, and an `execute` holder with no `bash` is told `/tools`
 
-- `plan`: the review reads and draws the promise it approves (#1155)
+- `board`: a narrowed session is told its set and the move that widens it
 
-- `board`: plan mode and the envelope share one tool set (#1154)
+- `session-bus`: a read that cannot reach past the first page of a busy inbox
 
-- `board`: an execute holder gets no shell, so a card cannot open its own worktree (#1151)
+- `plan`: the review reads and draws the promise it approves
 
-- `board`: a landing accepts a changelog link the move left behind (#1128)
+- `board`: plan mode and the envelope share one tool set
 
-- `session-bus`: an ask survives the inbox that read it, so a reply can name it (#1111)
+- `board`: an execute holder gets no shell, so a card cannot open its own worktree
 
-- `board`: the rollup's no-write clock is `untouched` on every surface (#1124)
+- `board`: a landing accepts a changelog link the move left behind
 
-- `board`: a review whose root names no checkout says so, not `spawn /bin/sh ENOENT` (#1123)
+- `session-bus`: an ask survives the inbox that read it, so a reply can name it
 
-- `board`: the seat's word is the holder's name, resolved from the roster (#1118)
+- `board`: the rollup's no-write clock is `untouched` on every surface
 
-- `team`: a dead local holder is not live in the round or in a join decision (#1093)
+- `board`: a review whose root names no checkout says so, not `spawn /bin/sh ENOENT`
 
-- `rewind`: the ref store sweeps a snapshot it cannot read (#1119)
+- `board`: the seat's word is the holder's name, resolved from the roster
 
-- `board`: a state line with a row and no record prints instead of throwing (#1086)
+- `team`: a dead local holder is not live in the round or in a join decision
 
-- `board`: a crashed local owner's cards are pooled at once, not at the TTL's end (#1092)
+- `rewind`: the ref store sweeps a snapshot it cannot read
 
-- `board`: a bus read through a session names this machine, so a local row is not foreign (#1088)
+- `board`: a state line with a row and no record prints instead of throwing
 
-- `board`: a reload re-seats the lead at session start, not its first turn (#1091)
+- `board`: a crashed local owner's cards are pooled at once, not at the TTL's end
 
-- `team`: a join holds one name, drawn from the team's list, never from the id (#1087)
+- `board`: a bus read through a session names this machine, so a local row is not foreign
 
-- `board`: a card edited after it landed has no door to done (#1076)
+- `board`: a reload re-seats the lead at session start, not its first turn
 
-- `board`: the page's owner dot compares an address with a name (#1081)
+- `team`: a join holds one name, drawn from the team's list, never from the id
 
-- `board`: a sign request tells the lead by address, not by name (#1082)
+- `board`: a card edited after it landed has no door to done
 
-- `board`: a state refusal carries the error it swallowed (#1079)
+- `board`: the page's owner dot compares an address with a name
 
-- `board`: the owner hover survives the label being resolved twice (#1085)
+- `board`: a sign request tells the lead by address, not by name
 
-- `board`: a listing names a card's owner by the team's name, not the record's label (#1083)
+- `board`: a state refusal carries the error it swallowed
 
-- `team`: a name resolves to the live record, not a standing's outlived holder (#1080)
+- `board`: the owner hover survives the label being resolved twice
 
-- `board`: a moved base says whether the sign's tree merges clean (#1073)
+- `board`: a listing names a card's owner by the team's name, not the record's label
 
-- `board`: a bookkeeping edit does not drop a live spot-check (#1078)
+- `team`: a name resolves to the live record, not a standing's outlived holder
 
-- `board`: a claim's refusal names the doors that actually free it (#1071)
+- `board`: a moved base says whether the sign's tree merges clean
 
-- `board`: a close runs the code on disk, or names the process that predates it (#1074)
+- `board`: a bookkeeping edit does not drop a live spot-check
 
-- `session-bus`: a name never yields, and every join keys on the id (#925)
+- `board`: a claim's refusal names the doors that actually free it
 
-- `team`: a join draws its footer chip on the frame the command returns (#1066)
+- `board`: a close runs the code on disk, or names the process that predates it
 
-- `board`: a hand merge older than execute can still name the close (#1072)
+- `session-bus`: a name never yields, and every join keys on the id
 
-- `board`: land asks the seat's lease, not the mode entry (#1069)
+- `team`: a join draws its footer chip on the frame the command returns
 
-- `team`: a /new pane on a served row keeps the board and the /team verbs (#1056)
+- `board`: a hand merge older than execute can still name the close
 
-- `board`: a landed card closes by override when the chain names its merge (#1070)
+- `board`: land asks the seat's lease, not the mode entry
 
-- `board`: /lead joins the team before it takes the seat (#1067)
+- `team`: a /new pane on a served row keeps the board and the /team verbs
 
-- `board`: a batch session's refusal names an arbitrary card, not the one it is about (#1050)
+- `board`: a landed card closes by override when the chain names its merge
 
-- `scripts`: site hero: chrome.webp prints the pack version and no command writes it — stale since 0.29.0 (#1034)
+- `board`: /lead joins the team before it takes the seat
 
-- `file-browse`: a renderer that never returns wedges the whole agent: page rendering runs synchronously on the only event loop (#1037)
+- `board`: a batch session's refusal names an arbitrary card, not the one it is about
 
-- `file-browse`: YAML highlight spins forever on a sign before a digit, wedging the agent on pnpm-lock.yaml (#1036)
+- `scripts`: site hero: chrome.webp prints the pack version and no command writes it — stale since 0.29.0
 
-- `scripts`: main's CI is green on Windows and against the newest published Pi again (#1035)
+- `file-browse`: a renderer that never returns wedges the whole agent: page rendering runs synchronously on the only event loop
+
+- `file-browse`: YAML highlight spins forever on a sign before a digit, wedging the agent on pnpm-lock.yaml
+
+- `scripts`: main's CI is green on Windows and against the newest published Pi again
 
 ## [0.32.0] - 2026-11-28
 
 ### Added
 
-- `session-bus`: `/sessions` speaks three words — clean, drop, forget — completes them, and confirms each (#1029)
+- `session-bus`: `/sessions` speaks three words — clean, drop, forget — completes them, and confirms each
 
 - `scripts`: `bun run check --parallel=<n>` runs the whole gate at n workers — the flag is forwarded into
   both test commands and never chosen by the gate, so a bare run builds exactly the chain it always built,
@@ -348,9 +352,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `lib`: the landing runs the verb from its own process, so the card that changes the verb has to bootstrap its own entry (#1028)
+- `lib`: the landing runs the verb from its own process, so the card that changes the verb has to bootstrap its own entry
 
-- `board`: the landing writes the changelog bullet from the merge subject, so nobody appends at the head (#1018)
+- `board`: the landing writes the changelog bullet from the merge subject, so nobody appends at the head
 
 - `test`: the boundary gate and the layer gate read their edges from one AST reader, so a comment or a
   string that spells `from "./http/index.ts"` is no longer an import — the layer rule used to redden on
@@ -528,13 +532,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- `board`: the bullet's scope and section come from the wrong place — a lib/ card lands `lib`, no section named (#1031)
+- `board`: the bullet's scope and section come from the wrong place — a lib/ card lands `lib`, no section named
 
-- `session-bus`: the /sessions board says who can be reached (#1032)
+- `session-bus`: the /sessions board says who can be reached
 
-- `lib`: a branch merely behind main's changelog reads as one that edited it, so a sync is a landing precondition (#1030)
+- `lib`: a branch merely behind main's changelog reads as one that edited it, so a sync is a landing precondition
 
-- `worktree`: a worktree lock can outlive the state that names it, and exit has no door to it (#1027)
+- `worktree`: a worktree lock can outlive the state that names it, and exit has no door to it
 
 - `worktree`: a lock whose reason names a process's pid but a session id that process no longer runs is
   stale, so `enter` takes back a tree the same process locked before a `/new` instead of refusing it as
