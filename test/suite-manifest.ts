@@ -399,6 +399,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"search/budget",
 		"search/run",
 		"search/search",
+		"search/tool",
 		"http",
 	],
 	wechat: [
