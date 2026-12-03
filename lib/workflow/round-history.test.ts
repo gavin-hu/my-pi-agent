@@ -12,7 +12,7 @@
 import { describe, expect, test } from "bun:test";
 import { minuteOldCards } from "../../test/helpers/fixtures/board.ts";
 import { buildRound } from "./round.ts";
-import { formatDecisions, formatHistory, SCREEN_REFS } from "./round-text.ts";
+import { formatDecisions, historyLines, SCREEN_REFS } from "./round-text.ts";
 
 const NOW = 1_760_000_000_000;
 
@@ -20,15 +20,15 @@ const NOW = 1_760_000_000_000;
 const card = minuteOldCards(NOW);
 
 /** A finished card, which owes nobody a signature and needs no id on a line. */
-const finished = (id: string) => card(id, { lane: "done" });
+const closed = (id: string) => card(id, { lane: "done" });
 
 /** A card the note cap and the lane cap took text from. */
 const capped = (id: string) => card(id, { notesDropped: 3, logDropped: 2 });
 
 describe("the history", () => {
 	test("is a count on the done line, and never an id", () => {
-		const cards = [finished("1"), finished("2")];
-		const line = formatHistory(cards, buildRound(cards, NOW));
+		const cards = [closed("1"), closed("2")];
+		const line = historyLines(cards, buildRound(cards, NOW));
 		expect(line).toBe("2 done, 2 archivable");
 		// A finished card has a surface of its own — `board read lane: done`, the page — so the ids are
 		// the one thing this line does not need, and a census is not a queue.
@@ -37,23 +37,26 @@ describe("the history", () => {
 
 	test("names the cards that lost text, and elides past the budget", () => {
 		const cards = ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(capped);
-		expect(formatHistory(cards, buildRound(cards, NOW), SCREEN_REFS)).toBe(
-			"dropped history: #1, #2, #3, #4, #5, #6, #7, #8, +1 more — the card keeps the count, not the text",
+		expect(historyLines(cards, buildRound(cards, NOW), SCREEN_REFS)).toBe(
+			"dropped history: #1, #2, #3, #4, #5, #6, #7, #8, +1 more",
 		);
-		// The read keeps every ref: a budget bounds what a screen prints, not what the board recorded.
-		expect(formatHistory(cards, buildRound(cards, NOW))).toContain("#9 — the card keeps");
+		// The read keeps every ref, and the sentence that says why the refs are worth printing: a screen
+		// has a width, and that clause is the whole of what an elided line has left.
+		expect(historyLines(cards, buildRound(cards, NOW))).toBe(
+			"dropped history: #1, #2, #3, #4, #5, #6, #7, #8, #9 — the card keeps the count, not the text",
+		);
 	});
 
 	test("is nothing at all on a board with no history", () => {
-		expect(formatHistory([], buildRound([], NOW))).toBe("");
-		expect(formatHistory([card("1")], buildRound([card("1")], NOW))).toBe("");
+		expect(historyLines([], buildRound([], NOW))).toBe("");
+		expect(historyLines([card("1")], buildRound([card("1")], NOW))).toBe("");
 	});
 });
 
 describe("the queues", () => {
 	test("print bare ids where the heading already names the lane", () => {
 		const cards = [card("1"), card("2"), card("3", { waiting: { why: "later", by: "gavin", at: NOW } })];
-		expect(formatDecisions(cards, buildRound(cards, NOW))).toBe("unassigned (2): #1, #2\nshelved (1): #3");
+		expect(formatDecisions(buildRound(cards, NOW))).toBe("unassigned (2): #1, #2\nshelved (1): #3");
 	});
 
 	test("keep the lane on each ref where the group mixes them", () => {
@@ -63,7 +66,7 @@ describe("the queues", () => {
 			...buildRound([], NOW),
 			untold: [card("1", { lane: "plan" }), card("2", { lane: "execute", planPath: "p.md" })],
 		};
-		expect(formatDecisions([], round)).toBe("untold (2): #1 plan, #2 execute");
+		expect(formatDecisions(round)).toBe("untold (2): #1 plan, #2 execute");
 	});
 
 	test("end in one count past the budget, and a blocked card keeps the note that explains it", () => {
@@ -73,7 +76,7 @@ describe("the queues", () => {
 			owner: { label: "billing-core" },
 			notes: [{ by: "x", at: NOW, text: "gateway" }],
 		});
-		const lines = formatDecisions([...pool, blocked], buildRound([...pool, blocked], NOW), SCREEN_REFS).split("\n");
+		const lines = formatDecisions(buildRound([...pool, blocked], NOW), SCREEN_REFS).split("\n");
 		expect(lines[0]).toBe("unassigned (10): #1, #2, #3, #4, #5, #6, #7, #8 +2 more");
 		expect(lines[1]).toBe("blocked (1): #11 — gateway");
 	});
