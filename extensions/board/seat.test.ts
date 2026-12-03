@@ -154,7 +154,7 @@ describe("the seat and the offer", () => {
 		// The host's start, which is where the extension takes its listener for the seat's channel.
 		for (const start of harness.fake.handlers.get("session_start") ?? []) await start({}, harness.ctx);
 		await takeSeatFor(harness);
-		// The record was written out of band (`/lead` in another pane): the next turn reads the store, because
+		// The record was written out of band (`/lead take` in another pane): the next turn reads the store, because
 		// there is no branch to trust and no event to wait for (#1133).
 		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
 		return harness.fake.pi.getActiveTools();
@@ -204,25 +204,38 @@ describe("the seat and the team", () => {
 		const command = harness.fake.pi.commands.get("lead");
 		if (command === undefined) throw new Error("the factory registered no /lead");
 		/** One `/lead` on the branch the case names, answering with the ctx that records notifications. */
-		const lead = async (branch: unknown[] = []) => {
+		const lead = async (args = "take", branch: unknown[] = []) => {
 			const made = fakeCtx({ cwd: harness.cwd, sessionId: harness.ctx.sessionManager.getSessionId(), branch });
-			await command.handler("", made.ctx);
+			await command.handler(args, made.ctx);
 			return { lines: made.notifications, ctx: made.ctx };
 		};
 		const dir = async () => (await harness.runtime.store(harness.cwd)).dir;
 		return { harness, lead, dir };
 	}
 
-	test("`/lead` takes the seat of a member, and joins nobody", async () => {
+	test("`/lead take` takes the seat of a member, and joins nobody", async () => {
 		const { lead } = await teamFixture();
 		const { lines } = await lead();
 
 		// The membership was the roster's before this call, and the line says only what the seat did.
-		expect(lines.at(-1)).toContain("lead mode on · seat: ");
+		expect(lines.at(-1)).toContain("seat: ");
 		expect(lines.at(-1)).not.toContain("on the team as");
 	});
 
-	test("`/lead` on no team is refused, and names the door that is the membership", async () => {
+	test("a bare `/lead` reports the seat, and writes nothing", async () => {
+		const { lead, dir } = await teamFixture();
+		await lead();
+		const before = await readSeat(await dir());
+		const { lines } = await lead("");
+
+		// The bare word is the question: the record one call made is the record the next one finds, and the
+		// line names the word that gives the seat back.
+		expect(await readSeat(await dir())).toEqual(before);
+		expect(lines.at(-1)).toContain("seat: ");
+		expect(lines.at(-1)).toContain("`/lead drop` gives it back");
+	});
+
+	test("`/lead take` on no team is refused, and names the door that is the membership", async () => {
 		const { lead, dir } = await teamFixture({ joined: false });
 		const { lines } = await lead();
 
@@ -230,7 +243,7 @@ describe("the seat and the team", () => {
 		expect((await readSeat(await dir())).kind).toBe("none");
 	});
 
-	test("a second `/lead` renews the lease rather than standing it down", async () => {
+	test("a second `/lead take` renews the lease rather than standing it down", async () => {
 		const { harness, lead, dir } = await teamFixture();
 		await takeSeatFor(harness);
 		const seated = await readSeat(await dir());
@@ -238,8 +251,10 @@ describe("the seat and the team", () => {
 		const { lines } = await lead();
 
 		// The word a person may send twice is a renewal: the mode stays on, and the seat is the one that was
-		// already there — a stand-down would have given the acquisition time away.
-		expect(lines.at(-1)).toContain("seat renewed · ");
+		// already there — a stand-down would have given the acquisition time away. The line is the seat's,
+		// because a renewal is the same news as a take.
+		expect(lines.at(-1)).toContain("seat: ");
+		expect(lines.at(-1)).toContain("`/lead drop` gives it back");
 		const lease = await readSeat(await dir());
 		expect(lease.kind).toBe("lease");
 		expect(lease.kind === "lease" ? lease.lease.acquiredAt : -1).toBe(taken);

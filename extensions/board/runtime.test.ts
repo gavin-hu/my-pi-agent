@@ -148,7 +148,7 @@ describe("lead runtime — the lease", () => {
 		const { runtime, ctx, entries, deps, activeTools } = caseDeps({ active: ["read", "write"] });
 		const { text: line } = await runtime.acquire(ctx);
 		expect(runtime.isEnabled()).toBe(true);
-		expect(line).toContain("seat: gavin · lease 10m");
+		expect(line).toContain("seat: gavin · 10m left");
 		// The seat is a licence, not a filter (#1173): the active set is exactly what it was.
 		expect(activeTools()).toEqual(["read", "write"]);
 		// The office is the record and nothing else (#1133): a branch entry would be a second answer that a
@@ -218,7 +218,7 @@ describe("lead runtime — the lease", () => {
 		// The door a person may send twice: the answer says the seat is still here, the acquisition time is
 		// the one it had, and the term is fresh.
 		expect(again.kind).toBe("renewed");
-		expect(again.text).toContain("seat renewed · gavin");
+		expect(again.text).toContain("seat: gavin ·");
 		expect((await leaseOf(deps.dir))?.acquiredAt).toBe(taken?.acquiredAt);
 		expect((await leaseOf(deps.dir))?.renewedAt).toBe(NOW + 5 * 60_000);
 	});

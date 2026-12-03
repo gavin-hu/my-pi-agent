@@ -47,7 +47,6 @@ import {
 	RENEW_AFTER_MS,
 	readSeat,
 	refusalLine,
-	renewedLine,
 	renewSeat,
 	type SeatHolder,
 	type SeatLease,
@@ -248,7 +247,7 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 				const again = await renewSeat({ ...board, now, holder });
 				const namer = await namerOf(ctx);
 				return again.ok
-					? { kind: "renewed", text: renewedLine(again.lease as SeatLease, namer, now) }
+					? { kind: "renewed", text: seatLine(again.lease as SeatLease, namer, now) }
 					: { kind: "refused", text: `seat: ${refusalLine(again.refusal, namer, now)}.` };
 			}
 			// The seat is a role over a member, and the membership is its own door (#1133): `/lead` takes no
