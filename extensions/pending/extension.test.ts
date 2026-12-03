@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PENDING_COLLECT_CHANNEL, PENDING_NUDGE_CHANNEL, type PendingBurst, type PendingCollectEvent } from "../../lib/host/pending.ts";
+import { PENDING_COLLECT_CHANNEL, PENDING_NUDGE_CHANNEL, type PendingCollectEvent } from "../../lib/host/events.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import pending from "./index.ts";
 import { pendingBurst } from "../../test/helpers/pending.ts";
@@ -27,22 +27,23 @@ describe("the entry", () => {
 		]);
 	});
 
-	test("arms the nudge on a session start and releases it on shutdown", async () => {
+	test("arms the nudge at registration and releases it on shutdown", async () => {
 		const fake = createFakePi();
 		pending(fake.pi);
 		fake.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => event.add([pendingBurst({ wake: true })]));
 
-		// Nothing armed yet: a nudge before the session starts is nobody's.
+		// Armed before any session start, because a source replays a held outcome
+		// inside its own start.
 		fake.pi.events.emit(PENDING_NUDGE_CHANNEL, {});
-		expect(fake.customMessages).toEqual([]);
+		expect(fake.customMessages).toHaveLength(1);
 
 		await emit(fake.pi, "session_start", { type: "session_start", reason: "startup" }, {});
 		fake.pi.events.emit(PENDING_NUDGE_CHANNEL, {});
-		expect(fake.customMessages).toHaveLength(1);
+		expect(fake.customMessages).toHaveLength(2);
 
 		await emit(fake.pi, "session_shutdown", { type: "session_shutdown", reason: "quit" }, {});
 		fake.pi.events.emit(PENDING_NUDGE_CHANNEL, {});
-		expect(fake.customMessages).toHaveLength(1);
+		expect(fake.customMessages).toHaveLength(2);
 	});
 
 	test("a second session start re-arms one listener rather than two", async () => {

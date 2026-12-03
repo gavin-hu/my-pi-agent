@@ -23,19 +23,29 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { PENDING_NUDGE_CHANNEL } from "../../lib/host/pending.ts";
+import { PENDING_NUDGE_CHANNEL } from "../../lib/host/events.ts";
 import { createDrain } from "./drain.ts";
 
 export default function pending(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("pending")) return;
 	const drain = createDrain(pi);
 
-	let off: (() => void) | undefined;
+	/**
+	 * Armed at registration, not at the session start: a source replays a held outcome
+	 * while it loads, which is inside its own session start and can run before this
+	 * extension's — a listener armed there would miss the first nudge of a session. The
+	 * listener is released on shutdown and re-armed on the next start, so a reload
+	 * never leaves the previous runtime's copy answering.
+	 */
+	let off: (() => void) | undefined = arm();
+	function arm(): () => void {
+		return pi.events.on(PENDING_NUDGE_CHANNEL, () => drain.nudge());
+	}
 
 	pi.on("session_start", () => {
-		drain.sessionStart();
 		off?.();
-		off = pi.events.on(PENDING_NUDGE_CHANNEL, () => drain.nudge());
+		drain.sessionStart();
+		off = arm();
 	});
 	pi.on("session_shutdown", () => {
 		off?.();

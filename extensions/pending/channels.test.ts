@@ -10,14 +10,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { isNotice, noticeMessage } from "../../lib/host/notice.ts";
-import {
-	PENDING_COLLECT_CHANNEL,
-	PENDING_SETTLE_CHANNEL,
-	pendingNotice,
-	type PendingBurst,
-	type PendingCollectEvent,
-} from "../../lib/host/pending.ts";
-import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
+import { pendingNotice } from "../../lib/host/pending.ts";
+import { PENDING_COLLECT_CHANNEL, PENDING_SETTLE_CHANNEL, type PendingBurst, type PendingCollectEvent } from "../../lib/host/events.ts";
+import { createFakePi, emitFirst } from "../../test/helpers/fakes.ts";
 import pending from "./index.ts";
 import { askTurn, pendingBurst } from "../../test/helpers/pending.ts";
 

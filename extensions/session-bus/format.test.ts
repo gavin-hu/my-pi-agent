@@ -22,7 +22,7 @@ import {
 	UNACCOUNTED_LINES,
 	unaccountedLines,
 } from "./format.ts";
-import { mailNotice } from "./notice.ts";
+import { mailBurst } from "./notice.ts";
 import { resolveRecipients } from "./protocol.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, UnaccountedMessage, UnaccountedPage } from "./types.ts";
 
@@ -373,9 +373,9 @@ describe("the words every surface prints", () => {
 		);
 	});
 
-	test("draws a notice's sender and kind by the same rule as the row", () => {
-		const notice = mailNotice([message({ fromLabel: "api · handoff" })]);
-		expect(notice.details.items?.[0]?.label).toBe("api handoff · message");
+	test("draws a row's sender and kind by the same rule as the message", () => {
+		const burst = mailBurst([message({ fromLabel: "api · handoff" })]);
+		expect(burst.rows[0]?.label).toBe("api handoff · message");
 	});
 
 	test("joins the paths a message carries, and says nothing when it names none", () => {

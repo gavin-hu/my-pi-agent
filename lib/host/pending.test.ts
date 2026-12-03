@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PENDING_CONTEXT_MARKER, pendingDetails, pendingNotice, pendingText, type PendingBurst } from "./pending.ts";
+import { type PendingBurst } from "./events.ts";
+import { PENDING_CONTEXT_MARKER, pendingDetails, pendingNotice, pendingText } from "./pending.ts";
 
 /** One burst, with only the fields a case cares about spelled out. */
 function burst(overrides: Partial<PendingBurst> = {}): PendingBurst {
