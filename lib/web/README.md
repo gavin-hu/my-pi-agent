@@ -1,11 +1,13 @@
-# lib/web — the shared browser design system
+# lib/web — how a page looks
 
-The tokens, the reset and the device answers, the app shell, `bf-*` components, HTML atoms, and client
-runtime the two loopback pages draw with: the plan review
-([`../../extensions/plan/web-page.ts`](../../extensions/plan/web-page.ts)) and
-file browse ([`../../extensions/file-browse/view/styles.ts`](../../extensions/file-browse/view/styles.ts)).
-The module-by-module inventory is the `web/` row of [`../README.md`](../README.md);
-this file is the conventions those modules exist to make easy.
+The tokens, the reset and the device answers, the app shell, the `bf-*` components and the sheet
+that lays them down: the look, and nothing that assembles it. The two loopback pages draw with it —
+the plan review ([`../../extensions/plan/web-page.ts`](../../extensions/plan/web-page.ts)) and
+file browse ([`../../extensions/file-browse/view/styles.ts`](../../extensions/file-browse/view/styles.ts))
+— and the three directories beside this one answer the other three questions: [`../page/`](../page/)
+assembles a document, [`../stream/`](../stream/) keeps it current, and [`../markdown/`](../markdown/)
+reads what it says. The module-by-module inventory is the `web/` row of
+[`../README.md`](../README.md); this file is the conventions those modules exist to make easy.
 
 Both pages serve a same-origin document through the shared HTTP layer
 ([`../http/index.ts`](../http/index.ts)) under one CSP. The kit is the one policy
@@ -20,135 +22,17 @@ function states `@layer tokens, reset, shell, components, page` and puts each bl
 `WEB_COMPONENTS_CSS`, then the page's sheet under `page`. The order is the contract — a page
 overrides a kit class at equal specificity, which only a later layer can — and it is
 written once, so a sixth layer is one edit. A layer is also where a rule moves without changing
-precedence, and one cascade fact follows from it: `[hidden]`'s rule raises its specificity instead
-of using `!important`, because an important reset declaration would outrank a page's printed
-un-hide. Each block appears **once**: a repeated
-block still renders, so only a count catches it, and every page suite counts its own
-stylesheet (`pages.test.ts`, `web.test.ts`). A page rule is namespaced (`review-*`,
-`browse-*`) and overrides a kit class rather than re-declaring it.
+precedence.
 
-## One browser runtime, spliced in
+One rule is served **outside** the layers: `[hidden]` ([`reset.ts`](./reset.ts), emitted by the
+sheet). An important declaration in a layer beats an unlayered one, and beats every normal
+declaration — an inline `style.display` included — which is what hiding needs; kept unlayered, it
+still loses to a page's printed un-hide, which is an important rule in the page layer. Inside the
+reset layer it would have won that, and a printed review would hide the blocks it means to show.
 
-Three surfaces render pages from a bundle held as a template literal, and each had written
-the same three helpers for itself: an element builder, a "did this key land in a field?"
-test, and a status line's paint. No type checker and no AST scan compares text inside a
-string, so the plan's `el(tag, className)` and the board's `el(tag, className, text)` were
-two builders, and the plan compared `INPUT` where the board lowercased the tag.
-
-`client-runtime.ts` holds one body of each, as ordinary TypeScript, and exports
-`CLIENT_RUNTIME_JS` — the eight functions as source, in the order a client reads them. A
-page carries it the way it carries `plural` and its class table: the source crosses the
-boundary, and the page runs the function instead of a copy of it.
-
-The bodies are JavaScript on purpose — no annotation survives into the string, and no
-backtick or `${` may appear in one. The DOM is reached through `globalThis`, because this
-project compiles without a DOM lib; the cast names the guarantee the page makes.
-
-What stays page-side: what a state *says*. `paintStatus` owns the text, its tooltip, and
-the `bf-status--<tone>` class; `paintLive` owns the live state's tone modifier, its word,
-and its tooltip — and the board composes `live · 3m` while browse puts the stream's own
-`up 2m 14s · 37 requests` in the hover. A shared runtime that also decided the wording
-would be a second copy of the page's voice.
-
-`liveStream` draws that same line for the stream itself: one state machine, the page's
-words. `connecting` is a stream that has not opened; `live` is one that has, which a frame
-proves as well as an open event; `reconnecting` is a live one whose connection went while
-the browser retries by itself; and `dead` is `attempts` failures in a row with no opening
-between them — the one state a page answers with its `⟳ reload`. Counting attempts rather
-than starting a clock is what makes a blip a word and not a reload, and a stream that never
-comes back stops reading as `reconnecting` forever.
-
-The two things a page would otherwise decide for itself ride the same call: the stream's
-URL carries the page's `token`, appended here so no page splices a query of its own — a page
-with none, like browse, passes `undefined` and says so — and the stream closes on
-`pagehide`, which is the one teardown a browser leaves to the page.
-
-## One toolbar, one bar, one footer
-
-A served page's chrome is a fixed head and foot with one scroll box between them, and each
-band has one job:
-
-- `.bf-app__head` is two rows, split by a plain `.bf-app__rule`, on the page's own canvas and
-  closed by one hairline: a bar above a flat sheet needs no elevation of its own. One atom writes
-  it, `appHead`: a page passes its name, its subject, its facts and its controls, and a head with
-  no control row is one row and gets no rule. `.bf-app__id`
-  carries the lockup, the subject (`pageSubject`: mono, grows, truncates its head so a path keeps
-  the folder being read), the live line and the reload, with `.bf-app__chrome` (key sheet, theme
-  toggle) at the end — a page that serves no key sheet passes `keys: false` and the chrome zone
-  draws the toggle alone; `.bf-app__ctl` is the page's own controls and nothing else, and a page adds
-  its own class to either row with `identityClass` / `controlsClass`.
-- `.bf-app__main` is the only scroller, so a lane's head or a column's caption pins to it.
-- `.bf-app__foot` is one `.bf-footer__facts` line naming where the content came from and
-  what it holds. It wraps rather than truncating, and it states no fact the head owns: the
-  live state is the head's, not a footer clause.
-
-The live state is `liveChip` plus `reloadChip`, and neither is a pill: a glyph and a word in
-the tone's own colour, and a rule is what a state earns only when it is a tag. The line is
-not a live region — the header is where a reader looks for the state, not a place to
-announce every repaint — and the reload is the one action a page whose stream has gone can
-offer. It is a control rather than a confirm dialog because nothing here has a consequence
-to confirm: nothing is unsaved, and a modal over a stale page covers what the reader can
-still use. Reloading is not a write, so the rule that a served page offers no write
-surface holds.
-
-## A body crosses as page source
-
-A page holds a helper's *body*, under its own name: a fragment splices one function's source, because
-a bundle has no import graph. The host transpiles an extension before it runs it, though, and it
-rewrites a call to an **imported** binding into a member of that module's namespace — `sameLabel(a, b)`
-becomes `(0, _sessionLabel.sameLabel)(a, b)` — so a body written in one module and needed in another
-reached the page calling a module nothing holds: `_sessionLabel is not defined`, on the first paint,
-with every static check green, because `bun`'s transpiler leaves the call site alone.
-
-`pageSource` ([`../core/text.ts`](../core/text.ts)) writes the member back to the name it exports, in both
-forms a body can use, so a spliced body may call a helper the page also holds whatever module declares
-it — which is what the class table and the Markdown renderer already assumed. A default import it
-refuses rather than splicing a page that throws: the local name it stood for is gone, and a body that
-needs one belongs with it.
-
-Every `*_JS` constant crosses through it, and [`test/spliced-bodies.test.ts`](../../test/spliced-bodies.test.ts)
-holds each site to that.
-
-## One inline Markdown renderer, spliced in
-
-Two served pages read Markdown written by a model or a person: the plan review's document
-and the board's card notes. Both need the same two answers — what an inline token is, and
-which target a link may point at — so `markdown.ts` holds one body of each and exports
-`INLINE_MARKDOWN_JS` for a bundle to splice. The review page's block half
-([`../../extensions/plan/web-markdown.ts`](../../extensions/plan/web-markdown.ts)) calls
-`renderInline` for the text inside a block; the board calls it for each note. A page that
-writes its own is how one of them starts accepting a `javascript:` target the other refuses.
-
-The renderer appends a text node or one of four atoms — `code`, `strong`, `em`, `a` — and
-never parses markup, so the board's rule that a stored field is never `innerHTML` holds with
-Markdown in play. A link is made only when `safeHref` allows the target: `http`, `https`, or
-`mailto`, no credentials, and no protocol-relative or disguised relative target, resolved
-against the page's own URL at call time.
-
-The body is JavaScript on purpose, like the runtime's: no annotation survives into the
-string, and no backtick or `${` may appear in one. It is the inline half only; the block half
-is `markdown-blocks.ts`, the one scan a plan and a README share — a card note is one
-sanitized line, so inline is the whole of it.
-
-## Name a class once, in a table
-
-A page's document is TypeScript and its client is a string inside a template literal, so
-the two halves cannot import from each other: a class name used to be a literal in each,
-and one assembled at runtime (`"board-card__reason" + kind`) could not be found by
-reading either half. That is how a class reaches a stylesheet with no rule behind it —
-an unstyled element, and nothing fails.
-
-So a page declares its vocabulary once, in a `ClassNames` table beside its own modules,
-and both halves read it: the document interpolates `${N.toolbar}`, the bundle carries
-`namesScript(table)`. A name is then a symbol, and a test can compare the set a page
-wears with the set its stylesheet draws, in both directions.
-
-`namesScript` is the boundary, and it throws rather than trusting a caller: a value must
-be `KEBAB` — lowercase, hyphenated — because the table is spliced into a template
-literal, and a backtick would end the string while `${` would interpolate at build time.
-The global it binds must be a JavaScript identifier. The table's *keys* are the page's
-own English; its *values* are what CSS matches, and nothing else in the page may spell
-one.
+Each block appears **once**: a repeated block still renders, so only a count catches it, and every
+page suite counts its own stylesheet (`pages.test.ts`, `web.test.ts`). A page rule is namespaced
+(`review-*`, `browse-*`) and overrides a kit class rather than re-declaring it.
 
 ## Color is a role
 
@@ -200,10 +84,12 @@ literal hex does.
 reader recognises those by their even spacing. A monospace button reads as a terminal key, and
 an uppercased mono label reads as one twice.
 
-Components read tokens only: no literal hex or `rgba()` in `components.ts`, and a
-test fails one. Contrast is asserted, not assumed — text, muted, and accent at
-4.5:1 on both surfaces, the primary label at 4.5:1 on the accent fill, `--dim` at
-4.5:1 and never closer than 0.94 to `muted`, and the status colours at 3:1.
+Components read tokens only: no literal hex or `rgba()` in the kit, and a test fails one. Contrast
+is asserted, not assumed, and the table is the kit's own: [`contrast.ts`](./contrast.ts) states
+`AA`, `AA_LARGE`, `STEP` and `QUIET` and names every pair the kit paints in `PAIRS`, which
+`palette.test.ts` reads so no suite restates a floor — text, muted, accent and dim at 4.5:1 on
+every plane, the primary label at 4.5:1 on the accent fill, the status colours at 3:1, and `--dim`
+never closer than 0.94 to `muted`.
 
 The theme layer emits the dark palette at `:root`, the explicit light override,
 the system-light fallback, the `tok-*` syntax rules, and **last** a print block
@@ -247,95 +133,40 @@ reason are in `shell.ts`.
 
 ## The `bf-*` kit
 
-`bf-` marks the kit: brand and mark, toolbar and `bf-spacer`, title, context, buttons
-(`--primary`, `--ghost`, `--icon`, `--danger`, `--sm` for one inside a line of text),
-tags and their tones, tabs, field and input (`--button` is the prompt line a control
-wears when it opens one), textarea, panel, gauge, status, note, badge, empty state,
-dialog (head, body, actions, status, input, list, option), shortcut sheet and `bf-kbd`,
-tree, crumbs, table and sort, record, row, lane, section, live state and reload, code,
-media, Markdown body, comment, composer, and quote chip.
+`bf-` marks the kit, and the kit is seven families, one file each under
+[`components/`](./components/): identity (brand, mark, title, context, tag, live state, tones),
+control (buttons, key, tabs, fields), panel (gauge, badge, panel, status, note, empty, dialog,
+shortcut sheet), listing (tree, crumbs, table, sort, record, row, lane, section), code (the numbered
+panel and its wrap width, plus media), prose (the Markdown body) and comment (comment, composer,
+quote chip). [`components.ts`](./components.ts) composes them in the sheet's order; a rule that
+needs another family's selector is the drift the split exists to make visible.
 
 Four of those are renames: what the kit called a chip is a tag, a segmented control is a
 tab, progress is a gauge, and a card is a record.
 
 States are attributes, not classes, wherever a control has them:
-`aria-pressed`, `aria-current`, `aria-sort`, `aria-expanded`, `hidden`. The base
-layer's `[hidden]{display:none!important}` is what lets a `display:flex`
-component disappear — do not add a page rule to hide it again.
-
-## Element and script contracts
-
-These names are one agreement between a page, its client, and tests:
-
-| Contract | Owner |
-|---|---|
-| `#theme-toggle` with a `.theme-glyph` | `themeToggle()` (`markup.ts`) |
-| `THEME_JS_PATH` served by both routers | `runtime.ts` |
-| `pi-web-theme` in `localStorage` | `WEB_THEME_STORAGE_KEY` |
-| `#keys-dialog` (hidden, `aria-modal`) and `#keys-close` | `keysSheet` (`markup.ts`) |
-| `#keys-open` | `keysButton` (`markup.ts`) |
-| `.bf-live` with a `.bf-live__text` child, and `#reload-hint` | `liveChip` / `reloadChip`, painted by `paintLive` (`client-runtime.ts`) |
-| the page's own sheet trigger id | `keysDialogScript(triggerId)` |
-| `window.bfKeys` — `open` / `toggle` / `close` / `isOpen` | `dialogScript` |
-
-`dialogScript(options)` is the one modal implementation: it opens and closes,
-closes on a backdrop click, traps `Tab` inside the panel, closes on `Esc` in the
-capture phase (so a page's keymap cannot peel a different layer first), restores
-focus to whatever opened it, and exposes `window[globalName]`. It renders nothing
-when the element is absent, so a page can embed it unconditionally. A page adds
-only its own confirm button's listener.
-
-`THEME_JS` is the pre-paint bootstrap and lives in the head; `THEME_TOGGLE_JS`
-paints the glyph, follows the system until the reader chooses, and then keeps the
-choice. Neither page reloads for a theme.
-
-## Markup atoms and escaping
-
-`docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`,
-`keysSheet`, `keysButton`, `liveChip`, `reloadChip`, and `pageFooter` return strings.
-`appHead` is the header's one entry: the lockup, the subject and the chrome zone are its own
-parts, so a page names its product and subject rather than drawing the rows. The chrome zone
-draws the key sheet's trigger unless the page passes `keys: false` — a page that includes no
-sheet has no control to draw, and the file view and a refusal are both such pages. `docHead` links the
-mark as the tab icon — two SVG
-data URIs from the same blocks the lockup draws, the dark one plain and the light
-one behind `prefers-color-scheme` — because an icon is its own document and
-cannot read the page's tokens.
-
-`tabTitle` is where the three served pages' tab titles agree: `<page> · <subject> ·
-<count>`, the page's name lowercase and the same word `appHead`'s `product` carries, a part
-the page does not have left out rather than drawn empty. The board's count is live, so
-its page repaints the title on every frame and the body crosses into the bundle as
-`TAB_TITLE_JS`, the way `plural` does — one shape for the string, not two. Every dynamic **value** goes through `escapeHtml` from
-[`../core/escape.ts`](../core/escape.ts); the fields documented as trusted (`css`, an
-`icon` glyph, an attribute key, a client id) are code-authored constants, never
-model or file text. A page that renders its own document follows the same rule.
-
-The kit is HTML and CSS only; plan text stays out of the page markup and arrives
-through the review's JSON island, so the client writes `textContent` and never
-markup.
+`aria-pressed`, `aria-current`, `aria-sort`, `aria-expanded`, `hidden`. The unlayered
+`[hidden]{display:none!important}` above is what lets a `display:flex` component disappear — do not
+add a page rule to hide it again.
 
 ## Print and forced colours
 
-`media.ts` owns both medias, and the queries a page asks for by name. Print un-constrains
- the shell and drops the toolbar,
-sidebar, footer, gauge, skip link, and dialogs; a page adds what its own box clips
-(a record, a code pane, a sticky hunk header). Under
-`forced-colors:active` the hand-drawn task checkbox names system colours and the
-focus ring stays `CanvasText`, because Windows High Contrast replaces colour but
-not a drawn control.
+`media.ts` owns both medias, and the queries a page asks for by name: print un-constrains the
+shell and drops the toolbar, sidebar, footer, gauge, skip link, and dialogs, and a page adds what
+its own box clips (a record, a code pane, a sticky hunk header). Under `forced-colors:active` the
+hand-drawn task checkbox names system colours and the focus ring stays `CanvasText`, because
+Windows High Contrast replaces colour but not a drawn control.
 
-## Keyboard
-
-Every interactive element gets the one focus ring from `reset.ts`; a component
-must not declare its own, or the ring disappears surface by surface. A dialog
-traps `Tab`. Within a page, `j`/`k`, arrows, and `?` follow the TUI's vocabulary
-where they mean the same thing; the browse tree is one tab stop with arrows, and
-`Enter` follows the focused link.
+A page that answers the reader's own device asks `media.ts` for it — `reducedMotion`,
+`motionAllowed`, `coarsePointer`, `hoverless` — and passes its rules, never the query: a
+preference that two pages spell two ways is two behaviours for one reader.
 
 ## Tests
 
-[`web.test.ts`](./web.test.ts) pins the token anchors, the contrast ratios, each
-emitted block, the atoms' escaping, and every contract above. A page's suite adds
-its own: the stylesheet is shipped once, and the ids its client greps for exist in
-the markup.
+[`web.test.ts`](./web.test.ts) pins the token anchors, each emitted block, and the layer order;
+[`palette.test.ts`](./palette.test.ts) reads [`contrast.ts`](./contrast.ts)'s pair table against
+both appearances; [`media.test.ts`](./media.test.ts), [`shell.test.ts`](./shell.test.ts),
+[`sheet.test.ts`](./sheet.test.ts), [`tone.test.ts`](./tone.test.ts),
+[`vocabulary.test.ts`](./vocabulary.test.ts) and [`app-head.test.ts`](./app-head.test.ts) hold the
+rest. A page's suite adds its own: the stylesheet is shipped once, and the ids its client greps for
+exist in the markup.
