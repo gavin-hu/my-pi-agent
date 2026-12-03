@@ -14,7 +14,7 @@
 import { describe, expect, test } from "bun:test";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { busClaim, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
-import { formatStatus } from "../format.ts";
+import { formatStatus, presenceWord } from "../format.ts";
 import { shortId } from "../protocol.ts";
 import {
 	markOf,
@@ -121,6 +121,37 @@ describe("the mark a record earns", () => {
 		}
 	});
 
+	test("says working in the slot the marks use, and only beside a fresh heartbeat", () => {
+		const working = busSession({ label: "backend", id: "fedcba654321", turnAt: NOW - 1_000 });
+		expect(markOf(peerRow(working).session)).toBe("working");
+		// Both surfaces say it, and the row says nothing else about a peer that is simply there.
+		expect(sessionRowLine(peerRow(working), fakeTheme, 80)).toContain("working");
+		expect(formatStatus(board(working), NOW)).toContain("backend");
+		expect(
+			formatStatus(board(working), NOW)
+				.split("\n")
+				.filter((line) => line.includes("backend"))
+				.join("\n"),
+		).toContain("working");
+		// The stamp a crashed session left behind is not a turn anyone is in.
+		const quiet = busSession({ label: "backend", id: "fedcba654321", state: "quiet", turnAt: NOW - 1_000 });
+		expect(markOf(peerRow(quiet).session)).toBeUndefined();
+	});
+
+	test("counts the answers a peer owes beside the mail it is owed", () => {
+		const peer = busSession({ label: "backend", id: "fedcba654321", unread: 2 });
+		const line = sessionRowLine(peerRow({ ...peer, owed: 2 }), fakeTheme, 80);
+		// The two directions of one debt, in the cell that already counts them.
+		expect(line).toContain("2 unread");
+		expect(line).toContain("2 ask");
+		expect(line).not.toContain("1 ask");
+		const listing = formatStatus(board({ ...peer, owed: 1 }), NOW)
+			.split("\n")
+			.filter((entry) => entry.includes("backend"))
+			.join("\n");
+		expect(listing).toContain("1 ask owed");
+	});
+
 	test("sits beside the unread count rather than replacing it", () => {
 		const peer = busSession({ label: "backend", id: "fedcba654321", state: "gone", unread: 2 });
 		const line = sessionRowLine(peerRow(peer), fakeTheme, 80);
@@ -158,5 +189,25 @@ describe("the focus block", () => {
 		expect(block[1]).toContain("state: gone · process gone");
 		// The prune takes the row and the name with it (#1099), so no verb is offered for a name.
 		expect(block).toHaveLength(2);
+	});
+});
+
+describe("the word a row prints", () => {
+	test("says working for a live record inside a turn", () => {
+		expect(presenceWord({ state: "live", turnAt: 900 })).toBe("working");
+		expect(presenceWord({ state: "live", listening: true, turnAt: 900 })).toBe("working");
+	});
+
+	test("reads the stamp only beside a fresh heartbeat, and only when no mark outranks it", () => {
+		// A crashed session leaves its stamp behind: a quiet record is not at work, and a dead one is
+		// `gone` first. A live peer whose mail waits says that before it says what it is doing.
+		expect(presenceWord({ state: "quiet", turnAt: 900 })).toBeUndefined();
+		expect(presenceWord({ state: "gone", turnAt: 900 })).toBe("gone");
+		expect(presenceWord({ state: "live", listening: false, turnAt: 900 })).toBe("not listening");
+	});
+
+	test("says nothing for a record that is simply there, or one that does not say", () => {
+		expect(presenceWord({ state: "live" })).toBeUndefined();
+		expect(presenceWord({ state: "quiet" })).toBeUndefined();
 	});
 });

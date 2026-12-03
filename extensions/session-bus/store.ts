@@ -25,12 +25,10 @@ import type { MailStore } from "./mail-store.ts";
 import type {
 	ClaimConflict,
 	ClaimRecord,
-	CleanResult,
 	DeliveryFailure,
 	DiscardResult,
 	InboxPeek,
 	LapsedClaims,
-	MailScope,
 	SessionRecord,
 } from "./types.ts";
 
@@ -147,12 +145,6 @@ export interface BusStore {
 	 * peer's mail on every tick, and mail nobody owns still finds its way out.
 	 */
 	pruneMail(input: { now: number; messageTtlMs: number; own: string }): Promise<void>;
-	/**
-	 * End the mail past the message TTL in the inboxes one scope names: `inbox` is this session's own
-	 * and `unaccounted` is every inbox no record holds, the two halves `pruneMail` sweeps on the
-	 * clock, on a person's word instead.
-	 */
-	clean(input: { now: number; messageTtlMs: number; own: string; scope: MailScope }): Promise<CleanResult>;
 }
 
 /** The seam a claim batch offers a suite: where inside the batch a rival can be put. */
@@ -588,11 +580,6 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			// unheld, and an inbox nobody holds is what this session may end.
 			const held = new Set((await readSessions()).map((session) => storedName(session.id)));
 			return (await mailStore()).pruneMail(input, held);
-		},
-		async clean(input) {
-			// Who holds an inbox, read at the sweep: an inbox nobody holds is what `unaccounted` sweeps.
-			const held = new Set((await readSessions()).map((session) => storedName(session.id)));
-			return (await mailStore()).clean(input, held);
 		},
 	};
 }

@@ -14,13 +14,13 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { clipText, formatAge, plural, sanitizeLine } from "../../lib/core/text.ts";
-import { type PeerMark, peerMark, type RosterState } from "../../lib/session/roster.ts";
+import { peerMark, type RosterState } from "../../lib/session/roster.ts";
 import { clip, usableWidth } from "../../lib/tui/fit.ts";
 import { GLYPH_GAP, GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { listRow, statusRow } from "../../lib/tui/rows.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import type { TailRowLine } from "../../lib/tui/tool.ts";
-import { ageText, messageMeta, UNACCOUNTED_PREVIEW } from "./format.ts";
+import { ageText, messageMeta, type PresenceWord, presenceWord, UNACCOUNTED_PREVIEW } from "./format.ts";
 import { shortId } from "./protocol.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus, UnaccountedMessage } from "./types.ts";
 
@@ -29,7 +29,7 @@ const TRAILING_GAP = 2;
 
 /** One session on the board, with the claims it holds. */
 export interface SessionRow {
-	session: SessionRecord & { unread: number; state: RosterState };
+	session: SessionRecord & { unread: number; state: RosterState; owed?: number };
 	/** Whether this row is the session reading the board. */
 	self: boolean;
 	claims: ClaimRecord[];
@@ -72,13 +72,17 @@ export interface RecordFact {
 }
 
 /**
- * The mark a record earns on every surface: `gone`, `not listening`, or nothing.
+ * The word a record earns on every surface: `gone`, `not listening`, `working`, or nothing.
  *
- * It is `peerMark`'s word, not a second spelling of it: the text listing draws the same function
- * (`format.ts`'s `formatStatus`), so one record cannot read `gone` here and something else there.
+ * It is `presenceWord`'s, not a second spelling of it: the text listing draws the same function
+ * (`format.ts`'s `formatStatus`), so one record cannot read `working` here and something else there.
  */
-export function markOf(session: SessionRow["session"]): PeerMark | undefined {
-	return peerMark({ state: session.state, listening: session.watching?.armed });
+export function markOf(session: SessionRow["session"]): PresenceWord | undefined {
+	return presenceWord({
+		state: session.state,
+		listening: session.watching?.armed,
+		...(session.turnAt === undefined ? {} : { turnAt: session.turnAt }),
+	});
 }
 
 /** The roster's word for a peer that is on the bus and not reading its mail. */
@@ -124,7 +128,8 @@ export function watchWords(watching: SessionRecord["watching"]): string {
  */
 export function sessionFacts(row: SessionRow, now: number): RecordFact[] {
 	const session = row.session;
-	const state = session.state === "gone" ? "gone · process gone" : session.state;
+	const word = markOf(session);
+	const state = session.state === "gone" ? "gone · process gone" : (word ?? session.state);
 	return [
 		// Ordered by what a reader acts on, because the block's line is one clipped line on a narrow
 		// board: the count that needs a reader comes before the identity the pane shows in full.
@@ -139,7 +144,7 @@ export function sessionFacts(row: SessionRow, now: number): RecordFact[] {
 
 /**
  * One session row: the label, a `you` tag on this session, and what the next call acts on — the
- * mark first when the record earns one, then the unread count, then the claims.
+ * word first when the record earns one, then the unread count, the claims, and what it owes.
  *
  * The mark and the counts share one role, chosen by the mark: a row's trailing cell is painted in
  * one colour by `listRow`, and a per-part role would be a change to the shared kit.
@@ -154,6 +159,9 @@ export function sessionRowLine(
 	const mark = markOf(row.session);
 	const counts = [`${row.session.unread} unread`];
 	if (row.claims.length > 0) counts.push(plural(row.claims.length, "claim"));
+	// What that peer owes this session, after the mail this session owes it: the two directions of
+	// one debt, side by side in the cell that already counts them.
+	if (row.session.owed !== undefined && row.session.owed > 0) counts.push(plural(row.session.owed, "ask"));
 	const trailing = [...(mark === undefined ? [] : [mark]), ...counts].join(SEPARATORS.item);
 	return listRow(theme, width, {
 		selected: options.selected === true,

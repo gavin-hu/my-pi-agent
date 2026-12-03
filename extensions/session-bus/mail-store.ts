@@ -20,7 +20,7 @@ import { busPaths, storedName } from "../../lib/session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/core/files.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../../lib/session/mail.ts";
 import type { BusStore } from "./store.ts";
-import type { CleanResult, DiscardResult, KeptMail, MailScope } from "./types.ts";
+import type { DiscardResult, KeptMail } from "./types.ts";
 
 /**
  * The message id a file name holds.
@@ -40,16 +40,6 @@ export type MailStore = Pick<BusStore, "peek"> & {
 	 * held inboxes given, because the records are the store's to read and this module never loads it.
 	 */
 	pruneMail(input: { now: number; messageTtlMs: number; own: string }, held: ReadonlySet<string>): Promise<void>;
-	/**
-	 * End the mail past the message TTL in the inboxes one scope names.
-	 *
-	 * `inbox` is this session's own and `unaccounted` is every inbox no record holds — the two halves
-	 * the heartbeat sweeps together, on a person's word instead of on the clock.
-	 */
-	clean(
-		input: { now: number; messageTtlMs: number; own: string; scope: MailScope },
-		held: ReadonlySet<string>,
-	): Promise<CleanResult>;
 	/**
 	 * Remove the mail `ids` name from this session's inbox and from the inboxes no record holds — with
 	 * the holders given, because the records are the store's to read and this module never loads
@@ -224,32 +214,6 @@ export function createMailStore(dir: string): MailStore {
 				if (name !== mine && held.has(name)) continue;
 				await sweepInbox(join(inboxRoot, name), at, messageTtlMs);
 			}
-		},
-
-		/**
-		 * End the mail past the message TTL in the inboxes one scope stands for.
-		 *
-		 * `inbox` is this session's own; `unaccounted` is every inbox no record holds, which is the
-		 * other half of what the heartbeat's `pruneMail` sweeps. The count left is read from the files
-		 * that stayed, so the sentence a person reads is the next state rather than an echo.
-		 */
-		async clean(
-			{ now: at, messageTtlMs, own, scope }: { now: number; messageTtlMs: number; own: string; scope: MailScope },
-			held: ReadonlySet<string>,
-		): Promise<CleanResult> {
-			const directories =
-				scope === "inbox"
-					? [inboxDir(own)]
-					: (await readdir(inboxRoot).catch(() => [] as string[]))
-							.filter((name) => !held.has(name))
-							.map((name) => join(inboxRoot, name));
-			let removed = 0;
-			let left = 0;
-			for (const directory of directories) {
-				removed += await sweepInbox(directory, at, messageTtlMs);
-				left += (await listJson(directory).catch(() => [] as string[])).length;
-			}
-			return { removed, left };
 		},
 	};
 }

@@ -10,7 +10,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, Key } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/core/errors.ts";
-import { formatAge, sanitizeLine } from "../../../lib/core/text.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/tui/dock-screen.ts";
@@ -18,7 +18,6 @@ import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { keyValueRow } from "../../../lib/tui/rows.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { plural } from "../../../lib/core/text.ts";
-import { MESSAGE_TTL_MS } from "../protocol.ts";
 import {
 	type SessionRow,
 	claimRowLine,
@@ -32,21 +31,15 @@ import {
 	type WatchSetting,
 	watchChip,
 } from "../rows.ts";
-import type { BoardSnapshot, BusMessage, CleanResult, DiscardResult, MailScope } from "../types.ts";
-import { BOARD_VERBS, type BoardRow, type VerbContext, type VerbPress } from "./verbs.ts";
-
-/** The scope a verb acts on, or undefined on a tab that is not mail. */
-const MAIL_SCOPE: Readonly<Record<BoardScope, MailScope | undefined>> = {
-	sessions: undefined,
-	inbox: "inbox",
-	unaccounted: "unaccounted",
-	claims: undefined,
-};
+import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
+import type { VerbPress } from "../../../lib/tui/verbs.ts";
+import { storeCounts, storeRows } from "./store.ts";
+import { BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The scopes `Tab` cycles through. */
-export type BoardScope = "sessions" | "inbox" | "unaccounted" | "claims";
+export type BoardScope = "sessions" | "inbox" | "store" | "claims";
 
-const SCOPE_ORDER: readonly BoardScope[] = ["sessions", "inbox", "unaccounted", "claims"];
+const SCOPE_ORDER: readonly BoardScope[] = ["sessions", "inbox", "store", "claims"];
 
 /** The word the frame is titled with, whatever scope is showing. */
 const FRAME_TITLE = "Sessions";
@@ -54,14 +47,14 @@ const FRAME_TITLE = "Sessions";
 const SCOPE_TITLE: Readonly<Record<BoardScope, string>> = {
 	sessions: FRAME_TITLE,
 	inbox: "Inbox",
-	unaccounted: "Unaccounted",
+	store: "Store",
 	claims: "Claims",
 };
 
 const SCOPE_EMPTY: Readonly<Record<BoardScope, string>> = {
 	sessions: "No sessions on this bus yet. `/team join` puts you on it.",
 	inbox: "No unread mail.",
-	unaccounted: "No mail without a record: every message on this bus has a session.",
+	store: "Nothing here is nobody's: every record and every message has an owner.",
 	claims: "No claims.",
 };
 
@@ -110,8 +103,10 @@ export interface SessionListCallbacks {
 	releaseClaim(path: string): Promise<boolean>;
 	/** Discard mail by id — this inbox, or an inbox no record holds. */
 	discard(ids: readonly string[]): Promise<DiscardResult>;
-	/** End the mail the message TTL has already taken in one tab. */
-	clean(scope: MailScope): Promise<CleanResult>;
+	/** Send a line back as a reply to one message, returning the line to show. */
+	reply(message: BusMessage, text: string): Promise<string>;
+	/** Remove a record whose process is gone, returning the line to show. */
+	removeRecord(id: string): Promise<string>;
 }
 
 interface SessionListOptions {
@@ -186,14 +181,11 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			case "sessions":
 				return sessionRows(this.board?.status).map((row) => ({ kind: "session", row }));
 			case "inbox":
-				return (this.board?.messages ?? []).map((message) => ({ kind: "message", message }));
-			case "unaccounted":
-				// The page the status read already parsed: mail no record holds has no inbox to peek, so
-				// it arrives on the snapshot rather than as a second read.
-				return (this.board?.status.unaccounted?.messages ?? []).map((entry) => ({
-					kind: "message",
-					message: entry.message,
-				}));
+				return (this.board?.messages ?? []).map((message) => ({ kind: "message", message, held: true }));
+			case "store":
+				// The pile the clock still owns: dead records, and the mail their loss left unheld. Both
+				// arrive on the snapshot the poll already paid for, so the tab costs no second read.
+				return storeRows(this.board?.status);
 			case "claims":
 				return (this.board?.status.claims ?? []).map((claim) => ({ kind: "claim", claim }));
 		}
@@ -259,12 +251,16 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 				if (watching) cells.push(this.watchCell(watching));
 				return cells;
 			}
-			case "unaccounted": {
+			case "store": {
+				// Two counts because they are two kinds a person ends differently, and the page's own
+				// total counts files: the difference is what this build cannot read, kept beside them.
+				const counts = storeCounts(this.board?.status);
 				const page = this.board?.status.unaccounted;
-				const cells = [paint(this.theme, "meta", plural(rows.length, "message"))];
-				// The page's count counts files, so the difference is the ones this build cannot read — the
-				// number a sweep still ends, kept beside the rows it cannot draw.
-				const unreadable = (page?.count ?? 0) - rows.length;
+				const cells = [
+					paint(this.theme, "meta", plural(counts.records, "gone record")),
+					paint(this.theme, "meta", plural(counts.messages, "unheld message")),
+				];
+				const unreadable = (page?.count ?? 0) - counts.messages;
 				if (unreadable > 0) cells.push(paint(this.theme, "warn", plural(unreadable, "unreadable file")));
 				if (watching) cells.push(this.watchCell(watching));
 				return cells;
@@ -378,6 +374,9 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			case "run":
 				this.runVerb(pressed.run);
 				return true;
+			case "compose":
+				this.compose(pressed.prompt, (text) => this.runVerb(() => pressed.run(text)));
+				return true;
 			case "ask":
 				this.confirm(pressed.prompt, () => this.runVerb(pressed.run));
 				return true;
@@ -391,16 +390,14 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			.catch((error) => this.notify(messageOf(error)));
 	}
 
-	/** The verbs' view of the bus: this session, the tab in front of the person, and the TTL. */
+	/** The verbs' view of the bus: this session's id, and the two removals it may reach. */
 	private verbContext(): VerbContext {
-		const now = this.now();
 		return {
 			me: this.me(),
-			scope: MAIL_SCOPE[this.scope],
-			ttl: formatAge(now, now - MESSAGE_TTL_MS),
 			release: (path) => this.callbacks.releaseClaim(path),
 			discard: (ids) => this.callbacks.discard(ids),
-			clean: (scope) => this.callbacks.clean(scope),
+			reply: (message, text) => this.callbacks.reply(message, text),
+			removeRecord: (id) => this.callbacks.removeRecord(id),
 		};
 	}
 

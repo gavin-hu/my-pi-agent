@@ -351,6 +351,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	serve: ["registry", "extension"],
 	"session-bus": [
 		"door",
+		"remove",
 		"format",
 		"hosts",
 		"protocol",
@@ -370,6 +371,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/session-list",
 		"view/session-record",
 		"view/rows",
+		"view/store",
 		"view/verbs",
 		"tools",
 		"stray-field",
@@ -575,6 +577,7 @@ export const LIB_SUITES: readonly string[] = [
 	"todo/read",
 	"todo/replay",
 	"tui/dock-screen",
+	"tui/compose",
 	"tui/fit",
 	"tui/frame",
 	"tui/design-page",

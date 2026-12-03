@@ -22,6 +22,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { frameRows, screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
+import { ComposeState } from "./compose.ts";
 import { ConfirmState } from "./confirm.ts";
 import { formatRange, IdCursor, isCloseKey, navIntent, wheelDelta } from "./cursor.ts";
 import { BODY_INDENT, cells, clip } from "./fit.ts";
@@ -104,6 +105,7 @@ export abstract class DockListScreen<T> implements Component {
 	protected readonly pane = new LinePane();
 	private mode: "list" | "detail" = "list";
 	private readonly confirmState = new ConfirmState();
+	private readonly composeState = new ComposeState();
 	private feedback: string | undefined;
 	private detailFacts: ((width: number) => string[]) | undefined;
 	/** Prose body for the open pane, wrapped to the width it is rendered at. */
@@ -174,6 +176,18 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	/**
+	 * Ask for one line of text before `submit` runs, in the footer.
+	 *
+	 * The screen owns what submitting does, so the request carries no type and no payload: a verb
+	 * hands over a closure, exactly as {@link confirm} does. The field is a mode — every key is
+	 * claimed while it is open — so what a person types can never reach the list underneath.
+	 */
+	protected compose(prompt: string, submit: (text: string) => void): void {
+		this.composeState.ask({ prompt, submit });
+		this.options.requestRender();
+	}
+
+	/**
 	 * The header rule's label. A screen whose list is one of several scopes
 	 * overrides it, so the rule names what is on screen.
 	 */
@@ -236,6 +250,11 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	handleInput(data: string): void {
+		if (this.composeState.pending) {
+			this.composeState.resolve(data);
+			this.options.requestRender();
+			return;
+		}
 		if (this.confirmState.pending) {
 			this.handleConfirmKey(data);
 			return;
@@ -248,7 +267,7 @@ export abstract class DockListScreen<T> implements Component {
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
 		const delta = wheelDelta(event);
 		if (delta === undefined) return undefined;
-		if (this.confirmState.pending) return { handled: true };
+		if (this.confirmState.pending || this.composeState.pending) return { handled: true };
 		if (this.mode === "list") {
 			const rows = this.rows();
 			this.select(this.cursor.indexOf(rows, (row) => this.idOf(row)) + delta);
@@ -354,8 +373,9 @@ export abstract class DockListScreen<T> implements Component {
 		if (this.pane.handleKey(data)) this.options.requestRender();
 	}
 
-	/** The footer: a pending confirmation, one line of feedback, or the hints. */
+	/** The footer: an open field, a pending confirmation, one line of feedback, or the hints. */
 	private footer(width: number, hints: ScreenHint[]): string {
+		if (this.composeState.pending) return clip(`  ${this.composeState.render(Math.max(1, width - 2))}`, width);
 		const pending = this.confirmState.pending;
 		if (pending) return clip(`  ${paint(this.theme, "warn", pending.prompt)}`, width);
 		if (this.feedback) return clip(`  ${paint(this.theme, "meta", this.feedback)}`, width);

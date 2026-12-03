@@ -24,7 +24,8 @@ Reach for a `lib/tui/` primitive before composing your own: `plainRule` /
 `IdCursor` for selection, `byRunningFirst` for a live list's order,
 `DockListScreen` for a list that opens a pane, `TailResult` for a tool result
 that lists rows, heads several row sections, or tails output, `screenFooter` for a
-screen's own last three rows, and `ConfirmState` before a destructive action.
+screen's own last three rows, `ConfirmState` before a destructive action, and
+`ComposeState` when the answer is a line of text rather than y/N.
 
 ## The block frame
 
@@ -102,11 +103,22 @@ A screen whose list is one of several scopes overrides `headerLabel()` (the
 header rule's name) and `emptyLabel()` (the empty-list line), so `Tab` can change
 what is listed without a second renderer; both default to the screen's options.
 
+A table of verbs — what a key offers on a row, what it asks first, and what it
+answers — is [`verbs.ts`](./verbs.ts)'s, generic over the row and the context, so two
+screens cannot hold two copies of one key and a key cannot be offered where it does
+nothing.
+
 A destructive action asks through [`confirm.ts`](./confirm.ts):
 `ConfirmState.ask(prompt, accept)` holds the question, `resolve(data)` accepts on
 `y`/`Y`/Enter, dismisses on `n`/`N`/Esc/`q`, and returns `undefined` for any
 other key so a stray arrow cannot cancel the question. The prompt ends in
 `? y/N`.
+
+An act whose answer is text asks through [`compose.ts`](./compose.ts) instead:
+the screen calls `compose(prompt, submit)` and the field replaces the footer's hint
+row until Enter hands `submit` the trimmed body, or Esc drops it. An empty body is a
+dismissal, and the field claims every key while it is open — so what a person types
+cannot reach the list underneath.
 
 The detail block carries footnotes about the focused row: what the row does not
 already say. Never repeat its label, verdict, or duration — the row is one line

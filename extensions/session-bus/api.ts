@@ -22,11 +22,9 @@ import type { BusStore } from "./store.ts";
 import type {
 	BusMessage,
 	ClaimConflict,
-	CleanResult,
 	DeliveryFailure,
 	DiscardResult,
 	InboxPeek,
-	MailScope,
 	SessionStatus,
 	WatchMode,
 } from "./types.ts";
@@ -170,13 +168,15 @@ export interface SessionChannel {
 	 */
 	discard(ids: readonly string[]): Promise<DiscardResult>;
 	/**
-	 * End the mail past the message TTL in the inboxes one tab stands for — the door `c` opens.
+	 * Remove a record nobody owns: a session whose process is gone.
 	 *
-	 * No tool action calls this: the mail reached this session and went unread, so a person clears
-	 * it. It never joins, and it reaches one session's inbox or the ones nobody holds, so a peer's
-	 * mail is out of reach by construction rather than by a guard.
+	 * No tool action calls this: a record is the evidence of who was here, and a person clears it in a
+	 * screen that asks. Guarded by the same rule that made its row `gone` — the process is not running
+	 * — and by this session's own id, so the store is never asked to drop a live peer's row or the
+	 * caller's. Its claims already lapsed with the prune; its mail is left where it is, which is what
+	 * makes it mail no record holds.
 	 */
-	clean(scope: MailScope): Promise<CleanResult>;
+	removeRecord(id: string): Promise<{ label: string }>;
 	/** Release a claim by its stored repository-relative path. */
 	releaseStored(path: string): Promise<boolean>;
 	/**
