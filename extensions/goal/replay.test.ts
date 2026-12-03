@@ -16,13 +16,14 @@
 import { describe, expect, test } from "bun:test";
 import { GOAL_ENTRY_TYPE } from "../../lib/goal/record.ts";
 import { GOAL_TOOL } from "../../lib/host/tool-names.ts";
+import { lastWidget } from "../../test/helpers/entries.ts";
 import { fakeTheme, fakeTui, screenText } from "../../test/helpers/fakes.ts";
 import { openSession, type Session } from "../../test/kernel/session.ts";
 import goal from "./index.ts";
 
 /** The rail as a reader sees it, or `undefined` when the session draws none. */
 function railOf(view: Session): string | undefined {
-	const content = view.record.widgetCalls.at(-1)?.content;
+	const content = lastWidget(view.record.widgetCalls);
 	if (content === undefined) return undefined;
 	if (typeof content !== "function") throw new Error("the goal rail is a widget factory");
 	const component = content(fakeTui(24), fakeTheme) as Parameters<typeof screenText>[0];
@@ -131,5 +132,19 @@ describe("goal through one session", () => {
 		// ...and the end of a session is not the loss of its record: the next one reads the branch.
 		const revived = await live.restart();
 		expect(railOf(revived)).toBe(rail);
+	});
+
+	test("a print session draws no rail and answers through the notice", async () => {
+		const view = await openSession(goal, { mode: "print" });
+
+		// Written first: in `tui` this call installs the rail, so the absence below is about the mode
+		// and not about a session that never had a goal.
+		await view.call(GOAL_TOOL, { objective: "ship it" });
+		await view.command("goal", "");
+
+		// Two questions, the second strictly stronger: nothing to draw, and nothing was ever set.
+		expect(lastWidget(view.record.widgetCalls)).toBeUndefined();
+		expect(view.record.widgetCalls).toEqual([]);
+		expect(view.record.notifications.at(-1)).toBe("Goal (active): ship it");
 	});
 });
