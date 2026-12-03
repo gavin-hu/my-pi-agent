@@ -1,9 +1,11 @@
 /**
  * The `/sessions` board's bus: this session, two peers — one of them not listening and one whose
- * process is gone — three held paths, one unread message, and the inbox watch armed.
+ * process is gone — three held paths, one unread ask, and the inbox watch armed.
  *
  * Both marks the board can draw are here because the frame is what a reader learns them from: a
- * capture with three healthy rows would show neither.
+ * capture with three healthy rows would show neither. The unread mail is an `ask` for the same
+ * reason: it is the one kind a person can answer from the board, so `m` is on the footer the shot
+ * draws.
  */
 
 import type { BoardSnapshot } from "../../../extensions/session-bus/types.ts";
@@ -62,8 +64,8 @@ export const BUS_BOARD: BoardSnapshot = {
 			{ path: "src/api/routes.ts", owner: "3f9a2c1b7d40", ownerLabel: "billing-core", at: now - 5 * 60_000 },
 			{ path: "src/db", owner: "8c14de60a2f1", ownerLabel: "integrator", at: now - 3 * 60_000 },
 		],
-		// Mail whose recipient's record is gone: the Unaccounted tab's rows, and the cell on Sessions
-		// that points at them. One frame has to show both halves of that sentence.
+		// Mail whose recipient's record is gone: the Store tab's rows, and the cell on Sessions that
+		// points at them. One frame has to show both halves of that sentence.
 		unaccounted: {
 			count: 1,
 			messages: [
@@ -90,8 +92,8 @@ export const BUS_BOARD: BoardSnapshot = {
 			fromLabel: "integrator",
 			to: "3f9a2c1b7d40",
 			toLabel: "billing-core",
-			kind: "event",
-			text: "contract v2 landed: POST /orders now requires an idempotencyKey header, and the 409 path changed",
+			kind: "ask",
+			text: "is POST /orders free on src/api for the idempotencyKey header?",
 			paths: ["src/api"],
 			at: now - 2 * 60_000,
 		},

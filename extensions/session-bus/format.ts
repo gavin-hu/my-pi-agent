@@ -12,10 +12,10 @@
 
 import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../lib/core/text.ts";
 import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/session/mail.ts";
-import { peerMark } from "../../lib/session/roster.ts";
+import { type PeerMark, peerMark, type RosterState } from "../../lib/session/roster.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
-import type { BusMessage, ClaimRecord, CleanResult, SessionStatus, UnaccountedPage } from "./types.ts";
+import type { BusMessage, ClaimRecord, SessionStatus, UnaccountedPage } from "./types.ts";
 
 /** The separator as a glyph, for the scan that neutralizes it inside a value. */
 const SEPARATOR_GLYPH = SEPARATORS.item.trim();
@@ -43,6 +43,34 @@ export function messageMeta(message: BusMessage): string {
 /** The paths a message carries, sanitized and joined, or an empty string when it names none. */
 export function messagePaths(message: BusMessage): string {
 	return message.paths?.length ? message.paths.map((path) => sanitizeLine(path)).join(", ") : "";
+}
+
+/**
+ * The word a record's row carries: a mark when the next call acts on one, `working` inside a live
+ * turn, and nothing at all for a session that is simply there.
+ *
+ * The order is the rule. A dead process outranks the stamp it left behind — a crashed session's
+ * `turnAt` is not a turn anyone is in. A peer whose mail waits is said before the work it is in the
+ * middle of, because the mark is what a caller acts on. And an idle peer is every peer, so a word on
+ * every row would say nothing.
+ *
+ * Here rather than in `lib/session/roster.ts`, which owns the mark: the roster is at the line bar,
+ * and a module the entry pays for before its first draw is a budget that may only fall. This is the
+ * bus's row vocabulary — `peerMark` is still the roster's — so it costs the registration graph
+ * nothing, and a second screen that wants it lifts it then.
+ */
+export type PresenceWord = PeerMark | "working";
+
+/** The word a record's row carries, or undefined when it earns none. */
+export function presenceWord(session: {
+	state: RosterState | undefined;
+	listening?: boolean;
+	turnAt?: number;
+}): PresenceWord | undefined {
+	const mark = peerMark(session);
+	if (mark !== undefined) return mark;
+	// Only a live record is at work: the heartbeat is the gate, so a stale stamp never reads as busy.
+	return session.state === "live" && session.turnAt !== undefined ? "working" : undefined;
 }
 
 /**
@@ -79,10 +107,16 @@ export function formatStatus(status: SessionStatus, now: number): string {
 		const label = sanitizeLine(session.label);
 		const cwd = sanitizeLine(session.cwd);
 		// What the next call acts on rides the row it describes: a peer whose process is gone is refused,
-		// and one that is not listening reads the mail at its next turn. The words are `peerMark`'s.
-		const mark = peerMark({ state: session.state, listening: session.watching?.armed });
-		const where = `${sanitizeLine(session.mode)}${mark === undefined ? "" : ` · ${mark}`}`;
-		return `- ${label} (${shortId(session.id)}) · ${cwd} · ${where}${unread}`;
+		// one that is not listening reads the mail at its next turn, and one inside a turn is `working`.
+		const word = presenceWord({
+			state: session.state,
+			listening: session.watching?.armed,
+			...(session.turnAt === undefined ? {} : { turnAt: session.turnAt }),
+		});
+		const where = `${sanitizeLine(session.mode)}${word === undefined ? "" : ` · ${word}`}`;
+		// The other direction of one debt: what that peer owes this session, beside the mail it owes.
+		const owed = session.owed === undefined ? "" : ` · ${plural(session.owed, "ask")} owed`;
+		return `- ${label} (${shortId(session.id)}) · ${cwd} · ${where}${unread}${owed}`;
 	});
 	const claims = status.claims.map((claim) => `- ${claimLine(claim)}`);
 	const alerts = status.watching ? [`Alerts: inbox watch on${status.watching.wake ? " (wake)" : ""}`] : [];
@@ -142,22 +176,6 @@ export function unaccountedLines(page: UnaccountedPage, now: number): string[] {
 	const rest = page.count - Math.min(page.messages.length, UNACCOUNTED_LINES);
 	if (rest > 0) lines.push(`- and ${rest} more`);
 	return lines;
-}
-
-/**
- * What one sweep did: the mail that went, and how much the swept inboxes still hold.
- *
- * The age is the message TTL's own spelling, because that is the only cutoff a surface can ask for:
- * the sentence names the rule that ran rather than a rounding of it. "Left" is the swept inboxes'
- * own count, which is the half a person checks next.
- */
-export function formatClean(result: CleanResult, olderThan: string): string {
-	const aged = sanitizeLine(olderThan);
-	const went =
-		result.removed === 0
-			? `Nothing on this tab was older than ${aged}.`
-			: `Cleaned ${plural(result.removed, "message")} older than ${aged}.`;
-	return result.left === 0 ? went : `${went} ${result.left} left.`;
 }
 
 /**

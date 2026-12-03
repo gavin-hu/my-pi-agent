@@ -18,6 +18,7 @@ import {
 	ASK_BOUND_MS,
 	mailOf,
 	overdue,
+	owedAsks,
 	readMailLedger,
 	unaccountedMail,
 	unaccountedOf,
@@ -71,6 +72,33 @@ describe("the asks nobody answered", () => {
 		landMessage(dir, storedName("s-1"), { id: "h-1" }, NOW);
 		const ledger = await readMailLedger(dir, [record("s-1")]);
 		expect(overdue(ledger, "s-1", NOW + 60_000)).toBeUndefined();
+	});
+});
+
+describe("the answers one peer owes another", () => {
+	test("counts the asks one session sent that peer, and nothing else on the bus", async () => {
+		const dir = busDir();
+		landMessage(dir, storedName("s-2"), { id: "a-1", from: "s-1", kind: "ask" }, NOW);
+		landMessage(dir, storedName("s-2"), { id: "a-2", from: "s-1", kind: "ask" }, NOW + 1);
+		// A notice from the same sender is not a debt, and an ask from someone else is that
+		// sender's: the edge is one pair, which is what a row draws.
+		landMessage(dir, storedName("s-2"), { id: "m-1", from: "s-1" }, NOW + 2);
+		landMessage(dir, storedName("s-2"), { id: "a-3", from: "s-3", kind: "ask" }, NOW + 3);
+		const ledger = await readMailLedger(dir, [record("s-2")]);
+		expect(owedAsks(ledger, "s-1", "s-2")).toBe(2);
+		expect(owedAsks(ledger, "s-3", "s-2")).toBe(1);
+		expect(owedAsks(ledger, "s-1", "s-3")).toBe(0);
+	});
+
+	test("is settled by a reply naming its id, or the key its asker minted", async () => {
+		const dir = busDir();
+		landMessage(dir, storedName("s-2"), { id: "a-by-id", from: "s-1", kind: "ask" }, NOW);
+		landMessage(dir, storedName("s-2"), { id: "a-by-key", from: "s-1", key: "k-1", kind: "ask" }, NOW);
+		// The answer is filed in the asker's inbox: the whole bus judges, as `overdue` does.
+		landMessage(dir, storedName("s-1"), { id: "r-1", from: "s-2", replyTo: "a-by-id" }, NOW + 10);
+		landMessage(dir, storedName("s-1"), { id: "r-2", from: "s-2", replyTo: "k-1" }, NOW + 11);
+		const ledger = await readMailLedger(dir, [record("s-1"), record("s-2")]);
+		expect(owedAsks(ledger, "s-1", "s-2")).toBe(0);
 	});
 });
 

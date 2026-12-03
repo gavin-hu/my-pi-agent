@@ -29,11 +29,12 @@ describe("the /sessions screen", () => {
 		toggles: string[];
 		releases: string[];
 		discards: string[][];
-		cleans: string[];
+		replies: Array<[string, string]>;
+		removed: string[];
 	}
 
 	function events(): Events {
-		return { renders: 0, closed: false, toggles: [], releases: [], discards: [], cleans: [] };
+		return { renders: 0, closed: false, toggles: [], releases: [], discards: [], replies: [], removed: [] };
 	}
 
 	function screen(initial: BoardSnapshot, recorded: Events): SessionListComponent {
@@ -55,9 +56,13 @@ describe("the /sessions screen", () => {
 					recorded.discards.push([...ids]);
 					return { discarded: [...ids], kept: [] };
 				},
-				clean: async (scope) => {
-					recorded.cleans.push(scope);
-					return { removed: 1, left: 0 };
+				reply: async (message, text) => {
+					recorded.replies.push([message.id, text]);
+					return `Replied to ${message.fromLabel}.`;
+				},
+				removeRecord: async (id) => {
+					recorded.removed.push(id);
+					return `Removed ${id}'s record.`;
 				},
 			},
 			onClose: () => {
@@ -109,7 +114,7 @@ describe("the /sessions screen", () => {
 		expect(list).toContain("Inbox");
 		expect(list).toContain("is checkout.ts free?");
 		expect(list).toContain("1 unread message");
-		expect(list).toContain("Tab unaccounted");
+		expect(list).toContain("Tab store");
 
 		view.handleInput("\r");
 		expect(view.currentDetailId()).toBe("m:1-a");
@@ -229,7 +234,7 @@ describe("the /sessions screen", () => {
 		expect(view.render(80).join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
 		for (const empty of [
 			"No unread mail.",
-			"No mail without a record: every message on this bus has a session.",
+			"Nothing here is nobody's: every record and every message has an owner.",
 			"No claims.",
 		]) {
 			view.handleInput("\t");
@@ -255,11 +260,10 @@ describe("the /sessions screen", () => {
 		// This pane consumes nothing, and `read` is a tool's word that does.
 		expect(inbox).toContain("Enter open");
 		expect(inbox).not.toContain("Enter read");
-		// The tab's own keys, and no verb for a session or a claim to be confused by.
+		// The tab's own key, and no verb for a session or a claim to be confused by.
 		expect(inbox).toContain("x discard");
-		expect(inbox).toContain("c clean");
 		view.handleInput("\t");
-		expect(view.render(80).join("\n")).toContain("Sessions · Unaccounted");
+		expect(view.render(80).join("\n")).toContain("Sessions · Store");
 		view.handleInput("\t");
 		expect(view.render(80).join("\n")).toContain("Sessions · Claims");
 	});
@@ -274,7 +278,6 @@ describe("the /sessions screen", () => {
 		// 46 columns is where the removals have to survive: they are the keys a reader cannot
 		// discover otherwise, so they come before `Enter` and the scroll tail.
 		expect(inbox).toContain("x discard");
-		expect(inbox).toContain("c clean");
 		view.handleInput("\t");
 		view.handleInput("\t");
 		const claims = view.render(46).join("\n");

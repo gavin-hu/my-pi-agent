@@ -73,7 +73,7 @@ describe("the /sessions door", () => {
 		expect(said).toContain("Sessions (1)");
 		expect(said).toContain("You: frontend");
 		// The acts are keys on rows, so a mode with no screen names them and says what it cannot do.
-		expect(said).toContain("`x` and `c`");
+		expect(said).toContain("`x`, `m` and `w`");
 		expect(said).toContain("read-only");
 		await bus.stop();
 	});
@@ -87,7 +87,7 @@ describe("the /sessions door", () => {
 
 		const warning = notices.find((entry) => entry.kind === "warning");
 		expect(warning?.message).toContain("sessions takes no words");
-		expect(warning?.message).toContain("the board acts with x, c, and w");
+		expect(warning?.message).toContain("the board acts with x, m, and w");
 		// The word it was given is named, so a person learns which of the old verbs it was.
 		expect(warning?.message).toContain('"clean" was not run');
 		// The door it asked for is still opened rather than refused.

@@ -102,7 +102,13 @@ export interface SessionStatus {
 	me: { id: string; label: string };
 	/** False while this session has only read the bus: it joins by naming itself. */
 	onBus: boolean;
-	sessions: Array<SessionRecord & { unread: number; state: RosterState }>;
+	/**
+	 * The asks this session sent that row's owner has not answered, absent when there are none.
+	 *
+	 * The other end of the debt `overdue` counts: an ask is one recipient's obligation, so this is the
+	 * edge between two sessions rather than a total — which is what a row can act on.
+	 */
+	sessions: Array<SessionRecord & { unread: number; state: RosterState; owed?: number }>;
 	/**
 	 * The mail on this bus whose recipient's record is not here, absent when there is none.
 	 *
@@ -141,15 +147,6 @@ export interface SessionStatus {
 export type KeptMail = { id: string; reason: "held"; holder: string } | { id: string; reason: "missing" };
 
 /**
- * Which inboxes a person's sweep walks: this session's own, or the ones no record holds.
- *
- * The two halves the heartbeat's `pruneMail` sweeps together on the clock, which is why the pair is
- * a scope rather than an id list: a tab draws one of them, and `c` ends what the TTL already took
- * in the tab in front of a person.
- */
-export type MailScope = "inbox" | "unaccounted";
-
-/**
  * What discarding mail did.
  *
  * An id can appear in both lists: a broadcast is one file per recipient, so discarding it removes
@@ -159,18 +156,6 @@ export type MailScope = "inbox" | "unaccounted";
 export interface DiscardResult {
 	discarded: string[];
 	kept: KeptMail[];
-}
-
-/**
- * What one sweep did: how much went, and how much the swept inboxes still hold.
- *
- * The second number is read from the files that stayed, so the sentence a person reads is the next
- * state rather than an echo of what the sweep meant to do. For `inbox` it is this session's depth;
- * for `unaccounted` it is every file left in the inboxes no record holds.
- */
-export interface CleanResult {
-	removed: number;
-	left: number;
 }
 
 /**
