@@ -10,6 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderReviewPage } from "./web-page.ts";
 import { reviewPageData } from "./web-payload.ts";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { renderRecord } from "./record-write.ts";
 
 /** The page one plan's content builds, as the router builds it for an owner. */
@@ -56,6 +57,41 @@ describe("the promise a built page carries", () => {
 	test("a plan written before the block has no bands, and still renders", () => {
 		const { data } = built("# Title\n\n## Steps\n- [ ] one\n");
 		expect(data.promise).toEqual([]);
+	});
+
+	test("a schema-2 plan hands the page its gaps, not a second copy of its sections", () => {
+		const body = [
+			"# Title",
+			"",
+			"## Outcome",
+			"The store reaps in one pass.",
+			"",
+			"## Context",
+			"Why now.",
+			"",
+			"## Approach",
+			"",
+			"- [ ] One",
+			"",
+			"## Verification",
+			"",
+			"- [ ] It holds — judged",
+			"",
+			"## Not doing",
+			"",
+			"- Nothing",
+		].join("\n");
+		const plan = `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+
+		const { data } = built(plan);
+
+		expect(data.promise.map((line) => line.kind)).toEqual(["gap", "gap", "gap", "gap"]);
+		expect(data.promise.map((line) => line.text)).toEqual([
+			"no `## Design`: the shape is only visible in the steps",
+			'no `## Visual`: no capture, diagram, or "no visible surface" line',
+			"no `## Risks`: what could go wrong is not stated",
+			"no `## Considered`: what this beat is not stated",
+		]);
 	});
 });
 

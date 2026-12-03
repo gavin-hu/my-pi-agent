@@ -15,10 +15,10 @@
  * job is to say what it holds.
  */
 
-import { sectionText } from "./headings.ts";
+import { extractSections, sectionText } from "./headings.ts";
 import type { LedgerError, PlanLedger } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
-import type { PlanAlternative, PlanCheck, PlanComment, PlanPromise, PlanRecord } from "./record.ts";
+import type { BandLine, PlanAlternative, PlanCheck, PlanComment, PlanPromise, PlanRecord } from "./record.ts";
 import { extractPlanSteps, sectionItems, type PlanStep } from "./steps.ts";
 import { extractChecks } from "./verification.ts";
 
@@ -158,4 +158,73 @@ export function readPlanDocument(content: string): DocumentRead {
 			ledger,
 		},
 	};
+}
+
+/** Sections a review cannot be held without: `write` refuses a plan missing one. */
+export const REQUIRED_SECTIONS = ["Outcome", "Context", "Approach", "Verification", "Not doing"] as const;
+
+/**
+ * Sections a review expects and names as gaps when they are missing.
+ *
+ * Expected rather than required, because a `lib/` change has no surface and no risk worth a
+ * paragraph, and a boilerplate section in every plan teaches a reviewer to skip the one that
+ * matters.
+ */
+export const EXPECTED_SECTIONS = ["Design", "Visual", "Risks", "Considered"] as const;
+
+/** The required and expected sections a plan body does not hold. */
+export interface SectionGaps {
+	/** Titles `write` refuses a plan without. */
+	required: string[];
+	/** Titles a review names as gaps. */
+	expected: string[];
+}
+
+/** Whether a body holds a section whose heading reads as `title`, case and emphasis ignored. */
+export function hasSection(body: string, title: string): boolean {
+	const wanted = title.toLowerCase().replace(/\s+/g, " ");
+	return extractSections(body).some((section) => section.title.toLowerCase().replace(/\s+/g, " ") === wanted);
+}
+
+/**
+ * The gaps a review names, derived from the sections the body holds.
+ *
+ * Derived, never stored: a gap is a fact about the file as it reads now, so a hand-added
+ * `## Risks` clears it with no tool write, and a section renamed is a gap again.
+ */
+export function sectionGaps(body: string): SectionGaps {
+	return {
+		required: REQUIRED_SECTIONS.filter((title) => !hasSection(body, title)),
+		expected: EXPECTED_SECTIONS.filter((title) => !hasSection(body, title)),
+	};
+}
+
+/** Why each section a review expects is worth having, in the words a gap row uses. */
+const GAP_REASONS: Record<string, string> = {
+	Design: "the shape is only visible in the steps",
+	Visual: 'no capture, diagram, or "no visible surface" line',
+	Risks: "what could go wrong is not stated",
+	Considered: "what this beat is not stated",
+};
+
+/**
+ * The gaps a schema-2 plan leaves, as rows the review draws above the document.
+ *
+ * A gap is a fact about the file as it reads now, derived on every draw: a hand-added `## Risks`
+ * clears its row with no tool write. A missing *required* section cannot reach a review — the write
+ * refuses it — so it is drawn here only for a file edited outside the tool, and says so.
+ *
+ * Schema 1 has no sections to be missing, and its promise is the block the bands already draw, so
+ * this answers nothing for it.
+ */
+export function gapBands(document: PlanDocument): BandLine[] {
+	if (document.schema === 1) return [];
+	const gaps = sectionGaps(document.body);
+	return [
+		...gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` })),
+		...gaps.expected.map((title) => ({
+			kind: "gap" as const,
+			text: `no \`## ${title}\`: ${GAP_REASONS[title] ?? "not stated"}`,
+		})),
+	];
 }

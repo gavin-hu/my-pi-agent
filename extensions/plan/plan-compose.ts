@@ -24,7 +24,8 @@ import { readPlanFile } from "./plan-file.ts";
 import { promisesHash } from "./record.ts";
 import { renderRecord } from "./record-write.ts";
 import type { PlanRecord } from "./record.ts";
-import { hasSection, sectionGaps, signatureMap, signaturesAgree } from "./signature.ts";
+import { hasSection, sectionGaps } from "./document.ts";
+import { signatureMap, signaturesAgree } from "./signature.ts";
 import { extractPlanSteps } from "./steps.ts";
 import { extractChecks } from "./verification.ts";
 
