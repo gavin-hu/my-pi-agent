@@ -4,7 +4,7 @@
  */
 
 import { join } from "node:path";
-import type { ExtensionAPI, ExtensionContext, SessionStartEvent } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import { BUS_DIR_NAME } from "../../lib/session/layout.ts";
@@ -22,6 +22,7 @@ import { isPidAlive, startTokenOf } from "../../lib/host/spawn.ts";
 import { defaultInterval } from "../../lib/core/timer.ts";
 import type { SessionBus, SessionBusOptions } from "./api.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
+import { continues, mintRecord, type PaneFacts, rowOfPane } from "./own-record.ts";
 import {
 	lapsedOwners,
 	lapseNotice,
@@ -31,7 +32,9 @@ import {
 	normalizeLimit,
 	normalizePaths,
 	resolveRecipients,
+	sessionMode,
 	settleSend,
+	shortId,
 	unaskedReply,
 } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
@@ -69,8 +72,14 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	let host: string | undefined;
 	let identity: HostIdentity | undefined;
 	let store: BusStore | undefined;
+	/**
+	 * The row this pane owns, or nothing while it is a reader — and this pointer is the membership: a
+	 * door refuses on `undefined`, and the only writers that maintain it are a join, a leave, and the
+	 * start that adopted it. No flag sits beside it, because two facts that can disagree were the bug.
+	 */
 	let record: SessionRecord | undefined;
-	let joined = false;
+	/** Who this pane is: the owner a row is looked up by, and what a join mints one from. */
+	let self: PaneFacts | undefined;
 	let stopHeartbeat: (() => void) | undefined;
 	let starting: Promise<void> | undefined;
 	/**
@@ -121,7 +130,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		}).read(me, liveOnly);
 	}
 
-	const ensureStarted = async (context: ExtensionContext, reason?: SessionStartEvent["reason"]): Promise<void> => {
+	const ensureStarted = async (context: ExtensionContext): Promise<void> => {
 		if (starting) return starting;
 		starting = (async () => {
 			// Canonical once, here: the root git reports is a real path, so an unresolved
@@ -151,43 +160,37 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			host = identity?.id;
 			store = options.store ?? createBusStore(host === undefined ? { dir } : { dir, host });
 			await store.ensure();
-			const id = context.sessionManager.getSessionId();
 			// Asked once, when the bus starts: a reused pid is settled from the record
 			// afterwards, so no heartbeat tick spawns `ps`, and a session that never
 			// joins pays nothing in its factory.
 			const processToken = (seams.token ?? startTokenOf)(pid);
-			// The record this process serves: a `/new` keeps the row it left, so a reset costs the
-			// transcript and nothing else. `own-record.ts` says which row, and why every guard
-			// fails toward minting one.
-			const { startRecord } = await import("./own-record.ts");
-			const started = await startRecord({
-				store,
-				context,
-				id,
-				pid,
-				startToken: processToken,
-				host,
-				reason,
+			self = {
+				pane: {
+					pid,
+					...(host === undefined ? {} : { host }),
+					...(processToken === undefined ? {} : { startToken: processToken }),
+				},
+				id: context.sessionManager.getSessionId(),
 				cwd,
 				repoRoot: repo?.root ?? cwd,
+				mode: sessionMode(context.mode),
 				now: now(),
-			});
-			record = started.record;
-			// A record that outlived its process still says what that session was told, and a resume
-			// is that session: adopting its cursor keeps its old mail out of the count. A `/new` reads
-			// the row it serves, which is the row the previous transcript wrote.
-			const { createRecordWriter } = await import("./record.ts");
-			writer = createRecordWriter({ store: () => store, record: () => record, joined: () => joined }, options.stderr);
+			};
+			// The row this pane owns, and nothing else: a `/new` and a `/reload` find the one the process
+			// already has, a restart finds none (its pid is new), and another process's row under this id
+			// is found and refused rather than taken — `own-record.ts` owns that rule.
+			record = await rowOfPane(store, self.pane, self.id);
+			// A reader is not a member, and a start is not a join: nothing is written here.
+			if (record === undefined) return;
+			// A row that outlived a runtime still says what that session was told, and a resumed pane is
+			// that session: adopting its cursor keeps its old mail out of the count.
+			writer = await newWriter();
 			await writer.adopt();
-			await mailWatch.restore(storedWatchMode(await store.session(record.id)));
-			// A served row is one this process was already on the bus with, so the start joins it as a
-			// resumed session would: the beat is what keeps a peer's prune from taking the row — and the
-			// claims a card is worked under — ten quiet minutes later.
-			if (started.served) {
-				await joinBus();
-				// Nothing is written to the transcript: the title a `/new` replaced is the owner's, and the
-				// row a peer sends to is this record (card #1057).
-			}
+			await mailWatch.restore(storedWatchMode(record));
+			// A row this pane owns is a membership — the one a `/new` or a `/reload` goes on serving — so the
+			// start re-arms the beat: that is what keeps a peer's prune off the row, and the claims a card is
+			// worked under. Nothing is written to the transcript: the title is the owner's (card #1057).
+			armHeartbeat();
 		})();
 		try {
 			await starting;
@@ -202,20 +205,18 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		return starting ?? Promise.resolve();
 	}
 
-	async function joinBus(): Promise<void> {
-		if (!store || !record || !writer) throw new Error("session bus is not started.");
-		if (joined) return;
-		// A `leave` closes the writer while keeping the start, so a join after one re-opens it
-		// rather than writing into a closed chain.
-		writer.open();
-		record.lastSeen = now();
-		await writer.save();
-		if (identity) await store.writeHost(identity, now());
-		joined = true;
-		armHeartbeat();
+	/**
+	 * One writer per membership: made when this pane has a row, retired when it does not.
+	 *
+	 * A membership is one writer because it is one chain of writes — a leave closes it and a join makes
+	 * another, so a flush still queued at a leave cannot land in the next membership.
+	 */
+	async function newWriter(): Promise<RecordWriter> {
+		const { createRecordWriter } = await import("./record.ts");
+		return createRecordWriter({ store: () => store, record: () => record }, options.stderr);
 	}
 
-	/** Start the heartbeat once: `joinBus` and `rename`, which is a join of its own. */
+	/** Start the heartbeat once: a join arms it, and an adopted row re-arms it at start. */
 	function armHeartbeat(): void {
 		if (heartbeatMs <= 0 || stopHeartbeat) return;
 		stopHeartbeat = writer?.startBeat(heartbeatMs, interval, async () => {
@@ -259,18 +260,15 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	 * Forget the sessions the TTL has taken, so a label and the row holding it leave together.
 	 *
 	 * A label is reserved for the window this keeps, so the claim and the prune are one call:
-	 * the prune runs with the fetch that refuses an unjoined session, which is what leaves a name
+	 * the prune runs with the fetch that refuses a pane with no row, which is what leaves a name
 	 * free and its row gone at the same moment.
 	 *
 	 * Records and claims only: this runs before every action, and the inbox sweep is the one part
-	 * of the prune whose cost is the whole bus, so the heartbeat carries that half instead.
+	 * of the prune whose cost is the whole bus, so the heartbeat carries that half instead. A read
+	 * here writes nothing: the beat is what keeps a member's row alive.
 	 */
-	async function pruneStaleRecords(): Promise<void> {
-		if (!store || !record || !writer) throw new Error("session bus is not started.");
-		// The caller is active by definition; refresh it before pruning so a quiet session
-		// that finally calls a tool does not delete its own record.
-		record.lastSeen = now();
-		await writer.save();
+	async function prune(): Promise<void> {
+		if (!store) throw new Error("session bus is not started.");
 		const sets = await pruneSets();
 		const lapsed = await store.pruneRecords({
 			now: now(),
@@ -312,23 +310,25 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		return watching;
 	}
 
-	async function currentRecord(): Promise<SessionRecord> {
-		// A call that lands while the start is still settling waits for it, so the first call is the reader.
-		await ensureReady();
-		await pruneStaleRecords();
-		if (!record) throw new Error("session bus is not started.");
-		return record;
+	/** Who this pane is, as a status line reads it: the row's address when it has one. */
+	function me(): { id: string; label: string; onBus: boolean } {
+		if (self === undefined) throw new Error("session bus is not started.");
+		const mine = record;
+		// A reader prints its own id's tail: nothing named it, so nothing else could have.
+		return { id: mine?.id ?? self.id, label: mine?.label ?? shortId(self.id), onBus: mine !== undefined };
 	}
 
 	/**
-	 * The record, and this session on the bus: fetching one must not be what joins, or every verb
-	 * that writes would also join.
+	 * The row, and this pane on the bus: a verb that writes must not be what joins.
+	 *
+	 * Asked before the row is fetched, so a refused verb leaves nothing behind on its way to refusing:
+	 * a pane with no row is refused, never served by a read of its own.
 	 */
-	async function memberRecord(): Promise<SessionRecord> {
-		// Asked before the record is fetched: fetching it refreshes and saves this session's row, which
-		// is a fact a peer reads, so a refused verb must not leave one behind on its way to refusing.
-		if (!joined) throw new Error(NOT_ON_BUS);
-		return await currentRecord();
+	async function member(): Promise<SessionRecord> {
+		await ensureReady();
+		if (record === undefined) throw new Error(NOT_ON_BUS);
+		await prune();
+		return record;
 	}
 
 	async function storedPaths(me: SessionRecord, raw: unknown): Promise<string[]> {
@@ -347,36 +347,45 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	}
 
 	return {
-		async start(context, event) {
-			await ensureStarted(context, event?.reason);
+		async start(context) {
+			await ensureStarted(context);
 		},
 
 		async stop(event) {
 			stopHeartbeat?.();
 			stopHeartbeat = undefined;
 			mailWatch.stop();
-			const wasJoined = joined;
-			// No edge may be admitted while the row is going, and a write still queued when the
-			// removal starts would re-create it: clearing the flag and draining `close()` are the
-			// two halves of what keeps a quit from leaving a row behind.
-			joined = false;
+			const mine = record;
+			// No edge may be admitted while the row is going, and a write still queued when a removal
+			// starts would re-create it: the writer closes first, so its chain drains before the file goes.
+			// A membership ends with its writer, and the next join makes another.
 			await writer?.close();
-			if (store && record && wasJoined) {
-				// The row's whole afterlife is `own-record.ts`'s: a `/new` and a `/reload` keep it for
-				// the process's next start, every other reason releases its claims and removes it.
-				const { endRecord } = await import("./own-record.ts");
-				await endRecord({ store, record, pid, reason: event?.reason, now: now() });
+			if (store && mine && !continues(event?.reason)) {
+				// A quit ends the pane and a `/resume` or a `/fork` hands it to another session, so the row it
+				// held — and the claims, and the card worked under them — are not the next one's to keep. A
+				// `/reload` and a `/new` write nothing: the pane goes on serving the same row.
+				await store.releaseAll(mine.id).catch(() => {});
+				await store.removeSession(mine.id).catch(() => {});
 			}
 			starting = undefined;
 			writer = undefined;
 			store = undefined;
 			record = undefined;
+			self = undefined;
 		},
 
-		// Register, and listen as one act: the answers are the row this process serves and the watch it
-		// wrote, because a door reports what happened rather than choosing a word (#1098).
+		// Join, and listen as one act: the answers are the row this pane owns and the watch it wrote,
+		// because a door reports what happened rather than choosing a word (#1098).
 		async register(input) {
-			const me = await currentRecord();
+			await ensureReady();
+			if (!store || !self) throw new Error("session bus is not started.");
+			// The prune that leaves a name free and its row gone at the same moment rides the join, the way
+			// it rode the fetch that used to refuse an unjoined session: a peer that died must free the
+			// paths it held by the time the next session asks for one.
+			await prune();
+			// A pane with no row mints one here — this door is the only join — and takes over the row a
+			// dead process left under the same id: its age and its name are the session's, not this join's.
+			const target = record ?? mintRecord(self, await store.session(self.id));
 			// The block is merged and measured before anything is written, so a refusal is a record that
 			// never changed — and before the join, so a caller that sent a block past the limit is not put
 			// on the bus on its way to being told.
@@ -384,24 +393,35 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			const { withDetails } =
 				input.details === undefined ? { withDetails: undefined } : await import("../../lib/session/details.ts");
 			const merged =
-				input.details === undefined || withDetails === undefined ? undefined : withDetails(me.details, input.details);
+				input.details === undefined || withDetails === undefined
+					? undefined
+					: withDetails(target.details, input.details);
 			if (merged !== undefined && !merged.ok) throw new Error(merged.error);
-			await joinBus();
 			// Applied before the watch's save, so one write carries both: a row that wrote the details and
 			// failed to write the watch would be a session on the bus no peer can wake. The record's own
 			// word follows the block, because a name and the bus's label for a session are one word since
 			// #1099 — and the module that owns a key answers it, so the bus interprets nothing.
 			if (merged !== undefined) {
-				me.details = merged.details;
+				target.details = merged.details;
 				const { labelOf } = await import("../../lib/team/teammate.ts");
-				me.label = labelOf(me);
+				target.label = labelOf(target);
 			}
-			await applyWatch(me, input.listen === false ? { stop: true } : { wake: input.wake });
-			return me;
+			// The row exists from here, and it is this pane's: one write carries the row, its block and its
+			// watch, and the beat that follows is what a peer reads as membership.
+			record = target;
+			if (writer === undefined) {
+				writer = await newWriter();
+				await writer.adopt();
+			}
+			target.lastSeen = now();
+			await applyWatch(target, input.listen === false ? { stop: true } : { wake: input.wake });
+			if (identity) await store.writeHost(identity, now());
+			armHeartbeat();
+			return target;
 		},
-		// The page's door onto the mode, not a join: a session with no record is refused, not minted.
+		// The page's door onto the mode, not a join: a session with no row is refused, not minted.
 		async watchMode(mode) {
-			if (!record || !joined) throw new Error(NOT_ON_BUS);
+			if (!record) throw new Error(NOT_ON_BUS);
 			return await applyWatch(record, mode === "off" ? { stop: true } : { wake: mode === "wake" });
 		},
 		inboxDepth: () => mailWatch.size(),
@@ -415,73 +435,56 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			mailWatch.onWake = callback;
 		},
 
-		// Unregistering is the session's own door to what `stop` does at the end of a process: the row,
-		// its claims and the watch that would speak for it all go — while the start, its store, and the
-		// row's id stay, so the next `register` re-adds the same id (a card is owned by it) rather than
+		// A leave: the row, its claims and the watch that would speak for it all go — while the start and
+		// its store stay, so the next join re-adds the same id (a card is owned by it) rather than
 		// minting a stranger's.
 		async unregister() {
 			await ensureReady();
-			if (!store || !record) return { removed: false as const, released: [] };
-			const me = record;
-			// Whose row it is, read before anything is touched: a `/resume` in a second pane registers
-			// one session id twice, and this pane must not strip the row and the claims of the one
-			// still working under it — `own-record.ts` owns that rule, and `stop` asks it too.
-			const { OTHER_PANE, ownsRow } = await import("./own-record.ts");
-			if (!ownsRow(await store.session(me.id).catch(() => undefined), pid)) {
-				throw new Error(OTHER_PANE);
-			}
-			const wasOnBus = joined;
-			// The heartbeat goes first because it is the one writer that would put the row back between
-			// the two calls below; `close()` then drains what either it or the watch already queued, so a
+			if (!store || record === undefined) return { removed: false as const, released: [] };
+			const mine = record;
+			// The heartbeat goes first because it is the one writer that would put the row back between the
+			// two calls below; `close()` then drains what either it or the watch already queued, so a
 			// removal cannot be undone by a write that was still in flight.
 			stopHeartbeat?.();
 			stopHeartbeat = undefined;
-			joined = false;
 			await writer?.close();
+			writer = undefined;
+			record = undefined;
 			let released: string[];
 			try {
-				released = await store.releaseAll(me.id);
-				await store.removeSession(me.id);
+				released = await store.releaseAll(mine.id);
+				await store.removeSession(mine.id);
 			} catch (error) {
-				if (wasOnBus) {
-					joined = true;
-					writer?.open();
-					armHeartbeat();
-				}
+				// A failed leave leaves the membership as it was rather than as a row nobody beats.
+				record = mine;
+				writer = await newWriter();
+				armHeartbeat();
 				throw error;
 			}
-			// The watch stops only once the row is gone: across the removal the writer is closed and
-			// `joined` is false, so a poll writes nothing — while a disarm taken before it would hand
-			// back a session on the bus whose mail nothing polls, and a disarm drops the mode.
+			// The watch stops only once the row is gone: across the removal there is no row and no writer,
+			// so a poll writes nothing, and a disarm taken before it would hand back a session on the bus
+			// whose mail nothing polls.
 			mailWatch.stop();
-			return wasOnBus ? { removed: true as const, record: me, released } : { removed: false as const, released };
+			return { removed: true as const, record: mine, released };
 		},
 
 		async status() {
-			if (!store || !record) throw new Error("session bus is not started.");
-			// A reader does not join: an unjoined session prunes and reads, and is not listed by looking.
-			if (!joined) {
-				const sets = await pruneSets();
-				await store.pruneRecords({
-					now: now(),
-					activeIds: sets.live,
-					goneIds: sets.gone,
-					sessionTtlMs,
-				});
-				return readStatus({ id: record.id, label: record.label, onBus: false }, false);
-			}
-			const me = await currentRecord();
-			return readStatus({ id: me.id, label: me.label, onBus: true }, false);
+			if (!store || !self) throw new Error("session bus is not started.");
+			// A reader does not join: it prunes and reads, and is not listed by looking.
+			await prune();
+			return readStatus(me(), false);
 		},
 
 		async snapshot() {
-			if (!store || !record) throw new Error("session bus is not started.");
-			return readStatus({ id: record.id, label: record.label, onBus: joined }, true);
+			if (!store || !self) throw new Error("session bus is not started.");
+			return readStatus(me(), true);
 		},
 
 		async peek() {
-			if (!store || !record) throw new Error("session bus is not started.");
-			return store.peek(record.id, { limit: MAX_LIMIT });
+			if (!store || !self) throw new Error("session bus is not started.");
+			// The inbox is the id's, not the row's: a pane that is not a member still has the mail waiting
+			// under the id it would join as, which is what a `/resume` reads before it rejoins.
+			return store.peek(record?.id ?? self.id, { limit: MAX_LIMIT });
 		},
 		/** Discard mail by id: this session's inbox, and the copies no record holds. */
 		async discard(ids) {
@@ -507,7 +510,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		},
 
 		async send(input) {
-			const me = await memberRecord();
+			const me = await member();
 			if (!store) throw new Error("session bus is not started.");
 			// The send's own words are the protocol's: settled in one place, so the refusals keep their
 			// order and their sentences whatever door the send came through.
@@ -525,7 +528,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// state: the gone exclusion and the sender's own record are read there, once, rather than
 			// pre-filtered here and read again beside the wording.
 			const at = now();
-			const rows = (await store.sessions()).map((session) => peerRowOf(recordFacts(session, host), at));
+			const rows = (await store.sessions()).map((session) => peerRowOf(recordFacts(session, host), at, seams));
 			const resolved = resolveRecipients(rows, input.to, me.id);
 			if ("error" in resolved) throw new Error(resolved.error);
 			let paths: string[] | undefined;
@@ -568,7 +571,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		 * refused by the store before anything here is written, so the session is told nothing new.
 		 */
 		async read(limit, after) {
-			const me = await memberRecord();
+			const me = await member();
 			if (!store) throw new Error("session bus is not started.");
 			const page = await store.peek(me.id, {
 				limit: normalizeLimit(limit),
@@ -582,12 +585,12 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		},
 
 		async claim(rawPaths) {
-			const me = await memberRecord();
+			const me = await member();
 			return requireStore().claimAll(await storedPaths(me, rawPaths), me.id, me.label, now());
 		},
 
 		async release(rawPaths) {
-			const me = await memberRecord();
+			const me = await member();
 			return releaseClaimed(await storedPaths(me, rawPaths), (path) => requireStore().release(path, me.id));
 		},
 	};

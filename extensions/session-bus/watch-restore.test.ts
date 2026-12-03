@@ -1,11 +1,15 @@
 /**
- * The watch a record carries, adopted at start.
+ * The watch the row a pane owns carries, adopted at start.
  *
- * The loss this covers is silent: a fresh runtime used to arm from its own silence, so a session
- * the user had set to `wake` came back as `on` with nothing said, and no peer could tell the two
- * apart — the seat's round and the team line read `armed` only. Each case seeds the record a
- * previous run of the same session left behind and starts a new bus on that id, which is exactly
- * what a restart is.
+ * The loss this covers is silent: a fresh runtime used to arm from its own silence, so a session the
+ * user had set to `wake` came back as `on` with nothing said, and no peer could tell the two apart —
+ * the seat's round and the team line read `armed` only. The row is the pane's, so the bus a case
+ * starts is the bus that wrote it (a `/reload`), and the mode is read back from the row rather than
+ * decided by a default.
+ *
+ * A row *another* pane wrote is the other half, and it is not the same case: a restart is a new
+ * process, so the mode is not adopted and nothing listens until the pane joins and a door writes the
+ * mode it wants. That is why the last case pins the silence rather than a restore.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -21,29 +25,34 @@ import type { SessionRecord } from "./types.ts";
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
+/** This suite's one pane: the pid and the start time every row it seeds belongs to. */
+const PID = 7_777;
+const TOKEN = "started-here";
+
 function context(cwd: string, sessionId: string): ExtensionContext {
 	return fakeCtx({ cwd, sessionId, sessionName: "frontend", mode: "tui", hasUI: true }).ctx as ExtensionContext;
 }
 
-/** A bus with no tickers and an injected clock: the watch is read, never waited on. */
+/** A bus on this suite's pane, with no tickers and an injected clock: the watch is read, never waited on. */
 function bus(dir: string, options: Partial<SessionBusOptions> = {}): SessionBus {
 	return createSessionBus({} as ExtensionAPI, {
 		dir,
 		now: () => 1_000,
 		heartbeatMs: 0,
 		watchMs: 0,
+		pid: PID,
 		alive: () => true,
-		startTokenFn: () => "started-here",
+		startTokenFn: (target) => (target === PID ? TOKEN : undefined),
 		repo: { root: "/repo/frontend", key: "shared" },
 		...options,
 	});
 }
 
-/** A record on disk for `id`, as a previous run of that session would have left it. */
+/** A record on disk for `id`, as a previous runtime of this pane would have left it. */
 async function stored(dir: string, id: string, fields: Partial<SessionRecord>): Promise<void> {
 	const store = createBusStore({ dir });
 	await store.ensure();
-	await store.writeSession({ ...sessionRecord(id), ...fields });
+	await store.writeSession({ ...sessionRecord(id), pid: PID, startToken: TOKEN, ...fields });
 }
 
 describe("the watch a record restores", () => {
@@ -52,8 +61,9 @@ describe("the watch a record restores", () => {
 		await stored(dir, "s1", { watch: "wake", watching: { armed: true, wake: true } });
 		const session = bus(dir);
 		await session.start(context("/repo/frontend", "s1"));
-		// No join: the record already said this session listens, and that is the whole point.
+		// No join: the row already said this session listens, and that is the whole point.
 		expect((await session.status()).watching).toEqual({ armed: true, wake: true });
+		expect((await session.status()).onBus).toBe(true);
 		expect(session.wantsWake()).toBe(true);
 		await session.stop();
 	});
@@ -94,6 +104,23 @@ describe("the watch a record restores", () => {
 		const broken = bus(dir);
 		await broken.start(context("/repo/frontend", "broken"));
 		expect((await broken.status()).watching).toBeUndefined();
+	});
+
+	test("a row another pane wrote arms nothing, and puts nobody on the bus", async () => {
+		const dir = scratchDir(temps, "pi-watch-restore-");
+		// A restart: the same transcript, a new process, so the mode is not this pane's to adopt.
+		await stored(dir, "s1", {
+			pid: PID + 1,
+			host: undefined,
+			startToken: undefined,
+			watch: "wake",
+			watching: { armed: true, wake: true },
+		});
+		const restarted = bus(dir);
+		await restarted.start(context("/repo/frontend", "s1"));
+		expect((await restarted.status()).watching).toBeUndefined();
+		expect((await restarted.status()).onBus).toBe(false);
+		expect(restarted.wantsWake()).toBe(false);
 	});
 
 	test("a plain join after the restore keeps the mode the record asked for", async () => {
