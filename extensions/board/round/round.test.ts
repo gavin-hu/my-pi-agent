@@ -59,7 +59,7 @@ describe("the team first", () => {
 		const roster = [mate("billing-lead", NOW), dead("billing-core"), mate("ops-helper", NOW - 20 * 60_000)];
 		const lines = roundText(cards, NOW, roster).split("\n");
 		// Who can take work, who may, who the board names, who has stopped — the order a reader scans.
-		expect(lines.slice(1, 5)).toEqual([
+		expect(lines.slice(0, 4)).toEqual([
 			"billing-lead — idle",
 			"ops-helper — idle · quiet",
 			"nobody-home — #2 plan · not on the bus",
@@ -99,18 +99,35 @@ describe("the decisions after it", () => {
 		expect(lines).toContain("billing-core — #1 execute +1 · gone");
 	});
 
-	test("prints the headline and the groups a lead decides on, in the round's own order", () => {
+	test("prints the people, then one line per queue, and no headline above them", () => {
 		const cards = [
 			card("2", { lane: "plan" }),
 			card("3", { lane: "backlog" }),
 			card("4", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" }),
 		];
 		const lines = roundText(cards, NOW, [mate("billing-core", NOW)]).split("\n");
-		// The headline counts the board, then the groups name the ids a decision takes.
-		expect(lines[0]).toContain("1 unplanned");
-		expect(lines).toContain("unplanned (1): #2 plan");
-		expect(lines).toContain("unreviewed (1): #4 execute");
-		expect(lines).toContain("billing-core — #4 execute");
+		// The first line is a person, not a census: every count the headline carried is a queue below it,
+		// and a queue's heading already names the lane its ids are in.
+		expect(lines).toEqual([
+			"billing-core — #4 execute",
+			"unassigned (1): #3",
+			"unplanned (1): #2",
+			"unreviewed (1): #4",
+		]);
+	});
+
+	test("bounds a board shaped like this repository's: one line a queue, eight refs and a count", () => {
+		const pool = Array.from({ length: 10 }, (_, index) => card(String(index + 1)));
+		const finished = Array.from({ length: 12 }, (_, index) => card(String(index + 100), { lane: "done" }));
+		const roster = Array.from({ length: 4 }, (_, index) => mate(`session-${index}`, NOW));
+		const lines = roundText([...pool, ...finished], NOW, roster).split("\n");
+		// The screen is the people, one line a queue, then the history — never one id per card, and never a
+		// line a 100-column terminal wraps. The bound is `MAX_ROUND_LINES`, which the fold still owns.
+		expect(lines.length).toBeLessThanOrEqual(MAX_ROUND_LINES);
+		for (const line of lines) expect(line.length).toBeLessThanOrEqual(100);
+		expect(lines).toContain("unassigned (10): #1, #2, #3, #4, #5, #6, #7, #8 +2 more");
+		// The history is a count, which is the half `done (12): …` used to spend on ids nobody needs.
+		expect(lines).toContain("12 done, 12 archivable");
 	});
 });
 

@@ -112,8 +112,8 @@ describe("the pool's ready half", () => {
 		const text = formatRound(cards, round);
 		expect(text.split("\n")[0]).toStartWith("0 owners · 3 features · 2 ready · 1 unassigned");
 		// The ids, because an id is what the next verb takes.
-		expect(text).toContain("ready (2): #1 backlog, #2 backlog");
-		expect(text).toContain("unassigned (1): #3 backlog");
+		expect(text).toContain("ready (2): #1, #2");
+		expect(text).toContain("unassigned (1): #3");
 		// No `kind`: a ready card owes nobody a signature, so the page's decisions line drops it.
 		const ready = roundTally(cards, round).find((entry) => entry.label === "ready");
 		expect(ready?.kind).toBeUndefined();
