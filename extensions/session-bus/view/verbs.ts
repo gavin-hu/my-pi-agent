@@ -11,10 +11,12 @@
  * a message gone now asks for that row, not for the hour that took it.
  */
 
-import { sanitizeLine } from "../../../lib/core/text.ts";
+import { plural, sanitizeLine } from "../../../lib/core/text.ts";
 import type { Verb, VerbPress } from "../../../lib/tui/verbs.ts";
 import type { SessionRow } from "../rows.ts";
 import type { BusMessage, ClaimRecord, DiscardResult } from "../types.ts";
+import type { BoardScope } from "./session-list.ts";
+import type { StoreItems } from "./store.ts";
 
 /** One row the board draws, whatever tab it is on. */
 export type BoardRow =
@@ -26,6 +28,10 @@ export type BoardRow =
 export interface VerbContext {
 	/** This session's id: a claim under another owner is not this session's to release. */
 	readonly me: string;
+	/** The tab in front of the person: `X` is the Store tab's key and no other's. */
+	readonly scope: BoardScope;
+	/** What nobody owns, from the one selection the Store tab draws. */
+	unowned(): StoreItems;
 	release(path: string): Promise<boolean>;
 	discard(ids: readonly string[]): Promise<DiscardResult>;
 	/** Send the line back as a reply to `message`, answered with the delivery's own sentence. */
@@ -96,8 +102,73 @@ const reply: Verb<BoardRow, VerbContext> = {
 	},
 };
 
+/**
+ * `X`: end the Store tab whole, behind one question.
+ *
+ * The tab is the pile the clock still holds — a dead record and the mail its loss left unheld — so a
+ * person clearing it is clearing a day's debris rather than choosing a row, and one key that asks
+ * both counts is the shape that matches the work. What it does is what `x` does row by row, in the
+ * same order the tab draws them, so the holder rule still refuses a copy a live session has and the
+ * dead records still go one at a time; the key is only offered on that tab, and only while it holds
+ * something, because a batch on the Inbox tab would be a person's own mail taken in the plural.
+ */
+const clearAll: Verb<BoardRow, VerbContext> = {
+	key: "X",
+	hint(_row, ctx) {
+		const items = ctx.unowned();
+		return ctx.scope === "store" && total(items) > 0 ? "clear all" : undefined;
+	},
+	press(_row, ctx) {
+		if (ctx.scope !== "store") return { kind: "say", text: "The Store tab is the one `X` clears." };
+		const items = ctx.unowned();
+		if (total(items) === 0) return { kind: "say", text: "Nothing here is nobody's: the tab is empty." };
+		return {
+			kind: "ask",
+			prompt: `Clear the Store tab: ${countsOf(items)}? y/N`,
+			run: async () => {
+				// The mail first: a record's removal leaves its mail unaccounted rather than taking it, so
+				// the ids read above are still the ones nobody holds when the discard lands.
+				const discarded = await ctx.discard(items.messages.map((message) => message.id));
+				for (const row of items.records) await ctx.removeRecord(row.session.id);
+				return clearedLine(discarded, items);
+			},
+		};
+	},
+};
+
+/** How many things the tab holds: what its key asks about and what its summary counts. */
+function total(items: StoreItems): number {
+	return items.messages.length + items.records.length;
+}
+
+/** Both counts, in the words the question and the answer share: `8 unheld messages and 1 dead record`. */
+function countsOf(items: StoreItems): string {
+	return [
+		...(items.messages.length === 0 ? [] : [plural(items.messages.length, "unheld message")]),
+		...(items.records.length === 0 ? [] : [plural(items.records.length, "dead record")]),
+	].join(" and ");
+}
+
+/**
+ * What clearing the tab did, as the line a person reads.
+ *
+ * The counts are the tab's, not the results': a record removed after a failed discard still went,
+ * and a copy a live session holds is still there to read — which is the one thing the sentence has
+ * to say rather than leave a reader believing the tab is empty.
+ */
+export function clearedLine(discarded: DiscardResult, items: StoreItems): string {
+	const held = [...new Set(discarded.kept.flatMap((entry) => (entry.reason === "held" ? [entry.holder] : [])))].map(
+		(word) => sanitizeLine(word),
+	);
+	const stayed =
+		held.length === 0
+			? ""
+			: ` ${plural(discarded.kept.length, "copy")} stayed: ${held.join(", ")} still ${held.length === 1 ? "has" : "have"} it.`;
+	return `Cleared the Store tab: ${countsOf(items)}.${stayed}`;
+}
+
 /** The board's keys, in the order the footer shows them. */
-export const BOARD_VERBS: readonly Verb<BoardRow, VerbContext>[] = [removal, reply];
+export const BOARD_VERBS: readonly Verb<BoardRow, VerbContext>[] = [removal, clearAll, reply];
 
 /** What discarding one message did, as the line a person reads. */
 export function discardLine(result: DiscardResult, message: BusMessage): string {

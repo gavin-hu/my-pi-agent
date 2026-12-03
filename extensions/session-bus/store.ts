@@ -81,7 +81,7 @@ export interface BusStore {
 	 * Remove the mail `ids` name from this session's inbox and the inboxes no record holds, and name
 	 * what stayed: another record's copy stays where its reader can return it.
 	 */
-	discard(input: { ids: readonly string[]; own: string }): Promise<DiscardResult>;
+	discard(input: { ids: readonly string[]; own?: string }): Promise<DiscardResult>;
 	claims(): Promise<ClaimRecord[]>;
 	/** Every machine that has written here, this one included. */
 	hosts(): Promise<HostRecord[]>;
