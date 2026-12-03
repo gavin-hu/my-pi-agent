@@ -197,7 +197,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"extension",
 	],
 	"file-open": ["extension"],
-	goal: ["format", "tools", "runtime", "record", "extension"],
+	goal: ["format", "tools", "runtime", "record", "replay", "extension"],
 	job: [
 		"daemon-client",
 		"format",
