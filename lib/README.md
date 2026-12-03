@@ -164,7 +164,7 @@ one flat namespace.
 | [`session/client.ts`](./session/client.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
 | [`session/who.ts`](./session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `recordOf`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`session/self.ts`](./session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
-| [`goal/record.ts`](./goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MODEL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`, `mayPromote`, `settle`. |
+| [`goal/record.ts`](./goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`. |
 | [`goal/replay.ts`](./goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |
 | [`todo/item.ts`](./todo/item.ts) | Row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `readStatus`, `itemKey`, `isOpen`, `labelOf`. |
 | [`todo/read.ts`](./todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
