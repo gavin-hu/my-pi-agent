@@ -39,7 +39,7 @@ function plan(ledger: PlanLedger = LEDGER): string {
 }
 
 /** The refusal a text carries, or a failure saying it read cleanly. */
-function refusal(text: string): { line: number; field?: string; message: string } {
+function refusalOf(text: string): { line: number; field?: string; message: string } {
 	const read = readLedger(text);
 	if (read.ok) throw new Error("expected a refusal, read cleanly");
 	return read.error;
@@ -104,56 +104,56 @@ describe("the ledger's round trip", () => {
 describe("what the ledger refuses", () => {
 	test("a plan with no marker is no schema-2 plan at all", () => {
 		expect(hasLedger(BODY)).toBe(false);
-		expect(refusal(BODY).message).toContain("has no ledger");
+		expect(refusalOf(BODY).message).toContain("has no ledger");
 	});
 
 	test("a ledger the write cut off is refused, not read", () => {
 		// The marker's own line ends in `-->`, so the closer to cut is the one on its own line.
 		const text = plan().replace(/\n-->[\s\S]*$/, "");
 		expect(text).toContain(LEDGER_MARKER);
-		expect(refusal(text).message).toContain("not closed");
+		expect(refusalOf(text).message).toContain("not closed");
 	});
 
 	test("an unreadable JSON body is refused at the line the block opens on", () => {
 		const text = plan().replace('"revision": 2,', '"revision": 2,,');
-		const error = refusal(text);
+		const error = refusalOf(text);
 		expect(error.message).toContain("not readable JSON");
 		expect(text.split("\n")[error.line - 1]).toBe("{");
 	});
 
 	test("an unknown key is named against the list, on its own line", () => {
 		const text = plan().replace('"revision": 2,', '"revision": 2,\n  "promise": "abc",');
-		const error = refusal(text);
+		const error = refusalOf(text);
 		expect(error.field).toBe("promise");
 		expect(error.message).toBe("the ledger has no `promise`");
 		expect(text.split("\n")[error.line - 1]).toBe('  "promise": "abc",');
 	});
 
 	test("a schema this build does not write is refused rather than guessed", () => {
-		const error = refusal(plan().replace(`"schema": ${LEDGER_SCHEMA}`, '"schema": 3'));
+		const error = refusalOf(plan().replace(`"schema": ${LEDGER_SCHEMA}`, '"schema": 3'));
 		expect(error.field).toBe("schema");
 		expect(error.message).toContain("this build writes and reads schema 2");
 	});
 
 	test("a value that is not a 7-hex digest is named by its section", () => {
-		const error = refusal(plan().replace('"0\\u0000Approach": "9e3b7d1"', '"0\\u0000Approach": "not-a-digest"'));
+		const error = refusalOf(plan().replace('"0\\u0000Approach": "9e3b7d1"', '"0\\u0000Approach": "not-a-digest"'));
 		expect(error.message).toContain("`sections.0\u0000Approach` is not a 7-hex digest");
 	});
 
 	test("an approval with no instant is refused at its own field", () => {
-		const error = refusal(plan().replace('"at": "2026-12-03T02:59:50.816Z",', ""));
+		const error = refusalOf(plan().replace('"at": "2026-12-03T02:59:50.816Z",', ""));
 		expect(error.message).toContain("`approved.at`");
 		expect(error.field).toBe("approved");
 	});
 
 	test("a revision that is not a positive integer is refused", () => {
-		const error = refusal(plan().replace('"revision": 2', '"revision": 0'));
+		const error = refusalOf(plan().replace('"revision": 2', '"revision": 0'));
 		expect(error.field).toBe("revision");
 		expect(error.message).toContain("positive integer");
 	});
 
 	test("an unproven check is numbered from one", () => {
-		const error = refusal(plan().replace('"unproven": [\n      3\n    ]', '"unproven": [0]'));
+		const error = refusalOf(plan().replace('"unproven": [\n      3\n    ]', '"unproven": [0]'));
 		expect(error.message).toContain("`closed.unproven` must be a positive integer");
 	});
 });

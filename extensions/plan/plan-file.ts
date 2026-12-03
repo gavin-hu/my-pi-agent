@@ -13,7 +13,7 @@
  */
 
 import { hasLedger, type LedgerError, readLedger, type PlanLedger } from "./ledger.ts";
-import { parseRecord, type PlanRecord, startsBlock } from "./record.ts";
+import { parseRecord, type PlanRecord, opensPromiseBlock } from "./record.ts";
 
 /** A file this build reads, with the schema that says which half is which. */
 export type PlanFile =
@@ -46,7 +46,7 @@ function bodyBefore(content: string, marker: number): string {
  */
 export function readPlanFile(content: string): PlanFileRead {
 	if (hasLedger(content)) {
-		if (startsBlock(content)) {
+		if (opensPromiseBlock(content)) {
 			return {
 				ok: false,
 				error: {
@@ -59,7 +59,7 @@ export function readPlanFile(content: string): PlanFileRead {
 		if (!read.ok) return { ok: false, error: read.error };
 		return { ok: true, file: { schema: 2, body: bodyBefore(content, read.marker), ledger: read.ledger } };
 	}
-	if (!startsBlock(content)) {
+	if (!opensPromiseBlock(content)) {
 		return {
 			ok: false,
 			error: {
