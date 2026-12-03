@@ -307,6 +307,22 @@ describe("sessionRow", () => {
 		expect(sessionRow([served, named], { id: "after-a-new", pid: 4_242 })).toEqual(named);
 	});
 
+	test("answers the row this process serves when the id names a dead process's row", () => {
+		// A resumed transcript can carry an id a process that has since died wrote a row under. Reading
+		// that row would call this session `gone` and withdraw the tools it is working with, so the row
+		// this process serves is the answer, and the dead row is only a stranger's last word.
+		const dead = { ...core, id: "after-a-resume", pid: 4_343 };
+		const served = { ...core, id: "after-a-resume~a1b2c3", pid: 4_242 };
+		expect(sessionRow([dead, served], { id: "after-a-resume", pid: 4_242 })).toEqual(served);
+	});
+
+	test("still names the id's row for a session that serves none of its own", () => {
+		// Reading is not joining: a pane with no row is named by its transcript's id, so a reader is
+		// never anonymous and never inherited by a row it does not work.
+		const named = { ...core, id: "after-a-resume", pid: 4_343 };
+		expect(sessionRow([named], { id: "after-a-resume", pid: 4_242 })).toEqual(named);
+	});
+
 	test("answers nothing for a row another process or another machine wrote", () => {
 		// A pid alone is no identity: a peer's number, and a stranger's, must not answer for this
 		// session. `foreign` is the read's fact, which is why the caller has to name its machine.
