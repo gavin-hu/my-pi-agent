@@ -25,10 +25,10 @@
 
 import type { AgentToolResult, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Check, Errors } from "typebox/value";
-import { fakeCtx, type FakeCtxResult } from "../context.ts";
-import { toolResultEntry } from "../entries.ts";
-import { createFakePi, emitCollect } from "../fakes.ts";
-import { callTool } from "../tools.ts";
+import { fakeCtx, type FakeCtxResult } from "../helpers/context.ts";
+import { toolResultEntry } from "../helpers/entries.ts";
+import { createFakePi, emitCollect } from "../helpers/fakes.ts";
+import { callTool } from "../helpers/tools.ts";
 
 /** A factory as the host loads it: the extension's default export. */
 export type SessionFactory = (pi: ExtensionAPI) => void;
