@@ -21,6 +21,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../../lib/host/env.ts";
 import { createRegister, createUnregister, type Register, type Unregister } from "../../../lib/session/client.ts";
+import { lazy } from "../../../lib/core/lazy.ts";
 import { type BoardSession, openBoardSession } from "../../../lib/workflow/session.ts";
 import { registerCommands } from "./commands.ts";
 
@@ -44,12 +45,13 @@ export function registerRound(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	const leave = deps.leave ?? createUnregister(pi);
 
 	/**
-	 * The channel module, loaded when a door first asks a bar to look again.
+	 * The channel a door asks the bar to redraw on, loaded by the first door that fires.
 	 *
-	 * Not imported at load: `test/dependencies.test.ts` holds what an entry pays for its static graph,
-	 * and a door that is never opened must not pay for the channel it would have used.
+	 * `lazy`, not a `??=` closure over the load — a rejection would be this half's for the life of the
+	 * process (#1206). Its own rather than the entry's record: `registerRound` runs before
+	 * `board()`'s closure exists, so the one module this half defers has no record to join.
 	 */
-	let eventsModule: Promise<typeof import("../../../lib/host/events.ts")> | undefined;
+	const events = lazy(() => import("../../../lib/host/events.ts"));
 	/**
 	 * Tell the bar that this session's row changed, and nothing else.
 	 *
@@ -58,7 +60,7 @@ export function registerRound(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	 * next tick.
 	 */
 	const announce = async (): Promise<void> => {
-		const { TEAMMATE_CHANNEL } = await (eventsModule ??= import("../../../lib/host/events.ts"));
+		const { TEAMMATE_CHANNEL } = await events.get();
 		pi.events.emit(TEAMMATE_CHANNEL, undefined);
 	};
 
