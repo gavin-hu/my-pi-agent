@@ -32,20 +32,23 @@ outcome, and last line:
 |---|---|
 | `↑`/`↓` or `j`/`k` | select |
 | `Enter` or `l` | open the log (`g`/`G` jump, `Esc` returns) |
+| `a` | claim a held job, after a prompt |
 | `d` | kill, after a `y`/`N` prompt |
 | `x` | clear this session's finished jobs, after a prompt |
 | `Esc` | close the list |
 
 Clearing is not free: a result it had not reported to the model goes with it.
-A job another session started is tagged `peer`. Its log opens from here, and the
-screen keeps `d` and `x` on your own rows, but one daemon owns the store, so the
-model can kill, clear or feed any job by id.
+A job another session started is tagged `peer`, and one whose session has ended is
+`held`: `a` claims it, and its outcome is yours to report. Its log opens from here
+either way, and the screen keeps `d` and `x` on your own rows, but one daemon owns
+the store, so the model can kill, clear or feed any job by id.
 
 ## Be told, instead of asking
 
-A finish is reported at the start of your next turn by default. Ask for a wake
-instead — `wake: true` on the start, or `wakeOnFinish` for every job — and the
-finish raises a turn as soon as the agent is idle:
+A finish is reported to the session that started the job, at the start of its next
+turn by default. Ask for a wake instead — `wake: true` on the start, or
+`wakeOnFinish` for every job — and the finish raises a turn as soon as the agent is
+idle:
 
 ```text
 Run the build, and wake me the moment it exits non-zero.
