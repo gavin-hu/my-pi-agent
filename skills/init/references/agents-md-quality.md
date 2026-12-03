@@ -92,8 +92,10 @@ invented command.
 
 ## Plan and review
 
-- [ ] The plan uses `## Steps` and `## Verification`.
-- [ ] Each top-level step is an apply action, not a bullet from the draft.
+- [ ] The plan holds `## Outcome`, `## Context`, `## Approach`, `## Verification`, and
+      `## Not doing` — the five the `plan` tool refuses a draft without.
+- [ ] Each top-level item under `## Approach` is an apply action, not a bullet from
+      the draft.
 - [ ] An existing-file change is shown as a before/after diff, not prose edits.
 
 ## Existing files

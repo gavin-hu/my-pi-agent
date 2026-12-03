@@ -150,6 +150,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `docs`: the init skill drafts a plan the plan tool now refuses (#1186)
+
 - `tui`: a docked detail pane draws one row more than the terminal holds (#1146)
 
 - `job`: an outcome is addressed to the owning session, and an orphan is claimed, not broadcast (#1191)
