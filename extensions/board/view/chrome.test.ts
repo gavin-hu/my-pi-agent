@@ -12,7 +12,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { WEB_THEME_TOKENS } from "../../../lib/web/tokens.ts";
-import { contrast, over } from "../../../test/helpers/contrast.ts";
+import { over, ratio } from "../../../lib/web/contrast.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
@@ -225,7 +225,7 @@ describe("the faint tier on a card", () => {
 				const paper = over(tokens[token] as string, tokens["--surface"] as string);
 				for (const tier of ["--muted", "--dim"] as const) {
 					expect(
-						contrast(tokens[tier] as string, paper),
+						ratio(tokens[tier] as string, paper),
 						`${appearance} ${tier} on the ${role} paper`,
 					).toBeGreaterThanOrEqual(4.5);
 				}
@@ -257,11 +257,9 @@ describe("the agent monogram", () => {
 		for (const appearance of ["dark", "light"] as const) {
 			const tokens = WEB_THEME_TOKENS[appearance];
 			const wash = over(tokens["--accent-soft"] as string, tokens["--raised"] as string);
-			expect(contrast(tokens["--text"] as string, wash), `${appearance} monogram on the wash`).toBeGreaterThanOrEqual(
-				4.5,
-			);
+			expect(ratio(tokens["--text"] as string, wash), `${appearance} monogram on the wash`).toBeGreaterThanOrEqual(4.5);
 			expect(
-				contrast(tokens["--on-accent"] as string, tokens["--accent"] as string),
+				ratio(tokens["--on-accent"] as string, tokens["--accent"] as string),
 				`${appearance} lead monogram on the fill`,
 			).toBeGreaterThanOrEqual(4.5);
 		}

@@ -592,6 +592,7 @@ export const LIB_SUITES: readonly string[] = [
 	"tui/tail-result",
 	"tui/tool",
 	"web/app-head",
+	"web/contrast",
 	"web/media",
 	"web/sheet",
 	"web/shell",
