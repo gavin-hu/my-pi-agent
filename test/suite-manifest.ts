@@ -252,6 +252,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"ledger",
 		"plan-file",
 		"document",
+		"compat-v1",
 		"signature",
 		"steps-section",
 		"verification",
