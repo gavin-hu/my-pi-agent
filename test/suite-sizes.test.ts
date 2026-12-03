@@ -106,7 +106,7 @@ const LONG_SUITES: Record<string, number> = {
 	// modules and the request matrix are one question — which edge is allowed — asked four ways.
 	"test/layering.test.ts": 519,
 	"test/dependencies.test.ts": 627,
-	"test/release.test.ts": 633,
+	"test/release.test.ts": 601,
 	"test/settings-coverage.test.ts": 493,
 	"test/shared-helpers.test.ts": 628,
 	"test/site-docs.test.ts": 808,

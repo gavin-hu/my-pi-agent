@@ -83,7 +83,7 @@ function shortSha(sha: string): string {
  * `（#436、#440）` (#441), and the *last* one says which card landed. That is the same marker the
  * squashing repository's `land` writes, so the two sides read one form rather than two.
  */
-function declaredCard(subject: string | undefined): string | undefined {
+export function declaredCard(subject: string | undefined): string | undefined {
 	// No subject is no declaration, not a fault: an entry from a reader that predates the field (#743)
 	// says nothing about which card it landed, which is exactly what a subject that names nobody means.
 	if (subject === undefined) return undefined;

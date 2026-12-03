@@ -3,9 +3,9 @@
  *
  * Three questions are asked here rather than in the verb, because they are the board's own
  * records and not git's: does this session hold the seat, is the card in `execute`, and does its
- * current spot-check name a tree. What is left is git, and the card's own words — the scope its
- * title names and the section its `type` earns — which the verb derives and refuses rather than
- * guesses. A refusal carries the card it left alone, the way every other board refusal does.
+ * current spot-check name a tree. What is left is git, and the card's own words — the scope and the
+ * title its subject is made of — which the verb derives and refuses rather than guesses. A refusal
+ * carries the card it left alone, the way every other board refusal does.
  *
  * The door is its own module so `actions.ts` — twelve lines under the module ceiling when this
  * landed — pays five lines for the dispatch instead of a hundred, and it is `import()`ed for the
@@ -76,14 +76,6 @@ export interface LandDoorOptions {
 	card: string | undefined;
 	/** The bus seam, for the notice the holder gets; the production default is `createDeliver(pi)`. */
 	notify?: Deliver;
-	/**
-	 * How the generated bullet reaches `CHANGELOG.md`; the production default is `writeFileSync`.
-	 *
-	 * The door passes it on rather than owning it, for the reason `notify` is here: a suite asks the
-	 * door's own questions and names no repository, and the write is the one step of a landing that
-	 * needs a real directory.
-	 */
-	write?: (path: string, text: string) => void;
 }
 
 /** The answer the tool wraps: the landing's line, or the sentence that stopped it. */
@@ -91,7 +83,7 @@ export type LandDoorAnswer =
 	| { kind: "landed"; text: string; card: Card }
 	| { kind: "refused"; error: string; card?: Card };
 
-/** What one landing's proof reads like: `CHANGELOG.md 5/0 · lead.ts 41/1`. */
+/** What one landing's proof reads like: `lead.ts 41/1 · lib/workflow/land.ts 30/9`. */
 export function proofText(rows: readonly LandRow[]): string {
 	return rows.map((row) => `${row.path} ${row.added}/${row.deleted}`).join(" · ");
 }
@@ -186,7 +178,6 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 			adopted = written.card;
 			return undefined;
 		},
-		...(options.write === undefined ? {} : { write: options.write }),
 	});
 	if ("error" in answer) return { kind: "refused", error: answer.error, card };
 	// The card the record wrote, when it did: the answer draws the revision the landing left, not the one
@@ -199,13 +190,9 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		merged: answer.merge,
 		...(options.notify === undefined ? {} : { notify: options.notify }),
 	});
-	const stated =
-		answer.stated === true
-			? "\nalready stated — the section already names this card, so no second bullet was written."
-			: "";
 	return {
 		kind: "landed",
-		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)} · pushed ${answer.pushed}${told}${stated}`,
+		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)}\npublish: git push ${answer.owed}${told}`,
 		card: held,
 	};
 }
@@ -213,9 +200,10 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 /**
  * Tell the card's holder the merge is on `main` and the close is theirs.
  *
- * Best effort in the one direction that matters: the merge is pushed by now, so a bus that refuses
- * costs a clause on the seat's line and never an undo. The role resolves against the card's own
- * owner record, so a holder whose session has exited keeps the message for its next turn.
+ * Best effort in the one direction that matters: the merge is on `main` and the branch is untouched,
+ * so a bus that refuses costs a clause on the seat's line and never an undo. The role resolves
+ * against the card's own owner record, so a holder whose session has exited keeps the message for
+ * its next turn.
  */
 async function tellHolder(options: {
 	pi: Pick<ExtensionAPI, "events" | "getAllTools">;

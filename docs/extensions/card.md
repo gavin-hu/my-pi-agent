@@ -96,13 +96,7 @@ finished card, refused while another open card still records it as a dependency.
 or a `done` card, or one this session holds, refused while another card waits on it — and it is also the only way
 to remove an archived card, since nothing un-archives.
 
-**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff`, pushes, and tells the holder it is theirs to close, naming the sha `done` resolves against. Before the merge it records the tree it was handed on the card — `landing`, the reviewed commit and the branch it was read on — so a landing whose process dies after the push still closes by the merge the chain declares, with no `override`. Its subject is derived, never supplied — the extension the paths name, else the title's `scope:` prefix, else the
-first path's area, else `board` — and the changelog bullet is the landing's: the same scope and the card's title,
-under the heading its `type` earns. A card the window already names gets no second line: the landing writes nothing
-and says `already stated`. A branch that edits `CHANGELOG.md` is refused while the tree carries the verb on disk — bar
-a version cut's foot references and a link a move forced, the old path gone and the new one there. A tree carrying a
-different verb (merged from a `main` that moved `lib/workflow/land*.ts`) carries the line itself: commit it before you
-present, and after the presentation the tip does not move.
+**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff`, proves the merge carries the signed tree, and tells the holder it is theirs to close, naming the sha `done` resolves against. It pushes nothing: the answer prints `git push origin main`, and the next landing refuses until `origin/main` carries it. Before the merge it records the tree it was handed on the card — `landing`, the reviewed commit and the branch it was read on — so a landing whose process dies after the merge still closes by the merge the chain declares, with no `override`. Its subject is derived, never supplied — the extension the paths name, else the title's `scope:` prefix, else the first path's area, else `board` — and it writes no changelog: a release derives `[Unreleased]` from the cards the range landed, joining `landing`'s sha to the merge that carried it.
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/cards/<id>.json`, with `archive/` beside it. A card records
 its plan by the **name** it holds in this repository's plan store, not this host's path, so two machines sharing a
 store resolve it on either; a card holding an older absolute path still executes. A shared store is compared on
