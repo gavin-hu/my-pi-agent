@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, realpathSync, symlinkSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { fakePane } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { execP, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
@@ -22,9 +23,8 @@ function context(cwd: string, sessionId: string, sessionName: string, mode = "tu
 /**
  * A bus in a temp directory.
  *
- * Every pid is alive unless a case says otherwise: a record's liveness is the roster's
- * question, and a suite that answered it with the host's pid space would pass or fail on
- * whatever the machine happened to be running.
+ * Every pid is alive unless a case says otherwise, and each bus is one *pane* (`fakePane`), so two
+ * peers are two sessions rather than one wearing two ids.
  */
 function runtime(dir: string, options: Partial<SessionBusOptions> = {}): SessionBus {
 	return createSessionBus({} as ExtensionAPI, {
@@ -32,8 +32,7 @@ function runtime(dir: string, options: Partial<SessionBusOptions> = {}): Session
 		now: () => 1_000,
 		heartbeatMs: 0,
 		watchMs: 0,
-		alive: () => true,
-		startTokenFn: () => "started-here",
+		...fakePane(),
 		...options,
 	});
 }

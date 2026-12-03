@@ -15,6 +15,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { readdir, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { createBusStore } from "../../extensions/session-bus/store.ts";
+import type { SessionBusOptions } from "../../extensions/session-bus/api.ts";
 import type { BusMessage, SessionRecord } from "../../extensions/session-bus/types.ts";
 import { INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "../../lib/session/layout.ts";
 import { readMailLedger, untoldIn } from "../../lib/session/ledger.ts";
@@ -58,6 +59,29 @@ export function writeBusRecord(busDir: string, record: BusRecord): string {
 	writeFileSync(file, JSON.stringify(full), "utf-8");
 	return file;
 }
+
+/**
+ * A pane of its own for one fake bus: a pid, a start time, and the seams that answer for it.
+ *
+ * Membership is keyed on the pane, so two sessions a suite opens in one process must not read as one
+ * pane — and a Pi deployment never has two sessions in one process, which is why a fake takes a pid
+ * of its own. The seams answer by pid, the way the host's do: a row's start time is compared with the
+ * start time *its* process reports, not with whichever bus happens to be reading.
+ */
+export function fakePane(): Pick<SessionBusOptions, "pid" | "alive" | "startTokenFn"> {
+	paneSeq += 1;
+	const pid = 30_000 + paneSeq;
+	panes.set(pid, `start-${paneSeq}`);
+	return {
+		pid,
+		alive: () => true,
+		startTokenFn: (target) => panes.get(target),
+	};
+}
+
+/** Every fake pane: its pid, and the start time it reports. */
+const panes = new Map<number, string>();
+let paneSeq = 0;
 
 /**
  * The record a join leaves: the session, and the watch a team door asks for — armed, and waking.

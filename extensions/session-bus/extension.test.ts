@@ -3,6 +3,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { onRailsSuppressed } from "../../lib/host/rails.ts";
 import { type Registered, SESSION_REGISTER_REQUEST } from "../../lib/session/client.ts";
+import { fakePane } from "../../test/helpers/bus.ts";
 import { fakeCtx, mountCustom } from "../../test/helpers/context.ts";
 import { scratchDir, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
@@ -31,6 +32,7 @@ function setup(dir: string) {
 		now: () => 1_000,
 		heartbeatMs: 0,
 		watchMs: 0,
+		...fakePane(),
 	});
 	sessionBus(fake.pi, { bus });
 	const { ctx, notices } = fakeCtx({ cwd: "/repo", sessionId: "s1", sessionName: "frontend" });
@@ -45,6 +47,7 @@ function peerSession(dir: string, sessionId: string, sessionName: string) {
 		now: () => 1_000,
 		heartbeatMs: 0,
 		watchMs: 0,
+		...fakePane(),
 	});
 	const ctx = fakeCtx({ cwd: "/repo", sessionId, sessionName }).ctx as ExtensionContext;
 	return { bus, ctx };
