@@ -118,7 +118,9 @@ describe("the decisions after it", () => {
 
 	test("bounds a board shaped like this repository's: one line a queue, eight refs and a count", () => {
 		const pool = Array.from({ length: 10 }, (_, index) => card(String(index + 1)));
-		const finished = Array.from({ length: 12 }, (_, index) => card(String(index + 100), { lane: "done" }));
+		const finished = Array.from({ length: 12 }, (_, index) =>
+			card(String(index + 100), { lane: "done", notesDropped: 2 }),
+		);
 		const roster = Array.from({ length: 4 }, (_, index) => mate(`session-${index}`, NOW));
 		const lines = roundText([...pool, ...finished], NOW, roster).split("\n");
 		// The screen is the people, one line a queue, then the history — never one id per card, and never a
@@ -126,8 +128,10 @@ describe("the decisions after it", () => {
 		expect(lines.length).toBeLessThanOrEqual(MAX_ROUND_LINES);
 		for (const line of lines) expect(line.length).toBeLessThanOrEqual(100);
 		expect(lines).toContain("unassigned (10): #1, #2, #3, #4, #5, #6, #7, #8 +2 more");
-		// The history is a count, which is the half `done (12): …` used to spend on ids nobody needs.
+		// The history is a count, which is the half `done (12): …` used to spend on ids nobody needs, and
+		// the one list it keeps is the capped one — the screen prints the index, the report the why.
 		expect(lines).toContain("12 done, 12 archivable");
+		expect(lines).toContain("dropped history: #100, #101, #102, #103, #104, #105, #106, #107, +4 more");
 	});
 });
 

@@ -31,7 +31,13 @@ import { type TeammateRow, teammateOf } from "../../../lib/team/teammate.ts";
 import { type Card } from "../../../lib/board/card.ts";
 import { cardRef } from "../../../lib/board/card.ts";
 import { buildRound, type RoundSummary } from "../../../lib/workflow/round.ts";
-import { formatDecisions, formatHistory, holdingLine, SCREEN_REFS, withLiveOwner } from "../../../lib/workflow/round-text.ts";
+import {
+	formatDecisions,
+	historyLines,
+	holdingLine,
+	SCREEN_REFS,
+	withLiveOwner,
+} from "../../../lib/workflow/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.
@@ -96,8 +102,8 @@ export function roundText(cards: readonly Card[], now: number, roster?: readonly
 	// are the tail — the done count, and the one list a card's cap would otherwise hide.
 	const lines: string[] = named.length === 0 ? ["no cards on the board"] : [];
 	lines.push(...members.map(memberLine));
-	lines.push(...linesOf(formatDecisions(named, round, SCREEN_REFS)));
-	lines.push(...linesOf(formatHistory(named, round, SCREEN_REFS)));
+	lines.push(...linesOf(formatDecisions(round, SCREEN_REFS)));
+	lines.push(...linesOf(historyLines(named, round, SCREEN_REFS)));
 	lines.push(...stalledLines(named, roster, now));
 	return fold(lines);
 }

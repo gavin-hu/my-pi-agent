@@ -187,9 +187,9 @@ export function formatRound(cards: readonly Card[], round: RoundSummary, roster?
 		const listed = group.cards.map((card) => brief(card)).join(", ");
 		lines.push(listed === "" ? `${group.label} (${counts})` : `${group.label} (${counts}): ${listed}`);
 	}
-	const decisions = formatDecisions(cards, round);
+	const decisions = formatDecisions(round);
 	if (decisions !== "") lines.push(...decisions.split("\n"));
-	const history = formatHistory(cards, round);
+	const history = historyLines(cards, round);
 	if (history !== "") lines.push(...history.split("\n"));
 	return lines.join("\n");
 }
@@ -235,11 +235,7 @@ export const SCREEN_REFS = 8;
  * added to a lane appears on both or on neither. `refs` is how many ids a line keeps: unbounded for the
  * read, {@link SCREEN_REFS} for the screen.
  */
-export function formatDecisions(
-	cards: readonly Card[],
-	round: RoundSummary,
-	refs = Number.POSITIVE_INFINITY,
-): string {
+export function formatDecisions(round: RoundSummary, refs = Number.POSITIVE_INFINITY): string {
 	const lines: string[] = [];
 	lines.push(...group("ready", round.ready, refs));
 	lines.push(...group("unassigned", round.unassigned, refs));
@@ -265,11 +261,7 @@ export function formatDecisions(
  * opposite case, and the reason this is a body rather than a deletion: a cap on a card's notes is a
  * decision nobody reads where it is kept, so the refs stay and the budget bounds them instead.
  */
-export function formatHistory(
-	cards: readonly Card[],
-	round: RoundSummary,
-	refs = Number.POSITIVE_INFINITY,
-): string {
+export function historyLines(cards: readonly Card[], round: RoundSummary, refs = Number.POSITIVE_INFINITY): string {
 	const lines: string[] = [];
 	if (round.done.length > 0) lines.push(doneWord(cards, round));
 	const dropped = droppedHistory(cards, refs);
@@ -312,7 +304,10 @@ function droppedHistory(cards: readonly Card[], refs: number): string {
 	const shown = lost.slice(0, refs);
 	const left = lost.length - shown.length;
 	const listed = left > 0 ? `${shown.join(", ")}, +${left} more` : shown.join(", ");
-	return `dropped history: ${listed} — the card keeps the count, not the text`;
+	// The screen prints the index; the report prints the why beside it. Eight refs is about 60 columns and
+	// that sentence another 40, which is the whole of a screen line's budget.
+	const why = Number.isFinite(refs) ? "" : " — the card keeps the count, not the text";
+	return `dropped history: ${listed}${why}`;
 }
 
 /**
