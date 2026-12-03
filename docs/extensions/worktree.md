@@ -96,6 +96,8 @@ it behind your back.
 - It is not a branch manager: no rename, rebase, merge, or push.
 - A shutdown releases the lock behind a 250 ms deadline; a git call that misses it
   leaves the lock for the next start to reclaim.
+- A start's reconcile caps each git call at 5 s, so a repository that never answers
+  cannot hold the reload; the lock it did not renew waits for the next start.
 - If another extension owns `bash`, set `skipOverrides` and that tool runs in the
   main checkout, unguarded for relative paths.
 
