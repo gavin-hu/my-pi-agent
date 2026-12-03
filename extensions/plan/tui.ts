@@ -387,14 +387,14 @@ export class PlanViewComponent implements Component {
 		return this.cache;
 	}
 
-	/** The section whose heading is at or above the viewport top. */
+	/** The section the viewport is in; above every heading — the head rows — the one it opens on. */
 	private currentSection(sections: SectionOffset[]): SectionOffset | undefined {
 		let current: SectionOffset | undefined;
 		for (const section of sections) {
 			if (section.offset > this.offset) break;
 			current = section;
 		}
-		return current;
+		return current ?? sections[0];
 	}
 
 	/** Scroll to the next (`1`) or previous (`-1`) section heading. */

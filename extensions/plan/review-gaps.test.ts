@@ -9,7 +9,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { planReview, renderReview } from "../../test/helpers/plan-view.ts";
+import { GLYPHS } from "../../lib/tui/glyphs.ts";
+import { planReview, renderReview, scrollRow } from "../../test/helpers/plan-view.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { RECORD_VERSION } from "./record.ts";
 import { renderRecord } from "./record-write.ts";
@@ -91,6 +92,12 @@ describe("a schema-2 plan in the review", () => {
 		const screen = screenOf(schemaTwo());
 		expect(screen).toContain("The API answers 429 after ten a second per key.");
 		expect(screen).toContain("Add the bucket");
+	});
+
+	test("names the section it opens on, though the gap rows come first", () => {
+		const row = scrollRow(planReview(schemaTwo(), { rows: 20 }).component);
+		expect(row).toContain(`${GLYPHS.plan} Add rate limiting`);
+		expect(row).toContain("lines 1–");
 	});
 });
 
