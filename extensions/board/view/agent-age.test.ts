@@ -18,6 +18,7 @@ import { makeClock } from "../../../test/helpers/clock.ts";
 import type { Doc } from "../../../test/helpers/board-dom.ts";
 import { CORE, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
+import { BOARD_CLIENT_JS } from "./client.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -128,5 +129,46 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		);
 		await drawn(page);
 		expect(await sig()).toBe(before);
+	});
+
+	test("speaks the age it draws, and moves with it", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent__state [data-at]", { timeout: PAINT_MS });
+		await drawn(page);
+		const spokes = () => pills(page);
+		const before = (await spokes()).find((pill) => pill.text.startsWith("working"));
+		// One clock at the paint: the pill is spoken from the stamp beside its word, so the label is the
+		// sentence the stamp's own hover carries.
+		expect(before?.label).toBe(before?.title);
+		// The clock is folded rather than waited on: moving the stamp an hour back is what a minute of a
+		// loaded machine would otherwise have to pass for, and the boundary is one this case chose.
+		await page.evaluate(() => {
+			const document = (globalThis as unknown as { document: Doc }).document;
+			const stamp = document.querySelector("#board-team .board-agent__state [data-at]") as unknown as {
+				getAttribute(name: string): string | null;
+				setAttribute(name: string, value: string): void;
+			} | null;
+			// Ninety days further back, read off the stamp itself: the age crosses a unit boundary the
+			// case chose, which is what a fixed wall clock could not promise on a loaded machine.
+			stamp?.setAttribute("data-at", String(Number(stamp.getAttribute("data-at")) - 90 * 24 * 3_600_000));
+		});
+		await board.ticked(page);
+		const after = (await spokes()).find((pill) => pill.text.startsWith("working"));
+		// The drawn age moved, and the spoken one moved with it: a label written once at build keeps the
+		// age it was built with, which is the defect this case exists for.
+		expect(after?.text).not.toBe(before?.text);
+		expect(after?.title).not.toBe(before?.title);
+		expect(after?.label).toBe(after?.title);
+	});
+
+	test("builds no spoken age of its own, and marks the groups the ticker speaks", () => {
+		// The quiet branch's age is measured in tens of minutes, so no fast case can watch its text move
+		// — what is held instead is that neither branch keeps a label of its own to freeze with, and that
+		// both hand the job to the one body: `board.speak`.
+		expect(BOARD_CLIENT_JS).not.toContain('"working for " + ago(');
+		expect(BOARD_CLIENT_JS).not.toContain('"quiet for " + ago(');
+		expect(BOARD_CLIENT_JS).toContain('setAttribute("data-at-spoken", "1")');
+		expect(BOARD_CLIENT_JS).toContain("function speak(node) {");
 	});
 });

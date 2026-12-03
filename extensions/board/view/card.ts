@@ -71,6 +71,33 @@ export const BOARD_CARD_JS = String.raw`(function () {
   }
 
   /**
+   * The spoken name of a group whose age a stamp inside it draws.
+   *
+   * A pill's word is static and its age is not, so the label is *derived* from the stamp rather than
+   * written beside it: a label set once at build freezes at "working for 18m" while the ticker moves
+   * the text on to 25m, and a reader who hears the row is then told a clock nobody is looking at. The
+   * stamp's own wording is the template, so one string serves the hover and the spoken name; a group
+   * with no stamp, and a stamp with no wording, is left alone rather than given an invented name.
+   *
+   * Called where the group is built and again by every tick: one body, two callers, and no second copy
+   * of a moving fact. data-at-spoken is the hook the ticker finds such a group by.
+   */
+  function speak(node) {
+    var stamp = node.querySelector("[data-at]");
+    if (stamp === null) return;
+    var wording = stamp.getAttribute("data-at-title");
+    if (wording === null) return;
+    var age = ago(Number(stamp.getAttribute("data-at")));
+    node.setAttribute("aria-label", sentence(wording, age));
+  }
+
+  /** Every group the ticker keeps honest: the ones marked as spoken by a stamp inside them. */
+  function speakAll() {
+    var nodes = document.querySelectorAll("[data-at-spoken]");
+    for (var i = 0; i < nodes.length; i++) speak(nodes[i]);
+  }
+
+  /**
    * A reason sentence as a node: a stamp when it carries an age, plain text when it does not.
    *
    * One body for the three surfaces that print it — the card face, the dialog, and the lead's
@@ -279,6 +306,8 @@ export const BOARD_CARD_JS = String.raw`(function () {
   board.cardNode = cardNode;
   board.stamp = stamp;
   board.sentence = sentence;
+  board.speak = speak;
+  board.speakAll = speakAll;
   // The one builder a surface uses when a fact carries an age: the dialog's rows read it too, so
   // a record's clock is the ticker's business and not a second one of its own.
   board.priorityClass = PRIORITY_CLASS;
