@@ -103,6 +103,14 @@ export interface SessionStatus {
 	/** False while this session has only read the bus: it joins by naming itself. */
 	onBus: boolean;
 	/**
+	 * The start steps this bus could do without, in the words its board draws — absent when none.
+	 *
+	 * A start asks the agent directory for this machine's identity and the host for this process's
+	 * start token. A board reads neither, so neither may refuse one: what could not be had is named
+	 * here rather than raised, and it is the same sentence the footer prints.
+	 */
+	degraded?: readonly string[];
+	/**
 	 * The asks this session sent that row's owner has not answered, absent when there are none.
 	 *
 	 * The other end of the debt `overdue` counts: an ask is one recipient's obligation, so this is the

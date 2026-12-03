@@ -3,11 +3,7 @@
  * answers. Reading never joins; the watch itself — queue and reported set — is `mail-watch.ts`.
  */
 
-import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { realPathOfNearest } from "../../lib/core/path.ts";
-import { BUS_DIR_NAME } from "../../lib/session/layout.ts";
 import type { HostIdentity } from "../../lib/session/hosts.ts";
 import { messageId, rememberAsks, type ShownAsk } from "../../lib/session/mail.ts";
 import {
@@ -22,7 +18,7 @@ import { isPidAlive, startTokenOf } from "../../lib/host/spawn.ts";
 import { defaultInterval } from "../../lib/core/timer.ts";
 import type { SessionBus, SessionBusOptions } from "./api.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
-import { continues, mintRecord, type PaneFacts, rowOfPane } from "./own-record.ts";
+import { continues, mintRecord, type PaneFacts } from "./own-record.ts";
 import {
 	lapsedOwners,
 	lapseNotice,
@@ -32,13 +28,12 @@ import {
 	normalizeLimit,
 	normalizePaths,
 	resolveRecipients,
-	sessionMode,
 	settleSend,
 	shortId,
 	unaskedReply,
 } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
-import { type BusStore, createBusStore, releaseClaimed } from "./store.ts";
+import { type BusStore, releaseClaimed } from "./store.ts";
 import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./types.ts";
 
 export type { SessionBus, SessionBusOptions };
@@ -71,6 +66,11 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 
 	let host: string | undefined;
 	let identity: HostIdentity | undefined;
+	/**
+	 * The steps this start skipped, in the words a footer draws — empty unless the identity or the start
+	 * token was not there to have. A reader's payload, and reset with the rest of the start.
+	 */
+	let degraded: readonly string[] = [];
 	let store: BusStore | undefined;
 	/**
 	 * The row this pane owns, or nothing while it is a reader — and this pointer is the membership: a
@@ -127,59 +127,22 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			stateOf,
 			now,
 			watching: () => mailWatch.state(),
+			degraded: () => degraded,
 		}).read(me, liveOnly);
 	}
 
 	const ensureStarted = async (context: ExtensionContext): Promise<void> => {
 		if (starting) return starting;
 		starting = (async () => {
-			// Canonical once, here: the root git reports is a real path, so an unresolved
-			// cwd does not contain the paths a caller resolves against it.
-			const cwd = realPathOfNearest(context.cwd);
-			// Filed beside the board, under the identity two machines agree on, with a bus an older
-			// build wrote at the flat spelling taken across once. One body for every owner: the
-			// module is loaded here, so a session that never joins a bus pays nothing for it.
-			const agentDir = getAgentDir();
-			const { repoStoreDirFor } = await import("../../lib/store-paths.ts");
-			const located =
-				options.dir === undefined
-					? await repoStoreDirFor(pi, cwd, agentDir, BUS_DIR_NAME, (found) => join(agentDir, BUS_DIR_NAME, found.key), {
-							repo: options.repo,
-						})
-					: undefined;
-			const dir = options.dir ?? located?.dir;
-			// One of the two always answered: a caller supplies the directory, or the resolver did.
-			if (dir === undefined) throw new Error("the session bus could not resolve its directory");
-			const repo = options.repo ?? located?.repo;
-			// This machine's identity, made on first use: the host every record and claim names.
-			identity =
-				options.host ??
-				(options.dir === undefined
-					? await (await import("../../lib/session/hosts.ts")).ensureHostIdentity(agentDir)
-					: undefined);
-			host = identity?.id;
-			store = options.store ?? createBusStore(host === undefined ? { dir } : { dir, host });
-			await store.ensure();
-			// Asked once, when the bus starts: a reused pid is settled from the record
-			// afterwards, so no heartbeat tick spawns `ps`, and a session that never
-			// joins pays nothing in its factory.
-			const processToken = (seams.token ?? startTokenOf)(pid);
-			self = {
-				pane: {
-					pid,
-					...(host === undefined ? {} : { host }),
-					...(processToken === undefined ? {} : { startToken: processToken }),
-				},
-				id: context.sessionManager.getSessionId(),
-				cwd,
-				repoRoot: repo?.root ?? cwd,
-				mode: sessionMode(context.mode),
-				now: now(),
-			};
-			// The row this pane owns, and nothing else: a `/new` and a `/reload` find the one the process
-			// already has, a restart finds none (its pid is new), and another process's row under this id
-			// is found and refused rather than taken — `own-record.ts` owns that rule.
-			record = await rowOfPane(store, self.pane, self.id);
+			// The steps a start takes, and what it may do without: `open.ts` owns both, so what is left
+			// here is the membership the sequence sometimes finds rather than the sequence itself.
+			const opened = await (await import("./open.ts")).openBus({ pi, context, options, seams, pid, now });
+			store = opened.store;
+			self = opened.self;
+			identity = opened.identity;
+			host = opened.host;
+			degraded = opened.degraded;
+			record = opened.record;
 			// A reader is not a member, and a start is not a join: nothing is written here.
 			if (record === undefined) return;
 			// A row that outlived a runtime still says what that session was told, and a resumed pane is
@@ -372,6 +335,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			store = undefined;
 			record = undefined;
 			self = undefined;
+			degraded = [];
 		},
 
 		// Join, and listen as one act: the answers are the row this pane owns and the watch it wrote,
@@ -490,8 +454,10 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		},
 		/** Discard mail by id: this session's inbox, and the copies no record holds. */
 		async discard(ids) {
-			if (!store || !record) throw new Error("session bus is not started.");
-			const result = await store.discard({ ids, own: record.id });
+			if (!store) throw new Error("session bus is not started.");
+			// No record is a pane that only read the bus: the copies nobody holds are still its to end, and
+			// the store's holder rule — not this condition — is what keeps a live peer's mail.
+			const result = await store.discard({ ids, ...(record === undefined ? {} : { own: record.id }) });
 			// A discarded file may be one this session's own watch still counts, so the depth it reports
 			// is read again rather than left to the next poll.
 			await mailWatch.refresh();
