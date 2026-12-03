@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `docs`: plan file schema 2: markdown sections over a bottom ledger, signed per section (#1183)
+
 - `notices`: one session-wide pending drain — counts to the model, bodies to the tool (#1178)
 
 - `board`: /lead reports the seat on a bare word, and take/drop name the writes (#1176)

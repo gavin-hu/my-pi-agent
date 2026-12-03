@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
-import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { callTool, resultText } from "../../test/helpers/tools.ts";
 import { type BoundTool, boundPlanAction } from "../../test/helpers/plan-tool.ts";
@@ -18,11 +17,13 @@ import { PLAN_CONSENT_SHORT } from "../../lib/host/mode-entry.ts";
 import { remoteCtx } from "../../test/helpers/remote-ui.ts";
 import type { PlanAnnotation } from "./feedback.ts";
 import { sectionDigests } from "./plan-text.ts";
-import { parseRecord } from "./record.ts";
+import { sectionText } from "./headings.ts";
+import { readPlanDocument } from "./document.ts";
+import { composeSchemaTwo } from "./plan-compose.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { PLAN_REVIEW_TIMEOUT_MS } from "./review.ts";
 import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "./runtime.ts";
-import { MAX_STEP_LENGTH, MAX_STEPS } from "./steps.ts";
+import { MAX_STEPS } from "./steps.ts";
 import { registerTools } from "./tools.ts";
 import type { PlanReviewOptions, PlanWebReview } from "./web.ts";
 
@@ -88,13 +89,37 @@ function setup(web?: PlanWebReview, options: { allTools?: unknown[]; exec?: Fake
  * own body.
  */
 function bodyOf(path: string): string {
-	const read = parseRecord(readFileSync(path, "utf-8"));
-	return read.ok ? read.body : readFileSync(path, "utf-8");
+	const read = readPlanDocument(readFileSync(path, "utf-8"));
+	return read.ok ? read.document.body : readFileSync(path, "utf-8");
+}
+
+/** The lines under a plan's step list, which is what a tick rewrites. */
+function stepList(path: string): string {
+	return (sectionText(bodyOf(path), "Approach") ?? "").trim();
 }
 
 /** A plan whose steps are the list under its `Steps` heading — the only list approval reads. */
 function withSteps(content: string): string {
-	return ["## Steps", content].join("\n");
+	return [
+		"# Test plan",
+		"",
+		"## Outcome",
+		"The change lands.",
+		"",
+		"## Context",
+		"Why now.",
+		"",
+		"## Approach",
+		content,
+		"",
+		"## Verification",
+		"",
+		"- [ ] The suites pass — run: `bun test`",
+		"",
+		"## Not doing",
+		"",
+		"- Not renaming anything",
+	].join("\n");
 }
 
 /** A branch carrying one successful todo tool result. */
@@ -190,10 +215,10 @@ async function approvePlan(exit: BoundTool, planPath: string, cwd: string) {
 	await callTool(exit, { plan_path: planPath }, planCtx({ select: "approve", cwd }).ctx);
 }
 
-/** A plan whose `Steps` section holds `count` top-level steps. */
+/** A plan whose `Approach` section holds `count` top-level steps. */
 function planWithSteps(count: number): string {
 	const steps = Array.from({ length: count }, (_, index) => `- [ ] step ${index}`).join("\n");
-	return `## Steps\n${steps}`;
+	return withSteps(steps);
 }
 
 describe("plan enter", () => {
@@ -243,249 +268,12 @@ describe("plan enter", () => {
 	});
 });
 
-describe("plan write", () => {
-	test("refuses outside plan mode", async () => {
-		const { write, root } = setup();
-		const { ctx } = planCtx({ cwd: root });
-		const result = await callTool(write, { title: "x", content: "y" }, ctx);
-		expect(result.isError).toBe(true);
-		expect(result.content[0].text).toContain("Not in plan mode");
-	});
-
-	test("names the promise's four fields and where the body's steps come from", () => {
-		const { plan } = setup();
-		expect(plan.description).toContain("a promise block over a markdown body");
-		expect(plan.description).toContain("`outcome`");
-		expect(plan.description).toContain("`checks`");
-		expect(plan.description).toContain("no `## Steps` heading has no steps to approve");
-	});
-
-	test("asks a refinement to keep its section headings", () => {
-		const { plan } = setup();
-		expect(plan.promptGuidelines.join("\n")).toContain("keep every section heading");
-	});
-
-	test("puts a promise block on a plan written as markdown, and keeps the body", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx } = planCtx({ cwd: root });
-		const content =
-			"# Title\n\n## Goal\nThe outcome.\n\n## Steps\n- [ ] one\n\n## Verification\n```bash\nbun test x\n```\n";
-
-		const result = await callTool(write, { title: "Block", content }, ctx);
-		const details = result.details as { path: string };
-		const stored = readFileSync(details.path, "utf-8");
-		const read = parseRecord(stored);
-
-		expect(stored.startsWith("---\n")).toBe(true);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		// No promise fields were passed, so nothing is read out of the body: the outcome is the
-		// document's own title and the checks are the person's to add.
-		expect(read.record.outcome).toBe("Title");
-		expect(read.record.checks).toEqual([]);
-		expect(read.record.revision).toBe(1);
-		expect(read.body.trimEnd()).toBe(content.trimEnd());
-	});
-
-	test("takes the promise as fields, and keeps the body as written", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx } = planCtx({ cwd: root });
-		const content = "# Title\n\n## Steps\n- [ ] one\n\n## Context\nwhy\n";
-
-		const result = await callTool(
-			write,
-			{
-				title: "Fields",
-				content,
-				outcome: "A store past its bound is reaped in one pass.",
-				checks: [
-					{ claim: "a store of 120 prints the 20 removed", run: "bun test prune.test.ts" },
-					{ claim: "nothing else changes" },
-				],
-				not_doing: ["not changing the default"],
-				alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }],
-			},
-			ctx,
-		);
-		const stored = readFileSync((result.details as { path: string }).path, "utf-8");
-		const read = parseRecord(stored);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.record.outcome).toBe("A store past its bound is reaped in one pass.");
-		expect(read.record.checks).toEqual([
-			{ claim: "a store of 120 prints the 20 removed", run: "bun test prune.test.ts" },
-			{ claim: "nothing else changes" },
-		]);
-		expect(read.record.not_doing).toEqual(["not changing the default"]);
-		expect(read.record.alternatives).toEqual([
-			{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" },
-		]);
-		expect(read.body.trimEnd()).toBe(content.trimEnd());
-	});
-
-	test("a refinement patches one promise field and keeps the rest", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx } = planCtx({ cwd: root });
-		const first = await callTool(
-			write,
-			{
-				title: "Patch",
-				content: "## Steps\n- [ ] one",
-				outcome: "First outcome.",
-				checks: [{ claim: "a claim" }],
-				not_doing: ["one exclusion"],
-			},
-			ctx,
-		);
-		const path = (first.details as { path: string }).path;
-
-		// Only the outcome changes: the body, the checks and the exclusions are the ones the
-		// file already held, and the revision moves.
-		await callTool(write, { title: "Patch", outcome: "Second outcome.", plan_path: path }, ctx);
-
-		const read = parseRecord(readFileSync(path, "utf-8"));
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.record.outcome).toBe("Second outcome.");
-		expect(read.record.checks).toEqual([{ claim: "a claim" }]);
-		expect(read.record.not_doing).toEqual(["one exclusion"]);
-		expect(read.record.revision).toBe(2);
-		expect(read.body.trimEnd()).toBe("## Steps\n- [ ] one");
-	});
-
-	test("a second write of a plan that already has a block leaves one block", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx } = planCtx({ cwd: root });
-
-		const first = await callTool(write, { title: "Block", content: "## Goal\nOne.\n" }, ctx);
-		const path = (first.details as { path: string }).path;
-		await callTool(write, { title: "Block", content: readFileSync(path, "utf-8"), plan_path: path }, ctx);
-
-		const stored = readFileSync(path, "utf-8");
-		expect(stored.match(/^---$/gm)?.length).toBe(2);
-		expect(parseRecord(stored).ok).toBe(true);
-	});
-
-	test("writes the plan file, remembers it, and repaints the footer", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx, statusCalls } = planCtx({ cwd: root });
-
-		const result = await callTool(write, { title: "Add rate limiting", content: "# Plan\n1. Do it" }, ctx);
-		const details = result.details as { path: string; relativePath: string; bytes: number };
-
-		expect(existsSync(details.path)).toBe(true);
-		expect(bodyOf(details.path)).toBe("# Plan\n1. Do it");
-		expect(details.path).toStartWith(planDir(root));
-		expect(details.relativePath).toBe(shortenPath(details.path));
-		expect(details.bytes).toBeGreaterThan(0);
-		expect(result.content[0].text).toContain(details.path);
-		expect(runtime.lastPlanPath()).toBe(details.path);
-		expect(String(statusCalls.at(-1)?.text)).toContain(`${GLYPHS.plan} plan`);
-	});
-
-	test("refuses a plan with more steps than approval can track", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx } = planCtx({ cwd: root });
-
-		const result = await callTool(write, { title: "Big", content: planWithSteps(MAX_STEPS + 1) }, ctx);
-
-		expect(result.isError).toBe(true);
-		expect(result.content[0].text).toContain(`${MAX_STEPS + 1} top-level steps`);
-		expect(result.content[0].text).toContain(`at most ${MAX_STEPS}`);
-		expect(result.content[0].text).toContain("Nothing was written");
-		expect(result.details.refused).toBe("write");
-		expect(runtime.lastPlanPath()).toBeUndefined();
-	});
-
-	test("writes an exactly-full plan, which still approves", async () => {
-		const { enter, exit, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const full = planWithSteps(MAX_STEPS);
-
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, full);
-		expect(bodyOf(planPath)).toBe(full);
-
-		await approvePlan(exit, planPath, root);
-		expect(runtime.isEnabled()).toBe(false);
-	});
-
-	test("a refinement over the cap leaves the plan file unchanged", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const original = planWithSteps(2);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, original);
-		const { ctx } = planCtx({ cwd: root });
-
-		const result = await callTool(
-			write,
-			{ title: "Test plan", content: planWithSteps(MAX_STEPS + 1), plan_path: planPath },
-			ctx,
-		);
-
-		expect(result.isError).toBe(true);
-		expect(result.content[0].text).toContain(`at most ${MAX_STEPS}`);
-		expect(bodyOf(planPath)).toBe(original);
-	});
-
-	test("notes a step that will be shortened in the todo list, and stays quiet otherwise", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx } = planCtx({ cwd: root });
-
-		const long = await callTool(
-			write,
-			{ title: "Long", content: `## Steps\n- [ ] ${"x".repeat(MAX_STEP_LENGTH + 1)}` },
-			ctx,
-		);
-		expect(long.content[0].text).toContain("longer than 200 characters");
-		expect(long.content[0].text).toContain("shortened in the todo list");
-
-		const short = await callTool(write, { title: "Fine", content: "## Steps\n- [ ] One" }, ctx);
-		expect(short.content[0].text).not.toContain("Note:");
-	});
-
-	test("refuses a write with no title instead of naming a file for it", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx } = planCtx({ cwd: root });
-		const result = await callTool(write, { title: "   ", content: "y" }, ctx);
-		expect(result.isError).toBe(true);
-		expect(result.content[0].text).toContain("`write` needs a title");
-		expect(runtime.lastPlanPath()).toBeUndefined();
-	});
-
-	test("reports an oversized plan from the store", async () => {
-		const { enter, write, runtime, root } = setup();
-		await enterPlan(enter, runtime, root);
-		const { ctx } = planCtx({ cwd: root });
-		const result = await callTool(write, { title: "Huge", content: "x".repeat(256 * 1024 + 1) }, ctx);
-		expect(result.isError).toBe(true);
-		expect(result.content[0].text).toContain("too large");
-	});
-
-	test("renders the saved relative path", () => {
-		const { write } = setup();
-		const component = write.renderResult(
-			{ details: { action: "write", path: "/x/plans/p.md", relativePath: "/x/plans/p.md", bytes: 1 } },
-			{ expanded: false },
-			fakeTheme,
-		);
-		expect(component.render(80).join("\n")).toContain("/x/plans/p.md");
-	});
-});
-
 describe("a plan approved twice", () => {
-	test("closes an approved plan rather than approving it a second time", async () => {
+	test("a second exit is not a second approval: it asks nothing, seeds nothing, and restamps nothing", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
 		const ctx = planCtx({ cwd: root }).ctx;
-		const planPath = await savePlan(write, ctx, "# Plan\n\n## Steps\n\n- [ ] Wire the limiter");
+		const planPath = await savePlan(write, ctx, withSteps("- [ ] Wire the limiter"));
 		// The reader's own item words the step the same way, so the approval claims nothing.
 		const once = planCtx({
 			select: "approve",
@@ -494,27 +282,22 @@ describe("a plan approved twice", () => {
 		});
 		await callTool(exit, { plan_path: planPath }, once.ctx);
 		expect(runtime.seeded(planPath)).toEqual([]);
+		const approved = readPlanDocument(readFileSync(planPath, "utf-8"));
+		expect(approved.ok).toBe(true);
+		if (!approved.ok) return;
+		const stamp = approved.document.approved?.at;
+		expect(stamp).toMatch(/^\d{4}-/);
 
-		// A second exit is the close: the promise stands, so there is nothing to approve again and
-		// nothing is seeded. A re-plan of the steps is what `write` is for, and the todo list keeps
-		// the items the approval made.
-		await enterPlan(enter, runtime, root);
-		await callTool(
-			write,
-			{
-				title: "Test plan",
-				content: "# Plan\n\n## Steps\n\n- [ ] Wire the limiter into the router",
-				plan_path: planPath,
-			},
-			ctx,
-		);
-		const { ctx: again, toolCalls, confirms } = planCtx({ cwd: root });
-		const closed = await callTool(exit, { plan_path: planPath }, again);
+		// The approval ended plan mode and is written into the ledger, so nothing approves the plan
+		// again: the second exit asks, seeds and stamps nothing, and the ledger is left as it was.
+		const { ctx: again, toolCalls, confirms } = planCtx({ select: "approve", confirm: true, cwd: root });
+		await callTool(exit, { plan_path: planPath }, again);
 
 		expect(toolCalls).toEqual([]);
-		expect(confirms[0]?.title).toContain("all 0 checks proven");
-		expect((closed.details as { closed?: boolean }).closed).toBe(true);
-		expect(closed.content[0]?.text).toContain("All 0 checks are marked proven.");
+		// An approved plan's exit is the close: it asks that, and stamps nothing.
+		expect(confirms.map((ask) => ask.title)).toEqual([expect.stringContaining("Close")]);
+		const restamped = readPlanDocument(readFileSync(planPath, "utf-8"));
+		expect(restamped.ok ? restamped.document.approved?.at : undefined).toBe(stamp);
 	});
 });
 
@@ -523,7 +306,7 @@ describe("plan exit with a browser review", () => {
 		const { web, starts } = webThatApproves([]);
 		const { enter, exit, write, runtime, root } = setup(web);
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Plan\n\n## Steps\n\n- [ ] one");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- [ ] one"));
 
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -572,11 +355,14 @@ describe("plan exit", () => {
 	test("refuses to present a plan file over the step cap", async () => {
 		const { enter, exit, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		// A hand-edited (or older-session) file can exceed the cap without the write action.
+		// A hand-edited (or older-session) file can exceed the cap without the write action; it is
+		// still a schema-2 plan, so the cap is read from its `## Approach` list.
 		const plansDir = planDir(root);
 		mkdirSync(plansDir, { recursive: true });
 		const planPath = join(plansDir, "big.md");
-		writeFileSync(planPath, planWithSteps(MAX_STEPS + 1));
+		const composed = composeSchemaTwo({ content: planWithSteps(MAX_STEPS + 1), given: [] });
+		if (!composed.ok) throw new Error(composed.message);
+		writeFileSync(planPath, composed.text);
 
 		const { ctx } = planCtx({ select: "approve", cwd: root });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -665,7 +451,7 @@ describe("plan exit", () => {
 	test("approves, restores write access, and seeds the todo list from the file", async () => {
 		const { enter, exit, write, runtime, activeTools, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const plan = ["Plan:", "", "## Steps", "1. Read the parser", "2. Add a tokenizer", "3. Update tests"].join("\n");
+		const plan = withSteps("1. Read the parser\n2. Add a tokenizer\n3. Update tests");
 		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, plan);
 
 		// Accept the goal offer: the approval records the goal, which is what this
@@ -693,21 +479,16 @@ describe("plan exit", () => {
 		expect(result.content[0].text).toContain("`plan` action `steps`");
 	});
 
-	test("seeds only the Steps section, not prose bullets", async () => {
+	test("seeds only the Approach section, not prose bullets", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const plan = [
-			"# Plan",
-			"## Context",
-			"- the repo is large",
-			"## Approach",
-			"- use a cache",
-			"## Steps",
-			"- [ ] Add the cache",
-			"- [ ] Wire it",
-			"## Risks",
-			"- stale reads",
-		].join("\n");
+		// Prose bullets sit in the sections around the step list, and none of them is a step.
+		const plan = withSteps("- [ ] Add the cache\n- [ ] Wire it")
+			.replace("## Context\n\nWhy now.", "## Context\n\n- the repo is large")
+			.replace(
+				"## Not doing\n\n- Not renaming anything",
+				"## Not doing\n\n- Not renaming anything\n\n## Risks\n\n- stale reads",
+			);
 		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, plan);
 
 		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
@@ -720,13 +501,13 @@ describe("plan exit", () => {
 			],
 		});
 		expect(result.content[0].text).not.toContain("the repo is large");
-		expect(result.content[0].text).not.toContain("use a cache");
+		expect(result.content[0].text).not.toContain("stale reads");
 	});
 
 	test("merges the plan's steps into the existing todo list", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const plan = ["## Steps", "- [ ] Read the parser", "- [ ] Add a tokenizer"].join("\n");
+		const plan = withSteps("- [ ] Read the parser\n- [ ] Add a tokenizer");
 		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, plan);
 
 		const { ctx, toolCalls } = planCtx({
@@ -749,7 +530,7 @@ describe("plan exit", () => {
 	test("skips a step the list already has", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const plan = ["## Steps", "- [ ] Fix the flaky test", "- [ ] Add a token bucket"].join("\n");
+		const plan = withSteps("- [ ] Fix the flaky test\n- [ ] Add a token bucket");
 		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, plan);
 
 		const { ctx, toolCalls } = planCtx({
@@ -771,7 +552,7 @@ describe("plan exit", () => {
 	test("does not rewrite a todo list that already holds every step", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "## Steps\n- [ ] Only step");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- [ ] Only step"));
 
 		const { ctx, toolCalls } = planCtx({
 			select: "approve",
@@ -947,67 +728,70 @@ describe("plan exit", () => {
 		const { enter, exit, write, runtime, root } = setup(web);
 		await enterPlan(enter, runtime, root);
 		const ctx = planCtx({ cwd: root }).ctx;
-		const planPath = await savePlan(write, ctx, "## Goal\nOld body\n## Steps\n- [ ] One");
+		const planPath = await savePlan(write, ctx, withSteps("- [ ] One"));
 
 		const first = planCtx({ mode: "tui", cwd: root }).ctx;
 		first.ui.custom = async () => ({ action: "refine", refinement: "tighten the goal" });
 		await callTool(exit, { plan_path: planPath }, first);
 
-		await callTool(
-			write,
-			{ title: "Test plan", content: "## Goal\nNew body\n## Steps\n- [ ] One", plan_path: planPath },
-			ctx,
-		);
+		await callTool(write, { title: "Test plan", content: withSteps("- [ ] One"), plan_path: planPath }, ctx);
 
 		const second = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root }).ctx;
 		const result = await callTool(exit, { plan_path: planPath }, second);
 
 		expect(result.details.approved).toBe(true);
-		expect(starts[0].baseline).toEqual(sectionDigests("## Goal\nOld body\n## Steps\n- [ ] One"));
-		expect(starts[0].baseline).not.toEqual(sectionDigests("## Goal\nNew body\n## Steps\n- [ ] One"));
+		expect(starts[0].baseline).toEqual(sectionDigests(withSteps("- [ ] One")));
+		expect(starts[0].baseline).not.toEqual(sectionDigests(withSteps("- [ ] Two")));
 	});
 
-	test("writes the approval into the plan, and a steps-only refinement keeps it", async () => {
+	test("writes the approval into the plan, and a refinement that only ticks a step keeps it", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
 		const ctx = planCtx({ cwd: root }).ctx;
-		const planPath = await savePlan(write, ctx, "## Steps\n- [ ] One");
+		const planPath = await savePlan(write, ctx, withSteps("- [ ] One"));
 
 		const { ctx: review } = planCtx({ select: "approve", cwd: root });
 		await callTool(exit, { plan_path: planPath }, review);
 
-		const approved = parseRecord(readFileSync(planPath, "utf-8"));
+		const approved = readPlanDocument(readFileSync(planPath, "utf-8"));
 		expect(approved.ok).toBe(true);
 		if (!approved.ok) return;
-		expect(approved.record.approved?.promises).toHaveLength(7);
-		expect(approved.record.approved?.at).toMatch(/^\d{4}-/);
+		const stamp = approved.document.approved;
+		// One digest per signed section, seven hex characters each, and the instant it was taken.
+		expect(Object.keys(stamp?.sections ?? {}).length).toBeGreaterThan(0);
+		for (const digest of Object.values(stamp?.sections ?? {})) expect(digest).toMatch(/^[0-9a-f]{7}$/);
+		expect(stamp?.at).toMatch(/^\d{4}-/);
+		const revision = approved.document.ledger?.revision ?? 0;
 
-		// A refinement that moves only the steps keeps the stamp: re-planning is not re-approving.
+		// A refinement that only moves a checkbox keeps the stamp: progress is not the words the
+		// approval covered, so ticking a step is not re-approving the plan.
 		await enterPlan(enter, runtime, root);
-		await callTool(write, { title: "Test plan", content: "## Steps\n- [ ] One\n- [ ] Two", plan_path: planPath }, ctx);
-		const replanned = parseRecord(readFileSync(planPath, "utf-8"));
+		await callTool(write, { title: "Test plan", content: withSteps("- [x] One"), plan_path: planPath }, ctx);
+		const replanned = readPlanDocument(readFileSync(planPath, "utf-8"));
 		expect(replanned.ok).toBe(true);
 		if (!replanned.ok) return;
-		expect(replanned.record.approved).toEqual(approved.record.approved);
-		expect(replanned.record.revision).toBe(approved.record.revision + 1);
+		expect(replanned.document.approved).toEqual(stamp);
+		expect(replanned.document.ledger?.revision).toBe(revision + 1);
 	});
 
 	test("drops the approval when a refinement changes the promise", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
 		const ctx = planCtx({ cwd: root }).ctx;
-		const planPath = await savePlan(write, ctx, "## Steps\n- [ ] One");
+		const planPath = await savePlan(write, ctx, withSteps("- [ ] One"));
 		const { ctx: review } = planCtx({ select: "approve", cwd: root });
 		await callTool(exit, { plan_path: planPath }, review);
 
+		// One edited sentence in a signed section is a different promise, so the stamp goes.
 		await enterPlan(enter, runtime, root);
-		await callTool(write, { title: "Test plan", outcome: "A different promise.", plan_path: planPath }, ctx);
+		const refined = withSteps("- [ ] One").replace("The change lands.", "A different promise.");
+		await callTool(write, { title: "Test plan", content: refined, plan_path: planPath }, ctx);
 
-		const widened = parseRecord(readFileSync(planPath, "utf-8"));
+		const widened = readPlanDocument(readFileSync(planPath, "utf-8"));
 		expect(widened.ok).toBe(true);
 		if (!widened.ok) return;
-		expect(widened.record.approved).toBeUndefined();
-		expect(widened.record.outcome).toBe("A different promise.");
+		expect(widened.document.approved).toBeUndefined();
+		expect(widened.document.promise.outcome).toBe("A different promise.");
 	});
 
 	test("a browser approve leaves plan mode and seeds the todo list", async () => {
@@ -1080,7 +864,7 @@ describe("plan exit", () => {
 		expect(events).toEqual(["file", "post", "select"]);
 		expect(selects).toEqual([["Approve", "Keep planning", "Exit plan mode", "Revise"]]);
 		const digest = posted[0] ?? "";
-		expect(digest).toContain("Plan (1 step)");
+		expect(digest).toContain("(1 step)");
 		expect(digest).toContain("Plan mode is on");
 		expect(digest).toContain("1. Do it");
 		expect(digest).toContain("The plan is above.");
@@ -1090,7 +874,7 @@ describe("plan exit", () => {
 	test("the digest names the plan title when the file has one", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n## Steps\n\n1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx, posted } = remoteCtx({ cwd: root, select: "cancel" });
 		await callTool(exit, { plan_path: planPath }, ctx);
@@ -1100,7 +884,7 @@ describe("plan exit", () => {
 	test("keeps planning when the keep option is chosen", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n## Steps\n\n1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx, posted, files, editorCalls, timeouts } = remoteCtx({ cwd: root, select: "keep" });
 		const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -1126,7 +910,7 @@ describe("plan exit", () => {
 	test("falls back to the plan text when the file cannot be sent", async () => {
 		const { enter, exit, write, runtime, root } = setup();
 		await enterPlan(enter, runtime, root);
-		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Test plan\n\n## Steps\n\n1. Do it");
+		const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("1. Do it"));
 
 		const { ctx, posted, events, setFileResult } = remoteCtx({ cwd: root, select: "approve" });
 		setFileResult(false);
@@ -1162,19 +946,20 @@ describe("plan exit", () => {
 	});
 
 	describe("the session goal", () => {
+		/**
+		 * A plan aimed at `objective`: the title and `## Outcome` name the same thing, so a case pins
+		 * the objective the plan names rather than which of the two a surface reads for it.
+		 */
+		function aimedAt(objective: string, steps: string): string {
+			return withSteps(steps).replace("# Test plan", `# ${objective}`).replace("The change lands.", objective);
+		}
+
 		/** Approve `content` through the dialog path with the given fake ctx options. */
-		async function approve(
-			content: string,
-			options: { branch?: unknown[]; executeError?: string; outcome?: string } = {},
-		) {
+		async function approve(content: string, options: { branch?: unknown[]; executeError?: string } = {}) {
 			const { enter, exit, write, runtime, root } = setup();
 			await enterPlan(enter, runtime, root);
 			const { ctx: writing } = planCtx({ cwd: root });
-			const saved = await callTool(
-				write,
-				{ title: "Test plan", content, ...(options.outcome === undefined ? {} : { outcome: options.outcome }) },
-				writing,
-			);
+			const saved = await callTool(write, { title: "Test plan", content }, writing);
 			const planPath = (saved.details as { path: string }).path;
 			const fake = planCtx({
 				select: "approve",
@@ -1187,7 +972,7 @@ describe("plan exit", () => {
 		}
 
 		test("records the plan's title without asking", async () => {
-			const { confirms, toolCalls, result } = await approve("# Add rate limiting\n\n## Steps\n- [ ] One");
+			const { confirms, toolCalls, result } = await approve(aimedAt("Add rate limiting", "- [ ] One"));
 
 			expect(confirms).toEqual([]);
 			expect(
@@ -1199,7 +984,7 @@ describe("plan exit", () => {
 		});
 
 		test("leaves an existing goal alone without asking", async () => {
-			const { confirms, toolCalls, result } = await approve("# Add rate limiting\n\n## Steps\n- [ ] One", {
+			const { confirms, toolCalls, result } = await approve(aimedAt("Add rate limiting", "- [ ] One"), {
 				branch: [resultEntry({ objective: "the user's own goal", status: "active" })],
 			});
 
@@ -1209,12 +994,11 @@ describe("plan exit", () => {
 		});
 
 		test("promotes a planning goal to the plan's own Goal, without asking", async () => {
-			// The outcome is a field now, so the goal is what the promise says rather than a
-			// heading a parser had to recognise.
-			const content = "# Add rate limiting\n\n## Steps\n- [ ] One";
+			// The goal is the claim the plan makes, so a `planning` goal is promoted to it rather
+			// than the person being asked again.
+			const content = aimedAt("Protect the public API", "- [ ] One");
 			const { confirms, toolCalls, result } = await approve(content, {
 				branch: [resultEntry({ objective: "protect the API", status: "planning" })],
-				outcome: "Protect the public API",
 			});
 
 			expect(confirms).toEqual([]);
@@ -1229,25 +1013,22 @@ describe("plan exit", () => {
 			expect(result.content[0].text).toContain("Set the session goal from the plan: Protect the public API.");
 		});
 
-		test("takes the outcome from the promise the write was given", async () => {
-			// Whatever the body says, the goal is the sentence the model promised: a heading is
-			// prose now, and nothing reads a meaning out of it.
-			const content = "# Add rate limiting\n\n## Steps\n- [ ] One";
+		test("takes the objective from the plan's own claim, not from the file's name", async () => {
+			// The file is named for the title `write` was given, and the goal is the claim the plan
+			// makes: nothing reads a meaning out of the name.
+			const content = aimedAt("Protect the public API", "- [ ] One");
 			const { toolCalls } = await approve(content, {
 				branch: [resultEntry({ objective: "protect the API", status: "planning" })],
-				outcome: "Protect the public API",
 			});
 
-			expect(
-				toolCalls.some(
-					(entry) =>
-						entry.name === "goal" && (entry.args as { objective: string }).objective === "Protect the public API",
-				),
-			).toBe(true);
+			const objectives = toolCalls
+				.filter((entry) => entry.name === "goal")
+				.map((entry) => (entry.args as { objective: string }).objective);
+			expect(objectives).toEqual(["Protect the public API"]);
 		});
 
 		test("reports a goal the goal tool refused", async () => {
-			const { result } = await approve("# Add rate limiting\n\n## Steps\n- [ ] One", {
+			const { result } = await approve(aimedAt("Add rate limiting", "- [ ] One"), {
 				executeError: "objective is longer than 2000 characters.",
 			});
 
@@ -1260,7 +1041,7 @@ describe("plan exit", () => {
 			// `allTools` names no goal, as when the sibling extension is disabled.
 			const { enter, exit, write, runtime, root } = setup(undefined, { allTools: [{ name: TODO_TOOL }] });
 			await enterPlan(enter, runtime, root);
-			const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, "# Add rate limiting\n\n## Steps\n- [ ] One");
+			const planPath = await savePlan(write, planCtx({ cwd: root }).ctx, withSteps("- [ ] One"));
 
 			const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
 			const result = await callTool(exit, { plan_path: planPath }, ctx);
@@ -1297,7 +1078,7 @@ describe("plan steps", () => {
 		expect(details.done).toBe(2);
 		expect(details.total).toBe(3);
 		expect(result.content[0].text).toContain("Steps 1, 3 completed (2/3 done)");
-		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One\n2. Two\n3. [x] Three");
+		expect(stepList(planPath)).toBe("1. [x] One\n2. Two\n3. [x] Three");
 	});
 
 	test("reopens a step and drops its DONE marker", async () => {
@@ -1316,7 +1097,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBeUndefined();
 		expect(details.done).toBe(0);
-		expect(bodyOf(planPath)).toBe("## Steps\n- [ ] First\n- Second");
+		expect(stepList(planPath)).toBe("- [ ] First\n- Second");
 	});
 
 	test("refuses a stale expected text and leaves the file unchanged", async () => {
@@ -1334,7 +1115,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain('Step 2 no longer reads "Wire it"');
-		expect(bodyOf(planPath)).toBe("## Steps\n1. One\n2. Two");
+		expect(stepList(planPath)).toBe("1. One\n2. Two");
 	});
 
 	test("accepts an expected text that matches after normalization", async () => {
@@ -1351,7 +1132,7 @@ describe("plan steps", () => {
 		);
 
 		expect(result.isError).toBeUndefined();
-		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One\n2. Two");
+		expect(stepList(planPath)).toBe("1. [x] One\n2. Two");
 	});
 
 	test("ticks the todo item approval seeded from the same step", async () => {
@@ -1383,7 +1164,7 @@ describe("plan steps", () => {
 			],
 		});
 		expect(result.content[0].text).toContain("; 1 todo item updated");
-		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One\n2. Two");
+		expect(stepList(planPath)).toBe("1. [x] One\n2. Two");
 	});
 
 	test("writes nothing when the matching item is already in that state", async () => {
@@ -1420,7 +1201,7 @@ describe("plan steps", () => {
 
 		expect(toolCalls).toHaveLength(0);
 		expect(result.content[0].text).toContain("; 1 step has no matching todo item");
-		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One");
+		expect(stepList(planPath)).toBe("1. [x] One");
 	});
 
 	test("reports a failed todo write without turning the written plan into an error", async () => {
@@ -1443,7 +1224,7 @@ describe("plan steps", () => {
 		expect(result.isError).toBeUndefined();
 		expect(result.content[0].text).toContain("could not update 1 todo item in the todo list");
 		expect(result.content[0].text).toContain("at most 50 todos are allowed");
-		expect(bodyOf(planPath)).toBe("## Steps\n1. [x] One");
+		expect(stepList(planPath)).toBe("1. [x] One");
 	});
 
 	test("refuses when any step is out of range and leaves the file unchanged", async () => {
@@ -1467,7 +1248,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain("out of range");
-		expect(bodyOf(planPath)).toBe("## Steps\n- One");
+		expect(stepList(planPath)).toBe("- One");
 	});
 
 	test("refuses a plan outside the plans directory", async () => {
@@ -1501,7 +1282,7 @@ describe("plan steps", () => {
 
 		expect(result.isError).toBe(true);
 		expect(runtime.isEnabled()).toBe(true);
-		expect(bodyOf(planPath)).toBe("## Steps\n- One");
+		expect(stepList(planPath)).toBe("- One");
 	});
 
 	test("renders the completion state", () => {

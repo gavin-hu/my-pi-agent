@@ -4,6 +4,7 @@ import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
 import type { StoredPlan } from "../../../extensions/plan/plans.ts";
 import planMode from "../../../extensions/plan/index.ts";
 import { createPlanRuntime, type PlanAction, type PlanRuntime } from "../../../extensions/plan/runtime.ts";
+import { repoKeyOf } from "../../../lib/repo-key.ts";
 import { toolResultEntry } from "../entries.ts";
 import { createFakePi, emitCollect as emit, type AnyHandler } from "../fakes.ts";
 import { callTool } from "../tools.ts";
@@ -152,4 +153,14 @@ export function planRuntimeSetup(
 	const runtime = createPlanRuntime(fake.pi, createPlanPolicy(fake.pi));
 	const { ctx, statusCalls } = planCtx({ branch: options.branch });
 	return { ...fake, runtime, ctx, statusCalls };
+}
+
+/**
+ * Where one repository's plans land: the agent directory, keyed by the repository's common git dir.
+ *
+ * A fixture rather than a helper per suite: the store's shape is one fact, and two copies of it
+ * drift the day the key changes.
+ */
+export function planStoreDir(agent: string, root: string): string {
+	return join(agent, "repos", `local-${repoKeyOf(join(root, ".git"))}`, "plans");
 }

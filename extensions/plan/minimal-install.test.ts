@@ -18,10 +18,35 @@ import { useEnv } from "../../test/helpers/env.ts";
 import { makePlanPi, planCtx, planEnter as enter, planExec } from "../../test/helpers/fixtures/plan.ts";
 import { callTool } from "../../test/helpers/tools.ts";
 import { createPlanPolicy } from "./policy.ts";
-import { closeRead } from "./close.ts";
-import { parseRecord } from "./record.ts";
+import { readPlanDocument } from "./document.ts";
+import { extractChecks } from "./verification.ts";
 import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
+
+/** The smallest plan a review can be held to: the five required sections, and two steps. */
+const MINIMAL = [
+	"# Minimal",
+	"",
+	"## Outcome",
+	"The store reaps in one pass.",
+	"",
+	"## Context",
+	"Why now.",
+	"",
+	"## Approach",
+	"",
+	"- [ ] One",
+	"- [ ] Two",
+	"",
+	"## Verification",
+	"",
+	"- [ ] The 20 removed are named — run: `bun test prune.test.ts`",
+	"- [ ] Nothing else changes — judged",
+	"",
+	"## Not doing",
+	"",
+	"- Not changing the default",
+].join("\n");
 
 /** One agent directory for this suite: a minimal install still keeps its plans somewhere. */
 const AGENT = mkdtempSync(join(tmpdir(), "pi-plan-minimal-agent-"));
@@ -42,23 +67,9 @@ describe("a minimal install", () => {
 		await enter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
 
-		const saved = await callTool(
-			plan,
-			{
-				action: "write",
-				title: "Minimal",
-				content: "## Steps\n- [ ] One\n- [ ] Two",
-				outcome: "The store reaps in one pass.",
-				checks: [
-					{ claim: "the 20 removed are named", run: "bun test prune.test.ts" },
-					{ claim: "nothing else changes" },
-				],
-				not_doing: ["not changing the default"],
-			},
-			ctx,
-		);
+		const saved = await callTool(plan, { action: "write", title: "Minimal", content: MINIMAL }, ctx);
 		const path = (saved.details as { path: string }).path;
-		expect(parseRecord(readFileSync(path, "utf-8")).ok).toBe(true);
+		expect(readPlanDocument(readFileSync(path, "utf-8")).ok).toBe(true);
 
 		// Approval with no `todo` and no `goal` registered: the file is approved, and the list it
 		// could not write is said out loud rather than becoming an error.
@@ -68,9 +79,12 @@ describe("a minimal install", () => {
 			planCtx({ select: "approve", cwd: root }).ctx,
 		);
 		expect((approved.details as { approved?: boolean }).approved).toBe(true);
-		const record = parseRecord(readFileSync(path, "utf-8"));
-		if (!record.ok) throw new Error(record.error.message);
-		expect(record.record.approved?.promises).toHaveLength(7);
+		const approved2 = readPlanDocument(readFileSync(path, "utf-8"));
+		if (!approved2.ok) throw new Error(approved2.error.message);
+		// One digest per signed section, each seven hex characters.
+		const signed = Object.values(approved2.document.approved?.sections ?? {});
+		expect(signed.length).toBeGreaterThan(0);
+		for (const digest of signed) expect(digest).toHaveLength(7);
 
 		// A tick is the file's own: no todo item exists to mirror it into.
 		const ticked = await callTool(
@@ -86,7 +100,11 @@ describe("a minimal install", () => {
 		const closed = await callTool(plan, { action: "exit", plan_path: path }, closing.ctx);
 		expect((closed.details as { closed?: boolean }).closed).toBe(true);
 		expect(closed.content[0]?.text).toContain("All 2 checks are marked proven.");
-		expect(closeRead(record.record).runnable).toBe(1);
+		const closed2 = readPlanDocument(readFileSync(path, "utf-8"));
+		if (!closed2.ok) throw new Error(closed2.error.message);
+		// A schema-2 close records the answer: one check had a command, and both are proven.
+		expect(extractChecks(closed2.document.body).filter((check) => check.run !== undefined)).toHaveLength(1);
+		expect(closed2.document.ledger?.closed?.unproven).toEqual([]);
 	});
 
 	test("a plan is one markdown file in the store, which is what a card records", async () => {
@@ -94,17 +112,18 @@ describe("a minimal install", () => {
 		await enter(plan, runtime, root);
 		const saved = await callTool(
 			plan,
-			{ action: "write", title: "One file", content: "## Steps\n- [ ] One", outcome: "One file holds it." },
+			{ action: "write", title: "One file", content: MINIMAL },
 			planCtx({ cwd: root }).ctx,
 		);
 		const path = (saved.details as { path: string }).path;
 
 		// A card records a plan by name, and `lib/workflow/artifact.ts` only asks for a markdown
-		// file in the store: both hold while the record is a block over a body.
+		// file in the store: both hold while the record is the document plus its ledger.
 		expect(path.endsWith(".md")).toBe(true);
 		const text = readFileSync(path, "utf-8");
-		expect(text.startsWith("---\n")).toBe(true);
-		expect(text).toContain("## Steps");
+		expect(text.startsWith("# ")).toBe(true);
+		expect(text).toContain("## Approach");
+		expect(text).toContain("plan-ledger");
 	});
 });
 

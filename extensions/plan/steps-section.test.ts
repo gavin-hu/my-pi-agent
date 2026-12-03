@@ -1,0 +1,72 @@
+/**
+ * Which heading a plan's steps live under.
+ *
+ * `Approach` is schema 2 and `Steps` is schema 1, and the store holds both for as long as the
+ * migration takes. Every case here is about the seam between them: a plan naming both means the
+ * name it moved to, and a `## Steps` written inside an example never means anything.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
+import { extractPlanSteps, planStepSummary } from "./steps.ts";
+
+/** A ledger, so a body reads as the schema-2 plan the test means. */
+const LEDGER = renderLedger({
+	schema: LEDGER_SCHEMA,
+	revision: 1,
+	sections: { "0\u0000Approach": "9e3b7d1" },
+	deviations: [],
+}).trimEnd();
+
+describe("the step list's heading", () => {
+	test("`## Approach` is the list in a schema-2 plan", () => {
+		const plan = `# T\n\n## Approach\n\n- [ ] Add the bucket\n- [ ] Wire it\n\n## Context\nwhy\n\n${LEDGER}\n`;
+		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["Add the bucket", "Wire it"]);
+	});
+
+	test("`## Steps` is still read, so a stored plan opens", () => {
+		const plan = "# T\n\n## Steps\n\n- [ ] Add the bucket\n";
+		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["Add the bucket"]);
+	});
+
+	test("a schema-2 plan naming both means the name it moved to", () => {
+		const plan = [
+			"# T",
+			"",
+			"## Steps",
+			"- [ ] the old list",
+			"",
+			"## Approach",
+			"- [ ] the list now",
+			"",
+			LEDGER,
+		].join("\n");
+		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["the list now"]);
+	});
+
+	test("a schema-1 plan naming both keeps `Steps` as its list, so prose bullets never become steps", () => {
+		const plan = ["# T", "", "## Approach", "- use a cache", "", "## Steps", "- [ ] the list", ""].join("\n");
+		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["the list"]);
+	});
+
+	test("a `## Steps` inside a fence is an example", () => {
+		const plan = ["## Approach", "", "- [ ] real", "", "```text", "## Steps", "- [ ] not this", "```", "", LEDGER].join(
+			"\n",
+		);
+		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["real"]);
+	});
+
+	test("a subsection under `## Approach` is a note, not a second list", () => {
+		const plan = ["## Approach", "", "- [ ] one", "", "### Detail", "", "- [ ] nested", "", LEDGER].join("\n");
+		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["one", "nested"]);
+	});
+
+	test("the summary counts `## Approach`, cap and all", () => {
+		const plan = ["## Approach", "", "- [ ] one", "- [ ] two", "", LEDGER].join("\n");
+		expect(planStepSummary(plan).total).toBe(2);
+	});
+
+	test("a plan with neither heading has no steps to approve", () => {
+		expect(extractPlanSteps("- [ ] one\n- [ ] two\n")).toEqual([]);
+	});
+});

@@ -60,15 +60,13 @@ export const PlanParams = Type.Object({
 	content: Type.Optional(
 		Type.String({
 			description:
-				"`write`: the plan's body — `## Steps` with one outcome per item and notes nested, then `## Context`. " +
+				"`write`: the plan's body — `## Outcome`, `## Context`, `## Approach`, `## Verification`, `## Not doing`. " +
 				"With plan_path it replaces the body and keeps the promise.",
 		}),
 	),
 	outcome: Type.Optional(
 		Type.String({
-			description:
-				"`write`: one sentence saying what the change delivers, and what it deliberately does not. " +
-				"Approval records it as the session goal.",
+			description: "`write`: refused — the promise is the sections. Write `## Outcome`.",
 		}),
 	),
 	checks: Type.Optional(
@@ -82,7 +80,7 @@ export const PlanParams = Type.Object({
 			{
 				minItems: 1,
 				maxItems: 20,
-				description: "`write`: what must be true when the change is done. Each runs, or is judged once at the close.",
+				description: "`write`: refused — write `## Verification` instead.",
 			},
 		),
 	),
@@ -125,15 +123,16 @@ const DESCRIPTION =
 	"`write` saves the plan you designed; `exit` presents the saved plan for approval; `steps` ticks its steps off in " +
 	"place; `cancel` leaves plan mode without approving. Each action refuses outside its mode, and every field but " +
 	"`action` says which action reads it.\n\n" +
-	"`write` saves a plan as one record: a promise block over a markdown body. The promise is four fields — `outcome`, " +
-	"`checks`, `not_doing`, `alternatives` — and approval covers exactly those, so the steps stay editable afterwards. " +
-	"The body is `## Steps` (one outcome per top-level item, its detail in a nested note) and `## Context` (the prose a " +
-	"person judges; no machine reads it). A plan with no `## Steps` heading has no steps to approve, and a plan with " +
+	"`write` saves the plan as markdown over a ledger. Five sections are required, each refused by name when missing: " +
+	"`## Outcome` (the claim; it becomes the session goal), `## Context`, `## Approach` (one outcome per top-level " +
+	"item; these become the todo list), `## Verification` (a claim each, ending `— run: `cmd`` or `— judged`) and " +
+	"`## Not doing`. `## Design` and `## Visual` are expected: the review names their absence as a gap. The promise is " +
+	"the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section. A plan with " +
 	`more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.\n\n` +
 	"`steps` sets the checkboxes of the given top-level steps of an approved plan in one write, and their todo items " +
 	"with them. Each step number matches the order the plan was approved in; a step can be marked completed or reopened. " +
 	"Only the checkboxes change; the step text is left as written. Nothing changes when any step is out of range or an " +
-	"entry's expected text no longer matches the file.\n\n" +
+	"entry's expected text no longer matches it.\n\n" +
 	"`exit` reads the plan back and presents it with approve, keep, refine, and exit choices; on approval plan mode ends, " +
 	"write access returns, and the plan's steps go into the todo list. The plan file stays the source of truth. " +
 	"`cancel` is the escape hatch that needs no plan file: write access returns and nothing is recorded.";

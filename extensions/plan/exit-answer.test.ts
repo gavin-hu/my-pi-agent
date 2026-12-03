@@ -17,6 +17,7 @@ import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { resultEntry, todoEntry } from "../../test/helpers/fixtures/goal.ts";
 import { makePlanPi, planCtx, planAct as act, planEnter as enter, planExec } from "../../test/helpers/fixtures/plan.ts";
 import { planReview, REVIEW_TUI, renderReview } from "../../test/helpers/plan-view.ts";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { registerTools } from "./tools.ts";
@@ -54,6 +55,37 @@ function harness() {
 	return { ...fake, runtime, plan: fake.tools.get(PLAN_TOOL) };
 }
 
+/** A schema-2 plan body whose `## Approach` holds `content`. */
+/**
+ * A schema-2 plan file whose `## Approach` holds `content`.
+ *
+ * It carries a ledger because a plan that has not been saved yet still has to read as schema 2: the
+ * step count a review draws comes from the schema's heading, and only the ledger says which.
+ */
+function planBody(content: string): string {
+	const body = [
+		"# Plan",
+		"",
+		"## Outcome",
+		"The change lands.",
+		"",
+		"## Context",
+		"Why now.",
+		"",
+		"## Approach",
+		content,
+		"",
+		"## Verification",
+		"",
+		"- [ ] The suites pass — run: `bun test`",
+		"",
+		"## Not doing",
+		"",
+		"- Not renaming anything",
+	].join("\n");
+	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+}
+
 /** Save a plan through the real tool and return its path. */
 async function savePlan(plan: unknown, content: string): Promise<string> {
 	const result = await act(plan, "write", { title: "Test plan", content }, planCtx({ cwd: root }).ctx);
@@ -83,22 +115,20 @@ function questionLine(content: string, approval?: ApprovalEffects, width = 80): 
 
 describe("the approval question", () => {
 	test("names the steps it seeds and the goal it sets", () => {
-		const line = questionLine("# Plan\n\n## Steps\n- [ ] one\n- [ ] two\n- [ ] three");
+		const line = questionLine(planBody("- [ ] one\n- [ ] two\n- [ ] three"));
 		expect(line).toContain("Approve & run the plan? y/N — plan mode off, 3 steps to todo, goal set");
 	});
 
 	test("says one step, not one steps", () => {
-		const line = questionLine("# Plan\n\n## Steps\n- [ ] one");
+		const line = questionLine(planBody("- [ ] one"));
 		expect(line).toContain("1 step to todo");
 	});
 
 	test("drops the goal clause when the goal is already final", () => {
-		expect(questionLine("# Plan\n\n## Steps\n- [ ] one\n- [ ] two", { steps: 2, setsGoal: false })).toContain(
+		expect(questionLine(planBody("- [ ] one\n- [ ] two"), { steps: 2, setsGoal: false })).toContain(
 			"plan mode off, 2 steps to todo",
 		);
-		expect(questionLine("# Plan\n\n## Steps\n- [ ] one\n- [ ] two", { steps: 2, setsGoal: false })).not.toContain(
-			"goal",
-		);
+		expect(questionLine(planBody("- [ ] one\n- [ ] two"), { steps: 2, setsGoal: false })).not.toContain("goal");
 	});
 
 	test("drops the step clause for a plan with no steps, and keeps the mode change alone", () => {
@@ -112,7 +142,7 @@ describe("the approval question", () => {
 	test("keeps its answer when the footer is narrow", () => {
 		const approval = { steps: 3, setsGoal: true };
 		for (const width of [80, 60, 40]) {
-			expect(questionLine("# Plan\n\n## Steps\n- [ ] one\n- [ ] two\n- [ ] three", approval, width)).toContain("y/N");
+			expect(questionLine(planBody("- [ ] one\n- [ ] two\n- [ ] three"), approval, width)).toContain("y/N");
 		}
 	});
 });
@@ -121,7 +151,7 @@ describe("the facts exit hands the screen", () => {
 	test("counts the plan's steps and promises the goal", async () => {
 		const { plan, runtime } = harness();
 		await enter(plan, runtime, root);
-		const path = await savePlan(plan, "# Plan\n\n## Steps\n- [ ] one\n- [ ] two");
+		const path = await savePlan(plan, planBody("- [ ] one\n- [ ] two"));
 
 		const { ctx, customCalls } = planCtx({ mode: "tui", custom: { action: "keep" }, cwd: root });
 		await act(plan, "exit", { plan_path: path }, ctx);
@@ -134,7 +164,7 @@ describe("the facts exit hands the screen", () => {
 		// drop the clause rather than promise a merge the run will not make.
 		const { plan, runtime } = harness();
 		await enter(plan, runtime, root);
-		const path = await savePlan(plan, "# Plan\n\n## Steps\n- [ ] one\n- [ ] two");
+		const path = await savePlan(plan, planBody("- [ ] one\n- [ ] two"));
 
 		const { ctx, customCalls } = planCtx({
 			mode: "tui",
@@ -155,7 +185,7 @@ describe("the facts exit hands the screen", () => {
 	test("drops the goal when the user's own goal is already final", async () => {
 		const { plan, runtime } = harness();
 		await enter(plan, runtime, root);
-		const path = await savePlan(plan, "# Plan\n\n## Steps\n- [ ] one");
+		const path = await savePlan(plan, planBody("- [ ] one"));
 
 		const { ctx, customCalls } = planCtx({
 			mode: "tui",
@@ -172,7 +202,7 @@ describe("the facts exit hands the screen", () => {
 	test("refuses a blank plan before any screen opens", async () => {
 		const { plan, runtime } = harness();
 		await enter(plan, runtime, root);
-		const path = await savePlan(plan, "# Plan\n\n## Steps\n- [ ] one");
+		const path = await savePlan(plan, planBody("- [ ] one"));
 		// A hand-edited or truncated file: `write` refuses empty content, so this is
 		// the only way a blank plan reaches the review.
 		writeFileSync(path, "");

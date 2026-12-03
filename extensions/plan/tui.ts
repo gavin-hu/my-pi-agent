@@ -46,7 +46,8 @@ import { emptyState, checkbox } from "../../lib/tui/rows.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { planTitle, type StoredPlan } from "./plans.ts";
 import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./plan-text.ts";
-import { bands, type BandLine, parseRecord, type PlanComment, type PlanPromise } from "./record.ts";
+import { bands, type BandLine, type PlanComment } from "./record.ts";
+import { gapBands, readPlanDocument } from "./document.ts";
 import { extractSections } from "./headings.ts";
 import type { ApprovalEffects } from "./types.ts";
 
@@ -181,7 +182,7 @@ const PROMISE_SUB_COLUMN = "      ";
  */
 function promiseLines(
 	theme: Theme,
-	promise: PlanPromise,
+	rows: readonly BandLine[],
 	width: number,
 	comments: readonly PlanComment[] = [],
 ): string[] {
@@ -211,8 +212,10 @@ function promiseLines(
 		{ label: "CHECKS", kinds: ["check"] },
 		{ label: "NOT DOING", kinds: ["exclusion"] },
 		{ label: "CONSIDERED", kinds: ["alternative"] },
+		// A schema-2 plan leaves no bands; it can still leave a section the review expects.
+		{ label: "GAPS", kinds: ["gap"] },
 	];
-	const all = bands(promise);
+	const all = rows;
 	let printed = false;
 	let numbered = 0;
 	for (const group of groups) {
@@ -226,9 +229,10 @@ function promiseLines(
 			if (line.kind === "outcome") {
 				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
 				noteUnder("outcome", line.index);
-			} else if (line.kind === "exclusion") {
+			} else if (line.kind === "exclusion" || line.kind === "gap") {
+				// A gap draws where an exclusion does, with `?`: a section expected and not found.
 				add(
-					`${PROMISE_LABEL_COLUMN}${paint(theme, "meta", GLYPHS.cross)} `,
+					`${PROMISE_LABEL_COLUMN}${paint(theme, "meta", line.kind === "gap" ? GLYPHS.unknown : GLYPHS.cross)} `,
 					paint(theme, "label", sanitizeLine(line.text)),
 				);
 				noteUnder("exclusion", line.index);
@@ -354,10 +358,12 @@ export class PlanViewComponent implements Component {
 		const flags = changedFlags(this.options.baseline, reviewText(this.options.plan.content));
 		const changed = flags.length === chunks.length ? flags : chunks.map(() => false);
 		const lines: string[] = [];
-		// The promise first, so a reader meets what they are approving before the work: the
-		// section offsets start below it, which keeps the gauge and the jump entries honest.
-		const read = parseRecord(this.options.plan.content);
-		if (read.ok) lines.push(...promiseLines(this.theme, read.record, width, read.record.comments));
+		// What a reader meets first, before the work; the section offsets start below it.
+		const read = readPlanDocument(this.options.plan.content);
+		if (read.ok) {
+			const rows = read.document.schema === 2 ? gapBands(read.document) : bands(read.document.promise);
+			if (rows.length > 0) lines.push(...promiseLines(this.theme, rows, width, read.document.comments));
+		}
 		const sections: SectionOffset[] = [];
 		chunks.forEach((chunk, index) => {
 			const moved = changed[index] === true;
