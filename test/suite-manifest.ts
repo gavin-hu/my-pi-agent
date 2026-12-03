@@ -152,7 +152,12 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	"file-read": ["extract/extract", "tool"],
 	git: ["extension", "tool"],
 	"file-browse": [
-		"view/pages",
+		"view/page",
+		"view/file-page",
+		"view/markdown",
+		"view/raw-html",
+		"view/sanitizer",
+		"view/client",
 		"view/plain-page",
 		"view/blocks",
 		"view/chrome",

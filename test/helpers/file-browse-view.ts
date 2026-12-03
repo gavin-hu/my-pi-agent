@@ -1,14 +1,29 @@
 /**
- * The browse pages' fixtures: the root label, the tree, and the two shapers a page case needs.
+ * The browse pages' fixtures: the root label, the tree, and the shapes a page case builds from.
  *
- * Two suites read the same rendered pages now — `view/pages.test.ts` for the document and its
- * content, and `view/chrome.test.ts` for the toolbar, the live chip, and the footer — so the
- * tree and the listing shaper live here, where each has one owner instead of two copies that
- * drift the first time a page gains a field.
+ * Five suites read these rendered pages now — the directory, the file page, the prefixed page,
+ * the toolbar's chrome, and the plain page — so the tree and the listing shaper live here, where
+ * each has one owner instead of a copy per suite that drifts the first time a page gains a field.
+ *
+ * The builders below came out of the page suite when it split into six capability suites (#1242):
+ * `textView`/`markdownView`/`imageView` were copied into three of them, `filePage` into three, and
+ * `block` into five, which `test/shared-helpers.test.ts` fails by design. A builder one suite
+ * needs stays in that suite; one the family shares is here.
  */
 
 import type { DirEntry, Listing, TreeNode } from "../../extensions/file-browse/files/files.ts";
-import { type DirectoryPage, renderDirectoryPage } from "../../extensions/file-browse/view/html.ts";
+import type { FileView } from "../../extensions/file-browse/files/files.ts";
+import type { ChangedFile } from "../../lib/diff/status.ts";
+import { changeDirs } from "../../lib/diff/status.ts";
+import {
+	type ChangeSummary,
+	type DirectoryPage,
+	type FilePage,
+	renderDirectoryPage,
+	renderFilePage,
+} from "../../extensions/file-browse/view/html.ts";
+import { closeHtmlSink, createHtmlSink, sanitizeHtmlBlock } from "../../extensions/file-browse/view/raw-html.ts";
+import type { LinkBase } from "../../extensions/file-browse/view/urls.ts";
 
 /** The served root the pages print in their header and footer. */
 export const ROOT_LABEL = "/srv/aurora";
@@ -71,4 +86,84 @@ export function directoryPage(overrides: Partial<DirectoryPage> = {}): string {
 		maxThumbBytes: 0,
 		...overrides,
 	});
+}
+
+export function textView(lines: string[], overrides: Partial<Extract<FileView, { kind: "text" }>> = {}) {
+	return {
+		kind: "text" as const,
+		lines,
+		truncated: false,
+		totalLines: lines.length,
+		size: 12,
+		mtimeMs: MTIME_MS,
+		mime: "text/plain",
+		...overrides,
+	};
+}
+
+export function markdownView(lines: string[], overrides: Partial<Extract<FileView, { kind: "markdown" }>> = {}) {
+	return {
+		kind: "markdown" as const,
+		lines,
+		truncated: false,
+		totalLines: lines.length,
+		size: 12,
+		mtimeMs: MTIME_MS,
+		mime: "application/octet-stream",
+		...overrides,
+	};
+}
+
+export function imageView(overrides: Partial<Extract<FileView, { kind: "image" }>> = {}) {
+	return {
+		kind: "image" as const,
+		lines: [],
+		truncated: false,
+		totalLines: 0,
+		size: 12,
+		mtimeMs: MTIME_MS,
+		mime: "image/png",
+		...overrides,
+	};
+}
+
+/** One diff overview, so a case reads as the page it is about. */
+export function filePage(rel: string, file: FileView, overrides: Partial<FilePage> = {}): string {
+	return renderFilePage({
+		base: "",
+		rootLabel: ROOT_LABEL,
+		rel,
+		tree: TREE,
+		maxFileBytes: 1_000_000,
+		file,
+		...overrides,
+	});
+}
+
+export const changedFile = (overrides: Partial<ChangedFile> = {}): ChangedFile => ({
+	rel: "a.ts",
+	index: " ",
+	worktree: "M",
+	untracked: false,
+	...overrides,
+});
+
+export function changeSummary(files: ChangedFile[], insertions = 0, deletions = 0): ChangeSummary {
+	return {
+		count: files.length,
+		insertions,
+		deletions,
+		files: new Set(files.map((file) => file.rel)),
+		dirs: changeDirs(files),
+	};
+}
+
+/** A page holding the origin's root, and one served under a prefix: the two a renderer sees. */
+export const AT_ROOT: LinkBase = { dir: "", base: "" };
+export const UNDER_FILES: LinkBase = { dir: "", base: "/files" };
+
+/** Sanitize one block as a complete document, closing whatever it left open. */
+export function htmlBlock(source: string, linkBase: LinkBase = AT_ROOT): string {
+	const sink = createHtmlSink();
+	return sanitizeHtmlBlock(source, linkBase, sink) + closeHtmlSink(sink);
 }
