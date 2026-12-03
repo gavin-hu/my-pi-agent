@@ -50,8 +50,10 @@ export function seatReport(input: SeatReport): LeadAnswer {
 		return { text: `seat: ${fact} · no session holds it`, tone: "warning" };
 	}
 	const left = termText(read.lease.leaseUntil - now);
-	// Seated: the office is this session's, and the two words that move it are the two a lead types.
-	if (seated) {
+	// Seated: the office is this session's, and the two words that move it are the two a lead types. The
+	// lease is checked again because it was read after the reconcile: a peer that took it in between leaves
+	// the chip on and another holder in the file, and the file is the one that acts.
+	if (seated && (holder === undefined || sameSeat(read.lease.holder, holder))) {
 		return {
 			text: `seat: ${namer(read.lease.holder.id)} · ${left} left · \`/lead drop\` gives it back · \`/lead hand <peer>\` passes it on`,
 			tone: "info",

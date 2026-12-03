@@ -91,6 +91,17 @@ describe("the seat's line", () => {
 		});
 	});
 
+	test("a lease a peer took between the reconcile and the read is reported as theirs, not as ours", () => {
+		// The record is read after the runtime asked, so the chip can be a moment behind it. The file is the
+		// one that acts, and the line must not offer `drop` on somebody else's seat.
+		const answer = report({ read: { kind: "lease", lease: leaseOf(PEER, 9 * 60_000) }, seated: true });
+
+		expect(answer).toEqual({
+			text: "seat: kate holds it, 9m left · `/lead steal` takes it over",
+			tone: "info",
+		});
+	});
+
 	test("a holder the roster has no word for reads as the door resolved it", () => {
 		// The namer is the door's, so a peer the roster cannot name is its id's tail — the record never
 		// prints an id of its own choosing.
