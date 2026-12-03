@@ -376,12 +376,12 @@ one port for every session.
 | `search.apiKeyEnv` | string | `""` | | Environment variable holding an API key; preferred over `apiKey`. |
 | `search.apiKey` | string | `""` | | Literal API key fallback for keyed backends and auth proxies. |
 | `search.maxResults` | integer | `8` | `1`–`20` | Default number of results. |
-| `search.timeoutMs` | integer | `15000` | `1000`–`120000` | Per-request timeout in milliseconds. |
+| `search.timeoutMs` | integer | `15000` | `1000`–`120000` | Whole-call budget in milliseconds: the throttle wait and the provider request are its stages, and a failure names the stage it lost to. |
 | `search.maxBytes` | integer | `5000000` | `1024`–`50000000` | Maximum response size in bytes. |
 | `search.minIntervalMs` | integer | `500` | `0`–`60000` | Minimum spacing between requests. |
 | `search.maxOutputChars` | integer | `12000` | `1000`–`100000` | Character budget for the model-facing text. |
 | `search.userAgent` | string | `"my-pi-agent/0.1 (+https://github.com/gavin-hu/my-pi-agent)"` | | User-Agent sent with search requests. |
-| `fetch.timeoutMs` | integer | `20000` | `1000`–`120000` | Per-request timeout in milliseconds. |
+| `fetch.timeoutMs` | integer | `20000` | `1000`–`120000` | Whole-call budget in milliseconds: the lookup, every redirect hop, the body read, and a PDF parse are its stages, and a failure names the stage it lost to. |
 | `fetch.maxBytes` | integer | `5000000` | `1024`–`50000000` | Maximum response size in bytes. |
 | `fetch.maxOutputChars` | integer | `20000` | `500`–`100000` | Default and ceiling for the returned text slice. |
 | `fetch.userAgent` | string | `"my-pi-agent/0.1 (+https://github.com/gavin-hu/my-pi-agent)"` | | User-Agent sent with fetch requests. |
