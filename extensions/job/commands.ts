@@ -6,21 +6,39 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatJobList } from "./format.ts";
-import type { JobsRuntime } from "./types.ts";
+import { formatCompletion, formatJobList } from "./format.ts";
+import type { ClaimResult, JobsRuntime } from "./types.ts";
 
 /** How often the open log pane re-reads the log file. */
 const LOG_POLL_MS = 500;
 
+/** The sentence a claim's answer reads as, for the command and the screen that both ask. */
+function claimLine(id: string, result: ClaimResult): { text: string; severity: "info" | "warning" } {
+	if (result.job !== undefined) return { text: `Claimed ${formatCompletion(result.job)}.`, severity: "info" };
+	return { text: result.refused ?? `could not claim ${id}.`, severity: "warning" };
+}
+
 export function registerCommands(pi: ExtensionAPI, runtime: JobsRuntime): void {
 	pi.registerCommand("jobs", {
 		description: "Show and manage background jobs",
-		handler: async (_args, ctx) => {
+		handler: async (args, ctx) => {
 			// The session's registry load is started, not awaited, so the first read waits for it:
 			// a `/jobs` typed right after a reload would otherwise list an unprimed cache.
 			await runtime.ready();
+			const [word, id] = args.trim().split(/\s+/);
+			if (word === "claim") {
+				if (id === undefined || id === "") {
+					ctx.ui.notify("Usage: /jobs claim <id>", "warning");
+					return;
+				}
+				// The daemon decides: a session still holding its lease is refused, and its sentence is
+				// the answer rather than a second copy of the rule here.
+				const line = claimLine(id, await runtime.claim(id));
+				ctx.ui.notify(line.text, line.severity);
+				return;
+			}
 			if (ctx.mode !== "tui") {
-				ctx.ui.notify(formatJobList(runtime.list()), "info");
+				ctx.ui.notify(formatJobList(runtime.list(), Date.now(), runtime.sessionId), "info");
 				return;
 			}
 
@@ -42,6 +60,13 @@ export function registerCommands(pi: ExtensionAPI, runtime: JobsRuntime): void {
 							logs: (id) => tails.get(id) ?? { lines: [], more: false },
 							kill: (id) => {
 								void runtime.kill(id);
+							},
+							claim: (id) => {
+								void runtime.claim(id).then((result) => {
+									const line = claimLine(id, result);
+									ctx.ui.notify(line.text, line.severity);
+									screen.requestRender();
+								});
 							},
 							clear: () => {
 								void runtime.clear(undefined, false).then((result) => {

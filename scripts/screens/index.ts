@@ -85,7 +85,7 @@ export const SCREENS: Record<string, Screen> = {
 			new JobListComponent(
 				() => JOBS,
 				theme,
-				{ sessionId: () => "s1", logs: () => ({ lines: [] }), kill: noop, clear: noop },
+				{ sessionId: () => "s1", logs: () => ({ lines: [] }), kill: noop, claim: noop, clear: noop },
 				noop,
 				noop,
 				() => rows,

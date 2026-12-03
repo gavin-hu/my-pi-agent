@@ -12,14 +12,16 @@
 import { join } from "node:path";
 import type { JobRecord } from "../types.ts";
 import { LOG_NAME, openJobLog, type JobLog } from "./logs.ts";
-import { reportMarker, type JobRecords, type StoredJob } from "./records.ts";
+import type { JobRecords, StoredJob } from "./records.ts";
 
 export interface RowReaderOptions {
 	records: JobRecords;
 	/** The log this daemon holds open for a running job, so its row costs no open. */
-	held(id: string): JobLog | undefined;
+	openLog(id: string): JobLog | undefined;
 	/** The cap a fresh read of a settled job's log trims to. */
 	maxLogBytes(): number;
+	/** Whether a connection here holds this session's lease, so an unacked outcome is not held. */
+	leased(sessionId: string): boolean;
 }
 
 /** A stored job as the wire row a client reads. */
@@ -39,7 +41,7 @@ export function createRowReader(options: RowReaderOptions): RowReader {
 
 	/** The live descriptor while the job runs here, a fresh read once it has ended. */
 	const lastLineOf = (id: string): string => {
-		const held = options.held(id);
+		const held = options.openLog(id);
 		if (held !== undefined) return tailLineOf(held);
 		let fresh: JobLog;
 		try {
@@ -74,8 +76,11 @@ export function createRowReader(options: RowReaderOptions): RowReader {
 			detached: facts.detached,
 			wake: facts.wake,
 			stdin: facts.stdin,
-			sessionId: facts.sessionId,
-			seen: stored.reports.includes(reportMarker(facts.sessionId)),
+			sessionId: stored.owner,
+			seen: stored.acked,
+			// Held is the daemon's fact, not a reader's guess: the outcome is unacked and no
+			// connection here holds the address's lease, so nobody is about to be told.
+			held: stored.exit !== null && !stored.acked && !options.leased(stored.owner),
 			lastLine: lastLineOf(facts.id),
 			statusPath: null,
 			startToken: facts.startToken,

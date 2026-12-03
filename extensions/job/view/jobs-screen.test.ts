@@ -34,6 +34,7 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 		stdin: false,
 		sessionId: "s1",
 		seen: false,
+		held: false,
 		lastLine: "",
 		statusPath: null,
 		startToken: null,
@@ -47,11 +48,13 @@ function makeComponent(
 		sessionId: () => string;
 		logs: (id: string) => { lines: string[]; more?: boolean };
 		kill: (id: string) => void;
+		claim: (id: string) => void;
 		clear: () => void;
 	}>,
 	rows = 12,
 ) {
 	const killed: string[] = [];
+	const claimed: string[] = [];
 	let cleared = 0;
 	const component = new JobListComponent(
 		() => jobs,
@@ -60,6 +63,7 @@ function makeComponent(
 			sessionId: callbacks.sessionId ?? (() => "s1"),
 			logs: callbacks.logs ?? (() => ({ lines: [] })),
 			kill: callbacks.kill ?? ((id) => killed.push(id)),
+			claim: callbacks.claim ?? ((id) => claimed.push(id)),
 			clear:
 				callbacks.clear ??
 				(() => {
@@ -70,7 +74,7 @@ function makeComponent(
 		() => {},
 		rows,
 	);
-	return { component, killed, clearedCount: () => cleared };
+	return { component, killed, claimed, clearedCount: () => cleared };
 }
 
 describe("job tui format", () => {
@@ -231,6 +235,32 @@ describe("JobListComponent", () => {
 		expect(text).toContain("1 unreported result will be discarded.");
 	});
 
+	test("the summary counts held rows beside peer rows, and the row says held", () => {
+		const jobs = [record({ id: "j9", sessionId: "peer", status: "exited", held: true })];
+		const { component } = makeComponent(jobs, {});
+		const screen = component.render(80).join("\n");
+		expect(screen).toContain("1 held");
+		expect(screen).toContain("held");
+	});
+
+	test("a claims a held job after a confirmation", () => {
+		const jobs = [record({ id: "j9", sessionId: "peer", status: "exited", held: true })];
+		const { component, claimed } = makeComponent(jobs, {});
+		component.handleInput("a");
+		expect(claimed).toEqual([]);
+		expect(component.render(60).join("\n")).toContain("Claim j9");
+		component.handleInput("y");
+		expect(claimed).toEqual(["j9"]);
+	});
+
+	test("a on a row nobody has held claims nothing and says which", () => {
+		const { component, claimed } = makeComponent([record({ id: "j1", status: "running" })], {});
+		component.handleInput("a");
+		expect(component.render(60).join("\n")).toContain("j1 is not held; nothing to claim.");
+		component.handleInput("y");
+		expect(claimed).toEqual([]);
+	});
+
 	test("shows a counts summary and a focused detail pane", () => {
 		const jobs = [
 			record({ id: "j1", status: "running", lastLine: "compiled 42 modules" }),
@@ -280,7 +310,7 @@ describe("JobListComponent", () => {
 		const component = new JobListComponent(
 			() => [record()],
 			fakeTheme,
-			{ sessionId: () => "s1", logs: () => ({ lines: ["a", "b"] }), kill: () => {}, clear: () => {} },
+			{ sessionId: () => "s1", logs: () => ({ lines: ["a", "b"] }), kill: () => {}, claim: () => {}, clear: () => {} },
 			() => {},
 			() => {
 				renders++;

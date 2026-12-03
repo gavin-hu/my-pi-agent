@@ -14,6 +14,7 @@ import { compareJobs, formatLogs, tailLines } from "../../../extensions/job/form
 import jobs from "../../../extensions/job/index.ts";
 import { TOOL_NAME } from "../../../extensions/job/tools.ts";
 import type {
+	ClaimResult,
 	Job,
 	JobRecord,
 	JobsRuntime,
@@ -69,7 +70,11 @@ export function createFakeJobRuntime(options: FakeJobRuntimeOptions = {}): FakeJ
 	const unreported = new Set<string>();
 	const closed = new Set<string>();
 	const waiters = createWaiters();
-	const ui = createUiController({ getJobs: () => rows.values(), getConfig: () => config });
+	const ui = createUiController({
+		getJobs: () => rows.values(),
+		getConfig: () => config,
+		getSessionId: () => sessionId,
+	});
 	const starts: StartOptions[] = [];
 	const kills: Array<{ id: string; signal: KillSignal }> = [];
 	const writes: Array<{ id: string; text: string }> = [];
@@ -141,6 +146,7 @@ export function createFakeJobRuntime(options: FakeJobRuntimeOptions = {}): FakeJ
 			stdin: startOptions.stdin ?? false,
 			sessionId,
 			seen: false,
+			held: false,
 			lastLine: "",
 			statusPath: null,
 			startToken: null,
@@ -224,6 +230,21 @@ export function createFakeJobRuntime(options: FakeJobRuntimeOptions = {}): FakeJ
 		closed.delete(id);
 		unreported.delete(id);
 		waiters.resolve(id);
+	};
+
+	/**
+	 * The client's claim over the table: the double has no leases, so the two refusals it can state are
+	 * an unknown id and one that is already this session's — a live owner needs a socket to ask.
+	 */
+	const claim = async (id: string): Promise<ClaimResult> => {
+		const job = rows.get(id);
+		if (job === undefined) return { refused: `no job "${id}".` };
+		if (job.sessionId === sessionId) return { refused: `${id} is already this session's.` };
+		const claimed: Job = { ...job, sessionId, held: false, seen: job.finishedAt !== null };
+		rows.set(id, claimed);
+		unreported.delete(id);
+		ui.setStatus();
+		return { job: snapshot(claimed) };
 	};
 
 	const clear = async (id: string | undefined, all: boolean): Promise<{ cleared: number; refused?: string }> => {
@@ -320,6 +341,7 @@ export function createFakeJobRuntime(options: FakeJobRuntimeOptions = {}): FakeJ
 		logs: readLogs,
 		send,
 		kill,
+		claim,
 		wait,
 		clear,
 		pendingCompletions,

@@ -81,7 +81,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | 持久任务列表，同一时刻一项进行中，以一行式 widget 显示。 |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | 持久会话目标，保存在 widget 中，并在每个回合前重述。 |
 | [`question`](./docs/extensions/question.md) | `question` | 向你提出带标签选项的结构化问题，并等待回答。 |
-| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | 在后台运行长时 shell 命令，并跟踪文件或命令的输出、匹配其中的行。 |
+| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | 在后台运行长时 shell 命令，并跟踪文件或命令的输出、匹配其中的行；任务结果只送达启动它的会话。 |
 | [`pending`](./docs/extensions/pending.md) | — | 把作业、匹配、邮件与审阅意见合成一条通知：按来源计数，并给出展开它的命令。 |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions`（屏幕） | 协调同一仓库上的并行会话：对等会话、简短消息、收件箱与路径声明。 |
 | [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |

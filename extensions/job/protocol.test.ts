@@ -29,6 +29,7 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 		stdin: false,
 		sessionId: "session-a",
 		seen: false,
+		held: false,
 		lastLine: "",
 		statusPath: null,
 		startToken: null,
@@ -57,7 +58,8 @@ const SAMPLES: Record<(typeof JOB_OPS)[number], { seq: number } & Record<string,
 	kill: { v: PROTOCOL_VERSION, seq: 6, op: "kill", id: "j1", signal: "SIGINT" },
 	clear: { v: PROTOCOL_VERSION, seq: 7, op: "clear", all: true },
 	markReported: { v: PROTOCOL_VERSION, seq: 8, op: "markReported", ids: ["j1", "j2"] },
-	subscribe: { v: PROTOCOL_VERSION, seq: 9, op: "subscribe", sessionId: "session-a" },
+	claim: { v: PROTOCOL_VERSION, seq: 9, op: "claim", id: "j1" },
+	subscribe: { v: PROTOCOL_VERSION, seq: 10, op: "subscribe", sessionId: "session-a" },
 };
 
 /** The refusal sentence a line decoded to, which every refused case must carry. */
@@ -94,15 +96,13 @@ describe("job protocol", () => {
 		expect(decodeFrame(encodeFrame(refused))).toEqual({ kind: "reply", reply: refused });
 	});
 
-	test("the two pushes decode as events, not as answers", () => {
+	test("the three pushes decode as events, not as answers", () => {
 		const replay: JobEvent = { v: PROTOCOL_VERSION, event: "replay", jobs: [record()] };
 		expect(decodeFrame(encodeFrame(replay))).toEqual({ kind: "event", event: replay });
-		const settled: JobEvent = {
-			v: PROTOCOL_VERSION,
-			event: "settled",
-			job: record({ status: "exited", exitCode: 0 }),
-		};
-		expect(decodeFrame(encodeFrame(settled)).kind).toBe("event");
+		const row: JobEvent = { v: PROTOCOL_VERSION, event: "row", job: record({ status: "exited", exitCode: 0 }) };
+		expect(decodeFrame(encodeFrame(row))).toEqual({ kind: "event", event: row });
+		const outcome: JobEvent = { v: PROTOCOL_VERSION, event: "outcome", job: record({ status: "exited", exitCode: 0 }) };
+		expect(decodeFrame(encodeFrame(outcome))).toEqual({ kind: "event", event: outcome });
 	});
 
 	test("every op decodes to its own request shape", () => {
@@ -140,7 +140,7 @@ describe("job protocol", () => {
 	});
 
 	test("a frame from another protocol version is refused, never guessed at", () => {
-		expect(refusalOf(JSON.stringify({ ...SAMPLES.list, v: 2 }))).toContain("version 2");
+		expect(refusalOf(JSON.stringify({ ...SAMPLES.list, v: 1 }))).toContain("version 1");
 		expect(refusalOf(JSON.stringify({ seq: 1, op: "list" }))).toContain("no version");
 	});
 
@@ -153,6 +153,11 @@ describe("job protocol", () => {
 		expect(refusalOf(JSON.stringify({ ...SAMPLES.markReported, ids: "j1" }))).toContain("markReported");
 		expect(refusalOf(JSON.stringify({ ...SAMPLES.markReported, ids: [1, 2] }))).toContain("markReported");
 		expect(refusalOf(JSON.stringify({ ...SAMPLES.markReported, ids: undefined }))).toContain("markReported");
+	});
+
+	test("a claim without a job id is refused", () => {
+		expect(refusalOf(JSON.stringify({ v: PROTOCOL_VERSION, seq: 1, op: "claim" }))).toContain("claim needs a job id");
+		expect(refusalOf(JSON.stringify({ ...SAMPLES.claim, id: "" }))).toContain("claim needs a job id");
 	});
 
 	test("a request whose op is there but whose fields are not is refused by field name", () => {
@@ -174,7 +179,7 @@ describe("job protocol", () => {
 	});
 
 	test("a frame from another protocol version is fatal, and carries no seq it could quote", () => {
-		const wrong = decodeFrame(JSON.stringify({ v: 2, seq: 7, op: "list" }));
+		const wrong = decodeFrame(JSON.stringify({ v: 1, seq: 7, op: "list" }));
 		expect(wrong.kind === "refusal" && wrong.fatal).toBe(true);
 		expect(wrong.kind === "refusal" && wrong.seq).toBe(7);
 		const unreadable = decodeFrame("{not json");

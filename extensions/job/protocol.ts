@@ -3,9 +3,10 @@
  * refusals as data.
  *
  * A request carries the op and a `seq` the reply quotes back, so one socket multiplexes every
- * call a client has in flight. The two pushes are events rather than replies — a `replay` when a
- * client subscribes and a `settled` whenever a job ends — because they are not answers to
- * anything and a client that reconnects needs the state, not a call's result.
+ * call a client has in flight. The pushes are events rather than replies — a `replay` when a
+ * client subscribes, a `row` to every subscriber when a job ends, and an `outcome` to the one
+ * session that job is addressed to — because they are not answers to anything and a client that
+ * reconnects needs the state, not a call's result.
  *
  * Decoding never throws. A line that is not JSON, a version this build does not speak, an op it
  * does not know, or a field of the wrong shape all come back as a sentence a peer can print and
@@ -14,8 +15,15 @@
 
 import { KILL_SIGNALS, type JobRecord, type KillSignal } from "./types.ts";
 
-/** The one protocol version this build speaks; a peer on another is refused, never guessed at. */
-export const PROTOCOL_VERSION = 1;
+/**
+ * The one protocol version this build speaks; a peer on another is refused, never guessed at.
+ *
+ * Version 2 moved what the pushes mean: a `replay` carries only the rows addressed to the
+ * subscribing session, a `row` is any subscriber's cache update, and an `outcome` is the one
+ * addressed delivery. A version-1 daemon hands every subscriber its peers' completions, so it is
+ * replaced rather than spoken to.
+ */
+export const PROTOCOL_VERSION = 2;
 
 /**
  * How a launcher names one store to the daemon it starts.
@@ -44,6 +52,7 @@ export const JOB_OPS = [
 	"kill",
 	"clear",
 	"markReported",
+	"claim",
 	"subscribe",
 ] as const;
 
@@ -83,6 +92,7 @@ export type JobRequest =
 	| { v: typeof PROTOCOL_VERSION; seq: number; op: "kill"; id: string; signal?: KillSignal }
 	| { v: typeof PROTOCOL_VERSION; seq: number; op: "clear"; id?: string; all?: boolean }
 	| { v: typeof PROTOCOL_VERSION; seq: number; op: "markReported"; ids: string[] }
+	| { v: typeof PROTOCOL_VERSION; seq: number; op: "claim"; id: string }
 	| { v: typeof PROTOCOL_VERSION; seq: number; op: "subscribe"; sessionId: string };
 
 /** An answer to one request: a result the client's op reads, or the sentence saying why not. */
@@ -90,10 +100,14 @@ export type JobReply =
 	| { v: typeof PROTOCOL_VERSION; seq: number; ok: true; result?: unknown }
 	| { v: typeof PROTOCOL_VERSION; seq: number; ok: false; refusal: string };
 
-/** A push the client did not ask for: the state on subscribe, and one job's ending. */
+/**
+ * A push the client did not ask for: the state on subscribe, one job's ending as a row every
+ * subscriber may cache, and the outcome only the addressed session may deliver.
+ */
 export type JobEvent =
 	| { v: typeof PROTOCOL_VERSION; event: "replay"; jobs: JobRecord[] }
-	| { v: typeof PROTOCOL_VERSION; event: "settled"; job: JobRecord };
+	| { v: typeof PROTOCOL_VERSION; event: "row"; job: JobRecord }
+	| { v: typeof PROTOCOL_VERSION; event: "outcome"; job: JobRecord };
 
 export type JobFrame = JobRequest | JobReply | JobEvent;
 
@@ -284,6 +298,10 @@ function parseRequest(frame: Record<string, unknown>, seq: number): DecodedFrame
 			if (!Array.isArray(ids) || !ids.every(isText)) return refuse("markReported needs a list of job ids");
 			return { kind: "request", request: { v: PROTOCOL_VERSION, seq, op: "markReported", ids } };
 		}
+		case "claim": {
+			if (!isText(frame.id) || frame.id === "") return refuse("claim needs a job id");
+			return { kind: "request", request: { v: PROTOCOL_VERSION, seq, op: "claim", id: frame.id } };
+		}
 		case "subscribe":
 			if (!isText(frame.sessionId) || frame.sessionId === "") return refuse("subscribe needs a session id");
 			return {
@@ -311,7 +329,8 @@ function parseReply(frame: Record<string, unknown>, seq: number): DecodedFrame {
 }
 
 /**
- * A push: a replay of the store, or one job's ending.
+ * A push: a replay of what this session is owed, an ending's row for any subscriber, or one
+ * outcome addressed to this session.
  *
  * A job row is trusted as a `JobRecord` once the version matches, because the daemon that wrote it
  * is this package's own build; only the container is checked here. A version bump is what says the
@@ -322,14 +341,15 @@ function parseEvent(frame: Record<string, unknown>): DecodedFrame {
 		if (!Array.isArray(frame.jobs)) return refusalFrame("a replay needs a list of jobs");
 		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "replay", jobs: frame.jobs as JobRecord[] } };
 	}
-	if (frame.event === "settled") {
-		if (!isObject(frame.job)) return refusalFrame("a settled event needs a job");
-		return {
-			kind: "event",
-			event: { v: PROTOCOL_VERSION, event: "settled", job: frame.job as unknown as JobRecord },
-		};
+	if (frame.event === "row") {
+		if (!isObject(frame.job)) return refusalFrame("a row event needs a job");
+		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "row", job: frame.job as unknown as JobRecord } };
 	}
-	return refusalFrame(`unknown event ${JSON.stringify(frame.event)}; expected replay or settled`);
+	if (frame.event === "outcome") {
+		if (!isObject(frame.job)) return refusalFrame("an outcome event needs a job");
+		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "outcome", job: frame.job as unknown as JobRecord } };
+	}
+	return refusalFrame(`unknown event ${JSON.stringify(frame.event)}; expected replay, row or outcome`);
 }
 
 /** The seq a frame named, when it named one this build can quote back. */

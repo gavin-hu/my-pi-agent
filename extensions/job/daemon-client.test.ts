@@ -1,11 +1,12 @@
 /**
- * The client against a stub daemon on a real socket: a replay into the cache, a settled push waking a
- * wait, a refusal as the sentence the caller sees, a dropped connection re-registering the lease, and
- * a shutdown that closes the socket without asking for anything.
+ * The client against a stub daemon on a real socket: a replay into the cache, a row waking a wait and
+ * an outcome telling the completion listener, a refusal as the sentence the caller sees, a dropped
+ * connection re-registering the lease, and a shutdown that closes the socket without asking for
+ * anything.
  *
  * The stub speaks `protocol.ts` the way `daemon/server.ts` does — an answer under the request's seq, a
- * replay after a subscribe, and a settled event pushed when a job ends — so the cases read the wire
- * rather than a hand-written sequence of strings.
+ * replay after a subscribe, a row to every subscriber and an outcome to the addressed one — so the
+ * cases read the wire rather than a hand-written sequence of strings.
  */
 
 import { existsSync } from "node:fs";
@@ -43,6 +44,8 @@ interface StubOptions {
 	jobs?: JobRecord[];
 	/** The jobs a `subscribe` replays, which the daemon sends as this session's unreported ones. */
 	replay?: JobRecord[];
+	/** The row a `claim` answers with; defaults to the first listed job under this session. */
+	claim?: JobRecord;
 	/** When set, every request is refused with this sentence. */
 	refuse?: string;
 	/** What a `logs` request answers with; the last line, `more`, and the trim window. */
@@ -93,10 +96,18 @@ async function startStub(options: StubOptions = {}): Promise<Stub> {
 		switch (request.op) {
 			case "subscribe":
 				reply({ sessionId: request.sessionId });
-				say(socket, { v: PROTOCOL_VERSION, event: "replay", jobs: options.replay ?? [] });
+				// A v2 replay is addressed: only the rows this session is owed, never a peer's.
+				say(socket, {
+					v: PROTOCOL_VERSION,
+					event: "replay",
+					jobs: (options.replay ?? []).filter((job) => job.sessionId === request.sessionId),
+				});
 				return;
 			case "list":
 				reply(jobs);
+				return;
+			case "claim":
+				reply({ job: options.claim ?? { ...(jobs[0] ?? jobRecord()), id: request.id, sessionId: "s1" } });
 				return;
 			case "logs": {
 				const log = options.logs ?? { lines: [] };
@@ -170,7 +181,7 @@ describe("the job client", () => {
 		await client.shutdown();
 	});
 
-	test("a settled frame resolves a wait and tells the completion listener", async () => {
+	test("a row resolves a wait, and an outcome tells the completion listener", async () => {
 		const stub = await startStub({ jobs: [jobRecord({ sessionId: "s1" })] });
 		const client = clientFor(stub.dir);
 		const completions: string[] = [];
@@ -178,17 +189,77 @@ describe("the job client", () => {
 		await client.load(makeCtx({ cwd: stub.dir }).ctx);
 
 		const waiting = client.wait("j1", 5_000, undefined);
-		stub.push({
-			v: PROTOCOL_VERSION,
-			event: "settled",
-			job: jobRecord({ sessionId: "s1", status: "exited", exitCode: 0, finishedAt: 20 }),
-		});
+		const ended = jobRecord({ sessionId: "s1", status: "exited", exitCode: 0, finishedAt: 20 });
+		stub.push({ v: PROTOCOL_VERSION, event: "row", job: ended });
+		stub.push({ v: PROTOCOL_VERSION, event: "outcome", job: ended });
 		const result = await waiting;
 
 		expect(result?.job.status).toBe("exited");
 		expect(result?.job.exitCode).toBe(0);
 		expect(result?.timedOut).toBe(false);
 		expect(completions).toEqual(["j1"]);
+		await client.shutdown();
+	});
+
+	test("another session's row is a cache update, and its outcome is not this session's", async () => {
+		const stub = await startStub({ jobs: [jobRecord({ sessionId: "s9" })] });
+		const client = clientFor(stub.dir);
+		const completions: string[] = [];
+		client.onComplete = (job) => completions.push(job.id);
+		await client.load(makeCtx({ cwd: stub.dir }).ctx);
+
+		const waiting = client.wait("j1", 5_000, undefined);
+		const foreign = jobRecord({ sessionId: "s9", status: "exited", exitCode: 0, finishedAt: 20, held: true });
+		stub.push({ v: PROTOCOL_VERSION, event: "row", job: foreign });
+		stub.push({ v: PROTOCOL_VERSION, event: "outcome", job: foreign });
+		const result = await waiting;
+
+		// A read still ends on the row; the delivery, the wake, and the pending line do not happen.
+		expect(result?.job.status).toBe("exited");
+		expect(completions).toEqual([]);
+		expect(client.pendingCompletions()).toEqual([]);
+		expect(client.get("j1")?.held).toBe(true);
+		await client.shutdown();
+	});
+
+	test("a replay naming another session is not this session's to deliver", async () => {
+		const foreign = jobRecord({ sessionId: "s9", status: "exited", finishedAt: 20 });
+		const stub = await startStub({ jobs: [foreign], replay: [foreign] });
+		const client = clientFor(stub.dir);
+		await client.load(makeCtx({ cwd: stub.dir }).ctx);
+
+		expect(client.pendingCompletions()).toEqual([]);
+		expect(client.get("j1")?.sessionId).toBe("s9");
+		await client.shutdown();
+	});
+
+	test("a new session in the same process is owed nothing the old one was", async () => {
+		const stub = await startStub({
+			jobs: [jobRecord({ sessionId: "s1" })],
+			replay: [jobRecord({ sessionId: "s1" })],
+		});
+		const client = createJobsClient({ config: { ...DEFAULT_CONFIG, registryDir: stub.dir } satisfies JobsConfig });
+		await client.load(makeCtx({ cwd: stub.dir, sessionId: "s1" }).ctx);
+		expect(client.pendingCompletions().map((job) => job.id)).toEqual(["j1"]);
+
+		// `/new` keeps this process and the socket; only the address changes, and the old
+		// session's owed outcome must not be reported in the new one's first turn.
+		await client.load(makeCtx({ cwd: stub.dir, sessionId: "s2" }).ctx);
+		expect(client.pendingCompletions()).toEqual([]);
+		await client.shutdown();
+	});
+
+	test("a claim crosses the wire, and the row it answers is not owed again", async () => {
+		const stub = await startStub({ replay: [jobRecord({ sessionId: "s1" })] });
+		const client = clientFor(stub.dir);
+		await client.load(makeCtx({ cwd: stub.dir }).ctx);
+		expect(client.pendingCompletions().map((job) => job.id)).toEqual(["j1"]);
+
+		const result = await client.claim("j1");
+
+		expect(result.job?.id).toBe("j1");
+		expect(stub.requests.some((request) => request.op === "claim")).toBe(true);
+		expect(client.pendingCompletions()).toEqual([]);
 		await client.shutdown();
 	});
 
