@@ -58,6 +58,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `refactor`: the git tool moves to its own extension and plan mode drops bash (#1144)
+
 - `board`: the tool set is membership's, and a card's lane refuses in words, so no tool is hidden (#1173)
 
 - `refactor`: plan and lead are records over that judge, stacked by intersection (#1143)

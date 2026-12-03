@@ -16,6 +16,7 @@ half — the commands, the keys, the limits, and the settings worth changing.
 - [`session-bus`](./session-bus.md)
 - [`serve`](./serve.md)
 - [`board`](./board.md)
+- [`git`](./git.md)
 - [`team`](./team.md)
 - [`context`](./context.md)
 - [`worktree`](./worktree.md)

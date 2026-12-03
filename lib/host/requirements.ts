@@ -247,6 +247,7 @@ export const REQUIREMENTS: Readonly<Record<string, ExtensionRequirements>> = {
 	},
 	"code-review": { optional: [gitCheck("the diff the page serves")], notes: ["Needs `serve` and a browser."] },
 	"file-read": {},
+	git: { requires: [gitCheck("read-only repository inspection")] },
 	"file-open": {
 		notes: [
 			"The `/open` command and its notification need an interactive UI; the `open_path` tool works without one.",

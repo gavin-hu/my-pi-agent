@@ -215,6 +215,12 @@
       "summary": "One shared feature board per repository, with the two signs a card needs."
     },
     {
+      "path": "extensions/git.md",
+      "title": "git",
+      "group": "Plan and delegate",
+      "summary": "Read-only git inspection with no shell: ten verbs, and nothing that writes."
+    },
+    {
       "path": "extensions/card.md",
       "title": "card",
       "group": "Plan and delegate",

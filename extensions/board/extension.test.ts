@@ -100,7 +100,7 @@ describe("the board extension", () => {
 			const fake = createFakePi();
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
-			expect([...fake.tools.keys()]).toEqual(["board", "card", "git"]);
+			expect([...fake.tools.keys()]).toEqual(["board", "card"]);
 			// Two doors onto one surface: the page, and the mode. Neither starts a server or a store.
 			expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
 			expect(calls).toEqual([]);
