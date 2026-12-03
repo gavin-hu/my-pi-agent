@@ -266,6 +266,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
 	"extensions/plan/web.ts": "the browser page loads on /plan list's Enter or the plan tool's exit action",
 	"extensions/plan/review.ts": "the review gate and its TUI screen load on the first plan exit",
+	"extensions/plan/field-note.ts": "a field note loads inside the save that carries one, never at registration",
 	"extensions/board/page.ts": "the board page loads on the first /board",
 	"extensions/subagent/log.ts": "the run log is opened by the spawn, not at registration",
 	"extensions/subagent/prune.ts": "the log sweep loads on the first session start",
@@ -529,6 +530,7 @@ describe("registration module budget", () => {
 			["lib/core/files.ts", "the temp name plan-files keeps"],
 			["lib/rails.ts", "the index command, which loads it with the dock"],
 			["extensions/plan/review-lazy.ts", "the review screen, on exit"],
+			["extensions/plan/field-note.ts", "`saveFeedback`, when the page wrote a field note"],
 		];
 		const graph = [...staticGraph(join(REPO, "extensions", "plan", "index.ts"))].map(repoRelative);
 		const reached = deferred.filter(([path]) => graph.includes(path)).map(([path]) => path);
