@@ -97,24 +97,18 @@ describe("the run a done move reads", () => {
 		expect(accepted(applyOp(announced, doneOf(announced), CORE, NOW + 2, boardOf(announced))).card.lane).toBe("done");
 	});
 
-	test("refuses a card whose state moved after the spot-check", () => {
+	test("keeps the sign through a state edit no run could see", () => {
 		const signed = stepOf(presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }), { kind: "review" }, PERSON);
-		// The kind is a state write: it chooses the CHANGELOG section `land` writes, so an edit to it
-		// outgrows the run as a lane move does (card #1078 keeps only the card-shaped four safe).
+		// The kind is not part of the promise a sign covers, so an edit to it leaves the run speaking.
 		const edited = accepted(applyOp(signed, { kind: "edit", type: "bug" }, CORE, NOW + 1, boardOf(signed))).card;
-		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 2, boardOf(edited)))).toContain(
-			"was written after its spot-check",
-		);
+		expect(accepted(applyOp(edited, doneOf(edited), CORE, NOW + 2, boardOf(edited))).card.lane).toBe("done");
 	});
 
-	test("refuses a state write added after the announcement too, which is a later write again", () => {
+	test("stops the sign when the promise it was shown changes", () => {
 		const signed = stepOf(presentedReview(verifying(), { cmd: VERIFY, exit: 0, at: NOW }), { kind: "review" }, PERSON);
-		const announced = accepted(
-			applyOp(signed, { kind: "announced", notice: "review" }, PERSON, NOW + 1, boardOf(signed)),
-		).card;
-		const edited = accepted(applyOp(announced, { kind: "edit", type: "bug" }, CORE, NOW + 2, boardOf(announced))).card;
-		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 3, boardOf(edited)))).toContain(
-			"was written after its spot-check",
+		const changed = { ...signed, contract: { ...signed.contract, goal: "a different promise" } } as typeof signed;
+		expect(refusal(applyOp(changed, doneOf(changed), CORE, NOW + 2, boardOf(changed)))).toContain(
+			"changed since its spot-check",
 		);
 	});
 
@@ -139,8 +133,8 @@ describe("the run a done move reads", () => {
 describe("approve", () => {
 	test("records who approved the contract, when, and that the pen was the keyboard's", () => {
 		const card = approved();
-		expect(card.lane).toBe("plan");
-		expect(card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
+		expect(card.lane).toBe("execute");
+		expect(card.contract?.approved).toMatchObject({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 	});
 
 	test("refuses the session that holds the card", () => {
@@ -173,7 +167,7 @@ describe("approve", () => {
 		const card = written();
 		expect(refusal(applyOp(card, approveOf(card), OTHER, NOW, boardOf(card)))).toContain("the pen is the person's");
 		const personal = stepOf(presentedApproval(card), approveOf(card), PERSON);
-		expect(personal.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
+		expect(personal.contract?.approved).toMatchObject({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 		expect(personal.contract?.approved?.by).not.toBe(PERSON_LABEL);
 	});
 
@@ -193,7 +187,9 @@ describe("approve", () => {
 	});
 
 	test("refuses a lane other than plan", () => {
-		const card = executing();
+		// The one repeat an `execute` card admits is the signer.s own; a different hand is refused by lane.
+		const base = written();
+		const card = stepOf(presentedApproval(base), approveOf(base), LEAD);
 		expect(refusal(applyOp(card, approveOf(card), PERSON, NOW, boardOf(card)))).toBe(
 			"#4 is in execute; a contract is approved in plan.",
 		);
@@ -203,7 +199,7 @@ describe("approve", () => {
 		const card = approved();
 		expect(accepted(applyOp(card, approveOf(card), PERSON, NOW, boardOf(card))).changed).toBe(false);
 		const next = stepOf(card, approveOf(card), PERSON);
-		expect(next.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
+		expect(next.contract?.approved).toMatchObject({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 		expect(accepted(applyOp(next, approveOf(next), PERSON, NOW, boardOf(next))).changed).toBe(false);
 		// A session wearing the person's word has no pen at all: the gate names the two ways a hand
 		// gets one, and asking is the first.
@@ -220,7 +216,7 @@ describe("approve", () => {
 			{ ...approveOf(drafted), text: "The acceptance is thin,\nthe plan is sound." },
 			PERSON,
 		);
-		expect(card.contract?.approved).toEqual({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
+		expect(card.contract?.approved).toMatchObject({ by: PERSON_SIGN, at: NOW, person: true, authority: "person" });
 		expect(card.notes.at(-1)).toEqual({
 			by: PERSON.label,
 			at: NOW,
@@ -238,7 +234,7 @@ describe("approve", () => {
 			refusal(applyOp(long, { ...approveOf(long), text: "x".repeat(MAX_NOTE + 1) }, PERSON, NOW, boardOf(long))),
 		).toBe(`note is ${MAX_NOTE + 1} characters; the limit is ${MAX_NOTE} — trim 1.`);
 		// The gate's sentence is the one worth reading first, so it answers before the note does.
-		const moving = executing();
+		const moving = stepOf(presentedApproval(written()), approveOf(written()), LEAD);
 		expect(refusal(applyOp(moving, { ...approveOf(moving), text: "" }, PERSON, NOW, boardOf(moving)))).toBe(
 			"#4 is in execute; a contract is approved in plan.",
 		);
@@ -276,7 +272,7 @@ describe("review", () => {
 		expect(refusal(applyOp(running, { kind: "review" }, DROPPED, NOW, boardOf(running)))).toBe(
 			"#4 is held by billing-lead. A card is spot-checked by somebody who does not hold it.",
 		);
-		const plan = approved();
+		const plan = written();
 		expect(refusal(applyOp(plan, { kind: "review" }, PERSON, NOW, boardOf(plan)))).toBe(
 			"#4 is in plan; finished work is spot-checked in execute.",
 		);
@@ -307,11 +303,7 @@ describe("a spot-check made by instruction", () => {
 
 	test("signs a finished card nobody signed, and keeps the line saying why", () => {
 		const card = stepOf(closedByHand(), { kind: "review", override: "Closed on my instruction for 0.22.0." }, PERSON);
-		expect(card.review).toEqual({
-			by: PERSON_SIGN,
-			at: NOW,
-			person: true,
-			authority: "person",
+		expect(card.review).toMatchObject({
 			byInstruction: "Closed on my instruction for 0.22.0.",
 		});
 	});

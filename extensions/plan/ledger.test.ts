@@ -10,6 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { hasLedger, LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, readLedger, renderLedger } from "./ledger.ts";
+import type { PlanComment } from "./record.ts";
 
 const SECTIONS = { "0\u0000Approach": "9e3b7d1", "0\u0000Outcome": "3f9a1c2" };
 
@@ -98,6 +99,46 @@ describe("the ledger's round trip", () => {
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.ledger).toEqual(bare);
+	});
+});
+
+/** A field note as the review page writes one. */
+const NOTE: PlanComment = { field: "outcome", author: "lily", text: "say what the 429 answers" };
+
+describe("the notes a review page writes", () => {
+	test("a note round trips with its field, author and text, and its index and settlement", () => {
+		const written = renderLedger({
+			...LEDGER,
+			comments: [NOTE, { field: "checks", index: 2, author: "lily", text: "too vague", resolved: true }],
+		});
+		const read = readLedger(written);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.ledger.comments).toEqual([
+			NOTE,
+			{ field: "checks", index: 2, author: "lily", text: "too vague", resolved: true },
+		]);
+	});
+
+	test("a plan with no notes writes no key, so a build without the key still opens it", () => {
+		// The compat guarantee the card states: only a note-carrying file is refused elsewhere.
+		expect(renderLedger(LEDGER)).not.toContain('"comments"');
+		expect(renderLedger({ ...LEDGER, comments: [] })).not.toContain('"comments"');
+	});
+
+	test("a key this build does not list is refused by its name, and nothing is rewritten", () => {
+		// What an older build answers a note-carrying plan with: it names the key and reads nothing.
+		const text = plan().replace('"revision": 2,', '"revision": 2,\n  "unread": [],');
+		const error = refusalOf(text);
+		expect(error.field).toBe("unread");
+		expect(error.message).toBe("the ledger has no `unread`");
+	});
+
+	test("a note with no text is refused at its own index", () => {
+		const error = refusalOf(
+			plan().replace('"deviations": [', '"comments": [{ "field": "outcome", "author": "lily" }],\n  "deviations": ['),
+		);
+		expect(error.message).toContain("`comments[0].text`");
 	});
 });
 

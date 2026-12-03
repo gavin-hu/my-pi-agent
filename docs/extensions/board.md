@@ -43,7 +43,7 @@ The model calls `board({ action: "add", title: "…", paths: ["src/billing"] })`
 as one line — `#1 backlog · Billing webhook accepts orders` — in `backlog`, the pool nobody holds, until
 a session takes it.
 [Work a board](../tutorials/first-board.md) takes card 1 from there: `card take 1`, then
-`card move 1 lane: plan` and a plan to contract it with.
+a plan to contract it with.
 
 ## Reference
 

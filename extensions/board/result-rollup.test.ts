@@ -94,13 +94,13 @@ describe("the rollup's sections", () => {
 		const held = (id: string, more: Partial<Card> = {}): Card =>
 			card({ id, owner: { label: PEER.label, id: PEER.id }, ...more });
 		const approval = held("3");
-		const blocked = held("10", { lane: "blocked", blocked: { kind: "decision" } });
+		const blocked = held("10", { lane: "blocked", waiting: { why: "a decision", by: "billing-core", at: 1 } });
 		const pool = card({ id: "1", lane: "backlog", owner: undefined });
 		const shelf = card({
 			id: "9",
 			lane: "backlog",
 			owner: undefined,
-			shelved: { at: 1, by: "lead", note: "waiting on the release" },
+			waiting: { why: "waiting on the release", by: "lead", at: 1 },
 		});
 		const finished = card({ id: "6", lane: "done", owner: { label: "billing-other", id: "s-other" } });
 		const round = rollup({

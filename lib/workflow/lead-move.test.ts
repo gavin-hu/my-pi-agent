@@ -13,16 +13,22 @@ import { type BoardConfig, boardConfig } from "./config.ts";
 import {
 	accepted,
 	applyOp,
+	approveOf,
 	approved,
 	boardOf,
+	CONTRACT,
 	CORE,
 	doneOf,
 	executing,
 	LEAD,
 	NOW,
 	OTHER,
+	PERSON,
 	PERSON_BOARD,
+	presentedApproval,
+	proved,
 	provedFor,
+	pulled,
 	ready,
 	refusal,
 	stepOf,
@@ -67,9 +73,9 @@ describe("the lead's move", () => {
 		// #1133: the pen's stop. It takes no card and spends no slot — the holder keeps both — and the
 		// record says who parked it, which is what makes the holder's own resume a refusal.
 		const card = executing();
-		const parked = { kind: "move", lane: "blocked", blocker: "decision", blockedBy: "the schema changed" } as const;
+		const parked = { kind: "move", lane: "blocked", why: "the schema changed" } as const;
 		const stopped = accepted(applyOp(card, parked, LEAD, NOW, boardOf(card))).card;
-		expect(stopped).toMatchObject({ lane: "blocked", blocked: { kind: "decision", by: LEAD.label } });
+		expect(stopped).toMatchObject({ lane: "blocked", waiting: { why: "the schema changed", by: LEAD.label } });
 		expect(stopped.owner).toEqual(card.owner);
 		expect(refusal(applyOp(stopped, { kind: "move", lane: "plan" }, CORE, NOW, boardOf(stopped)))).toBe(
 			`#4 was parked by ${LEAD.label}, and only that session or the person resumes it.`,
@@ -87,70 +93,47 @@ describe("the lead's move", () => {
 		// Parked out of `plan`, so the resume is `plan` — the lane the record's own gates let it walk.
 		const started = approved();
 		const stopped = accepted(
-			applyOp(
-				started,
-				{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "the schema changed" },
-				LEAD,
-				NOW,
-				boardOf(started),
-			),
+			applyOp(started, { kind: "move", lane: "blocked", why: "the schema changed" }, LEAD, NOW, boardOf(started)),
 		).card;
 		const answered = accepted(
-			applyOp(stopped, { kind: "decide", lane: "plan", why: "keep the old schema" }, LEAD, NOW, boardOf(stopped)),
+			applyOp(
+				stopped,
+				{ kind: "decide", why: "keep the old schema", artifact: provedFor(stopped) },
+				LEAD,
+				NOW,
+				boardOf(stopped),
+			),
 		);
-		expect(answered.card.lane).toBe("plan");
-		expect(answered.card.blocked).toBeUndefined();
+		expect(answered.card.lane).toBe("execute");
+		expect(answered.card.waiting).toBeUndefined();
 		// The ruling is the record: a decision nobody wrote down is the silent unblock the brake stops.
 		expect(answered.card.notes.at(-1)).toEqual({ by: LEAD.label, at: NOW, text: "decided: keep the old schema" });
 	});
 
-	test("is the pen's: a person's board refuses the lead, and a worker never answers", () => {
+	test("resumes the holder's own park, and refuses the seat's move of it", () => {
 		const parked = (): ReturnType<typeof accepted>["card"] =>
 			accepted(
-				applyOp(
-					executing(),
-					{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "which schema?" },
-					LEAD,
-					NOW,
-					boardOf(executing()),
-				),
+				applyOp(executing(), { kind: "move", lane: "blocked", why: "which schema?" }, CORE, NOW, boardOf(executing())),
 			).card;
 		const card = parked();
-		const op = { kind: "decide", lane: "execute", why: "the new one" } as const;
-		expect(refusal(applyOp(card, op, LEAD, NOW, boardOf(card), PERSON_BOARD))).toContain("only the pen answers");
-		// The holder is not asked first, which is where this differs from every other lane change.
-		expect(refusal(applyOp(card, op, CORE, NOW, boardOf(card)))).toContain("only the pen answers");
+		const op = { kind: "decide", lane: "execute", why: "the new one", artifact: provedFor(card) } as const;
+		// A resume is the card's own move: the seat may not walk it, as it may not walk any the holder keeps.
+		expect(refusal(applyOp(card, op, LEAD, NOW, boardOf(card), PERSON_BOARD))).toContain("was parked by billing-core");
+		// The holder is, and a park it made is its to lift.
+		expect(accepted(applyOp(card, op, CORE, NOW, boardOf(card))).card.lane).toBe("execute");
 	});
 
-	test("refuses a card that is not parked, a block of another kind, and a ruling nobody wrote", () => {
+	test("refuses a card that is not parked, and a ruling nobody wrote", () => {
 		const card = executing();
 		expect(refusal(applyOp(card, { kind: "decide", lane: "plan", why: "x" }, LEAD, NOW, boardOf(card)))).toContain(
-			"`decide` answers a card parked in `blocked`",
+			"`resume` answers a card parked in `blocked`",
 		);
-		const contract = accepted(
-			applyOp(
-				card,
-				{ kind: "move", lane: "blocked", blocker: "contract", blockedBy: "scope changed" },
-				LEAD,
-				NOW,
-				boardOf(card),
-			),
-		).card;
-		expect(
-			refusal(applyOp(contract, { kind: "decide", lane: "plan", why: "x" }, LEAD, NOW, boardOf(contract))),
-		).toContain("blocked on contract, not on a decision");
 		const parked = accepted(
-			applyOp(
-				card,
-				{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "why?" },
-				LEAD,
-				NOW,
-				boardOf(card),
-			),
+			applyOp(card, { kind: "move", lane: "blocked", why: "why?" }, LEAD, NOW, boardOf(card)),
 		).card;
-		expect(
-			refusal(applyOp(parked, { kind: "decide", lane: "plan", why: "   " }, LEAD, NOW, boardOf(parked))),
-		).toContain("`decide` needs a reason");
+		expect(refusal(applyOp(parked, { kind: "decide", lane: "plan", why: "   " }, LEAD, NOW, boardOf(parked)))).toBe(
+			"a ruling is one line: `why` is what this card moves on.",
+		);
 	});
 
 	/**
@@ -225,15 +208,13 @@ describe("the lead's move", () => {
 		const unapproved = written();
 		const opening = { kind: "move", lane: "execute", artifact: provedFor(unapproved) } as const;
 		expect(refusal(applyOp(unapproved, opening, CORE, NOW, boardOf(unapproved)))).toContain("not approved yet");
-		// One card in `execute` and a limit of one: `waiting` is the second card, and its owner is the one
-		// that walks the sign — the lane's limits answer a holder exactly as they answer the pen.
+		// One card in `execute` and a limit of one: the next approval is refused, because the sign is what
+		// opens the lane. The lanes' limits answer a holder and the pen alike.
 		const narrow: BoardConfig = boardConfig({ wip: { perOwner: 1, plan: 3, execute: 1 }, authority: "lead" });
-		const holding = ready("8", OTHER);
-		const taken = stepOf(holding, { kind: "move", lane: "execute", artifact: provedFor(holding) }, OTHER);
-
-		const waiting = approved();
-		const move = { kind: "move", lane: "execute", artifact: provedFor(waiting) } as const;
-		expect(refusal(applyOp(waiting, move, CORE, NOW, boardOf(taken, waiting), narrow))).toContain(
+		const taken = ready("8", OTHER);
+		const base = stepOf(pulled("9", CORE), { kind: "contract", artifact: proved("plans/9.md"), ...CONTRACT }, CORE);
+		const waiting = presentedApproval(base);
+		expect(refusal(applyOp(waiting, approveOf(waiting), PERSON, NOW, boardOf(taken, waiting), narrow))).toContain(
 			"cannot enter execute",
 		);
 	});
@@ -246,7 +227,7 @@ describe("a person's brake", () => {
 		return accepted(
 			applyOp(
 				card,
-				{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "waiting on legal" },
+				{ kind: "move", lane: "blocked", why: "waiting on legal" },
 				{ id: "person:you", label: "you" },
 				NOW,
 				boardOf(card),
@@ -255,13 +236,11 @@ describe("a person's brake", () => {
 	}
 
 	test("records that a person parked it, which is what no label could say", () => {
-		expect(heldCard().blocked).toEqual({ kind: "decision", note: "waiting on legal", by: "you", byPerson: true });
+		expect(heldCard().waiting).toMatchObject({ why: "waiting on legal", by: "you", person: true });
 		// A session's park of the same card carries no such word: the pen may lift its own.
 		const card = approved();
-		const parked = accepted(
-			applyOp(card, { kind: "move", lane: "blocked", blocker: "decision", blockedBy: "x" }, LEAD, NOW, boardOf(card)),
-		).card;
-		expect(parked.blocked?.byPerson).toBeUndefined();
+		const parked = accepted(applyOp(card, { kind: "move", lane: "blocked", why: "x" }, LEAD, NOW, boardOf(card))).card;
+		expect(parked.waiting?.person).toBeUndefined();
 	});
 
 	test("no session lifts it — not the holder, and not the pen", () => {
@@ -281,11 +260,9 @@ describe("a person's brake", () => {
 
 	test("the pen lifts the park it made, which is the way out of a stop", () => {
 		const card = approved();
-		const parked = accepted(
-			applyOp(card, { kind: "move", lane: "blocked", blocker: "decision", blockedBy: "x" }, LEAD, NOW, boardOf(card)),
-		).card;
+		const parked = accepted(applyOp(card, { kind: "move", lane: "blocked", why: "x" }, LEAD, NOW, boardOf(card))).card;
 		expect(accepted(applyOp(parked, { kind: "move", lane: "plan" }, LEAD, NOW, boardOf(parked))).card.lane).toBe(
-			"plan",
+			"execute",
 		);
 	});
 });

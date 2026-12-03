@@ -61,10 +61,9 @@ describe("the fragments' bodies", () => {
 		// `reasonFor` asks `currentReview` on the page as well as in the transcript, and the page has no
 		// import graph: the rule, the lane entry it reads and the staleness it reads arrive as bodies, or
 		// the first card face that draws a signed card throws where the whole suite is green.
-		expect(BOARD_CLIENT_JS).toContain("function currentReview(");
-		expect(BOARD_CLIENT_JS).toContain("function laneReview(");
-		expect(BOARD_CLIENT_JS).toContain("function laneSince(");
-		expect(BOARD_CLIENT_JS).toContain("function signStale(");
+		expect(BOARD_CLIENT_JS).toContain("function speaks(");
+		expect(BOARD_CLIENT_JS).toContain("function promiseEvidence(");
+		expect(BOARD_CLIENT_JS).toContain("function promiseDigest(");
 	});
 
 	test("renders the frame it was sent, with the rollup's names expanded before anything draws", () => {

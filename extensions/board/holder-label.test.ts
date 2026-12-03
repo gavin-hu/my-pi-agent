@@ -72,7 +72,7 @@ describe("a holder's name", () => {
 
 		// The lead may not move another session's card anywhere but the two doors it owns, so this is
 		// the sentence #847 met: the holder is alive under a name the record has never heard.
-		const refused = await board.callCard({ action: "move", id: card.id, lane: "blocked", blocker: "decision" });
+		const refused = await board.callCard({ action: "park", why: "parked", id: card.id });
 		expect(refused.isError).toBe(true);
 		expect(refused.content[0].text).toContain("is held by renamed-core.");
 		// And nothing was rewritten: the record keeps the name its claim captured.
@@ -89,7 +89,7 @@ describe("a holder's name", () => {
 			NOW,
 		);
 		await store.mutate(card.id, { kind: "claim" }, core, NOW);
-		const refused = await board.callCard({ action: "move", id: card.id, lane: "blocked", blocker: "decision" });
+		const refused = await board.callCard({ action: "park", why: "parked", id: card.id });
 		expect(refused.content[0].text).toContain(`is held by ${CORE_NAME}.`);
 	});
 

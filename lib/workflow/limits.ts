@@ -17,11 +17,11 @@ import { type Card, holds } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Lane } from "../board/lane.ts";
 import { DEFAULT_WIP, type LimitedLane, type WipLimits } from "../board/settings.ts";
-import { LANE_RULES } from "./transitions.ts";
+import { pulled } from "../board/lane.ts";
 
 /** The limit a lane is held to, or `undefined` when the lane is not pulled. */
 export function limitOf(lane: Lane, limits: WipLimits): number | undefined {
-	return LANE_RULES[lane].pulled ? limits[lane as LimitedLane] : undefined;
+	return pulled(lane) ? limits[lane as LimitedLane] : undefined;
 }
 
 /** How many cards the board holds in `lane`. */

@@ -1,20 +1,25 @@
 /**
- * The board's lanes, and what the record holds about them: the five, and the block a card carries.
+ * The board's lanes, and what the record holds about them: the five, and one park.
  *
  * Five lanes, and a card is in exactly one of them: `backlog` is the pool nobody holds,
  * `plan` is where a contract is written and approved, `execute` is where the work happens,
- * `blocked` is a card waiting on a person, and `done` is closed. A lane is not a status
+ * `blocked` is a card waiting on a decision, and `done` is closed. A lane is not a status
  * among others — an approval and a review are facts about a card, not places it can be — so
  * the page receives {@link LANES} in the snapshot and the tool's schema is generated from it.
  *
- * This is the record's half. The word a lane prints and the colour it wears are
- * `workflow/tone.ts`'s, and which moves exist between lanes is `workflow/transitions.ts`'s:
- * a reader who wants a label or a route does not find one here.
+ * The lane a card is in is derived from those facts by {@link laneOf}, and never stored: a
+ * card file says who holds it, what it is waiting on, and the merge that closed it, and the
+ * lane is what those say together. That is why one {@link Waiting} record replaces the old
+ * `blocked` and `shelved` pair: a park is a park whether the card is owned or in the pool.
  *
- * Value-only: no I/O, no clock. A caller that has a card reads `card.lane`.
+ * This is the record's half. The word a lane prints and the colour it wears are
+ * `workflow/tone.ts`'s.
+ *
+ * Value-only: no I/O, no clock. A caller that has a card reads {@link laneOf}.
  */
 
 import type { Card } from "./card.ts";
+import { speaks } from "./sign.ts";
 import { sanitizeLine } from "../core/text.ts";
 import { overLimit } from "../core/copy.ts";
 
@@ -30,127 +35,121 @@ export function isLane(value: unknown): value is Lane {
 }
 
 /**
- * What the `blocked` lane records: one kind, and the sentence a person reads.
- *
- * Here rather than in `card.ts` because a block is the blocked lane's own fact — `transitions.ts`
- * requires a `blocker` of every move into it — and because that record had to leave a module at the
- * module bar without costing an entry a new module evaluation: this table is one every entry that
- * holds a card already pays. The shelf's record is the opposite case and stayed in `card.ts`: it is
- * a fact about the pool, and no lane owns it.
- */
-
-/** Longest sentence saying what a blocked card is waiting on: one line, so it fits a row. */
-/**
  * The one lane a card can sit in without a holder.
  *
  * A record's own invariant, so it is the floor's: the pool is the lane nobody holds, and a card in
- * it is the card no session owns. `workflow/transitions.ts` derives its rule's `ownerless` flag from
- * this set rather than restating it, which is what keeps `isCard`'s ownership check off the domain.
+ * it is the card no session owns.
  */
 export const OWNERLESS_LANES: readonly Lane[] = ["backlog"];
 
-export const MAX_BLOCKED = 200;
+/** Longest sentence saying what a parked card is waiting on: one line, so it fits a row. */
+export const MAX_WAITING = 200;
 
 /**
- * Why a card is blocked: what a person has to read before it moves again.
+ * Why a card is parked: who set it aside, when, why, and — when the caller said so — until when.
  *
- * A block is not one thing: a contract that turned out wrong, a dependency, and a decision a
- * person owes the card are different errands. The kind is the card's own claim — the board records
- * it and draws it, and nothing here can verify that a "contract" block really is one — so it
- * explains the card rather than routing it: where a blocked card may go is decided by what it has.
+ * One record for the lane and the pool, because a park is one decision: an owned card waits on a
+ * decision, and a card in the pool is set aside, and neither is work anybody can pick up. `why`
+ * is what a reader acts on; `until` is a moment, computed by the write from the caller's `30d`,
+ * never a spelling — a passed moment moves nothing and is only what the card's own line prints.
+ * `person` is the one brake a session cannot lift: a person at the keyboard parked it.
  */
-export const BLOCKERS = ["contract", "dependency", "decision"] as const;
-
-/** One kind of block. */
-export type BlockerKind = (typeof BLOCKERS)[number];
-
-/**
- * Why a card is blocked: the kind, and the sentence a person reads.
- *
- * One record rather than two sibling keys, because one fact deserves one key. The kind is absent
- * only on a card written before it existed — a v1 block may hold the sentence alone — and every
- * block this build writes carries one, because the move into `blocked` requires it. It says what
- * kind of errand blocked the card, and it is not a route: the way out is the lane the card's
- * contract lets it resume in.
- */
-export interface CardBlock {
-	/** Why it is blocked, when it was recorded. */
-	kind?: BlockerKind;
-	/** What it waits on, in one line; absent means the block was recorded without a sentence. */
-	note?: string;
-	/**
-	 * Who parked it, when that was not the holder: the lead's brake (#1133).
-	 *
-	 * A park by somebody other than the holder is one only that somebody lifts, so the record has to
-	 * say whose it was — a card its own holder paused leaves to whoever holds it, as it always has.
-	 */
-	by?: string;
+export interface Waiting {
+	/** Why it is parked, in one line: the reason a reader acts on, and what the round prints. */
+	why: string;
+	/** The label of whoever parked it. */
+	by: string;
+	/** When it was parked, on the board's clock; kept when a repeat fixes the reason. */
+	at: number;
+	/** The moment it was bounded to, when the caller gave one; a passed moment moves nothing. */
+	until?: number;
 	/**
 	 * Whether a person's own word is what parked it: the human brake (#1133).
 	 *
 	 * A label cannot say this — a person's actor is a name like any other — and the difference is the
 	 * whole rule: the pen may lift a park it made or a session made, and never one a human did.
 	 */
-	byPerson?: true;
+	person?: true;
 }
 
 /**
- * The block a move records: one kind, and the sentence when one is given.
+ * The lane a card's own facts put it in.
  *
- * The refusals name the tool's parameters (`blocker`, `blockedBy`) rather than the record's fields,
- * because this is the boundary the model's arguments pass, and the model wrote a parameter. The kind
- * is required here — a block this build writes always says what kind it is — and the sentence is
- * not: a card may be blocked with nothing written down.
+ * One pure function, no table and no flags: the merge closes it, an owned card that is parked is
+ * blocked, an owned card whose approval still speaks is executing, an owned card is being planned,
+ * and nobody's card is in the pool. `speaks` is the sign's own rule, so an approval the card has
+ * outgrown leaves it in `plan` by arithmetic rather than by a second comparison.
  */
-export function normalizeBlock(
-	rawKind: unknown,
-	rawNote: unknown,
-	parkedBy?: string,
-	byPerson = false,
-): { blocked: CardBlock } | { error: string } {
-	const allowed = BLOCKERS.join(", ");
-	const kind = typeof rawKind === "string" ? sanitizeLine(rawKind).trim().toLowerCase() : "";
-	const known = BLOCKERS.find((entry) => entry === kind);
-	if (known === undefined) return { error: `blocker must be one of ${allowed}.` };
-	const by = {
-		...(parkedBy === undefined ? {} : { by: sanitizeLine(parkedBy) }),
-		...(byPerson ? { byPerson: true as const } : {}),
-	};
-	if (rawNote === undefined) return { blocked: { kind: known, ...by } };
-	if (typeof rawNote !== "string") return { error: "blockedBy must be text." };
-	const note = sanitizeLine(rawNote).trim();
-	if (note === "") return { error: "blockedBy must say what the card waits on." };
-	if (note.length > MAX_BLOCKED) return { error: overLimit("blockedBy", note.length, MAX_BLOCKED) };
-	return { blocked: { kind: known, note, ...by } };
+export function laneOf(card: Pick<Card, "owner" | "waiting" | "landed" | "contract" | "planPath" | "review">): Lane {
+	if (card.landed !== undefined) return "done";
+	if (card.owner !== undefined && card.waiting !== undefined) return "blocked";
+	if (card.owner !== undefined && speaks(card, "approve") !== undefined) return "execute";
+	if (card.owner !== undefined) return "plan";
+	return "backlog";
 }
 
-/** What a lane change to `blocked` records: one block, holding the kind and the sentence. */
-export function blockFields(
-	rawBlocker: unknown,
-	rawSentence: unknown,
-	parkedBy?: string,
-	byPerson = false,
-): { error: string } | { fields: Partial<Card> } {
-	if (rawBlocker === undefined) {
-		return { error: `a block needs a blocker: ${BLOCKERS.join(", ")}.` };
-	}
-	const block = normalizeBlock(rawBlocker, rawSentence, parkedBy, byPerson);
-	if ("error" in block) return { error: block.error };
-	return { fields: { blocked: block.blocked } };
+/** Whether `lane` is the end of the line: nothing moves out of it. */
+export function terminal(lane: Lane): boolean {
+	return lane === "done";
+}
+
+/** Whether a card is pulled into `lane`, and so held to a WIP limit. */
+export function pulled(lane: Lane): boolean {
+	return lane === "plan" || lane === "execute";
+}
+
+/** Where a lane sits in {@link LANES}: the order a listing, a tray, and a rollup share. */
+export function laneIndex(lane: Lane): number {
+	return LANES.indexOf(lane);
 }
 
 /**
- * A recorded block: a kind this build knows when one is there, and a sentence a row can hold when
- * one is there — at least one of the two, because an empty block says nothing.
+ * A park as stored: one line saying why, who and when, and the bound when one was given.
+ *
+ * A hand-edited file that lost any of the three is not a park: the reason is the whole point of the
+ * record, and a card that reads as "parked for no reason" is worse than one that reads as work
+ * nobody has picked up yet.
  */
-export function isBlock(value: unknown): value is CardBlock {
+export function isWaiting(value: unknown): value is Waiting {
 	if (typeof value !== "object" || value === null) return false;
-	const block = value as Record<string, unknown>;
-	if (block.kind !== undefined && !BLOCKERS.includes(block.kind as BlockerKind)) return false;
-	if (block.note !== undefined) {
-		if (typeof block.note !== "string" || block.note === "" || block.note.length > MAX_BLOCKED) return false;
+	const waiting = value as Record<string, unknown>;
+	if (typeof waiting.why !== "string" || waiting.why === "" || waiting.why.length > MAX_WAITING) return false;
+	if (typeof waiting.by !== "string" || waiting.by === "") return false;
+	if (typeof waiting.at !== "number" || !Number.isInteger(waiting.at)) return false;
+	if (waiting.until !== undefined && !Number.isInteger(waiting.until)) return false;
+	if (waiting.person !== undefined && waiting.person !== true) return false;
+	return true;
+}
+
+/**
+ * The park a `park` records: one line saying why, the bound the door resolved, and who did it.
+ *
+ * The refusals name the tool's parameters (`why`, `until`) rather than the record's fields, because
+ * this is the boundary the model's arguments pass. `until` is a width in milliseconds: the door reads
+ * `30d` and this adds it to the write's own clock, so the record carries a moment rather than a
+ * spelling. A repeat fixes the reason and keeps `at`: the card has been aside since it went aside.
+ */
+export function normalizeWaiting(
+	rawWhy: unknown,
+	rawUntil: unknown,
+	parkedBy: string,
+	byPerson: boolean,
+	at: number,
+	previous?: Waiting,
+): { waiting: Waiting } | { error: string } {
+	if (typeof rawWhy !== "string") return { error: "why is required: say what the card is parked on." };
+	const why = sanitizeLine(rawWhy).trim();
+	if (why === "") return { error: "why is required: say what the card is parked on." };
+	if (why.length > MAX_WAITING) return { error: overLimit("why", why.length, MAX_WAITING) };
+	if (rawUntil !== undefined && (typeof rawUntil !== "number" || !Number.isInteger(rawUntil) || rawUntil <= 0)) {
+		return { error: "until must be a length of time in whole milliseconds." };
 	}
-	if (block.by !== undefined && (typeof block.by !== "string" || block.by === "")) return false;
-	if (block.byPerson !== undefined && block.byPerson !== true) return false;
-	return block.kind !== undefined || block.note !== undefined;
+	const waiting: Waiting = {
+		why,
+		by: parkedBy,
+		at: previous?.at ?? at,
+		...(rawUntil === undefined ? {} : { until: at + rawUntil }),
+		...(byPerson ? { person: true as const } : {}),
+	};
+	return { waiting };
 }

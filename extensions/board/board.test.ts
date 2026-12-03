@@ -134,15 +134,15 @@ describe("list", () => {
 		// A board written by a newer build: its file is there, and this build refuses it.
 		const store = await runtime.store(ctx.cwd);
 		await store.ensure();
-		writeFileSync(join(store.dir, "cards", "0007.json"), JSON.stringify({ v: 3, id: "7", title: "Newer" }));
+		writeFileSync(join(store.dir, "cards", "0007.json"), JSON.stringify({ v: 4, id: "7", title: "Newer" }));
 
 		const listed = await call({ action: "read" });
 		// A refused file is still on the board, so the sentence names the state, not emptiness.
 		expect(resultText(listed)).toStartWith("No open cards.\n");
-		expect(resultText(listed)).toContain("1 file this build cannot read: 0007.json (version 3)");
+		expect(resultText(listed)).toContain("1 file this build cannot read: 0007.json (version 4)");
 		const missing = await callCard({ action: "show", id: "7" });
 		expect(missing.isError).toBe(true);
-		expect(resultText(missing)).toContain("#7 is there and this build cannot read it (0007.json: version 3)");
+		expect(resultText(missing)).toContain("#7 is there and this build cannot read it (0007.json: version 4)");
 	});
 
 	test("names the next step, because the claim is what commits the session to a plan", async () => {

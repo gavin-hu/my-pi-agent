@@ -9,6 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
 import { type Card, laneSince } from "../board/card.ts";
+import { promiseEvidence } from "../board/sign.ts";
 import { LANES } from "../board/lane.ts";
 import { buildRound, gateOf, UNTOUCHED_MS } from "./round.ts";
 
@@ -16,7 +17,18 @@ const NOW = 1_000_000;
 
 /** A card in a given lane, held by `owner` unless it is a todo. */
 function card(id: string, overrides: Partial<Card> = {}): Card {
-	return cardFixture(id, { updatedAt: NOW, by: "lead", ...overrides });
+	const base = cardFixture(id, { updatedAt: NOW, by: "lead", ...overrides });
+	// A sign a fixture states carries the evidence it was shown, as `readCard` stamps one.
+	const promise = promiseEvidence(base);
+	const contract =
+		base.contract?.approved === undefined || base.contract.approved.evidence !== undefined
+			? base.contract
+			: { ...base.contract, approved: { ...base.contract.approved, evidence: promise } };
+	const review =
+		base.review === undefined || base.review.evidence !== undefined
+			? base.review
+			: { ...base.review, evidence: promise };
+	return { ...base, ...(contract === undefined ? {} : { contract }), ...(review === undefined ? {} : { review }) };
 }
 
 /** An executing card, which is where most groups come from. */
@@ -94,7 +106,7 @@ describe("buildRound", () => {
 	});
 
 	test("a shelved card leaves unassigned for its own group, and moves no lane", () => {
-		const shelved = card("2", { shelved: { at: NOW, by: "billing-lead", note: "waiting on the release" } });
+		const shelved = card("2", { waiting: { why: "waiting on the release", by: "billing-lead", at: NOW } });
 		const round = buildRound([card("1"), shelved], NOW);
 		expect(round.unassigned.map((entry) => entry.id)).toEqual(["1"]);
 		expect(round.shelved.map((entry) => entry.id)).toEqual(["2"]);
@@ -152,9 +164,9 @@ describe("buildRound", () => {
 		expect(round.unreviewed.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
-	test("a spot-check that a reclaim carried into the pool does not count for the next execution", () => {
-		// The sign stays on the record as evidence; the execution it names is gone, so the lead owes
-		// a fresh look rather than the round reporting the work as already checked.
+	test("a spot-check a reclaim carried keeps speaking while its promise does", () => {
+		// Staleness is arithmetic: a sign is judged against the promise it recorded, not against the lane
+		// entry, so a review a reclaim carried still speaks for the same promise until the promise changes.
 		const again = doing("1", {
 			review: { by: "lead", at: NOW - 1_000 },
 			log: [
@@ -162,7 +174,7 @@ describe("buildRound", () => {
 				{ lane: "execute", at: NOW, by: "billing-core" },
 			],
 		});
-		expect(buildRound([again], NOW).unreviewed.map((entry) => entry.id)).toEqual(["1"]);
+		expect(buildRound([again], NOW).unreviewed).toEqual([]);
 	});
 
 	test("unreviewed and untouched are the same card when its owner has gone quiet", () => {
@@ -316,22 +328,22 @@ describe("the gate a card owes", () => {
 		expect(gateOf(doing("1", { planPath: "plans/1.md" }))).toBe("review");
 	});
 
-	test("reads a spot-check older than the lane entry as the one still owed", () => {
-		// A reclaim carries a sign back into the pool, so the sign speaks for the execution it was
-		// made in and not for this one: the row could not see this while it read `planPath`.
+	test("answers with a spot-check whatever its lane entry says", () => {
+		// The lane entry is not the question any more: a sign is over a promise, so an older entry does
+		// not stop it speaking.
 		const stale = reviewed(NOW - 60_000, NOW - 61_000);
 		expect(laneSince(stale)).toBe(NOW - 60_000);
-		expect(gateOf(stale)).toBe("review");
+		expect(gateOf(stale)).toBeUndefined();
 	});
 
 	test("answers nothing for an execute card whose spot-check is this execution's", () => {
 		expect(gateOf(reviewed(NOW - 60_000, NOW - 59_000))).toBeUndefined();
 	});
 
-	test("reads a spot-check the card was written after as one still owed", () => {
-		// #599: the queue used to count a sign the `done` gate refuses with "was written after its
-		// spot-check" as already current, so the card was absent from NEEDS YOU when it needed it most.
+	test("keeps answering with a spot-check the card was written after, while the promise holds", () => {
+		// A note or a card-shaped edit cannot change what the run covered, so nothing about a later write
+		// stops the sign speaking.
 		const written = { ...reviewed(NOW - 60_000, NOW - 59_000), updatedAt: NOW - 58_000 };
-		expect(gateOf(written)).toBe("review");
+		expect(gateOf(written)).toBeUndefined();
 	});
 });

@@ -71,6 +71,17 @@ function v2(body = V2_BODY): string {
 	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 2, sections: {}, deviations: [] })}`;
 }
 
+/** The same file, carrying the field notes a review page wrote into its ledger. */
+function v2WithNotes(): string {
+	return `${V2_BODY}\n\n${renderLedger({
+		schema: LEDGER_SCHEMA,
+		revision: 2,
+		sections: {},
+		deviations: [],
+		comments: [{ field: "outcome", author: "lily", text: "say what the 429 answers" }],
+	})}`;
+}
+
 describe("a schema-1 plan as a document", () => {
 	test("the four fields are the promise, as the block words them", () => {
 		const read = readPlanDocument(V1);
@@ -102,6 +113,20 @@ describe("a schema-1 plan as a document", () => {
 });
 
 describe("a schema-2 plan as a document", () => {
+	test("its notes are the ledger's, so the page and the terminal read one list", () => {
+		const read = readPlanDocument(v2WithNotes());
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.comments).toEqual([{ field: "outcome", author: "lily", text: "say what the 429 answers" }]);
+	});
+
+	test("a plan with no notes answers an empty list, not a missing one", () => {
+		const read = readPlanDocument(v2());
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.comments).toEqual([]);
+	});
+
 	test("the promise is read out of the sections, not kept beside them", () => {
 		const read = readPlanDocument(v2());
 		expect(read.ok).toBe(true);

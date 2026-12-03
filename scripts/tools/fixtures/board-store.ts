@@ -208,7 +208,7 @@ export async function seedStore(directory: string, planDir: string, now = Date.n
 			card = await step(
 				card,
 				"move to blocked",
-				{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: spec.notes.at(-1) },
+				{ kind: "move", lane: "blocked", why: spec.notes.at(-1) },
 				owner,
 				at + 3_000,
 			);

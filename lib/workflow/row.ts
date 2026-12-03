@@ -11,14 +11,14 @@
  * The rollup's text is `lib/workflow/round-text.ts`, because `team` prints it too.
  */
 
-import { type Card, dependsOf } from "../board/card.ts";
+import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { DEFAULT_PRIORITY, priorityOf } from "../board/mark.ts";
-import { type CardBlock } from "../board/lane.ts";
+import { type Waiting } from "../board/lane.ts";
 import type { SignRecord } from "../board/sign.ts";
 import { CONTRACT_LINE_OWED } from "../board/contract.ts";
 import { gateOf } from "./round.ts";
-import { LANE_RULES } from "./transitions.ts";
+import { terminal } from "../board/lane.ts";
 import { GATE_WORD } from "./tone.ts";
 import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "./links.ts";
 import { skippedText } from "./skipped.ts";
@@ -171,10 +171,9 @@ function handoffNotTold(card: Card): string {
 	return handoff !== undefined && handoff.told === undefined && card.lane !== "done" ? " · not told" : "";
 }
 
-/** A block as one line: the sentence, and the kind beside it when one was recorded. */
-export function blockText(block: CardBlock): string {
-	const note = block.note ?? "nothing recorded";
-	return block.kind === undefined ? note : `${note} (${block.kind})`;
+/** A park as one line: the sentence saying why. */
+export function blockText(waiting: Waiting): string {
+	return waiting.why;
 }
 
 /**
@@ -200,12 +199,13 @@ function listLine(card: Card): string {
 	const gate = gateOf(card);
 	const owed = gate === undefined ? "" : ` · ${GATE_WORD[gate]}`;
 	const waits = dependsOf(card).length === 0 ? "" : ` · waits on ${cardRefs(dependsOf(card))}`;
-	// The blocked lane carries a fact of its own, and it says it here: the sentence, or the
-	// kind, is one short phrase, so a listing stays one line.
-	const blocked = card.blocked === undefined ? "" : ` · blocked: ${blockText(card.blocked)}`;
-	// A shelf is the one fact a pool card carries that its holder word cannot: the card still reads
+	// The blocked lane carries a fact of its own, and it says it here: the sentence is one short
+	// phrase, so a listing stays one line.
+	const blocked = card.lane === "blocked" && card.waiting !== undefined ? ` · blocked: ${blockText(card.waiting)}` : "";
+	// A park is the one fact a pool card carries that its holder word cannot: the card still reads
 	// unassigned, and the reason it is not work is here.
-	const shelved = card.shelved === undefined ? "" : ` · shelved: ${sanitizeLine(card.shelved.note)}`;
+	const shelved =
+		card.owner === undefined && card.waiting !== undefined ? ` · shelved: ${sanitizeLine(card.waiting.why)}` : "";
 	return `${cardRef(card.id)} ${card.lane} · ${card.title} · ${holder}${urgency}${owed}${waits}${blocked}${shelved}`;
 }
 
@@ -219,11 +219,11 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 	if (card.offeredAt !== undefined && now !== undefined) {
 		lines.push(`  offered: ${ageWords(formatAge(now, card.offeredAt))}, and nobody took it`);
 	}
-	if (card.blocked !== undefined) lines.push(`  blocked: ${blockText(card.blocked)}`);
-	// A shelf's reason is the line a reader acts on, and its bound is the one thing a clock is
-	// needed for: an expired shelf is a sentence here, never a write, because nothing wakes a card.
-	if (card.shelved !== undefined) {
-		lines.push(`  shelved: ${sanitizeLine(card.shelved.note)}${untilClause(card.shelved.until, now)}`);
+	if (card.lane === "blocked" && card.waiting !== undefined) lines.push(`  blocked: ${blockText(card.waiting)}`);
+	// A park's reason is the line a reader acts on, and its bound is the one thing a clock is
+	// needed for: an expired park is a sentence here, never a write, because nothing wakes a card.
+	if (card.owner === undefined && card.waiting !== undefined) {
+		lines.push(`  shelved: ${sanitizeLine(card.waiting.why)}${untilClause(card.waiting.until, now)}`);
 	}
 	if (priorityOf(card) !== DEFAULT_PRIORITY) lines.push(`  priority: ${priorityOf(card)}`);
 	// The card stores the path resolved, so the line is shortened the way the `write` action shows
@@ -246,7 +246,7 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 		// for, and a reader deciding whether to run it is reading the contract. A card that still owes
 		// one says so, because the refusal that would tell its holder is a move away.
 		if (card.contract.verify !== undefined) lines.push(`  verify: ${card.contract.verify}`);
-		else if (!LANE_RULES[card.lane].terminal) lines.push(`  verify: ${CONTRACT_LINE_OWED}`);
+		else if (!terminal(card.lane)) lines.push(`  verify: ${CONTRACT_LINE_OWED}`);
 		const approved = card.contract.approved;
 		lines.push(`  approved: ${approved === undefined ? "nobody yet" : `${approved.by}${notTold(approved, card)}`}`);
 	}
@@ -262,7 +262,8 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 	}
 	// The merge the review became, beside the sign it came from: the one question a finished card
 	// could not answer before — which commit is this — is answered without leaving the transcript.
-	if (card.landed !== undefined) lines.push(`  landed: ${card.landed.sha.slice(0, 7)}`);
+	if (card.landed !== undefined && card.landed.sha !== CLOSE_BY_INSTRUCTION)
+		lines.push(`  landed: ${card.landed.sha.slice(0, 7)}`);
 
 	if (card.paths.length > 0) lines.push(`  paths: ${card.paths.join(", ")}`);
 	if (dependsOf(card).length > 0) lines.push(`  waits on: ${waitingOf(card, board)}`);

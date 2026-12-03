@@ -25,6 +25,7 @@ import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "
 import { createTeardown } from "../../lib/host/teardown.ts";
 import { mintToken } from "../../lib/http/index.ts";
 import { stripFeedback, type PlanAnnotation } from "./feedback.ts";
+import type { FieldNote } from "./field-note.ts";
 import type { PlanStore, StoredPlan } from "./plans.ts";
 import type { SectionDigest } from "./plan-text.ts";
 import type { ReviewCaller } from "./types.ts";
@@ -321,13 +322,18 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		 * neither touches another writer's markers, and both refuse a plan that
 		 * changed since the page was rendered.
 		 */
-		const save = async (annotations: PlanAnnotation[], caller: ReviewCaller, rev: string): Promise<SaveResult> => {
+		const save = async (
+			annotations: PlanAnnotation[],
+			notes: readonly FieldNote[],
+			caller: ReviewCaller,
+			rev: string,
+		): Promise<SaveResult> => {
 			const { role } = caller;
 			// The revision the request named travels with the write, so the store checks it and
 			// writes in one turn instead of trusting a value the session kept for other pages.
 			const write = { store, cwd, path: plan.path, rev };
 			if (role === "owner") {
-				const saved = await saveOwnerAnnotations(write, annotations);
+				const saved = await saveOwnerAnnotations(write, annotations, notes);
 				if (!saved.ok) return saved;
 				savedPlan = saved.plan;
 				streams.broadcast("comment");
@@ -338,6 +344,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			const posted = await postReviewerAnnotations(
 				{ ...write, caller, taken: tokens.namesExcept(caller) },
 				annotations,
+				notes,
 			);
 			if (!posted.save.ok) return posted.save;
 			caller.name ??= posted.save.author;

@@ -24,6 +24,13 @@ export interface SettleDeps {
 	mine(): readonly { author?: string }[];
 	annotations(): readonly { author?: string }[];
 	/**
+	 * The field notes the page holds: the plan's own plus this tab's, sent with every save so the
+	 * store replaces this writer's notes at the rows they name rather than appending twice.
+	 */
+	notes(): readonly { field: string; index?: number; text: string; author?: string }[];
+	/** The field notes this writer may write: her own, when she is a reviewer. */
+	mineNotes(): readonly { field: string; index?: number; text: string; author?: string }[];
+	/**
 	 * The revision this page rendered, which every write posts back.
 	 *
 	 * The server checks it inside the store's write turn, so a save from a page whose plan
@@ -85,7 +92,11 @@ export function submitAnnotations(
 ): Promise<SettleResult> {
 	const payload = deps.role() === "reviewer" ? deps.mine() : deps.annotations();
 	return deps
-		.post(url + "?token=" + encodeURIComponent(deps.token()), { annotations: payload, rev: deps.rev() })
+		.post(url + "?token=" + encodeURIComponent(deps.token()), {
+			annotations: payload,
+			notes: deps.role() === "reviewer" ? deps.mineNotes() : deps.notes(),
+			rev: deps.rev(),
+		})
 		.then((result) => {
 			if (result.ok) {
 				deps.markClean();

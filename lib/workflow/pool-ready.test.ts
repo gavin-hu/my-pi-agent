@@ -80,7 +80,7 @@ describe("the pool's ready half", () => {
 	test("a shelf wins over a signature, and a held card is never in the pool at all", () => {
 		const round = buildRound(
 			[
-				signed("1", { shelved: { note: "waiting on the release", at: NOW, by: "gavin" } }),
+				signed("1", { waiting: { why: "waiting on the release", by: "gavin", at: NOW } }),
 				signed("2", { lane: "plan", owner: { id: "s-1", label: "billing-core" } }),
 			],
 			NOW,
@@ -96,7 +96,7 @@ describe("the pool's ready half", () => {
 		const cards = [
 			pool("1"),
 			pool("2", { contract: { ...SIGNED, approved: undefined }, planPath: "plans/2.md" }),
-			pool("3", { shelved: { note: "later", at: NOW, by: "gavin" } }),
+			pool("3", { waiting: { why: "later", by: "gavin", at: NOW } }),
 			pool("4", { lane: "plan", owner: { id: "s-1", label: "billing-core" } }),
 		];
 		const round = buildRound(cards, NOW);

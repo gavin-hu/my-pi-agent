@@ -1,24 +1,48 @@
 /**
- * The lane table: the words every surface prints, the ownership and terminal rules
- * `isCard` and the lifecycle read, and the transition matrix the tool generates from.
+ * The lane record: the five lanes, the words every surface prints, and the derivation that puts a
+ * card in one.
  *
- * A lane table is only worth having if the surfaces cannot spell a lane a second way, so
- * what is pinned here is the table's shape — one rule per lane, one route per pair, and no
- * route back into the pool or out of `done`.
+ * A lane table is only worth having if the surfaces cannot spell a lane a second way, so what is
+ * pinned here is the table's shape — one word per lane — and {@link laneOf}'s order, which is the
+ * whole rule: a landed card is done, a parked owned card is blocked, an approval that still speaks
+ * opens execute, an owned card is being planned, and nobody's card is in the pool.
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "./card.ts";
-import { isLane, LANES } from "./lane.ts";
-import {
-	LANE_RULES,
-	laneIndex,
-	movableLanes,
-	targetsFrom,
-	transitionOf,
-	TRANSITIONS,
-	workStartedAt,
-} from "../workflow/transitions.ts";
+import { CARD_VERSION, type Card as CardRecord } from "./card.ts";
+import { isLane, LANES, laneIndex, laneOf, OWNERLESS_LANES, pulled, terminal, type Waiting } from "./lane.ts";
+import { promiseEvidence } from "./sign.ts";
+import { LANE_WORDS } from "../workflow/tone.ts";
+
+/** A card whose facts derive `lane`, with only the fields the derivation reads set. */
+function facts(overrides: Partial<CardRecord> = {}): CardRecord {
+	return {
+		v: CARD_VERSION,
+		id: "4",
+		title: "One",
+		lane: "backlog",
+		paths: [],
+		notes: [],
+		notesDropped: 0,
+		rev: 1,
+		createdAt: 1,
+		updatedAt: 1,
+		by: "lead",
+		...overrides,
+	};
+}
+
+const WAITING: Waiting = { why: "legal", by: "lead", at: 1 };
+const CONTRACT = { goal: "g", acceptance: "a", scopeOut: "s" };
+const approvedContract = (base: CardRecord) => ({
+	...CONTRACT,
+	approved: {
+		by: "the person",
+		at: 1,
+		person: true as const,
+		evidence: promiseEvidence({ contract: CONTRACT, planPath: base.planPath }),
+	},
+});
 
 describe("the lane table", () => {
 	test("is the five lanes, in the order every surface reads them", () => {
@@ -29,17 +53,17 @@ describe("the lane table", () => {
 
 	test("gives every lane a word, an empty word, and a role", () => {
 		for (const lane of LANES) {
-			const rule = LANE_RULES[lane];
-			expect(rule.label, lane).not.toBe("");
-			expect(rule.empty, lane).not.toBe("");
-			expect(["muted", "warn", "accent", "danger", "success"]).toContain(rule.role);
+			const word = LANE_WORDS[lane];
+			expect(word.label, lane).not.toBe("");
+			expect(word.empty, lane).not.toBe("");
+			expect(["muted", "warn", "accent", "danger", "success"]).toContain(word.role);
 		}
 	});
 
-	test("has one ownerless lane and one terminal one, which is what the card invariant reads", () => {
-		expect(LANES.filter((lane) => LANE_RULES[lane].ownerless)).toEqual(["backlog"]);
-		expect(LANES.filter((lane) => LANE_RULES[lane].terminal)).toEqual(["done"]);
-		expect(LANES.filter((lane) => LANE_RULES[lane].pulled)).toEqual(["plan", "execute"]);
+	test("has one ownerless lane, one terminal one, and two pulled", () => {
+		expect([...OWNERLESS_LANES]).toEqual(["backlog"]);
+		expect(LANES.filter(terminal)).toEqual(["done"]);
+		expect(LANES.filter(pulled)).toEqual(["plan", "execute"]);
 	});
 
 	test("recognizes a lane, and refuses anything else", () => {
@@ -50,66 +74,41 @@ describe("the lane table", () => {
 	});
 });
 
-describe("the transitions", () => {
-	test("is the flow, and nothing else", () => {
-		expect(TRANSITIONS.map((transition) => `${transition.from}->${transition.to}`)).toEqual([
-			"backlog->plan",
-			"plan->execute",
-			"plan->blocked",
-			"execute->plan",
-			"execute->blocked",
-			"execute->done",
-			"blocked->plan",
-			"blocked->execute",
-		]);
+describe("laneOf", () => {
+	test("puts nobody's card in the pool", () => {
+		const card = facts();
+		expect(laneOf(card)).toBe("backlog");
+		// A park on a pool card is a shelf: it stays in the pool and keeps its reason.
+		expect(laneOf({ ...card, waiting: WAITING })).toBe("backlog");
 	});
 
-	test("carries the gates each route needs, and the same ones at both doors into execute", () => {
-		expect(transitionOf("plan", "execute")?.needs).toEqual(["waiting", "contract", "artifact", "approval"]);
-		expect(transitionOf("blocked", "execute")?.needs).toEqual(transitionOf("plan", "execute")?.needs);
-		expect(transitionOf("execute", "done")?.needs).toEqual(["waiting", "review", "landing", "artifact"]);
-		expect(transitionOf("plan", "blocked")?.needs).toEqual(["blocker"]);
-		// The dependency gate is the pull's and `execute`'s, not planning's: the wait is read
-		// against the contract, so a blocked card comes back to `plan` with one unfinished.
-		expect(transitionOf("blocked", "plan")?.needs).toEqual([]);
-		expect(transitionOf("execute", "plan")?.needs).toEqual([]);
+	test("puts an owned card in plan until its approval speaks", () => {
+		const owner = { label: "billing-core" };
+		expect(laneOf(facts({ owner }))).toBe("plan");
+		const card = facts({ owner });
+		expect(laneOf({ ...card, contract: approvedContract(card) })).toBe("execute");
 	});
 
-	test("offers no route into the pool and none out of done", () => {
-		for (const lane of LANES) expect(transitionOf(lane, "backlog"), lane).toBeUndefined();
-		for (const lane of LANES) expect(transitionOf("done", lane), lane).toBeUndefined();
-		expect(targetsFrom("backlog")).toEqual(["plan"]);
-		expect(targetsFrom("blocked")).toEqual(["plan", "execute"]);
-		expect(targetsFrom("done")).toEqual([]);
+	test("puts an owned park in blocked, and keeps the pool a park apart", () => {
+		const owner = { label: "billing-core" };
+		expect(laneOf(facts({ owner, waiting: WAITING }))).toBe("blocked");
+		// A pool card with a park is a shelf, not a blocked card: no lane owns it.
+		expect(laneOf(facts({ waiting: WAITING }))).toBe("backlog");
 	});
 
-	test("names the lanes a tool accepts: everything but the pool", () => {
-		expect(movableLanes()).toEqual(["plan", "execute", "blocked", "done"]);
+	test("puts a landed card in done, whatever else it carries", () => {
+		const owner = { label: "billing-core" };
+		const card = facts({ owner, waiting: WAITING });
+		expect(laneOf({ ...card, landed: { sha: "abc1234", at: 2 } })).toBe("done");
 	});
-});
 
-describe("when the card's work began", () => {
-	test("answers the first entry into execute, not the latest", () => {
-		// The reclaim shape: the card worked, was put back, and came back to `execute` afterwards. Its
-		// lane age is the later entry; the work began at the first one, which is the window a landing
-		// has to sit inside.
-		const card: Pick<Card, "log" | "createdAt"> = {
-			createdAt: 1_000,
-			log: [
-				{ lane: "backlog", by: "lead", at: 2_000 },
-				{ lane: "plan", by: "lead", at: 3_000 },
-				{ lane: "execute", by: "lead", at: 4_000 },
-				{ lane: "backlog", by: "lead", at: 5_000 },
-				{ lane: "execute", by: "lead", at: 6_000 },
-			],
+	test("follows an approval the card has outgrown back to plan", () => {
+		const owner = { label: "billing-core" };
+		const card = facts({ owner });
+		const changed: CardRecord = {
+			...card,
+			contract: { ...approvedContract(card), goal: "a different promise" },
 		};
-		expect(workStartedAt(card)).toBe(4_000);
-	});
-
-	test("falls back to creation for a card that never worked, and for one whose first entry dropped off", () => {
-		// The log is capped and drops its oldest lines first, so the fallback is live: creation is
-		// earlier than any landing, which keeps the window wide rather than narrowing it.
-		expect(workStartedAt({ createdAt: 1_000, log: [{ lane: "plan", by: "lead", at: 2_000 }] })).toBe(1_000);
-		expect(workStartedAt({ createdAt: 1_000 })).toBe(1_000);
+		expect(laneOf(changed)).toBe("plan");
 	});
 });

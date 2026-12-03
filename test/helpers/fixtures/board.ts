@@ -13,6 +13,7 @@
  */
 
 import { type Card, CARD_VERSION } from "../../../lib/board/card.ts";
+import { promiseEvidence } from "../../../lib/board/sign.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
 import { TUI_TOKENS, type TuiRole } from "../../../lib/tui/tokens.ts";
 import type { RoundSummary } from "../../../lib/workflow/round.ts";
@@ -118,4 +119,18 @@ export function resultRollup(groups: Partial<RoundSummary> = {}): RoundSummary {
 /** The bracket `coloringTheme` paints a role with, so a case can name the tone it expects. */
 export function paintedRole(role: TuiRole): string {
 	return `[${TUI_TOKENS[role]}]`;
+}
+
+/**
+ * The approval that makes a hand-written card `execute`: four empty lines, and the promise they
+ * carry. A file a case edits by hand has no `readCard` to stamp its sign, so this is the fact it has
+ * to state for the lane to derive.
+ */
+export function executeApproval(at: number) {
+	return {
+		goal: "",
+		acceptance: "",
+		scopeOut: "",
+		approved: { by: "the person", at, person: true as const, evidence: promiseEvidence({}) },
+	};
 }

@@ -12,6 +12,7 @@
  */
 
 import { claimAuthor, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
+import { FieldNoteRefused, type FieldNote } from "./field-note.ts";
 import { pageRevision } from "./plan-text.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "./plans.ts";
 import type { ReviewCaller } from "./types.ts";
@@ -51,6 +52,9 @@ const GONE = { ok: false, status: 404, message: "The plan file is gone." } as co
 function refused(error: unknown): { ok: false; status: number; message: string } {
 	const message = error instanceof Error ? error.message : String(error);
 	if (error instanceof PlanMovedError) return { ok: false, status: 409, message };
+	// A note the plan cannot show is the request's fault, which is why the writer carries its own
+	// status rather than being reported as ours.
+	if (error instanceof FieldNoteRefused) return { ok: false, status: error.status, message };
 	return { ok: false, status: error instanceof PlanTooLargeError ? 413 : 500, message };
 }
 
@@ -81,13 +85,17 @@ async function verified(
 export async function saveOwnerAnnotations(
 	deps: WriteDeps,
 	annotations: readonly PlanAnnotation[],
+	notes: readonly FieldNote[] = [],
 ): Promise<OwnerWrite> {
 	const check = await verified(deps);
 	if (!check.ok) return check;
 	try {
 		// The store re-checks the same revision inside its own turn, so a `steps` tick cannot
 		// land between the read above and the write below.
-		const plan = await deps.store.saveFeedback(deps.cwd, deps.path, [...annotations], { expect: deps.rev });
+		const plan = await deps.store.saveFeedback(deps.cwd, deps.path, [...annotations], {
+			expect: deps.rev,
+			...(notes.length === 0 ? {} : { notes }),
+		});
 		return { ok: true, plan };
 	} catch (error) {
 		return refused(error);
@@ -116,6 +124,7 @@ export type ReviewerWrite = { save: SaveResult; count: number };
 export async function postReviewerAnnotations(
 	deps: ReviewerWriteDeps,
 	annotations: readonly PlanAnnotation[],
+	notes: readonly FieldNote[] = [],
 ): Promise<ReviewerWrite> {
 	const check = await verified(deps);
 	if (!check.ok) return { save: check, count: 0 };
@@ -123,7 +132,11 @@ export async function postReviewerAnnotations(
 	if (!("name" in claim)) return { save: { ok: false, status: claim.status, message: claim.message }, count: 0 };
 	const own = annotations.filter((annotation) => normalizeAuthor(annotation.author) === claim.name);
 	try {
-		await deps.store.saveFeedback(deps.cwd, deps.path, own, { author: claim.name, expect: deps.rev });
+		await deps.store.saveFeedback(deps.cwd, deps.path, own, {
+			author: claim.name,
+			expect: deps.rev,
+			...(notes.length === 0 ? {} : { notes }),
+		});
 		return { save: { ok: true, author: claim.name }, count: own.length };
 	} catch (error) {
 		return { save: refused(error), count: 0 };

@@ -54,7 +54,7 @@ describe("a contract stored before the fourth line was required", () => {
 		// The card is in `execute`, where `contract` is refused: the route has to send it back to
 		// `plan` first, which is the sentence #602 caught naming the wrong door.
 		expect(noVerifyCommand(legacyCard())).toBe(
-			"#4's contract names no `verify` command, so there is no run for its spot-check: its holder's route — move it back to plan, then record it with `contract`. The approval that drops is signed again with `approve` or `/board sign 4`.",
+			"#4's contract names no `verify` command, so there is no run for its spot-check: its holder's route — record it with `contract`. The approval that drops is signed again with `approve` or `/board sign 4`.",
 		);
 	});
 });

@@ -23,14 +23,14 @@ import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, signatureOf } from "../board/card.ts";
 import { priorityOf, type Priority } from "../board/mark.ts";
 import type { Skip } from "../board/mark.ts";
-import { LANES, type Lane } from "../board/lane.ts";
+import { LANES, type Lane, laneIndex, OWNERLESS_LANES, pulled, terminal } from "../board/lane.ts";
 import { LANE_WORDS, type LaneRole } from "./tone.ts";
 import { limitOf } from "./limits.ts";
 import { DEFAULT_WIP, type WipLimits } from "../board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
 import { noRecordOf, withLiveOwner } from "./round-text.ts";
-import { contractRoute, LANE_RULES, laneIndex } from "./transitions.ts";
+import { contractRoute } from "./artifact.ts";
 import { buildRound, type RoundSummary } from "./round.ts";
 import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../team/tab.ts";
 
@@ -59,7 +59,7 @@ export interface LaneFacts {
 
 /** One lane's facts, derived from the rule table rather than stated a second time. */
 export function laneFacts(lane: Lane): LaneFacts {
-	const rule = LANE_RULES[lane];
+	const rule = { ownerless: OWNERLESS_LANES.includes(lane), terminal: terminal(lane), pulled: pulled(lane) };
 	return {
 		order: laneIndex(lane),
 		ownerless: rule.ownerless,
@@ -538,7 +538,7 @@ function viewCardOf(
 	// A shelf and an offer are decisions the card is under, and a takeable card outranks
 	// neither: the pool's precedence is settled here, not in a fragment.
 	const ready =
-		card.lane === "backlog" && card.shelved === undefined && card.offeredAt === undefined
+		card.lane === "backlog" && card.waiting === undefined && card.offeredAt === undefined
 			? readiedBy(card, index)
 			: undefined;
 	const since = laneSince(card);
