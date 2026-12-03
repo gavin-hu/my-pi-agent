@@ -526,7 +526,7 @@ test/
   doc-links.test.ts        # every relative link, anchor, and table cell in the doc tree
   suite-sizes.test.ts      # the 400-line suite bar: every oversized suite named at its height, and a falling total
   drift.test.ts            # the doc word budgets, the entry README catalog, and the cited-path floor
-  deferrals.test.ts        # one deferral site for the shared bytefly.json document, per extension
+  deferrals.test.ts        # one deferral site per module an entry defers, and the row naming the card that will fix it
   lib-index.test.ts        # lib/README rows: every module has one, its prose is at most 40 words, and the total falls
   docs-parity.test.ts      # README.md and README.zh-CN.md: sections, tables, and links
   doc-counts.test.ts       # every count a doc states, derived from the manifest, skills/, themes/, and the registered tools
