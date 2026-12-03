@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { RosterSession } from "../session/roster.ts";
+import { SESSION_TTL_MS } from "../session/roster.ts";
 import { buildView } from "../workflow/view.ts";
 
 const NOW = 5_000;
@@ -85,5 +86,33 @@ describe("the name a session's row carries", () => {
 		]);
 		expect(view.sig).toContain("s-one:");
 		expect(view.sig).toContain("s-two:");
+	});
+});
+
+describe("the clock a session's activity word is read against", () => {
+	const TURN = NOW - 120_000;
+
+	test("carries the turn's start beside the word, so the row can say how long", () => {
+		// The word alone cannot tell a long think from a stuck one: the age is the turn's own clock, and
+		// it rides the row so the pill can print it without a second read of the record.
+		const view = viewOf([record({ turnAt: TURN })]);
+		expect(view.teammates?.map((mate) => [mate.working, mate.turnAt])).toEqual([[true, TURN]]);
+	});
+
+	test("does not believe a turn the heartbeat no longer backs", () => {
+		// A process killed mid-run leaves `turnAt` behind, so the pair is read only beside a fresh
+		// heartbeat: what the page then draws is the quiet row, and that row carries no turn at all.
+		const view = viewOf([record({ turnAt: TURN, lastSeen: NOW - SESSION_TTL_MS - 1 })]);
+		expect(view.teammates?.map((mate) => [mate.state, mate.working, mate.turnAt])).toEqual([
+			["quiet", undefined, undefined],
+		]);
+	});
+
+	test("a turn beginning is news, so the frame signs it", () => {
+		// The start is fixed for the length of a turn and the age moves every second: signing the start
+		// is one frame per turn, while signing the age would be one per second.
+		const before = viewOf([record({ turnAt: TURN })]);
+		const after = viewOf([record({ turnAt: TURN + 60_000 })]);
+		expect(after.sig).not.toBe(before.sig);
 	});
 });
