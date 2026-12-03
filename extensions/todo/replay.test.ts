@@ -165,4 +165,16 @@ describe("todo through one session", () => {
 		});
 		expect(again).toBeUndefined();
 	});
+
+	test("a session that ended draws no list and refuses a call", async () => {
+		const view = await open();
+		await view.call(TODO_TOOL, { todos: OPEN_LIST });
+
+		await view.shutdown();
+
+		expect(view.closed).toBe(true);
+		expect(railOf(view)).toBeUndefined();
+		// The same state `goal` proves: at two consumers it is the kernel's contract, not one hook's.
+		await expect(view.call(TODO_TOOL, { todos: OPEN_LIST })).rejects.toThrow(/shut down/);
+	});
 });
