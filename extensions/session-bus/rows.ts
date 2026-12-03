@@ -78,7 +78,11 @@ export interface RecordFact {
  * (`format.ts`'s `formatStatus`), so one record cannot read `working` here and something else there.
  */
 export function markOf(session: SessionRow["session"]): PresenceWord | undefined {
-	return presenceWord({ state: session.state, listening: session.watching?.armed, ...(session.turnAt === undefined ? {} : { turnAt: session.turnAt }) });
+	return presenceWord({
+		state: session.state,
+		listening: session.watching?.armed,
+		...(session.turnAt === undefined ? {} : { turnAt: session.turnAt }),
+	});
 }
 
 /** The roster's word for a peer that is on the bus and not reading its mail. */

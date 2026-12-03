@@ -43,7 +43,9 @@ async function bus(): Promise<{ dir: string; session: SessionBus; store: ReturnT
 		alive: (pid) => pid !== DEAD_PID,
 		startTokenFn: () => "started-here",
 	});
-	await session.start(fakeCtx({ cwd: "/repo", sessionId: "h1", sessionName: "me", mode: "tui", hasUI: true }).ctx as ExtensionContext);
+	await session.start(
+		fakeCtx({ cwd: "/repo", sessionId: "h1", sessionName: "me", mode: "tui", hasUI: true }).ctx as ExtensionContext,
+	);
 	// The door is a join's, as `discard` is: this session's own id is one of the two things the
 	// guard compares, and a session on no bus has no row for the store to keep out of reach.
 	await session.register({ listen: false });

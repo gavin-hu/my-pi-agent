@@ -34,12 +34,7 @@ describe("the Store tab", () => {
 		const ids = storeRows(bus()).flatMap((row) =>
 			row.kind === "session" ? [row.row.session.id] : row.kind === "message" ? [row.message.id] : [],
 		);
-		expect(ids).toEqual([
-			"dead-old",
-			"dead-new",
-			"m-old",
-			"m-new",
-		]);
+		expect(ids).toEqual(["dead-old", "dead-new", "m-old", "m-new"]);
 	});
 
 	test("leaves a running session out: nobody owns only what has no owner", () => {

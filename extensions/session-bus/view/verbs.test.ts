@@ -166,9 +166,7 @@ describe("the board's verb table", () => {
 		if (empty.kind !== "session") throw new Error("not a session row");
 		empty.row.session.unread = 0;
 		const none = verb("x").press(empty, context());
-		expect(none.kind === "ask" ? none.prompt : "").toBe(
-			"Remove backend's record? It holds no unread mail. y/N",
-		);
+		expect(none.kind === "ask" ? none.prompt : "").toBe("Remove backend's record? It holds no unread mail. y/N");
 		expect(await answer(pressed)).toBe("Removed backend's record; its mail is unaccounted now.");
 		expect(removed).toEqual(["fedcba654321"]);
 	});
