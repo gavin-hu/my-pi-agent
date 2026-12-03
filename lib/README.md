@@ -57,6 +57,7 @@ one flat namespace.
 | [`host/mode-state.ts`](./host/mode-state.ts) | Plan mode as the branch carries it: `SessionMode`, `SESSION_MODES`, `isSessionMode`, `PLAN_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`. |
 | [`host/notice.ts`](./host/notice.ts) | The shared transcript notice: `NOTICE_TYPE`, `NoticeDetails`, `NoticeItem`, `noticeMessage`, `isNotice`, `pruneStaleNotices`, `retainNewest`. |
 | [`host/pdf.ts`](./host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: `pdfGuidance`, `PdfUnavailableError`, `pdfTextFromResult`, the lazy `extractPdfText`. |
+| [`host/teardown.ts`](./host/teardown.ts) | A shutdown that hands the host nothing: `createTeardown`, `TEARDOWN_MS`, `StartHandle`, `CloseOptions`, `Teardown`. |
 | [`host/pending.ts`](./host/pending.ts) | The drain's contract: `PENDING_CONTEXT_MARKER`, `PENDING_NUDGE_CHANNEL`, `PENDING_COLLECT_CHANNEL`, `PENDING_SETTLE_CHANNEL`, `PendingBurst`, `PendingCollectEvent`, `PendingSettleEvent`, `pendingText`, `pendingDetails`, `pendingNotice`. |
 | [`host/pi-invocation.ts`](./host/pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent` and bytefly's doctor surface. |
 | [`host/policy.ts`](./host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isReadCall`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |

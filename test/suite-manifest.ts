@@ -640,6 +640,7 @@ export const ROOT_SUITES: readonly string[] = [
 	"extension-load",
 	"layout",
 	"layering",
+	"lifecycle",
 	"lib-index",
 	"lock",
 	"module-sizes",
