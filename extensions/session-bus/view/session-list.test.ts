@@ -30,10 +30,11 @@ describe("the /sessions screen", () => {
 		releases: string[];
 		discards: string[][];
 		replies: Array<[string, string]>;
+		removed: string[];
 	}
 
 	function events(): Events {
-		return { renders: 0, closed: false, toggles: [], releases: [], discards: [], replies: [] };
+		return { renders: 0, closed: false, toggles: [], releases: [], discards: [], replies: [], removed: [] };
 	}
 
 	function screen(initial: BoardSnapshot, recorded: Events): SessionListComponent {
@@ -58,6 +59,10 @@ describe("the /sessions screen", () => {
 				reply: async (message, text) => {
 					recorded.replies.push([message.id, text]);
 					return `Replied to ${message.fromLabel}.`;
+				},
+				removeRecord: async (id) => {
+					recorded.removed.push(id);
+					return `Removed ${id}'s record.`;
 				},
 			},
 			onClose: () => {

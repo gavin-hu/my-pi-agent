@@ -104,6 +104,8 @@ export interface SessionListCallbacks {
 	discard(ids: readonly string[]): Promise<DiscardResult>;
 	/** Send a line back as a reply to one message, returning the line to show. */
 	reply(message: BusMessage, text: string): Promise<string>;
+	/** Remove a record whose process is gone, returning the line to show. */
+	removeRecord(id: string): Promise<string>;
 }
 
 interface SessionListOptions {
@@ -394,6 +396,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			release: (path) => this.callbacks.releaseClaim(path),
 			discard: (ids) => this.callbacks.discard(ids),
 			reply: (message, text) => this.callbacks.reply(message, text),
+			removeRecord: (id) => this.callbacks.removeRecord(id),
 		};
 	}
 

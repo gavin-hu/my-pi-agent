@@ -30,6 +30,8 @@ export interface VerbContext {
 	discard(ids: readonly string[]): Promise<DiscardResult>;
 	/** Send the line back as a reply to `message`, answered with the delivery's own sentence. */
 	reply(message: BusMessage, text: string): Promise<string>;
+	/** Remove a record whose process is gone, answered with the line to show. */
+	removeRecord(id: string): Promise<string>;
 }
 
 /**
@@ -45,6 +47,8 @@ const removal: Verb<BoardRow, VerbContext> = {
 	hint(row, ctx) {
 		if (row?.kind === "message") return "discard";
 		if (row?.kind === "claim" && row.claim.owner === ctx.me) return "release";
+		// A dead record is the one session row a person may end: its process is gone, so nobody owns it.
+		if (row?.kind === "session" && row.row.session.state === "gone") return "remove";
 		return undefined;
 	},
 	press(row, ctx) {
@@ -54,7 +58,7 @@ const removal: Verb<BoardRow, VerbContext> = {
 			case "claim":
 				return pressRelease(row.claim, ctx);
 			case "session":
-				return { kind: "say", text: sessionDoor(row.row) };
+				return row.row.session.state === "gone" ? pressRemove(row.row, ctx) : { kind: "say", text: sessionDoor(row.row) };
 			default:
 				return { kind: "none" };
 		}
@@ -103,7 +107,22 @@ export function discardLine(result: DiscardResult, message: BusMessage): string 
 	return "Not discarded: that message is not waiting on this bus any more.";
 }
 
-/** The door a session row points at, said rather than offered: a row is not a thing `x` removes. */
+/** The question and the answer for a record whose process is gone: its mail stays, unaccounted. */
+function pressRemove(row: SessionRow, ctx: VerbContext): VerbPress {
+	const label = sanitizeLine(row.session.label);
+	const unread = row.session.unread;
+	const question =
+		unread === 0
+			? `Remove ${label}'s record? It holds no unread mail. y/N`
+			: `Remove ${label}'s record? Its ${unread} unread ${unread === 1 ? "message stays" : "messages stay"}, as unaccounted. y/N`;
+	return {
+		kind: "ask",
+		prompt: question,
+		run: () => ctx.removeRecord(row.session.id),
+	};
+}
+
+/** The door a live session row points at, said rather than offered: a row is not a thing `x` removes. */
 export function sessionDoor(row: SessionRow): string {
 	return row.self
 		? "That is you: `/team leave` takes this session off the bus."

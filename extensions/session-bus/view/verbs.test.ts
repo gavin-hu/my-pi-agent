@@ -32,6 +32,7 @@ function context(overrides: Partial<VerbContext> = {}): VerbContext {
 		release: async () => true,
 		discard: async (ids) => ({ discarded: [...ids], kept: [] }),
 		reply: async () => "Delivered to backend (2-b).",
+		removeRecord: async (id) => `Removed ${id}'s record.`,
 		...overrides,
 	};
 }
@@ -70,6 +71,18 @@ function sessionRow(self: boolean): BoardRow {
 	return { kind: "session", row };
 }
 
+/** A peer's row whose process is gone: the one session row `x` removes. */
+function goneRow(): BoardRow {
+	const row = sessionRows({
+		...busBoard(),
+		sessions: busBoard().sessions.map((session) =>
+			session.id === "fedcba654321" ? { ...session, state: "gone" as const } : session,
+		),
+	}).find((candidate) => candidate.session.id === "fedcba654321");
+	if (!row) throw new Error("the fixture lost the peer");
+	return { kind: "session", row };
+}
+
 /** The line a press answers, run rather than shown so a case can read it. */
 async function answer(pressed: VerbPress): Promise<string> {
 	if (pressed.kind !== "run" && pressed.kind !== "ask") throw new Error(`not a run: ${pressed.kind}`);
@@ -85,6 +98,8 @@ describe("the board's verb table", () => {
 		// press still answers, which is what the two cases below pin.
 		expect(verb("x").hint(claims().peer, ctx)).toBeUndefined();
 		expect(verb("x").hint(sessionRow(true), ctx)).toBeUndefined();
+		// A dead record is nobody's, so it is the one session row the key offers to remove.
+		expect(verb("x").hint(goneRow(), ctx)).toBe("remove");
 		expect(verb("x").hint(undefined, ctx)).toBeUndefined();
 	});
 
@@ -123,6 +138,39 @@ describe("the board's verb table", () => {
 		const peer = verb("x").press(sessionRow(false), context());
 		expect(peer).toEqual({ kind: "say", text: "A peer's row is its own: it leaves when its process does." });
 		expect(sessionDoor(sessionRows(busBoard())[0] as never)).toContain("/team leave");
+	});
+
+	test("x on a gone row asks to remove the record, and names the mail that stays", async () => {
+		const removed: string[] = [];
+		const pressed = verb("x").press(
+			goneRow(),
+			context({
+				removeRecord: async (id) => {
+					removed.push(id);
+					return "Removed backend's record; its mail is unaccounted now.";
+				},
+			}),
+		);
+		expect(pressed.kind === "ask" ? pressed.prompt : "").toBe(
+			"Remove backend's record? Its 3 unread messages stay, as unaccounted. y/N",
+		);
+		// A record with one message reads as one, and one with none says so rather than counting zero.
+		const one = goneRow();
+		if (one.kind !== "session") throw new Error("not a session row");
+		one.row.session.unread = 1;
+		const single = verb("x").press(one, context());
+		expect(single.kind === "ask" ? single.prompt : "").toBe(
+			"Remove backend's record? Its 1 unread message stays, as unaccounted. y/N",
+		);
+		const empty = goneRow();
+		if (empty.kind !== "session") throw new Error("not a session row");
+		empty.row.session.unread = 0;
+		const none = verb("x").press(empty, context());
+		expect(none.kind === "ask" ? none.prompt : "").toBe(
+			"Remove backend's record? It holds no unread mail. y/N",
+		);
+		expect(await answer(pressed)).toBe("Removed backend's record; its mail is unaccounted now.");
+		expect(removed).toEqual(["fedcba654321"]);
 	});
 
 	test("m is offered on an ask this inbox holds, and nowhere a send would refuse it", () => {
@@ -175,10 +223,11 @@ describe("a press on the board", () => {
 		renders: number;
 		discards: string[][];
 		replies: Array<[string, string]>;
+		removed: string[];
 	}
 
 	function events(): Recorded {
-		return { renders: 0, discards: [], replies: [] };
+		return { renders: 0, discards: [], replies: [], removed: [] };
 	}
 
 	function board(overrides: Partial<SessionStatus> = {}, messages: BusMessage[] = []): BoardSnapshot {
@@ -199,6 +248,10 @@ describe("a press on the board", () => {
 				reply: async (message, text) => {
 					recorded.replies.push([message.id, text]);
 					return `Replied to ${message.fromLabel}.`;
+				},
+				removeRecord: async (id) => {
+					recorded.removed.push(id);
+					return `Removed ${id}'s record.`;
 				},
 			},
 			onClose: () => {},

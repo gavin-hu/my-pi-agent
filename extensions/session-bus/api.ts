@@ -167,6 +167,16 @@ export interface SessionChannel {
 	 * refuses an id one of those holds, so a mistaken id costs a sentence rather than somebody's mail.
 	 */
 	discard(ids: readonly string[]): Promise<DiscardResult>;
+	/**
+	 * Remove a record nobody owns: a session whose process is gone.
+	 *
+	 * No tool action calls this: a record is the evidence of who was here, and a person clears it in a
+	 * screen that asks. Guarded by the same rule that made its row `gone` — the process is not running
+	 * — and by this session's own id, so the store is never asked to drop a live peer's row or the
+	 * caller's. Its claims already lapsed with the prune; its mail is left where it is, which is what
+	 * makes it mail no record holds.
+	 */
+	removeRecord(id: string): Promise<{ label: string }>;
 	/** Release a claim by its stored repository-relative path. */
 	releaseStored(path: string): Promise<boolean>;
 	/**
