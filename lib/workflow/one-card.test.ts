@@ -86,16 +86,7 @@ describe("one card in flight", () => {
 		const store = board();
 		const [first, second] = await makeCards(store, 2);
 		await store.mutate(first, { kind: "claim" }, CORE, NOW);
-		expect(
-			(
-				await store.mutate(
-					first,
-					{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "waiting" },
-					CORE,
-					NOW,
-				)
-			).ok,
-		).toBe(true);
+		expect((await store.mutate(first, { kind: "move", lane: "blocked", why: "waiting" }, CORE, NOW)).ok).toBe(true);
 
 		expect(await store.mutate(second, { kind: "claim" }, CORE, NOW)).toMatchObject({
 			ok: false,

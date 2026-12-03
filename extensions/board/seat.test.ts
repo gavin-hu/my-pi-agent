@@ -27,6 +27,7 @@ import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
+import { promiseEvidence } from "../../lib/board/sign.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { named } from "../../test/helpers/team-names.ts";
 import board from "./index.ts";
@@ -270,7 +271,18 @@ describe("the seat and the team", () => {
 		writeFileSync(
 			// The reader takes `0001.json` and up: a card file is named at four digits (#1 is `0001`).
 			join(store.dir, "cards", "0001.json"),
-			JSON.stringify(boardCard("1", { lane: "execute", title: "Mine", owner })),
+			JSON.stringify(
+				boardCard("1", {
+					title: "Mine",
+					owner,
+					contract: {
+						goal: "",
+						acceptance: "",
+						scopeOut: "",
+						approved: { by: "the person", at: 1, person: true, evidence: promiseEvidence({}) },
+					},
+				}),
+			),
 		);
 		const { lines } = await lead();
 

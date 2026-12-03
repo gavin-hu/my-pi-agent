@@ -18,7 +18,6 @@
 
 import { pageSource } from "../core/text.ts";
 import type { Card } from "./card.ts";
-import { laneSince } from "./card.ts";
 import type { Actor, Verification } from "./contract.ts";
 import { isTold, isVerification, normalizeInstruction } from "./contract.ts";
 
@@ -135,7 +134,7 @@ export interface SignRecord {
 	 * The digest of what the signer was shown, and the whole of "does this sign still speak".
 	 *
 	 * A sign is a judgement about one promise, so the record says which promise it read:
-	 * {@link promiseOf} at the moment of signing, kept as arithmetic rather than as a moment.
+	 * {@link promiseEvidence} at the moment of signing, kept as arithmetic rather than as a moment.
 	 * Absent on a sign a build before this one wrote — including every v2 file, whose
 	 * `readCard` stamps it — because no write of that build recorded one.
 	 */
@@ -153,10 +152,10 @@ export interface SignRecord {
  * not yet validated, and every field is read as absent-unless-text, so a hand-edited contract is a
  * digest of nothing rather than a throw.
  */
-export function promiseOf(record: { contract?: unknown; planPath?: unknown }): string {
+export function promiseEvidence(record: { contract?: unknown; planPath?: unknown }): string {
 	const contract = typeof record.contract === "object" && record.contract !== null ? record.contract : {};
 	const lines = contract as Record<string, unknown>;
-	return digestOf(
+	return promiseDigest(
 		[
 			evidenceLine(lines.goal),
 			evidenceLine(lines.acceptance),
@@ -180,7 +179,7 @@ function evidenceLine(value: unknown): string {
  * it is written. Eight characters is a 32-bit collision, never a forgery: it answers "did this
  * change", not "who wrote this".
  */
-function digestOf(text: string): string {
+function promiseDigest(text: string): string {
 	let hash = 0x811c9dc5;
 	for (let index = 0; index < text.length; index += 1) {
 		hash ^= text.charCodeAt(index);
@@ -254,89 +253,43 @@ export function isSignRequest(value: unknown): value is SignRequest {
 }
 
 /**
- * The spot-check this execution made, whether or not the card has since outgrown it.
+ * The sign that speaks for the card now, or `undefined` when the card has outgrown it.
  *
- * A sign kept across a `reclaim` — which is what happens when somebody other than its signer takes
- * the card back — is evidence that a spot-check happened, and not evidence about the execution the
- * card is in today. So the meaning of the sign follows the lane: in `execute` it answers only when
- * it was made after the card entered, and a new execution owes the lead a new look. Everywhere else
- * the sign is a fact about the work the card finished, and a finished card's sign is the one that
- * closed it.
+ * A sign is a judgement about one promise, so it speaks while the evidence it recorded still equals
+ * what the card covers: a note, a title or a path hint leaves the digest alone, and a contract edit
+ * or a re-pointed plan changes it. One rule for every reader — the lead's queue (`gateOf`), the
+ * card's reason line (`reasonFor`), the `done` gate (`spotCheckRefusal`) and the landing door —
+ * because two of them reading a stale sign as current was the failure the three used to drift into.
  *
- * A card whose history was elided has no entry to compare against, so it keeps its sign: an
- * unreadable record is not a reason to demand a signature that may already be there.
- *
- * The lane is only half the question — {@link currentReview} asks the other — and this stays the
- * answer to "did this execution have a sign at all", which is what lets the `done` refusal say
- * "run it again" rather than "no spot-check recorded".
+ * Staleness is arithmetic, not a clock: nothing compares `updatedAt`, so a landing note between the
+ * spot-check and the close cannot stop the sign speaking for the work (#1078). A sign written by a
+ * build before the digest existed has none; `readCard` stamps the promise it covers at read time.
  */
-export function laneReview(card: Card): SignRecord | undefined {
-	const review = card.review;
-	if (review === undefined) return undefined;
-	const since = card.lane === "execute" ? laneSince(card) : undefined;
-	return since === undefined || review.at >= since ? review : undefined;
+export function speaks(card: Pick<Card, "contract" | "planPath" | "review">, kind: SignKind): SignRecord | undefined {
+	const record = kind === "approve" ? card.contract?.approved : card.review;
+	if (record === undefined) return undefined;
+	return record.evidence === promiseEvidence(card) ? record : undefined;
 }
 
 /**
- * The spot-check that speaks for the card now: the one this execution made, while the card has not
- * been written since.
- *
- * One rule for every reader — the lead's queue (`gateOf`), the card's reason line (`reasonFor`), and
- * the `done` gate (`spotCheckRefusal`) — because two of them read a stale sign as current
- * while the third refused it: a card absent from NEEDS YOU and drawn "spot-checked by X" at the
- * moment its close was refused with "was written after its spot-check". The staleness half is
- * {@link signStale}'s, so "the work moved under the signature" cannot be one rule here and another
- * there.
- */
-export function currentReview(card: Card): SignRecord | undefined {
-	const review = laneReview(card);
-	return review !== undefined && !signStale(card, review) ? review : undefined;
-}
-
-/**
- * The rule, and the three bodies it calls, as the browser receives them.
+ * The rule and the bodies it calls, as the browser receives them.
  *
  * `reasonFor` asks this rule on the page as well as in the transcript, and a page has no import
  * graph: a body that calls a helper has to reach the page with the bodies that helper calls, or the
  * first card face that draws a signed card throws where every static check is green. One block
- * because every caller that carries one carries all four, and beside the rule so a helper added to
- * it is one line from the splice that would have to carry it.
+ * because every caller that carries one carries all of them, and beside the rule so a helper added
+ * to it is one line from the splice that would have to carry it.
  */
-export const CURRENT_REVIEW_JS = [laneSince, laneReview, signStale, currentReview].map(pageSource).join("\n\n");
+export const SPEAKS_JS = [evidenceLine, promiseDigest, promiseEvidence, speaks].map(pageSource).join("\n\n");
 
 /**
- * Whether the card has been written since its sign last spoke for it.
- *
- * A sign owns two writes: the stamp, and `#398`'s record that its owner heard, so the later of the two is
- * compared. The field is `stateAt`, not `updatedAt`: a landing note is a message about the card, not a
- * change to it, so every reader of this rule — the gate, the queue, the reason line — inherits one answer.
- *
- * What moves that mark is decided where a write's own fields are known: `rules.ts`'s `write` leaves it
- * where it was for a note and for an edit naming only `title`, `paths`, `priority` or `dependsOn`. This
- * comparison cannot make that call — a card keeps the result of a write, never the operation — so it does
- * not try, and a bookkeeping edit stops outgrowing the sign it never touched (card #1078).
- *
- * A card from before `stateAt` has none, and this fallback reads it loosely: **a state write between the sign
- * and the newest note is invisible**, because only a lane change logs a transition — so a `contract` or `edit`
- * leaves no trace and the later note reads fresh.
- *
- * It holds only because such a card was written entirely by older code, whose next write stores the field, and
- * because the landing gate still proves the work the sign is over.
- */
-export function signStale(card: Card, record: SignRecord): boolean {
-	const noted = card.stateAt === undefined && card.notes.at(-1)?.at === card.updatedAt;
-	const mark = card.stateAt ?? (noted ? (card.log?.at(-1)?.at ?? card.createdAt) : card.updatedAt);
-	return mark > Math.max(record.at, record.told?.at ?? 0);
-}
-
-/**
- * The sign a card holds for one gate: the approval, or the spot-check the current execution owes.
+ * The sign a card holds for one gate: the approval, or the spot-check, while it still speaks.
  *
  * One reader for both, because everything after the sign — announcing it, recording that it was
  * heard, asking whether it owes a message — is a question about that one record.
  */
 export function signRecord(card: Card, sign: SignKind): SignRecord | undefined {
-	return sign === "approve" ? card.contract?.approved : currentReview(card);
+	return speaks(card, sign);
 }
 
 /**
@@ -349,5 +302,10 @@ export function signRecord(card: Card, sign: SignKind): SignRecord | undefined {
  * *presentation* and so answers none in a lane the work has left.
  */
 export function signWord(card: Card): "approve" | "review" {
-	return card.lane === "plan" ? "approve" : "review";
+	// The lane no longer separates the two signs once an approval opens `execute`: a presented ask, or a
+	// review already recorded, is the review; otherwise an executed card owes its approval's message.
+	if (card.lane === "plan") return "approve";
+	if (card.lane === "done") return "review";
+	if (card.contract?.request !== undefined || card.review !== undefined) return "review";
+	return "approve";
 }

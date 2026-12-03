@@ -9,24 +9,32 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { approved, boardOf, CORE, mayOp, provedFor } from "../../test/helpers/fixtures/board-rules.ts";
+import {
+	boardOf,
+	CORE,
+	mayOp,
+	PERSON,
+	presentedApproval,
+	provedFor,
+	written,
+} from "../../test/helpers/fixtures/board-rules.ts";
 
 describe("the plan gate", () => {
 	test("a dry run takes a deferred fact, so the question and the write cannot disagree", () => {
-		const card = approved();
-		const op = { kind: "move" as const, lane: "execute" as const };
-		expect(mayOp(card, { ...op, artifact: () => provedFor(card) }, CORE, boardOf(card))).toBeUndefined();
+		const card = presentedApproval(written());
+		const op = { kind: "approve" as const };
+		expect(mayOp(card, { ...op, artifact: () => provedFor(card) }, PERSON, boardOf(card))).toBeUndefined();
 	});
 
 	test("no fact at all is the fail-closed refusal, never a missing-plan one", () => {
 		// A surface that forgot to prove anything is told so, rather than hearing that a plan it never
 		// named is gone — which is the difference between a bug in the caller and a deleted file.
-		const card = approved();
+		const card = written();
 		expect(mayOp(card, { kind: "move", lane: "execute" }, CORE, boardOf(card))).toContain("was not checked");
 	});
 
 	test("a fact bound to another record is refused as stale, not trusted", () => {
-		const card = approved();
+		const card = written();
 		const elsewhere = { record: "plans/another.md" };
 		expect(mayOp(card, { kind: "move", lane: "execute", artifact: elsewhere }, CORE, boardOf(card))).toContain(
 			"changed while it was being read",

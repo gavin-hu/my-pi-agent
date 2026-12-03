@@ -19,7 +19,7 @@ export const CLAIMS_OTHER = "board-lead";
 /** A card with the two facts a crossing reads. */
 export function claimsCard(lane: Card["lane"], paths: string[] = ["src/api", "src/web"]): Card {
 	return {
-		v: 2,
+		v: 3,
 		id: "4",
 		title: "Rate limits",
 		lane,

@@ -31,7 +31,7 @@
 
 import { CARD_VERSION, type Card, cardRef, MAX_LOG } from "../board/card.ts";
 import type { Actor } from "../board/contract.ts";
-import type { CardBlock, Lane } from "../board/lane.ts";
+import { laneOf, type Lane, type Waiting } from "../board/lane.ts";
 import { type CardType, DEFAULT_PRIORITY, type Priority } from "../board/mark.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
@@ -64,31 +64,6 @@ import {
  * that can say, and it hands the fact in the way it hands in the plan proof.
  */
 export type Place = "board" | "archive";
-
-/**
- * The fields a write may set without moving the moment a signature speaks for.
- *
- * A card-shaped field is one no run could see: `title` names the card, `paths` its hints, `priority`
- * how urgent it is, `dependsOn` what it waits for — and a note is a message about the card. The
- * contract's command reads a tree, so none of them can change what a spot-check or an approval
- * covered. Everything else is state: a lane, a contract, a sign, an owner, a block, a landed merge.
- *
- * `landing` is here for the opposite reason: it holds the sign a landing consumed, so a write that
- * records it must not make that sign stale — a refused merge is retried through the same door.
- *
- * `type` is deliberately absent: it chooses the CHANGELOG section `land` writes, so an edit to it
- * keeps the write stale exactly as a lane move does. `breaking` is a marker the bullet draws, and it is
- * not named by the card that asked for this rule.
- */
-const BOOKKEEPING_FIELDS: ReadonlySet<string> = new Set([
-	"notes",
-	"notesDropped",
-	"title",
-	"paths",
-	"priority",
-	"dependsOn",
-	"landing",
-]);
 
 /**
  * What an operation did: the new card, or the reason it was refused.
@@ -227,7 +202,7 @@ function prepare(
 		case "contract":
 			return contractOp(card, op, actor, board);
 		case "approve":
-			return approve(card, op, actor, now, board, config.authority);
+			return approve(card, op, actor, now, board, config);
 		case "review":
 			return review(card, actor, now, op.text, op.override, op.ownerLabel, config.authority);
 		case "present":
@@ -260,18 +235,19 @@ function prepare(
 /**
  * A card's log after one more transition, with the oldest dropped and counted.
  *
- * The block travels with the entry that parked the card, because the card's own `blocked`
- * is deleted on the way out: without it the answer to "why did this sit for two days" dies
- * with the resume, and the notes are the only other place it could have been written.
+ * The park travels with the entry that left the card blocked, because the card's own `waiting` is
+ * cleared on the way out: without it the answer to "why did this sit for two days" dies with the
+ * resume, and the notes are the only other place it could have been written.
  */
 function appendTransition(
 	card: Card,
 	lane: Lane,
 	actor: Actor,
 	now: number,
-	block: CardBlock | undefined,
+	waiting: Waiting | undefined,
 ): Pick<Card, "log" | "logDropped"> {
-	const entry = block === undefined ? { lane, at: now, by: actor.label } : { lane, at: now, by: actor.label, block };
+	const entry =
+		waiting === undefined ? { lane, at: now, by: actor.label } : { lane, at: now, by: actor.label, waiting };
 	const log = [...(card.log ?? []), entry];
 	const overflow = Math.max(0, log.length - MAX_LOG);
 	return {
@@ -283,49 +259,33 @@ function appendTransition(
 /**
  * A card with `fields` applied and its write marks moved.
  *
- * This is the one place a lane change is observed, because it is the one place every
- * transition ends: a note, a contract, or an edit writes fields and leaves the lane alone,
- * while a claim, an assign, a release, a reclaim, and a move all name the new one. So
- * the log is appended from here rather than from each operation, and an operation added
- * later cannot forget it.
+ * This is the one place a lane change is observed, because it is the one place every write ends:
+ * the lane is derived from the facts the write leaves, and compared with the lane the card had, so
+ * the log's entry time survives a derived lane with no field to watch. An operation cannot forget
+ * it, and the park a card leaves travels with the entry.
  */
 function write(card: Card, actor: Actor, now: number, fields: Partial<Card>): Card {
-	const lane = fields.lane;
+	// The lane is a view of the fields this write leaves, never one of them.
+	const draft: Card = { ...card, ...fields };
+	const lane = laneOf(draft);
 	const transition =
-		lane !== undefined && lane !== card.lane
-			? appendTransition(card, lane, actor, now, lane === "blocked" ? fields.blocked : undefined)
+		lane !== card.lane
+			? appendTransition(card, lane, actor, now, lane !== "blocked" ? card.waiting : draft.waiting)
 			: undefined;
 	// The one moment this record may not move backwards: a caller's clock is read before its work, and
-	// every reader of "when was this last touched" compares against it. Every other moment a write
-	// keeps — a note's `at`, the transition log's, the sign's — is the caller's own.
+	// every reader of "when was this last touched" compares against it.
 	const updatedAt = Math.max(card.updatedAt, now);
-	// `stateAt` is the moment a signature speaks for, and a write that cannot change what a sign
-	// covers is not one: a note is a message about the card, and an edit naming only its title, its
-	// paths, its priority or a link changes nothing the contract's command could see, so neither
-	// moves the mark. The decision is here because this is the one moment a write's own fields are
-	// known — a card keeps the result, never the operation, so a reader comparing `stateAt` cannot
-	// tell an edit from a move, which is why the comparison is not the place to ask.
-	const before = card.stateAt ?? card.updatedAt;
-	const touched = Object.keys(fields);
-	const bookkeeping = touched.length > 0 && touched.every((key) => BOOKKEEPING_FIELDS.has(key));
-	const stateAt = bookkeeping ? before : Math.max(before, now);
-	const next: Card = { ...card, ...fields, ...transition, rev: card.rev + 1, updatedAt, stateAt, by: actor.label };
+	const next: Card = { ...draft, ...transition, lane, rev: card.rev + 1, updatedAt, by: actor.label };
 	// `owner: undefined` must clear the field rather than store a key holding it, so a
 	// released card reads back exactly like one that was never claimed. Only an
 	// explicit `owner` in `fields` may delete it: every other write keeps the holder.
 	if ("owner" in fields && fields.owner === undefined) delete next.owner;
-	// The same for a block and a spot-check: a card that left `blocked` has no reason and no
-	// kind, and one that left `execute` is not reviewed, so a key holding undefined would be
-	// one more shape for a reader to know about. A cleared breaking marker is the same case:
-	// the record reads an absent key as not breaking.
-	for (const field of ["blocked", "offeredAt", "offeredTo", "shelved", "review", "breaking"] as const) {
+	// The same for a park and a spot-check: a card that resumed has no reason, and one that left
+	// `execute` is not reviewed, so a key holding undefined would be one more shape for a reader to
+	// know about. A cleared breaking marker is the same case: the record reads an absent key as not
+	// breaking.
+	for (const field of ["waiting", "offeredAt", "offeredTo", "review", "breaking"] as const) {
 		if (field in fields && fields[field] === undefined) delete next[field];
 	}
-	// `blocked` is a fact about the `blocked` lane and nothing else: a card back in the pool, or
-	// one claimed out of it, is not parked on that decision any more. This is here rather than
-	// in each operation because every lane change ends in this one write — so a release, a
-	// reclaim, and a claim clean it without any of them having to remember, and the transition
-	// log keeps what the park was.
-	if (next.lane !== "blocked") delete next.blocked;
 	return next;
 }

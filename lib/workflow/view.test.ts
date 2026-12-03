@@ -162,7 +162,7 @@ describe("buildView", () => {
 				card("3", {
 					lane: "blocked",
 					owner: { label: "billing-core" },
-					blocked: { kind: "decision", note: "legal has to sign" },
+					waiting: { why: "legal has to sign", by: "billing-core", at: NOW },
 				}),
 				card("5", { lane: "done", owner: { label: "billing-core" } }),
 			],
@@ -174,7 +174,7 @@ describe("buildView", () => {
 		});
 		const blocked = view.lanes.find((lane) => lane.key === "blocked")?.cards[0];
 		const done = view.lanes.find((lane) => lane.key === "done")?.cards[0];
-		expect(blocked?.blocked).toEqual({ kind: "decision", note: "legal has to sign" });
+		expect(blocked?.waiting?.why).toBe("legal has to sign");
 		expect(done?.review).toBeUndefined();
 	});
 

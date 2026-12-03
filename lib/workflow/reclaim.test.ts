@@ -25,7 +25,6 @@ import {
 	NOW,
 	OTHER,
 	PERSON,
-	provedFor,
 	refusal,
 	reviewed,
 	stepOf,
@@ -153,31 +152,14 @@ describe("what the return to the pool keeps", () => {
 });
 
 describe("the spot-check it keeps", () => {
-	test("a spot-check carried back into the pool does not open done for the next execution", () => {
-		// A reclaim keeps the lead's sign; the execution it was made about is gone, so the gate asks
-		// again — with the same sentence a card that was never signed gets.
+	test("a spot-check carried back into the pool still speaks for the same promise", () => {
+		// Staleness is arithmetic: a sign a reclaim kept is evidence about the promise it recorded, and the
+		// promise has not changed, so the gate does not ask again.
 		const card = reviewed();
 		const holder = { owner: { id: CORE.id, label: CORE.label }, state: "gone" as const };
 		const carried = accepted(applyOp(card, { kind: "reclaim", holder }, OTHER, NOW + 1, boardOf(card))).card;
 		const again = accepted(applyOp(carried, { kind: "claim" }, CORE, NOW + 2, boardOf(carried))).card;
-		const op = { kind: "move" as const, lane: "execute" as const, artifact: provedFor(again) };
-		const executingAgain = accepted(applyOp(again, op, CORE, NOW + 3, boardOf(again))).card;
-		expect(executingAgain.review).toMatchObject({ by: PERSON_SIGN });
-		expect(refusal(applyOp(executingAgain, doneOf(executingAgain), CORE, NOW + 4, boardOf(executingAgain)))).toContain(
-			"has no spot-check recorded",
-		);
-		// The lead's fresh look stamps, rather than reading back as the sign already there.
-		const asked = accepted(
-			applyOp(
-				executingAgain,
-				{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: NOW + 5 } },
-				CORE,
-				NOW + 5,
-				boardOf(executingAgain),
-			),
-		).card;
-		const resigned = accepted(applyOp(asked, { kind: "review" }, PERSON, NOW + 5, boardOf(asked)));
-		expect(resigned.changed).toBe(true);
-		expect(resigned.card.review).toMatchObject({ by: PERSON_SIGN, at: NOW + 5 });
+		expect(again.review).toMatchObject({ by: PERSON_SIGN });
+		expect(accepted(applyOp(again, doneOf(again), CORE, NOW + 4, boardOf(again))).card.lane).toBe("done");
 	});
 });

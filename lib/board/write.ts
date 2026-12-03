@@ -38,7 +38,17 @@ export const TEMP_STALE_MS = 60 * 60 * 1_000;
 
 /** One record as the bytes a file holds: tab-indented JSON with a closing newline. */
 export function serialize(record: Card | EndedCard): string {
-	return `${JSON.stringify(record, null, "\t")}\n`;
+	// A card's lane is derived from its facts, so it is not written: the file states who holds the
+	// card, what it waits on and the merge that closed it, and `readCard` derives the lane from them.
+	// A tombstone keeps its lane, because it is a record of where the card ended and nothing derives it.
+	const written = "why" in record ? record : withoutLane(record);
+	return `${JSON.stringify(written, null, "\t")}\n`;
+}
+
+/** The card as a file holds it: every fact the record carries but the lane it derives. */
+function withoutLane(card: Card): Omit<Card, "lane"> {
+	const { lane: _lane, ...rest } = card;
+	return rest;
 }
 
 /** A temp path in one pile: never matched by the reader's own pattern. */

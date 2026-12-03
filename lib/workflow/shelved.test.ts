@@ -1,10 +1,10 @@
 /**
- * The shelf: its reason boundary, the shape a read is held to, and the two operations that
- * write it.
+ * The park: its reason boundary, the shape a read is held to, and the operations that write it.
  *
  * Its own suite rather than more cases in `card.test.ts` or `rules.test.ts`, which both sit on
- * a size bar: the shelf is one capability — a pool card set aside — and the record's shape and
- * the lane matrix are the other suites'. The same split `kind.test.ts` took.
+ * a size bar: the park is one capability — a card set aside, in its lane or in the pool — and the
+ * record's shape and the lane matrix are the other suites'. `shelve`/`unshelve` are the pool half;
+ * `park` is the tool's word for both.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -23,67 +23,84 @@ import {
 	reviewed,
 	stepOf,
 } from "../../test/helpers/fixtures/board-rules.ts";
-import { type CardShelved, isCard, isShelved, normalizeShelfNote } from "../board/card.ts";
-import { MAX_BLOCKED } from "../board/lane.ts";
+import { type Waiting, isWaiting, MAX_WAITING, normalizeWaiting } from "../board/lane.ts";
+import { isCard } from "../board/card.ts";
 import { sortForLane } from "../board/pile.ts";
 
-const SHELF: CardShelved = { at: 5_000, by: "tom", note: "waiting on pi 1.7 to publish" };
+const PARK: Waiting = { why: "waiting on pi 1.7 to publish", by: "tom", at: 5_000 };
 
-describe("normalizeShelfNote", () => {
+describe("normalizeWaiting", () => {
 	test("keeps one sanitized line, so a row can hold it", () => {
-		expect(normalizeShelfNote("  waiting on pi 1.7\npublish  ")).toEqual({ note: "waiting on pi 1.7 publish" });
-	});
-
-	test("refuses an absent or empty reason, because a shelf with no why is a lost card", () => {
-		for (const raw of [undefined, null, 7, "", "   "]) {
-			expect(normalizeShelfNote(raw)).toHaveProperty("error");
-		}
-	});
-
-	test("holds the one-line cap a block's sentence already has", () => {
-		const long = "x".repeat(MAX_BLOCKED + 3);
-		expect(normalizeShelfNote(long)).toEqual({
-			error: `note is ${MAX_BLOCKED + 3} characters; the limit is ${MAX_BLOCKED} — trim 3.`,
+		expect(normalizeWaiting("  waiting on pi 1.7\npublish  ", undefined, "you", false, 1_000)).toEqual({
+			waiting: { why: "waiting on pi 1.7 publish", by: "you", at: 1_000 },
 		});
-		expect(normalizeShelfNote("x".repeat(MAX_BLOCKED))).toEqual({ note: "x".repeat(MAX_BLOCKED) });
-	});
-});
-
-describe("isShelved", () => {
-	test("reads a shelf with a bound and one without", () => {
-		expect(isShelved(SHELF)).toBe(true);
-		expect(isShelved({ ...SHELF, until: 9_000 })).toBe(true);
 	});
 
-	test("refuses a shelf that lost its moment, its author, or its why", () => {
-		for (const bad of [
-			{ by: SHELF.by, note: SHELF.note },
-			{ at: SHELF.at, note: SHELF.note },
-			{ at: SHELF.at, by: SHELF.by },
-			{ ...SHELF, note: "" },
-			{ ...SHELF, by: "" },
-			{ ...SHELF, at: 1.5 },
-			{ ...SHELF, note: "x".repeat(MAX_BLOCKED + 1) },
-			{ ...SHELF, until: "30d" },
-			{ ...SHELF, until: 1.5 },
-		]) {
-			expect(isShelved(bad)).toBe(false);
+	test("refuses an absent or empty reason, because a park with no why is a lost card", () => {
+		for (const raw of [undefined, null, 7, "", "   "]) {
+			expect(normalizeWaiting(raw, undefined, "you", false, 1_000)).toHaveProperty("error");
 		}
-		for (const bad of [undefined, null, "shelved", 5]) expect(isShelved(bad)).toBe(false);
+	});
+
+	test("holds the one-line cap", () => {
+		const long = "x".repeat(MAX_WAITING + 3);
+		expect(normalizeWaiting(long, undefined, "you", false, 1_000)).toEqual({
+			error: `why is ${MAX_WAITING + 3} characters; the limit is ${MAX_WAITING} — trim 3.`,
+		});
+		expect(normalizeWaiting("x".repeat(MAX_WAITING), undefined, "you", false, 1_000)).toHaveProperty("waiting");
+	});
+
+	test("turns the width the door read into a moment, and keeps the original on a repeat", () => {
+		const first = normalizeWaiting("later", 86_400_000, "you", false, 2_000);
+		expect(first).toEqual({ waiting: { why: "later", by: "you", at: 2_000, until: 86_402_000 } });
+		const again = normalizeWaiting("later", undefined, "you", false, 9_000, PARK);
+		expect(again).toEqual({ waiting: { why: "later", by: "you", at: PARK.at } });
+	});
+
+	test("refuses a width that is not one", () => {
+		for (const raw of [-1, 1.5, "30d"]) {
+			expect(normalizeWaiting("later", raw, "you", false, 1_000)).toEqual({
+				error: "until must be a length of time in whole milliseconds.",
+			});
+		}
 	});
 });
 
-describe("a shelf on the card", () => {
+describe("isWaiting", () => {
+	test("reads a park with a bound and one without", () => {
+		expect(isWaiting(PARK)).toBe(true);
+		expect(isWaiting({ ...PARK, until: 9_000 })).toBe(true);
+	});
+
+	test("refuses a park that lost its moment, its author, or its why", () => {
+		for (const bad of [
+			{ by: PARK.by, why: PARK.why },
+			{ at: PARK.at, why: PARK.why },
+			{ at: PARK.at, by: PARK.by },
+			{ ...PARK, why: "" },
+			{ ...PARK, by: "" },
+			{ ...PARK, at: 1.5 },
+			{ ...PARK, why: "x".repeat(MAX_WAITING + 1) },
+			{ ...PARK, until: "30d" },
+			{ ...PARK, until: 1.5 },
+		]) {
+			expect(isWaiting(bad)).toBe(false);
+		}
+		for (const bad of [undefined, null, "parked", 5]) expect(isWaiting(bad)).toBe(false);
+	});
+});
+
+describe("a park on the card", () => {
 	test("a pool card carrying one is a card, and a card without one is unchanged", () => {
-		expect(isCard({ ...created(), shelved: SHELF })).toBe(true);
+		expect(isCard({ ...created(), waiting: PARK })).toBe(true);
 		expect(isCard(created())).toBe(true);
 	});
 
-	test("a shelf this build cannot read is not a card", () => {
+	test("a park this build cannot read is not a card", () => {
 		// A hand-edited file is where this bites: the record is dropped rather than guessing which
-		// half of the shelf was meant.
-		for (const bad of [{ ...SHELF, note: "" }, { ...SHELF, at: "yesterday" }, true]) {
-			expect(isCard({ ...created(), shelved: bad })).toBe(false);
+		// half of the park was meant.
+		for (const bad of [{ ...PARK, why: "" }, { ...PARK, at: "yesterday" }, true]) {
+			expect(isCard({ ...created(), waiting: bad })).toBe(false);
 		}
 	});
 });
@@ -96,12 +113,12 @@ describe("shelve and unshelve", () => {
 	test("sets a pool card aside with its one line, and marks who and when", () => {
 		const card = aside();
 		expect(card.lane).toBe("backlog");
-		expect(card.shelved).toEqual({ at: NOW, by: LEAD.label, note: "waiting on pi 1.7" });
+		expect(card.waiting).toEqual({ why: "waiting on pi 1.7", by: LEAD.label, at: NOW });
 		expect("owner" in card).toBe(false);
 	});
 
 	test("needs no claim, which is the whole reason the seat can use it", () => {
-		// The seat cannot hold a card, and a shelf asks it to hold nothing: the actor holds no card
+		// The seat cannot hold a card, and a park asks it to hold nothing: the actor holds no card
 		// here, and the operation still answers yes.
 		const pool = created();
 		expect(mayOp(pool, { kind: "shelve", note: "not now" }, LEAD, boardOf(pool))).toBeUndefined();
@@ -110,14 +127,14 @@ describe("shelve and unshelve", () => {
 	test("refuses a card somebody holds, and names the route back", () => {
 		const card = claimed();
 		expect(refusal(applyOp(card, { kind: "shelve", note: "later" }, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is in plan; only a pool card can be shelved — `card release 4` puts it back.",
+			"#4 is in plan; only a pool card is parked this way — `card release 4` puts it back.",
 		);
 	});
 
 	test("refuses a finished card", () => {
 		const done = stepOf(reviewed(), doneOf(reviewed()), CORE);
 		expect(refusal(applyOp(done, { kind: "shelve", note: "later" }, LEAD, NOW, boardOf(done)))).toBe(
-			"#4 is done; it cannot be shelved.",
+			"#4 is done; it cannot be parked.",
 		);
 	});
 
@@ -127,27 +144,17 @@ describe("shelve and unshelve", () => {
 			applyOp(first, { kind: "shelve", note: "waiting on the release" }, LEAD, NOW + 5_000, boardOf(first)),
 		);
 		expect(again.changed).toBe(true);
-		expect(again.card.shelved).toEqual({ at: NOW, by: LEAD.label, note: "waiting on the release" });
+		expect(again.card.waiting).toEqual({ why: "waiting on the release", by: LEAD.label, at: NOW });
 	});
 
-	test("repeating the same sentence is the same shelf, so the revision does not move", () => {
+	test("repeating the same sentence is the same park, so the revision does not move", () => {
 		const first = aside();
 		const again = applyOp(first, { kind: "shelve", note: "waiting on pi 1.7" }, LEAD, NOW + 5_000, boardOf(first));
 		expect(accepted(again).changed).toBe(false);
 	});
 
-	test("bounds the shelf to a moment, from the width the door read", () => {
-		expect(aside("until the release", 86_400_000).shelved?.until).toBe(NOW + 86_400_000);
-	});
-
-	test("refuses a width that is not one, and a reason a row cannot hold", () => {
-		const pool = created();
-		const refused = (op: Parameters<typeof applyOp>[1]) => refusal(applyOp(pool, op, LEAD, NOW, boardOf(pool)));
-		expect(refused({ kind: "shelve", note: "x", until: -1 })).toBe(
-			"until must be a length of time in whole milliseconds.",
-		);
-		expect(refused({ kind: "shelve", note: "x".repeat(MAX_BLOCKED + 1) })).toContain(`the limit is ${MAX_BLOCKED}`);
-		expect(refused({ kind: "shelve" })).toBe("note is required: say why the card is set aside.");
+	test("bounds the park to a moment, from the width the door read", () => {
+		expect(aside("until the release", 86_400_000).waiting?.until).toBe(NOW + 86_400_000);
 	});
 
 	test("answers an open offer, so the two pool facts never share a card", () => {
@@ -156,36 +163,36 @@ describe("shelve and unshelve", () => {
 		expect("offeredAt" in stepOf(offered, { kind: "shelve", note: "not now" }, LEAD)).toBe(false);
 	});
 
-	test("a shelved card is not offered", () => {
+	test("a parked card is not offered", () => {
 		const card = aside();
 		expect(refusal(applyOp(card, { kind: "offer" }, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is shelved (waiting on pi 1.7); unshelve it first.",
+			"#4 is parked (waiting on pi 1.7); `resume` it first.",
 		);
 	});
 
-	test("a claim clears the shelf, because taking the card is the decision", () => {
-		expect("shelved" in stepOf(aside(), { kind: "claim" }, CORE)).toBe(false);
+	test("a claim clears the park, because taking the card is the decision", () => {
+		expect("waiting" in stepOf(aside(), { kind: "claim" }, CORE)).toBe(false);
 	});
 
 	test("unshelve puts it back, and is a no-op when nothing was set aside", () => {
 		const back = stepOf(aside(), { kind: "unshelve" }, LEAD);
-		expect("shelved" in back).toBe(false);
+		expect("waiting" in back).toBe(false);
 		expect(back.lane).toBe("backlog");
 		expect(accepted(applyOp(back, { kind: "unshelve" }, LEAD, NOW, boardOf(back))).changed).toBe(false);
 	});
 
-	test("a hand-edited shelf on a held card does not survive a return to the pool", () => {
-		// A shelf only ever sits on a pool card, so this record is one this build cannot write: the
-		// write that returns the card clears it rather than leaving the field on somebody's work.
-		const stale = { ...claimed(), shelved: { at: NOW, by: LEAD.label, note: "hand-edited" } };
-		expect("shelved" in stepOf(stale, { kind: "reclaim" }, LEAD)).toBe(false);
+	test("a hand-edited park on a held card does not survive a return to the pool", () => {
+		// A park only ever sits on a pool card, so this record is one this build cannot write in that
+		// lane: the write that returns the card clears it rather than leaving the field on somebody's work.
+		const stale = { ...claimed(), waiting: { why: "hand-edited", by: LEAD.label, at: NOW } };
+		expect("waiting" in stepOf(stale, { kind: "reclaim" }, LEAD)).toBe(false);
 	});
 
-	test("a shelved pool card rides at the bottom of the pool it stays in", () => {
-		const aside = { at: NOW, by: LEAD.label, note: "not now" };
+	test("a parked pool card rides at the bottom of the pool it stays in", () => {
+		const aside = { why: "not now", by: LEAD.label, at: NOW };
 		const idle = { ...created(), id: "5", title: "Later" };
-		const shelf = { ...created(), id: "6", title: "Much later", shelved: aside };
-		// The pool's order is the store's: lane, then the shelf, then priority and id.
+		const shelf = { ...created(), id: "6", title: "Much later", waiting: aside };
+		// The pool's order is the store's: lane, then the park, then priority and id.
 		expect(sortForLane([shelf, idle]).map((card) => card.id)).toEqual(["5", "6"]);
 	});
 });

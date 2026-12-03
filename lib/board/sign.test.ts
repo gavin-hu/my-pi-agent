@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { isSign, isSignRequest, promiseOf, type SignRecord } from "./sign.ts";
+import { isSign, isSignRequest, promiseEvidence, type SignRecord } from "./sign.ts";
 import { billingCard as card } from "../../test/helpers/fixtures/board.ts";
 
 /** A complete contract, so a case that changes one line reads as a change to the promise. */
@@ -22,24 +22,24 @@ function signed(overrides: Partial<SignRecord> = {}): SignRecord {
 	return { by: "the person", at: 5, person: true, ...overrides };
 }
 
-describe("promiseOf", () => {
+describe("promiseEvidence", () => {
 	test("is the same digest for the same promise, and a different one for a changed line", () => {
-		const promise = promiseOf({ contract: CONTRACT, planPath: "plan.md" });
-		expect(promiseOf({ contract: { ...CONTRACT }, planPath: "plan.md" })).toBe(promise);
+		const promise = promiseEvidence({ contract: CONTRACT, planPath: "plan.md" });
+		expect(promiseEvidence({ contract: { ...CONTRACT }, planPath: "plan.md" })).toBe(promise);
 		for (const line of ["goal", "acceptance", "scopeOut", "verify"] as const) {
-			const changed = promiseOf({ contract: { ...CONTRACT, [line]: `${CONTRACT[line]}!` }, planPath: "plan.md" });
+			const changed = promiseEvidence({ contract: { ...CONTRACT, [line]: `${CONTRACT[line]}!` }, planPath: "plan.md" });
 			expect(changed).not.toBe(promise);
 		}
 		// The plan is half the promise: the sign covers the file the wording is read against, so
 		// pointing the card at another one is a different evidence even with the same four lines.
-		expect(promiseOf({ contract: CONTRACT, planPath: "other.md" })).not.toBe(promise);
+		expect(promiseEvidence({ contract: CONTRACT, planPath: "other.md" })).not.toBe(promise);
 	});
 
 	test("is over the promise alone: a note, a title or a path hint leaves it alone", () => {
 		// The old rule compared a write's clock against the sign, so a note staled a sign it never
 		// touched; the digest is the same through every field a signer did not read.
-		const before = promiseOf(card({ contract: CONTRACT, planPath: "plan.md" }));
-		const after = promiseOf(
+		const before = promiseEvidence(card({ contract: CONTRACT, planPath: "plan.md" }));
+		const after = promiseEvidence(
 			card({
 				contract: CONTRACT,
 				planPath: "plan.md",
@@ -54,9 +54,9 @@ describe("promiseOf", () => {
 	test("reads an untrusted record as the promise it states, and never throws", () => {
 		// `readCard` asks this of a file it has not validated yet: a hand-edited contract is a digest
 		// of what it says, and one that states nothing is the digest of nothing.
-		const empty = promiseOf({});
-		expect(promiseOf({ contract: 7, planPath: 9 })).toBe(empty);
-		expect(promiseOf({ contract: { goal: "only a goal" } })).not.toBe(empty);
+		const empty = promiseEvidence({});
+		expect(promiseEvidence({ contract: 7, planPath: 9 })).toBe(empty);
+		expect(promiseEvidence({ contract: { goal: "only a goal" } })).not.toBe(empty);
 	});
 });
 

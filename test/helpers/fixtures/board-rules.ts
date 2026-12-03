@@ -16,6 +16,7 @@ import { boardConfig, type BoardConfig } from "../../../lib/workflow/config.ts";
 import type { Contract } from "../../../lib/board/contract.ts";
 import type { LandingVerdict } from "../../../lib/workflow/answer.ts";
 import type { LandingCommit, LandingProof } from "../../../lib/workflow/landing.ts";
+import { promiseEvidence } from "../../../lib/board/sign.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/board/settings.ts";
 import { indexOf } from "../../../lib/workflow/links.ts";
 import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "../../../lib/workflow/rules.ts";
@@ -277,13 +278,15 @@ export function doneOf(card: Card): {
  * with the sha a landing case builds its chain around stated here rather than inherited elsewhere.
  */
 export function closingCard(owner: Actor = CORE): Card {
+	const base = executing();
 	return {
-		...executing(),
+		...base,
 		owner: { id: owner.id, label: owner.label },
 		review: {
 			by: LEAD.label,
 			at: NOW,
 			verified: { cmd: "bun run check", exit: 0, at: NOW, sha: "5d0dd0".padEnd(40, "0") },
+			evidence: promiseEvidence(base),
 		},
 	};
 }
@@ -313,7 +316,13 @@ export function legacyCard(): Card {
 		acceptance: LEGACY_CONTRACT.acceptance,
 		scopeOut: LEGACY_CONTRACT.scopeOut,
 	};
-	return { ...executing(), contract: { ...legacy, approved: { by: LEAD.label, at: NOW } } };
+	const base = executing();
+	// A stored sign was read through `readCard`, which stamps the promise it covers: model that here.
+	const contract = {
+		...legacy,
+		approved: { by: LEAD.label, at: NOW, evidence: promiseEvidence({ contract: legacy, planPath: base.planPath }) },
+	};
+	return { ...base, contract };
 }
 
 /**

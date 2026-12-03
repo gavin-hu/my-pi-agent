@@ -21,6 +21,7 @@ import {
 import { signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
+import { promiseEvidence } from "../../lib/board/sign.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { cleanLanding, fakeGit, REVIEWED } from "../../test/helpers/land-git.ts";
 
@@ -39,6 +40,7 @@ const SIGNED: Card = boardCard("856", {
 		by: "gavin",
 		at: 10,
 		verified: { cmd: "true", exit: 0, at: 10, root: "/tree", branch: "worktree-one", sha: REVIEWED },
+		evidence: promiseEvidence({}),
 	},
 });
 

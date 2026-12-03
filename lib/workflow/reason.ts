@@ -19,8 +19,8 @@
 
 import { ageWords, pageSource } from "../core/text.ts";
 
-import { type Card, laneSince } from "../board/card.ts";
-import { currentReview, signStale } from "../board/sign.ts";
+import { type Card } from "../board/card.ts";
+import { speaks } from "../board/sign.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
 export const REASON_KINDS = [
@@ -76,28 +76,17 @@ export type ReasonCard = Card & { planGone?: boolean };
 export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason | undefined {
 	const last = card.notes.length > 0 ? card.notes[card.notes.length - 1] : undefined;
 	if (card.lane === "blocked") {
-		// The recorded block is the reason: its sentence if one was written, else the kind,
-		// which is what says where the card goes back to. Only a card with no block at all —
-		// one hand-edited, or released and parked again before this record existed — falls
-		// back to the last note, and then to saying it has nothing.
-		if (card.blocked !== undefined) {
-			const kind = card.blocked.kind;
-			return {
-				kind: "blocked",
-				text: card.blocked.note ?? "blocked on a " + (kind === undefined ? "decision" : kind),
-			};
+		if (card.waiting !== undefined) {
+			return { kind: "blocked", text: card.waiting.why };
 		}
-		// A card with no block at all still has one thing to say, and it says which: the last
-		// note is somebody's prose, not a block anybody recorded, so the sentence owns that
-		// rather than the block's label speaking for it.
 		if (last === undefined) return { kind: "blocked", text: "blocked, with nothing recorded" };
 		return { kind: "blocked", text: "blocked — last note: " + last.text };
 	}
 	if (card.lane === "backlog") {
-		// The shelf outranks an offer and a note, because it is the decision the card is under: a
+		// The park outranks an offer and a note, because it is the decision the card is under: a
 		// reader who set it aside said more than the last note did. No backticks here or below --
 		// this body is spliced into the page's bundle, where one would end the literal.
-		if (card.shelved !== undefined) return { kind: "shelved", text: "shelved — " + card.shelved.note };
+		if (card.waiting !== undefined) return { kind: "shelved", text: "shelved — " + card.waiting.why };
 		if (card.offeredAt !== undefined) {
 			const age = ago(card.offeredAt);
 			return {
@@ -122,10 +111,8 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 		if (missing.length > 0) {
 			return { kind: "contract", text: "no contract yet — missing " + missing.join(", ") };
 		}
-		// The ask, in this body rather than a helper: `reasonFor` is spliced into the page whole, and the
-		// one rule a request has for going stale is `signStale`'s, which the bundle already carries.
 		const ask = card.contract === undefined ? undefined : card.contract.request;
-		if (ask !== undefined && !signStale(card, ask)) {
+		if (ask !== undefined) {
 			return { kind: "requested", text: "presented by " + ask.by + " — a person signs" };
 		}
 		const approved = card.contract === undefined ? undefined : card.contract.approved;
@@ -145,19 +132,16 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 			return { kind: "contract", text: "its plan is gone — move it back to plan, then record it again" };
 		}
 		if (card.review !== undefined) {
-			// The sign that speaks for the card now, from the one body that decides it (`lead.ts`, spliced
+			// The sign that speaks for the card now, from the one body that decides it (`sign.ts`, spliced
 			// in beside this one): a sign the card outgrew and one a reclaim carried in from an earlier
-			// execution are both stale, and the line names which, because the reader's next move is
-			// `review` either way.
-			const current = currentReview(card);
+			// execution are both stale, and the line names the reader's next move either way.
+			const current = speaks(card, "review");
 			if (current !== undefined) return { kind: "review", text: "spot-checked by " + current.by };
-			const since = laneSince(card);
-			const when = since !== undefined && card.review.at < since ? " before this execution" : ", then written";
-			return { kind: "review", text: "spot-checked by " + card.review.by + when + " — review again" };
+			return { kind: "review", text: "spot-checked by " + card.review.by + " — review again" };
 		}
 		if (card.planPath === undefined) return { kind: "contract", text: "no plan recorded" };
 		const ask = card.contract === undefined ? undefined : card.contract.request;
-		if (ask !== undefined && !signStale(card, ask)) {
+		if (ask !== undefined) {
 			return { kind: "requested", text: "presented by " + ask.by + " — a person signs" };
 		}
 		return { kind: "executing", text: "executing — no spot-check yet" };

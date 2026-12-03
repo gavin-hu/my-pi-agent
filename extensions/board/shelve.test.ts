@@ -30,13 +30,13 @@ async function pooled() {
 describe("shelve", () => {
 	test("sets a pool card aside, and the row says why", async () => {
 		const { call, callCard, id } = await pooled();
-		const result = await callCard({ action: "shelve", id, note: "waiting on pi 1.7 to publish" });
+		const result = await callCard({ action: "park", id, why: "waiting on pi 1.7 to publish" });
 		expect(result.details.error).toBeUndefined();
 		expect(result.details.card?.lane).toBe("backlog");
-		expect(result.details.card?.shelved).toEqual({
+		expect(result.details.card?.waiting).toMatchObject({
 			at: NOW,
 			by: result.details.me.label,
-			note: "waiting on pi 1.7 to publish",
+			why: "waiting on pi 1.7 to publish",
 		});
 		// The card is still on the board, and the reason is on the line a reader gets.
 		expect(resultText(result)).toContain(`shelved: waiting on pi 1.7 to publish`);
@@ -45,32 +45,31 @@ describe("shelve", () => {
 
 	test("records the bound a person wrote as a moment, not as a spelling", async () => {
 		const { callCard, id } = await pooled();
-		const result = await callCard({ action: "shelve", id, note: "until the release", until: "30d" });
-		expect(result.details.card?.shelved?.until).toBe(NOW + 30 * DAY);
+		const result = await callCard({ action: "park", id, why: "until the release", until: "30d" });
+		expect(result.details.card?.waiting?.until).toBe(NOW + 30 * DAY);
 		expect(resultText(await callCard({ action: "show", id }))).toContain("due in 30d");
 	});
 
 	test("refuses a bound it cannot read, and says nothing was shelved", async () => {
 		const { callCard, id } = await pooled();
-		const result = await callCard({ action: "shelve", id, note: "later", until: "30" });
+		const result = await callCard({ action: "park", id, why: "later", until: "30" });
 		expect(result.details.error).toBe('"30" is not an age — write one like 30d, 12h, or 90m. Nothing was shelved.');
 		// Refused before the write: the card reads exactly as it did.
-		expect((await callCard({ action: "show", id })).details.card?.shelved).toBeUndefined();
+		expect((await callCard({ action: "show", id })).details.card?.waiting).toBeUndefined();
 	});
 
 	test("refuses a one-line reason a row cannot hold", async () => {
 		const { callCard, id } = await pooled();
-		const result = await callCard({ action: "shelve", id, note: "x".repeat(201) });
+		const result = await callCard({ action: "park", id, why: "x".repeat(201) });
 		expect(result.details.error).toContain("the limit is 200");
 	});
 
-	test("refuses a card somebody holds, and names the way back to the pool", async () => {
+	test("parks a card its holder owns, in blocked", async () => {
 		const { callCard, id } = await pooled();
 		await callCard({ action: "take", id });
-		const result = await callCard({ action: "shelve", id, note: "later" });
-		expect(result.details.error).toBe(
-			`#${id} is in plan; only a pool card can be shelved — \`card release ${id}\` puts it back.`,
-		);
+		const result = await callCard({ action: "park", id, why: "later" });
+		expect(result.details.card?.lane).toBe("blocked");
+		expect(result.details.card?.waiting?.why).toBe("later");
 	});
 });
 
@@ -78,7 +77,7 @@ describe("the shelf in the round", () => {
 	test("counts it apart from unassigned, and prints it beside the pool", async () => {
 		const { call, callCard, id } = await pooled();
 		await call({ action: "add", title: "Retry the gateway" });
-		await callCard({ action: "shelve", id, note: "waiting on the release" });
+		await callCard({ action: "park", id, why: "waiting on the release" });
 		const listed = await call({ action: "read", round: true });
 		expect(listed.details.round?.shelved.map((card) => card.id)).toEqual([id]);
 		expect(listed.details.round?.unassigned.map((card) => card.id)).toEqual(["2"]);
@@ -89,12 +88,12 @@ describe("the shelf in the round", () => {
 
 	test("unshelve puts it back, and a claim clears it too", async () => {
 		const { callCard, id } = await pooled();
-		await callCard({ action: "shelve", id, note: "not now" });
-		const back = await callCard({ action: "unshelve", id });
-		expect(back.details.card?.shelved).toBeUndefined();
+		await callCard({ action: "park", id, why: "not now" });
+		const back = await callCard({ action: "resume", id });
+		expect(back.details.card?.waiting).toBeUndefined();
 		expect(back.details.card?.lane).toBe("backlog");
 		// Taken is the same answer: a claimed card belongs to somebody, and the shelf said nobody's.
-		await callCard({ action: "shelve", id, note: "not now" });
-		expect((await callCard({ action: "take", id })).details.card?.shelved).toBeUndefined();
+		await callCard({ action: "park", id, why: "not now" });
+		expect((await callCard({ action: "take", id })).details.card?.waiting).toBeUndefined();
 	});
 });

@@ -8,7 +8,6 @@
 
 import { describe, expect, test } from "bun:test";
 import { LANES } from "../board/lane.ts";
-import { LANE_RULES } from "./transitions.ts";
 import { REASON_KINDS } from "./reason.ts";
 import {
 	BOARD_TONES,
@@ -20,6 +19,7 @@ import {
 	DECISION_RANK_JS,
 	DECISION_TONE,
 	DECISION_TONE_JS,
+	LANE_WORDS,
 	REASON_TONE,
 	REASON_TONE_JS,
 } from "./tone.ts";
@@ -46,7 +46,7 @@ describe("the tone table", () => {
 	});
 
 	test("gives a lane its own role, and never the page's accent for all of them", () => {
-		const roles = LANES.map((lane) => LANE_RULES[lane].role);
+		const roles = LANES.map((lane) => LANE_WORDS[lane].role);
 		expect(new Set(roles).size).toBeGreaterThan(1);
 		for (const role of roles) expect(BOARD_TONES).toContain(role);
 	});
