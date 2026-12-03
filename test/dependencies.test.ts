@@ -418,9 +418,8 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// so that +1 cannot come back the way `json` did, and `tools/nested` behind synchronous
 	// `planMerge` (`todo-seed.ts:37`). Re-derive any price with `staticGraph`
 	// (`test/helpers/graph.ts`) over a reader that drops one specifier.
-	// 54 stays 54: `derive.ts` left and `sections.ts` became `headings.ts` (one for one), `record.ts`
-	// and `close.ts` joined, and the mount request moved into the closure that starts a review — so a
-	// session that never opens a page stops paying for the server it would have asked for.
+	// 54 stays 54: `derive.ts` left and `sections.ts` became `headings.ts`, `record.ts` and `close.ts`
+	// joined, the mount moved into the closure that starts a review, and `field-note` loads in the save.
 	plan: 54, // 54 <= 54
 	job: 49, // 35 -> 49 (#1181): `watch` moved in beside the daemon, so one entry pays the union of two graphs — 49, against the 35 + 36 = 71 the two entries paid apart; the row rises because an entry now carries two verbs, and the measured total falls by 17. #1150's own 46 -> 35 history stands: the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/core/files.ts` write left, and the synchronous guard stays (#896).
 	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.
@@ -530,7 +529,6 @@ describe("registration module budget", () => {
 			["lib/core/files.ts", "the temp name plan-files keeps"],
 			["lib/rails.ts", "the index command, which loads it with the dock"],
 			["extensions/plan/review-lazy.ts", "the review screen, on exit"],
-			["extensions/plan/field-note.ts", "`saveFeedback`, when the page wrote a field note"],
 		];
 		const graph = [...staticGraph(join(REPO, "extensions", "plan", "index.ts"))].map(repoRelative);
 		const reached = deferred.filter(([path]) => graph.includes(path)).map(([path]) => path);
