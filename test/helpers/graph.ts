@@ -71,6 +71,14 @@ export interface ImportEdge {
 	 * because a type or a deferral is still a dependency.
 	 */
 	loadsValue: boolean;
+	/**
+	 * Whether the edge is a dynamic `import()`: the one form that loads later than registration.
+	 *
+	 * `loadsValue: false` covers two different things — a type-only form, which `tsc` erases, and
+	 * this — so a gate asking "is this a deferral" asks here rather than inferring it. One
+	 * document two modules defer is a race under Pi's loader (card #1193).
+	 */
+	deferred: boolean;
 }
 
 /**
@@ -90,14 +98,15 @@ export function importEdges(file: string): ImportEdge[] {
 		if (isImportDeclaration(node) || isExportDeclaration(node)) {
 			const specifier = node.moduleSpecifier;
 			if (specifier && isStringLiteral(specifier))
-				found.push({ line: lineOf(node), specifier: specifier.text, loadsValue: bindsValue(node) });
+				found.push({ line: lineOf(node), specifier: specifier.text, loadsValue: bindsValue(node), deferred: false });
 		} else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
 			const expression = node.moduleReference.expression;
-			if (isStringLiteral(expression)) found.push({ line: lineOf(node), specifier: expression.text, loadsValue: true });
+			if (isStringLiteral(expression))
+				found.push({ line: lineOf(node), specifier: expression.text, loadsValue: true, deferred: false });
 		} else if (isCallExpression(node) && node.expression.kind === SyntaxKind.ImportKeyword) {
 			const argument = node.arguments[0];
 			if (argument !== undefined && isStringLiteral(argument))
-				found.push({ line: lineOf(node), specifier: argument.text, loadsValue: false });
+				found.push({ line: lineOf(node), specifier: argument.text, loadsValue: false, deferred: true });
 		}
 		forEachChild(node, visit);
 	};
