@@ -20,7 +20,7 @@ import {
 	type MarkdownListItem,
 	scanBlocks,
 	splitLines,
-} from "../../lib/web/markdown-blocks.ts";
+} from "../../lib/markdown/scan.ts";
 import { FENCE } from "./headings.ts";
 
 /** How a block is rendered and grouped. */
@@ -79,7 +79,7 @@ export function hasClosingFence(block: PlanBlock): boolean {
 
 /**
  * Split `plan` into source-line-anchored blocks, on the kit's one scan
- * (`lib/web/markdown-blocks.ts`): this module is the plan's naming of it. A `fence` is
+ * (`lib/markdown/scan.ts`): this module is the plan's naming of it. A `fence` is
  * `code` here, and `start`/`end`/`lines` are the scan's, so a digest, an anchor or a
  * stored comment keeps meaning what it meant.
  */

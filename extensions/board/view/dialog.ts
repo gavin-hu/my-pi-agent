@@ -8,7 +8,7 @@
  * it used to fill are gone from the document, and the only way a card changes is a tool.
  *
  * A note is the one field that is not a `textContent` write: its prose is Markdown, read by
- * the kit's one inline renderer (`lib/web/markdown.ts`), which appends text nodes and the
+ * the kit's one inline renderer (`lib/markdown/inline.ts`), which appends text nodes and the
  * four inline atoms and never parses markup. That renderer is spliced into this fragment
  * rather than the bundle's top level — it is only ever read here, and inside this closure it
  * resolves `el` to `board.el` instead of making the page's builder a `window` global.
@@ -25,18 +25,23 @@
  */
 
 /**
- * The dialog fragment, with the inline Markdown renderer a note is read through spliced in,
- * and the path shortener the plan row is spelled with.
+ * The dialog as a fragment: its three holes are bodies the assembler splices into it, and
+ * `bundle()` refuses a hole nothing fills, the failure `pages.test` used to hold alone.
  *
- * The source crosses the boundary as text, because `lib/web/markdown.ts` and `lib/format.ts`
- * are not importable from a page's bundle; `__INLINE_MARKDOWN__` and `__SHORTEN_PATH__` are
- * rules a served script must never carry, and `pages.test` fails an unfilled one.
+ * The source crosses the boundary as text, because `lib/markdown/inline.ts` and
+ * `lib/workflow/round-text.ts` are not importable from a page's bundle; `__INLINE_MARKDOWN__`,
+ * `__SHORTEN_PATH__` and `__RAN_CLAUSE__` are rules a served script must never carry twice.
  */
-export function dialogJs(rules: { inlineMarkdown: string; shortenPath: string; ranClause: string }): string {
-	return dialogTemplate
-		.replace("__INLINE_MARKDOWN__", rules.inlineMarkdown)
-		.replace("__SHORTEN_PATH__", rules.shortenPath)
-		.replace("__RAN_CLAUSE__", rules.ranClause);
+
+import type { Fragment } from "../../../lib/page/bundle.ts";
+
+export function dialogFragment(): Fragment {
+	return {
+		name: "dialog",
+		provides: [],
+		needs: ["N", "renderInline", "shortenPath", "ranClause"],
+		source: dialogTemplate,
+	};
 }
 
 const dialogTemplate = String.raw`(function () {

@@ -12,7 +12,8 @@
 
 import { LANES } from "../../../lib/board/lane.ts";
 import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../../../lib/workflow/tone.ts";
-import { pageSheet } from "../../../lib/web/index.ts";
+import { reducedMotion } from "../../../lib/web/media.ts";
+import { pageSheet } from "../../../lib/web/sheet.ts";
 
 /**
  * The width below which the board shows one lane at a time, with the lane tab rail.
@@ -499,9 +500,7 @@ ${DIALOG_TONE_CSS}
   .board-picker .bf-tabs__item{border:1px solid var(--border);padding:5px 10px}
   .board-picker .bf-tabs__item[aria-pressed="true"]{border-color:var(--accent)}
 }
-@media (prefers-reduced-motion: reduce){
-  .board-row,.board-queue__row,.board-lane{transition:none}
-}
+${reducedMotion(".board-row,.board-queue__row,.board-lane{transition:none}")}
 @media print{
   .board-lanes,.board-team__grid{grid-template-columns:minmax(0,1fr)}
   .board-row,.board-queue__row{break-inside:avoid}

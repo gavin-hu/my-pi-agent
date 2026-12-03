@@ -16,7 +16,7 @@ import {
 	keysSheet,
 	pageFooter,
 	tabTitle,
-} from "../../../lib/web/index.ts";
+} from "../../../lib/page/atoms.ts";
 import { escapeHtml } from "../../../lib/core/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "./chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../files/files.ts";
@@ -30,6 +30,7 @@ import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icon
 import { renderMarkdown } from "./markdown.ts";
 import { encodePath } from "../files/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
+import { raw } from "../../../lib/core/html.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -112,9 +113,9 @@ ${SPRITE}
 ${appHead({
 	product: "browse",
 	subject: { label: layout.rootLabel, title: layout.rootLabel },
-	facts: `${renderGit(layout.git)}
+	facts: raw(`${renderGit(layout.git)}
     ${renderChanges(layout.summary, layout.live)}
-    ${renderLiveChrome(layout.live)}`,
+    ${renderLiveChrome(layout.live)}`),
 })}
 <div class="bf-app__body">
   <details class="bf-app__sidebar browse-sidebar" open>

@@ -20,7 +20,7 @@ bus's floor — records, reads and the caller contract; `board/` is the record a
 it — the card, its contract, its signature and the files it is written to; `team/`
 is the vocabulary above both — the key a record carries, the take, the retirement,
 the team's section; and `workflow/` is the domain, with `git/` and `plans/` as the
-compute halves it may use. `http/`, `web/`, `tui/`, `diff/` and `browser.ts` are
+compute halves it may use. `http/`, `stream/`, `web/`, `tui/`, `diff/` and `browser.ts` are
 surfaces none of them may reach — nor may they reach the domain, and an extension
 reaches the domain only through the modules its gate lists as public.
 `test/layering.test.ts` holds every edge, so the tree stays a ladder rather than
@@ -32,6 +32,7 @@ one flat namespace.
 | [`core/`](./core/) | The floor: values, text, files and paths. No Pi, no domain word, no surface; `test/layering.test.ts` holds the rungs. |
 | [`core/copy.ts`](./core/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
 | [`core/errors.ts`](./core/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
+| [`core/html.ts`](./core/html.ts) | `Html`, `raw`, `escaped`. |
 | [`core/escape.ts`](./core/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
 | [`core/files.ts`](./core/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `DIR_MODE`, `FILE_MODE`. |
 | [`core/highlight.ts`](./core/highlight.ts), [`core/highlight-scan.ts`](./core/highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for `js/ts`, `json`, `css`, `html`, `shell`, `python`, `java`, `yaml` and `sql`, and the scan budget (`createBudget`, `spendStep`). |
@@ -170,7 +171,10 @@ one flat namespace.
 | [`todo/read.ts`](./todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
 | [`todo/replay.ts`](./todo/replay.ts) | Fold: `lastList`. |
 | [`todo/list.ts`](./todo/list.ts) | Facts: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
-| [`web/`](./web/) | The web brand system shared by the browser surfaces, documented in `web/README.md`: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/base.ts`](./web/base.ts), [`web/components.ts`](./web/components.ts), [`web/layout.ts`](./web/layout.ts), [`web/client-runtime.ts`](./web/client-runtime.ts), [`web/runtime.ts`](./web/runtime.ts), [`web/sheet.ts`](./web/sheet.ts), [`web/markup.ts`](./web/markup.ts), [`web/names.ts`](./web/names.ts), [`web/markdown-blocks.ts`](./web/markdown-blocks.ts), [`web/markdown.ts`](./web/markdown.ts), [`web/streams.ts`](./web/streams.ts), [`web/index.ts`](./web/index.ts) |
+| [`markdown/`](./markdown/) | Document: [`markdown/README.md`](./markdown/README.md), [`markdown/scan.ts`](./markdown/scan.ts), [`markdown/inline.ts`](./markdown/inline.ts). |
+| [`page/`](./page/) | Assembly: [`page/README.md`](./page/README.md), [`page/atoms.ts`](./page/atoms.ts), [`page/names.ts`](./page/names.ts), [`page/theme.ts`](./page/theme.ts), [`page/keys.ts`](./page/keys.ts), [`page/bundle.ts`](./page/bundle.ts), [`page/client-script.ts`](./page/client-script.ts), [`page/client/dom.ts`](./page/client/dom.ts), [`page/client/keys.ts`](./page/client/keys.ts), [`page/client/status.ts`](./page/client/status.ts), [`page/client/http.ts`](./page/client/http.ts), [`page/client/base.ts`](./page/client/base.ts). |
+| [`stream/`](./stream/) | Wire: [`stream/README.md`](./stream/README.md), [`stream/server.ts`](./stream/server.ts), [`stream/client.ts`](./stream/client.ts). |
+| [`web/`](./web/) | The web brand system shared by the browser surfaces: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/reset.ts`](./web/reset.ts), [`web/media.ts`](./web/media.ts), [`web/components.ts`](./web/components.ts), [`web/contrast.ts`](./web/contrast.ts), [`web/components/identity.ts`](./web/components/identity.ts), [`web/components/control.ts`](./web/components/control.ts), [`web/components/panel.ts`](./web/components/panel.ts), [`web/components/listing.ts`](./web/components/listing.ts), [`web/components/code.ts`](./web/components/code.ts), [`web/components/prose.ts`](./web/components/prose.ts), [`web/components/comment.ts`](./web/components/comment.ts), [`web/shell.ts`](./web/shell.ts), [`web/sheet.ts`](./web/sheet.ts) |
 
 
 ## Conventions

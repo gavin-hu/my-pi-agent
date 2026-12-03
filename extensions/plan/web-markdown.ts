@@ -5,7 +5,7 @@
  * It is a fragment of the same IIFE `web-client.ts` ships (`WEB_MARKDOWN_JS` is
  * interpolated into `REVIEW_CLIENT_JS`), kept in its own module so the client's
  * event wiring and its document rendering are read one at a time. The text inside a
- * block is rendered by `renderInline`, which crosses from `lib/web/markdown.ts` with
+ * block is rendered by `renderInline`, which crosses from `lib/markdown/inline.ts` with
  * the board's card notes — one inline grammar and one link policy for both pages.
  *
  * Every value it writes is a DOM text node: plan and comment text never becomes markup,

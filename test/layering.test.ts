@@ -10,13 +10,13 @@
  * - inside `lib/` the ladder is data (`LADDER`): `session/` is the floor, `board/` the record,
  *   `team/` the vocabulary, `workflow/` the domain, and each rung reaches only downward — the
  *   record reads `session/who.ts` and nothing else above it. A surface — `http/`, `web/`, `tui/`,
- *   `diff/`, `browser.ts` — is above the domain and reaches it in neither direction;
+ *   `diff/`, `stream/`, `markdown/`, `browser.ts` — is above the domain, reaching it neither way;
  * - an extension reaches the domain through its public modules only (`WORKFLOW_PUBLIC`), because
  *   a rule loaded onto a tool's path is a gate the surface installed for itself.
  *
- * The second half is the runtime matrix. An allowed edge is a channel the lower extension
- * answers, so every `answerOn` registration has to live in the bus — a listener anywhere else
- * would be an upward call dressed as a request.
+ * The second half is the runtime matrix. An allowed edge is a channel the lower extension answers, so
+ * every `answerOn` registration has to live in the bus — anywhere else is an upward call dressed as a
+ * request.
  *
  * The third is a served page's namespace: a prefix belongs to the page that claims it, and
  * another page spelling it is a link into a route mounted only while that page is open.
@@ -62,13 +62,12 @@ function edgesIn(file: string): Edge[] {
 }
 
 /**
- * The surfaces `lib/` splits into, as a suffix of their repository path: the three that render
- * or serve, the diff renderer, and the one module that launches a browser.
- *
- * The compute halves are deliberately absent — `git/` and `plans/` are what the workflow domain
- * is allowed to reach, and the shared root modules are the floor both sides stand on.
+ * The surfaces `lib/` splits into, as a suffix of their repository path: the ones that render or
+ * serve — the document among them, for the renderer a page splices — the diff renderer, the stream
+ * half a page is served from, and the browser launcher. Surface-to-surface is allowed; the compute
+ * halves are absent because the domain may reach them, and the root modules are the floor.
  */
-const SURFACES = ["http/", "web/", "tui/", "diff/", "browser.ts"] as const;
+const SURFACES = ["markdown/", "http/", "web/", "tui/", "diff/", "stream/", "browser.ts"] as const;
 
 /** One surface's repository path, which is the prefix an edge is matched against. */
 function surfacePath(name: string): string {
@@ -414,7 +413,7 @@ describe("the dependency layers", () => {
 			"lib/tui/y.ts:7: imports lib/workflow/rules.ts — a surface is above the workflow domain",
 		]);
 		// `web/` is a surface too, and building on the HTTP kit is the direction it is allowed to take.
-		expect(surfaceOffenders([{ file: "lib/web/streams.ts", line: 28, to: "lib/http/index.ts" }])).toEqual([]);
+		expect(surfaceOffenders([{ file: "lib/stream/server.ts", line: 28, to: "lib/http/index.ts" }])).toEqual([]);
 	});
 
 	test("an extension reaches the domain's public modules and no rule", () => {
