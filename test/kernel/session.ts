@@ -65,6 +65,8 @@ export interface Session {
 	readonly commands: ReadonlyMap<string, RegisteredCommand>;
 	/** The recorders `fakeCtx` keeps: notices, widgets, tool calls, dialogs. */
 	readonly record: FakeCtxResult;
+	/** Whether `session_shutdown` has fired. A closed session acts on nothing; it still reads. */
+	readonly closed: boolean;
 	/** The custom entries the extension appended, in order — the branch rows of that kind. */
 	readonly entries: readonly AppendedEntry[];
 	/** The whole branch, both kinds of write, as `sessionManager.getBranch()` would hand it. */
@@ -75,6 +77,12 @@ export interface Session {
 	command(name: string, arg: string): Promise<void>;
 	/** Run every handler registered for an event, collecting their results. */
 	emit(event: string, payload?: unknown): Promise<unknown[]>;
+	/**
+	 * Fire `session_shutdown` and close the session, as the host does when a session ends: the
+	 * extension clears its rail, and every later act is refused. Reading what the session did — its
+	 * branch, its entries, its record — stays legal, and `restart()` opens the next one over it.
+	 */
+	shutdown(): Promise<void>;
 	/** A second session from the same factory, reading this session's branch and nothing else. */
 	restart(options?: SessionOptions): Promise<Session>;
 }
@@ -102,8 +110,15 @@ async function open(factory: SessionFactory, rows: unknown[], options: SessionOp
 
 	factory(fake.pi as ExtensionAPI);
 
-	const emit = (event: string, payload?: unknown): Promise<unknown[]> =>
+	// Unguarded on purpose: `shutdown` fires the event through this, and a session that guarded the
+	// event it ends on could not end at all.
+	const fire = (event: string, payload?: unknown): Promise<unknown[]> =>
 		emitCollect(fake.pi, event, payload, record.ctx);
+	let closed = false;
+	/** The one refusal, naming the way out the way the missing-tool message names its cause. */
+	const assertOpen = (): void => {
+		if (closed) throw new Error("this session has shut down: restart() opens the next one over the same branch");
+	};
 
 	const handle: Session = {
 		pi: fake.pi as ExtensionAPI,
@@ -117,7 +132,11 @@ async function open(factory: SessionFactory, rows: unknown[], options: SessionOp
 			return rows.filter((row): row is AppendedEntry => (row as { type?: unknown }).type === "custom");
 		},
 		branch: () => [...rows],
+		get closed(): boolean {
+			return closed;
+		},
 		async call(name, params) {
+			assertOpen();
 			const tool = fake.tools.get(name) as RegisteredTool | undefined;
 			if (tool === undefined) throw new Error(`the extension registered no tool named "${name}"`);
 			// The host validates before `execute` ever runs, so a case that passed the wrong shape
@@ -135,14 +154,24 @@ async function open(factory: SessionFactory, rows: unknown[], options: SessionOp
 			return result;
 		},
 		async command(name, arg) {
+			assertOpen();
 			const command = fake.commands.get(name) as RegisteredCommand | undefined;
 			if (command === undefined) throw new Error(`the extension registered no command named "${name}"`);
 			await command.handler(arg, record.ctx);
 		},
-		emit,
+		emit: (event, payload) => {
+			assertOpen();
+			return fire(event, payload);
+		},
+		async shutdown() {
+			// Emit first, then close: an extension's handler must run while the session is still open.
+			if (closed) return;
+			await fire("session_shutdown", {});
+			closed = true;
+		},
 		restart: (next?: SessionOptions) => open(factory, rows, next ?? options),
 	};
 
-	await emit("session_start", { reason: "startup" });
+	await fire("session_start", { reason: "startup" });
 	return handle;
 }

@@ -3,10 +3,10 @@
  * grammar and flow, the session hooks, the injected reminder, and the widget.
  * Pure formatting, the tool and runtime state live in their own suites.
  *
- * Reconstruction from a branch — `session_start`, `session_tree`, and the entry a
- * `/goal` write leaves — is `replay.test.ts`'s: it drives the same factory through the
- * host boundary with a branch the extension itself wrote, so those cases would build a
- * second fixture for a fact already asserted (#1230).
+ * Reconstruction from a branch — `session_start`, `session_tree`, the entry a `/goal` write
+ * leaves, and the end of a session — is `replay.test.ts`'s: it drives the same factory through
+ * the host boundary with a branch the extension itself wrote, so those cases would build a
+ * second fixture for a fact already asserted (#1230, #1233).
  */
 import { describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
@@ -139,15 +139,6 @@ describe("goal extension registration and lifecycle", () => {
 		goal(pi);
 		const { ctx, widgetCalls } = fakeCtx({ mode: "tui", branch: [resultEntry(done("finished it"))] });
 		await emit(pi, "session_start", { reason: "startup" }, ctx);
-		expect(widgetCalls.at(-1)).toEqual({ key: WIDGET_KEY, content: undefined });
-	});
-
-	test("clears the widget on shutdown", async () => {
-		const { pi } = makeFakePi();
-		goal(pi);
-		const { ctx, widgetCalls } = fakeCtx({ mode: "tui", branch: [resultEntry(active("one"))] });
-		await emit(pi, "session_start", { reason: "startup" }, ctx);
-		await emit(pi, "session_shutdown", {}, ctx);
 		expect(widgetCalls.at(-1)).toEqual({ key: WIDGET_KEY, content: undefined });
 	});
 });
