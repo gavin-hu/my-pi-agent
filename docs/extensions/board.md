@@ -6,7 +6,7 @@ card's own life — taking it, designing it, contracting it, signing it, closing
 `/team` is the round over the same list: who is here, what each holds, and what waits on a signature.
 Two signatures are needed before a card ships, and the lane records which one is owed.
 
-<img src="../../assets/screens/team.png" alt="The Team tab as three columns: AGENTS with the lead pinned first and one card per session carrying a monogram, its state, its mail and its missions; NEEDS YOU as one list of the moves only the seat can finish, over The board label and the BLOCKED, EXECUTE, PLAN and BACKLOG swimlanes; ACTIVITY with the debts WAITING and a RECENT rail" width="1280" height="1220">
+<img src="../../assets/screens/team.png" alt="The Team tab as three columns: AGENTS with the lead pinned first and one card per session carrying a monogram, its state and how long it has been so, its mail and its missions; NEEDS YOU as one list of the moves only the seat can finish, over The board label and the BLOCKED, EXECUTE, PLAN and BACKLOG swimlanes; ACTIVITY with the debts WAITING and a RECENT rail" width="1280" height="1220">
 
 <img src="../../assets/screens/board.png" alt="The board page: a toolbar with the repository's name, the live state, theme and keyboard controls; Board and Team tabs, a ten-cell done gauge and a quick open; five lane columns with counts and fold controls; and note-shaped cards as tall as they draw, tinted by the lane they sit in and separated by space rather than rules, each carrying its number and kind, its title, its path hints, the state it owes somebody, and on its last line whose it is with its age and history" width="1280" height="480">
 
@@ -82,7 +82,7 @@ record of is offered them the turn after a join lands, and loses them the turn a
 loaded nothing is offered, and nothing else hides a tool: a card's lane is admission, not availability.
 
 **The page.** A lane's width follows its work; five sit side by side and a lane of 24 folds, in the one
-scroll box. `/`, `Ctrl/Cmd+K`, or the bar's own line opens a quick open over the cards — typing narrows the lanes and ranks the matches, `↑`/`↓` walk them, `Enter` opens the card with its lane and its fold opened first, and the query outlives the palette until `×` or a second `Esc` clears it. The Team tab raises what needs the seat — a contract nobody signed, a notice that never landed, a card whose owner is gone — each a two-line row saying its own reason, folded at five.
+scroll box. `/`, `Ctrl/Cmd+K`, or the bar's own line opens a quick open over the cards — typing narrows the lanes and ranks the matches, `↑`/`↓` walk them, `Enter` opens the card with its lane and its fold opened first, and the query outlives the palette until `×` or a second `Esc` clears it. The Team tab raises what needs the seat — a contract nobody signed, a notice that never landed, a card whose owner is gone — each a two-line row saying its own reason, folded at five; a session's card says how long: `quiet 9m`, `working 6m`, redrawn by the ticker.
 
 **The seat.** The lease lives in `<board>/seat.json` and lapses ten minutes after its holder stops
 renewing. It carries no `steal` field — handing a model the word would hand it the pen. The seat and the

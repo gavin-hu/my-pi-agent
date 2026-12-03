@@ -10,6 +10,30 @@ import type { ClaimConflict } from "./types.ts";
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
+describe("the mail family's load", () => {
+	test("forgets a rejected load, so the next call asks again instead of replaying it", async () => {
+		const { dir } = busStoreFixture(temps);
+		const real = await import("./mail-store.ts");
+		let attempts = 0;
+		// The seam is the only way a case can make `import()` fail: the registry will never do it on
+		// cue, and a missing module is not the transient read this rule is about.
+		const store = createBusStore({
+			dir,
+			openMailStore: async () => {
+				attempts += 1;
+				if (attempts === 1) throw new Error("the mail family could not be loaded");
+				return real;
+			},
+		});
+		await store.ensure();
+		await expect(store.peek("s1", { limit: 10 })).rejects.toThrow("the mail family could not be loaded");
+		// The rule `lib/core/lazy.ts` states, one entry over: a failure is a moment, not the process's,
+		// so this call asks a second time and answers — where a `??=` alone replays the rejection.
+		expect((await store.peek("s1", { limit: 10 })).mail).toEqual([]);
+		expect(attempts).toBe(2);
+	});
+});
+
 describe("sessions", () => {
 	test("writes and reads one record per session, tolerating a corrupt file", async () => {
 		const { store } = busStoreFixture(temps);
