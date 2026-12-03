@@ -3,8 +3,9 @@
  *
  * Binding the socket is the mutex, so there is one writer per store and no merge to reconcile; a
  * connection that has `subscribe`d names the session it acts for, and its close is that session
- * ending. Every op is a frame answered under its own `seq`, and the two pushes are events: a
- * `replay` on subscribe, and a `settled` to every subscribed connection when a job ends.
+ * ending. Every op is a frame answered under its own `seq`, and the pushes are events: a `replay`
+ * on subscribe, a `row` to every subscriber when a job ends, and an `outcome` only to the session
+ * the job is addressed to.
  *
  * What the daemon owns is the handles — log descriptors and children — and what it writes is the
  * store's three files. That split makes a session quitting a policy question rather than a
@@ -44,10 +45,11 @@ import {
 } from "../protocol.ts";
 import { claimAddress, type AddressOptions, type DaemonAddress } from "./address.ts";
 import { adoptHandler, adoptOptions, adoptRunning, createSettler } from "./adopt.ts";
+import { claimJob } from "./claim.ts";
 import { importLegacy } from "./import.ts";
-import { openJobLog, type JobLog } from "./logs.ts";
+import { logsOf, openJobLog, type JobLog } from "./logs.ts";
 import { createProcesses, type Processes, type StartedProcess } from "./processes.ts";
-import { createRecords, reportMarker, type JobExit, type JobFacts, type JobRecords } from "./records.ts";
+import { createRecords, type JobExit, type JobFacts, type JobRecords } from "./records.ts";
 import { createRowReader, type RowReader } from "./rows.ts";
 
 /** The numbers a daemon runs with when its launcher says nothing. */
@@ -131,15 +133,6 @@ export function defaultDaemonSeams(): DaemonSeams {
 	};
 }
 
-/** What a `logs` reply carries: the row, the sanitized tail, whether earlier output exists, and the trim window. */
-export interface LogsResult {
-	job: JobRecord;
-	lines: string[];
-	more: boolean;
-	/** Bytes a trim keeps, stated once by a caller's header. */
-	window: number;
-}
-
 export interface DaemonOptions {
 	/** The store directory the daemon owns. */
 	dir: string;
@@ -195,6 +188,12 @@ export function createDaemon(options: DaemonOptions): Daemon {
 	let idleCancel: (() => void) | undefined;
 	let closed = false;
 
+	/** Whether a connection here holds this session's lease, so its outcomes are not held. */
+	const leased = (sessionId: string): boolean => {
+		for (const conn of connections) if (conn.sessionId === sessionId) return true;
+		return false;
+	};
+
 	const processes: Processes = createProcesses(
 		{
 			spawn: seams.spawn,
@@ -214,8 +213,9 @@ export function createDaemon(options: DaemonOptions): Daemon {
 
 	const rowOf: RowReader = createRowReader({
 		records,
-		held: (id) => logs.get(id),
+		openLog: (id) => logs.get(id),
 		maxLogBytes: () => limits.maxLogBytes,
+		leased,
 	});
 
 	const write = (conn: Connection, frame: JobFrame): void => {
@@ -237,11 +237,16 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		write(conn, event);
 	};
 
-	/** A job's ending, told to every connection that named a session. */
+	/**
+	 * A job's ending: the row to every subscriber, which is a cache update, and the outcome to the
+	 * one session it is addressed to, which is the delivery. Both frames are this daemon's; only
+	 * the second may raise a turn, so the two cannot be one push.
+	 */
 	const announce = (job: JobRecord): void => {
 		for (const conn of connections) {
 			if (conn.sessionId === null) continue;
-			push(conn, { v: PROTOCOL_VERSION, event: "settled", job });
+			push(conn, { v: PROTOCOL_VERSION, event: "row", job });
+			if (conn.sessionId === job.sessionId) push(conn, { v: PROTOCOL_VERSION, event: "outcome", job });
 		}
 	};
 
@@ -304,7 +309,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 			return;
 		}
 		for (const stored of await records.list()) {
-			if (stored.facts.sessionId !== sessionId) continue;
+			if (stored.owner !== sessionId) continue;
 			if (stored.facts.detached || stored.exit !== null) continue;
 			// The close event writes the exit as killed; signalling here only starts that.
 			processes.kill(stored.facts.id, "SIGTERM");
@@ -312,11 +317,10 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		scheduleIdle();
 	};
 
-	/** The settled jobs this session has not been told about, which is what a subscribe replays. */
+	/** The settled jobs this session is owed: addressed to it, and unacknowledged. */
 	const pendingFor = async (sessionId: string): Promise<JobRecord[]> => {
-		const marker = reportMarker(sessionId);
 		const jobs = await records.list();
-		return jobs.filter((job) => job.exit !== null && !job.reports.includes(marker)).map(rowOf);
+		return jobs.filter((job) => job.exit !== null && !job.acked && job.owner === sessionId).map(rowOf);
 	};
 
 	const startJob = async (conn: Connection, request: Extract<JobRequest, { op: "start" }>): Promise<Outcome> => {
@@ -390,33 +394,6 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		return { ok: true, result: rowOf(stored) };
 	};
 
-	const logsOf = async (request: Extract<JobRequest, { op: "logs" }>): Promise<Outcome> => {
-		const stored = await records.read(request.id);
-		if (stored === undefined) return { ok: false, refusal: `no job ${request.id} in this store.` };
-		const count = request.lines ?? limits.maxLogLines;
-		const held = logs.get(request.id);
-		if (held !== undefined) {
-			held.trim();
-			const tail = held.tail(count);
-			const result: LogsResult = { job: rowOf(stored), lines: tail.lines, more: tail.more, window: held.window() };
-			return { ok: true, result };
-		}
-		let fresh: JobLog;
-		try {
-			fresh = openJobLog(records.pathOf(request.id), () => limits.maxLogBytes);
-		} catch (error) {
-			return { ok: false, refusal: `could not read ${request.id}'s log: ${messageOf(error)}` };
-		}
-		try {
-			fresh.trim();
-			const tail = fresh.tail(count);
-			const result: LogsResult = { job: rowOf(stored), lines: tail.lines, more: tail.more, window: fresh.window() };
-			return { ok: true, result };
-		} finally {
-			fresh.close();
-		}
-	};
-
 	const killJob = async (request: Extract<JobRequest, { op: "kill" }>): Promise<Outcome> => {
 		const stored = await records.read(request.id);
 		if (stored === undefined) return { ok: false, refusal: `no job ${request.id} in this store.` };
@@ -450,7 +427,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		const stored = await records.list();
 		const targets =
 			request.id === undefined
-				? stored.filter((job) => job.exit !== null && (request.all === true || job.facts.sessionId === sessionId))
+				? stored.filter((job) => job.exit !== null && (request.all === true || job.owner === sessionId))
 				: stored.filter((job) => job.facts.id === request.id);
 		if (request.id !== undefined && targets.length === 0) {
 			return { ok: false, refusal: `no job ${request.id} in this store.` };
@@ -478,7 +455,16 @@ export function createDaemon(options: DaemonOptions): Daemon {
 				return { ok: true, result: rowOf(stored) };
 			}
 			case "logs":
-				return logsOf(request);
+				return logsOf(
+					{
+						records,
+						openLog: (id) => logs.get(id),
+						rowOf,
+						maxLogLines: limits.maxLogLines,
+						maxLogBytes: limits.maxLogBytes,
+					},
+					request,
+				);
 			case "send": {
 				const outcome = processes.send(request.id, request.input ?? "", {
 					newline: request.newline,
@@ -498,14 +484,14 @@ export function createDaemon(options: DaemonOptions): Daemon {
 				if (sessionId === null) return { ok: false, refusal: "markReported needs a session: subscribe first." };
 				let reported = 0;
 				for (const id of request.ids) {
-					// A job pruned since the mark was asked for is not told about again: its directory
-					// is gone, and a marker would be the only thing left in it.
-					if ((await records.read(id)) === undefined) continue;
-					await records.markReported(id, sessionId);
-					reported++;
+					// The store names the address, so a peer's id is not this session's to mark: a claim
+					// between the notice and its settle is a race, and zero reported is its answer.
+					if (await records.markReported(id, sessionId)) reported++;
 				}
 				return { ok: true, result: { reported } };
 			}
+			case "claim":
+				return claimJob({ records, leased, rowOf }, conn.sessionId, request.id);
 		}
 	};
 

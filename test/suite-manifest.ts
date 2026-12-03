@@ -207,6 +207,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"daemon/logs",
 		"daemon/processes",
 		"daemon/records",
+		"daemon/delivery",
 		"daemon/server",
 		"daemon/settle",
 		"protocol",

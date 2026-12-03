@@ -13,7 +13,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { accessSync, constants, existsSync } from "node:fs";
+import { accessSync, constants, existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
 /** A command line that runs the daemon's script. */
@@ -106,3 +106,20 @@ export type DaemonSpawn = (
  */
 export const spawnDaemon: DaemonSpawn = (command, args, options) =>
 	spawn(command, args, { ...options, detached: true, stdio: "ignore" });
+
+/**
+ * The pid a daemon wrote for itself, or undefined when the file is gone or unusable.
+ *
+ * The client reads it to replace a daemon that speaks another protocol version: a pid it cannot
+ * read is the same state as one already gone, because the address is cleared either way.
+ */
+export function readPidFile(path: string): number | undefined {
+	try {
+		const parsed: unknown = JSON.parse(readFileSync(path, "utf-8"));
+		if (typeof parsed !== "object" || parsed === null || !("pid" in parsed)) return undefined;
+		const pid = (parsed as { pid?: unknown }).pid;
+		return typeof pid === "number" && Number.isInteger(pid) ? pid : undefined;
+	} catch {
+		return undefined;
+	}
+}

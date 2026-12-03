@@ -1,155 +1,34 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
-import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
-import { makeClock } from "../../../test/helpers/clock.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { jobFacts } from "../../../test/helpers/fixtures/job.ts";
-import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { type JobChild, makeJobSpawn, settle, waitFor } from "../../../test/helpers/process.ts";
-import { SOCKET_PATH_LIMIT, jobdPidPath, jobdSocketPath } from "../paths.ts";
 import {
-	PROTOCOL_VERSION,
-	type DecodedFrame,
-	type JobEvent,
-	type JobFrame,
-	type JobReply,
-	createFrameReader,
-	decodeFrame,
-	encodeFrame,
-} from "../protocol.ts";
-import { createRecords, type JobFacts, type JobRecords } from "./records.ts";
-import { DAEMON_LIMITS, createDaemon, type Daemon, type DaemonLimits, type LogsResult } from "./server.ts";
+	asRecord,
+	connectTo,
+	createDaemonFixture,
+	eventOf,
+	okReply,
+	refusalSentence,
+	seedSettled,
+} from "../../../test/helpers/fixtures/job-daemon.ts";
+import { makeTempTracker } from "../../../test/helpers/git.ts";
+import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { SOCKET_PATH_LIMIT, jobdPidPath, jobdSocketPath } from "../paths.ts";
+import { PROTOCOL_VERSION } from "../protocol.ts";
+import type { LogsResult } from "./logs.ts";
+import { DAEMON_LIMITS, type Daemon, createDaemon } from "./server.ts";
 
 const temps = makeTempTracker();
-const daemons: Daemon[] = [];
+const fixture = createDaemonFixture(temps);
+const harness = fixture.harness;
+/** The one daemon a case builds itself, when the seams it needs are narrower than the harness. */
+const own: Daemon[] = [];
 afterEach(async () => {
-	for (const daemon of daemons.splice(0)) await daemon.close();
+	await fixture.closeAll();
+	for (const daemon of own.splice(0)) await daemon.close();
 	temps.flush();
 });
-
-/** One connected client: what it sent, and the frames it has not read yet. */
-interface Client {
-	send(frame: JobFrame): void;
-	/** A line written verbatim, for a frame this build's types refuse. */
-	raw(line: string): void;
-	next(): Promise<DecodedFrame>;
-	/** Resolves once the daemon has closed the connection. */
-	closed: Promise<void>;
-	close(): void;
-}
-
-function connectTo(path: string): Promise<Client> {
-	return new Promise((resolve, reject) => {
-		const socket: Socket = connect(path);
-		const reader = createFrameReader();
-		const frames: DecodedFrame[] = [];
-		let open = false;
-		const shut = new Promise<void>((resolveShut) => {
-			socket.on("close", () => resolveShut());
-		});
-		socket.setEncoding("utf8");
-		socket.on("data", (chunk: string) => {
-			for (const line of reader.push(chunk)) frames.push(decodeFrame(line));
-		});
-		socket.on("error", (error) => {
-			if (!open) reject(error);
-		});
-		socket.on("connect", () => {
-			open = true;
-			resolve({
-				send: (frame) => socket.write(encodeFrame(frame)),
-				raw: (line) => socket.write(line),
-				next: async () => {
-					await waitFor(() => frames.length > 0);
-					const frame = frames.shift();
-					if (frame === undefined) throw new Error("the daemon sent no frame");
-					return frame;
-				},
-				closed: shut,
-				close: () => socket.destroy(),
-			});
-		});
-	});
-}
-
-function replyOf(frame: DecodedFrame): JobReply {
-	if (frame.kind !== "reply") throw new Error(`expected a reply, got ${frame.kind}`);
-	return frame.reply;
-}
-
-function eventOf(frame: DecodedFrame): JobEvent {
-	if (frame.kind !== "event") throw new Error(`expected an event, got ${frame.kind}`);
-	return frame.event;
-}
-
-function okReply(frame: DecodedFrame): unknown {
-	const reply = replyOf(frame);
-	if (!reply.ok) throw new Error(`expected a result, got the refusal: ${reply.refusal}`);
-	return reply.result;
-}
-
-function asRecord(result: unknown): Record<string, unknown> {
-	if (typeof result !== "object" || result === null) throw new Error("expected a row");
-	return result as Record<string, unknown>;
-}
-
-function refusalOf(frame: DecodedFrame): string {
-	const reply = replyOf(frame);
-	if (reply.ok) throw new Error("expected a refusal, got a result");
-	return reply.refusal;
-}
-
-interface Harness {
-	dir: string;
-	store: JobRecords;
-	daemon: Daemon;
-	children: JobChild[];
-	/** Every tree signal the daemon asked for, instead of one reaching a real process group. */
-	signals: Array<{ pid: number; signal: NodeJS.Signals; force: boolean }>;
-	client(): Promise<Client>;
-}
-
-async function harness(limits: Partial<DaemonLimits> = {}, alive?: () => boolean): Promise<Harness> {
-	const dir = temps.track(tempDir("pi-jobs-server-"));
-	const { spawn, children } = makeJobSpawn();
-	const clock = makeClock(1000);
-	const signals: Array<{ pid: number; signal: NodeJS.Signals; force: boolean }> = [];
-	const daemon = createDaemon({
-		dir,
-		version: "test",
-		limits: { ...DAEMON_LIMITS, ...limits },
-		seams: {
-			spawn,
-			killTree: (pid, signal, force) => {
-				signals.push({ pid, signal, force: force === true });
-			},
-			now: clock.now,
-			startToken: () => "token",
-			env: {},
-			cwd: () => "/repo",
-			...(alive === undefined ? {} : { alive }),
-		},
-	});
-	daemons.push(daemon);
-	await daemon.listen();
-	return {
-		dir,
-		store: createRecords(dir),
-		daemon,
-		children,
-		signals,
-		client: () => connectTo(daemon.socketPath),
-	};
-}
-
-/** A settled job written straight to the store, as a daemon that has since left would leave it. */
-async function seedSettled(store: JobRecords, overrides: Partial<JobFacts> = {}): Promise<string> {
-	const id = await store.reserve();
-	await store.writeMeta(jobFacts({ ...overrides, id }));
-	await store.settle(id, { status: "exited", code: 0, signal: null, finishedAt: 20 });
-	return id;
-}
 
 describe("job daemon", () => {
 	test("the address is the store's own while it fits, and the pid file names it", async () => {
@@ -194,7 +73,7 @@ describe("job daemon", () => {
 		expect(replay.jobs.map((job) => job.id)).toEqual([settled]);
 	});
 
-	test("a start answers with the row, and the child's close pushes settled", async () => {
+	test("a start answers with the row, and the child's close pushes the row and the outcome", async () => {
 		const h = await harness();
 		const client = await h.client();
 		client.send({ v: PROTOCOL_VERSION, seq: 1, op: "subscribe", sessionId: "session-a" });
@@ -207,10 +86,12 @@ describe("job daemon", () => {
 		expect(started.pid).toBe(h.children[0]?.pid ?? NaN);
 
 		h.children[0]?.close(0);
-		const settledFrame = eventOf(await client.next());
-		expect(settledFrame.event).toBe("settled");
-		if (settledFrame.event !== "settled") return;
-		expect(settledFrame.job).toMatchObject({ id: "j1", status: "exited", exitCode: 0 });
+		const row = eventOf(await client.next());
+		expect(row.event).toBe("row");
+		if (row.event !== "row") return;
+		expect(row.job).toMatchObject({ id: "j1", status: "exited", exitCode: 0 });
+		// The delivery follows the row, and only this session is addressed.
+		expect(eventOf(await client.next()).event).toBe("outcome");
 		const stored = await h.store.read("j1");
 		expect(stored?.exit).toMatchObject({ status: "exited", code: 0 });
 	});
@@ -224,7 +105,7 @@ describe("job daemon", () => {
 		client.send({ v: PROTOCOL_VERSION, seq: 2, op: "start", command: "sleep 99" });
 		okReply(await client.next());
 		client.send({ v: PROTOCOL_VERSION, seq: 3, op: "start", command: "sleep 98" });
-		const refusal = refusalOf(await client.next());
+		const refusal = refusalSentence(await client.next());
 		expect(refusal).toContain("already runs 1 jobs");
 		expect(h.children).toHaveLength(1);
 	});
@@ -288,21 +169,24 @@ describe("job daemon", () => {
 
 		h.children[0]?.close(null, "SIGTERM");
 		await client.next();
+		await client.next();
 		client.send({ v: PROTOCOL_VERSION, seq: 4, op: "kill", id: "j1" });
-		expect(refusalOf(await client.next())).toContain("nothing to kill");
+		expect(refusalSentence(await client.next())).toContain("nothing to kill");
 
 		client.send({ v: PROTOCOL_VERSION, seq: 5, op: "clear", id: "j1" });
 		expect(okReply(await client.next())).toEqual({ cleared: 1 });
 		client.send({ v: PROTOCOL_VERSION, seq: 6, op: "status", id: "j1" });
-		expect(refusalOf(await client.next())).toContain("no job j1");
+		expect(refusalSentence(await client.next())).toContain("no job j1");
 
 		await h.store.writeMeta(jobFacts({ id: "j2", pid: 4242, startToken: "old" }));
 		client.send({ v: PROTOCOL_VERSION, seq: 7, op: "kill", id: "j2" });
-		expect(eventOf(await client.next()).event).toBe("settled");
+		expect(eventOf(await client.next()).event).toBe("row");
+		expect(eventOf(await client.next()).event).toBe("outcome");
 		expect(asRecord(okReply(await client.next())).job).toMatchObject({ id: "j2", status: "unknown", exitCode: null });
 		await h.store.writeMeta(jobFacts({ id: "j3", pid: 4243, startToken: "old" }));
 		client.send({ v: PROTOCOL_VERSION, seq: 8, op: "clear", id: "j3" });
-		expect(eventOf(await client.next()).event).toBe("settled");
+		expect(eventOf(await client.next()).event).toBe("row");
+		expect(eventOf(await client.next()).event).toBe("outcome");
 		expect(okReply(await client.next())).toEqual({ cleared: 1 });
 		expect(h.signals).toHaveLength(1);
 	});
@@ -310,9 +194,9 @@ describe("job daemon", () => {
 	test("a frame from another protocol version is refused once and the connection closes", async () => {
 		const h = await harness();
 		const client = await h.client();
-		client.raw(`${JSON.stringify({ v: 2, seq: 1, op: "list" })}\n`);
-		const refusal = refusalOf(await client.next());
-		expect(refusal).toContain("protocol version 1");
+		client.raw(`${JSON.stringify({ v: 1, seq: 1, op: "list" })}\n`);
+		const refusal = refusalSentence(await client.next());
+		expect(refusal).toContain("protocol version 2");
 		await client.closed;
 	});
 
@@ -349,7 +233,7 @@ describe("job daemon", () => {
 		expect(h.children[0]?.stdinSink?.ended).toBe(true);
 
 		client.send({ v: PROTOCOL_VERSION, seq: 5, op: "send", id: "j1", input: "again" });
-		expect(refusalOf(await client.next())).toContain("closed its stdin");
+		expect(refusalSentence(await client.next())).toContain("closed its stdin");
 	});
 
 	test("a job started without stdin refuses a send with a sentence", async () => {
@@ -362,7 +246,7 @@ describe("job daemon", () => {
 		okReply(await client.next());
 
 		client.send({ v: PROTOCOL_VERSION, seq: 3, op: "send", id: "j1", input: "hello" });
-		expect(refusalOf(await client.next())).toContain("job j1 has no stdin pipe");
+		expect(refusalSentence(await client.next())).toContain("job j1 has no stdin pipe");
 	});
 
 	test("the idle timer is armed while nothing runs, and a connection clears it", async () => {
@@ -385,7 +269,7 @@ describe("job daemon", () => {
 				},
 			},
 		});
-		daemons.push(daemon);
+		own.push(daemon);
 		await daemon.listen();
 		expect(arms).toHaveLength(1);
 		const client = await connectTo(daemon.socketPath);
