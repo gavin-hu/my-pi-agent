@@ -54,7 +54,7 @@ The `plan` tool has five actions; `/plan` is the command that drives it.
 | Action | What it does |
 |---|---|
 | `enter` | take write access away, after asking you |
-| `write` | save the plan — its promise as fields, its steps as the body; pass the file it returned to refine it |
+| `write` | save the plan as sections; pass the file it returned to refine it |
 | `exit` | read the plan back and present it for approval; on an approved plan, close it |
 | `steps` | tick a step in the file and in its todo item, in one call |
 | `cancel` | leave plan mode, keeping any saved plan |
@@ -62,25 +62,30 @@ The `plan` tool has five actions; `/plan` is the command that drives it.
 **The store.** `/plans` lists the saved plans, newest first, and the command is the whole
 of it: `Enter` opens a plan, `d` removes one with the revisions it wrote, `s` reaps this
 repository's store, `S` every store on the machine, and the header prints where they live.
-A plan is named by the file name the list prints. Nothing else protects a plan — a card records one by
-name, so the board is what refuses a card whose plan has gone — and `s` will take a live card's plan as
-readily as any. The card's row then says `plan: … · gone` and its next move refuses; re-save the file
-under the same name, because a contract write would point the card at a new file and drop its approval.
+A plan is named by the file name the list prints, and nothing else protects one: `s` will take a live
+card's plan as readily as any, so the card's row then says `plan: … · gone` and its next move refuses.
+Re-save under the same name — a contract write would point the card at a new file and drop its approval.
 
 **The plan file.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per
-repository, shared by its worktrees, each replaced revision kept beside it, five deep. One file holds a
-promise block over a body: the promise is `outcome`, `checks` (each with the command that would show it),
-`not_doing` and `alternatives`, and approval covers exactly those — their digest is what says "this is the
-plan I approved", so the steps stay editable. The review draws that promise as labelled bands above the body, each row wrapped and each check numbered. The body is `## Steps`, one outcome per top-level item with
-its detail nested, then any prose. Approving seeds those steps and sets the goal from `outcome`.
+repository, shared by its worktrees, each replaced revision kept beside it, five deep. A plan is markdown
+sections, then one HTML comment at the end: the ledger, which no renderer draws and no person edits. The
+promise *is* the document — `## Outcome` (the claim, and the session goal), `## Context`, `## Approach`
+(the steps: one outcome per top-level item, its detail nested, and these become your todo list),
+`## Verification` (each item a claim, ending `— run: `cmd`` or `— judged`) and `## Not doing`. Those five
+are required and `write` refuses a plan without one, by name; `## Design`, `## Visual`, `## Risks` and
+`## Considered` are expected, and the review names their absence as gaps. Any other section is yours.
+
+Approval signs every section: one digest each, computed with the checkbox states and a paragraph's soft
+wraps left out, so a tick, a proven check or a re-wrapped sentence keeps the signature while one edited
+sentence names the section that moved. The ledger also records `closed` — what the close left unproven —
+so the file answers "was this finished" after the session is gone.
 
 **Closing.** `exit` on an approved plan ends the run rather than approving again: it shows the checks with
-their commands and asks once, and a check left unproven becomes a deviation claiming no step. Closing again
+their commands and asks once, and a check left unproven is recorded as such in the ledger. Closing again
 replaces that answer; nothing here runs a command, so the answer is yours.
 
 **Ticking a step.** `steps` matches each entry's `expected` with inline markdown, case, and spacing
-ignored, so the plan's own line works as written; a refusal names the plan file and the text it now
-reads. The item a step seeded remembers which step it came from, so rewording it still ticks its row.
+ignored, so the plan's own line works as written; a refusal names the plan file and the text it now reads.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning,
 `x` exit without approving, `w` open the browser review, `n`/`p` jump sections. `Ctrl+C` interrupts
@@ -91,13 +96,10 @@ anything: plan mode stays on.
 link. A reviewer reads and comments and draws no **Approve & run**; only the machine that opened
 the review approves, cancels, saves, or shares. The tab is the step, so `serve.autoOpen` does not
 gate it — but a launcher that cannot start is named with the URL to paste, since a review nobody
-can see waits on nobody. The page announces its two moves: a section jump
-puts the keyboard on the section it scrolled to, so a screen reader reads the heading that
-arrived, and a view the page cannot offer says why in the note under the switch rather than in a
-title a keyboard reader never reaches. The rail's mark reads the pane's own scroll position, so
-End and a scrollbar dragged to the bottom mark the section a stepped scroll would. The rules that
-hold while you comment — the draft, `Esc`, the sections switch — are in
-[the walkthrough](../tutorials/first-plan.md).
+can see waits on nobody. The page announces its two moves: a section jump puts the keyboard on the
+section it scrolled to, so a screen reader reads the heading that arrived, and a view the page cannot
+offer says why in the note under the switch. The rules that hold while you comment — the draft, `Esc`,
+the sections switch — are in [the walkthrough](../tutorials/first-plan.md).
 
 **Read-only means:** the model keeps what reads and loses what writes. It can still
 look at the repository's git status and history through the [`git`](./git.md) tool, which
@@ -110,10 +112,9 @@ mode is one record in a stack (`lib/host/policy.ts`): its `allows` is the tool s
 ## Limits
 
 - Read-only is a guard rail against accidents, not a sandbox — extensions share Pi's permissions.
-- A plan holds at most 50 steps and 256 KiB; a bigger one is refused, not trimmed. Steps are the list under the body's
-  `## Steps` heading and nothing else: with no such heading there is none to approve, and a list anywhere else is prose.
-  A plan saved without the promise fields gets the title as its outcome and no checks — the fields are the promise, and
-  nothing is read out of a heading. A session holding the board's seat cannot enter plan mode — planning strips the
+- A plan holds at most 50 steps and 256 KiB; a bigger one is refused, not trimmed. Steps are the list under
+  `## Approach`, and a plan missing one of the five required sections is refused before it is written — the promise
+  fields (`outcome`, `checks`, `not_doing`, `alternatives`) are refused too, each naming the section that replaced it. A session holding the board's seat cannot enter plan mode — planning strips the
   contract and the signature the seat is for, so `/lead drop` gives the seat back first.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
