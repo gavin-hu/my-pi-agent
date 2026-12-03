@@ -57,6 +57,14 @@ export interface ViewTeammate {
 	 */
 	working?: true;
 	/**
+	 * When the turn it is in began, present only while {@link working} is.
+	 *
+	 * The turn's own clock, and the only number on a row's activity word: `working` alone cannot
+	 * tell a long think from a stuck one, and the age is drawn by the page's ticker rather than by
+	 * a frame, so it is signed as the instant it counts from and never as the age itself.
+	 */
+	turnAt?: number;
+	/**
 	 * The name of the machine this session is on, when it is not this one.
 	 *
 	 * Drawn as a chip, and absent on this machine's own rows: a fleet tab that said "on studio"
@@ -98,7 +106,9 @@ export function teammatesOf(
 				state,
 				// A turn is believed only while the session that wrote it is still there: a crash
 				// mid-run leaves the stamp, and a session whose heartbeat has aged is not at work.
-				...(state === "live" && session.turnAt !== undefined ? { working: true as const } : {}),
+				// Both words or neither: the age is what makes `working` readable, so a stamp the row does
+				// not believe is not carried beside it either.
+				...(state === "live" && session.turnAt !== undefined ? { working: true as const, turnAt: session.turnAt } : {}),
 				...(seatId !== undefined && session.id === seatId ? { lead: true as const } : {}),
 				seen: session.lastSeen,
 				mail: session.mail,
@@ -124,16 +134,21 @@ export function refusedSuffix(names: readonly string[] | undefined): string {
 	return names === undefined || names.length === 0 ? "" : `:${names.join("+")}`;
 }
 
-/** What a frame must know about the roster; `seen` is left out on purpose. */ export function rosterSignature(
-	teammates: readonly ViewTeammate[] | undefined,
-): string {
+/**
+ * What a frame must know about the roster; `seen` is left out on purpose.
+ *
+ * A turn's start is signed and its age is not: the start is fixed for the length of the turn, so a
+ * frame is pushed when a turn begins or ends, and the ticker moves the number in between. `seen` is
+ * the other way round — a heartbeat is not news, and signing it would push a frame every ten seconds.
+ */
+export function rosterSignature(teammates: readonly ViewTeammate[] | undefined): string {
 	if (teammates === undefined) return "";
 	return (
 		"|" +
 		teammates
 			.map(
 				(teammate) =>
-					`${teammate.id}:${teammate.label}:${teammate.name}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${String(teammate.lead)}${refusedSuffix(teammate.refused)}`,
+					`${teammate.id}:${teammate.label}:${teammate.name}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${teammate.turnAt ?? ""}:${String(teammate.lead)}${refusedSuffix(teammate.refused)}`,
 			)
 			.join(",")
 	);
