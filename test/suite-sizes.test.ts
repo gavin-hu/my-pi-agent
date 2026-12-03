@@ -41,7 +41,7 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/board/card-gates.test.ts": 413,
 	"extensions/board/context.test.ts": 423,
 	"extensions/board/page.test.ts": 515,
-	"extensions/board/view/behaviour.test.ts": 727,
+	"extensions/board/view/behaviour.test.ts": 695,
 	"extensions/board/view/pages.test.ts": 616,
 	"extensions/bytefly/block/block.test.ts": 561,
 	"extensions/bytefly/chrome.test.ts": 1185,
@@ -124,7 +124,7 @@ const LONG_SUITES: Record<string, number> = {
  * runtime double moved to `test/helpers/plan-command.ts` (#862), and the `any` ban's pass took 124
  * more off it.
  */
-const LONG_SUITE_TOTAL = 46240;
+const LONG_SUITE_TOTAL = 46208;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 

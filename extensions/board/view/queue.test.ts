@@ -24,6 +24,7 @@ import {
 	type BoardBrowser,
 	drawn,
 	openBoardBrowser,
+	typeFilter,
 } from "../../../test/helpers/board-browser.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { waitFor } from "../../../test/helpers/process.ts";
@@ -266,9 +267,9 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		expect(big?.count).toBe(13);
 		expect(big?.note).toBe("13 cards in the pool \u2014 see them on the Board");
 		// The filter is a question about a card, so a narrowed pool draws its matches instead.
-		await page.fill("#board-filter", titles[0] ?? "");
+		await typeFilter(page, titles[0] ?? "");
 		await waitFor(async () => (await column(page)).lanes.find((lane) => lane.key === "backlog")?.cards === 1, PAINT_MS);
-		await page.fill("#board-filter", "");
+		await typeFilter(page, "");
 		await drawn(page);
 	});
 
