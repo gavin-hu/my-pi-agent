@@ -174,7 +174,6 @@ export const SCREENS: Record<string, Screen> = {
 					toggleWatch: async () => "Inbox watch off.",
 					releaseClaim: async () => true,
 					discard: async (ids) => ({ discarded: [...ids], kept: [] }),
-					clean: async () => ({ removed: 0, left: 3 }),
 				},
 				onClose: noop,
 				requestRender: noop,

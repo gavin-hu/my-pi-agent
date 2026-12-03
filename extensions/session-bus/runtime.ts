@@ -39,7 +39,7 @@ import {
 } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
 import { type BusStore, createBusStore, releaseClaimed } from "./store.ts";
-import type { InboxPeek, LapsedClaims, MailScope, SessionRecord, SessionStatus } from "./types.ts";
+import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./types.ts";
 
 export type { SessionBus, SessionBusOptions };
 
@@ -549,14 +549,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 				at: now(),
 			});
 			return { delivered, failed, messageId: id };
-		},
-
-		/** End the mail past the message TTL in the inboxes one tab stands for. */
-		async clean(scope: MailScope) {
-			if (!store || !record) throw new Error("session bus is not started.");
-			const cleared = await store.clean({ now: now(), messageTtlMs, own: record.id, scope });
-			await mailWatch.refresh();
-			return cleared;
 		},
 
 		/**

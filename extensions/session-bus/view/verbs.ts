@@ -2,38 +2,31 @@
  * The board's removals, as one table: what a row offers, what it asks, and what it says when it will
  * not touch the row at all.
  *
- * `x` removes what is under the cursor and `c` ends what the message TTL has already taken in the
- * tab in front of the person. They are keys and not `session` actions because they destroy
- * evidence: a person does it, in a screen that can ask, and no tool call can. One table over the
- * three surfaces a key has — its hint, its question, its answer — so a key cannot be hinted and
- * unknown, or known and unoffered, which is the rule `SESSIONS_WORDS` kept for the words it held.
+ * `x` removes what is under the cursor — a claim this session holds, a message it may clear. It is
+ * a key and not a `session` action because it destroys evidence: a person does it, in a screen that
+ * can ask, and no tool call can. One table over the three surfaces a key has — its hint, its
+ * question, its answer — so a key cannot be hinted and unknown, or known and unoffered.
  *
- * The screen's own vocabulary stays in the screen: a verb is told which mail tab is in front of the
- * person as a `MailScope`, so this module never learns what a "scope" is beyond the bus's two.
+ * Nothing here waits on the clock: the time-to-live sweep is the heartbeat's, and a person who wants
+ * a message gone now asks for that row, not for the hour that took it.
  */
 
 import { sanitizeLine } from "../../../lib/core/text.ts";
-import { formatClean } from "../format.ts";
 import type { SessionRow } from "../rows.ts";
-import type { BusMessage, ClaimRecord, CleanResult, DiscardResult, MailScope } from "../types.ts";
+import type { BusMessage, ClaimRecord, DiscardResult } from "../types.ts";
 
 /** One row the board draws, whatever tab it is on. */
 export type BoardRow =
 	| { kind: "session"; row: SessionRow }
-	| { kind: "message"; message: BusMessage }
+	| { kind: "message"; message: BusMessage; held: boolean }
 	| { kind: "claim"; claim: ClaimRecord };
 
 /** What a verb may reach: the bus's two removals, and this session's id to read a row as its own. */
 export interface VerbContext {
 	/** This session's id: a claim under another owner is not this session's to release. */
 	readonly me: string;
-	/** The mail tab in front of the person, or undefined on a tab that is not mail. */
-	readonly scope: MailScope | undefined;
-	/** The message TTL, spelled for a question: `1d`, `24h`. */
-	readonly ttl: string;
 	release(path: string): Promise<boolean>;
 	discard(ids: readonly string[]): Promise<DiscardResult>;
-	clean(scope: MailScope): Promise<CleanResult>;
 }
 
 /**
@@ -74,7 +67,7 @@ const removal: BoardVerb = {
 	press(row, ctx) {
 		switch (row?.kind) {
 			case "message":
-				return pressDiscard(row.message, ctx);
+				return pressDiscard(row.message, row.held, ctx);
 			case "claim":
 				return pressRelease(row.claim, ctx);
 			case "session":
@@ -85,34 +78,8 @@ const removal: BoardVerb = {
 	},
 };
 
-/**
- * `c`: end the mail the message TTL has already taken in the tab in front of the person.
- *
- * The Inbox tab sweeps this session's own inbox and the Unaccounted tab sweeps the inboxes no record
- * holds — the two halves the heartbeat sweeps together on the clock, on a person's word instead. It
- * is offered on those two tabs and nowhere else, because a tab is the object it acts on.
- */
-const clean: BoardVerb = {
-	key: "c",
-	hint(_row, ctx) {
-		return ctx.scope === undefined ? undefined : "clean";
-	},
-	press(_row, ctx) {
-		const scope = ctx.scope;
-		if (scope === undefined) return { kind: "none" };
-		return {
-			kind: "ask",
-			prompt:
-				scope === "inbox"
-					? `Clean this inbox of mail older than ${ctx.ttl}? y/N`
-					: `Clean the mail older than ${ctx.ttl} that no record holds? y/N`,
-			run: async () => formatClean(await ctx.clean(scope), ctx.ttl),
-		};
-	},
-};
-
 /** The board's removals, in the order the footer shows them. */
-export const BOARD_VERBS: readonly BoardVerb[] = [removal, clean];
+export const BOARD_VERBS: readonly BoardVerb[] = [removal];
 
 /** What discarding one message did, as the line a person reads. */
 export function discardLine(result: DiscardResult, message: BusMessage): string {
@@ -131,15 +98,14 @@ export function sessionDoor(row: SessionRow): string {
 		: "A peer's row is its own: it leaves when its process does.";
 }
 
-/** The question and the answer for one message. */
-function pressDiscard(message: BusMessage, ctx: VerbContext): VerbPress {
+/** The question and the answer for one message: whether a record holds its inbox is the row's own. */
+function pressDiscard(message: BusMessage, held: boolean, ctx: VerbContext): VerbPress {
 	const sender = sanitizeLine(message.fromLabel);
 	return {
 		kind: "ask",
-		prompt:
-			ctx.scope === "unaccounted"
-				? "Discard it? No record holds it, and nothing can read it again. y/N"
-				: `Discard the message from ${sender}? y/N`,
+		prompt: held
+			? `Discard the message from ${sender}? y/N`
+			: "Discard it? No record holds it, and nothing can read it again. y/N",
 		run: async () => discardLine(await ctx.discard([message.id]), message),
 	};
 }

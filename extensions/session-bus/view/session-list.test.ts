@@ -29,11 +29,10 @@ describe("the /sessions screen", () => {
 		toggles: string[];
 		releases: string[];
 		discards: string[][];
-		cleans: string[];
 	}
 
 	function events(): Events {
-		return { renders: 0, closed: false, toggles: [], releases: [], discards: [], cleans: [] };
+		return { renders: 0, closed: false, toggles: [], releases: [], discards: [] };
 	}
 
 	function screen(initial: BoardSnapshot, recorded: Events): SessionListComponent {
@@ -54,10 +53,6 @@ describe("the /sessions screen", () => {
 				discard: async (ids) => {
 					recorded.discards.push([...ids]);
 					return { discarded: [...ids], kept: [] };
-				},
-				clean: async (scope) => {
-					recorded.cleans.push(scope);
-					return { removed: 1, left: 0 };
 				},
 			},
 			onClose: () => {
@@ -255,9 +250,8 @@ describe("the /sessions screen", () => {
 		// This pane consumes nothing, and `read` is a tool's word that does.
 		expect(inbox).toContain("Enter open");
 		expect(inbox).not.toContain("Enter read");
-		// The tab's own keys, and no verb for a session or a claim to be confused by.
+		// The tab's own key, and no verb for a session or a claim to be confused by.
 		expect(inbox).toContain("x discard");
-		expect(inbox).toContain("c clean");
 		view.handleInput("\t");
 		expect(view.render(80).join("\n")).toContain("Sessions · Unaccounted");
 		view.handleInput("\t");
@@ -274,7 +268,6 @@ describe("the /sessions screen", () => {
 		// 46 columns is where the removals have to survive: they are the keys a reader cannot
 		// discover otherwise, so they come before `Enter` and the scroll tail.
 		expect(inbox).toContain("x discard");
-		expect(inbox).toContain("c clean");
 		view.handleInput("\t");
 		view.handleInput("\t");
 		const claims = view.render(46).join("\n");
