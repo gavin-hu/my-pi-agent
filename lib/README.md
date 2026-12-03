@@ -57,10 +57,11 @@ one flat namespace.
 | [`host/mode-state.ts`](./host/mode-state.ts) | Plan mode as the branch carries it: `SessionMode`, `SESSION_MODES`, `isSessionMode`, `PLAN_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`. |
 | [`host/notice.ts`](./host/notice.ts) | The shared transcript notice: `NOTICE_TYPE`, `NoticeDetails`, `NoticeItem`, `noticeMessage`, `isNotice`, `pruneStaleNotices`, `burstText`, `retainNewest`. |
 | [`host/pdf.ts`](./host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: `pdfGuidance`, `PdfUnavailableError`, `pdfTextFromResult`, the lazy `extractPdfText`. |
+| [`host/pending.ts`](./host/pending.ts) | The drain's contract: `PENDING_CONTEXT_MARKER`, `PENDING_NUDGE_CHANNEL`, `PENDING_COLLECT_CHANNEL`, `PENDING_SETTLE_CHANNEL`, `PendingBurst`, `PendingCollectEvent`, `PendingSettleEvent`, `pendingText`, `pendingDetails`, `pendingNotice`. |
 | [`host/pi-invocation.ts`](./host/pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent` and bytefly's doctor surface. |
 | [`host/policy.ts`](./host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isReadCall`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
 | [`host/rails.ts`](./host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
-| [`host/report.ts`](./host/report.ts) | The pending-report channel: `createPendingReporter`, `registerPendingChannel`, and the turn-edge handlers that report at the next turn. |
+| [`host/report.ts`](./host/report.ts) | The pending-report channel: `createPendingReporter`, `registerPendingChannel`, and the turn-edge handlers. |
 | [`host/requirements.ts`](./host/requirements.ts) | The prerequisite table and its probe: `probeExtension` and its seam types. |
 | [`host/serve-config.ts`](./host/serve-config.ts) | The `serve` section of `bytefly.json`: `ServeConfig`, `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`, `loadServeConfig`. |
 | [`host/spawn.ts`](./host/spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
