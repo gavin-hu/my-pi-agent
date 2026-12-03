@@ -9,8 +9,12 @@
  * The first section is the team: one row per member, carrying the state the bus gives it and the
  * holding the board does. `/team` is named for the people, and the board already has three card
  * surfaces, so the round leads with who is here and follows with the decisions only a lead makes.
- * `lib/workflow/round-text.ts` owns the headline and those decision groups; this module owns the
- * member rows, the fold, and the reclaim door `/team` adds to them.
+ * `lib/workflow/round-text.ts` owns the decision groups and the history line, and the one budget
+ * they take (`SCREEN_REFS`); this module owns the member rows, the fold, and the reclaim door
+ * `/team` adds to them.
+ *
+ * No headline: every count it carried is a queue line above it, and once each queue is one bounded
+ * line the screen already prints what a reader acts on. `board read round: true` still opens with it.
  *
  * One cap, one elision. The print used to hold two numbers — one for the rollup and one for the
  * reclaim verbs — and a reader had to know which part they were in to know what the second `…` line
@@ -27,12 +31,12 @@ import { type TeammateRow, teammateOf } from "../../../lib/team/teammate.ts";
 import { type Card } from "../../../lib/board/card.ts";
 import { cardRef } from "../../../lib/board/card.ts";
 import { buildRound, type RoundSummary } from "../../../lib/workflow/round.ts";
-import { formatDecisions, holdingLine, roundHeadline, withLiveOwner } from "../../../lib/workflow/round-text.ts";
+import { formatDecisions, formatHistory, holdingLine, SCREEN_REFS, withLiveOwner } from "../../../lib/workflow/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.
  *
- * One number for the whole print: the headline, the members, the decisions a lead acts on, and the
+ * One number for the whole print: the members, the decisions a lead acts on, the history, and the
  * reclaim verbs. A notify is a message and not a screen, so past this the round says how many lines
  * it left out and which surfaces draw the rest, instead of pushing the session up the screen.
  */
@@ -88,9 +92,12 @@ export function roundText(cards: readonly Card[], now: number, roster?: readonly
 	const round = buildRound(named, now);
 	const members = roster === undefined ? [] : membersOf(round, roster, now);
 	if (named.length === 0 && members.length === 0) return NOTHING;
-	const lines = [named.length === 0 ? "no cards on the board" : roundHeadline(named, round)];
+	// No headline on the screen: the queues below carry every count it had, and the two history lines
+	// are the tail — the done count, and the one list a card's cap would otherwise hide.
+	const lines: string[] = named.length === 0 ? ["no cards on the board"] : [];
 	lines.push(...members.map(memberLine));
-	lines.push(...linesOf(formatDecisions(named, round)));
+	lines.push(...linesOf(formatDecisions(named, round, SCREEN_REFS)));
+	lines.push(...linesOf(formatHistory(named, round, SCREEN_REFS)));
 	lines.push(...stalledLines(named, roster, now));
 	return fold(lines);
 }
