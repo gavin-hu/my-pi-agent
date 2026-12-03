@@ -9,7 +9,9 @@
 
 import { EventEmitter } from "node:events";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
+import { cpus, loadavg } from "node:os";
 import type { Readable } from "node:stream";
+import { waitCeilingMs } from "./budget.ts";
 import { waitTimeoutMessage } from "./wait-site.ts";
 import type {
 	KillTreeFn,
@@ -211,7 +213,7 @@ export async function settle(ms = 0): Promise<void> {
 }
 
 /**
- * Wait until `predicate` holds, or throw after `budgetMs` of real time.
+ * Wait until `predicate` holds, or throw once `budgetMs` has been retried to its ceiling.
  *
  * The budget is elapsed time, not a count of macrotask turns, because what these
  * predicates wait on is the host, not injected time: a run writes a temp prompt
@@ -221,25 +223,38 @@ export async function settle(ms = 0): Promise<void> {
  * finishes. The wall clock is right here for that reason, and this helper is the
  * one place that reads it.
  *
+ * The budget is the wait's *quiet* cost, not the moment it fails: a wait that outlives it keeps
+ * polling to `waitCeilingMs(budgetMs)`, so a busy machine costs a slow case rather than a red
+ * gate. A passing wait is unchanged — it returns when its predicate holds — so nothing pays for
+ * this except a failure, and a genuine one now reds at the ceiling instead: which is why the
+ * report names both numbers and the host's load at the throw.
+ *
  * Prefer `settle` plus an assertion when the completion point is known.
  *
  * The predicate may be async, so a case that has to read the thing it waits on — a page drawn in
  * a browser, a file another process writes — polls it through this clock instead of sleeping for a
  * guessed interval. `String(predicate)` in the report is the source, so the wait still names itself.
  */
-export async function waitFor(predicate: () => boolean | Promise<boolean>, budgetMs = 2000): Promise<void> {
+export async function waitFor(
+	predicate: () => boolean | Promise<boolean>,
+	budgetMs = 2000,
+	clock: () => number = Date.now,
+): Promise<void> {
 	// Taken here, not at the deadline: past the first `await` the async stack is
 	// truncated to this helper, and a report that names no caller is the failure
 	// this one exists to prevent.
 	const stack = new Error("waitFor timeout").stack ?? "";
-	const started = Date.now();
-	const deadline = started + Math.max(1, budgetMs);
+	const started = clock();
+	const ceilingMs = waitCeilingMs(Math.max(1, budgetMs));
+	const deadline = started + ceilingMs;
 	while (!(await predicate())) {
-		const now = Date.now();
+		const now = clock();
 		if (now >= deadline) {
 			const report = await waitTimeoutMessage({
 				budgetMs,
+				ceilingMs,
 				elapsedMs: now - started,
+				load: hostLoad(),
 				predicate: String(predicate),
 				stack,
 			});
@@ -247,4 +262,15 @@ export async function waitFor(predicate: () => boolean | Promise<boolean>, budge
 		}
 		await settle();
 	}
+}
+
+/**
+ * What the machine was doing when a wait ran out, for a report that has to separate load from bug.
+ *
+ * Read at the throw rather than at the start, because it is evidence about the moment the wait
+ * gave up. Windows reports no load average, so it reads 0 there and `helpers/wait-site.ts` drops
+ * the clause rather than printing a false zero.
+ */
+function hostLoad(): { load1: number; cores: number } {
+	return { load1: loadavg()[0] ?? 0, cores: cpus().length };
 }
