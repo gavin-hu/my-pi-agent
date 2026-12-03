@@ -261,6 +261,24 @@ export function overdue(ledger: MailLedger, id: string, until: number): OverdueA
 }
 
 /**
+ * The asks one session sent to one peer that nothing on the bus answers.
+ *
+ * The mirror of {@link overdue}: that one counts what an inbox owes its reader, this one what a sender
+ * is still owed, and both are one question asked from the two ends of the same file — has a
+ * `replyTo` named it. Scoped to a recipient because an ask is one recipient's debt, and a row is one
+ * peer; a total would be a number nobody can act on.
+ */
+export function owedAsks(ledger: MailLedger, from: string, to: string): number {
+	return ledger.messages.filter(
+		(message) =>
+			message.from === from &&
+			message.kind === "ask" &&
+			message.to.some((recipient) => recipient.id === to) &&
+			!answered(message, ledger.replies),
+	).length;
+}
+
+/**
  * The bus's page: every message it holds, oldest first, and what a reader needs to judge a debt.
  *
  * A broadcast lands as one file per recipient, so the files that share an id are one message and are

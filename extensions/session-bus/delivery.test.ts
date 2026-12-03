@@ -150,3 +150,21 @@ describe("a send that reached some peers", () => {
 		await backend.bus.stop();
 	});
 });
+
+describe("what a row owes", () => {
+	test("counts the asks its owner has not answered, and a reply settles it", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		const ask = await frontend.bus.send({ to: "s2", kind: "ask", text: "is the route free?" });
+		const row = async () => (await frontend.bus.status()).sessions.find((entry) => entry.id === "s2");
+		expect((await row())?.owed).toBe(1);
+		await backend.bus.send({ to: "s1", text: "free", replyTo: ask.messageId });
+		// The answer is the whole bus's evidence, so the row's debt clears with no bookkeeping of ours.
+		expect((await row())?.owed).toBeUndefined();
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+});

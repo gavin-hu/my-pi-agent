@@ -10,9 +10,9 @@
  * parenthesises the paths, the screen prefixes them.
  */
 
-import { ageWords, clipText, formatAge, sanitizeLine } from "../../lib/core/text.ts";
+import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../lib/core/text.ts";
 import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/session/mail.ts";
-import { peerMark } from "../../lib/session/roster.ts";
+import { presenceWord } from "../../lib/session/activity.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
 import type { BusMessage, ClaimRecord, SessionStatus, UnaccountedPage } from "./types.ts";
@@ -79,10 +79,16 @@ export function formatStatus(status: SessionStatus, now: number): string {
 		const label = sanitizeLine(session.label);
 		const cwd = sanitizeLine(session.cwd);
 		// What the next call acts on rides the row it describes: a peer whose process is gone is refused,
-		// and one that is not listening reads the mail at its next turn. The words are `peerMark`'s.
-		const mark = peerMark({ state: session.state, listening: session.watching?.armed });
-		const where = `${sanitizeLine(session.mode)}${mark === undefined ? "" : ` · ${mark}`}`;
-		return `- ${label} (${shortId(session.id)}) · ${cwd} · ${where}${unread}`;
+		// one that is not listening reads the mail at its next turn, and one inside a turn is `working`.
+		const word = presenceWord({
+			state: session.state,
+			listening: session.watching?.armed,
+			...(session.turnAt === undefined ? {} : { turnAt: session.turnAt }),
+		});
+		const where = `${sanitizeLine(session.mode)}${word === undefined ? "" : ` · ${word}`}`;
+		// The other direction of one debt: what that peer owes this session, beside the mail it owes.
+		const owed = session.owed === undefined ? "" : ` · ${plural(session.owed, "ask")} owed`;
+		return `- ${label} (${shortId(session.id)}) · ${cwd} · ${where}${unread}${owed}`;
 	});
 	const claims = status.claims.map((claim) => `- ${claimLine(claim)}`);
 	const alerts = status.watching ? [`Alerts: inbox watch on${status.watching.wake ? " (wake)" : ""}`] : [];
