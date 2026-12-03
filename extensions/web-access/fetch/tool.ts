@@ -41,6 +41,20 @@ import { loadFetchConfig } from "../config.ts";
 
 export const TOOL_NAME = WEB_FETCH_TOOL;
 
+/** The budget module's shape, named once: the entry defers it, so this is a type read of it. */
+type BudgetModule = typeof import("../../../lib/core/budget.ts");
+
+/**
+ * The call budget, the entry's one deferral of it.
+ *
+ * Both tools build one budget per call and dispose it in `finally`, and `web_search` awaits this
+ * rather than naming the module a second time. The registry caches a dynamic import, so the other
+ * half pays no second load, and no memo sits beside this one.
+ */
+export function loadBudget(): Promise<BudgetModule> {
+	return import("../../../lib/core/budget.ts");
+}
+
 /** The host shown while a fetch is in flight, or `page` for an unparseable URL. */
 function hostOf(raw: string | undefined): string {
 	try {
@@ -228,7 +242,7 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 
 			// One budget per call, composed with the turn's signal and disposed whatever
 			// happens: the config's `timeoutMs` is the whole call's, not one request's.
-			const { createBudget } = await import("../../../lib/core/budget.ts");
+			const { createBudget } = await loadBudget();
 			const budget = createBudget({
 				timeoutMs: config.timeoutMs,
 				signal,
