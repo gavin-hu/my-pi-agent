@@ -99,13 +99,13 @@ End and a scrollbar dragged to the bottom mark the section a stepped scroll woul
 hold while you comment — the draft, `Esc`, the sections switch — are in
 [the walkthrough](../tutorials/first-plan.md).
 
-**Read-only means:** the model keeps what reads and loses what writes. It can
-still look at the repository's git status and history; a write, an edit, and a shell
-redirect are refused. Reads are not confined — the readers reach whatever the process
-can, as the Limits below say — and a worktree's `guard.blockReadEscapes` is where
-that changes. A delegated agent runs with writing forced off. The mode is one record in a stack
-(`lib/host/policy.ts`): its `allows` is the tool set kept, its `check` is the gate, and the lines the
-model reads are its clauses, rendered once.
+**Read-only means:** the model keeps what reads and loses what writes. It can still
+look at the repository's git status and history through the [`git`](./git.md) tool, which
+plan mode activates because a shell is refused outright here, redirects included. Reads are not
+confined — the readers reach whatever the process can, as the Limits below say — and a worktree's
+`guard.blockReadEscapes` is where that changes. A delegated agent runs with writing forced off. The
+mode is one record in a stack (`lib/host/policy.ts`): its `allows` is the tool set kept, its
+`check` is the gate, and the lines the model reads are its clauses, rendered once.
 
 ## Limits
 
@@ -118,7 +118,7 @@ model reads are its clauses, rendered once.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
-- Plan mode has no PowerShell on Windows: Git Bash is the shell, and it must be installed.
+- Plan mode has no shell on any platform: `bash` and PowerShell are both refused, and the `git` tool is how the mode reads the repository; read files with `read`, `grep`, `find`, and `ls`.
 - The browser review needs `serve` and a local browser; a reviewer's page is only reachable while
   its link is shared. At 1180px and below the sections list folds above the document and starts
   shut; below 640 the four actions become two and a **More** menu.
