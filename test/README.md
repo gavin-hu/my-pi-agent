@@ -333,6 +333,18 @@ Shared doubles live in `test/helpers/` and are value-only. Extension fixtures
 wrap them; tests must not re-declare a theme double, a `makeFakePi` wrapper, or
 `PI_CODING_AGENT_DIR` save/restore.
 
+`helpers/kernel/session.ts` is the one double that spans a session: `openSession(factory,
+options?)` composes the shared `FakePi` and `fakeCtx` and gives them a single branch, so
+`appendEntry` writes the array `sessionManager.getBranch()` folds and `restart()` opens a
+second session over it. That joining is the point. A suite that typed the branch it had
+just written — `resultEntry(active("first"))` — could assert a replay that never read the
+write, and did. A suite that crosses a boundary instead of a module imports the
+extension's default export, the names it needs from `lib/`, and the kernel, and nothing
+else from the extension, so a red names a behaviour rather than an internal function:
+`extensions/goal/replay.test.ts` is the first. `todo` is next, and `job` is where a clock,
+a child and a socket join the kernel — each with the extension that reaches one, never
+before.
+
 ## Determinism and seams
 
 - Inject `now`, `spawn`, `kill`, `liveness`, and `startToken` (the job pattern);
