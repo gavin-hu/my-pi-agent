@@ -291,6 +291,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"web-behaviour",
 		"web-jump",
 		"web-drafts",
+		"web-field-note",
 		"web-blocks",
 		"web-live",
 		"web-narrow",

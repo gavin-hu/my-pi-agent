@@ -97,7 +97,7 @@ const NOTES = [
 ];
 
 /** A plan written by the store, so the whole path is what is under test. */
-async function written(): Promise<{
+async function storedPlan(): Promise<{
 	root: string;
 	store: ReturnType<typeof createPlanStore>;
 	path: string;
@@ -106,7 +106,7 @@ async function written(): Promise<{
 	const root = tempDir("pi-plan-note-");
 	const store = createPlanStore(planRepoPi(root));
 	const file = await store.write(root, { title: "Add rate limiting", content: composed() });
-	return { root, store, path: file.path, relative: file.relativePath };
+	return { root, store, relative: file.relativePath, path: file.path };
 }
 
 describe("a note on a row", () => {
@@ -118,7 +118,7 @@ describe("a note on a row", () => {
 		expect(first.document.schema).toBe(1);
 		expect(first.document.comments).toEqual([{ field: "outcome", author: "lily", text: "say what it answers" }]);
 
-		const { store, root, relative } = await written();
+		const { store, root, relative } = await storedPlan();
 		const file = await store.read(root, relative);
 		expect(file).toBeDefined();
 		if (!file) return;
@@ -135,7 +135,7 @@ describe("a note on a row", () => {
 	});
 
 	test("leaves the revision where it was, because a comment is not an edit", async () => {
-		const { store, root, relative } = await written();
+		const { store, root, relative } = await storedPlan();
 		const file = await store.read(root, relative);
 		expect(file).toBeDefined();
 		if (!file) return;
@@ -191,7 +191,7 @@ describe("a note the plan cannot show", () => {
 	});
 
 	test("a refused note leaves the file exactly as it was", async () => {
-		const { store, root, relative, path } = await written();
+		const { store, root, relative, path } = await storedPlan();
 		const before = readFileSync(path, "utf-8");
 		await expect(
 			store.saveFeedback(root, relative, [], { notes: [{ field: "design", author: "lily", text: "x" }] }),
@@ -202,7 +202,7 @@ describe("a note the plan cannot show", () => {
 
 describe("a note through the store's save", () => {
 	test("lands beside the block comments, and an approval already taken survives it", async () => {
-		const { store, root, relative } = await written();
+		const { store, root, relative } = await storedPlan();
 		await store.setApproval(root, relative, "2026-12-03T10:00:00.000Z");
 		const saved = await store.saveFeedback(root, relative, [], { notes: NOTES });
 		const read = readPlanDocument(saved.content);
