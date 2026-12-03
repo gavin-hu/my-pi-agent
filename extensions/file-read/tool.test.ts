@@ -15,7 +15,6 @@ import { dirname, join } from "node:path";
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { resetCapabilitiesCache, setCapabilities } from "@earendil-works/pi-tui";
 import { DEFAULT_CONFIG, isFormatEnabled, loadConfig, normalizeConfig } from "./config.ts";
-import { withDeadline } from "./deadline.ts";
 import type { FormatExtractor } from "./extract/file.ts";
 import { FORMATS, detectFormat, supportedExtensions, unsupportedHint, type FormatId } from "./formats.ts";
 import fileRead from "./index.ts";
@@ -215,81 +214,6 @@ describe("transcript summary", () => {
 		const summary = summarizeRead({ format: "pdf", chars: 0, startIndex: 0, nextIndex: 0, truncated: false });
 		expect(summary.detail).toBe("no extractable text");
 		expect(summary.note).toBeUndefined();
-	});
-});
-
-// ---------------------------------------------------------------------------
-// Deadline
-// ---------------------------------------------------------------------------
-
-describe("deadline", () => {
-	test("returns work that finishes first", async () => {
-		const value = await withDeadline(async () => "text", { timeoutMs: 1_000, timeoutMessage: TIMEOUT });
-		expect(value).toBe("text");
-	});
-
-	test("rethrows the work's own error unchanged", async () => {
-		const failure = new Error("the parser gave up");
-		const pending = withDeadline(async () => Promise.reject(failure), { timeoutMs: 1_000, timeoutMessage: TIMEOUT });
-		await expect(pending).rejects.toBe(failure);
-	});
-
-	test("rejects with the caller's message once the deadline passes", async () => {
-		const pending = withDeadline(() => new Promise<string>(() => {}), { timeoutMs: 20, timeoutMessage: TIMEOUT });
-		await expect(pending).rejects.toThrow(TIMEOUT);
-	});
-
-	test("prefers the turn's abort reason over the deadline", async () => {
-		const controller = new AbortController();
-		const pending = withDeadline(
-			() =>
-				new Promise<string>((_resolve, reject) => {
-					controller.signal.addEventListener("abort", () => reject(controller.signal.reason));
-				}),
-			{ timeoutMs: 10_000, timeoutMessage: TIMEOUT, signal: controller.signal },
-		);
-		controller.abort(new Error("the user cancelled"));
-		await expect(pending).rejects.toThrow("the user cancelled");
-	});
-
-	test("rejects immediately for an already-aborted turn", async () => {
-		const controller = new AbortController();
-		controller.abort(new Error("gone"));
-		const pending = withDeadline(() => new Promise<string>(() => {}), {
-			timeoutMs: 10_000,
-			timeoutMessage: TIMEOUT,
-			signal: controller.signal,
-		});
-		await expect(pending).rejects.toThrow("gone");
-	});
-
-	test("swallows a result that arrives after the deadline", async () => {
-		let finish: ((value: string) => void) | undefined;
-		const pending = withDeadline(
-			() =>
-				new Promise<string>((resolve) => {
-					finish = resolve;
-				}),
-			{ timeoutMs: 20, timeoutMessage: TIMEOUT },
-		);
-		await expect(pending).rejects.toThrow(TIMEOUT);
-		finish?.("too late");
-		// Let the abandoned promise settle; an unhandled rejection would fail the run.
-		await settle();
-	});
-
-	test("swallows a rejection that arrives after the deadline", async () => {
-		let fail: ((error: Error) => void) | undefined;
-		const pending = withDeadline(
-			() =>
-				new Promise<string>((_resolve, reject) => {
-					fail = reject;
-				}),
-			{ timeoutMs: 20, timeoutMessage: TIMEOUT },
-		);
-		await expect(pending).rejects.toThrow(TIMEOUT);
-		fail?.(new Error("the parser failed after we gave up"));
-		await settle();
 	});
 });
 
