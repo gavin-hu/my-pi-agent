@@ -24,7 +24,8 @@ import { isInside, realPathOfNearest } from "../../lib/core/path.ts";
 import { isPidAlive } from "../../lib/host/spawn.ts";
 import type { WorktreeConfig } from "./config.ts";
 
-type GitCallOptions = Omit<RunGitOptions, "cwd">;
+/** What a caller may add to one call: a deadline, and the environment seam. */
+export type GitCallOptions = Omit<RunGitOptions, "cwd">;
 
 async function git(pi: ExtensionAPI, args: string[], cwd: string, options: GitCallOptions = {}) {
 	return createExecRunner(pi)(args, { cwd, ...options });
@@ -426,9 +427,14 @@ export async function listManagedWorktrees(
 	pi: ExtensionAPI,
 	repoRoot: string,
 	config: WorktreeConfig,
+	options: GitCallOptions = {},
 ): Promise<ManagedWorktree[]> {
 	const managedRoot = realPathOfNearest(resolve(repoRoot, config.dir));
-	const resolved = (await worktrees(createExecRunner(pi), repoRoot)).map(({ path, head, branch, locked }) => ({
+	const run = createExecRunner(pi);
+	// One call carries the caller's deadline: `worktrees` runs `worktree list` once and nothing else.
+	const list =
+		options.timeoutMs === undefined ? run : (args: string[], call: RunGitOptions) => run(args, { ...call, ...options });
+	const resolved = (await worktrees(list, repoRoot)).map(({ path, head, branch, locked }) => ({
 		path: realPathOfNearest(path),
 		head,
 		branch,
@@ -438,14 +444,25 @@ export async function listManagedWorktrees(
 }
 
 /** Lock a worktree so a concurrent sweep does not remove it. */
-export async function lockWorktree(pi: ExtensionAPI, repoRoot: string, dir: string, reason: string): Promise<boolean> {
-	const result = await git(pi, ["worktree", "lock", "--reason", reason, dir], repoRoot);
+export async function lockWorktree(
+	pi: ExtensionAPI,
+	repoRoot: string,
+	dir: string,
+	reason: string,
+	options: GitCallOptions = {},
+): Promise<boolean> {
+	const result = await git(pi, ["worktree", "lock", "--reason", reason, dir], repoRoot, options);
 	return result.code === 0;
 }
 
 /** Release a lock we hold. Failure is ignored (it may already be unlocked). */
-export async function unlockWorktree(pi: ExtensionAPI, repoRoot: string, dir: string): Promise<void> {
-	await git(pi, ["worktree", "unlock", dir], repoRoot);
+export async function unlockWorktree(
+	pi: ExtensionAPI,
+	repoRoot: string,
+	dir: string,
+	options: GitCallOptions = {},
+): Promise<void> {
+	await git(pi, ["worktree", "unlock", dir], repoRoot, options);
 }
 
 /** A process and the session id it is running as: the pair a `pi:<pid>:<session>` reason carries. */
