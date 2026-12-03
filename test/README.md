@@ -263,7 +263,9 @@ gate is stated in the test.
    holds the changelog's shape too — one `Added`/`Changed`/`Fixed` set per
    window, and in `[Unreleased]` one bullet per mechanism: two bullets of one
    scope that share eight consecutive words are one change landed twice, and a
-   bullet that names no scope is not compared.
+   bullet that names no scope is not compared. `changelog-notes.test.ts` owns the
+   other half: the window is derived from the cards a range landed, so its join,
+   its refusal to drop a line, and its id-free bullets are contracts of their own.
    The tool names in both entry READMEs are pinned by
    `naming.test.ts`, and the configuration reference is pinned by
    `config-docs.test.ts`.
@@ -530,6 +532,7 @@ test/
   theme.test.ts            # themes/*.json contract, incl. WCAG AA per semantic role
   config-docs.test.ts      # the configuration reference against the loaders
   release.test.ts          # package version, newest tag, and the changelog's shape and bullets
+  changelog-notes.test.ts  # the release's derived [Unreleased]: the join, the kept lines, and no card ids
   scripts-surface.test.ts  # the package scripts, and the docs that name them
   settings-coverage.test.ts # the settings catalogue, the loaders it shows, and the docs that count it
   tool-render.test.ts      # every tool's call and result through the shared frame

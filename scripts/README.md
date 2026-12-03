@@ -36,6 +36,7 @@ surface has, and the rule a value follows.
 | `bun run capture:tool-pngs` | Regenerate the one-PNG-per-tool files under `assets/tools/` from the same renderings. |
 | `bun run report:versions` | Print the Pi peer versions this tree resolves to; the compat job records them, and it writes a markdown table to `$GITHUB_STEP_SUMMARY` when GitHub sets one. |
 | `bun run report:notes X.Y.Z` | Print one changelog section for `gh release create`. |
+| `bun run sync:changelog` | Make `[Unreleased]` match the cards the range since the newest tag landed: one bullet per card, joined from `card.landing.sha` and the merge that carried it, keeping the window's own lines and naming every commit it could not attribute. It writes the file and nothing else; the cut and its tag are the person's. |
 | `bun run sync:docs [--dry-run]` | Make `docs/assets/` hold exactly the images the site's pages reference: each one is copied from this repository's `assets/`, a file no page names is removed, and a reference with no source under `assets/` is reported and left alone. `--dry-run` prints the same table and writes nothing. |
 | `bun run migrate:config [--project <dir>]` | Move each per-extension `<name>.json` into the shared `bytefly.json`, once per machine and repository; `--dry-run` previews and `--keep` leaves the old files. How it behaves is in [`docs/configuration.md`](../docs/configuration.md#migrating-from-older-versions). |
 
