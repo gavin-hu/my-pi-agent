@@ -33,7 +33,7 @@ import {
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
 import type { VerbPress } from "../../../lib/tui/verbs.ts";
-import { storeCounts, storeRows } from "./store.ts";
+import { storeCounts, storeItems, storeRows } from "./store.ts";
 import { BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The scopes `Tab` cycles through. */
@@ -244,6 +244,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 					watching,
 					this.board?.status.onBus !== false,
 					this.board?.status.unaccounted?.count ?? 0,
+					this.board?.status.degraded ?? [],
 				);
 			}
 			case "inbox": {
@@ -390,10 +391,12 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			.catch((error) => this.notify(messageOf(error)));
 	}
 
-	/** The verbs' view of the bus: this session's id, and the two removals it may reach. */
+	/** The verbs' view of the bus: this session's id, the tab it is looking at, and what it may end. */
 	private verbContext(): VerbContext {
 		return {
 			me: this.me(),
+			scope: this.scope,
+			unowned: () => storeItems(this.board?.status),
 			release: (path) => this.callbacks.releaseClaim(path),
 			discard: (ids) => this.callbacks.discard(ids),
 			reply: (message, text) => this.callbacks.reply(message, text),
