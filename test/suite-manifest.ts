@@ -140,6 +140,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	],
 	context: ["report", "view/context-report", "extension"],
 	"file-read": ["extract/extract", "tool"],
+	git: ["extension", "tool"],
 	"file-browse": [
 		"view/pages",
 		"view/plain-page",
@@ -514,7 +515,6 @@ export const LIB_SUITES: readonly string[] = [
 	"diff/render",
 	"diff/status",
 	"git/index",
-	"git/read-command",
 	"git/worktrees",
 	"http/compress",
 	"http/http",
