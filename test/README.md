@@ -335,15 +335,20 @@ wrap them; tests must not re-declare a theme double, a `makeFakePi` wrapper, or
 
 `helpers/kernel/session.ts` is the one double that spans a session: `openSession(factory,
 options?)` composes the shared `FakePi` and `fakeCtx` and gives them a single branch, so
-`appendEntry` writes the array `sessionManager.getBranch()` folds and `restart()` opens a
-second session over it. That joining is the point. A suite that typed the branch it had
-just written — `resultEntry(active("first"))` — could assert a replay that never read the
-write, and did. A suite that crosses a boundary instead of a module imports the
-extension's default export, the names it needs from `lib/`, and the kernel, and nothing
-else from the extension, so a red names a behaviour rather than an internal function:
-`extensions/goal/replay.test.ts` is the first. `todo` is next, and `job` is where a clock,
-a child and a socket join the kernel — each with the extension that reaches one, never
-before.
+`appendEntry` writes the array `sessionManager.getBranch()` folds, a tool call's result is
+appended to it as the host appends it, and `restart()` opens a second session over the same
+rows. That joining is the point. A suite that typed the branch it had just written —
+`resultEntry(active("first"))` — could assert a replay that never read the write, and did.
+Both kinds of row are there because both exist: `entries` is the custom ones (`goal` publishes
+one) while `branch()` is the whole thing (`todo` publishes tool-result `details`, and publishes
+nothing else, so it is the suite that proves the branch is the channel). A suite that crosses a
+boundary instead of a module imports the extension's default export, the names it needs from
+`lib/`, and the kernel, and nothing else from the extension, so a red names a behaviour rather
+than an internal function: `extensions/goal/replay.test.ts` and `extensions/todo/replay.test.ts`
+are the two. `job` is next, and it is where a clock and a child join the kernel — each with the
+extension that reaches one, never before. A session also takes a `cwd`, because a start path
+reads config: a suite that leaves it alone reads this repository's own `bytefly.json` and
+tests the developer rather than the code.
 
 ## Determinism and seams
 
