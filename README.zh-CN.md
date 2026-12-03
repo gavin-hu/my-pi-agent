@@ -69,7 +69,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 ## 包含内容
 
-22 个扩展、4 个随包技能，以及 2 个主题，按它们所服务的工作分组。
+23 个扩展、4 个随包技能，以及 2 个主题，按它们所服务的工作分组。
 每个扩展在 `docs/extensions/` 下的页面提供完整的工具与命令说明，并以能力表开头。
 
 ### 规划与委派
@@ -85,7 +85,8 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | [`watch`](./docs/extensions/watch.md) | `watch`, `/watchers` | 跟踪文件或命令输出，匹配到行时提醒你，或把该行交给智能体。 |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions`（屏幕） | 协调同一仓库上的并行会话：对等会话、简短消息、收件箱与路径声明。 |
 | [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |
-| [`board`](./docs/extensions/board.md) | `board`、`card`、`git`、`/board`、`/lead` | 每个仓库一块共享看板：整块列表、按 id 的单张卡片，由人签名。 |
+| [`board`](./docs/extensions/board.md) | `board`、`card`、`/board`、`/lead` | 每个仓库一块共享看板：整块列表、按 id 的单张卡片，由人签名。 |
+| [`git`](./docs/extensions/git.md) | `git` | 只读查看仓库状态与历史，不需要 shell。 |
 | [`team`](./docs/extensions/team.md) | `/team` | 看板上的 lead 轮次，以及会话被寻址所需的成员身份 —— 不启动任何进程。 |
 | [`context`](./docs/extensions/context.md) | `/context` | 显示上下文窗口的去向，并从报告中触发压缩。 |
 
