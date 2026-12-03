@@ -34,7 +34,7 @@ import { repoKeyOf } from "../../lib/repo-key.ts";
 import { shortenPath } from "../../lib/core/text.ts";
 import { createFakePi, fakeTheme as theme } from "../../test/helpers/fakes.ts";
 import { withEnv } from "../../test/helpers/env.ts";
-import { fixedPlanDate, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
+import { fixedPlanDate, planRepoPi, planStoreDir } from "../../test/helpers/fixtures/plan.ts";
 import { settle } from "../../test/helpers/process.ts";
 
 const FIXED = fixedPlanDate(); // 2026-10-08 15:30 local
@@ -56,9 +56,9 @@ afterAll(() => {
 	rmSync(AGENT, { recursive: true, force: true });
 });
 
-/** The store one repository's plans land in: the agent dir, keyed by its common git dir. */
+/** The store one repository's plans land in. */
 function storeDir(root: string): string {
-	return join(AGENT, "repos", `local-${repoKeyOf(join(root, ".git"))}`, "plans");
+	return planStoreDir(AGENT, root);
 }
 
 // Windows requires Developer Mode/admin to create symlinks; skip those tests

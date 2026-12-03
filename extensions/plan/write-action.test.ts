@@ -1,0 +1,344 @@
+/**
+ * The `write` action: the file it saves, and the writes it refuses before one exists.
+ *
+ * A schema-2 plan is markdown a person reads, then a ledger a machine keeps at its end, so the
+ * cases here are about that shape — the sections a review cannot be held without, the promise
+ * fields refused by the section that replaced them, and the revision a refinement moves. Split
+ * out of `tools.test.ts` when that suite passed the size bar: a scenario that carries a plan
+ * through approval, the close and the todo list stays there.
+ */
+
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
+import { GLYPHS } from "../../lib/tui/glyphs.ts";
+import { shortenPath } from "../../lib/core/text.ts";
+import { fakeTheme } from "../../test/helpers/fakes.ts";
+import { boundPlanAction } from "../../test/helpers/plan-tool.ts";
+import { makePlanPi, planAct, planCtx, planEnter, planExec, planStoreDir } from "../../test/helpers/fixtures/plan.ts";
+import { useEnv } from "../../test/helpers/env.ts";
+import { readPlanDocument } from "./document.ts";
+import { LEDGER_MARKER, readLedger } from "./ledger.ts";
+import { MAX_PLAN_BYTES } from "./plans.ts";
+import { createPlanPolicy } from "./policy.ts";
+import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
+import { MAX_STEP_LENGTH, MAX_STEPS } from "./steps.ts";
+import { registerTools } from "./tools.ts";
+
+/** One agent directory for this file: plans land outside the project. */
+const AGENT = mkdtempSync(join(tmpdir(), "pi-plan-write-agent-"));
+let scoped: { restore: () => void } | undefined;
+let root = "";
+beforeEach(() => {
+	scoped = useEnv({ PI_CODING_AGENT_DIR: AGENT });
+	root = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-plan-write-")));
+});
+afterEach(() => {
+	scoped?.restore();
+	scoped = undefined;
+	rmSync(root, { recursive: true, force: true });
+});
+afterAll(() => {
+	rmSync(AGENT, { recursive: true, force: true });
+});
+
+/** The plan tool registered over the case's repository, with the siblings a write probes for. */
+function harness() {
+	const fake = makePlanPi({
+		active: ["read", "bash", "write", "edit", PLAN_TOOL, "todo"],
+		exec: planExec(root),
+		// A normal install has `goal` registered by its sibling extension.
+		allTools: [{ name: GOAL_TOOL }, { name: TODO_TOOL }],
+	});
+	const runtime = createPlanRuntime(fake.pi, createPlanPolicy(fake.pi));
+	registerTools(fake.pi, runtime);
+	return { ...fake, runtime, plan: fake.tools.get(PLAN_TOOL) };
+}
+
+/** A plan body holding every required section, with `steps` as the `## Approach` list. */
+function planBody(steps: string): string {
+	return [
+		"# Split a long suite",
+		"",
+		"## Outcome",
+		"A suite past the bar moves one capability into a file of its own.",
+		"",
+		"## Context",
+		"The write action's cases grew with the tool.",
+		"",
+		"## Approach",
+		steps,
+		"",
+		"## Verification",
+		"",
+		"- [ ] The write suite passes — run: `bun test extensions/plan/write-action.test.ts`",
+		"",
+		"## Not doing",
+		"",
+		"- Not touching the exit cases",
+	].join("\n");
+}
+
+/** A complete plan whose `## Approach` list holds `count` steps. */
+function planOf(count: number): string {
+	return planBody(Array.from({ length: count }, (_, index) => `- [ ] step ${index}`).join("\n"));
+}
+
+/** The markdown a plan file holds, without the ledger a machine keeps at its end. */
+function bodyAt(path: string): string {
+	const read = readPlanDocument(readFileSync(path, "utf-8"));
+	if (!read.ok) throw new Error(read.error.message);
+	return read.document.body;
+}
+
+describe("plan write", () => {
+	test("refuses outside plan mode", async () => {
+		const { plan } = harness();
+		const result = await planAct(plan, "write", { title: "x", content: "y" }, planCtx({ cwd: root }).ctx);
+		expect(result.isError).toBe(true);
+		expect(result.content[0].text).toContain("Not in plan mode");
+	});
+
+	test("names the required sections, and refuses the promise fields by name", () => {
+		const { plan } = harness();
+		for (const section of ["`## Outcome`", "`## Approach`", "`## Verification`", "`## Not doing`"]) {
+			expect(plan.description).toContain(section);
+		}
+		// The promise is the document: the four fields that used to hold it are refused outright.
+		expect(plan.description).toContain("refused");
+		for (const field of ["`outcome`", "`checks`", "`not_doing`", "`alternatives`"]) {
+			expect(plan.description).toContain(field);
+		}
+	});
+
+	test("asks a refinement to keep its section headings", () => {
+		const { plan } = harness();
+		expect(plan.promptGuidelines.join("\n")).toContain("keep every section heading");
+	});
+
+	test("saves the body as markdown over a ledger, without deriving a promise", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const content = planBody("- [ ] one");
+
+		const result = await planAct(plan, "write", { title: "Block", content }, planCtx({ cwd: root }).ctx);
+		const stored = readFileSync((result.details as { path: string }).path, "utf-8");
+		const read = readPlanDocument(stored);
+
+		// The markdown is the file, first and unchanged; the machine's half is an HTML comment after it.
+		expect(stored.startsWith(`${content}\n\n`)).toBe(true);
+		expect(stored).toContain(LEDGER_MARKER);
+		expect(stored.trimEnd().endsWith("-->")).toBe(true);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		// No promise field was passed: the outcome is the section's paragraph and the checks are the
+		// `## Verification` lines, with the ledger counting this as the first write.
+		expect(read.document.schema).toBe(2);
+		expect(read.document.promise.outcome).toBe("A suite past the bar moves one capability into a file of its own.");
+		expect(read.document.promise.checks).toEqual([
+			{ claim: "The write suite passes", run: "bun test extensions/plan/write-action.test.ts" },
+		]);
+		expect(read.document.promise.not_doing).toEqual(["Not touching the exit cases"]);
+		expect(read.document.body).toBe(content);
+		expect(read.document.ledger?.revision).toBe(1);
+	});
+
+	test("refuses each promise field, naming the section that replaced it", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const content = planBody("- [ ] one");
+		const refused: Array<[Record<string, unknown>, string]> = [
+			[{ outcome: "A store past its bound is reaped in one pass." }, "`outcome` is `## Outcome` now"],
+			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Verification`"],
+			[{ not_doing: ["not changing the default"] }, "`## Not doing`"],
+			[
+				{ alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }] },
+				"`## Considered`",
+			],
+		];
+
+		for (const [fields, named] of refused) {
+			const result = await planAct(plan, "write", { title: "Fields", content, ...fields }, ctx);
+			expect(result.isError).toBe(true);
+			expect(result.content[0].text).toContain(named);
+			expect(result.content[0].text).toContain("write it in `content` and pass no promise field");
+		}
+		// A refusal writes nothing: the first write that lands is the one below.
+		expect(runtime.lastPlanPath()).toBeUndefined();
+
+		const landed = await planAct(plan, "write", { title: "Fields", content }, ctx);
+		const path = (landed.details as { path: string }).path;
+		expect(bodyAt(path)).toBe(content);
+	});
+
+	test("a refinement moves the section it rewrites and keeps the ones it does not", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const first = await planAct(plan, "write", { title: "Patch", content: planBody("- [ ] one") }, ctx);
+		const path = (first.details as { path: string }).path;
+
+		// Only `## Outcome` changes: the steps, the checks and the exclusions are the ones the file
+		// already held, and the revision moves.
+		const refined = planBody("- [ ] one").replace(
+			"A suite past the bar moves one capability into a file of its own.",
+			"The write action's cases live in one file.",
+		);
+		await planAct(plan, "write", { title: "Patch", content: refined, plan_path: path }, ctx);
+
+		const read = readPlanDocument(readFileSync(path, "utf-8"));
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.promise.outcome).toBe("The write action's cases live in one file.");
+		expect(read.document.promise.checks).toEqual([
+			{ claim: "The write suite passes", run: "bun test extensions/plan/write-action.test.ts" },
+		]);
+		expect(read.document.promise.not_doing).toEqual(["Not touching the exit cases"]);
+		expect(read.document.steps.map((step) => step.content)).toEqual(["one"]);
+		expect(read.document.ledger?.revision).toBe(2);
+	});
+
+	test("a second write of a plan that already has a ledger leaves one ledger", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+
+		const first = await planAct(plan, "write", { title: "Block", content: planBody("- [ ] one") }, ctx);
+		const path = (first.details as { path: string }).path;
+		await planAct(plan, "write", { title: "Block", content: readFileSync(path, "utf-8"), plan_path: path }, ctx);
+
+		const stored = readFileSync(path, "utf-8");
+		expect(stored.split(LEDGER_MARKER)).toHaveLength(2);
+		const ledger = readLedger(stored);
+		expect(ledger.ok).toBe(true);
+		if (!ledger.ok) return;
+		expect(ledger.ledger.revision).toBe(2);
+		expect(bodyAt(path)).toBe(planBody("- [ ] one"));
+	});
+
+	test("writes the plan file, remembers it, and repaints the footer", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx, statusCalls } = planCtx({ cwd: root });
+		const content = planBody("1. Do it");
+
+		const result = await planAct(plan, "write", { title: "Add rate limiting", content }, ctx);
+		const details = result.details as { path: string; relativePath: string; bytes: number };
+
+		expect(existsSync(details.path)).toBe(true);
+		expect(bodyAt(details.path)).toBe(content);
+		expect(details.path).toStartWith(planStoreDir(AGENT, root));
+		expect(details.relativePath).toBe(shortenPath(details.path));
+		expect(details.bytes).toBeGreaterThan(0);
+		expect(result.content[0].text).toContain(details.path);
+		expect(runtime.lastPlanPath()).toBe(details.path);
+		expect(String(statusCalls.at(-1)?.text)).toContain(`${GLYPHS.plan} plan`);
+	});
+
+	test("refuses a plan with more steps than approval can track", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+
+		const result = await planAct(plan, "write", { title: "Big", content: planOf(MAX_STEPS + 1) }, ctx);
+
+		expect(result.isError).toBe(true);
+		expect(result.content[0].text).toContain(`${MAX_STEPS + 1} top-level steps`);
+		expect(result.content[0].text).toContain(`at most ${MAX_STEPS}`);
+		expect(result.content[0].text).toContain("Nothing was written");
+		expect(result.details.refused).toBe("write");
+		expect(runtime.lastPlanPath()).toBeUndefined();
+	});
+
+	test("writes an exactly-full plan, which still approves", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const full = planOf(MAX_STEPS);
+
+		const saved = await planAct(plan, "write", { title: "Test plan", content: full }, planCtx({ cwd: root }).ctx);
+		const planPath = (saved.details as { path: string }).path;
+		expect(bodyAt(planPath)).toBe(full);
+
+		const approved = await planAct(
+			plan,
+			"exit",
+			{ plan_path: planPath },
+			planCtx({ select: "approve", cwd: root }).ctx,
+		);
+		expect(approved.details).toMatchObject({ approved: true });
+		expect(runtime.isEnabled()).toBe(false);
+	});
+
+	test("a refinement over the cap leaves the plan file unchanged", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const original = planOf(2);
+		const saved = await planAct(plan, "write", { title: "Test plan", content: original }, planCtx({ cwd: root }).ctx);
+		const planPath = (saved.details as { path: string }).path;
+		const { ctx } = planCtx({ cwd: root });
+
+		const result = await planAct(
+			plan,
+			"write",
+			{ title: "Test plan", content: planOf(MAX_STEPS + 1), plan_path: planPath },
+			ctx,
+		);
+
+		expect(result.isError).toBe(true);
+		expect(result.content[0].text).toContain(`at most ${MAX_STEPS}`);
+		expect(bodyAt(planPath)).toBe(original);
+	});
+
+	test("notes a step that will be shortened in the todo list, and stays quiet otherwise", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+
+		const long = await planAct(
+			plan,
+			"write",
+			{ title: "Long", content: planBody(`- [ ] ${"x".repeat(MAX_STEP_LENGTH + 1)}`) },
+			ctx,
+		);
+		expect(long.content[0].text).toContain("longer than 200 characters");
+		expect(long.content[0].text).toContain("shortened in the todo list");
+
+		const short = await planAct(plan, "write", { title: "Fine", content: planBody("- [ ] One") }, ctx);
+		expect(short.content[0].text).not.toContain("Note:");
+	});
+
+	test("refuses a write with no title instead of naming a file for it", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const result = await planAct(plan, "write", { title: "   ", content: "y" }, ctx);
+		expect(result.isError).toBe(true);
+		expect(result.content[0].text).toContain("`write` needs a title");
+		expect(runtime.lastPlanPath()).toBeUndefined();
+	});
+
+	test("reports an oversized plan from the store", async () => {
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		// Valid sections, over the store's bound: the size is the file's, so it is refused last.
+		const huge = planBody(`- [ ] ${"x".repeat(MAX_PLAN_BYTES)}`);
+		const result = await planAct(plan, "write", { title: "Huge", content: huge }, ctx);
+		expect(result.isError).toBe(true);
+		expect(result.content[0].text).toContain("too large");
+	});
+
+	test("renders the saved relative path", () => {
+		const { plan } = harness();
+		const write = boundPlanAction(plan, "write");
+		const component = write.renderResult(
+			{ details: { action: "write", path: "/x/plans/p.md", relativePath: "/x/plans/p.md", bytes: 1 } },
+			{ expanded: false },
+			fakeTheme,
+		);
+		expect(component.render(80).join("\n")).toContain("/x/plans/p.md");
+	});
+});

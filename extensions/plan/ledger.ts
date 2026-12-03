@@ -244,7 +244,8 @@ export function readLedger(text: string): LedgerRead {
 	// The closer must come after the block it closes: a file cut off mid-write still holds the
 	// marker, and the marker's own `-->` must not be mistaken for the ledger's.
 	const end = text.lastIndexOf("-->");
-	if (end < at || end < text.lastIndexOf("{")) {
+	const open = text.lastIndexOf("{");
+	if (end < at || open < 0 || end < open) {
 		return {
 			ok: false,
 			error: { line: markerLine, message: "the ledger is not closed: a schema-2 plan ends its block with `-->`" },
