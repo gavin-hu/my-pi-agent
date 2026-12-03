@@ -191,6 +191,12 @@
       "summary": "Tail a file or a command and match each new line against patterns."
     },
     {
+      "path": "extensions/pending.md",
+      "title": "pending",
+      "group": "Plan and delegate",
+      "summary": "One notice for what the session owes the model: a count per source, and the command that expands it."
+    },
+    {
       "path": "extensions/session-bus.md",
       "title": "session-bus",
       "group": "Plan and delegate",
