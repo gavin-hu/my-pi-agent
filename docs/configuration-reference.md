@@ -18,7 +18,6 @@ resolves, and how to change one, is in [Configuration](./configuration.md).
 - [`file-read` — document and spreadsheet extraction](#file-read--document-and-spreadsheet-extraction)
 - [`file-browse` — the local file server](#file-browse--the-local-file-server)
 - [`code-review` — what a review compares](#code-review--what-a-review-compares)
-- [`goal` — the goal widget](#goal--the-goal-widget)
 - [`job` — background jobs](#job--background-jobs)
 - [`watch` — file and command watchers](#watch--file-and-command-watchers)
 - [`plan` — the plan store's bound](#plan--the-plan-stores-bound)
@@ -42,7 +41,7 @@ The sections, by what they are for:
 
 | Group | Sections |
 |---|---|
-| Plan and delegate | [`board`](#board--the-shared-feature-board), [`todo`](#todo--the-todo-widget), [`goal`](#goal--the-goal-widget), [`job`](#job--background-jobs), [`watch`](#watch--file-and-command-watchers), [`subagent`](#subagent--delegated-runs) |
+| Plan and delegate | [`board`](#board--the-shared-feature-board), [`todo`](#todo--the-todo-widget), [`job`](#job--background-jobs), [`watch`](#watch--file-and-command-watchers), [`subagent`](#subagent--delegated-runs) |
 | Keep your work safe | [`worktree`](#worktree--isolated-worktrees), [`rewind`](#rewind--snapshots), [`memory`](#memory--durable-notes) |
 | Reach the world | [`web-access`](#web-access--search-and-fetch), [`serve`](#serve--the-sessions-page-server), [`file-browse`](#file-browse--the-local-file-server), [`code-review`](#code-review--what-a-review-compares), [`file-read`](#file-read--document-and-spreadsheet-extraction), [`wechat`](#wechat--the-wechat-bridge) |
 | Chrome and upkeep | [`price`](#price--cost-calculation), [`notify`](#notify--os-notifications), [`doctor`](#doctor--diagnostics), [`chrome`](#chrome--transcript-chrome) |
@@ -66,7 +65,6 @@ repository root rather than the active working directory.
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
 | [`file-browse`](extensions/file-browse.md) | `file-browse` | Page limits. |
 | [`code-review`](extensions/code-review.md) | `code-review` | The diff a review reads and the page's limits. |
-| [`goal`](extensions/goal.md) | `goal` | Widget behaviour, such as keeping an achieved goal visible. |
 | [`job`](extensions/job.md) | `job` | Log-tail size and other job limits. |
 | [`watch`](extensions/job.md#settings) | `watch` | Watch limits, wake behaviour, and poll interval. |
 | [`plan`](extensions/plan.md) | `plan` | The stored plans' bound: how many are kept, and for how long. |
@@ -242,14 +240,6 @@ it drew a diff of its own, and a project that moved them here keeps what it had.
 | `diffContext` | integer | `3` | `0`–`100` | Unified context lines around each hunk. |
 | `maxDiffLines` | integer | `4000` | `1`–`1000000` | Diff lines per file before a page truncates and says so. The whole-file view reads the same cap and names the total it showed when the file was read whole. |
 | `maxFiles` | integer | `200` | `1`–`10000` | Changed files the page lists; the rest are counted, not drawn. |
-
-## `goal` — the goal widget
-
-The settings screen has no row for it; `achieved` is a `bytefly.json` edit.
-
-| Key | Type | Default | Values | What it does |
-|---|---|---|---|---|
-| `achieved` | string | `"hide"` | `show`, `hide` | How an achieved goal renders: `show` keeps the dimmed rail line, `hide` removes it. |
 
 ## `job` — background jobs
 

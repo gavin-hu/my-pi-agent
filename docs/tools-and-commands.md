@@ -38,7 +38,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `/browse` | [file-browse](./extensions/file-browse.md) | Serve the working directory as a loopback page and open it. |
 | `/bytefly` | [bytefly](./extensions/bytefly.md) | The control center: extensions, settings, skills, update, and doctor. |
 | `/context` | [context](./extensions/context.md) | Show what the context window holds, and compact from the report. |
-| `/goal` | [goal](./extensions/goal.md) | Set, edit, complete, or clear the session objective. |
+| `/goal` | [goal](./extensions/goal.md) | Set, finish, or clear the session objective. |
 | `/jobs` | [job](./extensions/job.md) | One screen of running jobs and recent ones, with their logs. |
 | `/memory` | [memory](./extensions/memory.md) | The note picker, plus edit, clear, path, and doctor. |
 | `/open` | [file-open](./extensions/file-open.md) | Open a path in the OS handler, or reveal it in the file manager. |

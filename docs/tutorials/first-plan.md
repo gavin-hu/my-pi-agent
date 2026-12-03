@@ -48,8 +48,9 @@ the sections that changed.
 `a` asks once, naming what the answer does — plan mode off and how many steps it
 seeds into `todo` — and `y` or `Enter` confirms. Your task list gains the plan's
 steps in order, appended after anything already on it and with the verification
-item last; on an empty list they are the whole list. A session goal you had left
-as a draft is finalized from the plan's `## Goal`, without another dialog.
+item last; on an empty list they are the whole list. Approving also sets the
+session goal from the plan's `## Outcome`, replacing whatever objective the
+session had.
 
 From here the model executes the plan it wrote; `plan steps` ticks a step in the
 file and in your todo list together.

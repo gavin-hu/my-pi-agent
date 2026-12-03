@@ -8,17 +8,13 @@
  */
 
 /** What a call did, used by the result schema, details, and transcript renderer. */
-export const GOAL_ACTIONS = ["set", "achieve", "clear"] as const;
+export const GOAL_ACTIONS = ["set", "done", "clear"] as const;
 
 export type GoalAction = (typeof GOAL_ACTIONS)[number];
 
 import type { Goal } from "../../lib/goal/record.ts";
 
-export { GOAL_STATUSES, MODEL_STATUSES, type Goal, type GoalStatus } from "../../lib/goal/record.ts";
-export { GOAL_ENTRY_TYPE } from "../../lib/goal/record.ts";
-
-/** How an achieved goal renders in the persistent widget. */
-export type AchievedStyle = "show" | "hide";
+export { GOAL_STATUSES, type Goal, type GoalStatus, GOAL_ENTRY_TYPE } from "../../lib/goal/record.ts";
 
 /** Structured result carried in the tool's `details` and used for reconstruction. */
 export interface GoalDetails {
