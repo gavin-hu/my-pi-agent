@@ -402,26 +402,26 @@ export function presenceOf(
 }
 
 /**
- * The roster row this session is: the one its id names, else the row this process serves.
+ * The roster row this session is: the row this process serves, else the one its id names.
  *
  * Two rows can be one session's. A `/new` replaces the transcript inside the process and keeps the
  * record — a peer addresses it and a card is owned by it — so the row outlives the id it was minted
- * under, and a session that asks by the new transcript's id alone finds none (#915). The id's row is
- * asked first, so a session that did not just reset is named exactly as it was.
+ * under (#915); an id can also name a dead process's row, which answers only when this process serves
+ * it, else the row it does serve, else the id's row — never a stranger's.
  *
- * `pid` is this process's, and `foreign` is the read's own fact (`recordFacts`): another machine's
- * record carries a number that may coincide with this one, so a caller that read the roster without
- * naming its machine has every hosted row marked foreign and can match on no pid at all.
+ * `pid` is this process's, and `foreign` is the read's own fact (`recordFacts`): a stranger's number
+ * may coincide, so a reader without its own machine has every hosted row foreign — no pid matches.
  */
 export function sessionRow(
 	roster: readonly RosterSession[] | undefined,
 	session: { id?: string; pid?: number },
 ): RosterSession | undefined {
 	if (roster === undefined) return undefined;
+	const pid = session.pid;
 	const named = session.id === undefined ? undefined : roster.find((entry) => entry.id === session.id);
-	if (named !== undefined) return named;
-	if (session.pid === undefined) return undefined;
-	return roster.find((entry) => entry.pid === session.pid && entry.foreign !== true);
+	const mine = (entry: RosterSession): boolean => pid !== undefined && entry.pid === pid && entry.foreign !== true;
+	if (named !== undefined && mine(named)) return named;
+	return roster.find(mine) ?? named;
 }
 
 /** A record's pid, read only when it is the shape a pid has. */
