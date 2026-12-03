@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "bun:test";
 import jobs from "./index.ts";
+import { mountDrain } from "../../test/helpers/pending.ts";
 import { TOOL_NAME } from "./tools.ts";
 import { JobListComponent } from "./view/jobs-screen.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
@@ -28,6 +29,9 @@ function setup() {
 	live.push(runtime);
 	const { pi, tools, commands, handlers } = createFakePi();
 	jobs(pi, { runtime });
+	// The drain is mounted too: a source no longer sends its own notice, so delivery
+	// is the pair's, and these cases prove the pair.
+	mountDrain(pi);
 	const { ctx, statuses } = makeCtx();
 	return { runtime, pi, tools, commands, handlers, ctx, statuses, command: commands.get("jobs") };
 }
@@ -82,9 +86,10 @@ describe("jobs extension", () => {
 		const result = await emitFirst(pi, "before_agent_start", {}, ctx);
 		expect(result?.message?.customType).toBe(NOTICE_TYPE);
 		expect(result?.message?.display).toBe(true);
-		expect(result?.message?.details?.source).toBe("job");
-		expect(result?.message?.content).toContain("j1");
-		expect(result?.message?.content).toContain("[BACKGROUND JOBS]");
+		expect(result?.message?.details?.source).toBe("pending");
+		// The model reads a count and the command that expands it, not the job's rows.
+		expect(result?.message?.content).toContain("- job: 1 background job finished — `job logs <id>`");
+		expect(result?.message?.details?.items?.[0]?.label).toBe("job: j1 sleep 1");
 	});
 
 	test("publishes a finished job on the event bus", async () => {
@@ -109,6 +114,9 @@ describe("jobs extension", () => {
 		);
 
 		await emit(pi, "session_start", {}, ctx);
+		// The held outcome replays while the source is arming, so the drain's answer to
+		// that nudge is one microtask behind the session start.
+		await Promise.resolve();
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0].options.triggerTurn).toBe(true);
@@ -124,14 +132,19 @@ describe("jobs extension", () => {
 			display: true,
 			details: { source, title: content },
 		});
-		const messages = [{ role: "user", content: "hi" }, note("job", "old"), note("watch", "seen"), note("job", "new")];
+		const messages = [
+			{ role: "user", content: "hi" },
+			note("pending", "old"),
+			note("watch", "seen"),
+			note("pending", "new"),
+		];
 		const result = await emitFirst(pi, "context", { messages }, ctx);
 		expect(result.messages).toHaveLength(3);
 		// Another source's notice is left alone.
 		expect(result.messages.some((message: NoticeMessage) => message.details?.source === "watch")).toBe(true);
 		expect(
 			result.messages
-				.filter((message: NoticeMessage) => message.details?.source === "job")
+				.filter((message: NoticeMessage) => message.details?.source === "pending")
 				.map((message: NoticeMessage) => message.content),
 		).toEqual(["new"]);
 	});
@@ -162,7 +175,8 @@ describe("jobs extension", () => {
 		await emit(pi, "agent_settled", { aborted: false }, ctx);
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.options.triggerTurn).toBe(true);
-		expect(sent[0]?.message.content).toContain("j1");
+		// The whole line survives as a body only for the job that asked to wake.
+		expect(sent[0]?.message.content).toContain("j1 exited");
 		// The settle retry already reported it, so the next turn adds nothing.
 		expect(await emitFirst(pi, "before_agent_start", {}, ctx)).toBeUndefined();
 
@@ -203,8 +217,12 @@ describe("jobs extension", () => {
 		runtime.finish("j2", 0);
 
 		expect(sent).toHaveLength(1);
-		expect(sent[0].message.content).toContain("j1");
-		expect(sent[0].message.content).toContain("j2");
+		// The count names both completions, and only the waking job carries its line,
+		// so the one that finished first is counted rather than dropped.
+		expect(sent[0].message.content).toContain("2 background jobs finished");
+		expect(sent[0].message.content).toContain("j2 exited");
+		const details = sent[0].message.details as { items?: Array<{ label: string }> } | undefined;
+		expect(details?.items?.map((item) => item.label)).toEqual(["job: j1 a", "job: j2 b"]);
 	});
 
 	test("wakes once when two wake jobs finish in the same tick", async () => {

@@ -18,6 +18,7 @@ import { scratchDir } from "../../test/helpers/env.ts";
 import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
 import { joinBusSession as joins, busToolSession as session } from "../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { mountDrain } from "../../test/helpers/pending.ts";
 import sessionBus from "./index.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 
@@ -41,6 +42,8 @@ function wired(dir: string) {
 		watchMs: 0,
 	});
 	sessionBus(fake.pi, { bus });
+	// Delivery is the drain's: the pair is what the unread cursor is proved against.
+	mountDrain(fake.pi);
 	const { ctx } = fakeCtx({ cwd: "/repo", sessionId: "s1", sessionName: "frontend" });
 	return { pi: fake.pi, bus, ctx };
 }
@@ -106,9 +109,9 @@ describe("the mail a session has not been told about", () => {
 		await frontend.bus.poll();
 		expect(await unreadOf(frontend.bus)).toBe(1);
 
-		// The reporter's own path: a notice at the start of the turn, and the send that proves it.
+		// The drain's path: a counted notice at the start of the turn, and the send that proves it.
 		const notice = await emitFirst(frontend.pi, "before_agent_start", {}, frontend.ctx);
-		expect(notice?.message.content).toContain("contract v2");
+		expect(notice?.message.content).toContain("- session-bus: 1 new message");
 		expect(await unreadOf(frontend.bus)).toBe(0);
 		expect((await frontend.bus.peek()).mail).toHaveLength(1);
 
