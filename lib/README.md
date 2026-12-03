@@ -82,7 +82,6 @@ one flat namespace.
 | [`tui/fit.ts`](./tui/fit.ts) | `usableWidth`, `clip`, `clipLine`, `LineClip`, `padTo`, `cells`, `CellsOptions`, `flowCells`, `label`, `Kind`, `TEXT_POLICY`, `sanitizeFor`, `LABEL_WIDTH`, `BODY_INDENT`, `IndentOptions`, `indentBlockLines`, `bodyLines`, `isBlank`. |
 | [`tui/screen-session.ts`](./tui/screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watchers`, `/memory`. |
 | [`tui/verbs.ts`](./tui/verbs.ts) | A key's three surfaces: `Verb`, `VerbPress`. |
-| [`session/activity.ts`](./session/activity.ts) | One session's presence word: `presenceWord`. |
 | [`tui/compose.ts`](./tui/compose.ts) | The footer's field: `ComposeState`. |
 | [`workflow/`](./workflow/) | The feature board: the record, its lifecycle, the store, and the shapes every surface renders. |
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
