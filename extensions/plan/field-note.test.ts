@@ -13,7 +13,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { readFileSync } from "node:fs";
 import { rmSync } from "node:fs";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
-import { planRepoPi } from "../../test/helpers/fixtures/plan.ts";
+import { planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 import { readPlanDocument } from "./document.ts";
 import { FieldNoteRefused, mergeFieldNotes, withFieldNotes } from "./field-note.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
@@ -104,7 +104,7 @@ async function storedPlan(): Promise<{
 	relative: string;
 }> {
 	const root = tempDir("pi-plan-note-");
-	const store = createPlanStore(planRepoPi(root));
+	const store = createPlanStore(planRepoPi(root), { deferred: planDeferred() });
 	const file = await store.write(root, { title: "Add rate limiting", content: composed() });
 	return { root, store, relative: file.relativePath, path: file.path };
 }

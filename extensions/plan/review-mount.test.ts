@@ -20,14 +20,14 @@ import { PLAN_TOOL } from "./runtime.ts";
 import type { MountSpec } from "../../lib/http/mount.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
-import { makePlanPi, planCtx } from "../../test/helpers/fixtures/plan.ts";
+import { makePlanPi, planCtx, planDeferred } from "../../test/helpers/fixtures/plan.ts";
 
 describe("the review's mount", () => {
 	test("asks for its prefix under the session's own id", async () => {
 		await withAgentDir(async () => {
 			const fakePi = makePlanPi({ active: ["read", PLAN_TOOL] });
 			const { ctx } = planCtx({ cwd: "/repo", sessionId: "sess-review", mode: "tui" });
-			const dir = await createPlanStore(fakePi.pi).dirFor(ctx.cwd);
+			const dir = await createPlanStore(fakePi.pi, { deferred: planDeferred() }).dirFor(ctx.cwd);
 			mkdirSync(dir, { recursive: true });
 			writeFileSync(join(dir, "2026-10-08-1530-demo.md"), "# Plan\n\n## Steps\n- [ ] one\n");
 			const specs: MountSpec[] = [];

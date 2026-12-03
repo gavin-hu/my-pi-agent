@@ -15,7 +15,7 @@
 import { basename } from "node:path";
 import { sectionDigests } from "../../extensions/plan/plan-text.ts";
 import type { PlanStore, PlanSummary, StoredPlan } from "../../extensions/plan/plans.ts";
-import type { PlanRuntime } from "../../extensions/plan/runtime.ts";
+import { planDeferred, type PlanRuntime } from "../../extensions/plan/runtime.ts";
 
 /** What the command's cases configure. */
 export interface PlanCommandOptions {
@@ -106,6 +106,8 @@ export function fakePlanRuntime(options: PlanCommandOptions = {}): FakePlanRunti
 		reviewed: () => (options.baseline === undefined ? undefined : sectionDigests(options.baseline)),
 		markReviewed: (path: string, content: string) => marks.push({ path, content }),
 		plans,
+		// The record the runtime hands every leaf; a mode that sweeps its store has one (#1210).
+		deferred: planDeferred(),
 	};
 	return { runtime: runtime as PlanRuntime, readCalls, indexCalls, enableCalls, removeCalls, marks };
 }
