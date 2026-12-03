@@ -14,7 +14,7 @@
 import { describe, expect, test } from "bun:test";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { busClaim, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
-import { formatStatus } from "../format.ts";
+import { formatStatus, presenceWord } from "../format.ts";
 import { shortId } from "../protocol.ts";
 import {
 	markOf,
@@ -189,5 +189,25 @@ describe("the focus block", () => {
 		expect(block[1]).toContain("state: gone · process gone");
 		// The prune takes the row and the name with it (#1099), so no verb is offered for a name.
 		expect(block).toHaveLength(2);
+	});
+});
+
+describe("the word a row prints", () => {
+	test("says working for a live record inside a turn", () => {
+		expect(presenceWord({ state: "live", turnAt: 900 })).toBe("working");
+		expect(presenceWord({ state: "live", listening: true, turnAt: 900 })).toBe("working");
+	});
+
+	test("reads the stamp only beside a fresh heartbeat, and only when no mark outranks it", () => {
+		// A crashed session leaves its stamp behind: a quiet record is not at work, and a dead one is
+		// `gone` first. A live peer whose mail waits says that before it says what it is doing.
+		expect(presenceWord({ state: "quiet", turnAt: 900 })).toBeUndefined();
+		expect(presenceWord({ state: "gone", turnAt: 900 })).toBe("gone");
+		expect(presenceWord({ state: "live", listening: false, turnAt: 900 })).toBe("not listening");
+	});
+
+	test("says nothing for a record that is simply there, or one that does not say", () => {
+		expect(presenceWord({ state: "live" })).toBeUndefined();
+		expect(presenceWord({ state: "quiet" })).toBeUndefined();
 	});
 });
