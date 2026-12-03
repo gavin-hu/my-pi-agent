@@ -25,6 +25,7 @@ import { PERSON_SIGN } from "../../lib/board/sign.ts";
 import { noSizeGatesSentence, SIZE_GATE_FILES } from "../../lib/workflow/verify.ts";
 import type { Deliver } from "../../lib/session/client.ts";
 import { BOARD_COMMAND, registerCommands } from "./commands.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 /**
  * The clause a sign carries when nobody could be told: this harness registers no
@@ -263,7 +264,7 @@ describe("/board sign", () => {
 				mutate: async () => ({ ok: true, card, changed: true, dropped: false, archived: false }),
 			}),
 		} as unknown as BoardSession;
-		registerCommands(fake.pi, session, pageWithNoRecording());
+		registerCommands(fake.pi, session, pageWithNoRecording(), { defer: stubDeferred() });
 		const command = fake.commands.get(BOARD_COMMAND);
 		if (!command) throw new Error("the board command was not registered");
 		await command.handler("sign 4", ctx);
@@ -276,7 +277,7 @@ describe("/board sign", () => {
 		const signOver = async (session: BoardSession): Promise<Array<{ message: string; kind?: string }>> => {
 			const fake = createFakePi();
 			const { ctx, notices } = fakeCtx({ cwd: process.cwd() });
-			registerCommands(fake.pi, session, pageWithNoRecording());
+			registerCommands(fake.pi, session, pageWithNoRecording(), { defer: stubDeferred() });
 			const command = fake.commands.get(BOARD_COMMAND);
 			if (!command) throw new Error("the board command was not registered");
 			await command.handler("sign 4", ctx);

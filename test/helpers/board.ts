@@ -14,7 +14,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import board from "../../extensions/board/index.ts";
+import board, { type BoardDeferred } from "../../extensions/board/index.ts";
 import { registerTools } from "../../extensions/board/tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
 import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
@@ -32,6 +32,7 @@ import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
 import { writeJoinedRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
+import { lazy } from "../../lib/core/lazy.ts";
 
 /** What a suite may vary about the board it is given. */
 export interface BoardHarnessOptions {
@@ -173,7 +174,7 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 		sessionName: sessionNameOf(options),
 		...(options.branch === undefined ? {} : { branch: options.branch }),
 	});
-	return { fake, runtime, ctx, notifications, cwd, agentDir, now };
+	return { fake, runtime, ctx, notifications, cwd, agentDir, now, defer: stubDeferred() };
 }
 
 /**
@@ -195,7 +196,7 @@ export interface BoardToolResult {
  */
 export function boardTool(options: BoardHarnessOptions = {}) {
 	const board = boardHarness(options);
-	registerTools(board.fake.pi, board.runtime, { verify: options.verify ?? passingRun });
+	registerTools(board.fake.pi, board.runtime, { verify: options.verify ?? passingRun, defer: stubDeferred() });
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
@@ -431,6 +432,32 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 		cross: async () => {
 			throw new Error("the factory must not cross a lane");
 		},
+	};
+}
+
+/**
+ * The entry's record of deferred modules, for a suite that drives one leaf alone.
+ *
+ * The record is the factory's, so a case that calls `registerTools`, `registerCommands`,
+ * `createBoardPage` or `registerRound` itself has to hand in the same shape (#1208). The literals
+ * live here rather than in a production leaf: a fallback in a leaf would be a second deferred site
+ * for a module the record already loads, which is the property the card holds.
+ */
+export function stubDeferred(): BoardDeferred {
+	return {
+		context: lazy(() => import("../../extensions/board/context.ts")),
+		ended: lazy(() => import("../../extensions/board/ended.ts")),
+		enterGate: lazy(() => import("../../extensions/board/enter-gate.ts")),
+		join: lazy(() => import("../../lib/workflow/join.ts")),
+		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
+		name: lazy(() => import("../../lib/team/name.ts")),
+		notice: lazy(() => import("../../lib/host/notice.ts")),
+		policy: lazy(() => import("../../lib/host/policy.ts")),
+		runtime: lazy(() => import("../../extensions/board/runtime.ts")),
+		seatLease: lazy(() => import("../../lib/workflow/seat-lease.ts")),
+		staleNote: lazy(() => import("../../extensions/board/stale-note.ts")),
+		teammate: lazy(() => import("../../lib/team/teammate.ts")),
+		writeGate: lazy(() => import("../../extensions/board/write-gate.ts")),
 	};
 }
 

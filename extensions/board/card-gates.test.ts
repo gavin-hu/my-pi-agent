@@ -268,7 +268,7 @@ describe("archive", () => {
 				};
 			},
 		};
-		registerTools(board.fake.pi, racing as typeof inner);
+		registerTools(board.fake.pi, racing as typeof inner, { defer: board.defer });
 		const tool = board.fake.pi.tools.get("board");
 		if (!tool) throw new Error("the board tool was not registered");
 		const call = async (args: Record<string, unknown>) =>

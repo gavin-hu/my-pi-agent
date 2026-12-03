@@ -16,6 +16,7 @@ import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { createBoardPage } from "./page.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -25,6 +26,7 @@ const NOW = 50_000;
 /** The page one session runs over a temp board, as its own session id. */
 function pageFor(board: ReturnType<typeof boardHarness>, probe?: ProbeFetch): ReturnType<typeof createBoardPage> {
 	return createBoardPage(board.runtime, {
+		defer: stubDeferred(),
 		// A real server with no session behind it: the socket `serve` would have handed over.
 		mount: testMountSource(),
 		session: () => "s1",

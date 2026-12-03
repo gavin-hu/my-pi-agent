@@ -37,12 +37,19 @@ export function teamLine(state: TeamState | undefined, name?: string): string {
 	return ` · ${teamPhrase(named)}`;
 }
 
-/** What the read needs: the session, the door's context, and the host that knows whether a bus is on. */
+/** What the read needs: the session, the door's context, the host that knows whether a bus is on, and the team module. */
 export interface BoardTeamClauseInput {
 	session: Pick<BoardSession, "team" | "ownRoster" | "now" | "who">;
 	ctx: ExtensionContext;
 	/** Asked one question: whether the session bus is loaded at all. */
 	pi: Pick<ExtensionAPI, "getAllTools">;
+	/**
+	 * The team module, from the entry's record through the caller that has it (#1208).
+	 *
+	 * Taken rather than imported: this function has one caller (`commands.ts`), and a second `import()`
+	 * here would be a second deferred site for a module the record already loads.
+	 */
+	join: typeof import("../../lib/workflow/join.ts");
 }
 
 /**
@@ -56,13 +63,14 @@ export interface BoardTeamClauseInput {
  *
  * The read is here rather than in `commands.ts` because both lines need it, and a second copy of the
  * three answers is how one board comes to describe its team two ways. `teamStatus` and `JOIN_DOORS`
- * arrive by `import()`: the entry is registered on the page's own words, and `lib/workflow/join.ts` is
- * not in its static graph — a sentence must not put it there. The name is read for the person's line
- * and the address never drawn, which is the rule #1059 set for every line a person reads.
+ * arrive through the caller, from the entry's record: the entry is registered on the page's own words,
+ * and `lib/workflow/join.ts` is not in its static graph — a sentence must not put it there. The name is
+ * read for the person's line and the address never drawn, which is the rule #1059 set for every line a
+ * person reads.
  */
 export async function boardTeamClause(input: BoardTeamClauseInput): Promise<string> {
 	if (!busLoaded(input.pi)) return "";
-	const { JOIN_DOORS, teamStatus } = await import("../../lib/workflow/join.ts");
+	const { JOIN_DOORS, teamStatus } = input.join;
 	const [state, me] = await Promise.all([
 		teamStatus(input.session, input.ctx),
 		input.session.who(input.ctx, input.ctx.cwd),
