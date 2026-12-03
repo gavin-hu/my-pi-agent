@@ -35,7 +35,7 @@ import {
 	type Unregistered,
 	type UnregisterRequest,
 } from "../../lib/session/client.ts";
-import { blockInbox } from "../../test/helpers/bus.ts";
+import { blockInbox, fakePane } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
@@ -61,6 +61,8 @@ function plainSession(dir: string, id: string, label: string): Session {
 		repo: { root: "/repo", key: "shared" },
 		now: () => 1_000,
 		heartbeatMs: 0,
+		// One session is one pane: membership is keyed on the process, so two peers must not share one.
+		...fakePane(),
 	});
 	const fake = createFakePi();
 	registerRequests(fake.pi, bus);

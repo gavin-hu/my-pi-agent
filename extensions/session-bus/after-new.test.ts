@@ -170,11 +170,11 @@ describe("a `/new` on a running bus", () => {
 });
 
 describe("a `/reload` on a running bus", () => {
-	test("the shutdown keeps the row, and the start that follows adopts its name and its age", async () => {
+	test("the shutdown keeps the row, and the start that follows adopts it and beats it", async () => {
 		const land = world();
 		const before = land.open("s-one", PID, "custom");
 		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
-		await before.bus.register({ listen: false, details: { team: { name: "custom" } } });
+		await before.bus.register({ wake: true, details: { team: { name: "custom" } } });
 		const begun = await createBusStore({ dir: land.dir }).session("s-one");
 		expect(begun?.label).toBe("custom");
 
@@ -187,13 +187,43 @@ describe("a `/reload` on a running bus", () => {
 
 		await emit(after.pi, "session_start", { type: "session_start", reason: "reload" }, after.ctx);
 		await after.bus.start(after.ctx);
-		// The start adopts the row, so the join it makes is the one that puts the adopted facts on disk.
-		await after.bus.register({ listen: false });
+		// No door is typed: the row is this pane's, so the start joins it — the whole card.
+		expect((await after.bus.status()).onBus).toBe(true);
 
+		// One beat, and the row is the one the shutdown left with a fresh heartbeat: same name, same clock.
+		land.advance(1_000);
+		await land.beat();
 		const kept = await createBusStore({ dir: land.dir }).session("s-one");
 		// Pi's transcript title is this session's, and the row keeps the address derived from it: the
 		// name a teammate types is the board's slot (card #1059).
 		expect(kept?.label).toBe("custom");
 		expect(kept?.startedAt).toBe(begun?.startedAt);
+		expect(kept?.lastSeen).toBe(land.now());
+	});
+
+	test("its claims outlive the TTL, because the reloaded runtime is what beats them", async () => {
+		const land = world();
+		const before = land.open("s-one", PID, "custom");
+		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
+		await before.bus.register({ wake: true, details: { team: { name: "custom" } } });
+		await before.bus.claim(["/repo/src/a.ts"]);
+
+		const after = land.open("s-one", PID, "custom");
+		await emit(before.pi, "session_shutdown", { type: "session_shutdown", reason: "reload" }, before.ctx);
+		await emit(after.pi, "session_start", { type: "session_start", reason: "reload" }, after.ctx);
+		await after.bus.start(after.ctx);
+		expect((await after.bus.status()).onBus).toBe(true);
+
+		// Ten quiet minutes, one beat, and then a peer that acts: the prune that would take an unjoined
+		// session's row and the claims a card is worked under finds a row still being written.
+		land.advance(SESSION_TTL_MS + 1);
+		await land.beat();
+		const store = createBusStore({ dir: land.dir });
+		const peer = land.open("s-peer", PID + 1);
+		await emit(peer.pi, "session_start", { type: "session_start", reason: "startup" }, peer.ctx);
+		await peer.bus.register({ listen: false });
+
+		expect((await store.session("s-one"))?.id).toBe("s-one");
+		expect((await store.claims()).map((claim) => [claim.path, claim.owner])).toEqual([["src/a.ts", "s-one"]]);
 	});
 });

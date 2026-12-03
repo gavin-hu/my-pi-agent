@@ -32,13 +32,13 @@ const record = (over: Partial<SessionRecord> = {}): SessionRecord => ({
 });
 
 /** One bus directory, its store, and a writer over a record the caller can flip. */
-async function harness(over: Partial<SessionRecord> = {}, joined = true) {
+async function harness(over: Partial<SessionRecord> = {}) {
 	const dir = scratchDir(temps, "pi-record-");
 	const store = createBusStore({ dir });
 	await store.ensure();
 	const me = record(over);
 	await store.writeSession(me);
-	const writer = createRecordWriter({ store: () => store, record: () => me, joined: () => joined });
+	const writer = createRecordWriter({ store: () => store, record: () => me });
 	const read = async () => (await readRoster(dir))?.find((session) => session.id === me.id);
 	return { dir, store, me, writer, read };
 }
@@ -103,18 +103,8 @@ describe("the record's turn", () => {
 		expect(after?.label).toBe("billing-core");
 	});
 
-	test("writes nothing before a session has joined", async () => {
-		const dir = scratchDir(temps, "pi-record-");
-		const store = createBusStore({ dir });
-		await store.ensure();
-		const writer = createRecordWriter({ store: () => store, record: () => record(), joined: () => false });
-		await writer.writeTurn(5_000);
-		// The record is nobody's until a join writes it: a turn is a field on that record.
-		expect(await readRoster(dir)).toEqual([]);
-	});
-
 	test("is a no-op when the bus never started", async () => {
-		const writer = createRecordWriter({ store: () => undefined, record: () => undefined, joined: () => true });
+		const writer = createRecordWriter({ store: () => undefined, record: () => undefined });
 		await writer.writeTurn(1);
 		await writer.writeTurn(undefined);
 	});
@@ -131,7 +121,7 @@ describe("the record's one write", () => {
 	test("a turn that lands while a write is open waits for it instead of reordering it", async () => {
 		const { store, snapshots, issued, finishOne } = await heldWrites();
 		const me = record();
-		const writer = createRecordWriter({ store: () => store, record: () => me, joined: () => true });
+		const writer = createRecordWriter({ store: () => store, record: () => me });
 
 		// The heartbeat's write is issued and held open, so the turn arrives with a write in flight.
 		const heartbeat = writer.save();
@@ -169,16 +159,17 @@ describe("the record's one write", () => {
 		expect(await store.session(me.id)).toBeUndefined();
 	});
 
-	test("takes no writes while closed, and writes again once opened", async () => {
+	test("takes no writes once closed, and the chain it drained cannot be reopened", async () => {
 		const { store, me, writer } = await harness();
 		await writer.close();
 		me.lastSeen = 9_000;
 		await writer.save();
 		expect((await store.session(me.id))?.lastSeen).toBe(1_000);
 
-		// A `leave` closes the writer and keeps the start, so a later join serves the same id.
-		writer.open();
-		await writer.save();
+		// A membership is one writer: the row's next write is a new membership's writer, not this one's,
+		// which is what makes a queued write after a leave unable to put the row back.
+		const next = createRecordWriter({ store: () => store, record: () => me });
+		await next.save();
 		expect((await store.session(me.id))?.lastSeen).toBe(9_000);
 	});
 });
@@ -206,9 +197,7 @@ describe("the beat's report", () => {
 				await base.writeSession(target);
 			},
 		};
-		const writer = createRecordWriter({ store: () => store, record: () => me, joined: () => true }, (line) =>
-			lines.push(line),
-		);
+		const writer = createRecordWriter({ store: () => store, record: () => me }, (line) => lines.push(line));
 		return { lines, broken, writer };
 	}
 

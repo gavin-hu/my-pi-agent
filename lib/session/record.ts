@@ -90,6 +90,51 @@ export interface SessionRecord {
 	details?: SessionDetails;
 }
 
+/**
+ * Who owns a record: the process that wrote it.
+ *
+ * A record belongs to a *pane* — one Pi process in one terminal — not to the transcript it was
+ * filed under. The transcript is replaced inside a process by a `/new`, the extension runtime is
+ * replaced inside it by a `/reload`, and neither is a different pane: the row's id, its name, its
+ * claims and its inbox stay that process's. Only a process's death ends it.
+ *
+ * The three fields are the row's own, so a record already on disk needs no migration to answer
+ * this: `pid` is required, and `host` and `startToken` are read when the build that wrote them
+ * could name one. The bus writes them at a join and judges every later start by them.
+ */
+export interface Pane {
+	pid: number;
+	/** The machine that wrote the row; absent is a build that had one notion of "here". */
+	host?: string;
+	/** The process's start time, when the platform can answer it: the one fact a reused pid cannot fake. */
+	startToken?: string;
+}
+
+/** The pane a record names as its own. */
+export function paneOf(record: Pick<SessionRecord, "pid" | "host" | "startToken">): Pane {
+	return {
+		pid: record.pid,
+		...(record.host === undefined ? {} : { host: record.host }),
+		...(record.startToken === undefined ? {} : { startToken: record.startToken }),
+	};
+}
+
+/**
+ * Whether two panes are the same process — the question a start asks of a row before it adopts one.
+ *
+ * Three facts, and the two optional ones are evidence only where both sides can answer: a machine
+ * names both rows it wrote, and a platform that cannot read a start time leaves it out. A side
+ * with no evidence is not a difference, so an absent `host` or `startToken` is skipped rather than
+ * failed — the pid still has to match, which is the same trust `unregister` puts in a row it is
+ * about to remove. A host or a token that *is* present on both sides and differs is decisive: that
+ * row is another process's, and adopting it would hand one pane another's mail, claims and card.
+ */
+export function samePane(left: Pane, right: Pane): boolean {
+	if (left.pid !== right.pid) return false;
+	if (left.host !== undefined && right.host !== undefined && left.host !== right.host) return false;
+	return left.startToken === undefined || right.startToken === undefined || left.startToken === right.startToken;
+}
+
 /** One path claimed by one session. */
 export interface ClaimRecord {
 	path: string;
