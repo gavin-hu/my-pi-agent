@@ -30,42 +30,25 @@
  */
 
 /**
- * The renderer, with what it needs spliced in: the counts' wording, the tab title's shape,
- * what a query matches, why a card sits where it does, how many placeholders the skeleton
- * paints, and the browser runtime's element builder and typing test — each written once, in
- * `lib/`, and handed in as source.
+ * The renderer's source, with its five values filled in: the change period, the lane count, and
+ * the queue's order and two colour tables.
+ *
+ * Its body holes are left standing for `board/client.ts` to splice, because a body is decided
+ * with the assembler that holds every fragment — this module owns the template and nothing else.
  */
-export function renderJs(rules: {
+export function renderSource(values: {
 	changeMs: string;
-	plural: string;
-	tabTitle: string;
-	matches: string;
-	reason: string;
-	speaks: string;
-	age: string;
 	lanes: string;
-	skipped: string;
 	decisions: string;
 	decisionTones: string;
 	reasonTones: string;
-	ageWords: string;
-	runtime: string;
 }): string {
 	return renderTemplate
-		.replace("__CHANGE_MS__", rules.changeMs)
-		.replace("__PLURAL__", rules.plural)
-		.replace("__SKIPPED__", rules.skipped)
-		.replace("__TAB_TITLE__", rules.tabTitle)
-		.replace("__MATCHES__", rules.matches)
-		.replace("__SPEAKS__", rules.speaks)
-		.replace("__REASON__", rules.reason)
-		.replace("__LANE_COUNT__", rules.lanes)
-		.replace("__DECISION_RANK__", rules.decisions)
-		.replace("__DECISION_TONES__", rules.decisionTones)
-		.replace("__REASON_TONES__", rules.reasonTones)
-		.replace("__AGE__", rules.age)
-		.replace("__AGE_WORDS__", rules.ageWords)
-		.replace("__RUNTIME__", rules.runtime);
+		.replace("__CHANGE_MS__", values.changeMs)
+		.replace("__LANE_COUNT__", values.lanes)
+		.replace("__DECISION_RANK__", values.decisions)
+		.replace("__DECISION_TONES__", values.decisionTones)
+		.replace("__REASON_TONES__", values.reasonTones);
 }
 
 const renderTemplate = String.raw`(function () {

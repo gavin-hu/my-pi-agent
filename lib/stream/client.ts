@@ -8,7 +8,7 @@
  * The states are the same on all four pages, so they are decided once here. What a state *says*
  * is the page's own (`words`), and so is what a frame means (`frame`).
  *
- * {@link advance} is the table, pure: the suite drives every transition without a stand-in for
+ * {@link next} is the table, pure: the suite drives every transition without a stand-in for
  * the browser. {@link liveStream} is the shell — the event source, the two things no page should
  * decide twice (the URL that carries its token, and the teardown it owes the server), and the
  * `pagehide` release — and it is spliced into a page's bundle beside the fold.
@@ -88,7 +88,7 @@ export interface LiveFold {
  * and the page says so — while one that never opened stays where it was, because a word about a
  * connection nobody made is a word about nothing.
  */
-export function advance(state: LiveState, misses: number, event: LiveEvent, attempts: number): LiveFold {
+export function next(state: LiveState, misses: number, event: LiveEvent, attempts: number): LiveFold {
 	if (event === "open") return { state: "live", misses: 0 };
 	const failed = misses + 1;
 	if (failed >= attempts) return { state: "dead", misses: failed };
@@ -122,7 +122,7 @@ export function liveStream(options: LiveStreamOptions): LiveStream {
 
 	/** Fold one attempt through the table, and paint what it decided. */
 	function settle(event: LiveEvent): void {
-		const after = advance(state, misses, event, attempts);
+		const after = next(state, misses, event, attempts);
 		misses = after.misses;
 		setState(after.state);
 	}
