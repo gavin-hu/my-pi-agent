@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { WEB_LAYOUT_CSS } from "./layout.ts";
+import { WEB_SHELL_CSS } from "./shell.ts";
 import { appHead, chip, keysButton, liveChip, pageFooter, reloadChip, themeToggle } from "../page/atoms.ts";
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
 import { paintLive } from "../page/client/status.ts";
@@ -88,7 +88,7 @@ describe("the chrome's atoms", () => {
 		expect(chrome).toContain(keysButton());
 		expect(chrome).toContain(themeToggle());
 		// Borderless at rest, and on all four edges: the hover rule brings back the colour alone.
-		expect(rule(WEB_LAYOUT_CSS, ".bf-app__chrome .bf-btn{")).toBe(
+		expect(rule(WEB_SHELL_CSS, ".bf-app__chrome .bf-btn{")).toBe(
 			".bf-app__chrome .bf-btn{border-width:1px;border-color:transparent;color:var(--muted)",
 		);
 	});

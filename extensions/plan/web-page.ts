@@ -24,7 +24,8 @@ import {
 	reloadChip,
 	tabTitle,
 } from "../../lib/page/atoms.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../lib/web/layout.ts";
+import { coarsePointer, hoverless, motionAllowed } from "../../lib/web/media.ts";
+import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../lib/web/shell.ts";
 import { pageSheet } from "../../lib/web/sheet.ts";
 import { keyRows, type KeySurface } from "./web-keys.ts";
 import type { ReviewRole } from "./types.ts";
@@ -272,16 +273,14 @@ ${collapsedShell(
 /* A tablet in landscape keeps the column at 1024 but not the mouse: the rows are the target a
    thumb needs whether the shell has collapsed or not. One rule, written where the desk's 26px
    rhythm is not — the base link row sets no min-height, so this only raises. */
-@media (pointer:coarse){
-.review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}
-}
+${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}")}
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 .bf-review{padding:var(--space-4) 18px 80px}
 }
 /* The toolbar keeps the kit's row at every width: the subject takes a row of its own when
    the line cannot hold it, and the page's actions stay in their own bar. */
-@media (prefers-reduced-motion:no-preference){.bf-block{transition:background var(--motion-fast) var(--motion-ease)}}
-@media (hover:none){.bf-block__add{opacity:1}}
+${motionAllowed(".bf-block{transition:background var(--motion-fast) var(--motion-ease)}")}
+${hoverless(".bf-block__add{opacity:1}")}
 /* On paper the document is the whole page: no comment rail to hover, no composer,
    no reading progress, and the comments stay with the blocks they belong to. */
 @media print{

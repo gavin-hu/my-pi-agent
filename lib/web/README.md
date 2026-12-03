@@ -1,6 +1,6 @@
 # lib/web — the shared browser design system
 
-The tokens, base rules, app shell, `bf-*` components, HTML atoms, and client
+The tokens, the reset and the device answers, the app shell, `bf-*` components, HTML atoms, and client
 runtime the two loopback pages draw with: the plan review
 ([`../../extensions/plan/web-page.ts`](../../extensions/plan/web-page.ts)) and
 file browse ([`../../extensions/file-browse/view/styles.ts`](../../extensions/file-browse/view/styles.ts)).
@@ -15,8 +15,8 @@ is the bug this directory prevents.
 ## Compose the layers in order
 
 A page calls `pageSheet(own)` ([`sheet.ts`](./sheet.ts)) and passes only its own rules: the
-function lays down `WEB_BASE_CSS`, `WEB_THEME_CSS`, `WEB_LAYOUT_CSS`,
-`WEB_COMPONENTS_CSS`, then the page's sheet. The order is the contract — a page
+function lays down `WEB_RESET_CSS`, `WEB_MEDIA_CSS`, `WEB_THEME_CSS`,
+`WEB_SHELL_CSS`, `WEB_COMPONENTS_CSS`, then the page's sheet. The order is the contract — a page
 overrides a kit class at equal specificity, which only a later rule can — and it is
 written once, so a fifth layer is one edit. Each block appears **once**: a repeated
 block still renders, so only a count catches it, and every page suite counts its own
@@ -239,7 +239,7 @@ more than it needs its outline beside it.
 A `<details>` lays its content out in a wrapper with no definite height, so a
 sidebar that must scroll on its own box positions its panel absolutely rather
 than making the panel a flex child. `file-browse` does this; the rule and its
-reason are in `layout.ts`.
+reason are in `shell.ts`.
 
 ## The `bf-*` kit
 
@@ -313,7 +313,8 @@ markup.
 
 ## Print and forced colours
 
-`base.ts` owns both medias. Print un-constrains the shell and drops the toolbar,
+`media.ts` owns both medias, and the queries a page asks for by name. Print un-constrains
+ the shell and drops the toolbar,
 sidebar, footer, gauge, skip link, and dialogs; a page adds what its own box clips
 (a record, a code pane, a sticky hunk header). Under
 `forced-colors:active` the hand-drawn task checkbox names system colours and the
@@ -322,7 +323,7 @@ not a drawn control.
 
 ## Keyboard
 
-Every interactive element gets the one focus ring from `base.ts`; a component
+Every interactive element gets the one focus ring from `reset.ts`; a component
 must not declare its own, or the ring disappears surface by surface. A dialog
 traps `Tab`. Within a page, `j`/`k`, arrows, and `?` follow the TUI's vocabulary
 where they mean the same thing; the browse tree is one tab stop with arrows, and

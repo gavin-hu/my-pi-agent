@@ -9,9 +9,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { appHead, button, chip, keysSheet, themeToggle } from "../../../lib/page/atoms.ts";
-import { WEB_BASE_CSS } from "../../../lib/web/base.ts";
+import { WEB_RESET_CSS } from "../../../lib/web/reset.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
-import { WEB_LAYOUT_CSS } from "../../../lib/web/layout.ts";
+import { WEB_SHELL_CSS } from "../../../lib/web/shell.ts";
 import { WEB_THEME_CSS } from "../../../lib/web/tokens.ts";
 import { raw } from "../../../lib/core/html.ts";
 import { duplicateDeclarations, unfilledPlaceholders, unreadPublications } from "../../../test/helpers/bundle.ts";
@@ -138,7 +138,7 @@ describe("the document", () => {
 	});
 
 	test("ships each shared stylesheet block once, and the page's own rules once", () => {
-		for (const block of [WEB_BASE_CSS, WEB_THEME_CSS, WEB_LAYOUT_CSS, WEB_COMPONENTS_CSS]) {
+		for (const block of [WEB_RESET_CSS, WEB_THEME_CSS, WEB_SHELL_CSS, WEB_COMPONENTS_CSS]) {
 			expect(BOARD_CSS.split(block)).toHaveLength(2);
 		}
 		expect(BOARD_CSS.split(".board-dialog__facts{display:grid")).toHaveLength(2);
@@ -491,7 +491,7 @@ describe("the class contract", () => {
 	}
 
 	/** The kit's vocabulary: its stylesheets, plus the class names its atoms emit. */
-	const KIT = defined([WEB_BASE_CSS, WEB_THEME_CSS, WEB_LAYOUT_CSS, WEB_COMPONENTS_CSS].join("\n"), "bf-");
+	const KIT = defined([WEB_RESET_CSS, WEB_THEME_CSS, WEB_SHELL_CSS, WEB_COMPONENTS_CSS].join("\n"), "bf-");
 	for (const atom of [
 		appHead({ product: "board", subject: { label: "board", title: "board" }, facts: raw("") }),
 		themeToggle(),

@@ -174,7 +174,7 @@ one flat namespace.
 | [`markdown/`](./markdown/) | The document: [`markdown/scan.ts`](./markdown/scan.ts), [`markdown/inline.ts`](./markdown/inline.ts). |
 | [`page/`](./page/) | Assembly: [`page/atoms.ts`](./page/atoms.ts), [`page/names.ts`](./page/names.ts), [`page/theme.ts`](./page/theme.ts), [`page/keys.ts`](./page/keys.ts), [`page/bundle.ts`](./page/bundle.ts), [`page/client-script.ts`](./page/client-script.ts), [`page/client/dom.ts`](./page/client/dom.ts), [`page/client/keys.ts`](./page/client/keys.ts), [`page/client/status.ts`](./page/client/status.ts), [`page/client/http.ts`](./page/client/http.ts), [`page/client/base.ts`](./page/client/base.ts). |
 | [`stream/`](./stream/) | The wire: [`stream/server.ts`](./stream/server.ts), [`stream/client.ts`](./stream/client.ts). |
-| [`web/`](./web/) | The web brand system shared by the browser surfaces, documented in `web/README.md`: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/base.ts`](./web/base.ts), [`web/components.ts`](./web/components.ts), [`web/layout.ts`](./web/layout.ts), [`web/sheet.ts`](./web/sheet.ts) |
+| [`web/`](./web/) | The web brand system shared by the browser surfaces, documented in `web/README.md`: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/reset.ts`](./web/reset.ts), [`web/media.ts`](./web/media.ts), [`web/components.ts`](./web/components.ts), [`web/shell.ts`](./web/shell.ts), [`web/sheet.ts`](./web/sheet.ts) |
 
 
 ## Conventions
