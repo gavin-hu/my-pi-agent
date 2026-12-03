@@ -47,10 +47,12 @@ export interface JobRecord {
 	wake: boolean;
 	/** Started with a stdin pipe, so `send` can write to it while the daemon holds the child. */
 	stdin: boolean;
-	/** Session that started the job. */
+	/** Session this job's outcome is addressed to: its starter, unless a claim moved it. */
 	sessionId: string;
-	/** Whether the completion has already been reported to the model. */
+	/** Whether the addressed session has already been told. */
 	seen: boolean;
+	/** Whether the outcome is held: settled, unacked, and its session is not here. */
+	held: boolean;
 	/** Cached, sanitized most recent output line (never the whole log). */
 	lastLine: string;
 	/** Absolute path of the file the job writes its exit code to (POSIX only). */
@@ -157,11 +159,19 @@ export interface JobDetails {
 	error?: string;
 }
 
+/** What a claim answered: the row this session now owns, or the sentence saying why not. */
+export interface ClaimResult {
+	/** Present when this session now owns the job. */
+	job?: Job;
+	/** The daemon's refusal, when it would not move the address. */
+	refused?: string;
+}
+
 /**
  * One session's job surface, as the entry and its tools see it: the client's shape.
  *
- * The daemon holds the truth, so `logs`, `send` and `clear` cross the socket and answer later;
- * `list`, `get`, `pendingCompletions` and `runningCount` read the cache that `load`/`ready` primed.
+ * The daemon holds the truth, so `logs`, `send`, `claim` and `clear` cross the socket and answer
+ * later; `list`, `get`, `pendingCompletions` and `runningCount` read the cache `load`/`ready` primed.
  */
 export interface JobsRuntime {
 	readonly config: JobsConfig;
@@ -182,6 +192,12 @@ export interface JobsRuntime {
 	 */
 	send(id: string, options: SendOptions): Promise<SendResult>;
 	kill(id: string, signal?: KillSignal): Promise<Job | undefined>;
+	/**
+	 * Take a held or detached job for this session. The daemon compares the claim against the
+	 * store, so an owner that still holds a lease is refused; the reply carries the row, which is
+	 * the delivery, and that is why a claim never reaches the pending line.
+	 */
+	claim(id: string): Promise<ClaimResult>;
 	wait(
 		id: string,
 		timeoutMs: number | undefined,

@@ -36,6 +36,7 @@ function legacyJob(dir: string, overrides: Partial<JobRecord> = {}): JobRecord {
 		stdin: false,
 		sessionId: "session-a",
 		seen: false,
+		held: false,
 		lastLine: "",
 		statusPath: null,
 		startToken: null,

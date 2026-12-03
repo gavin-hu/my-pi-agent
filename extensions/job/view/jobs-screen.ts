@@ -29,6 +29,8 @@ export interface JobListCallbacks {
 	/** Current sanitized log lines for a job, or undefined when unknown. */
 	logs(id: string): { lines: string[]; more?: boolean } | undefined;
 	kill(id: string): void;
+	/** Take a held job's outcome; the daemon refuses one whose session is still here. */
+	claim(id: string): void;
 	clear(): void;
 }
 
@@ -86,7 +88,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	}
 
 	protected rowLine(job: JobRecord, width: number, selected: boolean): string {
-		return jobRow(job, this.theme, width, { selected, foreign: this.isForeign(job) });
+		return jobRow(job, this.theme, width, { selected, foreign: this.isForeign(job), held: job.held });
 	}
 
 	protected detailBlock(job: JobRecord): string[] {
@@ -100,6 +102,8 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		if (counts.failed > 0) cells.push(paint(this.theme, "bad", `${counts.failed} failed`));
 		const foreign = rows.filter((job) => this.isForeign(job)).length;
 		if (foreign > 0) cells.push(paint(this.theme, "faint", `${foreign} peer`));
+		const held = rows.filter((job) => job.held).length;
+		if (held > 0) cells.push(paint(this.theme, "faint", `${held} held`));
 		return cells;
 	}
 
@@ -108,6 +112,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 			"Esc close",
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
 			{ text: "Enter or l logs", color: "accent" },
+			{ text: "a claim held", color: "accent" },
 			{ text: "d or K kill", color: "warn" },
 			{ text: "x clear finished", color: "warn" },
 			"PgUp/PgDn",
@@ -133,6 +138,17 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	}
 
 	protected handleVerb(key: string, job: JobRecord | undefined): void {
+		if (key === "a") {
+			if (!job) return;
+			if (!job.held) {
+				// A live owner is told its own outcome, and a running job has none yet: both mean the
+				// key has nothing to do, so it says which rather than going quiet.
+				this.notify(`${job.id} is not held; nothing to claim.`);
+				return;
+			}
+			this.confirm(`Claim ${job.id} (${shortLabel(job)})? y/N`, () => this.callbacks.claim(job.id));
+			return;
+		}
 		if (key === "d" || key === "K") {
 			if (!job) return;
 			if (this.isForeign(job)) {

@@ -1,11 +1,11 @@
 /**
  * The store: one directory per job, and the files that say what a job is and how it ended.
  *
- * `meta.json` holds the facts fixed when the job started, `exit` holds how it ended, and
- * `report/<hash>` marks a session already told. Keeping them apart is what makes the read path
- * cheap and honest: a job is settled exactly when `exit` is there, so nothing has to merge two
- * writers' views or guess from a heartbeat, and a `meta.json` that does not parse is a record a
- * newer build wrote rather than a job to invent.
+ * `meta.json` holds the facts fixed when the job started, `exit` holds how it ended, `owner` is
+ * the claim that moves the address, and `report/<hash>` marks the address already told. Keeping
+ * them apart is what makes the read path cheap and honest: a job is settled exactly when `exit`
+ * is there, so nothing has to merge two writers' views or guess from a heartbeat, and a
+ * `meta.json` that does not parse is a record a newer build wrote rather than a job to invent.
  *
  * `meta.json` and `exit` are each written once — `meta` by the daemon that started the job,
  * `exit` by the one that reaped it — so a later reader never has to reconcile a second write.
@@ -57,12 +57,17 @@ export interface JobExit {
 	finishedAt: number;
 }
 
-/** One job directory as a reader sees it: what it is, how it ended, who has been told. */
+/** One job directory as a reader sees it: what it is, how it ended, and who it is addressed to. */
 export interface StoredJob {
 	facts: JobFacts;
 	exit: JobExit | null;
-	/** Session hashes already told how this job settled. */
-	reports: string[];
+	/**
+	 * The session this job's outcome is addressed to: the facts' session, unless a claim moved it.
+	 * Only `claim` writes that file, so no reader can take an outcome by asking for one.
+	 */
+	owner: string;
+	/** Whether the addressed session has been told: one marker, named by the address's hash. */
+	acked: boolean;
 }
 
 /** Absolute path of a job's facts file. */
@@ -75,14 +80,39 @@ export function exitPath(dir: string, id: string): string {
 	return join(jobDir(dir, id), "exit");
 }
 
+/** Absolute path of a job's claim, which supersedes the facts' session as the address. */
+export function ownerPath(dir: string, id: string): string {
+	return join(jobDir(dir, id), "owner");
+}
+
 /** Absolute path of a job's report markers, one per session already told. */
 export function reportDir(dir: string, id: string): string {
 	return join(jobDir(dir, id), "report");
 }
 
-/** The marker naming `sessionId` among a job's report markers. */
+/** The one marker a job can hold: the address's hash, never a reader's. */
 export function reportMarker(sessionId: string): string {
 	return sessionHash(sessionId);
+}
+
+/** Absolute path of the marker naming one session as the job's address. */
+export function markerPath(dir: string, id: string, sessionId: string): string {
+	return join(reportDir(dir, id), reportMarker(sessionId));
+}
+
+/** A claim: the session that now owns the outcome, and when it took it. */
+interface JobOwner {
+	sessionId: string;
+	at: number;
+}
+
+/** The claim a job records, or undefined when nobody has claimed it. */
+function parseOwner(raw: Record<string, unknown> | undefined): JobOwner | undefined {
+	if (raw === undefined) return undefined;
+	const { sessionId, at } = raw;
+	if (typeof sessionId !== "string" || sessionId === "") return undefined;
+	if (typeof at !== "number" || !Number.isFinite(at)) return undefined;
+	return { sessionId, at };
 }
 
 /** The facts a `meta.json` states, or undefined when it is not one this build can read. */
@@ -141,8 +171,13 @@ export interface JobRecords {
 	read(id: string): Promise<StoredJob | undefined>;
 	/** Write `exit` once; false when the job was already settled or its directory is gone. */
 	settle(id: string, exit: JobExit): Promise<boolean>;
-	/** Mark this session as told, so a later `pending` skips it. */
-	markReported(id: string, sessionId: string): Promise<void>;
+	/**
+	 * Mark the address as told; false when `sessionId` is not it. The daemon is the only caller, and
+	 * this guard is what keeps a peer from writing another session's ack.
+	 */
+	markReported(id: string, sessionId: string): Promise<boolean>;
+	/** Address the job to `sessionId`; false when it is already theirs or another claim won. */
+	claim(id: string, sessionId: string): Promise<boolean>;
 	/** Drop settled jobs past `maxJobs`, oldest first; answers the ids removed. */
 	prune(maxJobs: number): Promise<string[]>;
 	/** Remove one job directory and everything in it. */
@@ -152,19 +187,15 @@ export interface JobRecords {
 }
 
 export function createRecords(dir: string): JobRecords {
-	const readReports = async (id: string): Promise<string[]> => {
-		const markers = await readdir(reportDir(dir, id)).catch(() => []);
-		return markers.sort();
-	};
-
 	const read = async (id: string): Promise<StoredJob | undefined> => {
 		if (jobIdNumber(id) === undefined) return undefined;
 		const facts = parseFacts(readJson(metaPath(dir, id)));
 		// The directory name is the id, so a `meta.json` naming another job is not this
 		// directory's record: it is a file to leave alone, not facts to relabel.
 		if (facts === undefined || facts.id !== id) return undefined;
+		const owner = parseOwner(readJson(ownerPath(dir, id)))?.sessionId ?? facts.sessionId;
 		const exit = parseExit(readJson(exitPath(dir, id))) ?? null;
-		return { facts, exit, reports: await readReports(id) };
+		return { facts, exit, owner, acked: existsSync(markerPath(dir, id, owner)) };
 	};
 
 	const list = async (): Promise<StoredJob[]> => {
@@ -190,9 +221,16 @@ export function createRecords(dir: string): JobRecords {
 			return publishNew(exitPath(dir, id), exit);
 		},
 		markReported: async (id, sessionId) => {
-			const reports = reportDir(dir, id);
-			await mkdir(reports, { recursive: true, mode: DIR_MODE });
-			await writeFile(join(reports, reportMarker(sessionId)), "", { flag: "a" });
+			const stored = await read(id);
+			if (stored === undefined || stored.owner !== sessionId) return false;
+			await mkdir(reportDir(dir, id), { recursive: true, mode: DIR_MODE });
+			await writeFile(markerPath(dir, id, sessionId), "", { flag: "a" });
+			return true;
+		},
+		claim: async (id, sessionId) => {
+			const stored = await read(id);
+			if (stored === undefined || stored.owner === sessionId) return false;
+			return publishNew(ownerPath(dir, id), { sessionId, at: Date.now() } satisfies JobOwner);
 		},
 		prune: async (maxJobs) => {
 			const settled = (await list()).filter((job) => job.exit !== null);

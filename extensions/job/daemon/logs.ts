@@ -12,9 +12,12 @@
 
 import { closeSync, existsSync, ftruncateSync, openSync, readSync, statSync, writeSync } from "node:fs";
 import { join } from "node:path";
+import { messageOf } from "../../../lib/core/errors.ts";
 import { sanitizeUntrustedText } from "../../../lib/core/text.ts";
 import { FILE_MODE } from "../../../lib/core/files.ts";
 import { tailLines } from "../format.ts";
+import type { JobRecord } from "../types.ts";
+import type { JobRecords, StoredJob } from "./records.ts";
 
 /** The live segment's name inside a job's directory. */
 export const LOG_NAME = "log";
@@ -172,4 +175,60 @@ export function openJobLog(dir: string, maxLogBytes: () => number): JobLog {
 			closeSync(fd);
 		},
 	};
+}
+
+/** What one `logs` request answered: the row, the tail, whether earlier output exists, and the window. */
+export interface LogsResult {
+	job: JobRecord;
+	lines: string[];
+	more: boolean;
+	/** Bytes a trim keeps, stated once by a caller's header. */
+	window: number;
+}
+
+/** What the daemon can answer a `logs` request with. */
+export interface LogsDeps {
+	records: JobRecords;
+	/** The live descriptor the daemon holds for a running job, if any. */
+	openLog(id: string): JobLog | undefined;
+	/** One stored job as the wire row a client reads. */
+	rowOf(stored: StoredJob): JobRecord;
+	/** Lines one reply carries when the request names none. */
+	maxLogLines: number;
+	/** Bytes a fresh read of a settled log trims to. */
+	maxLogBytes: number;
+}
+
+/**
+ * One job's log tail: from the descriptor the daemon holds while it runs, and from the file once it
+ * has ended. The trim runs before the read in both cases, so a reply never carries a line past the cap.
+ */
+export async function logsOf(
+	deps: LogsDeps,
+	request: { id: string; lines?: number },
+): Promise<{ ok: true; result: LogsResult } | { ok: false; refusal: string }> {
+	const stored = await deps.records.read(request.id);
+	if (stored === undefined) return { ok: false, refusal: `no job ${request.id} in this store.` };
+	const count = request.lines ?? deps.maxLogLines;
+	const held = deps.openLog(request.id);
+	if (held !== undefined) {
+		held.trim();
+		const tail = held.tail(count);
+		const result: LogsResult = { job: deps.rowOf(stored), lines: tail.lines, more: tail.more, window: held.window() };
+		return { ok: true, result };
+	}
+	let fresh: JobLog;
+	try {
+		fresh = openJobLog(deps.records.pathOf(request.id), () => deps.maxLogBytes);
+	} catch (error) {
+		return { ok: false, refusal: `could not read ${request.id}'s log: ${messageOf(error)}` };
+	}
+	try {
+		fresh.trim();
+		const tail = fresh.tail(count);
+		const result: LogsResult = { job: deps.rowOf(stored), lines: tail.lines, more: tail.more, window: fresh.window() };
+		return { ok: true, result };
+	} finally {
+		fresh.close();
+	}
 }

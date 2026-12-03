@@ -81,9 +81,12 @@ export function jobRow(
 	job: JobRecord,
 	theme: Theme,
 	width: number,
-	options: Pick<StatusRow, "selected" | "marker"> & { foreign?: boolean } = {},
+	options: Pick<StatusRow, "selected" | "marker"> & { foreign?: boolean; held?: boolean } = {},
 ): string {
 	const elapsed = formatDuration(elapsedMs(job, Date.now()));
+	// A held row is a peer's by definition, and its one fact is that nobody was told: the tag says
+	// held rather than peer so the key that claims it reads as the answer.
+	const tag = options.held === true ? "held" : options.foreign === true ? "peer" : undefined;
 	return statusRow(theme, width, {
 		...options,
 		glyph: statusGlyphChar(job.status),
@@ -91,7 +94,7 @@ export function jobRow(
 		label: `${job.id}  ${shortLabel(job)}`,
 		labelRole: options.selected ? "accent" : "label",
 		// The tag rides the right-aligned cell, which survives a narrow terminal.
-		trailing: options.foreign ? `${elapsed}${SEPARATORS.item}peer` : elapsed,
+		trailing: tag === undefined ? elapsed : `${elapsed}${SEPARATORS.item}${tag}`,
 	});
 }
 
@@ -103,6 +106,7 @@ function jobSummary(job: JobRecord, now: number, ownSessionId?: string): string 
 	// A peer session's job is shown but belongs to it: name the owner so the
 	// `clear` refusal reads as intent rather than a bug.
 	if (ownSessionId !== undefined && job.sessionId !== ownSessionId) parts.push("(another session)");
+	if (job.held) parts.push("(held)");
 	return parts.join("  ");
 }
 
@@ -124,18 +128,26 @@ export function formatJobStatus(job: JobRecord, now = Date.now(), ownSessionId?:
 	if (job.pid) lines.push(`pid: ${job.pid}`);
 	if (job.logPath) lines.push(`log: ${sanitizeUntrustedLine(job.logPath)}`);
 	if (ownSessionId !== undefined && job.sessionId !== ownSessionId) lines.push("session: another session");
+	if (job.held) lines.push("held: its session is gone; `/jobs claim <id>` takes it");
 	if (job.lastLine) lines.push(`last: ${job.lastLine}`);
 	return lines.join("\n");
 }
 
-/** Model-facing render of a sanitized log tail. */
-export function formatLogs(job: JobRecord, lines: string[], maxChars: number): { text: string; truncated: boolean } {
+/** Model-facing render of a sanitized log tail, stating the trim window when the daemon kept one. */
+export function formatLogs(
+	job: JobRecord,
+	lines: string[],
+	maxChars: number,
+	window = 0,
+): { text: string; truncated: boolean } {
+	const trim =
+		window > 0 ? `\n… the daemon keeps ${window} bytes of a trimmed log: output written while it trimmed is lost.` : "";
 	if (lines.length === 0) {
-		return { text: `${job.id}: no output yet${job.logPath ? ` (log: ${job.logPath})` : ""}.`, truncated: false };
+		return { text: `${job.id}: no output yet${job.logPath ? ` (log: ${job.logPath})` : ""}.${trim}`, truncated: false };
 	}
 	const { text: body, truncated } = boundedTail(lines, maxChars);
 	const suffix = truncated ? `\n… truncated; full log: ${job.logPath}` : "";
-	return { text: `${job.id} (${statusWord(job)}) output:\n${body}${suffix}`, truncated };
+	return { text: `${job.id} (${statusWord(job)}) output:\n${body}${suffix}${trim}`, truncated };
 }
 
 /** One-line summary of a completed job, for context injection and wake messages. */
@@ -208,9 +220,14 @@ export function jobCounts(jobs: Iterable<JobRecord>): JobCounts {
 	return { total, running, failed };
 }
 
-/** Finished failures whose completion has not been reported to the model yet. */
-export function pendingFailures(jobs: Iterable<JobRecord>): JobRecord[] {
-	return [...jobs].filter((job) => !job.seen && job.status === "failed");
+/**
+ * Finished failures this session has not been told about. A peer's failures are its own to report, so
+ * passing the reader's id is what keeps the chip a count of the work in this pane.
+ */
+export function pendingFailures(jobs: Iterable<JobRecord>, ownSessionId?: string): JobRecord[] {
+	return [...jobs].filter(
+		(job) => !job.seen && job.status === "failed" && (ownSessionId === undefined || job.sessionId === ownSessionId),
+	);
 }
 
 /** Short outcome word for a job: pid while running, else exit code or signal. */
@@ -254,6 +271,7 @@ export function formatJobDetail(job: JobRecord, now = Date.now(), ownSessionId?:
 		sanitizeUntrustedLine(`cwd: ${job.cwd} · ${jobOutcome(job)} · ${formatDuration(elapsedMs(job, now))}`),
 	];
 	if (ownSessionId !== undefined && job.sessionId !== ownSessionId) lines.push("owner: another session");
+	if (job.held) lines.push("held: its session is gone, so this one was not told");
 	const last = sanitizeUntrustedLine(job.lastLine);
 	if (last) lines.push(`last: ${last}`);
 	return lines;
