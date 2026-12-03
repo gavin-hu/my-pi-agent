@@ -32,8 +32,8 @@
  *   a person's decision rather than a silent repair.
  *
  * The verbs answer why they wrote nothing as data — a {@link SeatRefusal} — and {@link refusalLine}
- * is the one body that words it. What a door adds after it is the door's own: that `/lead
- * `/lead steal` displaces a live holder is a fact about the way out, not about the seat.
+ * is the one body that words it. What a door adds after it is the door's own: that `/lead steal`
+ * displaces a live holder is a fact about the way out, not about the seat.
  *
  * What this deliberately is not: a permission system. The lease says who acts as the lead; what a
  * lead may call is the runtime's closed tool set, and what a lead may decide is the card's gates.
@@ -236,16 +236,15 @@ export function termText(term: number): string {
 	return `${Math.max(1, Math.round(term / 60_000))}m`;
 }
 
-/** The line a take answers with: who holds it, the term, and what the seat may do. */
+/**
+ * The line a take answers with: who holds it, the term left, and the one word that gives it back.
+ *
+ * One line for a take and for a renewal, because they are the same news to the person who typed `take` —
+ * the seat is theirs for another term. What differs, who was displaced and told, is a clause the caller
+ * appends rather than a second vocabulary for the same office.
+ */
 export function seatLine(lease: SeatLease, namer: SeatNamer, now: number): string {
-	const word = namer(lease.holder.id);
-	// The one consequence a reader acts on: the seat is coordination, so the code stays the holder's.
-	return `seat: ${word} · lease ${termText(lease.leaseUntil - now)} · writes refused until \`/lead drop\``;
-}
-
-/** The line a renewal answers with: the seat is still this session's, and for how long. */
-export function renewedLine(lease: SeatLease, namer: SeatNamer, now: number): string {
-	return `seat renewed · ${namer(lease.holder.id)} · ${termText(lease.leaseUntil - now)} left`;
+	return `seat: ${namer(lease.holder.id)} · ${termText(lease.leaseUntil - now)} left · \`/lead drop\` gives it back`;
 }
 
 /**
@@ -289,7 +288,7 @@ export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: num
 
 /** What a displaced holder is told, when another session takes the seat it had. */
 export function displacedNotice(taker: string): string {
-	return `${taker} has taken the board's seat — \`/lead\` if you mean to hold it again.`;
+	return `${taker} has taken the board's seat — \`/lead take\` if you mean to hold it again.`;
 }
 
 /** What the peer a seat is handed to is told. */
@@ -300,7 +299,7 @@ export function handedNotice(from: string): string {
 /**
  * The clause a displacement owes, or nothing when nobody was displaced.
  *
- * The send is the caller's: a hand is written by `/lead`, and every line that displaces names the taker —
+ * The send is the caller's: a hand is written by `/lead hand`, and every line that displaces names the taker —
  * and each has its own bus seam, so they hand one in rather than this module reaching for a
  * transport it would have to keep. `was told` and `notToldLine` are the two facts `land`
  * reports, so a bus that refused reads the same way at every door.
@@ -500,8 +499,8 @@ export async function seatStanding(dir: string, holder: SeatHolder | undefined):
  * The seat narrows the tool set to coordination and refuses `edit`, and the stand-down that would
  * give the tools back is the leave a card in `execute` refuses — so a session working a card cannot
  * hold the office as well, and the card is what it gives back first (#1133: four eyes, and the seat
- * is one pair of them). Two doors ask — `/lead` and the board's `take` — so the card read is
- * handed in and the sentence lives here once.
+ * is one pair of them). One door asks — `/lead` — so the card read is handed in and the sentence
+ * lives here once.
  */
 export async function seatTakeRefusal(input: { store: BoardStore; me: Actor }): Promise<string | undefined> {
 	const working = (await input.store.list()).find((card) => card.lane === "execute" && holds(card, input.me));

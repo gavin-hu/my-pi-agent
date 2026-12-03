@@ -1,27 +1,25 @@
 /**
- * `/lead` — the lead mode's one door, in two words.
+ * `/lead` — the seat's door: one report, and four words that write.
  *
- * The mode *is* the seat, so the door needs no state of its own to read: the verb the person typed is
- * the direction. A bare word takes the seat, or renews the one this session already holds; `drop`
- * gives it back and puts the team roster back the way the mode found it.
+ * The mode *is* the seat, so the door needs no state of its own to read: a bare word asks the record and
+ * writes nothing, and every write names itself. `take` takes the seat — or renews the one this session
+ * holds — `drop` gives it back, `steal` displaces a live holder, and `hand <peer>` passes the office on.
  *
- * Two verbs and no flags, because a toggle cannot be retried: the same word twice would mean the
- * opposite of itself, and a command a person or a model may send twice — a retry, a paste, a script
- * that ensures a state — has to be safe to send twice. `take` never stands anything down, so a second
- * `/lead` renews; `drop` with nothing held writes nothing at all.
+ * A command a person or a model may send twice — a retry, a paste, a script that ensures a state — has
+ * to be safe to send twice, and that is why the question is the bare word while the writes are spelled:
+ * `take` renews on its second call, `drop` with nothing held writes nothing, and the read writes nothing
+ * at all, so no retry can mean the opposite of itself.
  *
- * The team goes with the seat, and only as far as the mode put it there: the runtime records whether
- * its own join created the session's record, so a teammate that took the seat stays a teammate, while
- * a session the mode recruited is taken back off the team. The facts come from the door, and the
- * words are here, the way `lib/workflow/leave.ts` splits them.
- *
- * The body is `import()`ed from the registration in `index.ts`: `board`'s registration graph is at its
- * ceiling, and a session that never types the word should not pay for it.
+ * The words are `commands.ts`'s (`LEAD_WORDS`), because the completer answers before this module is
+ * loaded; the runners below are keyed by that table's own type, so a word it adds fails the build until
+ * it has an answer here. The body is `import()`ed from the registration in `index.ts`, so a session that
+ * never types the word pays nothing for it.
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import type { HandAnswer } from "../../lib/workflow/seat-answer.ts";
+import { LEAD_WORDS, leadHelp, type LeadSpelling, leadSpelling } from "./commands.ts";
 import type { LeaveAnswer, TakeAnswer } from "./runtime.ts";
 
 /** What one call answered: the line to show, and the tone it is news in. */
@@ -31,17 +29,25 @@ export interface LeadAnswer {
 }
 
 /**
- * The seat's door, as `/lead` needs it: the two verbs, and what the seat answered each of them.
+ * The seat's door, as `/lead` needs it: the report, the three writes, and what the seat answered each.
  *
- * Both live in `index.ts`, where the runtime is loaded on first use — the command stays words, so
- * this interface is the whole of what it knows about the seat.
+ * All of it lives in `index.ts`, where the runtime is loaded on first use — the command stays words and
+ * what they print, so this interface is the whole of what it knows about the seat.
  */
 export interface LeadDoor {
 	/**
+	 * Report the seat, and write nothing: who holds it, the term left, and the word that moves it.
+	 *
+	 * The read is the door's rather than the record's because only the session knows whether it is
+	 * seated: a lease can name this session while plan mode or a missing team record stands it down, and
+	 * a line drawn from the file alone would claim an office the chip does not draw.
+	 */
+	seat(ctx: ExtensionCommandContext): Promise<LeadAnswer>;
+	/**
 	 * Take the seat of a member; renew one this session holds.
 	 *
-	 * `steal` is the one word that displaces a live holder, and it is the person's: this door is typed
-	 * at a keyboard, so no model reaches it (#1133). A session on no team is refused either way.
+	 * `steal` is the one word that displaces a live holder, and it is the person's: this door is typed at
+	 * a keyboard, so no model reaches it (#1133). A session on no team is refused either way.
 	 */
 	take(ctx: ExtensionCommandContext, options?: { steal?: boolean }): Promise<TakeAnswer>;
 	/** Give the seat back. The roster is untouched: membership has its own doors. */
@@ -56,57 +62,81 @@ export interface LeadCall {
 	ctx: ExtensionCommandContext;
 }
 
-/** The three words this door takes, and the grammar a typo is answered with. */
-const DROP = "drop";
-const STEAL = "steal";
-const HAND = "hand";
+/**
+ * What a drop says: the office, and only the office.
+ *
+ * The membership is `/team join`'s and `/team leave`'s — a drop that changed the roster was one door
+ * doing two jobs — so this line has one clause and cannot leave a partial behind.
+ */
+const DROP_LINE = "seat: given back · still on the team";
+
+/** What a drop with nothing held says: nothing moved, and the word that would have. */
+const DROP_NONE = "lead: no seat of yours — `/lead take` takes it.";
+
+/** One word's answer, given the slot the grammar filled for it. */
+type Runner = (call: LeadCall, slot: string | undefined) => Promise<LeadAnswer>;
 
 /**
- * What the way out says: the office, and only the office.
+ * The four writes, each under the word that names it.
  *
- * The membership is `/team join`'s and `/team leave`'s since #1133 — a drop that changed the roster was
- * one door doing two jobs — so this line has one clause and cannot leave a partial behind.
+ * A record keyed by the table's own words rather than a lookup with a default, so the list and its
+ * answers cannot disagree: a word added to `LEAD_WORDS` is a missing property here, which is a type
+ * error rather than a keystroke that answers nothing.
  */
-const DROP_LINE = "lead mode off · seat given back · still on the team";
-const USAGE = "`/lead`, `/lead drop`, `/lead steal` or `/lead hand <peer>`";
+const RUNNERS: Record<LeadSpelling, Runner> = {
+	take: (call) => runTake(call),
+	drop: (call) => runDrop(call),
+	steal: (call) => runTake(call, { steal: true }),
+	// The grammar has refused a `hand` with no peer before this table is reached, so the slot is filled.
+	hand: (call, peer) => runHand(call, peer as string),
+};
 
 /** Run one `/lead`, and answer what it did. */
 export async function runLead(call: LeadCall, args: string): Promise<LeadAnswer> {
-	const words = args
-		.trim()
-		.split(/\s+/)
-		.filter(Boolean)
-		.map((word) => word.toLowerCase());
-	if (words.length === 0) return runTake(call);
-	if (words.length === 1 && words[0] === DROP) return runDrop(call);
-	if (words.length === 1 && words[0] === STEAL) return runTake(call, { steal: true });
-	if (words[0] === HAND && words.length > 1 && words.length === 2) return runHand(call, words[1] as string);
-	// The first word this door does not take: a typo is answered with every verb, never with silence.
-	const unknown = words.find((word) => word !== DROP && word !== STEAL && word !== HAND) ?? (words[0] as string);
-	return { text: `lead: "${sanitizeLine(unknown)}" is not a word this door takes — try ${USAGE}`, tone: "warning" };
+	// Kept as typed until a word matches: a peer's name is the roster's to spell, so only the verb folds.
+	const words = args.trim().split(/\s+/).filter(Boolean);
+	const [first = "", ...rest] = words;
+	if (first === "") return call.door.seat(call.ctx);
+	const row = LEAD_WORDS.find((entry) => entry.word === first.toLowerCase());
+	// The first word this door does not take: a typo is answered with every word, never with silence.
+	if (row === undefined) {
+		const said = sanitizeLine(first);
+		return { text: `lead: "${said}" is not a word this door takes — try ${leadHelp()}`, tone: "warning" };
+	}
+	const slot: string | undefined = "arg" in row ? row.arg : undefined;
+	const usage = `\`/lead ${leadSpelling(row)}\``;
+	// One refusal per shape, so a word is corrected as itself rather than as a word it is not: `/lead hand`
+	// used to be told that "hand" was no word at all, and `/lead drop kate` that "kate" was none.
+	if (slot === undefined && rest.length > 0) {
+		return { text: `lead: ${row.word} takes no words — try ${usage}`, tone: "warning" };
+	}
+	if (slot !== undefined && rest.length === 0) {
+		return { text: `lead: ${row.word} needs a ${slot} — try ${usage}`, tone: "warning" };
+	}
+	if (rest.length > 1) {
+		return { text: `lead: ${row.word} takes one ${slot ?? "word"} — try ${usage}`, tone: "warning" };
+	}
+	return RUNNERS[row.word](call, rest[0]);
 }
 
-/** Bare `/lead`: the three things a take can answer, each in the tone it is news in. */
+/** `take` and `steal`: one write, and the seat's own line for it. */
 async function runTake(call: LeadCall, options: { steal?: boolean } = {}): Promise<LeadAnswer> {
+	// Taken and renewed are the same news to the person who typed `take` — the seat is theirs for another
+	// term — so the line is the door's, and a displacement adds only who was told.
 	const answer = await call.door.take(call.ctx, options);
-	if (answer.kind === "refused") return { text: answer.text, tone: "warning" };
-	// A renewal is not a mode coming on: it is the mode already on, saying so for another term.
-	if (answer.kind === "renewed") return { text: answer.text, tone: "info" };
-	return { text: `lead mode on · ${answer.text}`, tone: "info" };
+	return { text: answer.text, tone: answer.kind === "refused" ? "warning" : "info" };
 }
 
-/** `/lead hand <peer>`: the office changes hands in one write, and the taker is told whose it was. */
-async function runHand(call: LeadCall, to: string): Promise<LeadAnswer> {
-	const answer = await call.door.hand(call.ctx, to);
+/** `hand <peer>`: the office changes hands in one write, and the taker is told whose it was. */
+async function runHand(call: LeadCall, peer: string): Promise<LeadAnswer> {
+	const answer = await call.door.hand(call.ctx, peer);
 	return answer.ok
 		? { text: answer.text, tone: "info" }
 		: { text: `lead: ${sanitizeLine(answer.error)}`, tone: "warning" };
 }
 
-/** `/lead drop`: the seat goes back, and the membership is not this door's to move. */
+/** `drop`: the seat goes back, and the membership is not this door's to move. */
 async function runDrop(call: LeadCall): Promise<LeadAnswer> {
 	const answer = await call.door.drop(call.ctx);
-	// Nothing was held, so nothing moved: this door is the way in, and the refusal says which word.
-	if (!answer.was) return { text: "lead: no seat of yours — `/lead` takes it.", tone: "warning" };
-	return { text: DROP_LINE, tone: "info" };
+	return { text: answer.was ? DROP_LINE : DROP_NONE, tone: answer.was ? "info" : "warning" };
 }

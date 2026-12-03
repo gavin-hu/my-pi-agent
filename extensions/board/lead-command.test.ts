@@ -1,35 +1,44 @@
 /**
- * `/lead` — the seat's door, in three words.
+ * `/lead` — the seat's door, as one report and four words.
  *
- * These cases are the grammar and the line: a bare word takes, `drop` gives back, `steal` takes over a
- * live holder, and a word this door does not take is answered with all three. The seat's own
- * behaviour — the renewal, the member it needs, the card that refuses — is `seat.test.ts`'s,
- * `runtime.test.ts`'s and `lead-drop.test.ts`'s; this suite is the words and the stub's answers.
+ * These cases are the grammar, the answers, and the vocabulary's two other readers: a bare word asks
+ * and writes nothing, each write reaches its own verb, a word given a shape it does not take is
+ * corrected as itself rather than as a word it is not, and the completer offers exactly the words the
+ * parser accepts. The seat's behaviour behind the door — the renewal, the member it needs, the card
+ * that refuses a take — is `seat.test.ts`'s and `lead-drop.test.ts`'s; this suite is the words and a
+ * stub's answers.
  */
 
 import { describe, expect, test } from "bun:test";
 import { fakeCtx } from "../../test/helpers/context.ts";
+import { LEAD_WORDS, leadCompletions, leadHelp } from "./commands.ts";
 import { type LeadDoor, runLead } from "./lead-command.ts";
 import type { TakeAnswer } from "./runtime.ts";
 
 /** What a take answers when the seat was free and this session was already a teammate. */
-const TAKEN: TakeAnswer = { kind: "taken", text: "seat: tom · lease 10m · writes refused until `/lead drop`" };
+const TAKEN: TakeAnswer = { kind: "taken", text: "seat: tom · 10m left · `/lead drop` gives it back" };
+
+/** The report, as a door answers it when nobody holds the seat. */
+const FREE = { text: "seat: nobody · `/lead take` takes it", tone: "info" as const };
 
 /**
- * The seat's door as `/lead` needs it: two verbs, each answering with what it did.
+ * The seat's door as `/lead` needs it: the report and three writes, each answering with what it did.
  *
- * `facts` is what the leave did once the seat is down, and its absence is the other answer — the mode
- * found a teammate, so there was no roster of its own to restore. Both are the door's own facts, so a
- * case reads the line this door prints.
+ * `was` is what a drop answers, and its absence is the other answer — nothing was held to give back.
+ * The stub records the calls so a case can prove a refused word wrote nothing at all.
  */
 function fakeLeadDoor(
-	options: { take?: TakeAnswer; was?: boolean } = {},
+	options: { take?: TakeAnswer; was?: boolean; seat?: typeof FREE } = {},
 ): LeadDoor & { calls: string[]; steal: boolean[] } {
 	const calls: string[] = [];
 	const steal: boolean[] = [];
 	return {
 		calls,
 		steal,
+		seat: async () => {
+			calls.push("seat");
+			return options.seat ?? FREE;
+		},
 		take: async (_ctx, words) => {
 			calls.push("take");
 			steal.push(words?.steal === true);
@@ -41,7 +50,7 @@ function fakeLeadDoor(
 		},
 		hand: async (_ctx, to) => {
 			calls.push(`hand ${to}`);
-			return { ok: true, text: `seat handed to ${to}` };
+			return { ok: true, text: `seat: kate · handed from gavin` };
 		},
 	};
 }
@@ -52,77 +61,139 @@ async function call(args: string, options: Parameters<typeof fakeLeadDoor>[0] = 
 	return { door, answer: await runLead({ door, ctx: fakeCtx().ctx }, args) };
 }
 
-describe("the /lead door", () => {
-	test("a bare word takes the seat, and says which mode came on", async () => {
+describe("the bare word", () => {
+	test("asks the seat, and writes nothing at all", async () => {
 		const { door, answer } = await call("");
 
-		expect(door.calls).toEqual(["take"]);
-		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe("lead mode on · seat: tom · lease 10m · writes refused until `/lead drop`");
+		expect(door.calls).toEqual(["seat"]);
+		// The retry an ensure-a-state script makes cannot half-apply: this call has no write to make.
+		expect(door.steal).toEqual([]);
+		expect(answer).toEqual(FREE);
 	});
 
-	test("a renewal is the seat's own line, without a mode coming on", async () => {
-		const { answer } = await call("", {
-			take: { kind: "renewed", text: "seat renewed · tom · 10m left" },
-		});
+	test("reports whatever the door answered, including a seat somebody else holds", async () => {
+		const held = { text: "seat: kate holds it, 13m left · `/lead steal` takes it over", tone: "info" as const };
+		const { answer } = await call("", { seat: held });
 
-		expect(answer.tone).toBe("info");
-		expect(answer.text).toBe("seat renewed · tom · 10m left");
+		expect(answer).toEqual(held);
+	});
+});
+
+describe("the four writes", () => {
+	test("`take` takes the seat, and the door's line is the answer", async () => {
+		const { door, answer } = await call("take");
+
+		expect(door.calls).toEqual(["take"]);
+		expect(door.steal).toEqual([false]);
+		expect(answer).toEqual({ text: TAKEN.text, tone: "info" });
+	});
+
+	test("a renewal answers with the same seat line, because it is the same news", async () => {
+		// The door's own `renewed` answer carries the seat's line; the command adds no second vocabulary
+		// for an office that never left.
+		const renewed: TakeAnswer = { kind: "renewed", text: TAKEN.text };
+		const { answer } = await call("take", { take: renewed });
+
+		expect(answer).toEqual({ text: TAKEN.text, tone: "info" });
 	});
 
 	test("a refused take is the door's sentence, in the warning tone", async () => {
-		const { answer } = await call("", { take: { kind: "refused", text: "seat: mike holds it, 14m left." } });
+		const { answer } = await call("take", {
+			take: { kind: "refused", text: "seat: mike holds it, 14m left" },
+		});
 
-		expect(answer.tone).toBe("warning");
-		expect(answer.text).toBe("seat: mike holds it, 14m left.");
+		expect(answer).toEqual({ text: "seat: mike holds it, 14m left", tone: "warning" });
 	});
 
 	test("`drop` gives the seat back, and says nothing about a roster it did not touch", async () => {
-		// Any facts a caller still hands in are ignored (#1133): the door has one clause, because the
-		// membership has its own, and a line that reported it would be the second job back again.
+		// The membership is `/team join`'s and `/team leave`'s since #1133, so this line has one clause
+		// and cannot leave a partial behind.
 		const { door, answer } = await call("drop");
 
 		expect(door.calls).toEqual(["drop"]);
-		expect(answer).toEqual({ text: "lead mode off · seat given back · still on the team", tone: "info" });
+		expect(answer).toEqual({ text: "seat: given back · still on the team", tone: "info" });
 	});
 
-	test("a drop with no seat of its own writes nothing, and names the way in", async () => {
+	test("a drop with no seat of its own writes nothing, and names the word that takes one", async () => {
 		const { answer } = await call("drop", { was: false });
 
-		expect(answer.tone).toBe("warning");
-		expect(answer.text).toBe("lead: no seat of yours — `/lead` takes it.");
+		expect(answer).toEqual({ text: "lead: no seat of yours — `/lead take` takes it.", tone: "warning" });
 	});
 
-	test("the words the toggle took are refused, and every verb is named", async () => {
-		for (const word of ["off", "on", "--take", "work"]) {
-			const { door, answer } = await call(word);
-			expect(door.calls).toEqual([]);
-			expect(answer.tone).toBe("warning");
-			expect(answer.text).toBe(
-				`lead: "${word}" is not a word this door takes — try \`/lead\`, \`/lead drop\`, \`/lead steal\` or \`/lead hand <peer>\``,
-			);
-		}
-	});
-
-	test("`hand` names the peer, and answers with the office's new holder", async () => {
-		const { door, answer } = await call("hand kate");
-
-		expect(door.calls).toEqual(["hand kate"]);
-		expect(answer).toEqual({ text: "seat handed to kate", tone: "info" });
-		// A hand with no name is not a typo but a missing fact: the grammar line names the shape.
-		const bare = await call("hand");
-		expect(bare.door.calls).toEqual([]);
-		expect(bare.answer.tone).toBe("warning");
-	});
-
-	test("`steal` is the person's word, and it is the only take that may displace a holder", async () => {
-		// `/lead steal` is typed at a keyboard: no tool carries it, so no model can hand itself a live
-		// seat (#1133). The door passes the word, and the store answers who was displaced.
-		const taken: TakeAnswer = { kind: "taken", text: "seat: kate · lease 10m · writes refused until `/lead drop`" };
-		const { door, answer } = await call("steal", { take: taken });
+	test("`steal` is the person's word, and the only take that may displace a holder", async () => {
+		// `/lead steal` is typed at a keyboard: no tool carries it, so no model can hand itself a live seat.
+		const { door } = await call("steal");
 
 		expect(door.calls).toEqual(["take"]);
 		expect(door.steal).toEqual([true]);
-		expect(answer.tone).toBe("info");
+	});
+
+	test("`hand` names the peer as it was typed, and the roster spells it", async () => {
+		const { door, answer } = await call("hand Kate");
+
+		// The peer's name is the roster's to spell, so only the verb is folded to lowercase.
+		expect(door.calls).toEqual(["hand Kate"]);
+		expect(answer).toEqual({ text: "seat: kate · handed from gavin", tone: "info" });
+	});
+
+	test("a hand the bus refused is the door's sentence, in the warning tone", async () => {
+		const door = {
+			...fakeLeadDoor(),
+			hand: async () => ({ ok: false as const, error: `no session answers to "kate"` }),
+		};
+		const answer = await runLead({ door, ctx: fakeCtx().ctx }, "hand kate");
+
+		expect(answer).toEqual({ text: `lead: no session answers to "kate"`, tone: "warning" });
+	});
+});
+
+describe("the words this door does not take", () => {
+	test("a typo is answered with every word, and writes nothing", async () => {
+		const { door, answer } = await call("off");
+
+		expect(door.calls).toEqual([]);
+		expect(answer.tone).toBe("warning");
+		expect(answer.text).toBe(
+			'lead: "off" is not a word this door takes — try `/lead`, `/lead take`, `/lead drop`, `/lead steal` or `/lead hand <peer>`',
+		);
+	});
+
+	test("`hand` with no peer is told the shape it needs, not that it is no word", async () => {
+		// Before this, the parser answered a missing argument with the typo line: "hand is not a word".
+		const { door, answer } = await call("hand");
+
+		expect(door.calls).toEqual([]);
+		expect(answer.text).toBe("lead: hand needs a peer — try `/lead hand <peer>`");
+	});
+
+	test("a word that takes none refuses the extra word as its own, not as a typo", async () => {
+		const { door, answer } = await call("drop kate");
+
+		expect(door.calls).toEqual([]);
+		expect(answer.text).toBe("lead: drop takes no words — try `/lead drop`");
+	});
+
+	test("a word with one slot takes one, and no more", async () => {
+		const { door, answer } = await call("hand kate tom");
+
+		expect(door.calls).toEqual([]);
+		expect(answer.text).toBe("lead: hand takes one peer — try `/lead hand <peer>`");
+	});
+});
+
+describe("the vocabulary's other readers", () => {
+	test("the completer offers the parser's words, and nothing past the first", async () => {
+		expect((leadCompletions("") ?? []).map((item) => item.value)).toEqual(["take", "drop", "steal", "hand"]);
+		expect(leadCompletions("dr")).toEqual([{ value: "drop", label: "drop" }]);
+		// A peer is a name the roster holds, so this command offers no second list for it.
+		expect(leadCompletions("hand ")).toBeNull();
+		expect(leadCompletions("zz")).toBeNull();
+	});
+
+	test("the help line spells the report and all four words", async () => {
+		const line = leadHelp();
+
+		expect(line.startsWith("`/lead`")).toBe(true);
+		for (const row of LEAD_WORDS) expect(line).toContain(`/lead ${row.word}`);
 	});
 });

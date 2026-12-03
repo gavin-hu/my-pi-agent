@@ -36,7 +36,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			cleanLanding({ fetch: { code: 128, stderr: "Permission denied (publickey)" } }),
 		);
 		expect(await answer).toEqual({
-			error: "could not fetch origin (Permission denied (publickey)) — `/lead` and land by hand.",
+			error: "could not fetch origin (Permission denied (publickey)) — `/lead take` and land by hand.",
 		});
 		expect(git.calls.map((args) => args[0])).toEqual(["fetch"]);
 	});
@@ -183,7 +183,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		};
 	}
 
-	test("refuses a session the lease does not name, naming the door that replaces it", async () => {
+	test("refuses a session the lease does not name, naming the word that takes it", async () => {
 		const { pi, notify } = host(cleanLanding());
 		const answer = await landCardDoor({
 			pi,
@@ -194,7 +194,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
-		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("`/lead`") });
+		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("`/lead steal`") });
 	});
 
 	test("refuses a card that is not in execute, and hands the card back", async () => {
