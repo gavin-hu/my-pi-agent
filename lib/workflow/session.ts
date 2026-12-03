@@ -36,7 +36,7 @@ import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
 import type { Actor, SeatStanding } from "../board/contract.ts";
 import type { HolderFact } from "./answer.ts";
-import { type BoardStore, type MutateResult, openBoard } from "./door.ts";
+import { type BoardStore, type MutateResult, openBoard, primeRuleGuard, staleRuleOn } from "./door.ts";
 
 /**
  * What a line says about the team: the name this session wears, and whether mail reaches it.
@@ -160,6 +160,24 @@ export interface BoardSession {
 	/** The clock, so a test drives a deadline instead of waiting on one. */
 	now(): number;
 	/**
+	 * Take the board's rules' baseline: the one call `session_start` makes, and the reason it makes it.
+	 *
+	 * `stale-rule.ts` measures the digest of its own sources as it evaluates, so *when* it is first
+	 * imported is the whole fact: a session that loads it at its start holds the rule it started with,
+	 * where one that waited for the first write would hold whatever the tree had become by then — a
+	 * tree that moved before the write reading as unchanged (#1172). A failure is not remembered, so a
+	 * start that could not take it is the next turn's to ask again.
+	 */
+	primeRules(): Promise<void>;
+	/**
+	 * The board's rules against the ones this process holds, as a write would meet them.
+	 *
+	 * The sentence a board write would refuse with, or `undefined` when the rules this process holds
+	 * are the ones on disk. One call for the two surfaces that must not disagree — the turn's clause
+	 * and the write's refusal — and the seam is the same one: `BoardSessionOptions.fingerprint`.
+	 */
+	rules(): Promise<string | undefined>;
+	/**
 	 * Where this repository's session bus files its records.
 	 *
 	 * A path, not a dependency: the board reads those files when they are there and
@@ -274,6 +292,14 @@ export interface BoardSessionOptions {
 	open?: (cwd: string) => Promise<BoardStore>;
 	/** Test seam: the bus a lane crossing writes to, so a suite records it without a bus. */
 	claims?: Claims;
+	/**
+	 * Test seam: the digest of the board's rule files as they are on disk now.
+	 *
+	 * The one seam the guard has. It is carried into every store this session opens, so the write's
+	 * refusal and the turn's clause answer from one function rather than two, and a case that stands
+	 * where a tree moved says so once. The product supplies nothing.
+	 */
+	fingerprint?: () => string | undefined;
 	/** Test seam: the process whose bus record this session serves, so a suite drives a `/new`. */
 	pid?: number;
 }
@@ -365,7 +391,13 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 	let seatModule: Promise<typeof import("./seat-lease.ts")> | undefined;
 	const agentDir = options.agentDir;
 	/** The real open, unless a suite supplied one: the store a call works on. */
-	const open = options.open ?? ((cwd: string) => openBoard(pi, cwd, agentDir === undefined ? {} : { agentDir }));
+	const open =
+		options.open ??
+		((cwd: string) =>
+			openBoard(pi, cwd, {
+				...(agentDir === undefined ? {} : { agentDir }),
+				...(options.fingerprint === undefined ? {} : { fingerprint: options.fingerprint }),
+			}));
 	const session: BoardSession = {
 		store(cwd) {
 			// Keyed by the effective root, not the cwd: entering or leaving a worktree moves
@@ -409,6 +441,10 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			};
 		},
 		now: options.now ?? Date.now,
+		primeRules: async () => {
+			await primeRuleGuard();
+		},
+		rules: () => staleRuleOn(options.fingerprint),
 		busDir(cwd) {
 			return rememberLoad(busDirs, cwd, () =>
 				session.store(cwd).then((store) => busDirFor(agentDir ?? getAgentDir(), store)),

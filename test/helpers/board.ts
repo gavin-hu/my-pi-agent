@@ -110,6 +110,13 @@ export interface BoardHarnessOptions {
 	/** Test seam: the bus a lane crossing writes to, so a suite records it without a bus. */
 	claims?: Claims;
 	/**
+	 * Test seam: the digest of the board's rule files as they are on disk now.
+	 *
+	 * The guard's one seam, and it is the session's: a case that stands where a tree moved passes one
+	 * here and *both* halves answer it — the write's refusal and the turn's clause (#1173).
+	 */
+	fingerprint?: () => string | undefined;
+	/**
 	 * Test seam: the run a spot-check makes.
 	 *
 	 * A contract names a command, so the tool's `review` runs one: this answers without starting a
@@ -157,6 +164,7 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 		now: options.clock ?? (() => now),
 		agentDir,
 		...(options.claims === undefined ? {} : { claims: options.claims }),
+		...(options.fingerprint === undefined ? {} : { fingerprint: options.fingerprint }),
 		...(options.pid === undefined ? {} : { pid: options.pid }),
 	});
 	const { ctx, notifications } = fakeCtx({
@@ -391,6 +399,11 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 		},
 		who: async () => ({ name: "billing-lead", address: "billing-lead" }),
 		now: () => options.now ?? 0,
+		// The two a stub answers rather than refuses, because they are asked at a start and at a turn rather
+		// than at registration: a board of stubs holds no rules, so a start has no baseline to take and a
+		// turn has nothing to say. Everything else still throws.
+		primeRules: async () => {},
+		rules: async () => undefined,
 		// No identity: a stub answers for a machine that never joined a bus.
 		host: async () => undefined,
 		busDir: async () => {

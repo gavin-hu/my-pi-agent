@@ -157,11 +157,16 @@ export interface BoardStore {
 	name(): string;
 }
 
-/** The board for `cwd`'s repository. The one construction point. */
+/**
+ * The board for `cwd`'s repository. The one construction point.
+ *
+ * No seam of its own: `fingerprint` is the session's, carried through from `BoardSessionOptions`, and the
+ * product supplies nothing.
+ */
 export async function openBoard(
 	pi: Pick<ExtensionAPI, "exec">,
 	cwd: string,
-	options: { agentDir?: string } = {},
+	options: { agentDir?: string; fingerprint?: () => string | undefined } = {},
 ): Promise<BoardStore> {
 	const agentDir = options.agentDir ?? getAgentDir();
 	// A tool receives the session's cwd, not the worktree the user entered; the
@@ -201,6 +206,7 @@ export async function openBoard(
 		// The lock is this machine's, so it sits outside the store a client may replicate, and it
 		// is filed by the same identity the store is.
 		lockDir: presenceDirFor(agentDir, id),
+		...(options.fingerprint === undefined ? {} : { fingerprint: options.fingerprint }),
 	});
 }
 
@@ -240,12 +246,13 @@ export function createStore(
 		 */
 		lockDir?: string;
 		/**
-		 * A suite's seam: the digest of the rule files as they are on disk now.
+		 * The digest of the rule files as they are on disk now.
 		 *
 		 * `staleRule` compares it with the digest this process imported and refuses every write when
 		 * they differ, so a case that needs a stale process passes one and no product ever does. It
 		 * sits beside `beforeWrite` and `afterWrite` for the same reason: the rule is real, and only the
-		 * moment its two halves come from is faked.
+		 * you go. Across the tree it is one seam, not this store's: `BoardSessionOptions.fingerprint`
+		 * carries it into {@link openBoard}, so the turn's clause and the write's refusal are one function.
 		 */
 		fingerprint?: () => string | undefined;
 	} = {},
@@ -265,9 +272,6 @@ export function createStore(
 	let writer: Promise<typeof import("../board/write.ts")> | undefined;
 	/** The three piles, joined once: {@link layout} is what names them. */
 	let piles: Piles | undefined;
-	/** The rules' own guard, loaded by the first write that asks and never at registration. */
-	let ruleGuard: Promise<typeof import("./stale-rule.ts")> | undefined;
-
 	const names = () => (layout ??= import("../board/path.ts"));
 	const write = () => (writer ??= import("../board/write.ts"));
 	const paths = async (): Promise<Piles> => (piles ??= (await names()).boardPaths(dir));
@@ -393,7 +397,9 @@ export function createStore(
 				// own refusal with one about restarting Pi, and `land` states the same rule for its checks.
 				// Behind `changed` because an operation that writes nothing — a repeat sign — applies no rule
 				// the disk could disagree with.
-				const { staleRule } = await (ruleGuard ??= import("./stale-rule.ts"));
+				// Imported by the pass rather than held in a promise: a module the registry has already loaded costs
+				// a lookup, while a promise kept here would make one failed load every later write's.
+				const { staleRule } = await import("./stale-rule.ts");
 				const stale = staleRule(options.fingerprint);
 				if (stale !== undefined) return { ok: false, error: stale, card };
 				const { cards, ended, archive } = await paths();
