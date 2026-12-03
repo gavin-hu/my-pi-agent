@@ -21,6 +21,7 @@
 import type { SessionShutdownEvent } from "@earendil-works/pi-coding-agent";
 import { storedName } from "../../lib/session/layout.ts";
 import { type Pane, paneOf, type SessionRecord, type SessionMode, samePane } from "../../lib/session/record.ts";
+import type { RosterState } from "../../lib/session/roster.ts";
 import { labelOf } from "../../lib/team/teammate.ts";
 import type { BusStore } from "./store.ts";
 
@@ -83,12 +84,16 @@ export async function rowOfPane(store: BusStore, pane: Pane, id: string): Promis
  *
  * No watch is carried: a mode is a door's to write, and a minted row that claimed one would say a
  * session listens before anything armed it.
+ *
+ * The state comes with the row because the mint cannot read it: whether the process that wrote it is
+ * still running is the runtime's own judgement (`rosterStateOf` over its liveness seams), and taking
+ * a row back from a dead owner is the whole point of handing it in.
  */
-export function mintRecord(facts: PaneFacts, prior?: SessionRecord): SessionRecord {
-	const details = prior?.details;
-	// The row found under this id: a dead process's is this join's to take over, another live pane's is
-	// not, and the id it holds is the one the second pane must not have.
-	const heldElsewhere = prior !== undefined && !samePane(paneOf(prior), facts.pane);
+export function mintRecord(facts: PaneFacts, prior?: { record: SessionRecord; state: RosterState }): SessionRecord {
+	const details = prior?.record.details;
+	// The row found under this id: a dead process's is this join's to take over, another pane's that is
+	// still running is not, and the id it holds is the one the second pane must not have.
+	const heldElsewhere = prior !== undefined && prior.state !== "gone" && !samePane(paneOf(prior.record), facts.pane);
 	const id = heldElsewhere
 		? `${facts.id}~${storedName(`${facts.pane.pid}:${facts.pane.startToken ?? ""}`).slice(0, 6)}`
 		: facts.id;
@@ -100,7 +105,7 @@ export function mintRecord(facts: PaneFacts, prior?: SessionRecord): SessionReco
 		cwd: facts.cwd,
 		repoRoot: facts.repoRoot,
 		mode: facts.mode,
-		startedAt: prior?.startedAt ?? facts.now,
+		startedAt: prior?.record.startedAt ?? facts.now,
 		lastSeen: facts.now,
 		...(facts.pane.startToken === undefined ? {} : { startToken: facts.pane.startToken }),
 		...(details === undefined ? {} : { details }),
