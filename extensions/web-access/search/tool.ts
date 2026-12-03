@@ -13,6 +13,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { WEB_SEARCH_PROVIDER_CHANNEL } from "../../../lib/host/events.ts";
 import { WEB_SEARCH_TOOL } from "../../../lib/host/tool-names.ts";
 import { loadSearchConfig } from "../config.ts";
+import { loadBudget } from "../fetch/tool.ts";
 import { oneLine } from "../transcript.ts";
 import { reuseText } from "../../../lib/tui/tool.ts";
 import {
@@ -74,7 +75,8 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 
 			// One budget per call, composed with the turn's signal and disposed whatever
 			// happens: the section's `timeoutMs` bounds the throttle and the request together.
-			const { createBudget } = await import("../../../lib/core/budget.ts");
+			// The budget module is the fetch half's one deferral of it.
+			const { createBudget } = await loadBudget();
 			const budget = createBudget({
 				timeoutMs: config.timeoutMs,
 				signal,
