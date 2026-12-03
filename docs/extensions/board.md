@@ -56,13 +56,13 @@ the board.
 it is with its age and history. A read that names no lane leaves `done` out and says how many it hid;
 `round` answers the whole board after it as one line, and `archived` reads the pile the sweep made.
 
-**The round.** `/team` prints who is here and what waits: one row per member carrying its name and what
-it holds, with the state on the row — `quiet` once its heartbeat is ten minutes old, `gone` once its
-process stopped, `not listening` for a live peer whose mail waits, `not on the bus` for an owner a card
-names that no record answers — then the cards that need a person, then one line per owner whose record
-has stopped, naming every card it still holds and the verb that takes it back
-(`card release 1, 2 from kate`), folded at five with `… N more`. `/team <label>` answers for one member.
-The Team tab is the same round as a page: three columns that count themselves and scroll as one.
+**The round.** `/team` prints who is here and what waits: one row per member with its name and holding
+and the state on the row — `quiet` after ten minutes, `gone` once its process stopped, `not listening`
+for a live peer whose mail waits, `not on the bus` for an owner no record answers — then one line per
+queue, ids capped at eight with `+N more`, the history as one count with one capped dropped-history
+line, and one line per owner whose record has stopped, naming the cards and the verb that takes them
+back (`card release 1, 2 from kate`), folded at five with `… N more`. No headline — `/team <label>`
+answers for one member, and the Team tab is that same round as a page: three columns that scroll as one.
 
 **Joining and leaving.** `/team join <label>` names this session; a bare join draws the first free
 `team.teammates` name, and `--take` replaces a live peer wearing one. One live record keeps a name — the
