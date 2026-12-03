@@ -8,6 +8,7 @@ import type { BoardSession } from "../../lib/workflow/session.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createLazyBoardPage, type BoardPageModule } from "./lazy-page.ts";
 import type { BoardPage, BoardPageStatus } from "./page.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 function fakePage(calls: string[]): BoardPage {
 	const status = async (): Promise<BoardPageStatus> => {
@@ -38,7 +39,11 @@ function moduleOf(page: BoardPage): BoardPageModule {
 	return { createBoardPage: () => page } as unknown as BoardPageModule;
 }
 
-const deps = { mount: async () => ({ kind: "refused" as const, reason: "no server" }), session: () => "" };
+const deps = {
+	mount: async () => ({ kind: "refused" as const, reason: "no server" }),
+	session: () => "",
+	defer: stubDeferred(),
+};
 const session = {} as BoardSession;
 const ctx = fakeCtx().ctx as Parameters<BoardPage["start"]>[0];
 

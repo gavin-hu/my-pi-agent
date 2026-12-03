@@ -26,6 +26,7 @@ import { drawnOf } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle } from "../../test/helpers/process.ts";
 import { createSnapshot, PILE_RESYNC_FRAMES, stampBus } from "./snapshot.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -55,6 +56,8 @@ async function page(roster?: RosterSession[]) {
 	const { store: watched, reads } = counted(store);
 	const clock = { at: NOW };
 	const snapshot = createSnapshot({
+		readSeat: async (dir) => (await stubDeferred().seatLease.get()).readSeat(dir),
+		namedRows: async (rows) => (await stubDeferred().teammate.get()).namedRows(rows),
 		store: watched,
 		now: () => clock.at,
 		bus: async () => ({

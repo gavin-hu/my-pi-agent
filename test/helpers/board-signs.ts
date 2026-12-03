@@ -22,6 +22,7 @@ import { tempDir } from "./env.ts";
 import type { FakePiOptions } from "./fakes.ts";
 import { resultText } from "./fixtures/board.ts";
 import { makeTempTracker } from "./git.ts";
+import { stubDeferred } from "./board.ts";
 
 const temps = makeTempTracker();
 export const NOW = 50_000;
@@ -30,7 +31,7 @@ export const LEAD_ID = "s-lead";
 export const LEAD = shortId(LEAD_ID);
 
 /** The board tool's dependency seam, as `registerTools` takes it. */
-type BoardDeps = NonNullable<Parameters<typeof registerTools>[2]>;
+type BoardDeps = Omit<NonNullable<Parameters<typeof registerTools>[2]>, "defer">;
 
 /** The peer that claims the bench's card, and the name its card records. */
 export const PEER_ID = "s-peer";
@@ -125,7 +126,7 @@ export function signSession(options: {
 			: { ...board.runtime, store: async (cwd: string) => wrapStore(await board.runtime.store(cwd)) };
 	// A contract names a command, so the tool runs one: this seam answers without starting a
 	// process, and a case about the run passes its own `verify` over it.
-	registerTools(board.fake.pi, runtime, { verify: runner(), ...deps });
+	registerTools(board.fake.pi, runtime, { verify: runner(), ...deps, defer: stubDeferred() });
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");

@@ -15,6 +15,7 @@ import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -30,7 +31,10 @@ const SIGNED = "the person";
 async function harness(cwd: string, agentDir: string, sessionId: string, seated = false) {
 	const board = boardHarness({ cwd, agentDir, sessionId, now: NOW });
 	if (seated) await seatedHarness(board);
-	registerTools(board.fake.pi, board.runtime, { verify: async () => ({ exit: 0, output: "", killed: false }) });
+	registerTools(board.fake.pi, board.runtime, {
+		defer: stubDeferred(),
+		verify: async () => ({ exit: 0, output: "", killed: false }),
+	});
 	const tool = board.fake.pi.tools.get("board");
 	const cardTool = board.fake.pi.tools.get("card");
 	if (!tool) throw new Error("the board tool was not registered");
