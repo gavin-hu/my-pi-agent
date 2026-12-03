@@ -49,10 +49,12 @@ filled from what was detected. A conflict between an answer and the repository i
 kept visible in the plan rather than resolved quietly; a cancelled interview leaves
 each gap under assumptions.
 
-**The plan.** `## Goal`, `## Context` (the evidence sheet and the questions),
-`## Approach` (the full draft or a fenced before/after diff), `## Steps`,
-`## Risks`, and `## Verification` — the project's own check command when it declares
-one.
+**The plan.** `## Outcome`, `## Context` (the evidence sheet and the questions),
+`## Approach` (the full draft or a fenced before/after diff, one top-level item per
+apply action), `## Verification` (each item a claim with the check's command), and
+`## Not doing` — the five it cannot be saved without. It may also hold `## Design`,
+`## Visual`, `## Risks` and `## Considered`, which the review expects and never
+requires.
 
 **Apply and verify.** It writes only the file the approved plan names, reads it back
 from disk, runs the quality checklist against what is there, and runs the

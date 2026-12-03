@@ -28,7 +28,7 @@ mode ends the skill: stop and explain, rather than writing directly.
               └─ unavailable/cancelled ─> evidence + recorded assumptions
         └─> draft: new file, exact edits, or an honest no-op
         └─> quality gate
-        └─> plan outline with ## Steps and ## Verification
+        └─> plan outline: ## Outcome, ## Approach, ## Verification
         └─> plan · write ──> plan · exit
                              ├─ not approved ──> refine the same plan
                              └─ approved ──────> write/edit the target
@@ -149,19 +149,21 @@ evidence, not as a replacement for reading the repository.
 
 - Save the proposal with `plan` action `write` in the documented outline. The plan must
   include:
-  - `## Goal` — the outcome for the instruction file;
+  - `## Outcome` — the claim for the instruction file, which also becomes the session
+    goal;
   - `## Context` — the sourced evidence sheet, the effective-file finding, and the
     questions asked with how each answer was used;
-  - `## Approach` — the full draft for a new file, or a fenced before/after diff
-    for edits;
-  - `## Steps` — one top-level bullet per apply action: write or edit the target,
-    read it back, run the check. Without this heading approval seeds the
-    shallowest list anywhere, which is the draft rather than the actions;
-  - `## Risks` — assumptions, conflicts, and gaps from a cancelled or unavailable
-    interview;
-  - `## Verification` — the project's own check when it declares one (`bun run check`,
-    `make check`, or the narrower docs or structure test that guards the instruction file), then
-    reading the written file back against the checklist.
+  - `## Approach` — the full draft for a new file, or a fenced before/after diff for
+    edits, with one top-level item per apply action: write or edit the target, read it
+    back, run the check. Approval seeds these items into the todo list, so a bullet
+    from the draft here seeds the draft rather than the actions;
+  - `## Verification` — one claim per check, ending `— run: `cmd`` for the project's own
+    check (`bun run check`, `make check`, or the narrower docs or structure test that
+    guards the instruction file) or `— judged` for the read-back;
+  - `## Not doing` — what the plan leaves out on purpose: an unknown fact, a question
+    the interview did not ask, an edit outside the project.
+  A plan may also carry `## Design`, `## Visual`, `## Risks` and `## Considered`; the
+  review expects them and names their absence as a gap, but none is required.
 - Call `plan` action `exit` with the returned path.
 - If the user refines or rejects the plan, stay in plan mode, rewrite the same
   plan file with `plan` action `write` (`plan_path`), and present it again.
