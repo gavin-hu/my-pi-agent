@@ -20,7 +20,7 @@ import {
 	scriptHeaders,
 	type ServeResponse,
 } from "../../../lib/http/index.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../lib/web/index.ts";
+import { THEME_JS, THEME_JS_PATH } from "../../../lib/page/theme.ts";
 import { CLIENT_JS } from "../view/client.ts";
 import type { LivePage } from "../view/chrome.ts";
 import type { ServeConfig } from "../config/config.ts";

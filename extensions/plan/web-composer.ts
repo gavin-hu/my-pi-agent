@@ -10,7 +10,7 @@
  */
 
 import { pageSource } from "../../lib/core/text.ts";
-import type { ClientNode } from "../../lib/web/client-runtime.ts";
+import type { ClientNode } from "../../lib/page/client/dom.ts";
 import { blockAtLine, blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 
 /** What opening a composer takes: the anchor, a quote, and any draft. */

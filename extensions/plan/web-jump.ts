@@ -13,7 +13,7 @@
  */
 
 import { pageSource } from "../../lib/core/text.ts";
-import type { ClientNode } from "../../lib/web/client-runtime.ts";
+import type { ClientNode } from "../../lib/page/client/dom.ts";
 
 /** The block a jump names, focused without scrolling the pane it was scrolled into. */
 export function focusSection(planEl: ClientNode | null, id: string): void {

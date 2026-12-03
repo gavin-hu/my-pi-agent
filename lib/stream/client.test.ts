@@ -10,7 +10,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { CLIENT_RUNTIME_JS, paintLiveState } from "../web/client-runtime.ts";
+import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
+import { paintLiveState } from "../page/client/status.ts";
 import { advance, type LiveState, liveStream, type LiveStreamOptions, type StreamEvent } from "./client.ts";
 
 /** One stand-in for the browser's event source: every listener, and every way to drive it. */

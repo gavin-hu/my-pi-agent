@@ -12,7 +12,7 @@
 
 import { LANES } from "../../../lib/board/lane.ts";
 import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../../../lib/workflow/tone.ts";
-import { pageSheet } from "../../../lib/web/index.ts";
+import { pageSheet } from "../../../lib/web/sheet.ts";
 
 /**
  * The width below which the board shows one lane at a time, with the lane tab rail.

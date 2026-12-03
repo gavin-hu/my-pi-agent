@@ -1,11 +1,10 @@
-/**
- * The review page's own contract: the tab it opens, the roles it renders, the plan
- * and its data island, the print and view rules, and the fragments the shipped
- * bundle is assembled from.
- */
+/** The review page's own contract: its tab, roles, island, print rules, and the fragments its bundle splices. */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_BASE_CSS, WEB_COMPONENTS_CSS, WEB_LAYOUT_CSS, WEB_THEME_CSS } from "../../lib/web/index.ts";
+import { WEB_BASE_CSS } from "../../lib/web/base.ts";
+import { WEB_COMPONENTS_CSS } from "../../lib/web/components.ts";
+import { WEB_LAYOUT_CSS } from "../../lib/web/layout.ts";
+import { WEB_THEME_CSS } from "../../lib/web/tokens.ts";
 import { argumentlessCalls, declaredFunctions, missingBundleBodies } from "../../test/helpers/bundle.ts";
 import { islandOf, reviewPage } from "../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";

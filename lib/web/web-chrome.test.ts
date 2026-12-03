@@ -10,8 +10,9 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_LAYOUT_CSS } from "./layout.ts";
-import { appHead, chip, keysButton, liveChip, pageFooter, reloadChip, themeToggle } from "./markup.ts";
-import { CLIENT_RUNTIME_JS, paintLive } from "./client-runtime.ts";
+import { appHead, chip, keysButton, liveChip, pageFooter, reloadChip, themeToggle } from "../page/atoms.ts";
+import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
+import { paintLive } from "../page/client/status.ts";
 import { rule } from "../../test/helpers/web-classes.ts";
 
 describe("the chrome's atoms", () => {

@@ -22,13 +22,10 @@
  */
 
 import { PATH_REF_JS, PLURAL_JS } from "../../../lib/core/text.ts";
-import {
-	CLIENT_BASE_JS,
-	CLIENT_RUNTIME_JS,
-	dialogScript,
-	keysDialogScript,
-	THEME_TOGGLE_JS,
-} from "../../../lib/web/index.ts";
+import { CLIENT_RUNTIME_JS } from "../../../lib/page/client-script.ts";
+import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
+import { dialogScript, keysDialogScript } from "../../../lib/page/keys.ts";
+import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
 import { REVIEW_KEYS_JS } from "./client-keys.ts";

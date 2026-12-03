@@ -16,7 +16,7 @@
  */
 
 import { pageSource } from "../../lib/core/text.ts";
-import type { ClientNode } from "../../lib/web/client-runtime.ts";
+import type { ClientNode } from "../../lib/page/client/dom.ts";
 
 /** One entry of the page's `outline` island: a heading, its line, and whether it moved. */
 export interface OutlineEntry {

@@ -12,13 +12,11 @@
  * and `bun build --no-bundle` needs no separate asset.
  */
 
-import {
-	CLIENT_BASE_JS,
-	CLIENT_RUNTIME_JS,
-	keysDialogScript,
-	NARROW_MAX_PX,
-	THEME_TOGGLE_JS,
-} from "../../../lib/web/index.ts";
+import { CLIENT_RUNTIME_JS } from "../../../lib/page/client-script.ts";
+import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
+import { keysDialogScript } from "../../../lib/page/keys.ts";
+import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
+import { NARROW_MAX_PX } from "../../../lib/web/components.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";

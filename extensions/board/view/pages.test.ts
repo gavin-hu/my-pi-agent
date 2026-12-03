@@ -9,17 +9,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	appHead,
-	button,
-	chip,
-	keysSheet,
-	themeToggle,
-	WEB_BASE_CSS,
-	WEB_COMPONENTS_CSS,
-	WEB_LAYOUT_CSS,
-	WEB_THEME_CSS,
-} from "../../../lib/web/index.ts";
+import { appHead, button, chip, keysSheet, themeToggle } from "../../../lib/page/atoms.ts";
+import { WEB_BASE_CSS } from "../../../lib/web/base.ts";
+import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
+import { WEB_LAYOUT_CSS } from "../../../lib/web/layout.ts";
+import { WEB_THEME_CSS } from "../../../lib/web/tokens.ts";
 import { duplicateDeclarations, unfilledPlaceholders, unreadPublications } from "../../../test/helpers/bundle.ts";
 import { boardDocument as pageOf, ownRules } from "../../../test/helpers/board-document.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";

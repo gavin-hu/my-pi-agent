@@ -29,7 +29,7 @@ import {
 } from "../../../lib/http/index.ts";
 import { tokenMatches } from "../../../lib/http/token.ts";
 import { isInsideReal } from "../../../lib/core/path.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../lib/web/index.ts";
+import { THEME_JS, THEME_JS_PATH } from "../../../lib/page/theme.ts";
 import type { StreamRegistry } from "../../../lib/stream/server.ts";
 import type { ReviewSnapshot } from "../git/diff.ts";
 import type { ReviewCurrent } from "../review/current.ts";

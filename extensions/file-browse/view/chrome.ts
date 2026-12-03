@@ -10,7 +10,7 @@
 
 import { escapeHtml } from "../../../lib/core/escape.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
-import { chip, liveChip, reloadChip } from "../../../lib/web/index.ts";
+import { chip, liveChip, reloadChip } from "../../../lib/page/atoms.ts";
 import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";
 

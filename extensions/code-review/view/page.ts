@@ -24,10 +24,10 @@ import {
 	keysSheet,
 	liveChip,
 	pageFooter,
-	pageSheet,
 	reloadChip,
 	tabTitle,
-} from "../../../lib/web/index.ts";
+} from "../../../lib/page/atoms.ts";
+import { pageSheet } from "../../../lib/web/sheet.ts";
 import type { ReviewSnapshot } from "../git/diff.ts";
 import type { Review, ReviewComment } from "../review/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../review/store.ts";
