@@ -22,6 +22,7 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createBoardPage, IDLE_FIRST_MS, IDLE_STOP_MS } from "./page.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
 import { readPointer } from "../../lib/workflow/page-pointer.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -32,6 +33,7 @@ const NOW = 50_000;
 function harness(options: { firstIdleMs?: number; timer?: ReturnType<typeof graceTimer>["timer"] } = {}) {
 	const board = boardHarness({ now: NOW, track: temps.track });
 	const page = createBoardPage(board.runtime, {
+		defer: stubDeferred(),
 		// A real server with no session behind it: the socket `serve` would have handed over.
 		mount: testMountSource(),
 		session: () => "s1",
@@ -99,6 +101,7 @@ describe("a start that fails after the port is bound", () => {
 		const base = testMountSource();
 		let mounts = 0;
 		const page = createBoardPage(board.runtime, {
+			defer: stubDeferred(),
 			// The note is a write beside the cards, so the first mount turns the board's directory
 			// into a file: `settlePointer` rethrows every fs error but EEXIST, and the mount exists
 			// by then. The second mount is the `/board` the case is asking to succeed.

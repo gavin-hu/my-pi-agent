@@ -51,7 +51,7 @@ function harness(
 ) {
 	const board = boardHarness({ now: NOW, track: temps.track, ...options });
 	const opened: string[] = [];
-	const page = createBoardPage(board.runtime, {
+	const page = createBoardPage(board.runtime, { defer: board.defer,
 		// A real server with no session behind it: the socket `serve` would have handed over.
 		mount: options.mount ?? testMountSource(),
 		session: () => "s1",
@@ -494,7 +494,7 @@ describe("a start that cannot write the board", () => {
 		// the note that fails after one is `page-idle.test.ts`'s case.
 		mkdirSync(dirname(store.dir), { recursive: true });
 		writeFileSync(store.dir, "");
-		const page = createBoardPage(board.runtime, {
+		const page = createBoardPage(board.runtime, { defer: board.defer,
 			mount: testMountSource(),
 			session: () => "s1",
 			open: () => {},
