@@ -364,6 +364,14 @@ extension that reaches one, never before. A session also takes a `cwd`, because 
 reads config: a suite that leaves it alone reads this repository's own `bytefly.json` and
 tests the developer rather than the code.
 
+A session also ends, and the end is a state rather than an event: `shutdown()` fires
+`session_shutdown` and closes it, after which `call`, `command` and `emit` refuse — while
+`branch()`, `entries` and `record` stay readable and `restart()` opens the next session over the
+same rows. That asymmetry is the assertion worth having: acting on a session that is gone is
+refused, and the end of a session is not the loss of its record. Two consumers prove it is the
+kernel's contract rather than one hook's — `goal` and `todo` both register `session_shutdown`,
+and both funnel suites assert the shape.
+
 ## Determinism and seams
 
 - Inject `now`, `spawn`, `kill`, `liveness`, and `startToken` (the job pattern);
