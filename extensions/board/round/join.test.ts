@@ -11,13 +11,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { boardHarness } from "../../test/helpers/board.ts";
-import { writeBusRecord } from "../../test/helpers/bus.ts";
-import { fakeCtx } from "../../test/helpers/context.ts";
-import { withAgentDir } from "../../test/helpers/env.ts";
-import { makeTempTracker } from "../../test/helpers/git.ts";
-import { fakeDeliver, fakeTeam, heldNames, heldNamesOnBus, joinCommand } from "../../test/helpers/team-join.ts";
-import { named } from "../../test/helpers/team-names.ts";
+import { boardHarness } from "../../../test/helpers/board.ts";
+import { writeBusRecord } from "../../../test/helpers/bus.ts";
+import { fakeCtx } from "../../../test/helpers/context.ts";
+import { withAgentDir } from "../../../test/helpers/env.ts";
+import { makeTempTracker } from "../../../test/helpers/git.ts";
+import { fakeDeliver, fakeTeam, heldNames, heldNamesOnBus, joinCommand } from "../../../test/helpers/team-join.ts";
+import { named } from "../../../test/helpers/team-names.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

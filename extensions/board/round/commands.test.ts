@@ -7,13 +7,13 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { ensureHostIdentity } from "../../lib/session/hosts.ts";
-import { LEAD_ROUND } from "../../lib/workflow/round-text.ts";
-import { registeredRecord, writeBusRecord } from "../../test/helpers/bus.ts";
-import { tempDir } from "../../test/helpers/env.ts";
-import { makeTempTracker } from "../../test/helpers/git.ts";
-import { teamCommandHarness } from "../../test/helpers/team.ts";
-import { fakeTeam } from "../../test/helpers/team-join.ts";
+import { ensureHostIdentity } from "../../../lib/session/hosts.ts";
+import { LEAD_ROUND } from "../../../lib/workflow/round-text.ts";
+import { registeredRecord, writeBusRecord } from "../../../test/helpers/bus.ts";
+import { tempDir } from "../../../test/helpers/env.ts";
+import { makeTempTracker } from "../../../test/helpers/git.ts";
+import { teamCommandHarness } from "../../../test/helpers/team.ts";
+import { fakeTeam } from "../../../test/helpers/team-join.ts";
 import { TEAM_DESCRIPTION } from "./commands.ts";
 
 const temps = makeTempTracker();

@@ -169,6 +169,6 @@ says which.
 ## Where to go next
 
 - [`board`](../extensions/board.md) — the lanes, the actions, and the limits.
-- [`team`](../extensions/team.md) — handing a card to a peer, and the round.
+- [`board`](../extensions/board.md) — handing a card to a peer, and the round.
 - [`plan`](../extensions/plan.md) — the plan the contract points at.
 - [`session-bus`](../extensions/session-bus.md) — the bus every sign travels on.

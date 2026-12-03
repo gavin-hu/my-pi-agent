@@ -12,7 +12,7 @@
  * unless the test script's `--timeout` says otherwise, so a suite that boots a
  * browser — a temp store, a seeded board, a loopback socket, and Chromium — is
  * dropped whole when it is run as `bun test <path>`, and every case under it goes
- * with it: one run of `bun test extensions/board extensions/team` lost all 30 cases
+ * with it: one run of `bun test extensions/board` lost all 30 cases
  * to "a hook timed out". A browser suite therefore states its hooks' budget, so
  * what it needs does not depend on how it was invoked.
  *

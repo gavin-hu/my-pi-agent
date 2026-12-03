@@ -80,7 +80,7 @@ export const RESERVED_PATHS: readonly ReservedPath[] = [
 		owner: "package",
 		name: "bytefly.json",
 		holds: "this project's overrides, one section per extension",
-		written: ["bytefly", "team"],
+		written: ["bytefly"],
 	},
 	{
 		home: "project",
@@ -103,7 +103,7 @@ export const RESERVED_PATHS: readonly ReservedPath[] = [
 		owner: "package",
 		name: "bytefly.json",
 		holds: "the global document, one section per extension",
-		written: ["bytefly", "team"],
+		written: ["bytefly"],
 	},
 	{
 		home: "agent",

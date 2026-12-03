@@ -395,7 +395,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// 88 -> 89 (#864): `doctor/schema.ts` reads `RUN_DOCTOR_TOOL`, so the entry pays `lib/tool-names.ts`.
 	bytefly: 89,
-	board: 58, // 62 -> 58 (#1144): the `git` tool and its argv builder left for their own entry.
+	board: 61, // 58 -> 61 (#1182): `team` moved in beside the cards, so one entry pays the union of two graphs — 61, against the 58 + 41 = 99 the two entries paid apart (and 112 as the two rows read: `team` was named at 54). The row rises because an entry now carries two verbs; the measured total falls by 38.
 	// 5 (#1144): the tool, its schema, the shared names, the cwd reader, the result type.
 	git: 5,
 	// The kit's block scan is the plan's one splitter as well as browse's, so the entry pays
@@ -421,7 +421,6 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// and `close.ts` joined, and the mount request moved into the closure that starts a review — so a
 	// session that never opens a page stops paying for the server it would have asked for.
 	plan: 54, // 54 <= 54
-	team: 54, // 54 <= 54 (#748)
 	job: 49, // 35 -> 49 (#1181): `watch` moved in beside the daemon, so one entry pays the union of two graphs — 49, against the 35 + 36 = 71 the two entries paid apart; the row rises because an entry now carries two verbs, and the measured total falls by 17. #1150's own 46 -> 35 history stands: the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/core/files.ts` write left, and the synchronous guard stays (#896).
 	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.
 	"session-bus": 42,

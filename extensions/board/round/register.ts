@@ -1,7 +1,7 @@
 /**
- * team — the lead's round over the shared board.
+ * The round half of the `board` entry: the lead's view over the shared board.
  *
- * `board` owns the cards and `card` one card's life; `team` owns the round a lead reads over them, and
+ * `board` owns the cards and `card` one card's life; this half owns the round a lead reads over them, and
  * the membership a session needs to be reached at all. Its one command, `/team`, prints the round the
  * board's Team tab draws without a browser, and takes the words that change this session's own
  * membership or answer a question about it: `join`, `leave`, and a member's name.
@@ -13,13 +13,15 @@
  * The bar's chip is no longer this entry's to tell: a name is a fact of the session's record, so the
  * footer reads the row itself (`extensions/bytefly/footer`) and a door only says that the row changed.
  *
- * Load with:  pi --extension ./extensions/team --extension ./extensions/session-bus
+ * A view over the cards, so it loads with `extensions/board/index.ts` and not on its own: one entry,
+ * one registration. The switch is still its own — `isExtensionEnabled("team")` reads the same name it
+ * always did, so `PI_DISABLED_EXTENSIONS=team` and `doctor` keep working across the move.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { createRegister, createUnregister, type Register, type Unregister } from "../../lib/session/client.ts";
-import { type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
+import { isExtensionEnabled } from "../../../lib/host/env.ts";
+import { createRegister, createUnregister, type Register, type Unregister } from "../../../lib/session/client.ts";
+import { type BoardSession, openBoardSession } from "../../../lib/workflow/session.ts";
 import { registerCommands } from "./commands.ts";
 
 export interface TeamDeps {
@@ -31,7 +33,7 @@ export interface TeamDeps {
 	leave?: Unregister;
 }
 
-export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
+export function registerRound(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	if (!isExtensionEnabled("team")) return;
 	const session = deps.session ?? openBoardSession(pi);
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to
@@ -47,7 +49,7 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	 * Not imported at load: `test/dependencies.test.ts` holds what an entry pays for its static graph,
 	 * and a door that is never opened must not pay for the channel it would have used.
 	 */
-	let eventsModule: Promise<typeof import("../../lib/host/events.ts")> | undefined;
+	let eventsModule: Promise<typeof import("../../../lib/host/events.ts")> | undefined;
 	/**
 	 * Tell the bar that this session's row changed, and nothing else.
 	 *
@@ -56,7 +58,7 @@ export default function team(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	 * next tick.
 	 */
 	const announce = async (): Promise<void> => {
-		const { TEAMMATE_CHANNEL } = await (eventsModule ??= import("../../lib/host/events.ts"));
+		const { TEAMMATE_CHANNEL } = await (eventsModule ??= import("../../../lib/host/events.ts"));
 		pi.events.emit(TEAMMATE_CHANNEL, undefined);
 	};
 

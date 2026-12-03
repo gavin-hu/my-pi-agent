@@ -26,6 +26,7 @@ import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
 import type { LeadDeps, LeadRuntime } from "./runtime.ts";
+import { registerRound } from "./round/register.ts";
 import { registerTools } from "./tools.ts";
 
 export interface BoardDeps {
@@ -69,6 +70,11 @@ export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_T
 export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SESSION_TOOL];
 
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
+	// The second half, behind its own enable name and before this half's gate: the round is a read of
+	// the cards, so turning the cards off must not take the round with it — and turning the round off
+	// must not take the cards (#1182).
+	registerRound(pi);
+
 	if (!isExtensionEnabled("board")) return;
 	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
 	// The bus seam a seat owes the team: the notice a displacement sends. One construction, so every

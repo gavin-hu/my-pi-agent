@@ -8,14 +8,14 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { ensureHostIdentity } from "../../lib/session/hosts.ts";
-import { boardHarness } from "../../test/helpers/board.ts";
-import { writeBusRecord } from "../../test/helpers/bus.ts";
-import { tempDir } from "../../test/helpers/env.ts";
-import { fakeCtx } from "../../test/helpers/context.ts";
-import { withAgentDir } from "../../test/helpers/env.ts";
-import { makeTempTracker } from "../../test/helpers/git.ts";
-import { fakeDeliver, fakeTeam, heldName, joinCommand, retiredName } from "../../test/helpers/team-join.ts";
+import { ensureHostIdentity } from "../../../lib/session/hosts.ts";
+import { boardHarness } from "../../../test/helpers/board.ts";
+import { writeBusRecord } from "../../../test/helpers/bus.ts";
+import { tempDir } from "../../../test/helpers/env.ts";
+import { fakeCtx } from "../../../test/helpers/context.ts";
+import { withAgentDir } from "../../../test/helpers/env.ts";
+import { makeTempTracker } from "../../../test/helpers/git.ts";
+import { fakeDeliver, fakeTeam, heldName, joinCommand, retiredName } from "../../../test/helpers/team-join.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

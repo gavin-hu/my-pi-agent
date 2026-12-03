@@ -10,11 +10,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { stubSession } from "../../test/helpers/board.ts";
-import { withEnv } from "../../test/helpers/env.ts";
-import { createFakePi } from "../../test/helpers/fakes.ts";
-import team from "./index.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../../lib/host/env.ts";
+import { stubSession } from "../../../test/helpers/board.ts";
+import { withEnv } from "../../../test/helpers/env.ts";
+import { createFakePi } from "../../../test/helpers/fakes.ts";
+import { registerRound as team } from "./register.ts";
 
 /**
  * The environment every test here wants: the empty disable list, so the factory

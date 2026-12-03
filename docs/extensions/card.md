@@ -132,7 +132,7 @@ Toggle `board` in `/bytefly` to switch the tool off; a session on no team is off
 
 - [Work a board](../tutorials/first-board.md) — one card through both signatures.
 - [`board`](board.md) — the collection, the round, and the page.
-- [`team`](team.md) — the `/team` round that names a stopped owner's card.
+- [`board`](board.md) — the `/team` round that names a stopped owner's card.
 - [`session-bus`](session-bus.md) — the bus the offers and claims travel on.
 - [`plan`](plan.md) — the plan a contract points at.
 - [Troubleshooting](../troubleshooting.md) — when a gate refuses the session that holds the card.

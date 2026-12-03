@@ -11,10 +11,10 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { labelKey } from "../../lib/session/who.ts";
-import type { RosterSession } from "../../lib/session/roster.ts";
-import { namesOf } from "../../lib/core/text.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import { labelKey } from "../../../lib/session/who.ts";
+import type { RosterSession } from "../../../lib/session/roster.ts";
+import { namesOf } from "../../../lib/core/text.ts";
+import type { BoardSession } from "../../../lib/workflow/session.ts";
 
 /** A session as the roster reads it. */
 export interface StandingActor {
@@ -35,8 +35,8 @@ export async function joinClause(input: {
 	me: StandingActor;
 	taken: string | undefined;
 }): Promise<string> {
-	const { freeNames } = await import("../../lib/team/name.ts");
-	const { namePool } = await import("../../lib/workflow/join.ts");
+	const { freeNames } = await import("../../../lib/team/name.ts");
+	const { namePool } = await import("../../../lib/workflow/join.ts");
 	// One read of this machine's roster for both halves of the line: the pool it draws from is
 	// `namePool`'s, answered over rows a pid can be judged on, and the mail beside it comes from the same
 	// rows — a line that counted mail from the other read would be reading two rosters for one sentence.
@@ -57,7 +57,7 @@ export function standingLine(free: readonly string[], mail: number): string {
 /**
  * The notice a displaced session is owed when another takes its name: `lib/workflow/team-name.ts`'s.
  */
-export { takenNotice } from "../../lib/team/name.ts";
+export { takenNotice } from "../../../lib/team/name.ts";
 
 /** The unread mail this session's roster row reports. */
 export function unreadMail(roster: readonly RosterSession[] | undefined, me: StandingActor): number {
