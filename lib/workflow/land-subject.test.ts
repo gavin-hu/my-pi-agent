@@ -41,6 +41,27 @@ describe("landSubject", () => {
 		expect(landScope(boardCard("3", { paths: ["extensions\\session-bus\\runtime.ts"] }))).toBe("session-bus");
 	});
 
+	test("a directory hint is the surface, so riders cannot outvote what it names", () => {
+		// #1183's paths, verbatim, and its landing: `merge(docs)` over 34 `extensions/plan/` files and
+		// ~1,371 added source lines, because one directory hint lost 1-to-4 to its doc and asset riders
+		// and the title carried no `scope:` prefix to say otherwise.
+		const riders = [
+			"docs/extensions/plan.md",
+			"docs/extensions/README.md",
+			"docs/tools-and-commands.md",
+			"docs/tutorials/first-plan.md",
+			"test/suite-manifest.ts",
+			"README.md",
+			"assets/screens",
+		];
+		const card = (code: string) =>
+			boardCard("1183", { title: "plan file schema 2: sections over a ledger", paths: [code, ...riders] });
+		expect(landScope(card("extensions/plan"))).toBe("plan");
+		// The other direction of one rule: a single file is not the surface, so the same riders still
+		// outvote it — #931's shape, where a stray test beside another extension lost to its paths.
+		expect(landScope(card("extensions/plan/a.ts"))).toBe("docs");
+	});
+
 	test("keeps the extension only while it is where the card's work is", () => {
 		// #853's card holds: its own page, a guide, and the changelog are part of the work, and a tie
 		// stays with the extension.
