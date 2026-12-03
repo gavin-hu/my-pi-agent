@@ -18,7 +18,7 @@ import {
 	WEB_THEME_STORAGE_KEY,
 } from "./runtime.ts";
 import { KEBAB, namesScript } from "./names.ts";
-import { INLINE_MARKDOWN_JS } from "./markdown.ts";
+import { INLINE_MARKDOWN_JS } from "../markdown/inline.ts";
 import { CLIENT_RUNTIME_JS, chipNode, el, paintStatus, postJson, typing } from "./client-runtime.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 

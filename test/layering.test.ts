@@ -414,7 +414,7 @@ describe("the dependency layers", () => {
 			"lib/tui/y.ts:7: imports lib/workflow/rules.ts — a surface is above the workflow domain",
 		]);
 		// `web/` is a surface too, and building on the HTTP kit is the direction it is allowed to take.
-		expect(surfaceOffenders([{ file: "lib/web/streams.ts", line: 28, to: "lib/http/index.ts" }])).toEqual([]);
+		expect(surfaceOffenders([{ file: "lib/stream/server.ts", line: 28, to: "lib/http/index.ts" }])).toEqual([]);
 	});
 
 	test("an extension reaches the domain's public modules and no rule", () => {

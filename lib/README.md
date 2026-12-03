@@ -20,7 +20,7 @@ bus's floor — records, reads and the caller contract; `board/` is the record a
 it — the card, its contract, its signature and the files it is written to; `team/`
 is the vocabulary above both — the key a record carries, the take, the retirement,
 the team's section; and `workflow/` is the domain, with `git/` and `plans/` as the
-compute halves it may use. `http/`, `web/`, `tui/`, `diff/` and `browser.ts` are
+compute halves it may use. `http/`, `stream/`, `web/`, `tui/`, `diff/` and `browser.ts` are
 surfaces none of them may reach — nor may they reach the domain, and an extension
 reaches the domain only through the modules its gate lists as public.
 `test/layering.test.ts` holds every edge, so the tree stays a ladder rather than
@@ -170,7 +170,9 @@ one flat namespace.
 | [`todo/read.ts`](./todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
 | [`todo/replay.ts`](./todo/replay.ts) | Fold: `lastList`. |
 | [`todo/list.ts`](./todo/list.ts) | Facts: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
-| [`web/`](./web/) | The web brand system shared by the browser surfaces, documented in `web/README.md`: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/base.ts`](./web/base.ts), [`web/components.ts`](./web/components.ts), [`web/layout.ts`](./web/layout.ts), [`web/client-runtime.ts`](./web/client-runtime.ts), [`web/runtime.ts`](./web/runtime.ts), [`web/sheet.ts`](./web/sheet.ts), [`web/markup.ts`](./web/markup.ts), [`web/names.ts`](./web/names.ts), [`web/markdown-blocks.ts`](./web/markdown-blocks.ts), [`web/markdown.ts`](./web/markdown.ts), [`web/streams.ts`](./web/streams.ts), [`web/index.ts`](./web/index.ts) |
+| [`markdown/`](./markdown/) | The document: [`markdown/scan.ts`](./markdown/scan.ts), [`markdown/inline.ts`](./markdown/inline.ts). |
+| [`stream/`](./stream/) | The wire: [`stream/server.ts`](./stream/server.ts). |
+| [`web/`](./web/) | The web brand system shared by the browser surfaces, documented in `web/README.md`: [`web/README.md`](./web/README.md), [`web/tokens.ts`](./web/tokens.ts), [`web/base.ts`](./web/base.ts), [`web/components.ts`](./web/components.ts), [`web/layout.ts`](./web/layout.ts), [`web/client-runtime.ts`](./web/client-runtime.ts), [`web/runtime.ts`](./web/runtime.ts), [`web/sheet.ts`](./web/sheet.ts), [`web/markup.ts`](./web/markup.ts), [`web/names.ts`](./web/names.ts), [`web/index.ts`](./web/index.ts) |
 
 
 ## Conventions

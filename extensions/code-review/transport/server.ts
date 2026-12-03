@@ -16,7 +16,7 @@
 
 import type { MountOutcome, MountSpec } from "../../../lib/http/index.ts";
 import { type ArmTimer, defaultTimer } from "../../../lib/core/timer.ts";
-import { createStreams } from "../../../lib/web/streams.ts";
+import { createStreams } from "../../../lib/stream/server.ts";
 import type { SnapshotOutcome } from "../git/diff.ts";
 import { REVIEW_BASE } from "../links.ts";
 import type { ReviewCurrent } from "../review/current.ts";
