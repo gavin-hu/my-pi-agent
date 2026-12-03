@@ -31,7 +31,6 @@ import { sanitizePlanText, taskMarker } from "../plan-text.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import { extractPlanSteps, MAX_STEPS, planStepSummary } from "../steps.ts";
-import { closeRead, closeWith } from "../close.ts";
 import { parseRecord, type PlanRecord } from "../record.ts";
 import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
 import type { PlanWebReview } from "../web.ts";
@@ -125,6 +124,8 @@ async function closeApproved(
 	file: StoredPlan,
 	record: PlanRecord,
 ): Promise<AgentToolResult<PlanDetails>> {
+	// Deferred: a close is the one action that needs the close grammar, and registration does not.
+	const { closeRead, closeWith } = await import("../close.ts");
 	const read = closeRead(record);
 	const total = record.checks.length;
 	const all = await ctx.ui.confirm(

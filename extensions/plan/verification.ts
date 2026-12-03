@@ -10,7 +10,7 @@
  * markdown, and two scanners would disagree on the first item holding a nested note or a fence.
  */
 
-import { extractSections, normalizeHeadingText } from "./headings.ts";
+import { sectionText } from "./headings.ts";
 import { sectionItems } from "./steps.ts";
 
 /** The heading this list sits under. */
@@ -35,10 +35,7 @@ const JUDGED_SUFFIX = /\s+[—–-]\s+judged\s*$/i;
 
 /** The `## Verification` section's text, or `""` when the plan holds none. */
 function verificationText(body: string): string {
-	const section = extractSections(body).find(
-		(entry) => normalizeHeadingText(entry.title).toLowerCase() === VERIFICATION_TITLE.toLowerCase(),
-	);
-	return section?.text ?? "";
+	return sectionText(body, VERIFICATION_TITLE) ?? "";
 }
 
 /**

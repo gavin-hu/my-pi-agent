@@ -251,6 +251,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"record",
 		"ledger",
 		"plan-file",
+		"document",
 		"signature",
 		"steps-section",
 		"verification",
