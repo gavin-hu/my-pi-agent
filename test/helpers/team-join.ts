@@ -16,6 +16,7 @@ import { retireName } from "../../lib/workflow/team-retired.ts";
 import { boardHarness } from "./board.ts";
 import { registeredRecord, writeBusRecord, writeJoinedRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
+import { stubDeferred } from "./board.ts";
 
 /**
  * A team register that records what it was asked, and writes the record a real one would.
@@ -75,7 +76,7 @@ export function joinCommand(
 	deps: { deliver?: Deliver } = {},
 ) {
 	const fake = createFakePi(host);
-	registerCommands(fake.pi, board.runtime, { ...(team === undefined ? {} : { team }), ...deps });
+	registerCommands(fake.pi, board.runtime, { ...(team === undefined ? {} : { team }), ...deps, defer: stubDeferred() });
 	const command = fake.commands.get(TEAM_COMMAND);
 	if (!command) throw new Error("the team command was not registered");
 	return command;

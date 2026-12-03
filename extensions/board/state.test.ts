@@ -18,6 +18,7 @@ import { buildLeadContext, leadState, LEAD_CONTEXT_MARKER, MAX_OWED_IDS } from "
 import { readState, stateAnswer, stateStale } from "./state-read.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -54,7 +55,7 @@ function harness(options: { breaks?: Broken } = {}) {
 								},
 							}),
 				};
-	registerTools(board.fake.pi, runtime, {});
+	registerTools(board.fake.pi, runtime, { defer: stubDeferred() });
 	const tool = board.fake.pi.tools.get("board");
 	if (!tool) throw new Error("the board tool was not registered");
 	return {
@@ -230,7 +231,7 @@ describe("the shape the seat's read answers", () => {
 		const { board } = harness();
 		const result = await readState(
 			{ runtime: board.runtime, ctx: board.ctx, me: { id: "s-lead", label: LEAD } },
-			async () => ({ facts: undefined }),
+			{ load: () => stubDeferred().context.get(), answer: async () => ({ facts: undefined }) },
 		);
 		expect(result.details.error).toBe(stateStale());
 		const text = result.content[0]?.text ?? "";
@@ -244,7 +245,7 @@ describe("the shape the seat's read answers", () => {
 		const { board } = harness();
 		const result = await readState(
 			{ runtime: board.runtime, ctx: board.ctx, me: { id: "s-lead", label: LEAD } },
-			async () => ({ facts }),
+			{ load: () => stubDeferred().context.get(), answer: async () => ({ facts }) },
 		);
 		expect(result.details.error).toBeUndefined();
 		expect(result.content[0]?.text).toStartWith(LEAD_CONTEXT_MARKER);

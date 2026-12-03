@@ -21,7 +21,7 @@ import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../../lib/workflow/session.ts";
-import { lazy } from "../../lib/core/lazy.ts";
+import { lazy, type Lazy } from "../../lib/core/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
@@ -64,28 +64,42 @@ export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_T
  */
 export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SESSION_TOOL];
 
-export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
-	// The second half, behind its own enable name and before this half's gate: the round is a read of
-	// the cards, so turning the cards off must not take the round with it — and turning the round off
-	// must not take the cards (#1182).
-	registerRound(pi);
+/**
+ * Every module this entry defers, behind one `lazy` each.
+ *
+ * One place, one idiom, because the shape it replaces cached a *rejected* load: a `??=` closure kept the
+ * loaded promise for the life of the process, so the first failure was every later turn's failure —
+ * and since these are reached from the hooks, it surfaced as a throwing `before_agent_start`,
+ * `tool_call` or `context` handler rather than as one refused call. `lazy` drops a rejection, so the
+ * next turn asks again, and it keeps a module the registry has already loaded, so a second call costs
+ * nothing.
+ *
+ * The type is exported because the record is *carried*: four dep objects this factory builds hand it
+ * to the modules outside the closure, so a leaf loads through the same memo (#1208). Required rather
+ * than defaulted — a fallback literal in a leaf would be a second deferred site.
+ */
+export interface BoardDeferred {
+	context: Lazy<typeof import("./context.ts")>;
+	ended: Lazy<typeof import("./ended.ts")>;
+	enterGate: Lazy<typeof import("./enter-gate.ts")>;
+	join: Lazy<typeof import("../../lib/workflow/join.ts")>;
+	modeState: Lazy<typeof import("../../lib/host/mode-state.ts")>;
+	name: Lazy<typeof import("../../lib/team/name.ts")>;
+	notice: Lazy<typeof import("../../lib/host/notice.ts")>;
+	policy: Lazy<typeof import("../../lib/host/policy.ts")>;
+	runtime: Lazy<typeof import("./runtime.ts")>;
+	seatLease: Lazy<typeof import("../../lib/workflow/seat-lease.ts")>;
+	staleNote: Lazy<typeof import("./stale-note.ts")>;
+	teammate: Lazy<typeof import("../../lib/team/teammate.ts")>;
+	writeGate: Lazy<typeof import("./write-gate.ts")>;
+}
 
-	if (!isExtensionEnabled("board")) return;
-	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
-	// The bus seam a seat owes the team: the notice a displacement sends. One construction, so every
-	// door reaches the bus the same way.
-	const deliver = createDeliver(pi);
-	/** The session the page serves as; the mount lands on this session's one server. */
-	let sessionId = "";
+export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/**
-	 * Every module this entry defers, behind one `lazy` each.
-	 *
-	 * One place, one idiom, because the shape it replaces cached a *rejected* load: a `??=` closure kept
-	 * the loaded promise for the life of the process, so the first failure was every later turn's
-	 * failure — and since these are reached from the hooks, it surfaced
-	 * as a throwing `before_agent_start`, `tool_call` or `context` handler rather than as one refused
-	 * call. `lazy` drops a rejection, so the next turn asks again, and it keeps a module the registry
-	 * has already loaded, so a second call costs nothing.
+	 * The entry's one record of deferred modules, built before the round half for one reason: `board()`
+	 * calls `registerRound(pi)` first, and before `isExtensionEnabled("board")` returns, so a record
+	 * built after the gate is a record the round half can never be handed. It holds `lazy` closures
+	 * only, so a session with the cards switched off pays nothing for it.
 	 *
 	 * Not at module scope: two factories in one process — every suite that boots an entry — must not
 	 * share a loaded module, and a call that fails in one must not answer the other. `lib/core/lazy.ts`
@@ -95,23 +109,41 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * the module being loaded, never by the loader — a broken tree stays loud every turn rather than
 	 * loud once and dead afterwards.
 	 */
-	const deferred = {
+	const deferred: BoardDeferred = {
 		context: lazy(() => import("./context.ts")),
 		ended: lazy(() => import("./ended.ts")),
 		enterGate: lazy(() => import("./enter-gate.ts")),
 		join: lazy(() => import("../../lib/workflow/join.ts")),
 		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
+		name: lazy(() => import("../../lib/team/name.ts")),
 		notice: lazy(() => import("../../lib/host/notice.ts")),
 		policy: lazy(() => import("../../lib/host/policy.ts")),
 		runtime: lazy(() => import("./runtime.ts")),
+		seatLease: lazy(() => import("../../lib/workflow/seat-lease.ts")),
 		staleNote: lazy(() => import("./stale-note.ts")),
+		teammate: lazy(() => import("../../lib/team/teammate.ts")),
 		writeGate: lazy(() => import("./write-gate.ts")),
 	};
+	// The second half, behind its own enable name and before this half's gate: the round is a read of
+	// the cards, so turning the cards off must not take the round with it — and turning the round off
+	// must not take the cards (#1182).
+	registerRound(pi, { defer: deferred });
+
+	if (!isExtensionEnabled("board")) return;
+	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
+	// The bus seam a seat owes the team: the notice a displacement sends. One construction, so every
+	// door reaches the bus the same way.
+	const deliver = createDeliver(pi);
+	/** The session the page serves as; the mount lands on this session's one server. */
+	let sessionId = "";
 	/** Whether this session has heard the rules' clause about a moved tree. */
 	let staleTold = false;
 	const page =
 		deps.page ??
 		createLazyBoardPage(session, {
+			// The record the page's leaves load through: `SnapshotContext` takes two modules from it rather
+			// than importing them a second time (#1208).
+			defer: deferred,
 			// The mount travels with the page it serves: a session that never opens one pays nothing for the
 			// contract, and the registration graph keeps the room the completer needs (see `ENTRY_BUDGET`).
 			mount: (spec) => import("../../lib/http/mount.ts").then((module) => module.requestMount(pi, spec)),
@@ -166,13 +198,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// The id, and nothing else: a lease records the identity a rename cannot move, and every line that
 			// prints the word resolves it from the roster at the moment it prints. The rule is `import()`ed,
 			// like the runtime it belongs to, so a session that never seats pays nothing for it.
-			const { seatHolderOf } = await import("../../lib/workflow/seat-lease.ts");
+			const { seatHolderOf } = await deferred.seatLease.get();
 			return seatHolderOf(await session.who(ctx, ctx.cwd));
 		},
 		// The word for a holder's id, from the roster the bus already keeps: one read per call that names
 		// somebody, and the id's tail when the bus is off or cannot be read — a seat still reads without one.
 		rows: async (ctx) => {
-			const { namedRows } = await import("../../lib/team/teammate.ts");
+			const { namedRows } = await deferred.teammate.get();
 			return namedRows((await session.roster(ctx.cwd)) ?? []);
 		},
 		notify: async (ctx, to, text) => {
@@ -183,7 +215,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// and a board with no bus is somebody's own work list.
 		onTeam: async (ctx) => {
 			if (!busLoaded(pi)) return false;
-			const { onTeam } = await import("../../lib/workflow/join.ts");
+			const { onTeam } = await deferred.join.get();
 			return onTeam(session, ctx);
 		},
 		now: () => session.now(),
@@ -199,7 +231,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	const seatBusy = async (ctx: ExtensionContext): Promise<string | undefined> => {
 		const store = await session.store(ctx.cwd);
 		const me = actorOf(await session.who(ctx, ctx.cwd));
-		const { seatTakeRefusal } = await import("../../lib/workflow/seat-lease.ts");
+		const { seatTakeRefusal } = await deferred.seatLease.get();
 		return seatTakeRefusal({ store, me });
 	};
 	const leadDoor: LeadDoor = {
@@ -209,8 +241,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const runtime = await lead(ctx);
 			const store = await session.store(ctx.cwd);
 			const [{ readSeat }, { wordFor }, { seatReport }] = await Promise.all([
-				import("../../lib/workflow/seat-lease.ts"),
-				import("../../lib/team/teammate.ts"),
+				deferred.seatLease.get(),
+				deferred.teammate.get(),
 				import("./lead-read.ts"),
 			]);
 			const rows = await leadDeps.rows(ctx).catch(() => []);
@@ -267,8 +299,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			});
 		},
 	};
-	registerTools(pi, session);
-	registerCommands(pi, session, page);
+	registerTools(pi, session, { defer: deferred });
+	registerCommands(pi, session, page, { defer: deferred });
 	// `/lead` is the mode's one door, registered here because this is where the seat's door lives. Its body
 	// is `import()`ed, so a session that never types the word pays nothing for it and this entry's
 	// registration graph keeps its room.

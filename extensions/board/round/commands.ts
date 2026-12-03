@@ -13,6 +13,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { BoardDeferred } from "../index.ts";
 import { labelKey } from "../../../lib/session/who.ts";
 import { lazy } from "../../../lib/core/lazy.ts";
 import {
@@ -67,9 +68,18 @@ export const TEAM_DESCRIPTION = [
 export function registerCommands(
 	pi: ExtensionAPI,
 	session: BoardSession,
-	deps: { team?: Register; leave?: Unregister; deliver?: Deliver; announce?: Announce } = {},
+	deps: {
+		team?: Register;
+		leave?: Unregister;
+		deliver?: Deliver;
+		announce?: Announce;
+		/** The entry's record, so this half's modules load through one memo apiece (#1208). */
+		defer: BoardDeferred;
+	},
 ): void {
 	const team = deps.team ?? createRegister(pi);
+	/** The entry's record, named once: every leaf below reaches its module through it (#1208). */
+	const defer = deps.defer;
 	const leaving = deps.leave ?? createUnregister(pi);
 	// The bar's seam, injected by the entry that owns it: a command starts no turn, so a join or an exit
 	// is the only chance the footer's chip has to hear the change it just made.
@@ -143,9 +153,9 @@ export function registerCommands(
 				const door = await standing.get();
 				// The take decides the name before anything is written, so a refused one is a record that
 				// never changed — the same order every locked write keeps, done before the bus is asked at all.
-				const { namePool } = await import("../../../lib/workflow/join.ts");
-				const { takeName } = await import("../../../lib/team/name.ts");
-				const { displayName, teamPatch, teammateOf } = await import("../../../lib/team/teammate.ts");
+				const { namePool } = await defer.join.get();
+				const { freeNames, takeName } = await defer.name.get();
+				const { displayName, teamPatch, teammateOf } = await defer.teammate.get();
 				const pool = await namePool(session, ctx.cwd, me.name);
 				const answer = takeName({ ...pool, id: me.id, ...(label === "" ? {} : { wanted: label }), take });
 				if (answer.kind === "refused") {
@@ -191,6 +201,8 @@ export function registerCommands(
 					ctx,
 					me: { ...(me.id === undefined ? {} : { id: me.id }), label: wordOf(me) },
 					taken: name,
+					namePool,
+					freeNames,
 				});
 				const pickedNote =
 					label === "" && answer.kind === "take"
@@ -220,7 +232,7 @@ export function registerCommands(
 			const now = session.now();
 			// The name a row draws is on its own record since #1099, so both shapes share one projection and
 			// no directory: the listing printed the slot where the round printed the record's label (#1083).
-			const { namedRows } = await import("../../../lib/team/teammate.ts");
+			const { namedRows } = await defer.teammate.get();
 			const named = roster === undefined ? undefined : namedRows(roster);
 			// Loaded here rather than at registration: a session that never prints the round pays nothing
 			// for it, which is what keeps this entry's module count where the budget holds it.

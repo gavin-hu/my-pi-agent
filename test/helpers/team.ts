@@ -16,6 +16,7 @@ import type { Register, Unregister } from "../../lib/session/client.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
+import { stubDeferred } from "./board.ts";
 
 /** What a suite may vary beyond the board: the two doors that leave this session's box. */
 export interface TeamCommandOptions extends BoardHarnessOptions {
@@ -36,7 +37,7 @@ export function teamCommandHarness(now: number, track: NonNullable<BoardHarnessO
 			...(leave === undefined ? {} : { leave }),
 			...(announce === undefined ? {} : { announce }),
 		};
-		registerCommands(fake.pi, board.runtime, deps);
+		registerCommands(fake.pi, board.runtime, { ...deps, defer: stubDeferred() });
 		const command = fake.commands.get(TEAM_COMMAND);
 		if (!command) throw new Error("the team command was not registered");
 		const { ctx, notifications } = fakeCtx({
