@@ -13,15 +13,17 @@ import { createPlanPolicy } from "./policy.ts";
 import { BASELINE_TYPE, createPlanRuntime, PLAN_TOOL, STATE_TYPE } from "./runtime.ts";
 
 describe("plan runtime — tool gating", () => {
-	test("enable removes write and edit and keeps the plan tool, whose actions are the mode's verbs", () => {
+	test("enable removes write, edit and every shell, and keeps the plan tool and the git reader", () => {
 		const { runtime, ctx, activeTools } = setup();
 		runtime.enable(ctx);
 		const active = activeTools();
 		expect(active).not.toContain("write");
 		expect(active).not.toContain("edit");
-		expect(active).toContain("bash");
+		expect(active).not.toContain("bash");
 		expect(active).toContain(PLAN_TOOL);
 		expect(active).toContain("todo");
+		// Active only because the mode asks for it: registered inactive, admitted by its `none` class.
+		expect(active).toContain("git");
 	});
 
 	test("disable restores write and edit and leaves the plan tool where the user had it", () => {
@@ -42,10 +44,11 @@ describe("plan runtime — tool gating", () => {
 		expect(activeTools()).not.toContain(PLAN_TOOL);
 	});
 
-	test("keeps the git-only bash shell but blocks powershell while planning", () => {
+	test("keeps the git reader and blocks both shells while planning", () => {
 		const { runtime, ctx, activeTools } = setup({ active: ["read", "bash", "powershell"] });
 		runtime.enable(ctx);
-		expect(activeTools()).toContain("bash");
+		expect(activeTools()).toContain("git");
+		expect(activeTools()).not.toContain("bash");
 		expect(activeTools()).not.toContain("powershell");
 	});
 
@@ -64,7 +67,7 @@ describe("plan runtime — tool gating", () => {
 		});
 		runtime.enable(ctx);
 		expect(activeTools()).toContain("read");
-		expect(activeTools()).toContain("bash");
+		expect(activeTools()).not.toContain("bash");
 		// subagent stays active so the call guard can force it read-only.
 		expect(activeTools()).toContain("subagent");
 		expect(activeTools()).not.toContain("powershell");
@@ -111,7 +114,7 @@ describe("plan runtime — persistence and status", () => {
 		runtime.enable(ctx);
 		runtime.enable(ctx);
 		expect(entries).toEqual([
-			{ type: "custom", customType: STATE_TYPE, data: { enabled: true, removed: ["write", "edit"] } },
+			{ type: "custom", customType: STATE_TYPE, data: { enabled: true, removed: ["bash", "write", "edit"] } },
 		]);
 		runtime.disable(ctx);
 		expect(entries).toHaveLength(2);

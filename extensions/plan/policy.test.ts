@@ -17,7 +17,7 @@ describe("plan policy", () => {
 	const piWith = (tools: Array<{ name: string; annotations?: { readOnlyHint?: boolean }; parameters?: unknown }>) =>
 		({ getAllTools: () => tools }) as unknown as ExtensionAPI;
 
-	test("allows the structured readers, the trackers, the known web/ask tools, and the git-only shell", () => {
+	test("allows the structured readers, the trackers, the known web/ask tools, and the git reader", () => {
 		const policy = createPlanPolicy(piWith([]));
 		for (const name of [
 			"read",
@@ -27,10 +27,10 @@ describe("plan policy", () => {
 			"read_doc",
 			"todo",
 			"goal",
-			"bash",
 			"question",
 			"web_search",
 			"web_fetch",
+			"git",
 		]) {
 			expect(policy.classify(name)).toBe("read-only");
 		}
@@ -46,10 +46,12 @@ describe("plan policy", () => {
 		expect(policy.classify("subagent")).toBe("read-only");
 	});
 
-	test("blocks powershell outright", () => {
+	test("blocks every shell outright, powershell and bash alike", () => {
 		const policy = createPlanPolicy(piWith([]));
-		expect(PLAN_ALLOWED_TOOLS).not.toContain("powershell");
-		expect(policy.check("powershell")?.block).toBe(true);
+		for (const name of ["powershell", "bash"]) {
+			expect(PLAN_ALLOWED_TOOLS).not.toContain(name);
+			expect(policy.check(name)?.block).toBe(true);
+		}
 	});
 
 	test("blocks write and edit", () => {

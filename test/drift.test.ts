@@ -117,7 +117,7 @@ describe("the entry README catalog", () => {
 	 * a word count over the mirror would be a number about nothing; the mirror's row
 	 * count is held by `docs-parity.test.ts` and its length by review.
 	 */
-	const CATALOG_WORDS = 566;
+	const CATALOG_WORDS = 565;
 	const ROW_WORDS = 35;
 
 	const rows = catalogRows(readFileSync(join(repo, "README.md"), "utf-8"));

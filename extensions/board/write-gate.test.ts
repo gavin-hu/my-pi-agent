@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
-import { JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
+import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
@@ -98,9 +98,10 @@ describe("a team member holding nothing", () => {
 		expect(member("bash", { command: "bun run check" })).toContain("no card of yours is open");
 	});
 
-	test("still reads the repository with git, and still passes the board's own verbs", () => {
-		// The grammar is the same one the lane uses: a read-only command is not work.
-		expect(member("bash", { command: "git log -1" })).toBeUndefined();
+	test("still passes the board's own verbs, and is refused every shell", () => {
+		// No grammar admits a read-only one any more: the `git` tool is the reader, and the lane has no
+		// say over it because it writes nothing.
+		expect(member("bash", { command: "git log -1" })).toContain("no card of yours is open");
 		expect(member("read", { path: "lib/board/card.ts" })).toBeUndefined();
 		expect(member("todo", { items: [] })).toBeUndefined();
 	});
@@ -141,24 +142,25 @@ describe("a card on its way to execute", () => {
 		);
 	});
 
-	test("refuses every shell it cannot judge read-only", () => {
-		expect(gate([planned()], "bash", { command: "bun test" })).toContain("board: ");
+	test("refuses every shell, because no grammar admits a read-only one", () => {
+		expect(gate([planned()], "bash", { command: "bun test" })).toBe(
+			"board: #928 is in plan; a shell command needs the card in execute. Record it with `contract`. Approval clears it. Or `card release 928` to work without it.",
+		);
 		expect(gate([signedPlan()], "bash", { command: "bun test" })).toContain("`card move 928 lane: execute` clears it");
-		expect(gate([planned()], "bash", { command: "bun test" })).toContain("Record it with `contract`.");
-		expect(gate([planned()], "bash", { command: "" })).toContain("board: An empty bash command is not allowed.");
+		expect(gate([planned()], "bash", { command: "git log -1" })).toContain("Record it with `contract`.");
+		expect(gate([planned()], "bash", { command: "" })).toContain("a shell command needs the card in execute");
 		expect(gate([planned()], "powershell", { command: "Get-ChildItem" })).toContain(
 			"board: #928 is in plan; a PowerShell command needs the card in execute.",
 		);
 	});
 
-	test("reads a repository with git in any lane, and writes the approved command back", () => {
+	test("leaves the git tool alone, and refuses the shell that used to stand in for it", () => {
+		// The reader writes nothing, so the lane has nothing to say about it; the shell it replaced is
+		// the lane's business, and the call is not rewritten because nothing rewrites it.
 		const call = { command: "git log --oneline -3" };
-		expect(gate([planned()], "bash", call)).toBeUndefined();
-		// The guard's own switches are what runs, so the call is no longer what the model wrote.
-		expect(call.command).toContain("--oneline -3");
-		expect(call.command).toContain("--no-ext-diff");
-		const chained = { command: "git status && git log -1" };
-		expect(gate([planned()], "bash", chained)).toBeUndefined();
+		expect(gate([planned()], GIT_TOOL, { action: "log" })).toBeUndefined();
+		expect(gate([planned()], "bash", call)).toContain("a shell command needs the card in execute");
+		expect(call.command).toBe("git log --oneline -3");
 	});
 });
 
@@ -191,9 +193,9 @@ describe("a session holding more than one card", () => {
 		);
 	});
 
-	test("keeps the guard's own sentence, and names the whole batch after it", () => {
-		const refused = gate(pair(), "bash", { command: "git -C ../elsewhere log -1" });
-		expect(refused).toContain('"git -C" is not a read-only subcommand.');
+	test("names the whole batch, and says the door rather than one card's route", () => {
+		const refused = gate(pair(), "bash", { command: "git log -1" });
+		expect(refused).toContain("a shell command needs the card in execute");
 		expect(refused).toContain("#928 and #929 are in plan");
 	});
 

@@ -72,16 +72,16 @@ export const EDIT_TOOL = "edit";
 export const BASH_TOOL = "bash";
 
 /**
- * The read-only `git` tool. `board` registers it, `lib/policy.ts` classifies it, and the board's
- * membership surface activates it beside `board` and `card`, so the name lives here rather than in
- * the extension alone.
+ * The read-only `git` tool. The `git` extension registers it, `lib/policy.ts` classifies it, and two
+ * policies activate it — the board's envelope beside `board` and `card`, and plan mode — so the name
+ * lives here rather than in the extension alone.
  */
 export const GIT_TOOL = "git";
 
 /**
- * The read-only verbs the `git` tool may run. The schema (`extensions/board/tools.ts`) and the
- * argv builder (`lib/git/read.ts`) both read this one list, so a verb cannot be declared in one
- * place and built in another.
+ * The read-only verbs the `git` tool may run. The schema and the argv builder, both in
+ * `extensions/git/tool.ts`, read this one list, so a verb cannot be declared in one place and built
+ * in another.
  */
 export const GIT_VERBS = [
 	"show",

@@ -41,7 +41,7 @@ export const PLAN_LEAVE_REQUEST = "my-pi-agent/plan-mode/leave";
 
 /** One clause describing the read-only guarantee, reused across prompts. */
 export const READ_ONLY_SUMMARY =
-	"write and edit are disabled, bash is limited to read-only git commands, and other mutating tools are blocked; " +
+	"write and edit are disabled, every shell is refused, and other mutating tools are blocked; " +
 	"subagent delegation is forced read-only, and the only file write is the plan file, saved by the `plan` tool's " +
 	"`write` action in the agent directory";
 
