@@ -19,13 +19,12 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { messageOf } from "../../lib/core/errors.ts";
-import { createPendingReporter, registerPendingChannel } from "../../lib/host/report.ts";
+import { registerPendingChannel } from "../../lib/host/pending-source.ts";
 import { registerCommands } from "./commands.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { registerRequests } from "./requests.ts";
 import { registerTools } from "./tools.ts";
-import { mailNotice, waitingNotice } from "./notice.ts";
-import type { BusMessage } from "./types.ts";
+import { mailBurst } from "./notice.ts";
 
 export interface SessionBusDeps {
 	/** Test seam: a runtime with a temp dir and fixed clock. */
@@ -35,19 +34,6 @@ export interface SessionBusDeps {
 export default function sessionBus(pi: ExtensionAPI, deps: SessionBusDeps = {}): void {
 	if (!isExtensionEnabled("session-bus")) return;
 	const bus = deps.bus ?? createSessionBus(pi);
-
-	const reporter = createPendingReporter<BusMessage>({
-		wake: (notice) => pi.sendMessage(notice, { triggerTurn: true }),
-		pending: () => bus.pending(),
-		markReported: (messages) => bus.markReported(messages.map((message) => message.id)),
-		buildNotice: mailNotice,
-		standing: () => {
-			const waiting = bus.inboxDepth();
-			return waiting > 0 ? waitingNotice(waiting) : undefined;
-		},
-		source: "session-bus",
-		wakeRequested: () => bus.wantsWake(),
-	});
 
 	// The turn, as the bus records it: a peer's Team tab reads "working" from this field rather
 	// than guessing it from a heartbeat, and both edges write at once so the row cannot lag the
@@ -68,7 +54,7 @@ export default function sessionBus(pi: ExtensionAPI, deps: SessionBusDeps = {}):
 	registerRequests(pi, bus);
 
 	registerPendingChannel(pi, {
-		reporter,
+		source: "session-bus",
 		runtime: {
 			// A start failure is reported once and leaves the runtime retryable: the next
 			// tool call starts it again, and a bus that never started simply never polls. The
@@ -83,10 +69,17 @@ export default function sessionBus(pi: ExtensionAPI, deps: SessionBusDeps = {}):
 			},
 			shutdown: (event) => bus.stop(event),
 		},
+		pending: () => {
+			const messages = bus.pending();
+			return messages.length === 0 ? undefined : mailBurst(messages, bus.wantsWake());
+		},
+		settle: (ids) => bus.markReported([...ids]),
 		// A reload or a replaced session reuses the runtime, so the mail trigger is
-		// armed on every session start and cleared before the runtime releases.
-		onSessionStart: () => {
-			bus.onWake = () => reporter.report();
+		// armed on every session start — after the drain's listeners exist, because a
+		// mail that fires during the reload must nudge a channel that answers — and
+		// cleared before the runtime releases.
+		onSessionStart: (_ctx, trigger) => {
+			bus.onWake = () => trigger.nudge();
 		},
 		onSessionShutdown: () => {
 			bus.onWake = undefined;

@@ -8,6 +8,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `notices`: one session-wide pending drain — counts to the model, bodies to the tool (#1178)
+
 - `board`: /lead reports the seat on a bare word, and take/drop name the writes (#1176)
 
 - `board`: an unanswered ask reaches the lead's round line after a bound (#1095)

@@ -1,0 +1,75 @@
+# pending — one notice for what the session owes you
+
+Four extensions report while you work without interrupting you: a background job
+finishes, a watched line matches, mail arrives, a review page sends its notes back.
+Each one used to add its own block to the conversation, so the turn after a `/team
+join` could open on a mail burst stacked under twenty-four job rows. This extension
+is the one that speaks for all of them: at the start of a turn it asks each what it
+still owes and says so once — a count per source, and the command that expands it.
+
+## What you can do
+
+| What you want | What to do |
+|---|---|
+| See what finished without paging through rows | Nothing: the turn's first line counts it, e.g. `job: 24 background jobs finished` |
+| Read the details of what was counted | Run the command named on the line — `` `job logs <id>` ``, `` `session read` ``, `` `watch matches <id>` ``, `code_review` with action `comments` |
+| Be interrupted by one outcome and not the rest | Opt that outcome into waking you: `job --wake`, `watch --wake`, or a session-bus inbox in `wake` mode |
+| Turn the reporting off | Switch the extension off — see [Settings](#settings) |
+
+## Try it
+
+Start a job that finishes a second later, then send any message:
+
+```bash
+job start --label try -- sleep 1
+```
+
+The next turn opens with `[PENDING]` and one line: `job: 1 background job finished —
+`job logs <id>``. The rows of the same outcomes still sit in the transcript block
+below it, so nothing is lost by the count.
+
+## Reference
+
+What reports through it, and what each line carries:
+
+| Source | The line | The expansion |
+|---|---|---|
+| `job` | `N background jobs finished` | `` `job logs <id>` ``, or `job list` for the table |
+| `watch` | `N watched lines matched` | `` `watch matches <id>` `` |
+| `session-bus` | `1 handoff`, `N new messages` | `session read` |
+| `code-review` | `N review comments sent` | `code_review` with action `comments` |
+
+The notice is one custom message of type `my-pi-agent/notice`, so the transcript
+draws it with every other notice and the model reads only its count half. One notice
+lives in the conversation at a time: the next one replaces it, because a count is
+cheap and the newest picture is the whole of what is owed.
+
+What a notice holds: one line per source, up to six, then `… N more sources`; and at
+most three bodies of 200 characters each, taken only from outcomes whose text changes
+what you do next — a handoff, a job that asked to wake you. Everything else is one
+command away. The drawer keeps every row and caps them at the height it has.
+
+It keeps no state of its own: what is pending lives with the extension that owes it,
+which is why switching this off loses nothing.
+
+## Limits
+
+- A source is only counted once per turn. Mail you have been told about but have not
+  read is not repeated on the next turn; `session read` is how you check.
+- An outcome that arrives mid-turn waits for the run to settle before it can wake you,
+  and an interrupted run is not woken again for it.
+- With this extension off, nothing is reported: the job, watch, mail and review tools
+  still answer, and their outcomes stay owed and unmentioned until it is switched back
+  on.
+
+## Settings
+
+Nothing to configure. Switch it off with `PI_DISABLED_EXTENSIONS=pending`, in
+`bytefly.json`'s per-extension switches, or from `/bytefly` — see
+[the configuration reference](../configuration.md).
+
+## Learn more
+
+- [`job`](./job.md) and [`watch`](./watch.md) — the two that most often owe something.
+- [`session-bus`](./session-bus.md) — mail and handoffs between panes.
+- [Context and prompt budget](./context.md) — why a count beats a burst.

@@ -12,6 +12,7 @@ half — the commands, the keys, the limits, and the settings worth changing.
 - [`question`](./question.md)
 - [`job`](./job.md)
 - [`watch`](./watch.md)
+- [`pending`](./pending.md)
 - [`session-bus`](./session-bus.md)
 - [`serve`](./serve.md)
 - [`board`](./board.md)
