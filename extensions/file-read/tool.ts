@@ -103,7 +103,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 			const extractor = deps.extractors?.[format.id] ?? format.extract;
 			const timeoutMs = deps.timeoutMs ?? config.extractTimeoutMs;
 			startToolProgress(onUpdate);
-			const { withDeadline } = await import("./deadline.ts");
+			const { withDeadline } = await import("../../lib/core/budget.ts");
 			const text = await withDeadline(() => extractor({ path: abs, signal }), {
 				timeoutMs,
 				signal,
