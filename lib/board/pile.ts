@@ -25,6 +25,7 @@ import type { Skip } from "./mark.ts";
 import { type Card, CARD_VERSION, isCard, SUPPORTED_VERSIONS } from "./card.ts";
 import { canonicalCardId } from "./card.ts";
 import { priorityRank } from "./mark.ts";
+import { promiseOf } from "./sign.ts";
 
 import { BLOCKERS, type BlockerKind, type CardBlock, LANES, type Lane } from "./lane.ts";
 
@@ -60,8 +61,39 @@ function laneOf(word: unknown): unknown {
  * build's is the store's refusal to name, not this function's.
  */
 export function readCard(value: unknown): Card | undefined {
-	const record = unreadableLanding(unresolvedOwner(migrated(value)));
+	const record = signedEvidence(unreadableLanding(unresolvedOwner(migrated(value))));
 	return isCard(record) ? record : undefined;
+}
+
+/**
+ * A sign written before the digest existed, given the one it would carry now.
+ *
+ * The evidence is derived from the record being read, so a card an older build wrote neither loses
+ * its signature nor needs the file rewritten: the sign speaks from this read on, and the card's own
+ * next write states the digest itself. Nothing is stamped on a sign that already has one, which is
+ * what makes this idempotent across reads.
+ */
+function signedEvidence(value: unknown): unknown {
+	if (typeof value !== "object" || value === null) return value;
+	const record = value as Record<string, unknown>;
+	const promise = promiseOf(record);
+	const next: Record<string, unknown> = { ...record };
+	const contract = record.contract;
+	if (typeof contract === "object" && contract !== null) {
+		const approved = (contract as Record<string, unknown>).approved;
+		if (typeof approved === "object" && approved !== null && !hasEvidence(approved)) {
+			next.contract = { ...contract, approved: { ...approved, evidence: promise } };
+		}
+	}
+	if (typeof record.review === "object" && record.review !== null && !hasEvidence(record.review)) {
+		next.review = { ...record.review, evidence: promise };
+	}
+	return next;
+}
+
+/** Whether a sign already records the evidence it was shown. */
+function hasEvidence(sign: object): boolean {
+	return (sign as Record<string, unknown>).evidence !== undefined;
 }
 
 /**

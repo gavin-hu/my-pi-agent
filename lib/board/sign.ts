@@ -131,6 +131,62 @@ export interface SignRecord {
 	 * the board was on. A source that is not a run (`byInstruction`) carries none.
 	 */
 	verified?: Verification;
+	/**
+	 * The digest of what the signer was shown, and the whole of "does this sign still speak".
+	 *
+	 * A sign is a judgement about one promise, so the record says which promise it read:
+	 * {@link promiseOf} at the moment of signing, kept as arithmetic rather than as a moment.
+	 * Absent on a sign a build before this one wrote — including every v2 file, whose
+	 * `readCard` stamps it — because no write of that build recorded one.
+	 */
+	evidence?: string;
+}
+
+/**
+ * The evidence an approval covers: the four contract lines and the plan file the card names.
+ *
+ * One promise in the order a contract states it, so a changed line or a re-pointed plan is a
+ * different digest and the sign stops speaking by arithmetic instead of by a clock. A note, a
+ * title or a path hint is deliberately not here: none of them is what the signer read.
+ *
+ * The parameter is structural and untrusted on purpose: `readCard` stamps a sign on a file it has
+ * not yet validated, and every field is read as absent-unless-text, so a hand-edited contract is a
+ * digest of nothing rather than a throw.
+ */
+export function promiseOf(record: { contract?: unknown; planPath?: unknown }): string {
+	const contract = typeof record.contract === "object" && record.contract !== null ? record.contract : {};
+	const lines = contract as Record<string, unknown>;
+	return digestOf(
+		[
+			evidenceLine(lines.goal),
+			evidenceLine(lines.acceptance),
+			evidenceLine(lines.scopeOut),
+			evidenceLine(lines.verify),
+			evidenceLine(record.planPath),
+		].join("\u0000"),
+	);
+}
+
+/** One line of the evidence: the text a file states, or nothing when it states anything else. */
+function evidenceLine(value: unknown): string {
+	return typeof value === "string" ? value : "";
+}
+
+/**
+ * The digest itself: FNV-1a over the evidence, as eight hex characters.
+ *
+ * Small and pure on purpose — the page recomputes a digest ({@link SPEAKS_JS}), and a browser
+ * bundle has no `node:crypto` — so the one rule is asked where a card is drawn as well as where
+ * it is written. Eight characters is a 32-bit collision, never a forgery: it answers "did this
+ * change", not "who wrote this".
+ */
+function digestOf(text: string): string {
+	let hash = 0x811c9dc5;
+	for (let index = 0; index < text.length; index += 1) {
+		hash ^= text.charCodeAt(index);
+		hash = Math.imul(hash, 0x01000193) >>> 0;
+	}
+	return hash.toString(16).padStart(8, "0");
 }
 
 export function isSign(value: unknown): value is SignRecord {
@@ -149,6 +205,9 @@ export function isSign(value: unknown): value is SignRecord {
 	// A record this build cannot read is the card's, not a fact to trust: the done gate reads this
 	// field, so a hand-edited run would be evidence it never was.
 	if (sign.verified !== undefined && !isVerification(sign.verified)) return false;
+	// The digest is what a reader compares, so a file holding anything but a digest is refused with
+	// the record: an empty string would match an empty promise and let a stale sign speak.
+	if (sign.evidence !== undefined && (typeof sign.evidence !== "string" || sign.evidence === "")) return false;
 	if (sign.byInstruction === undefined) return true;
 	const reason = normalizeInstruction(sign.byInstruction);
 	return !("error" in reason) && reason.text === sign.byInstruction;
@@ -187,7 +246,10 @@ export function isSignRequest(value: unknown): value is SignRequest {
 		value.person === undefined &&
 		value.authority === undefined &&
 		value.told === undefined &&
-		value.byInstruction === undefined
+		value.byInstruction === undefined &&
+		// The digest is the pen's too: a presentation that carried one would read as a sign the moment
+		// a reader compared it, which is the whole of what a sign is.
+		value.evidence === undefined
 	);
 }
 
