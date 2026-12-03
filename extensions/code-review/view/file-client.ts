@@ -18,9 +18,9 @@
  */
 
 import { pageSource } from "../../../lib/core/text.ts";
-import { CLIENT_BASE_JS } from "../../../lib/web/client-runtime.ts";
+import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
 import { advance, liveStream } from "../../../lib/stream/client.ts";
-import { THEME_TOGGLE_JS } from "../../../lib/web/index.ts";
+import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
 
 /** Where the file view's script is served, beside the shared theme restore. */
 export const FILE_CLIENT_JS_PATH = "/file.js";

@@ -155,6 +155,7 @@ const GLYPH_BAN: Ban = {
  */
 const WEB_SURFACE: readonly string[] = [
 	"lib/web/",
+	"lib/page/",
 	"extensions/board/view/",
 	"extensions/code-review/view/",
 	"extensions/file-browse/view/html",

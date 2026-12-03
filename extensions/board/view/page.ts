@@ -22,7 +22,7 @@ import {
 	pageFooter,
 	reloadChip,
 	tabTitle,
-} from "../../../lib/web/index.ts";
+} from "../../../lib/page/atoms.ts";
 import { BOARD_KEYS } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";

@@ -31,7 +31,7 @@ import {
 	scriptHeaders,
 	type ServeResponse,
 } from "../../lib/http/index.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../lib/web/index.ts";
+import { THEME_JS, THEME_JS_PATH } from "../../lib/page/theme.ts";
 import { coerceAnnotations, type PlanAnnotation } from "./feedback.ts";
 import { coerceFieldNotes, type FieldNote } from "./field-note.ts";
 import type { ReviewCaller, ReviewRole } from "./types.ts";

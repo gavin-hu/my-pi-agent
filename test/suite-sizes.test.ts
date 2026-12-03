@@ -42,7 +42,7 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/board/context.test.ts": 423,
 	"extensions/board/page.test.ts": 520,
 	"extensions/board/view/behaviour.test.ts": 727,
-	"extensions/board/view/pages.test.ts": 616,
+	"extensions/board/view/pages.test.ts": 610,
 	"extensions/bytefly/block/block.test.ts": 561,
 	"extensions/bytefly/chrome.test.ts": 1185,
 	"extensions/bytefly/doctor/doctor.test.ts": 511,
@@ -52,8 +52,8 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/bytefly/update/update.test.ts": 1171,
 	"extensions/file-browse/files/files.test.ts": 731,
 	"extensions/file-browse/transport/router.test.ts": 850,
-	"extensions/file-browse/view/pages.test.ts": 1205,
-	"extensions/plan/web-page.test.ts": 408,
+	"extensions/file-browse/view/pages.test.ts": 1202,
+	"extensions/plan/web-page.test.ts": 407,
 	"extensions/file-read/tool.test.ts": 599,
 	"extensions/memory/store.test.ts": 655,
 	"extensions/memory/view/memory-picker.test.ts": 406,
@@ -92,7 +92,7 @@ const LONG_SUITES: Record<string, number> = {
 	// entry falls rather than the number being raised.
 	"lib/tui/interaction.test.ts": 1110,
 	"lib/tui/layout.test.ts": 502,
-	"lib/web/web.test.ts": 653,
+	"lib/web/web.test.ts": 652,
 	"scripts/screenshots.test.ts": 683,
 	"extensions/wechat/bridge.test.ts": 1180,
 	"extensions/wechat/commands/commands.test.ts": 760,
@@ -124,7 +124,7 @@ const LONG_SUITES: Record<string, number> = {
  * runtime double moved to `test/helpers/plan-command.ts` (#862), and the `any` ban's pass took 124
  * more off it.
  */
-const LONG_SUITE_TOTAL = 46245;
+const LONG_SUITE_TOTAL = 46234;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 

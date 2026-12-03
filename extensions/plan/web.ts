@@ -33,9 +33,9 @@ import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web-
 import { reviewPageData, type ReviewPageData } from "./web-payload.ts";
 import { postReviewerAnnotations, saveOwnerAnnotations } from "./web-write.ts";
 import { createShareSession, type ShareSession } from "./web-share-session.ts";
-// The leaf, not the kit's barrel: plan's entry budget counts static module evaluations, and
-// `lib/web/index.ts` re-exports eleven modules — taking the barrel here would put all of them
-// in plan's graph for one registry.
+// The leaf, not a kit barrel: plan's entry budget counts static module evaluations, and the
+// registry is one module — a barrel over the shared directories would put every one of them in
+// plan's graph for one stream set.
 import { createStreams } from "../../lib/stream/server.ts";
 import { createTokens } from "./web-tokens.ts";
 import type { NetworkInterfaces, ShareResult, ShareState } from "./web-share.ts";

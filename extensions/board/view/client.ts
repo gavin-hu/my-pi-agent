@@ -20,15 +20,12 @@ import { SPEAKS_JS } from "../../../lib/board/sign.ts";
 import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../../../lib/workflow/tone.ts";
 import { LANES } from "../../../lib/board/lane.ts";
-import {
-	CLIENT_BASE_JS,
-	CLIENT_RUNTIME_JS,
-	dialogScript,
-	keysDialogScript,
-	namesScript,
-	TAB_TITLE_JS,
-	THEME_TOGGLE_JS,
-} from "../../../lib/web/index.ts";
+import { TAB_TITLE_JS } from "../../../lib/page/atoms.ts";
+import { CLIENT_RUNTIME_JS } from "../../../lib/page/client-script.ts";
+import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
+import { dialogScript, keysDialogScript } from "../../../lib/page/keys.ts";
+import { namesScript } from "../../../lib/page/names.ts";
+import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
 import { INLINE_MARKDOWN_JS } from "../../../lib/markdown/inline.ts";
 import { RAN_CLAUSE_JS } from "../../../lib/workflow/round-text.ts";
 import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";

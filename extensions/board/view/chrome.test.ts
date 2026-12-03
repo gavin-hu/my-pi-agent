@@ -11,7 +11,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { WEB_THEME_TOKENS } from "../../../lib/web/index.ts";
+import { WEB_THEME_TOKENS } from "../../../lib/web/tokens.ts";
 import { contrast, over } from "../../../test/helpers/contrast.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";

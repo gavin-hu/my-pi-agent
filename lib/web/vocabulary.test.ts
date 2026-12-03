@@ -20,7 +20,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { WEB_COMPONENTS_CSS, WEB_LAYOUT_CSS } from "./index.ts";
+import { WEB_COMPONENTS_CSS } from "./components.ts";
+import { WEB_LAYOUT_CSS } from "./layout.ts";
 import { rulesClass } from "../../test/helpers/web-classes.ts";
 
 /** One component the sheet rules, and the word the vocabulary sentence names it by. */

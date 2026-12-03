@@ -16,7 +16,7 @@ import {
 	keysSheet,
 	pageFooter,
 	tabTitle,
-} from "../../../lib/web/index.ts";
+} from "../../../lib/page/atoms.ts";
 import { escapeHtml } from "../../../lib/core/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "./chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../files/files.ts";

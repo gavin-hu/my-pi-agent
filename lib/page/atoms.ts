@@ -8,8 +8,8 @@
 
 import { escapeHtml } from "../core/escape.ts";
 import { pageSource } from "../core/text.ts";
-import { THEME_JS_PATH } from "./runtime.ts";
-import { WEB_THEME_TOKENS } from "./tokens.ts";
+import { THEME_JS_PATH } from "./theme.ts";
+import { WEB_THEME_TOKENS } from "../web/tokens.ts";
 
 /** Options for {@link docHead}. */
 export interface DocHeadOptions {

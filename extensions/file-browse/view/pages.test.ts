@@ -9,14 +9,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	THEME_JS,
-	WEB_BASE_CSS,
-	WEB_COMPONENTS_CSS,
-	WEB_LAYOUT_CSS,
-	WEB_THEME_CSS,
-	WEB_THEME_STORAGE_KEY,
-} from "../../../lib/web/index.ts";
+import { THEME_JS, WEB_THEME_STORAGE_KEY } from "../../../lib/page/theme.ts";
+import { WEB_BASE_CSS } from "../../../lib/web/base.ts";
+import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
+import { WEB_LAYOUT_CSS } from "../../../lib/web/layout.ts";
+import { WEB_THEME_CSS } from "../../../lib/web/tokens.ts";
 import { localTimeMs } from "../../../test/helpers/fixtures/file-browse.ts";
 import { CLIENT_JS } from "./client.ts";
 import { DEFAULT_CONFIG } from "../config/config.ts";

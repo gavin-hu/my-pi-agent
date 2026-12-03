@@ -9,7 +9,7 @@
  */
 
 import { pageSource } from "../../lib/core/text.ts";
-import type { ClientNode } from "../../lib/web/client-runtime.ts";
+import type { ClientNode } from "../../lib/page/client/dom.ts";
 
 /**
  * The open composer's or comment editor's textarea, when it holds anything a reader would lose.

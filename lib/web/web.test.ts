@@ -8,18 +8,17 @@ import { describe, expect, test } from "bun:test";
 import { WEB_BASE_CSS } from "./base.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { SIDEBAR_COLLAPSE_MAX, WEB_LAYOUT_CSS } from "./layout.ts";
-import { appHead, button, chip, docHead, keysSheet, markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "./markup.ts";
-import {
-	dialogScript,
-	keysDialogScript,
-	THEME_JS,
-	THEME_JS_PATH,
-	THEME_TOGGLE_JS,
-	WEB_THEME_STORAGE_KEY,
-} from "./runtime.ts";
-import { KEBAB, namesScript } from "./names.ts";
+import { appHead, button, chip, docHead, keysSheet } from "../page/atoms.ts";
+import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
+import { dialogScript, keysDialogScript } from "../page/keys.ts";
+import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS, WEB_THEME_STORAGE_KEY } from "../page/theme.ts";
+import { KEBAB, namesScript } from "../page/names.ts";
 import { INLINE_MARKDOWN_JS } from "../markdown/inline.ts";
-import { CLIENT_RUNTIME_JS, chipNode, el, paintStatus, postJson, typing } from "./client-runtime.ts";
+import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
+import { chipNode, el } from "../page/client/dom.ts";
+import { postJson } from "../page/client/http.ts";
+import { typing } from "../page/client/keys.ts";
+import { paintStatus } from "../page/client/status.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 
 /** Every custom property the theme layer defines. */

@@ -16,17 +16,16 @@
 import {
 	appHead,
 	baseAttribute,
-	collapsedShell,
 	docHead,
 	type KeyHint,
 	keysSheet,
 	liveChip,
 	pageFooter,
-	pageSheet,
 	reloadChip,
-	SIDEBAR_COLLAPSE_MAX,
 	tabTitle,
-} from "../../lib/web/index.ts";
+} from "../../lib/page/atoms.ts";
+import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../lib/web/layout.ts";
+import { pageSheet } from "../../lib/web/sheet.ts";
 import { keyRows, type KeySurface } from "./web-keys.ts";
 import type { ReviewRole } from "./types.ts";
 import type { ReviewPageData } from "./web-payload.ts";
