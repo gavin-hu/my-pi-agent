@@ -89,7 +89,6 @@ export async function searchDuckDuckGo(
 		{
 			url: url.toString(),
 			headers: { Accept: "application/json", "User-Agent": config.userAgent },
-			timeoutMs: config.timeoutMs,
 			maxBytes: config.maxBytes,
 		},
 		signal,

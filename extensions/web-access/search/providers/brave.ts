@@ -57,7 +57,6 @@ export async function searchBrave(
 				"X-Subscription-Token": apiKey,
 				"User-Agent": config.userAgent,
 			},
-			timeoutMs: config.timeoutMs,
 			maxBytes: config.maxBytes,
 		},
 		signal,

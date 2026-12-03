@@ -7,10 +7,15 @@
  * SSRF-checked, and pages are cached in an instance created per registration
  * and cleared on `session_start`/`session_shutdown`; the `fetch` section of
  * `bytefly.json` (the `web-access.fetch` section) configures it.
+ *
+ * One budget bounds the whole call — resolve, read, extract, format — so the
+ * section's `timeoutMs` is a ceiling a person can wait for, and a failure names
+ * the stage it lost to rather than one request's timeout.
  */
 
 import { createPageCache, type PageCache } from "./cache.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { Budget } from "../../../lib/core/budget.ts";
 import { formatTokens } from "../../../lib/core/text.ts";
 import { WEB_FETCH_TOOL } from "../../../lib/host/tool-names.ts";
 import { reuseText } from "../../../lib/tui/tool.ts";
@@ -61,7 +66,7 @@ async function loadPage(
 	url: string,
 	request: FetchRequest,
 	config: WebFetchConfig,
-	signal: AbortSignal | undefined,
+	budget: Budget,
 	deps: FetchDeps,
 	cache: PageCache,
 ): Promise<LoadedPage> {
@@ -73,7 +78,7 @@ async function loadPage(
 	const cachedEntry = cacheable ? cache.get(url, config.cacheTtlMs) : undefined;
 	if (cachedEntry) return { page: cachedEntry, cached: true, fetchedAt: cachedEntry.fetchedAt };
 
-	const page = await runFetch(url, request, config, signal, deps);
+	const page = await runFetch(url, request, config, budget, deps);
 	const fetchedAt = new Date().toISOString();
 	if (config.cacheEnabled && request.cacheable) {
 		cache.set(
@@ -89,9 +94,14 @@ async function loadPage(
 async function pageResult(
 	loaded: LoadedPage,
 	request: FetchRequest,
+	budget: Budget,
 ): Promise<{ response: FetchResponse; text: string }> {
 	const { page, cached, fetchedAt } = loaded;
 	const finding = request.find.length > 0;
+
+	// Formatting is synchronous, so it cannot be raced: it is checked before it starts,
+	// and a page whose budget ran out while extracting is never handed on as a result.
+	budget.stage("format");
 
 	let formatted: { body: string; text: string; truncated: boolean };
 	let nextIndex: number;
@@ -216,14 +226,27 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 			const request = resolveRequest(params as WebFetchArgs, config);
 			startToolProgress(onUpdate);
 
+			// One budget per call, composed with the turn's signal and disposed whatever
+			// happens: the config's `timeoutMs` is the whole call's, not one request's.
+			const { createBudget } = await import("../../../lib/core/budget.ts");
+			const budget = createBudget({
+				timeoutMs: config.timeoutMs,
+				signal,
+				message: (stage, timeline) =>
+					`web_fetch ran out of its ${config.timeoutMs} ms budget at the ${stage} stage (web-access.fetch.timeoutMs); ` +
+					`it got as far as ${timeline.join(" → ")}.`,
+			});
+
 			let page: FetchResponse;
 			let text: string;
 			try {
-				const loaded = await loadPage(request.url, request, config, signal, fetchDeps, cache);
-				({ response: page, text } = await pageResult(loaded, request));
+				const loaded = await loadPage(request.url, request, config, budget, fetchDeps, cache);
+				({ response: page, text } = await pageResult(loaded, request, budget));
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				({ response: page, text } = fetchErrorResult(request.url, request, message));
+			} finally {
+				budget.dispose();
 			}
 
 			return {

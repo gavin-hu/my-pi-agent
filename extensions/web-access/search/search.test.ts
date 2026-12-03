@@ -15,6 +15,7 @@ import { decodeEntities } from "../html.ts";
 import { HttpUnavailableError, type HttpRunner } from "../http.ts";
 import { charLength, sliceChars, truncateChars } from "../text.ts";
 import { oneLine } from "../transcript.ts";
+import { createBudget, type Budget } from "../../../lib/core/budget.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { tempDir, useEnv, withEnv } from "../../../test/helpers/env.ts";
 import { createFakePi, fakeTheme } from "../../../test/helpers/fakes.ts";
@@ -629,6 +630,11 @@ const braveConfig = { ...DEFAULT_SEARCH_CONFIG, provider: "brave" as const, minI
 
 const noThrottle: Throttle = { wait: () => Promise.resolve() };
 
+/** The budget a call creates for itself, as `web_search` does. */
+function budgetFor(config: { timeoutMs: number } = DEFAULT_SEARCH_CONFIG, signal?: AbortSignal): Budget {
+	return createBudget({ timeoutMs: config.timeoutMs, signal });
+}
+
 function searxngRunner(body: unknown, status = 200): HttpRunner {
 	return () => Promise.resolve(jsonResponse(body, status));
 }
@@ -639,7 +645,7 @@ describe("runSearch", () => {
 			answers: ["Pi is a harness."],
 			results: [{ title: "Pi", url: "https://pi.dev/", content: "A harness." }],
 		});
-		const outcome = await runSearch(REQUEST, searxngConfig, undefined, { http: runner, throttle: noThrottle });
+		const outcome = await runSearch(REQUEST, searxngConfig, budgetFor(), { http: runner, throttle: noThrottle });
 		expect(outcome.provider).toBe("searxng");
 		expect(outcome.answer).toBe("Pi is a harness.");
 		expect(outcome.results).toEqual([{ title: "Pi", url: "https://pi.dev/", snippet: "A harness." }]);
@@ -650,7 +656,7 @@ describe("runSearch", () => {
 			AbstractText: "Pi is a harness.",
 			RelatedTopics: [{ FirstURL: "https://pi.dev/", Text: '<a href="https://pi.dev/">Pi</a>A harness.' }],
 		});
-		const outcome = await runSearch(REQUEST, keylessConfig, undefined, { http: runner, throttle: noThrottle });
+		const outcome = await runSearch(REQUEST, keylessConfig, budgetFor(), { http: runner, throttle: noThrottle });
 		expect(outcome.provider).toBe("duckduckgo");
 		expect(outcome.answer).toBe("Pi is a harness.");
 		expect(outcome.results).toEqual([{ title: "Pi", url: "https://pi.dev/", snippet: "A harness." }]);
@@ -658,7 +664,7 @@ describe("runSearch", () => {
 
 	test("resolves Brave when a key is present under auto", async () => {
 		const runner = searxngRunner({ web: { results: [{ title: "Pi", url: "https://pi.dev/", description: "x" }] } });
-		const outcome = await runSearch(REQUEST, { ...DEFAULT_SEARCH_CONFIG, minIntervalMs: 0, apiKey: "k" }, undefined, {
+		const outcome = await runSearch(REQUEST, { ...DEFAULT_SEARCH_CONFIG, minIntervalMs: 0, apiKey: "k" }, budgetFor(), {
 			http: runner,
 			throttle: noThrottle,
 		});
@@ -667,7 +673,7 @@ describe("runSearch", () => {
 	});
 
 	test("returns none when the provider has no results", async () => {
-		const outcome = await runSearch(REQUEST, searxngConfig, undefined, {
+		const outcome = await runSearch(REQUEST, searxngConfig, budgetFor(), {
 			http: searxngRunner({}),
 			throttle: noThrottle,
 		});
@@ -680,7 +686,7 @@ describe("runSearch", () => {
 			url: `https://x/${index}`,
 			content: "",
 		}));
-		const outcome = await runSearch({ ...REQUEST, maxResults: 3 }, searxngConfig, undefined, {
+		const outcome = await runSearch({ ...REQUEST, maxResults: 3 }, searxngConfig, budgetFor(), {
 			http: searxngRunner({ results }),
 			throttle: noThrottle,
 		});
@@ -692,16 +698,16 @@ describe("runSearch", () => {
 			throw new Error("the runner must not be called");
 		};
 		await expect(
-			runSearch(REQUEST, { ...searxngConfig, endpoint: "" }, undefined, { http: runner, throttle: noThrottle }),
+			runSearch(REQUEST, { ...searxngConfig, endpoint: "" }, budgetFor(), { http: runner, throttle: noThrottle }),
 		).rejects.toThrow("search.endpoint");
 		await expect(
-			runSearch(REQUEST, { ...braveConfig, apiKey: "" }, undefined, { http: runner, throttle: noThrottle }),
+			runSearch(REQUEST, { ...braveConfig, apiKey: "" }, budgetFor(), { http: runner, throttle: noThrottle }),
 		).rejects.toThrow("apiKeyEnv");
 	});
 
 	test("surfaces a non-2xx response as a search failure", async () => {
 		await expect(
-			runSearch(REQUEST, searxngConfig, undefined, { http: searxngRunner("boom", 500), throttle: noThrottle }),
+			runSearch(REQUEST, searxngConfig, budgetFor(), { http: searxngRunner("boom", 500), throttle: noThrottle }),
 		).rejects.toThrow(WebSearchError);
 	});
 
@@ -714,9 +720,9 @@ describe("runSearch", () => {
 				finalUrl: "https://searx.test/",
 				sizeBytes: 6,
 			});
-		await expect(runSearch(REQUEST, searxngConfig, undefined, { http: runner, throttle: noThrottle })).rejects.toThrow(
-			"format=json",
-		);
+		await expect(
+			runSearch(REQUEST, searxngConfig, budgetFor(), { http: runner, throttle: noThrottle }),
+		).rejects.toThrow("format=json");
 	});
 
 	test("waits on the injected throttle with the configured interval", async () => {
@@ -727,7 +733,7 @@ describe("runSearch", () => {
 				return Promise.resolve();
 			},
 		};
-		await runSearch(REQUEST, { ...searxngConfig, minIntervalMs: 250 }, undefined, {
+		await runSearch(REQUEST, { ...searxngConfig, minIntervalMs: 250 }, budgetFor(), {
 			http: searxngRunner({}),
 			throttle,
 		});
@@ -741,7 +747,7 @@ describe("runSearch", () => {
 				authorization = request.headers?.Authorization;
 				return Promise.resolve(jsonResponse({ results: [{ title: "Pi", url: "https://pi.dev/" }] }));
 			};
-			await runSearch(REQUEST, { ...searxngConfig, apiKeyEnv: "WEB_ACCESS_TEST_KEY", minIntervalMs: 0 }, undefined, {
+			await runSearch(REQUEST, { ...searxngConfig, apiKeyEnv: "WEB_ACCESS_TEST_KEY", minIntervalMs: 0 }, budgetFor(), {
 				http: runner,
 				throttle: noThrottle,
 			});
@@ -749,13 +755,15 @@ describe("runSearch", () => {
 		});
 	});
 
-	test("propagates caller cancellation", async () => {
+	test("ends the call when the turn aborts under a provider that never answers", async () => {
 		const controller = new AbortController();
-		controller.abort();
-		const runner: HttpRunner = () => Promise.reject(new HttpUnavailableError("Request failed: aborted"));
-		await expect(
-			runSearch(REQUEST, searxngConfig, controller.signal, { http: runner, throttle: noThrottle }),
-		).rejects.toThrow(WebSearchError);
+		const runner: HttpRunner = () => new Promise(() => undefined);
+		const pending = runSearch(REQUEST, searxngConfig, budgetFor(DEFAULT_SEARCH_CONFIG, controller.signal), {
+			http: runner,
+			throttle: noThrottle,
+		});
+		controller.abort(new Error("the user cancelled"));
+		await expect(pending).rejects.toThrow("the user cancelled");
 	});
 });
 
