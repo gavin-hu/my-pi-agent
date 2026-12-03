@@ -2,6 +2,11 @@
  * End-to-end wiring for the goal extension: registration, the `/goal` command
  * grammar and flow, the session hooks, the injected reminder, and the widget.
  * Pure formatting, the tool and runtime state live in their own suites.
+ *
+ * Reconstruction from a branch — `session_start`, `session_tree`, and the entry a
+ * `/goal` write leaves — is `replay.test.ts`'s: it drives the same factory through the
+ * host boundary with a branch the extension itself wrote, so those cases would build a
+ * second fixture for a fact already asserted (#1230).
  */
 import { describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
@@ -98,45 +103,6 @@ describe("goal extension registration and lifecycle", () => {
 		expect(complete("")).toEqual(["done", "clear", "help"]);
 		expect(complete("d")).toEqual(["done"]);
 		expect(complete("ship it")).toEqual([]);
-	});
-
-	test("reconstructs the goal from the branch on session start", async () => {
-		const { pi, commands } = makeFakePi();
-		goal(pi);
-		const { ctx, notifications } = fakeCtx({
-			mode: "print",
-			branch: [resultEntry(active("first")), resultEntry(done("second"))],
-		});
-
-		await emit(pi, "session_start", { reason: "startup" }, ctx);
-		await commands.get("goal").handler("", ctx);
-
-		expect(notifications.at(-1)).toBe("Goal done: second");
-	});
-
-	test("reconstructs on session_tree", async () => {
-		const { pi, commands } = makeFakePi();
-		goal(pi);
-		const { ctx, notifications } = fakeCtx({ mode: "print", branch: [resultEntry(active("branched"))] });
-
-		await emit(pi, "session_tree", {}, ctx);
-		await commands.get("goal").handler("", ctx);
-
-		expect(notifications.at(-1)).toBe("Goal (active): branched");
-	});
-
-	test("reconstructs a goal set by the /goal command from a custom entry", async () => {
-		const { pi, commands } = makeFakePi();
-		goal(pi);
-		const { ctx, notifications } = fakeCtx({
-			mode: "print",
-			branch: [{ type: "custom", customType: "goal", data: { goal: active("from command") } }],
-		});
-
-		await emit(pi, "session_start", { reason: "startup" }, ctx);
-		await commands.get("goal").handler("", ctx);
-
-		expect(notifications.at(-1)).toBe("Goal (active): from command");
 	});
 
 	test("reads a branch written by the older build", async () => {
