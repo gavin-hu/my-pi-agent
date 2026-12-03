@@ -150,6 +150,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `job`: one deferred config load per entry, so /jobs cannot read a half-built module (#1193)
+
 - `docs`: the init skill drafts a plan the plan tool now refuses (#1186)
 
 - `tui`: a docked detail pane draws one row more than the terminal holds (#1146)
