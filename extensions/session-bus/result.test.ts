@@ -12,7 +12,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { busBoard, busMessage, busSession, busStatus } from "../../test/helpers/fixtures/session-bus.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { TailResult } from "../../lib/tui/tool.ts";
-import { mailNotice, waitingNotice } from "./notice.ts";
+import { mailBurst } from "./notice.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import { messageRowLine, messageRowLines } from "./rows.ts";
 
@@ -169,53 +169,43 @@ describe("the collapsed result line", () => {
 	});
 });
 
-describe("the waiting line", () => {
-	test("counts the inbox in one line, with no bodies", () => {
-		const one = waitingNotice(1);
-		expect(one.content).toBe("[SESSION BUS] 1 message waiting — run `session read`");
-		expect(one.details.title).toBe("1 message waiting");
-		expect(one.details.items).toBeUndefined();
-		expect(waitingNotice(2).content).toContain("2 messages waiting");
-	});
-});
-
-describe("the mail notice", () => {
-	test("keeps five model lines but hands every message to the renderer", () => {
+describe("the mail burst", () => {
+	test("hands every message to the drawer and counts them all in the headline", () => {
 		const messages = Array.from({ length: 6 }, (_, index) => busMessage({ id: `${index}`, text: `message ${index}` }));
-		const notice = mailNotice(messages);
-		expect(notice.content).toContain("6 new messages:");
-		expect(notice.content).toContain("… 1 more");
-		expect(notice.content.split("\n").filter((line) => line.startsWith("- "))).toHaveLength(5);
-		expect(notice.details.items).toHaveLength(6);
+		const burst = mailBurst(messages);
+		expect(burst.headline).toBe("6 new messages");
+		expect(burst.count).toBe(6);
+		expect(burst.rows).toHaveLength(6);
+		expect(burst.ids).toHaveLength(6);
+		// Peer prose is what `session read` is for, so mail costs no body.
+		expect(burst.bodies).toBeUndefined();
+		expect(burst.wake).toBe(false);
 	});
 
-	test("names a burst of handoffs as the work it is, and says to start it", () => {
-		const notice = mailNotice([busMessage({ kind: "handoff", text: "Handoff: #4 is yours" })]);
-		expect(notice.content).toContain("1 handoff");
-		expect(notice.details.title).toBe("1 handoff");
-		expect(notice.content).toContain("A handoff is work you now own");
-		expect(notice.content).toContain("do not just acknowledge it");
+	test("names a burst of handoffs as the work it is, and carries the instruction as a body", () => {
+		const burst = mailBurst([busMessage({ kind: "handoff", text: "Handoff: #4 is yours" })]);
+		expect(burst.headline).toBe("1 handoff");
+		expect(burst.count).toBe(1);
+		expect(burst.bodies?.[0]).toContain("A handoff is work you now own");
+		expect(burst.bodies?.[0]).toContain("do not just acknowledge it");
+		// The handoff's own head follows the instruction, so the model reads both.
+		expect(burst.bodies?.[1]).toContain("Handoff: #4 is yours");
 	});
 
-	test("keeps a handoff's instruction, which sits past a message's preview limit", () => {
-		// The actionable line is last: paths and a note come first, so a 200-character
-		// preview would cut exactly the part that makes the wake useful.
-		const text = `Handoff: #4 "Billing webhook accepts orders" is yours, billing-core. Paths: ${"src/a".repeat(40)} It is already assigned to you — record the plan and start.`;
-		const notice = mailNotice([busMessage({ kind: "handoff", text })]);
-		expect(notice.content).toContain("already assigned to you");
-		expect(notice.content.length).toBeLessThan(text.length + 400);
-	});
-
-	test("leaves a mixed burst as mail, and only the hint mentions the handoff", () => {
-		const notice = mailNotice([busMessage({ kind: "handoff" }), busMessage({ kind: "event" })]);
-		expect(notice.details.title).toBe("2 new messages");
-		expect(notice.content).toContain("work you now own");
+	test("leaves a mixed burst as mail, and still says a handoff is work", () => {
+		const burst = mailBurst([busMessage({ kind: "handoff" }), busMessage({ kind: "event" })]);
+		expect(burst.headline).toBe("2 new messages");
+		expect(burst.bodies?.[0]).toContain("work you now own");
 	});
 
 	test("marks an event and neutralizes the sender", () => {
-		const notice = mailNotice([busMessage({ fromLabel: "back\u001b[31mend", kind: "event" })]);
-		expect(notice.details.items?.[0]?.severity).toBe("warn");
-		expect(notice.details.items?.[0]?.label).not.toContain("\u001b");
-		expect(notice.details.title).toBe("1 new message");
+		const burst = mailBurst([busMessage({ fromLabel: "back\u001b[31mend", kind: "event" })]);
+		expect(burst.rows[0]?.severity).toBe("warn");
+		expect(burst.rows[0]?.label).not.toContain("\u001b");
+		expect(burst.headline).toBe("1 new message");
+	});
+
+	test("a wake-mode inbox is the one mail burst that asks for a turn", () => {
+		expect(mailBurst([busMessage()], true).wake).toBe(true);
 	});
 });

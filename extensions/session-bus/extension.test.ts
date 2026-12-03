@@ -10,6 +10,7 @@ import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { waitFor } from "../../test/helpers/process.ts";
 import { namedFrom } from "../../test/helpers/team-names.ts";
+import { mountDrain } from "../../test/helpers/pending.ts";
 import sessionBus from "./index.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
@@ -35,6 +36,8 @@ function setup(dir: string) {
 		...fakePane(),
 	});
 	sessionBus(fake.pi, { bus });
+	// Delivery is the drain's now, so the pair is what these cases prove.
+	mountDrain(fake.pi);
 	const { ctx, notices } = fakeCtx({ cwd: "/repo", sessionId: "s1", sessionName: "frontend" });
 	return { ...fake, bus, ctx, notices, command: fake.commands.get("sessions") };
 }
@@ -232,14 +235,15 @@ describe("session-bus extension", () => {
 		expect(customMessages).toHaveLength(1);
 		expect(customMessages[0]?.options).toEqual({ triggerTurn: true });
 		const notice = customMessages[0]?.message;
-		expect(notice?.details.source).toBe("session-bus");
-		expect(notice?.content).toContain("[SESSION BUS]");
-		expect(notice?.content).toContain("integrator · message · contract v2 merged");
+		expect(notice?.details.source).toBe("pending");
+		expect(notice?.content).toContain("- session-bus: 1 new message");
+		// The count is what the model reads; the body it named is one `session read` away.
+		expect(notice?.details.items?.[0]?.detail).toContain("contract v2 merged");
 
-		// The waking run's turn start has no second preview; the waiting file still says its line.
+		// The waking run's turn start has no second preview and no standing line.
 		await bus.poll();
 		expect(customMessages).toHaveLength(1);
-		expect((await emitFirst(pi, "before_agent_start", {}, ctx))?.message.content).toContain("message waiting");
+		expect(await emitFirst(pi, "before_agent_start", {}, ctx)).toBeUndefined();
 
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
@@ -260,18 +264,13 @@ describe("session-bus extension", () => {
 		expect(customMessages).toEqual([]);
 
 		const first = await emitFirst(pi, "before_agent_start", {}, ctx);
-		expect(first?.message.content).toContain("verify-billing · ask · is checkout.ts free?");
-		expect(first?.message.content).toContain(
-			"Read them with `session read`; every file is kept, so the read can be repeated.",
-		);
+		expect(first?.message.content).toContain("new message");
 		await bus.read(1);
-		expect((await emitFirst(pi, "before_agent_start", {}, ctx))?.message.content).toContain("message waiting");
-		// The read keeps the file, so the standing line keeps naming it; clearing the mail is a
-		// person's door, and the line goes with the file.
-		const [kept] = (await bus.peek()).mail;
-		if (!kept) throw new Error("the message was not kept");
-		await bus.discard([kept.id]);
+		// No standing line: the count was the whole notice, so a session already told about
+		// its mail is not told again on every turn.
 		expect(await emitFirst(pi, "before_agent_start", {}, ctx)).toBeUndefined();
+		// The read keeps the file: clearing the mail is a person's door.
+		expect((await bus.peek()).mail).toHaveLength(1);
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
 	});
@@ -293,9 +292,9 @@ describe("session-bus extension", () => {
 		await emit(pi, "agent_settled", { aborted: false }, ctx);
 		expect(customMessages).toHaveLength(1);
 		expect(customMessages[0]?.options).toEqual({ triggerTurn: true });
-		expect(customMessages[0]?.message.content).toContain("mid-turn");
-		// The settle retry already reported it; the waiting file still says its line.
-		expect((await emitFirst(pi, "before_agent_start", {}, ctx))?.message.content).toContain("message waiting");
+		expect(customMessages[0]?.message.content).toContain("new message");
+		// The settle retry already reported it, and nothing stands in its place.
+		expect(await emitFirst(pi, "before_agent_start", {}, ctx)).toBeUndefined();
 		// Announcing never consumes, and the read keeps every file: the file still says its line
 		// until a person clears it.
 		expect((await bus.peek()).mail).toHaveLength(1);
@@ -321,7 +320,7 @@ describe("session-bus extension", () => {
 		expect(bus.pending()).toHaveLength(1);
 
 		const reported = await emitFirst(pi, "before_agent_start", {}, ctx);
-		expect(reported?.message.content).toContain("after the abort");
+		expect(reported?.message.content).toContain("new message");
 
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
@@ -344,7 +343,7 @@ describe("session-bus extension", () => {
 		await emit(pi, "agent_settled", { aborted: false }, ctx);
 		expect(customMessages).toHaveLength(1);
 		expect(customMessages[0]?.options).toEqual({ triggerTurn: true });
-		expect(customMessages[0]?.message.content).toContain("already here");
+		expect(customMessages[0]?.message.content).toContain("new message");
 
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
@@ -365,7 +364,7 @@ describe("session-bus extension", () => {
 		expect(customMessages).toEqual([]);
 
 		const reported = await emitFirst(pi, "before_agent_start", {}, ctx);
-		expect(reported?.message.content).toContain("next turn");
+		expect(reported?.message.content).toContain("new message");
 
 		await peer.stop();
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);

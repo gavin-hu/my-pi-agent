@@ -69,7 +69,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 ## 包含内容
 
-22 个扩展、4 个随包技能，以及 2 个主题，按它们所服务的工作分组。
+23 个扩展、4 个随包技能，以及 2 个主题，按它们所服务的工作分组。
 每个扩展在 `docs/extensions/` 下的页面提供完整的工具与命令说明，并以能力表开头。
 
 ### 规划与委派
@@ -83,6 +83,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | [`question`](./docs/extensions/question.md) | `question` | 向你提出带标签选项的结构化问题，并等待回答。 |
 | [`job`](./docs/extensions/job.md) | `job`, `/jobs` | 在后台运行长时 shell 命令；查看日志、等待或结束它们。 |
 | [`watch`](./docs/extensions/watch.md) | `watch`, `/watchers` | 跟踪文件或命令输出，匹配到行时提醒你，或把该行交给智能体。 |
+| [`pending`](./docs/extensions/pending.md) | — | 把作业、匹配、邮件与审阅意见合成一条通知：按来源计数，并给出展开它的命令。 |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions`（屏幕） | 协调同一仓库上的并行会话：对等会话、简短消息、收件箱与路径声明。 |
 | [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |
 | [`board`](./docs/extensions/board.md) | `board`、`card`、`git`、`/board`、`/lead` | 每个仓库一块共享看板：整块列表、按 id 的单张卡片，由人签名。 |

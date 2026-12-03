@@ -11,8 +11,9 @@ read its log, wait for it, or kill it.
 - **`/jobs` is the one screen**: running jobs first, then recent ones, each row
   showing its id, a command label, and how long it has run, with the focused row
   adding the directory, outcome, and last output line.
-- **A finish can reach you**: reported at the next turn, or — with `wake` — it
-  raises a turn as soon as the agent is idle.
+- **A finish can reach you**: the next turn opens with a count of what finished and
+  `` `job logs <id>` ``, or — with `wake` — the finish raises a turn as soon as the
+  agent is idle, carrying its last line.
 - **`detached` keeps the job when the session ends** — the store's daemon holds it
   on every platform.
 

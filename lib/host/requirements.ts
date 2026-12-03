@@ -158,10 +158,7 @@ export interface ExtensionReport {
 
 // --- The table --------------------------------------------------------------
 
-/**
- * The `git` binary, described in terms of the extension that needs it. One
- * shared sentence would name another extension's features in this one's report.
- */
+/** The `git` binary, described by the extension that needs it, so no report names another's features. */
 function gitCheck(enables: string): BinaryCheck {
 	return {
 		kind: "binary",
@@ -260,6 +257,7 @@ export const REQUIREMENTS: Readonly<Record<string, ExtensionRequirements>> = {
 		optional: [gitCheck("project-scope memory under the repository root")],
 	},
 	context: {},
+	pending: {},
 	"session-bus": {},
 	wechat: {
 		optional: [

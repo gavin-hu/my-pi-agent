@@ -79,7 +79,7 @@ Then, from inside Pi:
 
 ## What you get
 
-22 extensions, 4 packaged skills, and 2 themes, grouped by the work they serve.
+23 extensions, 4 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -88,15 +88,16 @@ and command surface, opening with its capabilities.
 | Extension | Tools and commands | What it does |
 |---|---|---|
 | [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `/plans`, `--plan` | Read-only planning: investigate, then approve before it lands. |
-| [`subagent`](./docs/extensions/subagent.md) | `subagent` | Delegate to a specialist agent in its own process — single, parallel, or chained. |
-| [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list with one item in progress, in a one-line widget. |
-| [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | A durable session objective, kept in a widget and restated each turn. |
+| [`subagent`](./docs/extensions/subagent.md) | `subagent` | Delegate to a specialist agent in its own process: single, parallel, chained. |
+| [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list, one item in progress, in a one-line widget. |
+| [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | A durable objective, kept in a widget and restated each turn. |
 | [`question`](./docs/extensions/question.md) | `question` | Ask structured questions with labelled options, and wait for the answer. |
-| [`job`](./docs/extensions/job.md) | `job`, `/jobs` | Run long-lived shell commands in the background: read the log, wait, or kill. |
+| [`job`](./docs/extensions/job.md) | `job`, `/jobs` | Run long-lived shell commands in the background: read the log, wait, kill. |
 | [`watch`](./docs/extensions/watch.md) | `watch`, `/watchers` | Tail a file or command; alert you or hand a match to the agent. |
-| [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, path claims. |
-| [`serve`](./docs/extensions/serve.md) | — | One loopback server, so `/board`, `/browse` and a plan review share a port. |
-| [`board`](./docs/extensions/board.md) | `board`, `card`, `git`, `/board`, `/lead` | One board per repository: the collection, one card by id, a lead whose pen signs. |
+| [`pending`](./docs/extensions/pending.md) | — | One notice for what is pending: a count per source and how to expand it. |
+| [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, claims. |
+| [`serve`](./docs/extensions/serve.md) | — | One loopback server: `/board`, `/browse` and a plan review share a port. |
+| [`board`](./docs/extensions/board.md) | `board`, `card`, `git`, `/board`, `/lead` | One board per repository: cards by id, and a lead whose pen signs. |
 | [`team`](./docs/extensions/team.md) | `/team` | The lead's round over that board, and its membership. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 
@@ -105,25 +106,25 @@ and command surface, opening with its capabilities.
 | Extension | Tools and commands | What it does |
 |---|---|---|
 | [`worktree`](./docs/extensions/worktree.md) | `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree` | Work in an isolated `git worktree` on its own branch; the tools follow. |
-| [`rewind`](./docs/extensions/rewind.md) | `/rewind`, `↺ N` status chip | Snapshot before each prompt's first change; restore code, conversation, or both. |
+| [`rewind`](./docs/extensions/rewind.md) | `/rewind`, `↺ N` status chip | Snapshot before each prompt's first change; restore code, conversation, both. |
 | [`memory`](./docs/extensions/memory.md) | `memory`, `/memory` | Durable cross-session notes as markdown you can read and edit. |
 
 ### Reach the world
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | Search the web and fetch a page as readable text, with paging and `find`. |
+| [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | Search the web; fetch a page as text, with paging and `find`. |
 | [`file-browse`](./docs/extensions/file-browse.md) | `/browse` | A loopback, read-only browser for the working directory, with Markdown preview. |
-| [`code-review`](./docs/extensions/code-review.md) | `code_review`, `/review` | A diff review page: comment on a line, then send the notes back to the session. |
-| [`file-read`](./docs/extensions/file-read.md) | `read_doc` | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX, paged. |
+| [`code-review`](./docs/extensions/code-review.md) | `code_review`, `/review` | A diff review page: comment on a line, then send the notes back. |
+| [`file-read`](./docs/extensions/file-read.md) | `read_doc` | Extract text from a PDF, DOCX, DOC, ODT, RTF, or XLSX, paged. |
 | [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | Open or reveal a file or directory in the OS's own application. |
-| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to the live session: message in, answer out. |
+| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to this session: message in, answer out. |
 
 ### Chrome and upkeep
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with the `doctor`, `settings`, `skills`, `update`, and `upgrade` subcommands), `run_doctor` | The visible layer: header, footer, transcript blocks, the settings screen, notifications — and `bytefly.json`, the config every extension reads. |
+| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with the `doctor`, `settings`, `skills`, `update`, and `upgrade` subcommands), `run_doctor` | The visible layer: header, footer, transcript blocks, settings, notifications, and `bytefly.json`, the config every extension reads. |
 
 ### Skills
 
