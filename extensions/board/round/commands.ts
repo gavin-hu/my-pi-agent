@@ -14,6 +14,7 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "../../../lib/session/who.ts";
+import { lazy } from "../../../lib/core/lazy.ts";
 import {
 	createDeliver,
 	createRegister,
@@ -87,10 +88,11 @@ export function registerCommands(
 	 * The standing's door, loaded by the first join that asks for it rather than at registration.
 	 *
 	 * `lib/workflow/standing.ts` is a store file plus the roster read, and a session that never joins
-	 * should not pay for either — the same reason `round.ts` is reached from its handler here.
+	 * should not pay for either — the same reason `round.ts` is reached from its handler here. `lazy`
+	 * and not a `??=` closure over the load: this command's path has no entry record to reach, and a
+	 * cached rejection would be this file's for the life of the process (#1206).
 	 */
-	let standingDoor: Promise<typeof import("./standing.ts")> | undefined;
-	const standing = (): Promise<typeof import("./standing.ts")> => (standingDoor ??= import("./standing.ts"));
+	const standing = lazy(() => import("./standing.ts"));
 	pi.registerCommand(TEAM_COMMAND, {
 		// The line and the guideline are the same sentence: `/team` is where a lead reads the round, and
 		// `lib/workflow/round-text.ts` owns what it is called.
@@ -138,7 +140,7 @@ export function registerCommands(
 					.join(" ")
 					.trim();
 				const me = await session.who(ctx, ctx.cwd);
-				const door = await standing();
+				const door = await standing.get();
 				// The take decides the name before anything is written, so a refused one is a record that
 				// never changed — the same order every locked write keeps, done before the bus is asked at all.
 				const { namePool } = await import("../../../lib/workflow/join.ts");
