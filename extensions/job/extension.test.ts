@@ -12,6 +12,7 @@ import { createFakePi, emit, emitFirst, type AnyHandler, recordSent } from "../.
 import { mountCustom } from "../../test/helpers/context.ts";
 import { makeCtx, jobRecord } from "../../test/helpers/fixtures/job.ts";
 import { createFakeJobRuntime, type FakeJobRuntime } from "../../test/helpers/fixtures/job-runtime.ts";
+import { waitFor } from "../../test/helpers/process.ts";
 
 /** A context message as the notices case reads it: its source tag and its text. */
 interface NoticeMessage {
@@ -310,6 +311,8 @@ describe("jobs extension", () => {
 		runtime.setStatus(ctx);
 		expect(statuses.get("jobs-failure")).toBe("✗ 1");
 		for (const handler of (pi.handlers.get("session_shutdown") ?? []) as AnyHandler[]) await handler({}, ctx);
+		// The runtime's close is bounded and backgrounded, so the chip clears behind the handler.
+		await waitFor(() => !statuses.has("jobs") && !statuses.has("jobs-failure"));
 		expect(statuses.has("jobs")).toBe(false);
 		expect(statuses.has("jobs-failure")).toBe(false);
 	});

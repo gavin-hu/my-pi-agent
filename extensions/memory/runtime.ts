@@ -118,6 +118,8 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 	let entries: MemoryEntries = { project: [], global: [] };
 	let problems: Record<MemoryScope, NoteProblem[]> = { project: [], global: [] };
 	let stamps: Record<MemoryScope, MemoryFileStamp | undefined> = { project: undefined, global: undefined };
+	/** Bumped by `reset`, so a store read that was in flight when the session ended is abandoned. */
+	let generation = 0;
 	/** The label this session's writes carry; unresolved until `setActor` lands. */
 	let actor: Promise<string | undefined> = Promise.resolve(undefined);
 	/** The same label once it resolved, for a report that cannot await one. */
@@ -230,8 +232,12 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 	let reading: Promise<string | undefined> = Promise.resolve(undefined);
 
 	async function readStores(cwd: string, isTrusted: boolean): Promise<string | undefined> {
+		const mine = generation;
 		trusted = isTrusted;
 		const resolved = await resolveMemoryPaths(pi, cwd);
+		// A shutdown reset the view while this read was waiting: nothing from the ended session
+		// may land after it, which is why shutdown no longer waits for the read (see index.ts).
+		if (mine !== generation) return undefined;
 		paths = resolved;
 		const warnings: string[] = [];
 		const read = (scope: MemoryScope): NoteLine[] => {
@@ -362,6 +368,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			return added.existing === undefined ? { moved } : { moved, existing: added.existing };
 		},
 		reset: () => {
+			generation += 1;
 			paths = undefined;
 			config = DEFAULT_MEMORY_CONFIG;
 			trusted = false;

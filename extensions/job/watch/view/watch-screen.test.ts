@@ -6,6 +6,7 @@ import { GLYPHS, STATUS_KEYS } from "../../../../lib/tui/glyphs.ts";
 import { createFakePi, emit, emitFirst, fakeTheme } from "../../../../test/helpers/fakes.ts";
 import { withEnv } from "../../../../test/helpers/env.ts";
 import { makeCtx, makeHarnessSuite, makeWatchRecord as record } from "../../../../test/helpers/fixtures/watch.ts";
+import { waitFor } from "../../../../test/helpers/process.ts";
 import { DEFAULT_CONFIG } from "../config.ts";
 import { registerWatch as watch, watchBurst } from "../register.ts";
 import { mountDrain } from "../../../../test/helpers/pending.ts";
@@ -188,6 +189,8 @@ describe("watch extension", () => {
 		expect(statuses.get(STATUS_KEYS.watchMatches)).toBe(`${GLYPHS.warn} 1`);
 
 		await emit(pi, "session_shutdown", {}, ctx);
+		// The runtime's close is bounded and backgrounded, so the chip clears behind the handler.
+		await waitFor(() => !statuses.has(STATUS_KEYS.watch) && !statuses.has(STATUS_KEYS.watchMatches));
 		expect(statuses.has(STATUS_KEYS.watch)).toBe(false);
 		expect(statuses.has(STATUS_KEYS.watchMatches)).toBe(false);
 	});

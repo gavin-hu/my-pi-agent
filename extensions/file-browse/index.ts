@@ -17,6 +17,7 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { effectiveRealCwd, isExtensionEnabled } from "../../lib/host/env.ts";
 import type { Launch } from "../../lib/browser.ts";
+import type { Teardown } from "../../lib/host/teardown.ts";
 import type { ServeConfig } from "./config/config.ts";
 import type { FileServer, RootReaders } from "./transport/server.ts";
 
@@ -49,6 +50,8 @@ function baseOf(ctx: ExtensionContext): string {
 export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	if (!isExtensionEnabled("file-browse")) return;
 	let running: RunningServer | undefined;
+	/** The close seam, loaded with the first close so a session that never browsed pays nothing. */
+	let teardown: Teardown | undefined;
 	/** The session this page serves as; the mount lands on its one server. */
 	let sessionId = "";
 
@@ -57,7 +60,10 @@ export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}
 		if (!current) return false;
 		running = undefined;
 		current.off();
-		await current.server.close();
+		teardown ??= (await import("../../lib/host/teardown.ts")).createTeardown();
+		await teardown.close("file-browse", () => current.server.close(), {
+			notify: (line) => current.ctx.ui.notify(line, "warning"),
+		});
 		return true;
 	};
 
@@ -256,7 +262,8 @@ export default function fileBrowser(pi: ExtensionAPI, deps: FileBrowserDeps = {}
 		sessionId = ctx.sessionManager.getSessionId();
 	});
 
-	pi.on("session_shutdown", async () => {
-		await stop();
+	pi.on("session_shutdown", () => {
+		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
+		void stop().catch(() => {});
 	});
 }
