@@ -99,6 +99,9 @@ function namedElsewhere(path: string, name: string): string | undefined {
  * A path is data: `posixPath` normalises the spelling before anything reads it, so one card earns
  * one scope whatever machine typed it, and a bare `extensions/<name>` counts as that extension
  * because a card whose paths are directories names it just as clearly as one whose paths are files.
+ * That hint is the surface rather than one vote in the count above: it names every file under it,
+ * so no list of riders outvotes it — #1183's `extensions/plan` stood for 34 changed files and lost
+ * 1-to-4 to four doc and asset paths, landing `merge(docs)` over a plan feature.
  */
 export function landScope(card: Pick<Card, "title" | "paths">): string {
 	const paths = card.paths.map(posixPath);
@@ -113,7 +116,11 @@ export function landScope(card: Pick<Card, "title" | "paths">): string {
 			const elsewhere = paths.filter(
 				(path) => namedElsewhere(path, first) !== undefined && !(own && areaOf(path) === "test"),
 			).length;
-			if (names.length >= elsewhere) return first;
+			// A hint that is the extension's own directory names every file under it, so it is the surface
+			// rather than one vote in this count: #1183's `extensions/plan` stood for 34 changed files and
+			// lost 1-to-4 to its riders, while #931's `extensions/wechat/boundary.test.ts` was one file.
+			const whole = paths.includes(`extensions/${first}`);
+			if (whole || names.length >= elsewhere) return first;
 		}
 	}
 
