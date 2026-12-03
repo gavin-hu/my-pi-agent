@@ -539,6 +539,7 @@ export const LIB_SUITES: readonly string[] = [
 	"session/record",
 	"session/peer",
 	"session/roster",
+	"session/activity",
 	"team/teammate",
 	"session/mail",
 	"session/ledger",

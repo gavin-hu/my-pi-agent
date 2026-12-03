@@ -121,6 +121,37 @@ describe("the mark a record earns", () => {
 		}
 	});
 
+	test("says working in the slot the marks use, and only beside a fresh heartbeat", () => {
+		const working = busSession({ label: "backend", id: "fedcba654321", turnAt: NOW - 1_000 });
+		expect(markOf(peerRow(working).session)).toBe("working");
+		// Both surfaces say it, and the row says nothing else about a peer that is simply there.
+		expect(sessionRowLine(peerRow(working), fakeTheme, 80)).toContain("working");
+		expect(formatStatus(board(working), NOW)).toContain("backend");
+		expect(
+			formatStatus(board(working), NOW)
+				.split("\n")
+				.filter((line) => line.includes("backend"))
+				.join("\n"),
+		).toContain("working");
+		// The stamp a crashed session left behind is not a turn anyone is in.
+		const quiet = busSession({ label: "backend", id: "fedcba654321", state: "quiet", turnAt: NOW - 1_000 });
+		expect(markOf(peerRow(quiet).session)).toBeUndefined();
+	});
+
+	test("counts the answers a peer owes beside the mail it is owed", () => {
+		const peer = busSession({ label: "backend", id: "fedcba654321", unread: 2 });
+		const line = sessionRowLine(peerRow({ ...peer, owed: 2 }), fakeTheme, 80);
+		// The two directions of one debt, in the cell that already counts them.
+		expect(line).toContain("2 unread");
+		expect(line).toContain("2 ask");
+		expect(line).not.toContain("1 ask");
+		const listing = formatStatus(board({ ...peer, owed: 1 }), NOW)
+			.split("\n")
+			.filter((entry) => entry.includes("backend"))
+			.join("\n");
+		expect(listing).toContain("1 ask owed");
+	});
+
 	test("sits beside the unread count rather than replacing it", () => {
 		const peer = busSession({ label: "backend", id: "fedcba654321", state: "gone", unread: 2 });
 		const line = sessionRowLine(peerRow(peer), fakeTheme, 80);

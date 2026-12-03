@@ -12,7 +12,7 @@
  * and the prune stays with the next tool or command call.
  */
 
-import { readMailLedger, unaccountedOf, untoldIn } from "../../lib/session/ledger.ts";
+import { owedAsks, readMailLedger, unaccountedOf, untoldIn } from "../../lib/session/ledger.ts";
 import type { RosterState } from "../../lib/session/roster.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
@@ -48,12 +48,19 @@ export function createStatusReader(options: StatusReaderOptions): StatusReader {
 	function rowsOf(
 		rows: readonly SessionRecord[],
 		untoldOf: (id: string) => number,
-	): Array<SessionRecord & { unread: number; state: RosterState }> {
+		owedOf: (id: string) => number,
+	): Array<SessionRecord & { unread: number; state: RosterState; owed?: number }> {
 		const at = now();
 		const mine = record();
 		return rows.map((row) => {
 			const session = mine !== undefined && row.id === mine.id ? mine : row;
-			return { ...session, unread: untoldOf(session.id), state: stateOf(session, at) };
+			const owed = owedOf(session.id);
+			return {
+				...session,
+				unread: untoldOf(session.id),
+				state: stateOf(session, at),
+				...(owed === 0 ? {} : { owed }),
+			};
 		});
 	}
 
@@ -96,7 +103,12 @@ export function createStatusReader(options: StatusReaderOptions): StatusReader {
 			return {
 				me: { id: me.id, label: me.label },
 				onBus: me.onBus,
-				sessions: rowsOf(sessions, (id) => untoldIn(mail, id)),
+				sessions: rowsOf(
+					sessions,
+					(id) => untoldIn(mail, id),
+					// What each row's owner owes this session: the same ledger, read from the other end.
+					(id) => owedAsks(mail, me.id, id),
+				),
 				...(unaccounted.count > 0 ? { unaccounted } : {}),
 				...(refused.length === 0 ? {} : { unreadable: refused }),
 				claims,

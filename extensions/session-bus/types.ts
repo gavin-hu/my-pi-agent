@@ -102,7 +102,13 @@ export interface SessionStatus {
 	me: { id: string; label: string };
 	/** False while this session has only read the bus: it joins by naming itself. */
 	onBus: boolean;
-	sessions: Array<SessionRecord & { unread: number; state: RosterState }>;
+	/**
+	 * The asks this session sent that row's owner has not answered, absent when there are none.
+	 *
+	 * The other end of the debt `overdue` counts: an ask is one recipient's obligation, so this is the
+	 * edge between two sessions rather than a total — which is what a row can act on.
+	 */
+	sessions: Array<SessionRecord & { unread: number; state: RosterState; owed?: number }>;
 	/**
 	 * The mail on this bus whose recipient's record is not here, absent when there is none.
 	 *
