@@ -19,6 +19,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import sessionBus from "./index.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
+import type { BusStore } from "./store.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -109,5 +110,38 @@ describe("the /sessions door", () => {
 		// A door with no words has nothing to complete: `Tab` leaves the typed text alone.
 		expect(command.getArgumentCompletions).toBeUndefined();
 		await bus.stop();
+	});
+
+	test("says a refusal once, because the sentence it reports names the bus itself", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const fake = createFakePi();
+		// The cast names the guarantee: the start calls `ensure` first and, once it refuses, reads nothing
+		// else from the store — which is the whole of what this case holds.
+		const busted = {
+			ensure: async () => {
+				throw new Error("EACCES: permission denied");
+			},
+		} as unknown as BusStore;
+		const bus = createSessionBus({} as ExtensionAPI, {
+			dir,
+			repo: { root: "/repo", key: "shared" },
+			now: () => NOW,
+			heartbeatMs: 0,
+			watchMs: 0,
+			store: busted,
+		});
+		sessionBus(fake.pi, { bus });
+		const { ctx, notices } = fakeCtx({ cwd: "/repo", sessionId: "s-live", mode: "json" });
+		const command = fake.commands.get("sessions") as SessionsCommand | undefined;
+		if (!command) throw new Error("sessions command not registered");
+
+		await command.handler("", ctx as ExtensionContext);
+
+		// The runtime's sentence, whole and alone: the door adds no name of its own on top of it.
+		expect(notices.map((entry) => entry.message)).toEqual([
+			"the session bus store could not be opened: EACCES: permission denied",
+		]);
+		// The rule, held separately from the wording: a re-worded refusal cannot bring the prefix back.
+		expect(notices.some((entry) => entry.message.startsWith("Session bus: "))).toBe(false);
 	});
 });
