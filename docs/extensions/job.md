@@ -85,6 +85,12 @@ until it turns, so a crash under a live child leaves no row reading `running`.
 across once, its `registry-*.json` files becoming job directories. Watchers are live
 state in memory, so a resumed session starts with none.
 
+**When it does not answer.** A connect, a subscribe and a reply each carry a bound, so a
+daemon that is there and silent becomes a line in the result — `the job daemon did not
+answer a \`start\` within 15000 ms` — rather than a call that never returns. That socket
+is given up and the next call dials again, so a daemon that came up late is reached and
+one that is gone is replaced.
+
 ## Limits
 
 - stdin is a pipe, not a terminal: line-oriented programs work, full-screen ones do

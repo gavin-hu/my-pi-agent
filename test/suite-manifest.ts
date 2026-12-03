@@ -199,6 +199,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	goal: ["format", "tools", "runtime", "record", "extension"],
 	job: [
 		"daemon-client",
+		"dial",
 		"launch",
 		"daemon/adopt",
 		"daemon/import",
