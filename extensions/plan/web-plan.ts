@@ -64,6 +64,12 @@ export interface PlanRenderDeps {
 	 * the terminal review renders, so the two surfaces cannot word it differently.
 	 */
 	promise?(): readonly BandLine[];
+	/** The field notes the plan carries, so the band draws them after every repaint. */
+	fieldNotes?(): readonly unknown[];
+	/** Draw each row's notes and its "+" control, on the band this frame just built. */
+	renderFieldNotes?(band: ClientNode): void;
+	/** Open the composer on a promise row: the pointer's way into a field note. */
+	openField?(from: ClientNode): void;
 	/** The cards under one block, and the loose ones that lost their anchor. */
 	renderComments(scope: ClientNode, line: number, label: string): void;
 	renderCommentCards(scope: ClientNode, list: readonly unknown[]): void;
@@ -117,12 +123,18 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 		if (line.kind === "run") {
 			const run = el("div", "bf-promise__run");
 			run.textContent = `$ ${line.text}`;
+			// Every row a reader can see is a row a note can name: the page anchors a composer here,
+			// and the store refuses a field or an item the plan draws no line for.
+			run.setAttribute("data-field", line.kind);
+			if (line.index !== undefined) run.setAttribute("data-index", String(line.index));
 			band.appendChild(run);
 			continue;
 		}
 		if (line.kind === "over" || line.kind === "because") {
 			const sub = el("div", "bf-promise__sub");
 			sub.textContent = `${line.kind}: ${line.text}`;
+			sub.setAttribute("data-field", line.kind);
+			if (line.index !== undefined) sub.setAttribute("data-index", String(line.index));
 			band.appendChild(sub);
 			continue;
 		}
@@ -135,6 +147,10 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 		}
 		const row = el("div", "bf-promise__row");
 		row.setAttribute("data-kind", line.kind);
+		// The field a note names, and the item within it: the same pair the store checks a note
+		// against, so the page cannot offer a row the plan would refuse.
+		row.setAttribute("data-field", line.kind);
+		if (line.index !== undefined) row.setAttribute("data-index", String(line.index));
 		// The first row of each kind is where the rail's entry lands: a group of checks is one
 		// place to jump to, not four.
 		const anchor = groupIds[line.kind];
@@ -208,7 +224,13 @@ export function renderPlanFrame(
 	// not a block, so it carries no comment anchor and no `data-line` — a reader meets it before the
 	// work, which is the order the decision is made in.
 	const promise = deps.promise?.() ?? [];
-	if (promise.length > 0) planEl.appendChild(promiseBand(promise));
+	if (promise.length > 0) {
+		const band = promiseBand(promise);
+		planEl.appendChild(band);
+		// The notes on those rows, and the control that writes one: drawn from the page's list, so
+		// this frame and the next agree about what a reader has already written.
+		deps.renderFieldNotes?.(band);
+	}
 	for (let index = 0; index < blocks.length; index++) {
 		const block = blocks[index];
 		if (block === undefined || block.kind === "blank") continue;

@@ -54,9 +54,9 @@ describe("review composer lifecycle", () => {
 				refusal: "Add or discard the comment you are writing.",
 				setStatus: (text: string, kind?: string) => painted.push({ text, kind }),
 				saveDraft: () => painted.push({ text: "saved" }),
-				open: (_wrap: unknown, _block: unknown, quote: string, initial?: string) => opened.push({ quote, initial }),
+				open: (_target: unknown, quote: string, initial?: string) => opened.push({ quote, initial }),
 				...over,
-			} as Parameters<typeof closeComposer>[0] & { open: (w: unknown, b: unknown, q: string, i?: string) => void },
+			} as Parameters<typeof closeComposer>[0] & { open: (t: unknown, q: string, i?: string) => void },
 		};
 	};
 
@@ -114,7 +114,7 @@ describe("review composer lifecycle", () => {
 		const opened: string[] = [];
 		const blocks = [node()];
 		const planEl = { querySelector: () => blocks[0], querySelectorAll: () => blocks };
-		const subject = deps({ planEl, open: (_w: unknown, _b: unknown, quote: string) => opened.push(quote) });
+		const subject = deps({ planEl, open: (_t: unknown, quote: string) => opened.push(quote) });
 		// Nothing active: it becomes the first block, and that is what gets the composer.
 		expect(commentOnActive(subject.value, -1, [{ start: 8 }])).toBe(0);
 		expect(opened).toEqual([""]);

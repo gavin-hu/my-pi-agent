@@ -13,8 +13,20 @@ import { pageSource } from "../../lib/core/text.ts";
 import type { ClientNode } from "../../lib/web/client-runtime.ts";
 import { blockAtLine, blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 
+/** What opening a composer takes: the anchor, a quote, and any draft. */
+export interface ComposerTarget {
+	/** The element the composer hangs under: a block's wrap, or a promise row. */
+	wrap: ClientNode;
+	/** The block it comments on, when it comments on prose. */
+	block?: IslandBlock;
+	/** The promise row it is about, when it is about a field: the kind the band drew. */
+	field?: string;
+	/** The 0-based item within the field, for the kinds that have one. */
+	index?: number;
+}
+
 /** What opening a composer takes: the block, its island entry, a quote, and any draft. */
-export type OpenComposer = (wrap: ClientNode, block: IslandBlock, quote: string, initial?: string) => void;
+export type OpenComposer = (target: ComposerTarget, quote: string, initial?: string) => void;
 
 /** What the lifecycle reads of the page. Built where the state lives, once per call. */
 export interface ComposerDeps {
@@ -27,6 +39,8 @@ export interface ComposerDeps {
 	setStatus(text: string, kind?: string): void;
 	saveDraft(): void;
 	open: OpenComposer;
+	/** Open on a promise row, for a draft this tab was typing when it reloaded. */
+	openField?(row: ClientNode, initial: string): void;
 }
 
 /**
@@ -60,13 +74,24 @@ export function closeComposer(deps: ComposerDeps): void {
  */
 export function reopenComposer(
 	deps: ComposerDeps,
-	typing: { anchor: number; quote?: string; text?: string } | undefined,
+	typing: { anchor?: number; field?: string; index?: number; quote?: string; text?: string } | undefined,
 	settled: { saved: boolean; approved: boolean; closed: boolean },
 	blocks: readonly IslandBlock[],
 ): void {
 	if (!typing || settled.saved || settled.approved || settled.closed) return;
-	const target = blockAtLine(deps.planEl, blocks, typing.anchor);
-	if (target) deps.open(target.wrap, target.block, typing.quote || "", typing.text);
+	// The quote a block comment carries, read once for the branch below.
+	const quote = typing.quote || "";
+	if (typing.anchor !== undefined) {
+		const target = blockAtLine(deps.planEl, blocks, typing.anchor);
+		if (target) deps.open({ wrap: target.wrap, block: target.block }, quote, typing.text);
+		return;
+	}
+	// A note the tab was typing reopens on its row: the row carries the field and the item, so a
+	// reload lands the caret back where it was rather than on the block above it.
+	if (typing.field === undefined) return;
+	const at = typing.index === undefined ? "" : `[data-index="${typing.index}"]`;
+	const row = deps.planEl ? deps.planEl.querySelector(`[data-field="${typing.field}"]${at}`) : null;
+	if (row) deps.openField?.(row, typing.text || "");
 }
 
 /**
@@ -84,7 +109,7 @@ export function commentOnActive(deps: ComposerDeps, activeIndex: number, blocks:
 	const wrap = blockElements(deps.planEl)[Math.max(0, index)];
 	if (!wrap) return index;
 	const target = blockAtLine(deps.planEl, blocks, Number(wrap.getAttribute("data-line")));
-	if (target) deps.open(target.wrap, target.block, "");
+	if (target) deps.open({ wrap: target.wrap, block: target.block }, "");
 	return index;
 }
 

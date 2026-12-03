@@ -34,6 +34,7 @@ import { sanitizeLine, shortenPath } from "../../lib/core/text.ts";
 
 import { isContainedPlan, isPlanFileName, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "../../lib/plans/paths.ts";
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
+import type { FieldNote } from "./field-note.ts";
 import { pageRevision } from "./plan-text.ts";
 import { extractSections } from "./headings.ts";
 import { extractPlanSteps, matchesStepText, setStepStatuses, type StepUpdate } from "./steps.ts";
@@ -148,12 +149,16 @@ export interface PlanStore {
 	 * Replace the comments of `options.author` (the owner when absent) and keep every other
 	 * writer's, writing only into the revision `options.expect` names when it is given — the
 	 * check and the write share one turn of the per-plan queue.
+	 *
+	 * `options.notes` are the field notes the same page wrote: they ride this call because they are
+	 * the same save, the same revision guard and the same byte cap, and neither channel may land
+	 * without the other.
 	 */
 	saveFeedback(
 		cwd: string,
 		planPath: string,
 		annotations: PlanAnnotation[],
-		options?: { author?: string; expect?: string },
+		options?: { author?: string; expect?: string; notes?: readonly FieldNote[] },
 	): Promise<StoredPlan>;
 	/**
 	 * The line a one-time migration wants reported, or undefined.
@@ -480,7 +485,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 		cwd: string,
 		planPath: string,
 		annotations: PlanAnnotation[],
-		options: { author?: string; expect?: string } = {},
+		options: { author?: string; expect?: string; notes?: readonly FieldNote[] } = {},
 	): Promise<StoredPlan> => {
 		const { writeAtomic } = await import("./plan-files.ts");
 		const resolved = await queueKey(cwd, planPath);
@@ -505,7 +510,12 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 				return who === "" || who === author;
 			});
 			const settle = author === "" ? annotations.filter((annotation) => normalizeAuthor(annotation.author) !== "") : [];
-			const content = formatFeedback(plan.content, own, { author, settle });
+			const annotated = formatFeedback(plan.content, own, { author, settle });
+			// A field note is the same save: it lands after the markers, under the same guard and cap.
+			const content =
+				options.notes === undefined
+					? annotated
+					: (await import("./field-note.ts")).withFieldNotes(annotated, options.notes, author);
 			// The same cap `write` keeps: a page can hold more comments than a plan may carry, and
 			// a file past this limit is one `write` then refuses to refine — the plan would be
 			// stuck behind its own comments. Checked here, inside the queue and before the write.

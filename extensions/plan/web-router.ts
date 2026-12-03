@@ -33,6 +33,7 @@ import {
 } from "../../lib/http/index.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../lib/web/index.ts";
 import { coerceAnnotations, type PlanAnnotation } from "./feedback.ts";
+import { coerceFieldNotes, type FieldNote } from "./field-note.ts";
 import type { ReviewCaller, ReviewRole } from "./types.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
@@ -69,8 +70,16 @@ export interface ReviewContext {
 	 *
 	 * The revision is the page's own (`ReviewPageData.rev`): a save that does not match it is
 	 * a page whose plan moved, and the store answers `409` from inside its write turn.
+	 *
+	 * `notes` are the field notes the same page wrote, and they ride the same write: one save,
+	 * one revision guard, one byte cap, and neither channel can land without the other.
 	 */
-	save: (annotations: PlanAnnotation[], caller: ReviewCaller, rev: string) => Promise<SaveResult>;
+	save: (
+		annotations: PlanAnnotation[],
+		notes: readonly FieldNote[],
+		caller: ReviewCaller,
+		rev: string,
+	) => Promise<SaveResult>;
 	/** Start sharing the review, or report why it cannot be shared. */
 	share: () => Promise<ShareResult>;
 	/** Mint one more reviewer link, so each teammate holds their own. */
@@ -90,7 +99,7 @@ export interface ReviewContext {
 /** The annotations a body held and the write's own report, or the refusal to send instead. */
 export type Settled =
 	| { response: ServeResponse }
-	| { annotations: PlanAnnotation[]; result: Extract<SaveResult, { ok: true }> };
+	| { annotations: PlanAnnotation[]; notes: FieldNote[]; result: Extract<SaveResult, { ok: true }> };
 
 /** One request a route may act on, after the dispatcher's guards and body read. */
 export interface RouteRequest {
@@ -153,16 +162,18 @@ async function settleAnnotations(ctx: ReviewContext, caller: ReviewCaller, body:
 	} catch {
 		return { response: jsonError(400, "The request body must be JSON.") };
 	}
-	const record = parsed as { annotations?: unknown; rev?: unknown } | null;
+	const record = parsed as { annotations?: unknown; notes?: unknown; rev?: unknown } | null;
 	const annotations = coerceAnnotations(record?.annotations);
 	if (!annotations) return { response: jsonError(400, "The annotations are malformed.") };
+	const notes = coerceFieldNotes(record?.notes);
+	if (!notes) return { response: jsonError(400, "The field notes are malformed.") };
 	const rev = typeof record?.rev === "string" && REVISION.test(record.rev) ? record.rev : undefined;
 	if (rev === undefined) {
 		return { response: jsonError(400, "The page did not say which revision it rendered; reload it and review again.") };
 	}
-	const result = await ctx.save(annotations, caller, rev);
+	const result = await ctx.save(annotations, notes, caller, rev);
 	if (!result.ok) return { response: jsonError(result.status, result.message) };
-	return { annotations, result };
+	return { annotations, notes, result };
 }
 
 /** The 403 for a route the caller's role may not use, or nothing when it may. */
