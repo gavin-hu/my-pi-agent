@@ -73,7 +73,8 @@ The Team tab draws a row per machine saying when it was last seen, and names it 
 
 It also carries what its session was told, and that is what unread counts: `session read` marks its
 burst told, so the number falls with nothing deleted, and both surfaces draw that one number.
-A notice previews five messages, so `session read` is what shows the rest; a file this build
+The next turn opens with one line from [`pending`](./pending.md) — `session-bus: N new
+messages — session read` — and a handoff carries its own head, because that is work; a file this build
 cannot parse is named rather than counted, and its TTL is the only thing that ends it. Mail whose
 recipient's record was pruned has no row to hang a number on: `session status` names it under
 `Unaccounted (N)`, and the board's Unaccounted tab rows it, `x` to clear one. A heartbeat ends

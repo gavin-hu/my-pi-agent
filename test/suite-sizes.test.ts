@@ -90,7 +90,7 @@ const LONG_SUITES: Record<string, number> = {
 	"lib/host/requirements.test.ts": 680,
 	// 657 -> 610: the `createRolePolicy` cases left with the role table they proved; the modes
 	// those doors now belong to are proved in `test/effects.test.ts`, record by record.
-	"lib/host/platform.test.ts": 610,
+	"lib/host/platform.test.ts": 583,
 	// 1245 -> 1125: the status controller's lifecycle moved to its own suite when a
 	// navigation case here needed room (#947); the split lands the pair of keys once, so the
 	// entry falls rather than the number being raised.
@@ -128,7 +128,7 @@ const LONG_SUITES: Record<string, number> = {
  * runtime double moved to `test/helpers/plan-command.ts` (#862), and the `any` ban's pass took 124
  * more off it.
  */
-const LONG_SUITE_TOTAL = 46272;
+const LONG_SUITE_TOTAL = 46245;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 
