@@ -44,7 +44,6 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/board/view/behaviour.test.ts": 695,
 	"extensions/board/view/pages.test.ts": 610,
 	"extensions/bytefly/block/block.test.ts": 561,
-	"extensions/bytefly/chrome.test.ts": 1185,
 	"extensions/bytefly/doctor/doctor.test.ts": 511,
 	"extensions/bytefly/footer/footer.test.ts": 2031,
 	"extensions/bytefly/notify/notify.test.ts": 424,
