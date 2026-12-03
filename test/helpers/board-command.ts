@@ -134,6 +134,14 @@ export function fakeBoardSession(name = "agent-slead"): BoardSession & {
 		holder: async () => undefined,
 		holderLabel: async () => undefined,
 		now: () => 0,
+		// The guard is nobody's question here: a start asks for the baseline and a turn asks for the clause,
+		// and the page's words answer neither.
+		primeRules: async () => {
+			throw new Error("the page's words must not read the rules' files");
+		},
+		rules: async () => {
+			throw new Error("the page's words must not read the rules' files");
+		},
 		// A page's words name no machine: this board reads no identity.
 		host: async () => undefined,
 		who: async () => ({ id: "s-lead", name }),

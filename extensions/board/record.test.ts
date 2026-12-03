@@ -45,6 +45,8 @@ function board() {
 		holder: (cwd: string, card: Card) => harness.runtime.holder(cwd, card),
 		holderLabel: (cwd: string, raw: string | undefined) => harness.runtime.holderLabel(cwd, raw),
 		now: () => NOW,
+		primeRules: () => harness.runtime.primeRules(),
+		rules: () => harness.runtime.rules(),
 		host: () => harness.runtime.host(),
 		who: async () => ({ id: ME.id, name: ME.label }),
 		team: { last: () => undefined, record: () => {} },
