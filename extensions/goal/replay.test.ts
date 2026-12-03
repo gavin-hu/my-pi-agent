@@ -115,4 +115,21 @@ describe("goal through one session", () => {
 		expect(railOf(revived)).toBeUndefined();
 		expect(revived.record.notifications.at(-1)).not.toContain("Goal (active)");
 	});
+
+	test("a session that ended clears the rail, refuses a call, and still replays", async () => {
+		const live = await openSession(goal);
+		await live.call(GOAL_TOOL, { objective: "ship it" });
+		const rail = railOf(live);
+
+		await live.shutdown();
+
+		expect(live.closed).toBe(true);
+		expect(railOf(live)).toBeUndefined();
+		// Acting on a session that is gone is refused rather than quietly allowed...
+		await expect(live.call(GOAL_TOOL, { objective: "again" })).rejects.toThrow(/shut down/);
+
+		// ...and the end of a session is not the loss of its record: the next one reads the branch.
+		const revived = await live.restart();
+		expect(railOf(revived)).toBe(rail);
+	});
 });
