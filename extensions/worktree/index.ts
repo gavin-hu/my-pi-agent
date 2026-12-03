@@ -188,7 +188,7 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		// first use: the registration graph pays for nothing a fresh start does not run.
 		if (event.reason !== "startup") {
 			// A shutdown's unlock may still be running behind its deadline: wait for it inside a
-			// bounded window before reconciling, so two incarnations never race one lock (#1199).
+			// bounded window before reconciling, so two incarnations never race one lock (#1201).
 			await (await teardownOf()).reclaim("worktree");
 			const { reconcileOwnLocks } = await import("./locks.ts");
 			const reconciled = await reconcileOwnLocks(pi, ctx);
@@ -204,7 +204,7 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 	pi.on("session_shutdown", (_event, ctx) => {
 		// Release our lock but never remove the worktree on shutdown; cleanup is
 		// an explicit exit or `/worktree prune`. The unlock runs behind the deadline, so a
-		// git exec that never answers cannot hold `/reload` (#1199).
+		// git exec that never answers cannot hold `/reload` (#1201).
 		const state = getActive();
 		if (state && !state.borrowed && state.lockReason) {
 			void teardownOf()

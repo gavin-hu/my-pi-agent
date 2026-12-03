@@ -205,7 +205,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	});
 	pi.on("session_tree", (_event, ctx) => runtime.restore(ctx));
 	pi.on("session_shutdown", (_event, ctx) => {
-		// The close is bounded and backgrounded; the host gets nothing to await (#1199).
+		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void web.closeAll().catch(() => {});
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;

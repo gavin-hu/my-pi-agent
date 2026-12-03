@@ -96,7 +96,7 @@ export default function memory(pi: ExtensionAPI): void {
 	pi.on("session_shutdown", () => {
 		// The reset is synchronous, and `readStores` checks the generation before it assigns:
 		// nothing from this session can repopulate the view after it ended, and the host has
-		// nothing to await (#1199).
+		// nothing to await (#1201).
 		runtime.reset();
 	});
 }

@@ -78,7 +78,7 @@ export default function serve(pi: ExtensionAPI): void {
 
 	pi.on("session_shutdown", (_event, ctx) => {
 		const id = ctx.sessionManager.getSessionId();
-		// The close is bounded and backgrounded; the host gets nothing to await (#1199).
+		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void registry.closeSession(id, (line) => ctx.ui.notify(line, "warning")).catch(() => {});
 		cwds.delete(id);
 		contexts.delete(id);

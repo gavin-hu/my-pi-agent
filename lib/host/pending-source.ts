@@ -170,7 +170,7 @@ export function registerPendingChannel(
 
 	pi.on("session_shutdown", (event) => {
 		// The host gets nothing to await: abort the start, release the listeners now, and let
-		// the runtime's own close run behind the teardown deadline (#1199).
+		// the runtime's own close run behind the teardown deadline (#1201).
 		generation += 1;
 		armed?.abort();
 		armed?.done.catch(() => {});
