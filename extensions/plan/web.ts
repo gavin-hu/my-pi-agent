@@ -22,6 +22,7 @@ import {
 	type ServeResponse,
 } from "../../lib/http/index.ts";
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/core/timer.ts";
+import { createTeardown } from "../../lib/host/teardown.ts";
 import { mintToken } from "../../lib/http/index.ts";
 import { stripFeedback, type PlanAnnotation } from "./feedback.ts";
 import type { PlanStore, StoredPlan } from "./plans.ts";
@@ -181,6 +182,8 @@ const PLAN_POLL_MS = 1000;
 
 export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): PlanWebReview {
 	const sessions = new Set<PlanReviewSession>();
+	/** The close seam: a review server stops behind the deadline, never on the host's clock. */
+	const teardown = createTeardown();
 	// What each running review can do about sharing; the session itself stays the
 	// four things a caller awaits and closes.
 	const shares = new Map<PlanReviewSession, ShareSession>();
@@ -519,7 +522,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		stopSharing: async () => controls()?.stop(),
 		shareState: () => controls()?.state(),
 		closeAll: async () => {
-			await Promise.all([...sessions].map((session) => session.close()));
+			await teardown.close("plan", () =>
+				Promise.all([...sessions].map((session) => session.close())).then(() => undefined),
+			);
 		},
 	};
 }

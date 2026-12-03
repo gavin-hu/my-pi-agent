@@ -204,8 +204,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		void import("./prune.ts").then((prune) => prune.sweepQuietly(pi, cwd)).catch(() => undefined);
 	});
 	pi.on("session_tree", (_event, ctx) => runtime.restore(ctx));
-	pi.on("session_shutdown", async (_event, ctx) => {
-		await web.closeAll();
+	pi.on("session_shutdown", (_event, ctx) => {
+		// The close is bounded and backgrounded; the host gets nothing to await (#1199).
+		void web.closeAll().catch(() => {});
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;
 		ctx.ui.setStatus(STATUS_KEYS.planMode, undefined);

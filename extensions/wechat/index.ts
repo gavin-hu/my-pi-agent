@@ -20,6 +20,7 @@ import { isPidAlive } from "../../lib/host/spawn.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import type { Bridge, BridgeState } from "./bridge.ts";
+import type { StartHandle, Teardown } from "../../lib/host/teardown.ts";
 import type { MediaSweep } from "./state/media-sweep.ts";
 import type { WechatClient, WechatClientOptions } from "./transport/client.ts";
 import { registerCommands, type CommandDeps, type StartOutcome } from "./commands/commands.ts";
@@ -273,7 +274,8 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 	 * start opens rather than reporting one that is not there yet.
 	 */
 	const settle = async (): Promise<void> => {
-		await starting?.catch(() => undefined);
+		await beginning?.catch(() => undefined);
+		await starting?.done.catch(() => undefined);
 		await building?.catch(() => undefined);
 	};
 
@@ -289,8 +291,21 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 	};
 
 	/** Open the poller for an account the session binds, replacing what this runtime ran. */
-	const open = async (ctx: ExtensionContext, key: string): Promise<void> => {
+	const open = async (ctx: ExtensionContext, key: string, signal?: AbortSignal): Promise<void> => {
+		// The close seam exists before any bridge can, so a shutdown never has to load it.
+		const seam = await closeSeam();
+		// The previous session's close may still be in flight: wait for it inside its own budget
+		// rather than opening a second poller onto the account it is releasing (#1199).
+		await seam.reclaim("wechat");
+		if (stopped || signal?.aborted) return;
 		const built = bridge ?? (await ensure(ctx));
+		if (stopped || signal?.aborted) {
+			// A shutdown landed while the graph was loading: the poller this built must not
+			// outlive the session it was opened for.
+			forget();
+			await built.close();
+			return;
+		}
 		built.open();
 		boundTo = key;
 		// The sweep follows the connection: a start prunes what the last one left, and a
@@ -306,7 +321,8 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 	 * this runtime opened. The bound account must still be the stored one, because
 	 * a binding names an account rather than a token.
 	 */
-	const applyBinding = async (ctx: ExtensionContext): Promise<void> => {
+	const applyBinding = async (ctx: ExtensionContext, signal?: AbortSignal): Promise<void> => {
+		if (signal?.aborted) return;
 		if (ctx.mode !== "tui" && ctx.mode !== "rpc") return;
 		const wanted = bindingOf(ctx);
 		if (wanted === boundTo) return;
@@ -341,17 +357,36 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 	 * `session_start`, a command, and a tool that all arrive mid-build must see the
 	 * same start, or two of them could open two pollers.
 	 */
-	let starting: Promise<void> | undefined;
-	const start = (ctx: ExtensionContext): Promise<void> => {
-		starting ??= applyBinding(ctx)
-			.catch(() => {
+	let starting: StartHandle | undefined;
+	let beginning: Promise<void> | undefined;
+	/** A start that lands after its session's shutdown must not open a poller for a dead runtime. */
+	let stopped = false;
+	/** The close seam, loaded with the first start so a session that never ran WeChat pays nothing. */
+	let teardown: Teardown | undefined;
+	const closeSeam = async (): Promise<Teardown> =>
+		(teardown ??= (await import("../../lib/host/teardown.ts")).createTeardown());
+	const start = (ctx: ExtensionContext): void => {
+		// One start at a time: a command or a tool that arrives mid-build joins the handle the
+		// session already began.
+		if (beginning !== undefined || starting !== undefined) return;
+		stopped = false;
+		const begun = (async () => {
+			const seam = await closeSeam();
+			if (stopped) return;
+			const handle = seam.start((signal) => applyBinding(ctx, signal));
+			handle.done.catch(() => {
 				// The start reports its own failures; a rejected promise nothing awaits must not
 				// become an unhandled rejection that takes the session down.
-			})
-			.finally(() => {
-				starting = undefined;
 			});
-		return starting;
+			starting = handle;
+			void handle.done.then(() => {
+				if (starting === handle) starting = undefined;
+			});
+		})();
+		beginning = begun;
+		void begun.finally(() => {
+			if (beginning === begun) beginning = undefined;
+		});
 	};
 
 	/**
@@ -461,20 +496,36 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		ctxRef = ctx;
 		void start(ctx);
 	});
-	pi.on("session_shutdown", async () => {
+	/** Close the bridge behind the deadline; the handler that asks returns before this settles. */
+	const closeBridge = (closing: Bridge | undefined, notify: (line: string) => void): void => {
+		void (async () => {
+			const seam = teardown ?? (await closeSeam());
+			await seam.close("wechat", () => closing?.close(), { notify });
+		})().catch(() => {});
+	};
+
+	pi.on("session_shutdown", () => {
 		// Shutdown is emitted before the host resets the UI, so the chip is still ours to clear.
 		ctxRef?.ui.setStatus(STATUS_KEYS.wechat, undefined);
-		try {
-			// A session can end while its deferred start is still opening: waiting for it here
-			// is what keeps a bridge that lands afterwards from polling a dead runtime.
-			await starting;
-			await bridge?.shutdown();
-		} finally {
-			// The binding stays on the branch, so a resume reopens what a shutdown
-			// closed; only `/wechat stop` and `/wechat logout` unbind.
-			forget();
-			starting = undefined;
-			ctxRef = undefined;
-		}
+		stopped = true;
+		const ui = ctxRef?.ui;
+		// A session can end while its deferred start is still opening: abort it synchronously,
+		// and the close runs behind the deadline rather than on the host's clock (#1199).
+		starting?.abort();
+		starting?.done.catch(() => {});
+		const closing = bridge;
+		closeBridge(closing, (line) => {
+			try {
+				ui?.notify(line, "warning");
+			} catch {
+				// A host without a status line must not make a miss a crash.
+			}
+		});
+		// The binding stays on the branch, so a resume reopens what a shutdown
+		// closed; only `/wechat stop` and `/wechat logout` unbind.
+		forget();
+		starting = undefined;
+		beginning = undefined;
+		ctxRef = undefined;
 	});
 }

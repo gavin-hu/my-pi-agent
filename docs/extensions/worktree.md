@@ -94,6 +94,8 @@ it behind your back.
 - The tool is unavailable while planning: plan mode hides the whole tool, and
   `/worktree` still reads the inventory.
 - It is not a branch manager: no rename, rebase, merge, or push.
+- A shutdown releases the lock behind a 250 ms deadline; a git call that misses it
+  leaves the lock for the next start to reclaim.
 - If another extension owns `bash`, set `skipOverrides` and that tool runs in the
   main checkout, unguarded for relative paths.
 

@@ -73,6 +73,8 @@ account), `state.json` (cursor, owner, reply token, recently handled ids; mode
 
 - One account is polled by one session at a time; a second start is refused
   rather than competing.
+- A shutdown stops the poller behind a 250 ms deadline; a poll still running is
+  abandoned, and the next start reclaims the lock.
 - A token can expire: the chip reads `✆ wechat expired`, and `/wechat login` then
   `/wechat start` is the fix.
 - Chat text is plain: no Markdown rendering on the phone, and replies over
