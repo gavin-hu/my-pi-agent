@@ -11,7 +11,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
-import { busBoard, busClaim, busMessage, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
+import { busBoard, busClaim, busMessage, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import { sessionRows } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import { SessionListComponent } from "./session-list.ts";
@@ -234,7 +234,7 @@ describe("a press on the board", () => {
 		return { status: { ...busBoard(), ...overrides }, messages };
 	}
 
-	function screen(initial: BoardSnapshot, recorded: Recorded, scope?: "inbox" | "unaccounted"): SessionListComponent {
+	function screen(initial: BoardSnapshot, recorded: Recorded, scope?: "inbox" | "store"): SessionListComponent {
 		return new SessionListComponent({
 			board: initial,
 			theme: fakeTheme,
@@ -297,6 +297,18 @@ describe("a press on the board", () => {
 		view.handleInput("m");
 		expect(view.render(80).join("\n")).toContain("That is a message: only an ask is answered.");
 		expect(recorded.replies).toEqual([]);
+	});
+
+	test("x on a dead record in the Store tab asks, then removes it and shows the line", async () => {
+		const recorded = events();
+		const dead = busSession({ label: "backend", id: "fedcba654321", state: "gone", unread: 0 });
+		const view = screen(board({ sessions: [dead], claims: [] }), recorded, "store");
+		view.handleInput("x");
+		expect(view.render(80).join("\n")).toContain("Remove backend's record? It holds no unread mail. y/N");
+		view.handleInput("y");
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(recorded.removed).toEqual(["fedcba654321"]);
 	});
 
 	test("x on a session row says the door, and never touches the bus", () => {

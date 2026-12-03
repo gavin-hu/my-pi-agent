@@ -33,12 +33,13 @@ import {
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
 import type { VerbPress } from "../../../lib/tui/verbs.ts";
+import { storeCounts, storeRows } from "./store.ts";
 import { BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The scopes `Tab` cycles through. */
-export type BoardScope = "sessions" | "inbox" | "unaccounted" | "claims";
+export type BoardScope = "sessions" | "inbox" | "store" | "claims";
 
-const SCOPE_ORDER: readonly BoardScope[] = ["sessions", "inbox", "unaccounted", "claims"];
+const SCOPE_ORDER: readonly BoardScope[] = ["sessions", "inbox", "store", "claims"];
 
 /** The word the frame is titled with, whatever scope is showing. */
 const FRAME_TITLE = "Sessions";
@@ -46,14 +47,14 @@ const FRAME_TITLE = "Sessions";
 const SCOPE_TITLE: Readonly<Record<BoardScope, string>> = {
 	sessions: FRAME_TITLE,
 	inbox: "Inbox",
-	unaccounted: "Unaccounted",
+	store: "Store",
 	claims: "Claims",
 };
 
 const SCOPE_EMPTY: Readonly<Record<BoardScope, string>> = {
 	sessions: "No sessions on this bus yet. `/team join` puts you on it.",
 	inbox: "No unread mail.",
-	unaccounted: "No mail without a record: every message on this bus has a session.",
+	store: "Nothing here is nobody's: every record and every message has an owner.",
 	claims: "No claims.",
 };
 
@@ -181,14 +182,10 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 				return sessionRows(this.board?.status).map((row) => ({ kind: "session", row }));
 			case "inbox":
 				return (this.board?.messages ?? []).map((message) => ({ kind: "message", message, held: true }));
-			case "unaccounted":
-				// The page the status read already parsed: mail no record holds has no inbox to peek, so
-				// it arrives on the snapshot rather than as a second read.
-				return (this.board?.status.unaccounted?.messages ?? []).map((entry) => ({
-					kind: "message",
-					message: entry.message,
-					held: false,
-				}));
+			case "store":
+				// The pile the clock still owns: dead records, and the mail their loss left unheld. Both
+				// arrive on the snapshot the poll already paid for, so the tab costs no second read.
+				return storeRows(this.board?.status);
 			case "claims":
 				return (this.board?.status.claims ?? []).map((claim) => ({ kind: "claim", claim }));
 		}
@@ -254,12 +251,16 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 				if (watching) cells.push(this.watchCell(watching));
 				return cells;
 			}
-			case "unaccounted": {
+			case "store": {
+				// Two counts because they are two kinds a person ends differently, and the page's own
+				// total counts files: the difference is what this build cannot read, kept beside them.
+				const counts = storeCounts(this.board?.status);
 				const page = this.board?.status.unaccounted;
-				const cells = [paint(this.theme, "meta", plural(rows.length, "message"))];
-				// The page's count counts files, so the difference is the ones this build cannot read — the
-				// number a sweep still ends, kept beside the rows it cannot draw.
-				const unreadable = (page?.count ?? 0) - rows.length;
+				const cells = [
+					paint(this.theme, "meta", plural(counts.records, "gone record")),
+					paint(this.theme, "meta", plural(counts.messages, "unheld message")),
+				];
+				const unreadable = (page?.count ?? 0) - counts.messages;
 				if (unreadable > 0) cells.push(paint(this.theme, "warn", plural(unreadable, "unreadable file")));
 				if (watching) cells.push(this.watchCell(watching));
 				return cells;

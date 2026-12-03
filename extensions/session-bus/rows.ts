@@ -14,14 +14,13 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { clipText, formatAge, plural, sanitizeLine } from "../../lib/core/text.ts";
-import { type PresenceWord, presenceWord } from "../../lib/session/activity.ts";
 import { peerMark, type RosterState } from "../../lib/session/roster.ts";
 import { clip, usableWidth } from "../../lib/tui/fit.ts";
 import { GLYPH_GAP, GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { listRow, statusRow } from "../../lib/tui/rows.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import type { TailRowLine } from "../../lib/tui/tool.ts";
-import { ageText, messageMeta, UNACCOUNTED_PREVIEW } from "./format.ts";
+import { ageText, messageMeta, type PresenceWord, presenceWord, UNACCOUNTED_PREVIEW } from "./format.ts";
 import { shortId } from "./protocol.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus, UnaccountedMessage } from "./types.ts";
 

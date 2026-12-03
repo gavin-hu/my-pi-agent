@@ -12,7 +12,7 @@
 
 import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../lib/core/text.ts";
 import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/session/mail.ts";
-import { presenceWord } from "../../lib/session/activity.ts";
+import { type PeerMark, peerMark, type RosterState } from "../../lib/session/roster.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
 import type { BusMessage, ClaimRecord, SessionStatus, UnaccountedPage } from "./types.ts";
@@ -43,6 +43,32 @@ export function messageMeta(message: BusMessage): string {
 /** The paths a message carries, sanitized and joined, or an empty string when it names none. */
 export function messagePaths(message: BusMessage): string {
 	return message.paths?.length ? message.paths.map((path) => sanitizeLine(path)).join(", ") : "";
+}
+
+/**
+ * The word a record's row carries: a mark when the next call acts on one, `working` inside a live
+ * turn, and nothing at all for a session that is simply there.
+ *
+ * The order is the rule. A dead process outranks the stamp it left behind — a crashed session's
+ * `turnAt` is not a turn anyone is in. A peer whose mail waits is said before the work it is in the
+ * middle of, because the mark is what a caller acts on. And an idle peer is every peer, so a word on
+ * every row would say nothing.
+ *
+ * Here rather than in `lib/session/roster.ts`, which owns the mark: the roster is at the line bar,
+ * and a module the entry pays for before its first draw is a budget that may only fall. This is the
+ * bus's row vocabulary — `peerMark` is still the roster's — so it costs the registration graph
+ * nothing, and a second screen that wants it lifts it then.
+ */
+export type PresenceWord = PeerMark | "working";
+
+/** The word a record's row carries, or undefined when it earns none. */
+export function presenceWord(
+	session: { state: RosterState | undefined; listening?: boolean; turnAt?: number },
+): PresenceWord | undefined {
+	const mark = peerMark(session);
+	if (mark !== undefined) return mark;
+	// Only a live record is at work: the heartbeat is the gate, so a stale stamp never reads as busy.
+	return session.state === "live" && session.turnAt !== undefined ? "working" : undefined;
 }
 
 /**
