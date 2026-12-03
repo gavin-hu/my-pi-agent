@@ -60,8 +60,9 @@ lookup, every redirect hop, the body read, and a PDF parse are its stages, so a
 dependency that never answers cannot park the session. A call that runs out says
 which stage it lost to — `web_fetch ran out of its 20000 ms budget at the read
 stage (web-access.fetch.timeoutMs); it got as far as resolve → read.` The HTML
-parse runs in process and cannot be interrupted, so that stage is checked before
-it starts rather than cut short.
+pass runs in process but carries its own step budget, linear in the body it reads,
+so a hostile page truncates its text and says so rather than holding the main
+thread; the deadline still checks the stage before the pass starts.
 
 **Security.** Only `http(s)` URLs, transport headers refused, request bodies
 capped, and every redirect hop re-validated against loopback, private, link-local,
@@ -74,6 +75,10 @@ out; DNS rebinding remains a residual risk.
   list; SearXNG or Brave is one setting away.
 - Extraction prefers `<main>`/`<article>` and strips navigation, but a merged
   table cell, a nested table, or an image with no alt text is lost.
+- The HTML pass has one step budget derived from the page's own length. A body past
+  it is cut short and its text ends with the sentence saying extraction stopped, so
+  a truncated page never reads as a whole one; a quote flood or an unterminated tag
+  cannot hold the session.
 - The page cache is in memory and per session, so a page can be stale within one;
   ask for a refresh.
 - A page can contain prompt-injection text; treat what it says as data, not as

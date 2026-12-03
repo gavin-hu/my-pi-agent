@@ -34,6 +34,7 @@ import {
 	type PendingCollectEvent,
 	type PendingSettleEvent,
 } from "./events.ts";
+import type { StartHandle, Teardown } from "./teardown.ts";
 
 /** What one source owes, and how it settles: the whole contract with the drain. */
 export interface PendingSourceOptions {
@@ -92,8 +93,15 @@ export function registerPendingChannel(
 	pi: Pick<ExtensionAPI, "on" | "events">,
 	{ runtime, source, pending, settle, onSessionStart, onSessionShutdown }: PendingSourceOptionsWithRuntime,
 ): PendingSource {
-	let armed: Promise<void> = Promise.resolve();
+	/** The start this session began, as a handle a shutdown aborts rather than awaits. */
+	let armed: StartHandle | undefined;
+	/** Bumped by every start and shutdown, so a load that lands afterwards arms nothing. */
+	let generation = 0;
 	let offs: Array<() => void> = [];
+	/** The close seam, loaded with the first start so a session that never started pays nothing. */
+	let seam: Promise<Teardown> | undefined;
+	const teardownOf = (): Promise<Teardown> =>
+		(seam ??= import("./teardown.ts").then((module) => module.createTeardown()));
 
 	/** The one call a runtime callback makes: nothing is collected or claimed here. */
 	const nudge = (): void => {
@@ -127,35 +135,50 @@ export function registerPendingChannel(
 		onSessionStart?.(ctx, { nudge });
 	};
 
-	pi.on("session_start", (event, ctx) => {
+	pi.on("session_start", async (event, ctx) => {
 		release();
-		armed = Promise.resolve(runtime.load(ctx, event)).then(
+		const mine = ++generation;
+		const load = Promise.resolve(runtime.load(ctx, event)).then(
 			() => {
+				// A shutdown or a newer start overtook this load: arming now would put listeners
+				// back on a session that has ended.
+				if (mine !== generation) return;
 				runtime.setStatus?.(ctx);
 				arm(ctx);
 			},
 			(error: unknown) => {
 				// The load failed: arm anyway, so a source that still has something to say
 				// is not muted for the whole session.
-				runtime.setStatus?.(ctx);
-				arm(ctx);
+				if (mine === generation) {
+					runtime.setStatus?.(ctx);
+					arm(ctx);
+				}
 				throw error;
 			},
 		);
-		armed.catch(() => {});
+		const handle = (await teardownOf()).start(() => load);
+		handle.done.catch(() => {});
+		armed?.abort();
+		armed = handle;
 	});
 
 	// Tree navigation does not change the pending records; only repaint.
 	pi.on("session_tree", async (_event, ctx) => {
-		await armed.catch(() => {});
+		await armed?.done.catch(() => {});
 		runtime.setStatus?.(ctx);
 	});
 
-	pi.on("session_shutdown", async (event) => {
-		await armed.catch(() => {});
+	pi.on("session_shutdown", (event) => {
+		// The host gets nothing to await: abort the start, release the listeners now, and let
+		// the runtime's own close run behind the teardown deadline (#1201).
+		generation += 1;
+		armed?.abort();
+		armed?.done.catch(() => {});
 		onSessionShutdown?.();
 		release();
-		await runtime.shutdown(event);
+		void teardownOf()
+			.then((teardown) => teardown.close(source, () => runtime.shutdown(event)))
+			.catch(() => {});
 	});
 
 	return { nudge };

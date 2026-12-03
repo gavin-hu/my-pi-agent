@@ -69,7 +69,7 @@ export interface ServeRegistry {
 	/** Answer one mount request: claims it synchronously, then binds. */
 	handle(request: MountRequest): void;
 	/** Close one session's socket, LAN listener included. */
-	closeSession(session: string): Promise<void>;
+	closeSession(session: string, notify?: (line: string) => void): Promise<void>;
 }
 
 /** A bind that failed, or the server it produced. */
@@ -97,6 +97,8 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 	let pinnedBy: string | undefined;
 	/** The served-page kit: one load, on the first bind, shared by every later one. */
 	const http = lazy(deps.loadServe ?? (() => import("../../lib/http/index.ts")));
+	/** The teardown seam, loaded with the first close: a socket close is the only thing it runs. */
+	const teardown = lazy(() => import("../../lib/host/teardown.ts").then((module) => module.createTeardown()));
 
 	/** Bind `session`'s server on the pin when it is this session's to take. */
 	const bind = async (session: string): Promise<Opened> => {
@@ -235,16 +237,25 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		return { kind: "mounted", mount: handed };
 	};
 
-	const closeSession = async (session: string): Promise<void> => {
+	const closeSession = async (session: string, notify?: (line: string) => void): Promise<void> => {
 		const served = sessions.get(session);
 		remembered.delete(session);
 		if (served === undefined) return;
+		// The record leaves before the socket does: a second close, a page that asks during the
+		// wait, and the chip all read state that cannot be half-applied.
 		closed(session, served);
 		served.mounts.clear();
 		served.sharedMounts.clear();
-		await served.shared?.close();
+		const shared = served.shared;
 		served.shared = undefined;
-		await served.server.close();
+		await (await teardown.get()).close(
+			"serve",
+			async () => {
+				await shared?.close();
+				await served.server.close();
+			},
+			notify === undefined ? {} : { notify },
+		);
 	};
 
 	return {

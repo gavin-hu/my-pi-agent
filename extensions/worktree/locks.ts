@@ -29,6 +29,17 @@ function listed(paths: readonly string[]): string {
 	return paths.map((path) => basename(path)).join(", ");
 }
 
+/**
+ * The deadline one git call in this reconcile gets.
+ *
+ * The shutdown side hands the host nothing to await, but this runs inside `session_start`, which Pi
+ * awaits in the same chain before a `/reload` can dismiss its box (#1201). A repository on a slow
+ * volume, or one with a wedged helper, would freeze that box exactly as a hung close did. Past this
+ * deadline the call answers nothing: the tree stays as it is and the next start reconciles again,
+ * which is the direction the unlock already takes.
+ */
+export const RECONCILE_GIT_MS = 5_000;
+
 /** What a reconcile did, in the sentences a start can print, or `undefined` when it did nothing. */
 function reconciled(
 	renewed: readonly string[],
@@ -60,8 +71,15 @@ function reconciled(
 export async function reconcileOwnLocks(pi: ExtensionAPI, ctx: ExtensionContext): Promise<string | undefined> {
 	const self = lockSelfFor(ctx);
 	const standing = process.env[ENV_ROOT];
-	const root = await settingsRootFor(pi, standing ?? ctx.cwd);
-	const entries = await listManagedWorktrees(pi, root, loadConfig(root));
+	const deadline = { timeoutMs: RECONCILE_GIT_MS };
+	// The repository key is two more git calls on the same start, and `repo-key.ts` is shared, so the
+	// deadline rides the host it reads rather than a parameter every caller would have to pass.
+	const bounded = {
+		exec: (command: string, args: string[], options: { cwd: string; timeout?: number }) =>
+			pi.exec(command, args, { ...options, timeout: options.timeout ?? RECONCILE_GIT_MS }),
+	};
+	const root = await settingsRootFor(bounded, standing ?? ctx.cwd);
+	const entries = await listManagedWorktrees(pi, root, loadConfig(root), deadline);
 	const renewed: string[] = [];
 	const released: string[] = [];
 	const failed: string[] = [];
@@ -69,12 +87,12 @@ export async function reconcileOwnLocks(pi: ExtensionAPI, ctx: ExtensionContext)
 		const lock = entry.locked;
 		if (lock === undefined || replacedSessionOf(lock, self) === undefined) continue;
 		const held = isInside(entry.path, standing ?? ctx.cwd);
-		await unlockWorktree(pi, root, entry.path);
+		await unlockWorktree(pi, root, entry.path, deadline);
 		if (held) {
 			// The tree this session stands in keeps a lock, under the reason it runs as now. A lock that
 			// will not take is the one outcome the notice must carry: the tree is open until the next
 			// start, and silence there is exactly the state this module exists to prevent.
-			if (await lockWorktree(pi, root, entry.path, lockReasonFor(ctx))) renewed.push(entry.path);
+			if (await lockWorktree(pi, root, entry.path, lockReasonFor(ctx), deadline)) renewed.push(entry.path);
 			else failed.push(entry.path);
 			continue;
 		}

@@ -20,6 +20,7 @@ import { messageOf } from "../../lib/core/errors.ts";
 import { type MountSource, mintToken } from "../../lib/http/index.ts";
 import type { IdleReason } from "../../lib/http/sink.ts";
 import { isRemoteTurn } from "../../lib/host/interaction.ts";
+import { createTeardown } from "../../lib/host/teardown.ts";
 import type { ArmTimer, RepeatTimer } from "../../lib/core/timer.ts";
 import {
 	BOARD_BASE,
@@ -139,6 +140,8 @@ export interface BoardPage {
 
 export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): BoardPage {
 	let running: { server: BoardServer; store: BoardStore; token: string } | undefined;
+	/** The close seam: a socket stops behind the deadline, and the note leaves either way. */
+	const teardown = createTeardown();
 	/** The page another session serves, when this session opened that one instead. */
 	let attachedTo: PagePointer | undefined;
 	const storeOf = async (ctx: ExtensionContext): Promise<BoardStore> => runtime.store(ctx.cwd);
@@ -155,8 +158,11 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		if (running === undefined) return false;
 		const { server, store, token } = running;
 		running = undefined;
-		await server.close();
+		// The note leaves first: a socket that misses its deadline must not keep every open tab
+		// reconnecting to a session that has ended.
+		const closing = teardown.close("board", () => server.close());
 		await clearPointer(store.dir, token);
+		await closing;
 		// Nothing about the seat moves here: the page is a view, so the one place a page closes —
 		// `stop`, the idle grace and shutdown — is not a place a grant can change (#1065).
 		return true;

@@ -229,7 +229,7 @@ describe("browse command", () => {
 		const { ctx } = fileBrowseCtx(fixture.root);
 		await runCommand(pi, "browse", "", ctx);
 		await emit(pi, "session_shutdown", {}, ctx);
-		expect(closes).toBe(1);
+		await waitFor(() => closes === 1);
 	});
 
 	test("reports the reason the session's server refused the page", async () => {

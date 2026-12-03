@@ -93,10 +93,10 @@ export default function memory(pi: ExtensionAPI): void {
 		return kept ? { messages: kept } : undefined;
 	});
 
-	pi.on("session_shutdown", async () => {
-		// A read still running lands before the reset clears it, so nothing from this session can
-		// repopulate the view after it ended.
-		await runtime.ready().catch(() => {});
+	pi.on("session_shutdown", () => {
+		// The reset is synchronous, and `readStores` checks the generation before it assigns:
+		// nothing from this session can repopulate the view after it ended, and the host has
+		// nothing to await (#1201).
 		runtime.reset();
 	});
 }

@@ -79,17 +79,18 @@ describe("wechat lifecycle", () => {
 		});
 	});
 
-	test("closes the bridge a start in flight opens after the shutdown", async () => {
+	test("a start in flight is aborted, so nothing polls after the shutdown", async () => {
 		await withAgentDir(async (dir) => {
 			writeAccount(dir);
 			const { fake, client, ctx } = open(dir, { branch: bound });
 
-			// A session that ends before its deferred start finishes: shutdown waits for the
-			// open and then closes it, so nothing is left polling a dead runtime.
+			// A session that ends before its deferred start finishes: shutdown aborts the start
+			// rather than waiting for it, so no poller is left on a dead runtime. A client that
+			// did open before the abort must have been stopped.
 			await emit(fake.pi, "session_start", { type: "session_start" }, ctx);
 			await emit(fake.pi, "session_shutdown", { type: "session_shutdown" }, ctx);
-			await waitFor(() => client.aborts() > 0);
-			expect(client.clients()).toBe(1);
+			await settle();
+			expect(client.clients() - client.aborts()).toBe(0);
 		});
 	});
 
@@ -381,6 +382,7 @@ describe("wechat lifecycle", () => {
 				{ type: "custom", customType: BINDING_ENTRY, data: { account: null } },
 			];
 			await emit(fake.pi, "session_tree", { type: "session_tree" }, ctx);
+			await waitFor(() => client.aborts() === 1);
 			expect(client.aborts()).toBe(1);
 			await emit(fake.pi, "session_shutdown", { type: "session_shutdown" }, ctx);
 		});
