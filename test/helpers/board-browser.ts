@@ -51,6 +51,17 @@ export const SUITE_PERIODS: BoardPeriods = { changeMs: 500, ageTickMs: 100 };
  * browser has painted, the second once the layout that paint asked for has settled — where the
  * `waitForTimeout(100)` these suites used to take was a guess that a loaded four-worker gate overran.
  */
+export async function typeFilter(page: Page, text: string): Promise<void> {
+	const open = await page.evaluate(
+		() => (globalThis as unknown as { bfBoard?: { paletteOpen?: () => boolean } }).bfBoard?.paletteOpen?.() ?? false,
+	);
+	if (!open) await page.click("#board-quick-open");
+	await page.fill("#board-filter", text);
+	// The gesture is type-then-close, and closing keeps the query: the page every assertion below
+	// reads is the narrowed board, with the bar's trigger saying what it is narrowed to.
+	await page.keyboard.press("Escape");
+}
+
 export async function drawn(page: Page): Promise<void> {
 	await page.evaluate(
 		() =>
@@ -228,6 +239,16 @@ export async function openBoardBrowser(options: BoardBrowserOptions): Promise<Bo
 				// The viewport is the tab's, not the document's, so a case that shrank it would draw the
 				// next one's document at that width: put it back before the reload.
 				await shared.setViewportSize(VIEWPORT);
+				// The tab is the address's too, and a reload keeps the query: a case that switched to Team
+				// would open the next one on the Team tab, and a row it drew there is not the row the next
+				// case clicked. The view goes with the viewport; the token that makes the page answer stays.
+				await shared.evaluate(() => {
+					const url = new URL((globalThis as unknown as { location: { href: string } }).location.href);
+					url.searchParams.delete("view");
+					(
+						globalThis as unknown as { history: { replaceState(data: null, title: string, url: string): void } }
+					).history.replaceState(null, "", url.toString());
+				});
 				await shared.reload({ waitUntil: "load" });
 				return landed(shared);
 			}),

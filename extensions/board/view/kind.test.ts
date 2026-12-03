@@ -9,7 +9,12 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { type BoardBrowser, BOARD_CHROME as CHROME, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
+import {
+	type BoardBrowser,
+	BOARD_CHROME as CHROME,
+	openBoardBrowser,
+	typeFilter,
+} from "../../../test/helpers/board-browser.ts";
 import { type Doc, type ElementLike } from "../../../test/helpers/board-dom.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
@@ -88,7 +93,7 @@ describe.skipIf(CHROME === undefined)("the kind on the served page", () => {
 		// The executing card's title has no `feature` in it: the only thing that answers is the
 		// kind it recorded, which is the point of teaching `matchesQuery` the word.
 		const page = await board.reuse();
-		await page.fill("#board-filter", "feature");
+		await typeFilter(page, "feature");
 		await page.waitForFunction(
 			() => {
 				const document = (globalThis as unknown as { document: Doc }).document;
