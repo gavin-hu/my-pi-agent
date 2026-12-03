@@ -38,7 +38,41 @@ export interface FieldNote {
 }
 
 /** Why a note was refused: one sentence a caller shows, and the plan untouched. */
-export class FieldNoteRefused extends Error {}
+export class FieldNoteRefused extends Error {
+	/** The status a route answers with: a note the plan cannot show is the request's fault. */
+	readonly status = 400;
+}
+
+/**
+ * The field notes a request body carried, or nothing when one of them is malformed.
+ *
+ * A page posts the list it holds on every save, so an absent `notes` key is a page that wrote
+ * none — the same request a build before this one sends.
+ */
+export function coerceFieldNotes(value: unknown): FieldNote[] | undefined {
+	if (value === undefined) return [];
+	if (!Array.isArray(value)) return undefined;
+	const notes: FieldNote[] = [];
+	for (const item of value) {
+		if (typeof item !== "object" || item === null || Array.isArray(item)) return undefined;
+		const held = item as Record<string, unknown>;
+		if (typeof held.field !== "string" || held.field === "") return undefined;
+		if (typeof held.text !== "string" || held.text.trim() === "") return undefined;
+		if (
+			held.index !== undefined &&
+			(typeof held.index !== "number" || !Number.isInteger(held.index) || held.index < 0)
+		)
+			return undefined;
+		if (held.author !== undefined && typeof held.author !== "string") return undefined;
+		notes.push({
+			field: held.field,
+			...(held.index === undefined ? {} : { index: held.index as number }),
+			text: held.text,
+			author: typeof held.author === "string" ? held.author : "",
+		});
+	}
+	return notes;
+}
 
 /** One row as a key: the kind and the item, so two notes on one row are the same key. */
 function rowKey(note: { field: string; index?: number }): string {
