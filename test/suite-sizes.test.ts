@@ -52,7 +52,6 @@ const LONG_SUITES: Record<string, number> = {
 	"extensions/bytefly/update/update.test.ts": 1171,
 	"extensions/file-browse/files/files.test.ts": 731,
 	"extensions/file-browse/transport/router.test.ts": 850,
-	"extensions/file-browse/view/pages.test.ts": 1202,
 	"extensions/plan/web-page.test.ts": 407,
 	"extensions/file-read/tool.test.ts": 599,
 	"extensions/memory/store.test.ts": 655,
