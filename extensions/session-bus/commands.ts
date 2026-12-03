@@ -16,8 +16,9 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/core/errors.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
+import { notDeliveredLine } from "../../lib/session/client.ts";
 import type { SessionChannel } from "./api.ts";
-import { formatStatus, formatWatch } from "./format.ts";
+import { formatSend, formatStatus, formatWatch } from "./format.ts";
 import { COMMAND_NAME } from "./protocol.ts";
 
 /** How often the open board re-reads the bus. */
@@ -90,6 +91,19 @@ async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext
 						if (holder.screen) await reader(holder.screen);
 						return result;
 					},
+					reply: async (message, text) => {
+						// The ask's own `about` rides the answer, so the thread stays on the card it was about.
+						const sent = await bus.send({
+							to: message.from,
+							kind: "message",
+							text,
+							replyTo: message.id,
+							...(message.about === undefined ? {} : { about: message.about }),
+						});
+						if (holder.screen) await reader(holder.screen);
+						// A failure is the sentence; a delivery is `formatSend`'s, so no surface words it twice.
+						return notDeliveredLine(sent.failed) ?? formatSend(sent.delivered, sent.messageId);
+					},
 				},
 				onClose: screen.close,
 				requestRender: screen.requestRender,
@@ -137,7 +151,7 @@ async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: Session
 		// nothing here to confirm in. The line names them, so the limit is stated rather than silent.
 		const listing = formatStatus(await bus.status(), Date.now());
 		return {
-			text: `${listing}\n\nThe board's acts are keys — \`x\` and \`w\` — and need the TUI; this listing is read-only.`,
+			text: `${listing}\n\nThe board's acts are keys — \`x\`, \`m\` and \`w\` — and need the TUI; this listing is read-only.`,
 			kind: "info",
 		};
 	});
@@ -152,7 +166,7 @@ export function registerCommands(pi: ExtensionAPI, bus: SessionChannel): void {
 			const typed = args.trim().split(/\s+/).filter(Boolean)[0];
 			if (typed !== undefined) {
 				ctx.ui.notify(
-					`sessions takes no words — the board acts with x and w; "${sanitizeLine(typed)}" was not run`,
+					`sessions takes no words — the board acts with x, m, and w; "${sanitizeLine(typed)}" was not run`,
 					"warning",
 				);
 			}

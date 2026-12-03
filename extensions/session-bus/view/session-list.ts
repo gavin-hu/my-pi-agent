@@ -32,7 +32,8 @@ import {
 	watchChip,
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
-import { BOARD_VERBS, type BoardRow, type VerbContext, type VerbPress } from "./verbs.ts";
+import type { VerbPress } from "../../../lib/tui/verbs.ts";
+import { BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The scopes `Tab` cycles through. */
 export type BoardScope = "sessions" | "inbox" | "unaccounted" | "claims";
@@ -101,6 +102,8 @@ export interface SessionListCallbacks {
 	releaseClaim(path: string): Promise<boolean>;
 	/** Discard mail by id — this inbox, or an inbox no record holds. */
 	discard(ids: readonly string[]): Promise<DiscardResult>;
+	/** Send a line back as a reply to one message, returning the line to show. */
+	reply(message: BusMessage, text: string): Promise<string>;
 }
 
 interface SessionListOptions {
@@ -368,6 +371,9 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			case "run":
 				this.runVerb(pressed.run);
 				return true;
+			case "compose":
+				this.compose(pressed.prompt, (text) => this.runVerb(() => pressed.run(text)));
+				return true;
 			case "ask":
 				this.confirm(pressed.prompt, () => this.runVerb(pressed.run));
 				return true;
@@ -387,6 +393,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			me: this.me(),
 			release: (path) => this.callbacks.releaseClaim(path),
 			discard: (ids) => this.callbacks.discard(ids),
+			reply: (message, text) => this.callbacks.reply(message, text),
 		};
 	}
 
