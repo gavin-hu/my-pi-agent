@@ -607,7 +607,11 @@ Rules:
   holds the bar for the whole tree: a capability suite and a root contract under
   `test/` are measured by one list (`declaredRootSuites()` joins it in
   `test/suite-manifest.ts`), the suites already past it are named there at their
-  height, and a named height may only fall. A suite's case count is not gated — a
+  height, and a named height may only fall. Each row records the suite's **setups**
+  too — its top-level `describe` blocks, one capability group and the world it
+  builds — at a count that may only fall for the same reason: a second world in one
+  file is what a split answers, and a hook count would see nothing, because a suite
+  here builds its fixture inline per case. A suite's case count is not gated — a
   table-driven suite hides its count — so the line count stands in for the 40 cases
   this rule used to name.
 - A card's `verify` names the size gate its work moves: a module past
