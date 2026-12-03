@@ -265,7 +265,7 @@ export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promi
  * start draws for a session on no team — and a pair that drifted would send half a reader at a
  * door their build does not have (`team` off leaves `/board`; a bus off leaves neither).
  */
-export const JOIN_DOORS = "`/team join <label>`, or `/lead` to hold the seat";
+export const JOIN_DOORS = "`/team join <label>`, or `/lead take` to hold the seat";
 
 /**
  * What a door says when the gate refuses: no record, nothing written, and where to go.

@@ -381,7 +381,7 @@ function standingLine(standing: LeadStanding, authority: BoardAuthority): string
 	// reciting what a seat would grant, because a lead that is not there grants nothing.
 	if (standing.kind !== "held") {
 		const why = standing.kind === "absent" ? "nobody holds it" : "the record cannot be read, so nobody holds it";
-		return `${LEAD_CONTEXT_MARKER} lead: none — ${why}. Nobody can sign, land or stop; \`/lead\` takes it.`;
+		return `${LEAD_CONTEXT_MARKER} lead: none — ${why}. Nobody can sign, land or stop; \`/lead take\` takes it.`;
 	}
 	const seat =
 		standing.mine === false

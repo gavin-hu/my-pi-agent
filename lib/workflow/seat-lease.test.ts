@@ -168,7 +168,7 @@ describe("the words a refusal is printed with", () => {
 		expect(refusalLine({ kind: "failed", why: "ENOSPC" }, namer, NOW)).toContain("could not be written (ENOSPC)");
 	});
 
-	test("name the door that displaces a live holder, never `/lead`, which takes no flags", () => {
+	test("name the door that displaces a live holder — `steal`, a word a person types", () => {
 		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("gavin holds it");
 		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("gavin is told");
 		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("`/lead steal` takes it over");

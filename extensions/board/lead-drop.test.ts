@@ -54,14 +54,14 @@ describe("/lead drop gives the office back", () => {
 		expect((await readSeat(await dir())).kind).toBe("none");
 		// The membership is not this door's: the same records before and after, one call apart.
 		expect(await roster()).toEqual(before);
-		expect(line).toBe("lead mode off · seat given back · still on the team");
+		expect(line).toBe("seat: given back · still on the team");
 	});
 
 	test("a second drop is nothing to give back, and says which word is the way in", async () => {
 		const { drop } = await dropFixture();
 		await drop();
 
-		expect(await drop()).toBe("lead: no seat of yours — `/lead` takes it.");
+		expect(await drop()).toBe("lead: no seat of yours — `/lead take` takes it.");
 	});
 
 	test("a drop reads the store, not the branch: a `/tree` hop cannot leave a lease behind", async () => {

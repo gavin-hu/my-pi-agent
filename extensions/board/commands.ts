@@ -11,9 +11,9 @@
  *
  * One row per word (`BOARD_WORDS`) carries its spelling, the card and term slots it takes and the flags
  * it declares, so the description, the mistype line, the completer and the parser cannot spell the
- * vocabulary differently; the lifecycle is `page.ts`'s, so the idle grace and `session_shutdown` close
- * this same server, and the two words that write a pen live in `sign.ts` and `lend.ts`, loaded by the
- * word that needs them.
+ * vocabulary differently; `LEAD_WORDS` is the same table one command over, for the words `/lead` takes;
+ * the lifecycle is `page.ts`'s, so the idle grace and `session_shutdown` close this same server, and the
+ * two words that write a pen live in `sign.ts` and `lend.ts`, loaded by the word that needs them.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
@@ -29,6 +29,58 @@ export const BOARD_COMMAND = "board";
 
 /** The lead mode's own door, beside the page's: one command each, so neither word grows a dialect. */
 export const LEAD_COMMAND = "lead";
+
+/**
+ * The words `/lead` takes, in the order a person meets them — a spelling and the one slot it takes.
+ *
+ * They live here, beside the command's own name, because this module is in the entry's registration
+ * graph and a completer answers synchronously: the body that words an answer is `import()`ed, so a
+ * vocabulary living with it could not complete a keystroke. `lead-command.ts` keys its runners by this
+ * table's own element type, so a word added here fails the build until it has an answer — and the
+ * parser, the usage line, the typo line, the completer and the description read this one list instead
+ * of spelling it again.
+ */
+export const LEAD_WORDS = [
+	{ word: "take" },
+	{ word: "drop" },
+	{ word: "steal" },
+	{ word: "hand", arg: "peer" },
+] as const;
+
+/** One word `/lead` takes: its spelling, and the slot after it when it takes one. */
+export type LeadWord = (typeof LEAD_WORDS)[number];
+
+/** The spellings alone, which is what a table of answers is keyed by. */
+export type LeadSpelling = LeadWord["word"];
+
+/** A word as the usage line spells it: `hand <peer>`, and `take` alone. */
+export function leadSpelling(row: LeadWord): string {
+	return "arg" in row ? `${row.word} <${row.arg}>` : row.word;
+}
+
+/**
+ * Every word this door takes, as one sentence: what a typo is answered with.
+ *
+ * The bare word leads because it is the read — the one call that asks rather than acts — and it is
+ * spelled without a slot, so a reader sees that the question is a word of its own.
+ */
+export function leadHelp(): string {
+	const spelled = ["`/lead`", ...LEAD_WORDS.map((row) => `\`/lead ${leadSpelling(row)}\``)];
+	return `${spelled.slice(0, -1).join(", ")} or ${spelled[spelled.length - 1] ?? ""}`;
+}
+
+/**
+ * What a `/lead ` prefix completes to: the words this door takes, and nothing else.
+ *
+ * Only the first word completes. A peer is a name the roster holds, so a list from this command would
+ * be a second roster and a stale one.
+ */
+export function leadCompletions(prefix: string): { value: string; label: string }[] | null {
+	const text = prefix.trimStart().toLowerCase();
+	if (text.includes(" ")) return null;
+	const words = LEAD_WORDS.map((row) => row.word).filter((word) => word.startsWith(text));
+	return words.length === 0 ? null : words.map((value) => ({ value, label: value }));
+}
 
 /** The page's one flag: it is the door under every word, so it is a flag rather than a row. */
 export const TEAM_FLAG = "--team";

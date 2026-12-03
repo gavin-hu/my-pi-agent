@@ -80,7 +80,7 @@ describe("the word a take prints", () => {
 
 		// The take writes the lease and nothing else: the word a reader gets is the roster's row for
 		// this id, so no write had to invent one.
-		expect(text).toContain("seat: tom · lease 10m");
+		expect(text).toContain("seat: tom · 10m left");
 		expect((await made.lease())?.holder).toEqual({ id: ME });
 	});
 
@@ -180,7 +180,7 @@ describe("a board with no bus", () => {
 		const { text } = await made.runtime.acquire(made.ctx);
 
 		// A solo board still seats a lead: the word is the one `shortId` states, and no write invented one.
-		expect(text).toContain(`seat: ${shortId(ME)} · lease 10m`);
+		expect(text).toContain(`seat: ${shortId(ME)} · 10m left`);
 		expect(text).not.toContain("gavin");
 	});
 });
