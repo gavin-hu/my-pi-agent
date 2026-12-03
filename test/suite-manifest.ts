@@ -249,6 +249,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"stray-field",
 		"config",
 		"record",
+		"ledger",
 		"minimal-install",
 		"plans",
 		"policy",
