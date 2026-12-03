@@ -26,6 +26,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
+import type { Teardown } from "../../lib/host/teardown.ts";
 import { checkCheckout, repoRoot, unlockWorktree } from "./git.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable } from "./guard.ts";
 import {
@@ -81,6 +82,10 @@ export function formatWorktreeSection(state: WorktreeState): string {
 
 export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }: WorktreeRegistration): void {
 	registerRootTools(pi, { getRoot, getSkipOverrides }, { createBuiltin });
+	/** The close seam, loaded with the first shutdown that has a lock to release. */
+	let teardown: Teardown | undefined;
+	const teardownOf = async (): Promise<Teardown> =>
+		(teardown ??= (await import("../../lib/host/teardown.ts")).createTeardown());
 
 	pi.registerFlag("worktree", {
 		description: "Create or enter a git worktree at session start",
@@ -182,6 +187,9 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		// stands in renewed, the rest released — before the environment below is cleared. Loaded on
 		// first use: the registration graph pays for nothing a fresh start does not run.
 		if (event.reason !== "startup") {
+			// A shutdown's unlock may still be running behind its deadline: wait for it inside a
+			// bounded window before reconciling, so two incarnations never race one lock (#1201).
+			await (await teardownOf()).reclaim("worktree");
 			const { reconcileOwnLocks } = await import("./locks.ts");
 			const reconciled = await reconcileOwnLocks(pi, ctx);
 			if (reconciled !== undefined) ctx.ui.notify(reconciled, "info");
@@ -193,16 +201,19 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		applyWorktreeEnv(getActive());
 	});
 
-	pi.on("session_shutdown", async (_event, ctx) => {
+	pi.on("session_shutdown", (_event, ctx) => {
 		// Release our lock but never remove the worktree on shutdown; cleanup is
-		// an explicit exit or `/worktree prune`.
+		// an explicit exit or `/worktree prune`. The unlock runs behind the deadline, so a
+		// git exec that never answers cannot hold `/reload` (#1201).
 		const state = getActive();
 		if (state && !state.borrowed && state.lockReason) {
-			try {
-				await unlockWorktree(pi, state.repoRoot, state.path);
-			} catch {
-				// Shutdown must not throw.
-			}
+			void teardownOf()
+				.then((seam) =>
+					seam.close("worktree", () => unlockWorktree(pi, state.repoRoot, state.path), {
+						notify: (line) => ctx.ui.notify(line, "warning"),
+					}),
+				)
+				.catch(() => {});
 		}
 		// Do not leave this session's root exported for the next one in this process.
 		applyWorktreeEnv(null);

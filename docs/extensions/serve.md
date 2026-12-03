@@ -83,6 +83,8 @@ carries only that review's prefixes.
 - It is not a general web server: loopback, a page's own routes, and one optional
   LAN address per shared page, nothing else.
 - It serves no page of its own and registers no tool or command.
+- A session's socket closes behind a 250 ms deadline; if it misses, one notice
+  says so and the next session reclaims the port.
 
 ## Settings
 

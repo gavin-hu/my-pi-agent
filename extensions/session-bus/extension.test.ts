@@ -128,6 +128,8 @@ describe("session-bus extension", () => {
 		await joined(bus, ctx);
 		expect((await store.sessions()).map((session) => session.label)).toEqual(["frontend"]);
 		await emit(pi, "session_shutdown", { type: "session_shutdown" }, ctx);
+		// The runtime's close is bounded and backgrounded, so the record leaves behind the handler.
+		await waitFor(async () => (await store.sessions()).length === 0);
 		expect(await store.sessions()).toEqual([]);
 	});
 
