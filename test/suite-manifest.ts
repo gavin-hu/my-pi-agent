@@ -668,6 +668,8 @@ export const ROOT_SUITES: readonly string[] = [
 	"naming",
 	"prerequisites",
 	"prompt-budget",
+	"property/paths",
+	"property/text",
 	"refactor-skill",
 	"release",
 	"scripts-surface",

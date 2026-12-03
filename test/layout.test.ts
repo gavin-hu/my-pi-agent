@@ -8,7 +8,7 @@
  * which is why this is a gate and not a feature test.
  */
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { posixPath } from "./helpers/files.ts";
@@ -32,7 +32,7 @@ function layoutTestFiles(): string[] {
  * sit beside the doubles it checks. A tier joins this list with the first file that lives in it — nothing
  * is admitted in advance, because a directory that holds nothing is a promise rather than a place.
  */
-const TIERS: readonly string[] = ["helpers", "kernel"];
+const TIERS: readonly string[] = ["helpers", "kernel", "property"];
 
 describe("test layout", () => {
 	test("test/ holds only the tiers and package-level tests", () => {
@@ -45,11 +45,12 @@ describe("test layout", () => {
 		// tree without them would pass this check while failing everything else.
 		expect(dirs).toContain("helpers");
 		// The manifest's fourth list is the whole set: a contract here that is not declared, or a
-		// declared one that is gone, is the same failure in either direction. This list is read flat,
-		// so a tier that comes to hold a suite of its own adds that walk with it.
-		const rootTests = readdirSync(testDir)
-			.filter((name) => name.endsWith(".test.ts"))
-			.map((name) => `test/${name}`)
+		// declared one that is gone, is the same failure in either direction. The walk is recursive
+		// because a tier may hold a suite of its own — `kernel/` does not yet, `property/` does — and a
+		// flat read of `test/` would let one sit there undeclared.
+		const rootTests = filesIn(testDir)
+			.filter((file) => file.endsWith(".test.ts"))
+			.map((file) => file.slice(repo.length + 1))
 			.sort();
 		expect(rootTests).toEqual(declaredRootSuites());
 	});
