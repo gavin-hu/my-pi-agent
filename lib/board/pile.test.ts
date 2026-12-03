@@ -9,6 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { CARD_VERSION } from "./card.ts";
 import { readCard } from "./pile.ts";
+import { promiseOf } from "./sign.ts";
 import { billingCard as card } from "../../test/helpers/fixtures/board.ts";
 
 describe("readCard", () => {
@@ -152,6 +153,38 @@ describe("readCard", () => {
 	test("a card that already says lane keeps it, and is not repaired", () => {
 		expect(readCard(card())?.lane).toBe("backlog");
 		expect(readCard({ ...card(), lane: "execute", status: "backlog" })).toBeUndefined();
+	});
+
+	test("gives a sign an older build wrote the evidence it would carry now, and only when it has none", () => {
+		// A sign written before the digest existed cannot answer "does this still speak", so the read
+		// stamps the promise it covers: the file is untouched, and the card's next write states it.
+		const contract = { goal: "G", acceptance: "A", scopeOut: "S", verify: "bun test" };
+		const promise = promiseOf({ contract, planPath: "plan.md" });
+		const approval = { by: "the person", at: 5, person: true as const };
+		const read = readCard(
+			card({
+				lane: "execute",
+				owner: { label: "billing-core" },
+				planPath: "plan.md",
+				contract: { ...contract, approved: approval },
+				review: approval,
+			}),
+		);
+		expect(read?.contract?.approved?.evidence).toBe(promise);
+		expect(read?.review?.evidence).toBe(promise);
+		// A sign that already records one is left exactly as it was: a read may not rewrite evidence.
+		const written = { ...approval, evidence: "deadbeef" };
+		const kept = readCard(
+			card({
+				lane: "execute",
+				owner: { label: "billing-core" },
+				planPath: "plan.md",
+				contract: { ...contract, approved: written },
+				review: written,
+			}),
+		);
+		expect(kept?.contract?.approved?.evidence).toBe("deadbeef");
+		expect(kept?.review?.evidence).toBe("deadbeef");
 	});
 
 	test("refuses what isCard refuses", () => {
