@@ -5,9 +5,14 @@
  * It is stateless with respect to time: elapsed values are computed from
  * `Date.now()` at render, so the command can refresh the screen without
  * rebuilding the component. The frame, the navigation keys, the y/N
- * confirmation, and the log pane come from the shared `DockListScreen`, so this
- * module owns only the job vocabulary: the rows, the focus block, the counts,
- * the hints, and what the verbs do.
+ * confirmation, the verb table's press, and the log pane come from the shared
+ * `DockListScreen`, so this module owns only the job vocabulary: the rows, the
+ * order they are drawn in, the focus block, the counts, and the hints.
+ *
+ * Two keys and no scopes. `Enter` reads a row and `x` ends it, and the list is
+ * ordered by what needs a person (`byNeed`), so the order is the filter a scope
+ * would otherwise be. Nothing here starts a job: that is `job start` on the
+ * prompt line, and an act that makes a new object is not a screen's.
  *
  * Full-screen surfaces live under `view/` and load on first use: the `/jobs`
  * command imports this module behind its TUI branch, so registration never
@@ -18,20 +23,30 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeUntrustedLine } from "../../../lib/core/text.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/tui/dock-screen.ts";
+import { clip } from "../../../lib/tui/fit.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
-import { compareJobs, formatJobDetail, jobCounts, type JobCounts, jobRow, shortLabel } from "../format.ts";
-import type { JobRecord } from "../types.ts";
+import {
+	byNeed,
+	formatJobBlock,
+	formatJobDetail,
+	jobCounts,
+	type JobCounts,
+	jobRow,
+	shortLabel,
+	unreported,
+} from "../format.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import type { JobRecord } from "../types.ts";
+import { verbHints } from "../../../lib/tui/verbs.ts";
+import { JOB_VERBS, type JobContext } from "./verbs.ts";
 
 export interface JobListCallbacks {
 	/** This session's id: a record with another id belongs to a peer session. */
 	sessionId(): string;
 	/** Current sanitized log lines for a job, or undefined when unknown. */
 	logs(id: string): { lines: string[]; more?: boolean } | undefined;
-	kill(id: string): void;
-	/** Take a held job's outcome; the daemon refuses one whose session is still here. */
-	claim(id: string): void;
-	clear(): void;
+	/** End the row: stop it, clear it, or take a held outcome over and clear it. */
+	drop(job: JobRecord): Promise<string>;
 }
 
 /** Dismissible `/jobs` screen: a selectable list with a focus pane and log view. */
@@ -79,8 +94,22 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		return job.sessionId !== this.callbacks.sessionId();
 	}
 
+	/** What the verb may reach: this session, and the door the row's ending goes through. */
+	private verbContext(): JobContext {
+		return {
+			me: this.callbacks.sessionId(),
+			drop: async (job) => {
+				// The prompt can outlive the row, so what is dropped is the record as it stands now —
+				// not the snapshot the question was drawn from.
+				const fresh = this.jobs().find((candidate) => candidate.id === job.id);
+				return fresh === undefined ? `${job.id} is gone.` : this.callbacks.drop(fresh);
+			},
+		};
+	}
+
+	/** The order is the filter: what needs a person is the first row. */
 	protected rows(): readonly JobRecord[] {
-		return [...this.jobs()].sort(compareJobs);
+		return byNeed(this.jobs(), this.callbacks.sessionId());
 	}
 
 	protected idOf(job: JobRecord): string {
@@ -88,48 +117,64 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	}
 
 	protected rowLine(job: JobRecord, width: number, selected: boolean): string {
-		return jobRow(job, this.theme, width, { selected, foreign: this.isForeign(job), held: job.held });
+		return jobRow(job, this.theme, width, {
+			selected,
+			foreign: this.isForeign(job),
+			held: job.held,
+			unreported: unreported(job, this.callbacks.sessionId()),
+		});
 	}
 
 	protected detailBlock(job: JobRecord): string[] {
-		return formatJobDetail(job, Date.now(), this.callbacks.sessionId());
+		// Three lines at most: every line here costs the list a row, and the rest is the pane's.
+		return formatJobBlock(job, Date.now());
 	}
 
+	/** The counts in the order the list is in: what needs a person first, the total last. */
 	protected summaryCells(rows: readonly JobRecord[]): string[] {
 		const counts: JobCounts = jobCounts([...rows]);
-		const cells = [paint(this.theme, "meta", `${counts.total} job${counts.total === 1 ? "" : "s"}`)];
-		if (counts.running > 0) cells.push(paint(this.theme, "meta", `${counts.running} running`));
+		const me = this.callbacks.sessionId();
+		const untold = rows.filter((job) => unreported(job, me)).length;
+		const cells: string[] = [];
+		if (untold > 0) cells.push(paint(this.theme, "bad", `${untold} unreported`));
 		if (counts.failed > 0) cells.push(paint(this.theme, "bad", `${counts.failed} failed`));
+		if (counts.running > 0) cells.push(paint(this.theme, "meta", `${counts.running} running`));
 		const foreign = rows.filter((job) => this.isForeign(job)).length;
 		if (foreign > 0) cells.push(paint(this.theme, "faint", `${foreign} peer`));
-		const held = rows.filter((job) => job.held).length;
-		if (held > 0) cells.push(paint(this.theme, "faint", `${held} held`));
+		cells.push(paint(this.theme, "meta", `${counts.total} job${counts.total === 1 ? "" : "s"}`));
 		return cells;
 	}
 
-	protected listHints(): ScreenHint[] {
+	protected listHints(_rows: readonly JobRecord[], focused?: JobRecord): ScreenHint[] {
+		// The one verb's words, then the frame's: a row the verb would refuse prints no hint for it.
 		return [
 			"Esc close",
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
-			{ text: "Enter or l logs", color: "accent" },
-			{ text: "a claim held", color: "accent" },
-			{ text: "d or K kill", color: "warn" },
-			{ text: "x clear finished", color: "warn" },
-			"PgUp/PgDn",
+			{ text: "Enter logs", color: "accent" },
+			...verbHints(JOB_VERBS, focused, this.verbContext()),
 		];
 	}
 
-	protected detailHints(): ScreenHint[] {
-		return ["Esc back", `${GLYPHS.update}/${GLYPHS.hintDown} scroll`, "g/G ends", "PgUp/PgDn"];
+	protected detailHints(job: JobRecord | undefined): ScreenHint[] {
+		return [
+			"Esc back",
+			`${GLYPHS.update}/${GLYPHS.hintDown} scroll`,
+			"g/G ends",
+			...verbHints(JOB_VERBS, job, this.verbContext()),
+		];
 	}
 
 	protected detailFor(job: JobRecord): DetailContents {
 		const result = this.callbacks.logs(job.id);
+		const facts = formatJobDetail(job, Date.now(), this.callbacks.sessionId());
 		return {
 			title: `${job.id} ${shortLabel(job)}`,
 			lines: result?.lines ?? [],
 			more: result?.more ?? false,
 			subtitle: job.logPath ? sanitizeUntrustedLine(job.logPath) : undefined,
+			// The record's own facts, above the scroll box and re-derived per frame: this is what says
+			// whether the job is alive, instead of a pane that claims to be following a dead child.
+			facts: (width) => facts.map((fact) => paint(this.theme, "meta", fact)).map((line) => clip(line, width)),
 		};
 	}
 
@@ -137,44 +182,15 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		return this.callbacks.logs(id);
 	}
 
+	protected liveDetail(): boolean {
+		return true;
+	}
+
 	protected handleVerb(key: string, job: JobRecord | undefined): void {
-		if (key === "a") {
-			if (!job) return;
-			if (!job.held) {
-				// A live owner is told its own outcome, and a running job has none yet: both mean the
-				// key has nothing to do, so it says which rather than going quiet.
-				this.notify(`${job.id} is not held; nothing to claim.`);
-				return;
-			}
-			this.confirm(`Claim ${job.id} (${shortLabel(job)})? y/N`, () => this.callbacks.claim(job.id));
-			return;
-		}
-		if (key === "d" || key === "K") {
-			if (!job) return;
-			if (this.isForeign(job)) {
-				// Another session's job is shown here, not managed from here.
-				this.notify(`${job.id} is another session's job; not killed.`);
-			} else if (job.status === "running") {
-				this.confirm(`Kill ${job.id} (${shortLabel(job)})? y/N`, () => this.callbacks.kill(job.id));
-			} else {
-				// A finished job has nothing to kill; say so instead of a silent no-op.
-				this.notify(`${job.id} already ${job.status}; nothing to kill.`);
-			}
-			return;
-		}
-		if (key !== "x") return;
-		// Only this session's finished jobs are ours to clear, so the prompt and the
-		// result agree.
-		const finished = this.rows().filter((row) => !this.isForeign(row) && row.status !== "running");
-		if (finished.length === 0) {
-			this.notify("No finished jobs to clear.");
-			return;
-		}
-		const unreported = finished.filter((row) => !row.seen).length;
-		const note =
-			unreported > 0 ? ` ${unreported} unreported result${unreported === 1 ? "" : "s"} will be discarded.` : "";
-		this.confirm(`Clear ${finished.length} finished job${finished.length === 1 ? "" : "s"}?${note} y/N`, () =>
-			this.callbacks.clear(),
-		);
+		this.pressVerb(JOB_VERBS, key, job, this.verbContext());
+	}
+
+	protected handleDetailVerb(key: string, job: JobRecord): boolean {
+		return this.pressVerb(JOB_VERBS, key, job, this.verbContext());
 	}
 }
