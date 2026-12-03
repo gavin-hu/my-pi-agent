@@ -199,6 +199,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	goal: ["format", "tools", "runtime", "record", "extension"],
 	job: [
 		"daemon-client",
+		"format",
 		"dial",
 		"launch",
 		"daemon/adopt",
@@ -218,6 +219,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"tools",
 		"transcript",
 		"view/jobs-screen",
+		"view/verbs",
 		"extension",
 		"watch/files",
 		"watch/format",

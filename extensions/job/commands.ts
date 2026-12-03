@@ -58,22 +58,24 @@ export function registerCommands(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						{
 							sessionId: () => runtime.sessionId,
 							logs: (id) => tails.get(id) ?? { lines: [], more: false },
-							kill: (id) => {
-								void runtime.kill(id);
-							},
-							claim: (id) => {
-								void runtime.claim(id).then((result) => {
-									const line = claimLine(id, result);
-									ctx.ui.notify(line.text, line.severity);
-									screen.requestRender();
-								});
-							},
-							clear: () => {
-								void runtime.clear(undefined, false).then((result) => {
-									if (result.cleared > 0) {
-										ctx.ui.notify(`Cleared ${result.cleared} job${result.cleared === 1 ? "" : "s"}.`, "info");
+							drop: async (job) => {
+								// One door and three tenses: the row's state decides which write it is, and the
+								// screen's prompt has already named the act and what it costs.
+								if (job.held) {
+									const claimed = await runtime.claim(job.id);
+									if (claimed.job === undefined) {
+										screen.requestRender();
+										return claimed.refused ?? `could not claim ${job.id}.`;
 									}
-								});
+								}
+								if (job.status === "running") {
+									await runtime.kill(job.id);
+									screen.requestRender();
+									return `Stopped ${job.id}.`;
+								}
+								const cleared = await runtime.clear(job.id, false);
+								screen.requestRender();
+								return cleared.cleared > 0 ? `Dropped ${job.id}.` : (cleared.refused ?? `${job.id} was gone.`);
 							},
 						},
 						screen.close,
