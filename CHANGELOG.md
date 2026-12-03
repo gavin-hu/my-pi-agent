@@ -150,6 +150,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `web-access`: a call settles within one budget and names the stage it lost to (#1180)
+
 - `board`: a presented ask row prints its sentence, not an object (#1189)
 
 - `bytefly`: the footer's team chip is a read of the session's row, so a reset cannot lose it (#1177)

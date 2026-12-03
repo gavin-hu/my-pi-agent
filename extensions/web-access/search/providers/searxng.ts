@@ -80,7 +80,7 @@ async function searchSearxng(
 
 	const parsed = await requestJson(
 		http,
-		{ url: url.toString(), headers, timeoutMs: config.timeoutMs, maxBytes: config.maxBytes },
+		{ url: url.toString(), headers, maxBytes: config.maxBytes },
 		signal,
 		"SearXNG",
 		"is format=json enabled on the instance?",

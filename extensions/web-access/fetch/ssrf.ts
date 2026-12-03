@@ -8,11 +8,14 @@
  *
  * It is defense-in-depth, not a sandbox: DNS can change between this check and
  * the request (rebinding). Redirect hops are re-validated by `page.ts`, which
- * uses manual redirects, so only the DNS window remains.
+ * uses manual redirects, so only the DNS window remains. Whatever the resolver does,
+ * the lookup runs under the call's budget (`lib/core/budget.ts`), so a resolver that
+ * never answers fails the call instead of parking it.
  */
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import type { Budget } from "../../../lib/core/budget.ts";
 
 export class SsrfError extends Error {
 	constructor(message: string) {
@@ -150,12 +153,18 @@ export function isBlockedHostname(hostname: string): boolean {
 export type LookupImpl = typeof lookup;
 
 /**
- * Validate a URL, resolving the host unless private hosts are allowed. Throws
- * `SsrfError` when the target is not an allowed public http(s) URL.
+ * Validate a URL, resolving the host under the call's budget unless private hosts
+ * are allowed. Throws `SsrfError` when the target is not an allowed public http(s)
+ * URL.
+ *
+ * The lookup is a stage of that budget, because it is the one dependency here that
+ * can park the call: a resolver with no reply has no timeout of its own, so the
+ * budget's race is what ends it.
  */
 export async function assertAllowedUrl(
 	raw: string,
 	allowPrivate: boolean,
+	budget: Budget,
 	lookupImpl: LookupImpl = lookup,
 ): Promise<URL> {
 	let url: URL;
@@ -178,10 +187,13 @@ export async function assertAllowedUrl(
 		return url;
 	}
 
+	budget.stage("resolve");
 	let addresses: Array<{ address: string }>;
 	try {
-		addresses = await lookupImpl(hostname, { all: true });
+		addresses = await budget.race(lookupImpl(hostname, { all: true }));
 	} catch {
+		// A spent budget is the real reason there is no answer, and its sentence says so.
+		budget.check();
 		throw new SsrfError(`Could not resolve host "${hostname}".`);
 	}
 	if (addresses.some((entry) => isBlockedIp(entry.address))) {

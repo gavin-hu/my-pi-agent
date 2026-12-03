@@ -1,4 +1,5 @@
 import type { HttpResponse } from "../../../extensions/web-access/http.ts";
+import { createBudget, type Budget } from "../../../lib/core/budget.ts";
 
 /** A JSON `HttpResponse`, for a fake runner. */
 export function jsonResponse(body: unknown, status = 200): HttpResponse {
@@ -27,4 +28,12 @@ export function concatBytes(...parts: Uint8Array[]): Uint8Array {
 		offset += part.length;
 	}
 	return merged;
+}
+
+/**
+ * The budget a web tool creates for itself: the section's whole-call `timeoutMs`, and the
+ * turn's signal when a case needs one.
+ */
+export function budgetFor(timeoutMs: number, signal?: AbortSignal): Budget {
+	return createBudget({ timeoutMs, signal });
 }
