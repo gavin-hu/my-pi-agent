@@ -149,8 +149,8 @@ to that sweep by itself when the change is the runner's, when there is no branch
 or when `git` cannot say — `scripts/check.ts` decides and `scripts/check.test.ts` holds each answer.
 The ordinary plan carries the browser tier: it runs the smoke four — `code-review/view/interaction`,
 `code-review/view/place`, `plan/web-behaviour`, `board/view/queue`, one served page each — and
-ignores the layer's other 38 with an exact `--path-ignore-patterns` path apiece, while `check:all`
-and every widened answer run all forty-two. The tier is the runner's because `test/suite-sizes.test.ts` names four of those suites at
+ignores the layer's other 43 with an exact `--path-ignore-patterns` path apiece, while `check:all`
+and every widened answer run all forty-seven. The tier is the runner's because `test/suite-sizes.test.ts` names four of those suites at
 their exact heights, so a `describe.skipIf` line per suite is refused. A suite added to the layer
 runs locally until someone names it smoke: **an addition costs time, never coverage.**
 
