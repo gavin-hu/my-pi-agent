@@ -1,32 +1,56 @@
 /**
- * A page's stylesheet: the kit's five layers, then the page's own rules.
+ * A page's stylesheet: the kit's four blocks, then the page's own rules, in five declared layers.
  *
- * Every served document ships one sheet, and the sheet is the same blocks in the same order
- * before the page adds anything. That order is a contract rather than a preference: a page
- * overrides a kit class at equal specificity, which only a rule that comes later can do. Written
- * here once, a sixth layer is one edit; written in each page, it was three, and the join was three
- * copies of a newline that decides where a page's own sheet begins.
+ * Every served document ships one sheet, and the sheet is the same blocks in the same order before
+ * the page adds anything. That order is a contract rather than a preference: a page overrides a kit
+ * class at equal specificity, which only a rule that comes later can do — and now the order is
+ * *stated* as `@layer tokens, reset, shell, components, page` instead of implied by concatenation,
+ * so a rule's precedence is readable from the sheet's first line.
  *
- * The reset and the media answers stand together at the head, where the base layer always was:
- * print and forced colours are what every page inherits, and a page's own sheet — last — is the
- * one place a rule may answer them differently.
+ * A layer is also where a later split can land without moving a rule: the tokens, the reset and its
+ * device answers, the shell and the components are one block each, and a family that becomes its own
+ * module still has the same name to sit in.
+ *
+ * One cascade fact this arrangement had to pay for: `[hidden]`'s rule is served outside the layers.
+ * An important declaration in a layer beats an unlayered one and beats every normal declaration,
+ * an inline `style.display` included, which is what hiding needs; keeping it unlayered is what
+ * leaves a page's printed un-hide — an important rule in the page layer — the one thing that can
+ * still beat it. `reset.ts` owns the rule.
  */
 
 import { type Html, raw } from "../core/html.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_MEDIA_CSS } from "./media.ts";
-import { WEB_RESET_CSS } from "./reset.ts";
+import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "./reset.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
 import { WEB_THEME_CSS } from "./tokens.ts";
+
+/** The sheet's layers, most distant first: a later layer wins at equal specificity. */
+export const SHEET_LAYERS = ["tokens", "reset", "shell", "components", "page"] as const;
+
+/** One layer's block, both on their own lines so a page's first rule starts where a rule should. */
+function layer(name: string, css: string): string {
+	return `@layer ${name}{\n${css}\n}`;
+}
 
 /**
  * One page's whole stylesheet.
  *
- * The layers go down in the order a page needs them — the reset and the device answers, the
- * palette it paints with, the app shell, then the components — and `own` follows, so a page's
- * rule can override any of them. `own` is trusted CSS the page assembles, the same way `docHead` trusts its `css`; a page
- * that needs a blank line between the kit and its first rule starts its own sheet with one.
+ * `own` is the page layer and is trusted CSS the page assembles, the same way `docHead` trusts its
+ * `css`; a page that wants a blank line between the kit and its first rule starts its own sheet with
+ * one, which is how the board keeps its separator. An empty page sheet still states the layer, so a
+ * page cannot be the one whose sheet has four.
  */
 export function pageSheet(own: string): Html {
-	return raw(`${WEB_RESET_CSS}\n${WEB_MEDIA_CSS}\n${WEB_THEME_CSS}\n${WEB_SHELL_CSS}\n${WEB_COMPONENTS_CSS}\n${own}`);
+	return raw(
+		[
+			`@layer ${SHEET_LAYERS.join(", ")};`,
+			WEB_HIDDEN_CSS,
+			layer("tokens", WEB_THEME_CSS),
+			layer("reset", `${WEB_RESET_CSS}\n${WEB_MEDIA_CSS}`),
+			layer("shell", WEB_SHELL_CSS),
+			layer("components", WEB_COMPONENTS_CSS),
+			layer("page", own),
+		].join("\n"),
+	);
 }

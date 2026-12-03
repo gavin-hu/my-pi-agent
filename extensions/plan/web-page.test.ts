@@ -1,7 +1,7 @@
 /** The review page's own contract: its tab, roles, island, print rules, and the fragments its bundle splices. */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_RESET_CSS } from "../../lib/web/reset.ts";
+import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "../../lib/web/reset.ts";
 import { WEB_COMPONENTS_CSS } from "../../lib/web/components.ts";
 import { WEB_SHELL_CSS } from "../../lib/web/shell.ts";
 import { WEB_THEME_CSS } from "../../lib/web/tokens.ts";
@@ -96,7 +96,7 @@ describe("review page", () => {
 		// The base layer hides a filtered block with !important, so the print rule has to
 		// match it: without that, a printed Changed view is a partial plan, which is the one
 		// thing the print block promises it is not.
-		expect(WEB_RESET_CSS).toContain("[hidden]{display:none!important}");
+		expect(WEB_HIDDEN_CSS).toBe("[hidden]{display:none!important}");
 		expect(REVIEW_CSS).toContain(".bf-block[hidden]{display:block!important}");
 		expect(REVIEW_CSS).toContain(".bf-comments[hidden]{display:flex!important}");
 	});
