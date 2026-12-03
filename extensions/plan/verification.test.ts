@@ -1,0 +1,84 @@
+/**
+ * The `## Verification` list: what the close asks, and what it can prove itself.
+ *
+ * The case worth keeping is the bare item: a claim with no command and no `judged` reads as
+ * judged, because the close asks a person either way — and a claim nobody could run must not
+ * become a claim nobody has to check.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { extractChecks } from "./verification.ts";
+
+/** A plan body holding one `## Verification` section. */
+function body(list: string): string {
+	return `# A plan\n\n## Verification\n\n${list}\n\n## Context\nwhy\n`;
+}
+
+describe("the checks a plan lists", () => {
+	test("a claim, its command, and a judged item", () => {
+		const checks = extractChecks(
+			body(
+				[
+					"- [ ] Ten in a second pass, the eleventh answers 429 — run: `bun test test/limit.test.ts`",
+					"- [ ] A person reads the 429 and knows to back off — judged",
+				].join("\n"),
+			),
+		);
+		expect(checks).toEqual([
+			{
+				claim: "Ten in a second pass, the eleventh answers 429",
+				run: "bun test test/limit.test.ts",
+				proven: false,
+				index: 1,
+			},
+			{ claim: "A person reads the 429 and knows to back off", proven: false, index: 2 },
+		]);
+	});
+
+	test("a command holding `&&` and a pipe survives whole", () => {
+		const checks = extractChecks(body("- [ ] Both suites pass — run: `bun test a && bun test b | tail -3`"));
+		expect(checks[0]?.run).toBe("bun test a && bun test b | tail -3");
+		expect(checks[0]?.claim).toBe("Both suites pass");
+	});
+
+	test("a bare claim is a person's question, not a claim nobody must check", () => {
+		const checks = extractChecks(body("- [ ] The page reads well"));
+		expect(checks[0]).toEqual({ claim: "The page reads well", proven: false, index: 1 });
+	});
+
+	test("a ticked item is one a close already answered", () => {
+		const checks = extractChecks(body("- [x] Both suites pass — run: `bun test`"));
+		expect(checks[0]?.proven).toBe(true);
+	});
+
+	test("a hyphen reads the same as an em dash", () => {
+		const checks = extractChecks(body("- [ ] Both suites pass - run: `bun test`"));
+		expect(checks[0]?.run).toBe("bun test");
+	});
+});
+
+describe("what is not a check", () => {
+	test("a nested bullet is a note on the claim above it", () => {
+		const checks = extractChecks(body("- [ ] Both suites pass — run: `bun test`\n  - the plan suite only, for speed"));
+		expect(checks.map((check) => check.claim)).toEqual(["Both suites pass"]);
+	});
+
+	test("a list inside a fence is an example", () => {
+		const checks = extractChecks(body("```text\n- [ ] not a check\n```\n"));
+		expect(checks).toEqual([]);
+	});
+
+	test("a plan with no `## Verification` section has no checks", () => {
+		expect(extractChecks("# A plan\n\n## Context\nwhy\n")).toEqual([]);
+	});
+
+	test("the section is matched by its heading, not by its position", () => {
+		const checks = extractChecks("## Verification\n\n- [ ] One — judged\n\n## Risks\n\n- not a check\n");
+		expect(checks.map((check) => check.claim)).toEqual(["One"]);
+	});
+
+	test("a heading after the list ends it", () => {
+		const checks = extractChecks("## Verification\n\n- [ ] One — judged\n## Not doing\n\n- [ ] not this\n");
+		expect(checks.length).toBe(1);
+	});
+});

@@ -459,26 +459,19 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date } 
 	 */
 	const setApproval = async (cwd: string, planPath: string, at: string): Promise<StoredPlan> => {
 		const { writeAtomic } = await import("./plan-files.ts");
-		const { parseRecord, promisesHash } = await import("./record.ts");
-		const { renderRecord } = await import("./record-write.ts");
+		const { stampApproval } = await import("./plan-compose.ts");
 		const resolved = await queueKey(cwd, planPath);
 		return withFileMutationQueue(resolved, async () => {
 			const plan = await read(cwd, planPath);
 			if (!plan) throw new Error("No plan file there; pass a plan_path written by `plan` action `write`.");
-			const record = parseRecord(plan.content);
-			if (!record.ok) {
-				throw new Error(`${plan.relativePath} has no promise block to approve: ${record.error.message}`);
-			}
-			const stamped = renderRecord(
-				{ ...record.record, approved: { at, promises: promisesHash(record.record) } },
-				record.body,
-			);
-			writeAtomic(plan.path, stamped);
+			const stamped = stampApproval(plan.content, at);
+			if (!stamped.ok) throw new Error(`${plan.relativePath} is not a plan this build can approve: ${stamped.message}`);
+			writeAtomic(plan.path, stamped.text);
 			return {
 				path: plan.path,
 				relativePath: plan.relativePath,
-				content: stamped,
-				bytes: Buffer.byteLength(stamped, "utf-8"),
+				content: stamped.text,
+				bytes: Buffer.byteLength(stamped.text, "utf-8"),
 			};
 		});
 	};

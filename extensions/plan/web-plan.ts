@@ -95,7 +95,12 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 	const band = el("div", "bf-promise");
 	// Where each kind starts, as the rail names it: the map lives in the fragment because the
 	// bundle carries functions, not the module's constants.
-	const groupIds = { outcome: "p-outcome", check: "p-checks", exclusion: "p-not-doing", alternative: "p-considered" };
+	const groupIds: Partial<Record<BandLine["kind"], string>> = {
+		outcome: "p-outcome",
+		check: "p-checks",
+		exclusion: "p-not-doing",
+		alternative: "p-considered",
+	};
 	// The names a reader sees, in the order the groups are drawn: one list with the rail's ids, so
 	// a jump lands on a group the page has named.
 	const groups: ReadonlyArray<{ kind: BandLine["kind"]; label: string }> = [
@@ -103,6 +108,7 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 		{ kind: "check", label: "Checks" },
 		{ kind: "exclusion", label: "Not doing" },
 		{ kind: "alternative", label: "Considered" },
+		{ kind: "gap", label: "Gaps" },
 	];
 	const proven = new Set(lines.filter((line) => line.kind === "run").map((line) => line.index));
 	let numbered = 0;
@@ -135,7 +141,15 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 		if (anchor !== undefined && band.querySelector("#" + anchor) === null) row.id = anchor;
 		const mark = el("span", "bf-promise__mark");
 		mark.textContent =
-			line.kind === "check" ? (proven.has(line.index) ? "✓" : "?") : line.kind === "exclusion" ? "✕" : "";
+			line.kind === "check"
+				? proven.has(line.index)
+					? "✓"
+					: "?"
+				: line.kind === "exclusion"
+					? "✕"
+					: line.kind === "gap"
+						? "!"
+						: "";
 		const text = el("span", "bf-promise__text");
 		text.textContent = line.kind === "check" ? `${++numbered}. ${line.text}` : line.text;
 		row.appendChild(mark);

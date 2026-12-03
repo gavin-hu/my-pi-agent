@@ -105,7 +105,7 @@ export const RECORD_KEYS = [
 
 /** A rendered band line: the text, and what kind of prompt it came from. */
 export interface BandLine {
-	kind: "outcome" | "check" | "run" | "exclusion" | "alternative" | "over" | "because";
+	kind: "outcome" | "check" | "run" | "exclusion" | "alternative" | "over" | "because" | "gap";
 	text: string;
 	/** The 0-based item, for the kinds that have one. */
 	index?: number;
@@ -128,6 +128,16 @@ interface BlockItem {
 
 /** The block's first line, and the line that closes it. */
 const BLOCK_OPEN = /^---\s*$/;
+
+/**
+ * Whether a file opens with the schema-1 promise block's fence.
+ *
+ * Exported because a reader deciding which schema a file is in asks the same question this
+ * module answers when it parses one: two answers would be two rules for one file.
+ */
+export function opensPromiseBlock(content: string): boolean {
+	return BLOCK_OPEN.test(content.split("\n")[0] ?? "");
+}
 /** A `key: value` at the block's own indentation. */
 const KEY_LINE = /^([A-Za-z_][\w-]*):(?:\s+(.*))?$/;
 /** An indented list item, scalar (`- x`) or the first key of a map (`- claim: x`). */
