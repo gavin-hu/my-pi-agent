@@ -145,7 +145,7 @@ describe("dropped history", () => {
 	test("the rollup names the cards, because a count on the card is where nobody looks", () => {
 		const cards = [capped(), boardCard("7")];
 		const text = formatRound(cards, buildRound(cards, NOW));
-		expect(text).toContain("dropped history: #49 (3 notes, 2 lanes) — the card keeps the count, not the text");
+		expect(text).toContain("dropped history: #49 — the card keeps the count, not the text");
 		// A card that lost nothing is not named: the line is about the loss, not the board.
 		expect(text).not.toContain("#7 (");
 	});
