@@ -17,6 +17,7 @@
  */
 
 import { FENCE, HEADING, normalizeHeadingText } from "./headings.ts";
+import { hasLedger } from "./ledger.ts";
 
 /** Most steps seeded from one plan. */
 export const MAX_STEPS = 50;
@@ -30,7 +31,7 @@ export interface PlanStep {
 }
 
 /** A top-level list item located in the source. */
-interface PlanListItem {
+export interface PlanListItem {
 	/** Zero-based source line index of the item's first line. */
 	line: number;
 	indent: number;
@@ -134,12 +135,11 @@ function scanListItems(plan: string): PlanListItem[] {
 }
 
 /**
- * Source range of the plan's `Steps` section: the first heading named `Steps`
- * (any level, outside a fence) through the next heading of the same or a higher
- * level. Undefined when the plan has no such heading, which keeps the
- * whole-document fallback for plans written before the outline.
+ * Source range of one section of a plan: the heading whose text reads as `title` (any
+ * level, outside a fence) through the next heading of the same or a higher level.
+ * Undefined when the plan has no such heading.
  */
-function stepsSection(plan: string): { start: number; end: number } | undefined {
+function sectionNamed(plan: string, title: string): { start: number; end: number } | undefined {
 	const lines = plan.split("\n");
 	let fence: string | undefined;
 	let start = -1;
@@ -157,19 +157,60 @@ function stepsSection(plan: string): { start: number; end: number } | undefined 
 		if (!heading) continue;
 		const depth = heading[1].length;
 		if (start < 0) {
-			if (normalizeHeadingText(heading[2]).toLowerCase() !== "steps") continue;
+			if (normalizeHeadingText(heading[2]).toLowerCase() !== title) continue;
 			start = index;
 			level = depth;
 			continue;
 		}
-		// A deeper heading is a subsection of Steps; same or higher ends it.
+		// A deeper heading is a subsection of this section; same or higher ends it.
 		if (depth <= level) return { start, end: index };
 	}
 	return start < 0 ? undefined : { start, end: lines.length };
 }
 
+/** The heading a schema-2 plan's step list sits under. */
+const APPROACH = "approach";
+/** The heading a schema-1 plan's step list sits under. */
+const STEPS = "steps";
+
 /**
- * The plan's top-level steps in order: the shallowest list level of the `Steps`
+ * Source range of the plan's step list: `## Approach` in a schema-2 plan, `## Steps` in a
+ * schema-1 one. Undefined when the plan has neither, which is how a plan with no step list has
+ * no steps to approve.
+ *
+ * The schema, not the first heading found, decides. A v1 plan may carry both — `## Approach` as
+ * prose about the plan and `## Steps` as the list — and reading its prose bullets as steps is
+ * exactly the migration accident this rule exists to prevent. A v2 plan naming both means the
+ * name it moved to.
+ */
+function stepsSection(plan: string): { start: number; end: number } | undefined {
+	return sectionNamed(plan, hasLedger(plan) ? APPROACH : STEPS);
+}
+
+/**
+ * The shallowest list of a set of items: the plan is the shallowest level, and a deeper
+ * item is a nested note rather than a step.
+ */
+function shallowest(items: readonly PlanListItem[]): PlanListItem[] {
+	let base = Number.POSITIVE_INFINITY;
+	for (const item of items) base = Math.min(base, item.indent);
+	return items.filter((item) => item.indent === base);
+}
+
+/**
+ * One text's top-level list items, in order: the plan's list grammar, for a caller that
+ * reads a list of its own (`## Verification`) and must read it the way steps are read.
+ *
+ * Exported so the grammar has one owner: a second list scanner is a second answer to
+ * "what is a top-level item", and the two would drift on the first checkbox that holds a
+ * nested note.
+ */
+export function sectionItems(text: string): PlanListItem[] {
+	return shallowest(scanListItems(text));
+}
+
+/**
+ * The plan's top-level steps in order: the shallowest list level of the step-list
  * section (or of the whole plan when there is none), capped.
  *
  * One entry per item the file lists, repeats included: the cap counts what a plan
@@ -185,18 +226,7 @@ function topLevelItems(
 ): PlanListItem[] {
 	if (section === undefined) return [];
 	const items = scanListItems(plan).filter((item) => item.line > section.start && item.line < section.end);
-
-	// The shallowest list is the plan; deeper items are nested notes.
-	let baseIndent = Number.POSITIVE_INFINITY;
-	for (const item of items) baseIndent = Math.min(baseIndent, item.indent);
-
-	const top: PlanListItem[] = [];
-	for (const item of items) {
-		if (item.indent !== baseIndent) continue;
-		top.push(item);
-		if (top.length >= cap) break;
-	}
-	return top;
+	return shallowest(items).slice(0, cap);
 }
 
 /**
