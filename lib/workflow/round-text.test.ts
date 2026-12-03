@@ -48,10 +48,10 @@ describe("formatRound", () => {
 			"2 owners · 4 features · 0 ready · 1 unassigned · 0 shelved · 0 unplanned · 0 awaiting approval · 1 awaiting review · 0 untold · 0 requested · 1 blocked · 0 untouched · 1 done, 1 archivable",
 			"billing-core (2 cards): #2 execute, #3 blocked",
 			"billing-other (0 cards, 1 done)",
-			"unassigned (1): #1 backlog",
-			"unreviewed (1): #2 execute",
-			"blocked (1): #3 blocked — gateway",
-			"done (1): #4 done",
+			"unassigned (1): #1",
+			"unreviewed (1): #2",
+			"blocked (1): #3 — gateway",
+			"1 done, 1 archivable",
 		]);
 	});
 
@@ -79,7 +79,7 @@ describe("formatRound", () => {
 
 	test("names a contract that is still missing a line, which is the one a lead looks at", () => {
 		const cards = [card("2", { lane: "plan", owner: { label: "billing-core" } })];
-		expect(formatRound(cards, buildRound(cards, NOW))).toContain("unplanned (1): #2 plan");
+		expect(formatRound(cards, buildRound(cards, NOW))).toContain("unplanned (1): #2");
 	});
 
 	test("names a complete contract nobody has read, as its own queue", () => {
@@ -91,13 +91,13 @@ describe("formatRound", () => {
 				contract: { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" },
 			}),
 		];
-		expect(formatRound(cards, buildRound(cards, NOW))).toContain("unapproved (1): #2 plan");
+		expect(formatRound(cards, buildRound(cards, NOW))).toContain("unapproved (1): #2");
 	});
 
 	test("an untouched card in flight is not unplanned-by-accident", () => {
 		const stale = card("2", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" });
 		const aged = { ...stale, updatedAt: NOW - UNTOUCHED_MS - 1 };
-		expect(formatRound([aged], buildRound([aged], NOW))).toContain("untouched (1): #2 execute");
+		expect(formatRound([aged], buildRound([aged], NOW))).toContain("untouched (1): #2");
 	});
 
 	test("names an executing card nobody has spot-checked, before the card is untouched", () => {
@@ -105,9 +105,9 @@ describe("formatRound", () => {
 		// is owed from the minute the card enters `execute`.
 		const fresh = card("2", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" });
 		const lines = formatRound([fresh], buildRound([fresh], NOW)).split("\n");
-		expect(lines).toContain("unreviewed (1): #2 execute");
+		expect(lines).toContain("unreviewed (1): #2");
 		expect(lines[0]).toContain("1 awaiting review");
-		expect(lines).not.toContain("untouched (1): #2 execute");
+		expect(lines).not.toContain("untouched (1): #2");
 	});
 
 	test("an empty board is a headline of zeroes, not a refusal", () => {
@@ -155,7 +155,7 @@ describe("the owners the bus has no record of", () => {
 		expect(lines.some((line) => line.startsWith("billing-old"))).toBe(false);
 		// The headline counts what a reader can find a line for, so the block and the count agree.
 		expect(lines[0]?.startsWith("1 owner ")).toBe(true);
-		expect(lines).toContain("done (3): #1 done, #2 done, #3 done");
+		expect(lines).toContain("3 done, 3 archivable");
 	});
 
 	test("are named one at a time when the bus has no record of nobody", () => {

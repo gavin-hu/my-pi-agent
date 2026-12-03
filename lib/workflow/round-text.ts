@@ -4,7 +4,10 @@
  * Two surfaces want the same sentences: `board`'s tool returns them, because the model's
  * next decision is taken from the counts and the ids, and `team`'s `/team` prints them,
  * because a lead in a terminal should not have to open a browser to see what needs a
- * decision. One text, so the two cannot describe one board differently.
+ * decision. One text, so the two cannot describe one board differently — and one number,
+ * `refs`: the read is a report and prints every id, `/team` is a screen and prints
+ * {@link SCREEN_REFS} of a queue before `+N more`. The counts, their order and their words
+ * are the same on both.
  *
  * It reads the cards, the round, and — when a caller has one — the roster, and never a clock
  * or a store: the group lines are pure and a caller supplies what it already read. The roster
@@ -184,16 +187,20 @@ export function formatRound(cards: readonly Card[], round: RoundSummary, roster?
 		const listed = group.cards.map((card) => brief(card)).join(", ");
 		lines.push(listed === "" ? `${group.label} (${counts})` : `${group.label} (${counts}): ${listed}`);
 	}
-	const decisions = formatDecisions(cards, round);
+	const decisions = formatDecisions(round);
 	if (decisions !== "") lines.push(...decisions.split("\n"));
+	const history = historyLines(cards, round);
+	if (history !== "") lines.push(...history.split("\n"));
 	return lines.join("\n");
 }
 
 /**
  * The rollup's headline: the counts in one line, in the order a lead reads them.
  *
- * The first line `formatRound` has always printed, and the team's round prints it too — one body, so
- * the page and `/team` cannot count one board two ways.
+ * The first line `formatRound` has always printed: the report's own summary, and the tally's words in
+ * the round's order. `/team` no longer prints it — once every queue is one bounded line the screen
+ * already carries the counts it acts on, and `0 shelved · 0 blocked` is a column saying nothing —
+ * so a count on the screen is one a queue line above it owns.
  */
 export function roundHeadline(cards: readonly Card[], round: RoundSummary): string {
 	return roundTally(cards, round)
@@ -209,22 +216,55 @@ export function roundHeadline(cards: readonly Card[], round: RoundSummary): stri
  * and then these, where the page prints its owners and then these. Both read this one body, so a group
  * added to a lane appears on both or on neither.
  */
-export function formatDecisions(cards: readonly Card[], round: RoundSummary): string {
+/**
+ * How many refs a screen prints before the rest are one count.
+ *
+ * A queue exists to be pulled from, so it needs ids — but only a lineful: eight refs of `#1234, ` is
+ * about 56 columns, and a heading like `unassigned (23): ` about 17 more, so the line lands inside a
+ * 100-column terminal without wrapping. A count rather than a column budget because the printer has no
+ * terminal, and a width would truncate mid-id, which reads worse than a count. The read takes no budget.
+ */
+export const SCREEN_REFS = 8;
+
+/**
+ * The groups a lead acts on, one line each, in the order a card waits: ready, then the pool, then the
+ * gates, then the lanes.
+ *
+ * Split from {@link formatRound} for the surface that prints the people first: `/team` lists the team
+ * and then these, where the page prints its owners and then these. Both read this one body, so a group
+ * added to a lane appears on both or on neither. `refs` is how many ids a line keeps: unbounded for the
+ * read, {@link SCREEN_REFS} for the screen.
+ */
+export function formatDecisions(round: RoundSummary, refs = Number.POSITIVE_INFINITY): string {
 	const lines: string[] = [];
-	lines.push(...group("ready", round.ready));
-	lines.push(...group("unassigned", round.unassigned));
+	lines.push(...group("ready", round.ready, refs));
+	lines.push(...group("unassigned", round.unassigned, refs));
 	// Beside the pool it came out of, and never instead of it: the shelf is a count a reader can
 	// act on, so a card set aside is one line away rather than gone.
-	lines.push(...group("shelved", round.shelved));
-	lines.push(...group("unplanned", round.unplanned));
-	lines.push(...group("unapproved", round.unapproved));
-	lines.push(...group("unreviewed", round.unreviewed));
-	lines.push(...group("untold", round.untold));
-	lines.push(...group("requested", round.requested));
-	lines.push(...group("blocked", round.blocked, true));
-	lines.push(...group("untouched", round.untouched));
-	lines.push(...group("done", round.done));
-	const dropped = droppedHistory(cards);
+	lines.push(...group("shelved", round.shelved, refs));
+	lines.push(...group("unplanned", round.unplanned, refs));
+	lines.push(...group("unapproved", round.unapproved, refs));
+	lines.push(...group("unreviewed", round.unreviewed, refs));
+	// The one group a card reaches from two lanes, so this is where a ref keeps its lane word.
+	lines.push(...group("untold", round.untold, refs));
+	lines.push(...group("requested", round.requested, refs));
+	lines.push(...group("blocked", round.blocked, refs, true));
+	lines.push(...group("untouched", round.untouched, refs));
+	return lines.join("\n");
+}
+
+/**
+ * The history, as a count and — for the cards that lost text — the one list the rollup alone keeps.
+ *
+ * `done` is a count and never a list: a finished card has surfaces of its own (`board read lane: done`,
+ * the page), so ids are the one thing its line does not need. The dropped-history clause is the
+ * opposite case, and the reason this is a body rather than a deletion: a cap on a card's notes is a
+ * decision nobody reads where it is kept, so the refs stay and the budget bounds them instead.
+ */
+export function historyLines(cards: readonly Card[], round: RoundSummary, refs = Number.POSITIVE_INFINITY): string {
+	const lines: string[] = [];
+	if (round.done.length > 0) lines.push(doneWord(cards, round));
+	const dropped = droppedHistory(cards, refs);
 	if (dropped !== "") lines.push(dropped);
 	return lines.join("\n");
 }
@@ -248,18 +288,26 @@ function byInstruction(cards: readonly Card[]): string {
  * while a reader is told: the count lives on the card, which is a place nobody looks until
  * they have already decided to open it.
  */
-function droppedHistory(cards: readonly Card[]): string {
-	const lost: string[] = [];
-	for (const card of cards) {
-		const parts: string[] = [];
-		const notes = card.notesDropped;
-		if (notes > 0) parts.push(plural(notes, "note"));
-		const lanes = card.logDropped ?? 0;
-		if (lanes > 0) parts.push(`${lanes} ${lanes === 1 ? "lane" : "lanes"}`);
-		if (parts.length > 0) lost.push(`${cardRef(card.id)} (${parts.join(", ")})`);
-	}
+/**
+ * The cards that lost text to the note or lane cap, in one line, or the empty string.
+ *
+ * A cap is a decision that history is worth less than a bounded file, and it is only honest
+ * while a reader is told: the count lives on the card, which is a place nobody looks until
+ * they have already decided to open it. So the refs stay and `refs` bounds them — the
+ * breakdown of what each lost is the card's own line's, which already prints it.
+ */
+function droppedHistory(cards: readonly Card[], refs: number): string {
+	const lost = cards
+		.filter((card) => (card.notesDropped ?? 0) > 0 || (card.logDropped ?? 0) > 0)
+		.map((card) => cardRef(card.id));
 	if (lost.length === 0) return "";
-	return `dropped history: ${lost.join(", ")} — the card keeps the count, not the text`;
+	const shown = lost.slice(0, refs);
+	const left = lost.length - shown.length;
+	const listed = left > 0 ? `${shown.join(", ")}, +${left} more` : shown.join(", ");
+	// The screen prints the index; the report prints the why beside it. Eight refs is about 60 columns and
+	// that sentence another 40, which is the whole of a screen line's budget.
+	const why = Number.isFinite(refs) ? "" : " — the card keeps the count, not the text";
+	return `dropped history: ${listed}${why}`;
 }
 
 /**
@@ -426,17 +474,35 @@ function brief(card: Card): string {
 	return `${cardRef(card.id)} ${card.lane}`;
 }
 
-/** One rollup group, or nothing when it is empty. */
-function group(label: string, cards: readonly Card[], withReason = false): string[] {
+/** One rollup group, or nothing when it is empty: its refs, capped at `refs`. */
+function group(label: string, cards: readonly Card[], refs: number, withReason = false): string[] {
 	if (cards.length === 0) return [];
-	const items = cards.map((card) => (withReason ? blockedBrief(card) : brief(card)));
-	return [`${label} (${cards.length}): ${items.join(", ")}`];
+	return [`${label} (${cards.length}): ${refsOf(cards, refs, withReason)}`];
 }
 
-/** A blocked card names the note that explains it, if there is one. */
-function blockedBrief(card: Card): string {
-	const last = card.notes.at(-1);
-	return `${brief(card)}${last === undefined ? "" : ` — ${last.text}`}`;
+/**
+ * A group's refs: bare ids, the lane on each only when the cards disagree about it, and `+N more` past
+ * the budget.
+ *
+ * The lane rides a ref when a reader cannot infer it from the heading, which is one group (`untold`, a
+ * card reached from two lanes) — so five single-lane queues lose a word that said the heading twice.
+ * Not `namesOf`: that one is three, for prose about people, and this is a queue a verb is pulled from.
+ */
+function refsOf(cards: readonly Card[], refs: number, withReason: boolean): string {
+	const lanes = new Set(cards.map((card) => card.lane));
+	const shown = cards.slice(0, refs).map((card) => briefOf(card, lanes.size > 1, withReason));
+	const left = cards.length - shown.length;
+	return left > 0 ? `${shown.join(", ")} +${left} more` : shown.join(", ");
+}
+
+/**
+ * One ref as a group prints it: `#4`, or `#4 done` where the heading cannot say the lane — beside the
+ * note that explains a blocked card, if it left one.
+ */
+function briefOf(card: Card, lane: boolean, withReason: boolean): string {
+	const brief = lane ? `${cardRef(card.id)} ${card.lane}` : cardRef(card.id);
+	const last = withReason ? card.notes.at(-1) : undefined;
+	return last === undefined ? brief : `${brief} — ${last.text}`;
 }
 
 /**
