@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { withAgentDir } from "../../test/helpers/env.ts";
-import { makePlanPi, planCtx } from "../../test/helpers/fixtures/plan.ts";
+import { makePlanPi, planCtx, planDeferred } from "../../test/helpers/fixtures/plan.ts";
 import { recordingLaunch } from "../../test/helpers/launcher.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { createPlanStore, type StoredPlan } from "./plans.ts";
@@ -80,7 +80,7 @@ describe("the page's own start", () => {
 		await withAgentDir(async () => {
 			const fakePi = makePlanPi({ active: ["read", PLAN_TOOL] });
 			const { ctx } = planCtx({ cwd: "/repo", sessionId: "sess-open", mode: "tui" });
-			const store = createPlanStore(fakePi.pi);
+			const store = createPlanStore(fakePi.pi, { deferred: planDeferred() });
 			const reports: string[] = [];
 			const { launch, calls, child } = recordingLaunch();
 			const web = createPlanWebReview(store, { mount: testMountSource(), session: () => "sess-open", launch });
@@ -103,7 +103,7 @@ describe("the page's own start", () => {
 		await withAgentDir(async () => {
 			const fakePi = makePlanPi({ active: ["read", PLAN_TOOL] });
 			const { ctx } = planCtx({ cwd: "/repo", sessionId: "sess-open", mode: "tui" });
-			const store = createPlanStore(fakePi.pi);
+			const store = createPlanStore(fakePi.pi, { deferred: planDeferred() });
 			const { launch, calls } = recordingLaunch();
 			const web = createPlanWebReview(store, { mount: testMountSource(), session: () => "sess-open", launch });
 

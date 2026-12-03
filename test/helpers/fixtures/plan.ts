@@ -4,6 +4,7 @@ import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
 import type { StoredPlan } from "../../../extensions/plan/plans.ts";
 import planMode from "../../../extensions/plan/index.ts";
 import { createPlanRuntime, type PlanAction, type PlanRuntime } from "../../../extensions/plan/runtime.ts";
+export { planDeferred } from "../../../extensions/plan/runtime.ts";
 import { repoKeyOf } from "../../../lib/repo-key.ts";
 import { toolResultEntry } from "../entries.ts";
 import { createFakePi, emitCollect as emit, type AnyHandler } from "../fakes.ts";

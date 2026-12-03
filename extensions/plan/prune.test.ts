@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { writeConfig } from "../../test/helpers/fixtures/footer.ts";
+import { planDeferred } from "../../test/helpers/fixtures/plan.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
@@ -218,7 +219,7 @@ describe("sweepQuietly", () => {
 			const store = storeOf(agentDir, cwd);
 			writeAgedPlan(store, "one.md", 1);
 			writeAgedPlan(store, "two.md", 2);
-			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW });
+			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW, deferred: planDeferred() });
 			expect(await namesIn(store)).toEqual(["one.md", "two.md"]);
 		});
 	});
@@ -230,7 +231,7 @@ describe("sweepQuietly", () => {
 			const store = storeOf(agentDir, cwd);
 			writeAgedPlan(store, "fresh.md", 1);
 			writeAgedPlan(store, "stale.md", 400);
-			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW });
+			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW, deferred: planDeferred() });
 			// The automatic pass reads a short store too, because the age trigger is its own reason.
 			expect(await namesIn(store)).toEqual(["fresh.md"]);
 		});
@@ -243,12 +244,12 @@ describe("sweepQuietly", () => {
 			writeAgedPlan(store, "newest.md", 1);
 			writeAgedPlan(store, "gone.md", 400);
 			writeBound(cwd, { enabled: false, keep: 1, maxAgeDays: 180 });
-			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW });
+			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW, deferred: planDeferred() });
 			expect(await namesIn(store)).toEqual(["gone.md", "newest.md"]);
 			// The same files and the same bounds, with the switch the other way: the plan that trips a
 			// bound goes, and the first half is the switch's doing.
 			writeBound(cwd, { enabled: true, keep: 1, maxAgeDays: 180 });
-			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW });
+			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW, deferred: planDeferred() });
 			expect(await namesIn(store)).toEqual(["newest.md"]);
 		});
 	});
