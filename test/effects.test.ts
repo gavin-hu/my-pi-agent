@@ -1,9 +1,9 @@
 /**
  * The effect table against the tools that exist, and each surviving mode against the list it replaced.
  *
- * The walk is the anti-drift device this refactor stands on: `REGISTERED` is every tool the package
- * registers, imported from the module that registers it, so a renamed or newly registered tool fails
- * here until its row exists. Each mode is one record through `stack`, and its admitted set is frozen
+ * The walk is the anti-drift device this refactor stands on: `registeredTools()` is every tool the
+ * package registers, loaded the way Pi loads it, so a renamed or newly registered tool fails here
+ * until its row exists. Each mode is one record through `stack`, and its admitted set is frozen
  * here as data — the names the hand-kept list carried, written out — so a widened grant fails here.
  *
  * The board's own record is gone (#1173): a seat narrows nothing and refuses nothing, so there is no
@@ -42,14 +42,13 @@ import {
 	WATCH_TOOL,
 	WRITE_TOOL,
 } from "../lib/host/tool-names.ts";
-import { REGISTERED } from "./helpers/registry.ts";
 import { registeredTools } from "./helpers/registered.ts";
 
 /** The built-in tools this package's modes judge, which no extension registers. */
 const BUILTINS = ["read", "grep", "find", "ls", WRITE_TOOL, EDIT_TOOL, BASH_TOOL, "powershell"];
 
 /** Every name the table is expected to know: the package's tools and the built-ins. */
-const KNOWN = [...REGISTERED.map((entry) => entry.name), ...BUILTINS];
+const KNOWN = [...(await registeredTools()).map((tool) => tool.name), ...BUILTINS];
 
 /** A host with the tools a mode resolves: none, unless a case names some. */
 const piWith = (tools: Array<{ name: string; annotations?: ToolAnnotations; parameters?: unknown }>) =>
