@@ -94,9 +94,10 @@ export const SCREENS: Record<string, Screen> = {
 	plan: {
 		asset: "plan",
 		title: "π - my-pi-agent · plan exit",
-		// Wide enough for the whole hint row and tall enough to reach the Steps
-		// checklist under the fixture's Goal/Context/Approach/Visual sections; the
-		// frame size is fixed so the capture never depends on the resize.
+		// Wide enough for the whole hint row and tall enough to reach the changed
+		// `## Approach` checklist under the `## Outcome`/`## Context` sections and the
+		// two GAPS rows a schema-2 plan draws above them; the frame size is fixed so the
+		// capture never depends on the resize.
 		bounds: { left: 80, top: 80, right: 1080, bottom: 903 },
 		size: { width: 120, rows: 44 },
 		render: (width, rows) => {

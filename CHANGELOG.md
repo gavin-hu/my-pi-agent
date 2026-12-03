@@ -150,6 +150,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `scripts`: the plan review screen's fixture is a plan in neither schema, so the docs shot draws nothing (#1185)
+
 - `web-access`: a call settles within one budget and names the stage it lost to (#1180)
 
 - `board`: a presented ask row prints its sentence, not an object (#1189)
