@@ -10,8 +10,7 @@
  * launched (detached, stdio ignored) after any stale address and pid file are cleared, and the client
  * retries with backoff rather than doing the work itself. A daemon on another version is the one
  * refusal a retry cannot fix: it is signalled through `jobd.pid`, its address removed, and replaced
- * once. A close is the lease ending, so it re-dials and re-registers the session; the daemon decides
- * what a closed lease keeps, which is why `shutdown` only closes the socket.
+ * once. A close is the lease ending: it re-dials and re-registers, and the daemon decides what stays.
  */
 
 import { unlinkSync } from "node:fs";
@@ -370,13 +369,14 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	const load = async (ctx: ExtensionContext): Promise<void> => {
 		disposed = false;
 		announced.clear();
+		unreported.clear();
 		heldCompletions = [];
 		heldWakes = [];
 		config = options.config ?? (await loadConfig(ctx.cwd));
 		sessionId = options.sessionId ?? ctx.sessionManager.getSessionId();
 		storeDir = await storeDirFor(ctx.cwd);
 		const link = await connection();
-		// A reload or `/new` re-registers the lease: the daemon answers a new subscribe with a new replay.
+		// A reload or `/new` re-registers the lease, so the owed set is dropped before its replay.
 		await lease(link, sessionId);
 		await refresh(link);
 		ui.attach(ctx);
