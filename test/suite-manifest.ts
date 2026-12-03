@@ -277,6 +277,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"feedback",
 		"feedback-settle",
 		"feedback-marks",
+		"field-note",
 		"write-action",
 		"tools",
 		"tool-identity",
