@@ -21,6 +21,7 @@ import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "../../lib/workflow/claims.ts";
 import type { MemberTools } from "../../lib/workflow/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../../lib/workflow/session.ts";
+import { lazy } from "../../lib/core/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
@@ -39,12 +40,6 @@ export interface BoardDeps {
 	 * a suite that hands in `session` of its own carries the seam there instead.
 	 */
 	claims?: Claims;
-	/**
-	 * Test seam: the digest of the board's rule files as they are on disk now, which is `createStore`'s
-	 * `fingerprint` option read where a turn asks it. A case that stands where a tree moved passes one;
-	 * the product never does.
-	 */
-	fingerprint?: () => string | undefined;
 }
 
 /**
@@ -91,8 +86,14 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 */
 	let contextModule: Promise<typeof import("./context.ts")> | undefined;
 	let endedModule: Promise<typeof import("./ended.ts")> | undefined;
-	/** The rules' own clause about a moved tree, loaded on first use, and whether this session has heard it. */
-	let staleModule: Promise<typeof import("./stale-note.ts")> | undefined;
+	/**
+	 * The rules' clause about a moved tree, loaded on first use, and whether this session has heard it.
+	 *
+	 * `lazy` because the entry's budget must not move for it — the module is `import()`ed, not imported —
+	 * and because a rejected load is not remembered: one bad read is a bad turn, not the rest of the
+	 * session's (#1173).
+	 */
+	const staleNote = lazy(() => import("./stale-note.ts"));
 	let staleTold = false;
 	// The shared retention rule, on the same terms: the `context` handler is where it is used.
 	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
@@ -417,7 +418,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// load: a tree that moves after that write is refused, and one that moved before it is accepted
 		// whole, so the sentence the guard prints would be a promise the process never kept (#1172).
 		// Deferred, so the entry's static graph and its budget do not move.
-		await (staleModule ??= import("./stale-note.ts")).then((note) => note.prime());
+		await staleNote.get().then((note) => note.prime(session));
 		// A session starts on whatever the record says, which for most sessions is no seat at all: the
 		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
 		// without waiting for a turn (#1133 — nothing on the branch can be a stale copy of this).
@@ -496,9 +497,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// The guard's own answer, asked before the line is skipped: a tree that moved under this process is
 		// the one thing a turn with no other news still has to say, and the turn it moved is the turn worth
 		// spending it on (#1172). Once, because the refusal is what a session that keeps working meets next.
-		const stale = staleTold
-			? undefined
-			: await (staleModule ??= import("./stale-note.ts")).then((note) => note.staleNote(deps.fingerprint));
+		const stale = staleTold ? undefined : await staleNote.get().then((note) => note.staleNote(session));
 		if (read && stale === undefined) return undefined;
 		const context = await (contextModule ??= import("./context.ts"));
 		// The sweep writes first, because a card it hands back this turn is one this session holds:

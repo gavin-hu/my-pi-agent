@@ -3,19 +3,27 @@
  *
  * `lib/workflow/stale-rule.ts` answers this for a write, and its timing was the defect (#1172): a peer
  * landed main while a pane was mid-card, and the sentence arrived at `card take` — twenty turns of
- * design after the tree moved. Two things put it earlier. The baseline is taken at `session_start`
- * ({@link prime}) rather than at the first write, where a tree that had already moved read as
- * unchanged; and the same answer rides the turn's own line as one clause, once, in the words a reader
- * acts on rather than the refusal's, which names every source and every path.
+ * design after the tree moved. Two things put it earlier. A session takes the baseline at
+ * `session_start` ({@link prime}) rather than at its first write, where a tree that had already moved
+ * read as unchanged; and the same answer rides the turn's own line as one clause, once, in the words a
+ * reader acts on rather than the refusal's, which names every source and every path.
  *
- * The guard is reached through `lib/workflow/door.ts`, the module that applies it on the write path: a
- * rule is not something a surface imports (`test/layering.test.ts`), and the store is where a surface
- * asks what a write would say. This module is its own rather than a corner of `context.ts`, which is
- * one line under the module bar, and `index.ts` loads it with `import()` so the entry's static graph —
- * `test/dependencies.test.ts`'s budget — does not move.
+ * Both asks are the session's — `primeRules` and `rules` — so the clause and the write's refusal are one
+ * seam: `BoardSessionOptions.fingerprint`. A module holding a seam of its own would let a board say
+ * "restart Pi" on the turn and write the card anyway (#1173).
+ *
+ * What a suite cannot pin, and why. The baseline is the guard module's own evaluation, so any suite that
+ * compares digests has already evaluated it: this file's own import of `stale-rule.ts` in a case would be
+ * the thing a prime call is supposed to do, and deleting the call would fail nothing. What a case can
+ * pin, and `stale-note.test.ts` does, is that the start *asks* — a session wrapper's `primeRules` is a
+ * call a case can count. Nor can a suite make a module load fail, so "a rejected preload is not
+ * remembered" is `lib/core/lazy.ts`'s rule (tested there) rather than a case here.
+ *
+ * `index.ts` loads this module with `lazy()`, so the entry's static graph — `test/dependencies.test.ts`'s
+ * budget — does not move, and one failed load is not every later turn's.
  */
 
-import { primeRuleGuard, staleRuleOn } from "../../lib/workflow/door.ts";
+import type { BoardSession } from "../../lib/workflow/session.ts";
 
 /** The clause a turn start carries: the fact, the consequence, and the one door — a restart. */
 export const STALE_RULE_NOTE =
@@ -24,20 +32,20 @@ export const STALE_RULE_NOTE =
 /**
  * Take the baseline: the one call `session_start` makes, and the whole reason this module exists.
  *
- * The digest is `stale-rule.ts`'s, taken as that module evaluates, so an import after a landing
- * measures the landed tree and calls it what the process holds — see {@link primeRuleGuard}.
+ * A start that could not take it says nothing rather than failing the start: the write's own refusal is
+ * the guarantee, a failed load is not remembered by `lazy()`, and the next turn asks again.
  */
-export function prime(): Promise<unknown> {
-	return primeRuleGuard();
+export async function prime(session: Pick<BoardSession, "primeRules">): Promise<void> {
+	await session.primeRules().catch(() => undefined);
 }
 
 /**
  * The clause a turn start should carry now, or `undefined` when the rules this process holds are the
  * ones on disk.
  *
- * `seam` is `createStore`'s `fingerprint` option through {@link staleRuleOn}: the digest a suite stands
- * a stale tree behind without touching a file, and the product passes nothing.
+ * No seam of its own: the session answers for the guard the write would run. A failure is raised rather
+ * than swallowed — a turn that could not answer says so once, and the next turn asks again.
  */
-export async function staleNote(seam?: () => string | undefined): Promise<string | undefined> {
-	return (await staleRuleOn(seam)) === undefined ? undefined : STALE_RULE_NOTE;
+export async function staleNote(session: Pick<BoardSession, "rules">): Promise<string | undefined> {
+	return (await session.rules()) === undefined ? undefined : STALE_RULE_NOTE;
 }
