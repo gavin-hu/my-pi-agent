@@ -1,9 +1,13 @@
 /**
- * Configuration for the jobs extension.
+ * Configuration for the jobs extension: two sections of the shared `bytefly.json`, each layered
+ * global then project, each clamped to a safe range.
  *
- * The `job` section of the shared `bytefly.json` (global then project, project
- * wins). Missing or malformed
- * documents are ignored, and every value is clamped to a safe range.
+ * `job` and `watch` read two sections of one document and both start their load at the same
+ * session start, so the document module is deferred **once here** rather than once per half.
+ * Two `import()`s of one module in one tick are how a half-initialised namespace gets read:
+ * `loadConfigSection` is hoisted and answers while the module's own `const`s are still
+ * uninitialised, so `/jobs` died with "Cannot access 'SHARED_CONFIG_FILE' before
+ * initialization" (card #1193). `test/deferrals.test.ts` fails a second site.
  */
 
 import { clampInteger, cleanString } from "../../lib/core/value.ts";
@@ -81,8 +85,54 @@ export function normalizeConfig(raw: Record<string, unknown> | undefined, base: 
 	};
 }
 
-/** Load the effective config for a working directory. */
-export async function loadConfig(cwd: string): Promise<JobsConfig> {
-	const { loadConfigSection } = await import("../../lib/host/config.ts");
-	return loadConfigSection(cwd, "job", DEFAULT_CONFIG, normalizeConfig);
+/** What a half needs of the shared document: the one section reader it calls. */
+export interface ConfigModule {
+	/** The layered read itself, as `lib/host/config.ts` exports it. */
+	loadConfigSection: <T>(
+		cwd: string,
+		section: string,
+		base: T,
+		normalize: (raw: Record<string, unknown> | undefined, base: T) => T,
+	) => T;
 }
+
+/** How a half reaches the document module; a suite stands in through it. */
+export type ConfigLoader = () => Promise<ConfigModule>;
+
+/**
+ * A load run at most once: the entry's deferral, and why a second caller is not a second import.
+ *
+ * A failed load is not remembered — the next caller tries again — because one bad read of a
+ * module should not be permanent for the process. `lib/core/lazy.ts` holds this rule for a
+ * *value* a command opens; the memo is here rather than there because importing that module
+ * would cost the entry a static module it has no room for (card #1193).
+ */
+export function deferredLoad(load: () => Promise<ConfigModule>): ConfigLoader {
+	let pending: Promise<ConfigModule> | undefined;
+	return () => {
+		pending ??= load().catch((error: unknown) => {
+			pending = undefined;
+			throw error;
+		});
+		return pending;
+	};
+}
+
+/** The shared document, deferred once for the whole entry: both halves await this promise. */
+export const loadConfigModule: ConfigLoader = deferredLoad(() => import("../../lib/host/config.ts"));
+
+/** One section of the shared document, from the module `load` answers. */
+export async function loadSection<T>(
+	cwd: string,
+	section: string,
+	base: T,
+	normalize: (raw: Record<string, unknown> | undefined, base: T) => T,
+	load: ConfigLoader = loadConfigModule,
+): Promise<T> {
+	const { loadConfigSection } = await load();
+	return loadConfigSection(cwd, section, base, normalize);
+}
+
+/** Load the effective `job` config for a working directory. */
+export const loadConfig = (cwd: string, load?: ConfigLoader): Promise<JobsConfig> =>
+	loadSection(cwd, "job", DEFAULT_CONFIG, normalizeConfig, load);

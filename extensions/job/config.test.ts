@@ -18,7 +18,18 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, test } from "bun:test";
-import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, normalizeConfig, type JobsConfig } from "./config.ts";
+import {
+	DEFAULT_CONFIG,
+	daemonLimitsOf,
+	deferredLoad,
+	loadConfig,
+	loadConfigModule,
+	loadSection,
+	normalizeConfig,
+	type ConfigLoader,
+	type JobsConfig,
+} from "./config.ts";
+import { loadConfig as loadWatchConfig } from "./watch/config.ts";
 import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -135,5 +146,58 @@ describe("job config bounds", () => {
 		const keys = Object.keys(DEFAULT_CONFIG) as (keyof JobsConfig)[];
 		const clamped = keys.filter((key) => typeof DEFAULT_CONFIG[key] === "number");
 		expect(CLAMPS.map(([key]) => key).sort()).toEqual(clamped.sort());
+	});
+});
+
+/**
+ * The entry's one deferral of the shared document, and the seam both halves reach it through.
+ *
+ * `job` and `watch` read two sections of one file and both start their load at the same session
+ * start, so the module is imported once and every half awaits that one promise: a second
+ * `import()` in the same tick is how a half-initialised namespace gets read (#1193). The site
+ * count is `test/deferrals.test.ts`'s; these are the promise and the seam.
+ */
+describe("the shared document load", () => {
+	test("one load answers every caller", async () => {
+		let loads = 0;
+		const load = deferredLoad(async () => {
+			loads += 1;
+			return { loadConfigSection: <T>(_cwd: string, _section: string, base: T) => base };
+		});
+		const [first, second] = await Promise.all([load(), load()]);
+		expect(loads).toBe(1);
+		expect(second).toBe(first);
+	});
+
+	test("a failed load is retried rather than remembered", async () => {
+		let calls = 0;
+		const load = deferredLoad(() => {
+			calls += 1;
+			if (calls === 1) return Promise.reject(new Error("the document did not load"));
+			return Promise.resolve({ loadConfigSection: <T>(_cwd: string, _section: string, base: T) => base });
+		});
+		await expect(load()).rejects.toThrow("the document did not load");
+		expect(await load()).toHaveProperty("loadConfigSection");
+		expect(calls).toBe(2);
+	});
+
+	test("the entry's own loader hands every caller the same promise", async () => {
+		const first = loadConfigModule();
+		expect(loadConfigModule()).toBe(first);
+		await first;
+		expect(loadConfigModule()).toBe(first);
+	});
+
+	test("each half reads its own section through the loader it is handed", async () => {
+		const sections: string[] = [];
+		const load: ConfigLoader = async () => ({
+			loadConfigSection: <T>(_cwd: string, section: string, base: T) => {
+				sections.push(section);
+				return base;
+			},
+		});
+		expect(await loadSection("/nowhere", "job", DEFAULT_CONFIG, normalizeConfig, load)).toEqual(DEFAULT_CONFIG);
+		await loadWatchConfig("/nowhere", load);
+		expect(sections).toEqual(["job", "watch"]);
 	});
 });

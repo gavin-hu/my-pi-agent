@@ -64,9 +64,9 @@ describe("the import reader", () => {
 			].join("\n"),
 		);
 		expect(importEdges(file)).toEqual([
-			{ line: 3, specifier: "./rules.ts", loadsValue: true },
-			{ line: 4, specifier: "./card.ts", loadsValue: false },
-			{ line: 5, specifier: "./store.ts", loadsValue: false },
+			{ line: 3, specifier: "./rules.ts", loadsValue: true, deferred: false },
+			{ line: 4, specifier: "./card.ts", loadsValue: false, deferred: false },
+			{ line: 5, specifier: "./store.ts", loadsValue: false, deferred: true },
 		]);
 		expect(staticSpecifiers(file)).toEqual(["./rules.ts"]);
 	});
