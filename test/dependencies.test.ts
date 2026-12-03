@@ -266,7 +266,6 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
 	"extensions/plan/web.ts": "the browser page loads on /plan list's Enter or the plan tool's exit action",
 	"extensions/plan/review.ts": "the review gate and its TUI screen load on the first plan exit",
-	"lib/git/read-command.ts": "the read-only git check loads when a mode vets a bash call",
 	"extensions/board/page.ts": "the board page loads on the first /board",
 	"extensions/subagent/log.ts": "the run log is opened by the spawn, not at registration",
 	"extensions/subagent/prune.ts": "the log sweep loads on the first session start",
@@ -394,12 +393,10 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * that reached both halves deferred what it does not need before its first draw (card #1126).
  */
 const ENTRY_BUDGET: Readonly<Record<string, number>> = {
-	// 88 -> 89 (#864): `doctor/schema.ts` reads `RUN_DOCTOR_TOOL`, so the entry pays `lib/tool-names.ts` — the
-	// constants module sibling entries already evaluate — and board pays nothing: `runtime.ts` is deferred.
+	// 88 -> 89 (#864): `doctor/schema.ts` reads `RUN_DOCTOR_TOOL`, so the entry pays `lib/tool-names.ts`.
 	bytefly: 89,
 	board: 58, // 62 -> 58 (#1144): the `git` tool and its argv builder left for their own entry.
-	// 5 (#1144): the tool, its schema module, the shared names it registers under, the effective-cwd
-	// reader, and the runner's result type — a reader that opens no store and starts nothing.
+	// 5 (#1144): the tool, its schema, the shared names, the cwd reader, the result type.
 	git: 5,
 	// The kit's block scan is the plan's one splitter as well as browse's, so the entry pays
 	// one pure module where it used to carry a second scanner (58 = 57 + markdown-blocks), and

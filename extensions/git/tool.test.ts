@@ -73,12 +73,7 @@ describe("gitArgv", () => {
 
 	test("blame needs a path, and takes the revision before --", () => {
 		expect(argv({ action: "blame", path: "src/a.ts" })).toEqual(["blame", "HEAD", "--", "src/a.ts"]);
-		expect(argv({ action: "blame", ref: "HEAD~2", path: "src/a.ts" })).toEqual([
-			"blame",
-			"HEAD~2",
-			"--",
-			"src/a.ts",
-		]);
+		expect(argv({ action: "blame", ref: "HEAD~2", path: "src/a.ts" })).toEqual(["blame", "HEAD~2", "--", "src/a.ts"]);
 		expect(() => argv({ action: "blame" })).toThrow("`git blame` needs a path.");
 	});
 
@@ -86,12 +81,7 @@ describe("gitArgv", () => {
 		expect(argv({ action: "status" })).toEqual(["status", "--short", "--branch"]);
 		expect(argv({ action: "status", path: "src" })).toEqual(["status", "--short", "--branch", "--", "src"]);
 		expect(argv({ action: "ls-tree", recursive: true, ref: "HEAD" })).toEqual(["ls-tree", "-r", "HEAD"]);
-		expect(argv({ action: "describe", tags: true, always: true })).toEqual([
-			"describe",
-			"--tags",
-			"--always",
-			"HEAD",
-		]);
+		expect(argv({ action: "describe", tags: true, always: true })).toEqual(["describe", "--tags", "--always", "HEAD"]);
 	});
 
 	test("cat-file, rev-parse, merge-base", () => {
@@ -138,9 +128,7 @@ describe("formatGitResult", () => {
 			text: "$ git show nope\nfatal: bad revision",
 			isError: true,
 		});
-		expect(formatGitResult(["show", "nope"], run("its own words", "", 1)).text).toBe(
-			"$ git show nope\nits own words",
-		);
+		expect(formatGitResult(["show", "nope"], run("its own words", "", 1)).text).toBe("$ git show nope\nits own words");
 		expect(formatGitResult(["show"], run("", "", 7)).text).toBe("$ git show\ngit exited with code 7");
 	});
 
