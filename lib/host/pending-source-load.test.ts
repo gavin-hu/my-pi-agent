@@ -12,6 +12,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { registerPendingChannel } from "./pending-source.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import { collectBursts as collect, heldGate, pendingBurst } from "../../test/helpers/pending.ts";
+import { waitFor } from "../../test/helpers/process.ts";
 
 const ctx = {} as ExtensionContext;
 
@@ -69,7 +70,7 @@ describe("the load a channel starts", () => {
 		expect(collect(pi)).toHaveLength(1);
 	});
 
-	test("a shutdown releases the listeners only after the load lands", async () => {
+	test("a shutdown releases the listeners without waiting, and a late load arms nothing", async () => {
 		const log: string[] = [];
 		const { pi } = createFakePi();
 		const scan = heldGate();
@@ -89,13 +90,13 @@ describe("the load a channel starts", () => {
 		});
 
 		await emit(pi, "session_start", {}, ctx);
-		const closing = emit(pi, "session_shutdown", { type: "session_shutdown", reason: "quit" }, ctx);
-		// The shutdown is waiting on the scan, not racing it.
-		expect(log).toEqual([]);
+		await emit(pi, "session_shutdown", { type: "session_shutdown", reason: "quit" }, ctx);
+		// The listeners are gone now, not once the scan lands: the host was not made to wait.
+		expect(collect(pi)).toEqual([]);
 		scan.release();
-		await closing;
-
-		expect(log).toEqual(["load", "shutdown"]);
+		await scan.landed;
+		await waitFor(() => log.includes("shutdown"));
+		// A load that lands after its session ended arms nothing.
 		expect(collect(pi)).toEqual([]);
 	});
 
