@@ -3,8 +3,8 @@
  *
  * Each failure below is one a page could ship with: a helper no fragment binds, a name two
  * fragments bind, a token nothing spells, or two fragments that wait on each other. The real
- * pages' bundles are built in `bundle-pages.test.ts`; these cases hold the instrument itself, so
- * a refusal that stopped biting is caught before a page's tree has to disagree with it.
+ * pages' own bundles are built and run in `bundle-pages.test.ts`; these cases hold the instrument,
+ * so a refusal that stopped biting is caught before a page's tree has to disagree with it.
  */
 
 import { describe, expect, test } from "bun:test";
