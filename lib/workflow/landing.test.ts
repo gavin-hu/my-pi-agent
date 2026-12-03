@@ -29,7 +29,6 @@ import {
 	absentFromBranch,
 	unprovedLanding,
 } from "./landing.ts";
-import { workStartedAt } from "./transitions.ts";
 import {
 	BASE,
 	BASE_AT,
@@ -313,7 +312,9 @@ describe("closing a card by instruction", () => {
 		);
 		expect("ok" in held && held.ok).toBe(true);
 		if ("ok" in held && held.ok) {
-			expect(held.card.landed).toBeUndefined();
+			// A landed card is what derives `done`, so even an instruction close keeps the commit it was
+			// accepted against.
+			expect(held.card.landed).toMatchObject({ sha: closingCard().review?.verified?.sha });
 			expect(held.card.notes.at(-1)?.text).toBe("closed by instruction: landed as a squash on main");
 		}
 	});
@@ -347,7 +348,7 @@ describe("closing a card by instruction", () => {
 		// commit *after* the work began, so a pass is the rule answering rather than an empty candidate
 		// set. This one moves the same merge behind `workStartedAt` and the answer flips.
 		const card = closingCard();
-		const started = workStartedAt(card);
+		const started = card.contract?.approved?.at ?? card.createdAt;
 		const root = "0".repeat(39) + "1";
 		const chain = [
 			commit(root, started - 3_000, [root], "chore(repo): the base"),

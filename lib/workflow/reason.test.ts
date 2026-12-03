@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
-import { type Card, laneSince } from "../board/card.ts";
-import { currentReview } from "../board/sign.ts";
+import { type Card } from "../board/card.ts";
+import { promiseEvidence, speaks } from "../board/sign.ts";
 import { REASON_FOR_JS, REASON_KINDS, reasonFor } from "./reason.ts";
 
 const NOW = 1_000_000;
@@ -48,34 +48,23 @@ describe("reasonFor", () => {
 		expect(reasonFor(card(), ago)).toBeUndefined();
 	});
 
-	test("a shelved pool card says the reason it was set aside", () => {
-		// The one line under a card is the whole of the shelf on the page, and it is why the reason is a
+	test("a parked pool card says the reason it was set aside", () => {
+		// The one line under a card is the whole of the park on the page, and it is why the reason is a
 		// field rather than a note: a reader tells it apart from a card nobody has picked up yet.
-		expect(reasonFor(card({ shelved: { at: NOW, by: "billing-lead", note: "waiting on the release" } }), ago)).toEqual({
+		expect(reasonFor(card({ waiting: { why: "waiting on the release", by: "billing-lead", at: NOW } }), ago)).toEqual({
 			kind: "shelved",
 			text: "shelved — waiting on the release",
 		});
 	});
 
-	test("a blocked card says what it waits on, and never invents one", () => {
+	test("a parked card says what it waits on, and never invents one", () => {
 		expect(
-			reasonFor(card({ lane: "blocked", owner, blocked: { kind: "decision", note: "legal signs" } }), ago),
+			reasonFor(card({ lane: "blocked", owner, waiting: { why: "legal signs", by: "billing-core", at: NOW } }), ago),
 		).toEqual({
 			kind: "blocked",
 			text: "legal signs",
 		});
 		expect(reasonFor(card({ lane: "blocked", owner }), ago)?.text).toBe("blocked, with nothing recorded");
-		// A kind with no sentence says where the card goes back to; the last note does not
-		// override a block that was recorded after it.
-		expect(reasonFor(card({ lane: "blocked", owner, blocked: { kind: "dependency" } }), ago)?.text).toBe(
-			"blocked on a dependency",
-		);
-		expect(
-			reasonFor(
-				card({ lane: "blocked", owner, blocked: { kind: "decision" }, notes: [{ by: "x", at: 1, text: "old" }] }),
-				ago,
-			)?.text,
-		).toBe("blocked on a decision");
 	});
 
 	test("a blocked card with no block record names the note its sentence came from", () => {
@@ -125,33 +114,32 @@ describe("reasonFor", () => {
 		expect(reasonFor(card({ lane: "execute", owner, planPath: "p.md" }), ago)?.text).toBe(
 			"executing — no spot-check yet",
 		);
-		expect(reasonFor(card({ lane: "execute", owner, planPath: "p.md", review: { by: "lead", at: NOW } }), ago)).toEqual(
-			{
-				kind: "review",
-				text: "spot-checked by lead",
-			},
-		);
+		const review = { by: "lead", at: NOW, evidence: promiseEvidence({ planPath: "p.md" }) };
+		expect(reasonFor(card({ lane: "execute", owner, planPath: "p.md", review }), ago)).toEqual({
+			kind: "review",
+			text: "spot-checked by lead",
+		});
 	});
 
-	test("an executing card says which way its spot-check stopped speaking for it", () => {
-		// #599: a card written after its spot-check reads as one that needs a look again, not as one
-		// already looked at — and the lane entry, not the clock, is what an earlier execution's sign
-		// is judged against.
+	test("an executing card whose promise changed reads as a spot-check to make again", () => {
+		// A sign is a judgement about one promise: while the promise holds it speaks, and a changed line
+		// or plan stops it. Nothing here compares a clock, so a note or a title never unstamps one.
 		const signed = card({
 			lane: "execute",
 			owner,
 			planPath: "p.md",
-			review: { by: "gavin", at: NOW - 300_000 },
+			contract: COMPLETE,
+			review: { by: "gavin", at: NOW - 300_000, evidence: promiseEvidence({ contract: COMPLETE, planPath: "p.md" }) },
 			log: [{ lane: "execute", at: NOW - 600_000, by: "billing-core" }],
 		});
 		expect(reasonFor({ ...signed, updatedAt: NOW - 240_000 }, ago)).toEqual({
 			kind: "review",
-			text: "spot-checked by gavin, then written — review again",
+			text: "spot-checked by gavin",
 		});
-		const reclaimed: Card = { ...signed, log: [{ lane: "execute", at: NOW - 60_000, by: "billing-core" }] };
-		expect(reasonFor(reclaimed, ago)).toEqual({
+		const changed = { ...signed, contract: { ...COMPLETE, goal: "a different promise" } };
+		expect(reasonFor(changed, ago)).toEqual({
 			kind: "review",
-			text: "spot-checked by gavin before this execution — review again",
+			text: "spot-checked by gavin — review again",
 		});
 	});
 
@@ -179,11 +167,11 @@ describe("REASON_FOR_JS", () => {
 	test("answers what the module answers, with no imports to reach for", () => {
 		// The two helpers the execute lane asks are passed in as the page holds them: a var in the
 		// fragment's own scope, spliced from the same module bodies `client.ts` hands it.
-		const browser = new Function("laneSince", "currentReview", `return (${REASON_FOR_JS});`)(
-			laneSince,
-			currentReview,
-		) as (card: Card, ago: (at: number) => string) => { kind: string; text: string } | undefined;
-		const blocked = card({ lane: "blocked", owner, blocked: { kind: "decision", note: "legal signs" } });
+		const browser = new Function("speaks", `return (${REASON_FOR_JS});`)(speaks) as (
+			card: Card,
+			ago: (at: number) => string,
+		) => { kind: string; text: string } | undefined;
+		const blocked = card({ lane: "blocked", owner, waiting: { why: "legal signs", by: "billing-core", at: NOW } });
 		expect(browser(blocked, ago)).toEqual(reasonFor(blocked, ago));
 		for (const kind of REASON_KINDS) expect(typeof kind).toBe("string");
 	});
@@ -198,7 +186,7 @@ describe("a plan that is gone", () => {
 		});
 		// The same card with its plan in the store keeps the sentence it had, signed or not.
 		expect(reasonFor(executing, ago)).toEqual({ kind: "executing", text: "executing — no spot-check yet" });
-		const spotted = { ...executing, review: { by: "lead", at: NOW } };
+		const spotted = { ...executing, review: { by: "lead", at: NOW, evidence: promiseEvidence(executing) } };
 		expect(reasonFor(spotted, ago)).toEqual({ kind: "review", text: "spot-checked by lead" });
 		expect(reasonFor({ ...spotted, planGone: true }, ago)?.kind).toBe("contract");
 	});

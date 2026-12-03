@@ -247,15 +247,11 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 			await store.mutate("2", { kind: "approve", artifact: proof }, personActor(), now);
 			await page.waitForSelector("#card-dialog-sign:not([hidden])", { timeout: PAINT_MS });
 			expect(await page.textContent("#card-dialog-sign")).toMatch(/^approved by the person \u00b7 \d+[a-z]$/);
-			expect(await hidden(page, "#card-dialog-reason")).toBe(true);
+			expect(await hidden(page, "#card-dialog-reason")).toBe(false);
+			expect(await page.textContent("#card-dialog-reason")).toBe("executing \u2014 no spot-check yet");
 
 			// Parked on a decision, the line is the block's own sentence, in the refusal's tone.
-			await store.mutate(
-				"2",
-				{ kind: "move", lane: "blocked", blocker: "decision", blockedBy: "waiting on the gateway owner" },
-				CORE,
-				now,
-			);
+			await store.mutate("2", { kind: "move", lane: "blocked", why: "waiting on the gateway owner" }, CORE, now);
 			await page.waitForFunction(
 				() =>
 					((globalThis as unknown as { document: Doc }).document.getElementById("card-dialog-reason")?.textContent ??

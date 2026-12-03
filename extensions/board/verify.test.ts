@@ -28,6 +28,7 @@ import { resultText } from "../../test/helpers/fixtures/board.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
+import { speaks } from "../../lib/board/sign.ts";
 import { actorOf } from "../../lib/workflow/session.ts";
 import { noSizeGatesSentence, SIZE_GATES, SIZE_GATE_FILES } from "../../lib/workflow/verify.ts";
 
@@ -56,11 +57,9 @@ async function running(who: { lead: Session; peer: Session }, verify?: string): 
 	if (verify !== undefined) {
 		await agreed(who.peer.callCard({ action: "contract", id: "1", path: await writePlan(who.peer), verify }));
 	}
-	// The holder presents the wording and the person signs it, then the holder moves it: the gates a run
-	// sits behind, in the one order they now take.
+	// The holder presents the wording and the person signs it: the approval is what opens `execute`.
 	await agreed(who.peer.callCard({ action: "present", id: "1" }));
 	await seal(who.peer);
-	await agreed(who.peer.callCard({ action: "move", id: "1", lane: "execute" }));
 }
 
 describe("a spot-check whose contract names a command", () => {
@@ -159,19 +158,17 @@ describe("a spot-check whose contract names a command", () => {
 		expect(text).not.toContain("exited -1");
 	});
 
-	test("the run is what done reads: a state write after it refuses the close", async () => {
+	test("the run is what done reads: a card-shaped edit leaves the sign speaking", async () => {
 		const who = bench({ verify: runner() });
 		await running(who, VERIFY);
 		expect((await who.peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
 		await seal(who.peer, "1", "review");
-		// A write after the sign: the bench's clock is fixed, so the later moment is the store's. The write
-		// is the kind, a state write because it chooses the CHANGELOG section `land` writes (card #1078).
+		// A kind is not part of the promise a run covered, so the sign keeps speaking through it.
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
 		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
 		expect((await store.mutate("1", { kind: "edit", type: "bug" }, me, NOW + 1)).ok).toBe(true);
-		const refused = await who.peer.callCard({ action: "move", id: "1", lane: "done" });
-		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("was written after its spot-check");
+		const after = await store.read("1");
+		expect(after === undefined ? undefined : speaks(after, "review")).toMatchObject({ at: NOW });
 	});
 
 	test("a landing note after the run does not refuse the close it reports", async () => {
@@ -184,7 +181,7 @@ describe("a spot-check whose contract names a command", () => {
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
 		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
 		expect((await store.mutate("1", { kind: "note", text: "Landed: merge 11e73df7" }, me, NOW + 1)).ok).toBe(true);
-		const closed = await who.peer.callCard({ action: "move", id: "1", lane: "done" });
+		const closed = await who.peer.callCard({ action: "advance", id: "1" });
 		expect(resultText(closed)).not.toContain("was written after its spot-check");
 	});
 

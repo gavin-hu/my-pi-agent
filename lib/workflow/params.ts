@@ -12,15 +12,13 @@
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
-import { BLOCKERS, LANES, MAX_BLOCKED } from "../board/lane.ts";
+import { LANES, MAX_WAITING } from "../board/lane.ts";
 import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../board/card.ts";
 import { CARD_TYPES, PRIORITIES } from "../board/mark.ts";
 import { MAX_CONTRACT } from "../board/contract.ts";
 import { MAX_LABEL } from "../session/who.ts";
-import { listOf } from "../core/text.ts";
 import { StringEnum } from "../host/tool-schema.ts";
 import { BOARD_ACTIONS, CARD_ACTIONS } from "./actions.ts";
-import { movableLanes } from "./transitions.ts";
 
 /** The `board` parameters: the collection. */
 export const BoardParams = Type.Object({
@@ -91,29 +89,10 @@ export const CardParams = Type.Object({
 			description: "`release`: the holder to take it back from. Absent releases your own.",
 		}),
 	),
-	lane: Type.Optional(
-		StringEnum(LANES, {
-			// The lanes a move may name are every lane but `backlog`: which targets exist depends on the
-			// card's own lane, and a schema has no card. `steps.ts` refuses a route that does not exist, and
-			// prints the targets `targetsFrom` allows.
-			description: `\`move\`: the lane to move to — ${listOf(movableLanes())}; \`backlog\` is \`release\`'s.`,
-		}),
-	),
-	blockedBy: Type.Optional(
-		Type.String({
-			maxLength: MAX_BLOCKED,
-			description: "`move` to `blocked`: what it waits on, one line.",
-		}),
-	),
-	blocker: Type.Optional(
-		StringEnum(BLOCKERS, {
-			description: "`move` to `blocked`, required: why it is blocked — the errand, not the route.",
-		}),
-	),
 	why: Type.Optional(
 		Type.String({
-			maxLength: MAX_BLOCKED,
-			description: "`decide`: the ruling, one line.",
+			maxLength: MAX_WAITING,
+			description: "`park`: what it waits on, one line; `resume`: the ruling, when one is given.",
 		}),
 	),
 	override: Type.Optional(

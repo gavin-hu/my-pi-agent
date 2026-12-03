@@ -63,10 +63,9 @@ async function promised(who: Board): Promise<void> {
 /** The same card taken through both gates, so it sits in `execute` with the peer holding it. */
 async function reviewable(who: Board): Promise<void> {
 	await promised(who);
-	// The holder presents and the person signs: the two halves a gate takes now.
+	// The holder presents and the person signs: the approval is what opens `execute`.
 	await agreed(who.peer.callCard({ action: "present", id: "1" }));
 	await seal(who.peer);
-	await agreed(who.peer.callCard({ action: "move", id: "1", lane: "execute" }));
 }
 
 describe("a review that will be refused", () => {

@@ -118,11 +118,9 @@ describe("/board next", () => {
 		await board.call({ action: "add", title: "One", paths: [] });
 		await board.callCard({ action: "take", id: "1" });
 		await board.callCard({
-			action: "move",
+			action: "park",
 			id: "1",
-			lane: "blocked",
-			blocker: "decision",
-			blockedBy: "waiting on the API owner",
+			why: "waiting on the API owner",
 		});
 		const { notifications, order } = await board.run("next");
 		expect(notifications).toEqual([]);

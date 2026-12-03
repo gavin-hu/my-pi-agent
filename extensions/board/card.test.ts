@@ -80,15 +80,16 @@ describe("claim, release, and move", () => {
 		expect(result.details.card?.owner).toBeUndefined();
 	});
 
-	test("move changes lane, and refuses a target it cannot reach", async () => {
+	test("park sets a card aside, and resume answers it", async () => {
 		const { call, callCard } = harness();
 		await call({ action: "add", title: "One" });
 		await callCard({ action: "take", id: "1" });
-		expect((await callCard({ action: "move", id: "1", lane: "blocked", blocker: "decision" })).details.card?.lane).toBe(
-			"blocked",
-		);
-		expect(resultText(await callCard({ action: "move", id: "1", lane: "backlog" }))).toContain("release it instead");
-		expect(resultText(await callCard({ action: "move", id: "1" }))).toContain("move needs a target lane");
+		expect((await callCard({ action: "park", why: "parked", id: "1" })).details.card?.lane).toBe("blocked");
+		const resumed = await callCard({ action: "resume", id: "1" });
+		expect(resumed.details.card?.lane).toBe("plan");
+		expect(resumed.details.card?.waiting).toBeUndefined();
+		// A card that is not parked owes no answer.
+		expect(resultText(await callCard({ action: "resume", id: "1" }))).toContain("a card parked in `blocked`");
 	});
 
 	test("a finished card's line names the commit, and a blocked card's names its reason", async () => {
@@ -97,7 +98,7 @@ describe("claim, release, and move", () => {
 		await call({ action: "add", title: "Blocked one" });
 		await call({ action: "add", title: "Finished one" });
 		await callCard({ action: "take", id: "1" });
-		await callCard({ action: "move", id: "1", lane: "blocked", blocker: "decision", blockedBy: "legal has to sign" });
+		await callCard({ action: "park", id: "1", why: "legal has to sign" });
 		await seed(board, "2", "done");
 		const listing = resultText(await call({ action: "read" }));
 		expect(listing).toContain("blocked: legal has to sign");
@@ -111,21 +112,13 @@ describe("claim, release, and move", () => {
 		const { call, callCard } = harness();
 		await call({ action: "add", title: "One" });
 		await callCard({ action: "take", id: "1" });
-		const blocked = await callCard({
-			action: "move",
-			id: "1",
-			lane: "blocked",
-			blocker: "decision",
-			blockedBy: "legal has to sign",
-		});
-		expect(blocked.details.card?.blocked).toEqual({ kind: "decision", note: "legal has to sign" });
-		// One line, the sentence with its kind beside it: the kind says what kind of errand parked
-		// the card, so a reader never has to open it to find out.
-		expect(resultText(blocked)).toContain("blocked: legal has to sign (decision)");
-		expect(resultText(await call({ action: "read" }))).toContain("blocked: legal has to sign (decision)");
-		// Releasing clears it: `blocked` is a fact about the `blocked` lane, so a card back in the
-		// pool carries none, and the transition log keeps what the park was.
-		expect((await callCard({ action: "release", id: "1" })).details.card?.blocked).toBeUndefined();
+		const blocked = await callCard({ action: "park", id: "1", why: "legal has to sign" });
+		expect(blocked.details.card?.waiting).toMatchObject({ why: "legal has to sign" });
+		expect(resultText(blocked)).toContain("blocked: legal has to sign");
+		expect(resultText(await call({ action: "read" }))).toContain("blocked: legal has to sign");
+		// Releasing clears it: a park is a fact about an owned card, so a card back in the pool carries
+		// none, and the transition log keeps what the park was.
+		expect((await callCard({ action: "release", id: "1" })).details.card?.waiting).toBeUndefined();
 		expect(resultText(await call({ action: "read" }))).not.toContain("blocked: legal has to sign");
 	});
 
@@ -134,7 +127,18 @@ describe("claim, release, and move", () => {
 		// The schema requires `id` of every verb, so a call without one is the one shape a suite has to
 		// reach past the host for: the dispatch refuses it by name rather than answering for a card
 		// nobody named.
-		for (const action of ["show", "take", "release", "move", "note", "contract", "present", "drop"]) {
+		for (const action of [
+			"show",
+			"take",
+			"release",
+			"advance",
+			"park",
+			"resume",
+			"note",
+			"contract",
+			"present",
+			"drop",
+		]) {
 			expect(resultText(await callCard({ action })), action).toContain("card needs an id");
 		}
 	});

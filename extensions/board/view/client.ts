@@ -16,7 +16,7 @@
 
 import { ACTIVITY_LABEL_JS } from "../../../lib/workflow/activity.ts";
 import { MATCHES_QUERY_JS } from "../../../lib/board/card.ts";
-import { CURRENT_REVIEW_JS } from "../../../lib/board/sign.ts";
+import { SPEAKS_JS } from "../../../lib/board/sign.ts";
 import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../../../lib/workflow/tone.ts";
 import { LANES } from "../../../lib/board/lane.ts";
@@ -91,7 +91,7 @@ ${renderJs({
 	tabTitle: TAB_TITLE_JS,
 	matches: MATCHES_QUERY_JS,
 	reason: REASON_FOR_JS,
-	currentReview: CURRENT_REVIEW_JS,
+	speaks: SPEAKS_JS,
 	age: FORMAT_AGE_JS,
 	ageWords: AGE_WORDS_JS,
 	lanes: String(LANES.length),

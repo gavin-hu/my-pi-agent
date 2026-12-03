@@ -285,13 +285,8 @@ describe("isCard", () => {
 		expect(isCard({ ...card(), logDropped: -1 })).toBe(false);
 	});
 
-	test("refuses a state stamp that is not a moment, and reads an absent one as the older field's", () => {
-		expect(isCard(card({ stateAt: 1.5 }))).toBe(false);
-		expect(isCard(card({ stateAt: 1_000 }))).toBe(true);
-	});
-
 	test("refuses another schema version", () => {
-		expect(isCard({ ...card(), v: 3 })).toBe(false);
+		expect(isCard({ ...card(), v: 4 })).toBe(false);
 		expect(isCard({ ...card(), v: undefined })).toBe(false);
 	});
 
@@ -315,22 +310,19 @@ describe("isCard", () => {
 		}
 	});
 
-	test("accepts a recorded block, and a card that has none", () => {
-		const block = { kind: "decision" as const, note: "legal has to sign" };
-		expect(isCard(card({ lane: "blocked", owner: { label: "billing-core" }, blocked: block }))).toBe(true);
-		// A block may hold the sentence alone: that is what a card written before the kind reads as.
-		expect(isCard(card({ lane: "blocked", owner: { label: "billing-core" }, blocked: { note: "legal" } }))).toBe(true);
+	test("accepts a recorded park, and a card that has none", () => {
+		const waiting = { why: "legal has to sign", by: "billing-core", at: 1 };
+		expect(isCard(card({ lane: "blocked", owner: { label: "billing-core" }, waiting }))).toBe(true);
 		// The field is optional, so every card written before it still reads.
 		expect(isCard(card())).toBe(true);
 	});
 
-	test("refuses a block that is empty, unknown, or over the cap", () => {
+	test("refuses a park that is empty, malformed, or over the cap", () => {
 		const blocked = { lane: "blocked" as const, owner: { label: "billing-core" } };
-		expect(isCard({ ...card(blocked), blocked: {} })).toBe(false);
-		expect(isCard({ ...card(blocked), blocked: { kind: "paused" } })).toBe(false);
-		expect(isCard({ ...card(blocked), blocked: { note: "" } })).toBe(false);
-		expect(isCard({ ...card(blocked), blocked: { note: "x".repeat(201) } })).toBe(false);
-		expect(isCard({ ...card(blocked), blocked: 7 })).toBe(false);
+		expect(isCard({ ...card(blocked), waiting: {} })).toBe(false);
+		expect(isCard({ ...card(blocked), waiting: { why: "", by: "billing-core", at: 1 } })).toBe(false);
+		expect(isCard({ ...card(blocked), waiting: { why: "x".repeat(201), by: "billing-core", at: 1 } })).toBe(false);
+		expect(isCard({ ...card(blocked), waiting: 7 })).toBe(false);
 	});
 
 	test("refuses more notes than a card keeps, and a malformed one", () => {

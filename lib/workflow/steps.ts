@@ -15,16 +15,15 @@
  */
 
 import {
+	CLOSE_BY_INSTRUCTION,
 	type Card,
 	type CardOwner,
-	type CardShelved,
 	cardRef,
 	dependsOf,
 	holds,
 	normalizeNote,
 	normalizePathHints,
 	normalizePlanPath,
-	normalizeShelfNote,
 	normalizeTitle,
 } from "../board/card.ts";
 import type { Actor } from "../board/contract.ts";
@@ -36,10 +35,10 @@ import {
 	missingContractFields,
 	normalizeContractField,
 } from "../board/contract.ts";
-import { blockFields, type Lane } from "../board/lane.ts";
+import { type Lane, normalizeWaiting, terminal } from "../board/lane.ts";
 import { breakingOf, normalizeBreaking, normalizePriority, normalizeType, priorityOf } from "../board/mark.ts";
-import type { BoardAuthority, WipLimits } from "../board/settings.ts";
-import { isPerson, laneReview, penMark, signedAs } from "../board/sign.ts";
+import type { WipLimits } from "../board/settings.ts";
+import { isPerson, penMark, promiseEvidence, signedAs, speaks } from "../board/sign.ts";
 import { listOf } from "../core/text.ts";
 import type { ArtifactProof, CardOp, LandingVerdict, Prepared } from "./answer.ts";
 import { artifactRefusal, planCollision, proved } from "./artifact.ts";
@@ -48,7 +47,6 @@ import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spo
 import { ownerRefusal, wipRefusal } from "./limits.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
 import { answered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
-import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./transitions.ts";
 
 /**
  * The pool facts an answer clears: an offer, the peer it named, and the shelf.
@@ -56,11 +54,11 @@ import { LANE_RULES, type Requirement, targetsFrom, transitionOf } from "./trans
  * One constant because they are one fact — the card was answered — so a claim, a release and a shelve
  * cannot clear two of the three and leave a card reading as offered months after somebody took it.
  */
-const ANSWERED = { offeredAt: undefined, offeredTo: undefined, shelved: undefined } as const;
+const ANSWERED = { offeredAt: undefined, offeredTo: undefined, waiting: undefined } as const;
 
 /** Pull a backlog card into `plan`: the one door into the work. */
 export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLimits, ownerLabel?: string): Prepared {
-	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be claimed.` };
+	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be claimed.` };
 	if (holds(card, actor)) return { changed: false, fields: null };
 	if (card.owner !== undefined) return { error: heldBy(card, ownerLabel) };
 	// The actor's capability, then the card's: a seat may not take work it cannot do.
@@ -74,7 +72,7 @@ export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLi
 /** Hand a card back to the pool. The contract and its approval stay: the plan did not change. */
 export function release(card: Card, actor: Actor, ownerLabel?: string): Prepared {
 	// Finished work is history: a release of it would reopen the order a dependency was recorded against.
-	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be released.` };
+	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be released.` };
 	if (card.owner === undefined) return { error: `${cardRef(card.id)} is not claimed.` };
 	if (!holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} Release is the owner's decision.` };
 	return { changed: true, fields: releasedToPool() };
@@ -86,9 +84,8 @@ function releasedToPool(): Partial<Card> {
 		lane: "backlog",
 		owner: undefined,
 		...ANSWERED,
-		// A review is a statement about work finished in `execute`; a card its own holder hands
-		// back is not finished, so the sign cannot travel with it. A `reclaim` keeps it instead:
-		// the sign is evidence, and only its signer withdraws it (`lead.ts`).
+		// A review is a statement about work finished in `execute`; a card its own holder hands back is
+		// not finished. A `reclaim` keeps it instead: only its signer withdraws it (`lead.ts`).
 		review: undefined,
 	};
 }
@@ -102,7 +99,7 @@ export function move(
 	now: number,
 ): Prepared {
 	const target = op.lane;
-	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be moved.` };
+	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be moved.` };
 	if (card.owner === undefined) {
 		return { error: `${cardRef(card.id)} is unclaimed; claim it before moving it to ${target}.` };
 	}
@@ -111,21 +108,10 @@ export function move(
 	if (target === "backlog") {
 		return { error: `${cardRef(card.id)} cannot be moved to backlog; release it instead.` };
 	}
-	// A block belongs to a move into `blocked`: sent with any other target it is a refusal, not a no-op.
-	if (target !== "blocked" && (op.blocker !== undefined || op.blockedBy !== undefined)) {
-		return { error: `a blocker is recorded by a move to blocked, not to ${target}.` };
-	}
-	// A block's reason is checked before the no-op, and fixed while the card is parked. A park by somebody
-	// other than the holder records whose it was, so only that session lifts it (`mayMove`).
-	const block =
-		target === "blocked"
-			? blockFields(op.blocker, op.blockedBy, holds(card, actor) ? undefined : actor.label, isPerson(actor))
-			: undefined;
-	if (block !== undefined && "error" in block) return { error: block.error };
-	if (card.lane === "blocked" && target === "blocked") {
-		return {
-			error: `${cardRef(card.id)} is blocked; its reason is fixed while the card is parked — resume it, then park it again with the new sentence.`,
-		};
+	// A park is the one move that records why: it is asked before the no-op, and fixed while parked.
+	if (target === "blocked") return park(card, op, actor, now);
+	if (op.why !== undefined || op.until !== undefined) {
+		return { error: `a park is recorded by a move to blocked, not to ${target}.` };
 	}
 	if (card.lane === target) return { changed: false, fields: null };
 	if (op.instruction !== undefined && "error" in op.instruction) return { error: op.instruction.error };
@@ -133,50 +119,86 @@ export function move(
 	if (op.instruction !== undefined && op.landed !== undefined && "landing" in op.landed) {
 		return { error: `${cardRef(card.id)} names a landing; an instruction has nothing to stand in for.` };
 	}
-	const transition = transitionOf(card.lane, target);
-	if (transition === undefined) return { error: noRoute(card, target) };
-	for (const need of transition.needs) {
+	// Re-planning an executing card is `contract`'s act: the approval must drop with the wording.
+	if (target === "plan" && card.lane === "execute") {
+		return { error: `${cardRef(card.id)} is executing; \`contract\` re-plans it and drops the approval.` };
+	}
+	for (const need of needsOf(target)) {
 		// An accepted instruction is the door, so the refusal it answered is not asked again.
 		if (need === "landing" && op.instruction !== undefined && "text" in op.instruction) continue;
 		const refusal = unmet(need, card, board, op.artifact, op.landed);
 		if (refusal !== undefined) return { error: refusal };
 	}
-	const fields: Partial<Card> = { lane: target };
+	const fields: Partial<Card> = {};
 	if (op.instruction !== undefined && "text" in op.instruction) {
 		Object.assign(fields, appendNote(card, actor.label, now, `closed by instruction: ${op.instruction.text}`));
 	}
-	// The verdict the door handed in, stamped with the write's own moment.
+	// A resume out of a park clears it; the lane is what the remaining facts derive.
+	if (card.waiting !== undefined) fields.waiting = undefined;
+	// The verdict the door handed in, stamped with the write's own moment. A close with no merge keeps
+	// the commit it was accepted against, because a landed card is the one the lane derives from.
 	if (target === "done") {
-		const sha = landedSha(op.landed);
-		fields.landed = sha === undefined ? undefined : { sha, at: now };
+		const sha = landedSha(op.landed) ?? closedSha(card);
+		fields.landed = { sha, at: now };
 	}
-	if (block !== undefined && "fields" in block) Object.assign(fields, block.fields);
-	// A spot-check signs the work as it stood, and `done` is the one lane that sign is evidence for:
-	// parking or re-planning drops it, because both change the agreement it spoke for.
-	if (card.lane === "execute" && (target === "blocked" || target === "plan")) fields.review = undefined;
 	if (target === "execute" || target === "plan") return enter(card, target, board, config.wip, fields);
 	return { changed: true, fields };
 }
 
-/** The merge a close records: the one the chain resolved, or the one it declared for a card with no
- * sign — the verdict the instruction was accepted against. */
+/** The requirements a forward move asks, in the order a card missing two things hears the first. */
+function needsOf(target: Lane): readonly Need[] {
+	if (target === "execute") return ["waiting", "contract", "artifact", "approval"];
+	if (target === "done") return ["waiting", "artifact", "landing", "review"];
+	return [];
+}
+
+/** One requirement a check can read: the whole of what a forward move or a close asks. */
+type Need = "waiting" | "contract" | "artifact" | "approval" | "review" | "landing";
+
+/** Park an owned card: one sentence saying why, and the spot-check it outlives. */
+function park(card: Card, op: Extract<CardOp, { kind: "move" }>, actor: Actor, now: number): Prepared {
+	if (card.lane === "blocked") {
+		return {
+			error: `${cardRef(card.id)} is parked; its reason is fixed while the card is parked — resume it, then park it again with the new sentence.`,
+		};
+	}
+	const parsed = normalizeWaiting(
+		op.why,
+		op.until,
+		holds(card, actor) ? actor.label : actor.label,
+		isPerson(actor),
+		now,
+		card.waiting,
+	);
+	if ("error" in parsed) return { error: parsed.error };
+	// A spot-check signs the work as it stood; parking changes the agreement it spoke for.
+	return {
+		changed: true,
+		fields: { waiting: parsed.waiting, ...(card.lane === "execute" ? { review: undefined } : {}) },
+	};
+}
+
+/** The merge a close records: resolved, declared, or the commit it was accepted against. */
 function landedSha(verdict: LandingVerdict | undefined): string | undefined {
 	if (verdict === undefined || "none" in verdict) return undefined;
 	return "landing" in verdict ? verdict.landing.sha : verdict.landed?.sha;
 }
 
+/** The commit a close by instruction was accepted against, so a landed card keeps deriving done. */
+function closedSha(card: Card): string {
+	return card.review?.verified?.sha ?? card.landing?.sha ?? CLOSE_BY_INSTRUCTION;
+}
+
 /**
  * Record the reviewed tree a landing was handed, before the merge it may not survive (#1161).
  *
- * The order is the point: a landing writes git and can die inside it, so the commit its close needs
- * afterwards is on the card before the merge. The preconditions are the door's own, asked again under
- * the lock — `execute`, and a spot-check for this execution, because the record is evidence that a
- * presentation stood behind the tree. A repeat writes nothing: a refused merge is retried.
+ * A landing writes git and can die inside it, so the commit its close needs is on the card first. A
+ * repeat writes nothing: a refused merge is retried.
  */
 export function recordLanding(card: Card, op: Extract<CardOp, { kind: "landing" }>, now: number): Prepared {
 	if (card.lane !== "execute")
 		return { error: `${cardRef(card.id)} is in ${card.lane}; a landing runs in \`execute\`.` };
-	if (laneReview(card) === undefined) return { error: missingSign(card, "review") };
+	if (speaks(card, "review") === undefined) return { error: missingSign(card, "review") };
 	if (card.landing?.sha === op.sha && card.landing.branch === op.branch) return { changed: false, fields: null };
 	return { changed: true, fields: { landing: { sha: op.sha, branch: op.branch, at: now } } };
 }
@@ -184,8 +206,7 @@ export function recordLanding(card: Card, op: Extract<CardOp, { kind: "landing" 
 /**
  * Enter a pulled lane, if it has room.
  *
- * One place for the two lanes a card is pulled into, so the limit is asked once and the
- * refusal names the card and the count: `claim`, `assign`, and `move` all come through here.
+ * One place for the two lanes a card is pulled into, so `claim`, `assign` and `move` ask one limit.
  */
 function enter(
 	card: Card,
@@ -199,17 +220,9 @@ function enter(
 	return { changed: true, fields: { ...fields, lane } };
 }
 
-/** What a lane change to `blocked` records lives with the lane table it asks: {@link blockFields}, whose
- * two parameters (`blocker`, `blockedBy`) and whose record are one fact, called from `move` alone. */
-
-/**
- * Why a transition's requirement is not met, or `undefined` when it is.
- *
- * Exported for one caller outside the moves: `approve` (`signs.ts`) asks the same `artifact` question
- * a move to `execute` does, because the sign covers the plan file as well as the wording.
- */
+/** Why a forward move's requirement is not met, or `undefined` when it is. */
 export function unmet(
-	need: Requirement,
+	need: Need,
 	card: Card,
 	board: BoardIndex,
 	artifact: ArtifactProof | undefined,
@@ -224,41 +237,17 @@ export function unmet(
 			return `${cardRef(card.id)} is in ${card.lane}; its contract needs ${listOf(CONTRACT_LINES, "and")} — missing: ${missing.join(", ")}.`;
 		}
 		case "approval":
-			return card.contract?.approved === undefined ? missingSign(card, "approve") : undefined;
+			return speaks(card, "approve") === undefined ? missingSign(card, "approve") : undefined;
 		case "review":
-			// A landing the chain resolved from the card's own record answers the spot-check too (#1161):
-			// only the seat's door writes that record, and it refuses without a current review, while `main`
-			// carrying the tree leaves none to take — the loop that closed `#1156` and `#1159` by instruction.
 			if (card.landing !== undefined && landing !== undefined && "landing" in landing) return undefined;
-			// A card whose chain declares its merge answers the missing sign with the landing door: the one
-			// sentence a reader can act on is the one that names the merge and `override` (#1070).
 			if (landing !== undefined && "shape" in landing && landing.shape === "landed") return undefined;
-			// The whole spot-check rule is `lead.ts`'s: the sign this execution made, the command the card
-			// promised, the run that sign kept, and whether the card has since outgrown it — one answer the
-			// gate and the reason line both ask, so neither can call a sign current while the other refuses it.
 			return spotCheckRefusal(card);
 		case "artifact":
-			// The plan requirement is `artifact.ts`'s whole answer: its three refusals, the proof
-			// comparison, and the store's own sentence when the file the card recorded is gone.
 			return artifactRefusal(card, artifact);
 		case "landing":
-			// Fail closed, as `artifact` does: a lane that requires a landing refuses when the caller
-			// handed no verdict, so a surface added later cannot close a card by forgetting it. `none`
-			// is the caller's fact that there was nothing to prove, which is a different thing.
 			if (landing === undefined) return uncheckedLanding(card);
 			return "refusal" in landing ? landing.refusal : undefined;
-		case "blocker":
-			// Asked and answered by `blockFields`, which needs the op this gate cannot see: the
-			// requirement is named in the table so a reader sees the whole of what `blocked` wants.
-			return undefined;
 	}
-}
-
-/** The refusal for a lane a card may not move to from where it is. */
-function noRoute(card: Card, target: Lane): string {
-	const targets = targetsFrom(card.lane);
-	const where = card.lane === "done" ? "it is finished" : `it can move to ${listOf(targets)}`;
-	return `${cardRef(card.id)} is in ${card.lane}; ${where}, not ${target}.`;
 }
 
 /** The refusal for a close the caller resolved no landing for: a caller bug, so it names no route. */
@@ -284,16 +273,9 @@ export function note(card: Card, raw: unknown, actor: Actor, now: number, ownerL
 }
 
 /**
- * Write the contract, and the plan file it is executed against.
- *
- * The plan lane's one act: a card is planned by saying what it promises, and the wording and
- * which file it names are what the approval covers — never the file's bytes, which the board
- * does not read — so a changed line or a different plan drops the signature. The plan is required —
- * a contract is a promise plus the agreement it will be read against, and a card whose
- * contract names no artifact has nothing to execute. A contract call that names nothing at
- * all is refused rather than quietly changing nothing. And the file is one card's: a path
- * another card records is refused, because a sign covers the file as well as the words, and
- * a re-plan on the other card would rewrite it without either gate noticing.
+ * Write the contract and the plan file it is executed against: the wording and the plan are what an
+ * approval covers, so a changed line or a different file drops the signature. A path another card
+ * records is refused, because one plan is one card's.
  */
 export function contractOp(
 	card: Card,
@@ -301,10 +283,13 @@ export function contractOp(
 	actor: Actor,
 	board: BoardIndex,
 ): Prepared {
-	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; its plan cannot change.` };
-	if (card.lane !== "plan") {
-		return { error: `${cardRef(card.id)} is in ${card.lane}; its contract is written in plan.` };
+	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; its plan cannot change.` };
+	// `execute` re-plans too: changing the promise is what drops the approval, and only this write
+	// can do it, so a card goes back to `plan` by being re-planned here.
+	if (card.lane !== "plan" && card.lane !== "execute") {
+		return { error: `${cardRef(card.id)} is in ${card.lane}; its contract is written in plan or execute.` };
 	}
+	const fromExecute = card.lane === "execute";
 	if (!holds(card, actor)) return { error: `${heldBy(card, op.ownerLabel)} Only its owner records a plan.` };
 	if (op.artifact === undefined) {
 		return {
@@ -340,6 +325,11 @@ export function contractOp(
 	// a different plan is a change to what was approved even when the four lines are the same:
 	// keeping it would let a session swap the artifact after a peer read the old one.
 	else if (rePointed && card.contract?.approved !== undefined) fields.contract = mergedContract(card.contract, {});
+	// A re-plan always drops the sign, even when the wording is the same: the executing card's
+	// approval was for the promise it left, and a re-plan is a new agreement to read again.
+	if (fromExecute && fields.contract === undefined) fields.contract = mergedContract(card.contract, {});
+	// A re-plan is a new agreement: the spot-check that vouched for the old one stops with the approval.
+	if (fields.contract !== undefined) fields.review = undefined;
 	if (Object.keys(fields).length === 0) return { changed: false, fields: null };
 	// The first gate is the lead's, and this write is the moment it becomes payable. Only a changed
 	// write reaches here, so a repeat asks nobody twice.
@@ -355,14 +345,8 @@ export function contractOp(
 
 /**
  * Approve the contract: the person at the keyboard says the wording a session presented is right.
- *
- * Three refusals, and the order between them is the point: a holder is told to release the card
- * first, because a session signing its own wording is the gate approving itself; a session with no
- * pen is told what the gate takes; and a card nobody presented is told which call presents it, so
- * the sign answers an ask rather than a guess.
- *
- * `text` is the note the signer leaves with the sign, in the same write: a signer is exactly
- * the caller `note` refuses on a held card, so this is where a caveat has somewhere to go.
+ * The holder is refused (release first), a session with no pen is told what the gate takes, and a card
+ * nobody presented is told which call presents it. `text` is noted with the sign.
  */
 export function approve(
 	card: Card,
@@ -370,18 +354,21 @@ export function approve(
 	actor: Actor,
 	now: number,
 	board: BoardIndex,
-	authority: BoardAuthority = "person",
+	config: BoardConfig,
 ): Prepared {
-	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; its contract is closed.` };
-	if (card.lane !== "plan") return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
+	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; its contract is closed.` };
 	if (holds(card, actor)) return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal("approve")}` };
-	const wrongSigner = penRefusal(actor, authority);
+	const wrongSigner = penRefusal(actor, config.authority);
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The ask is owed while the gate is open. A sign that is already there is this signer's own, and a
 	// repeat of it is the retry its message needs rather than a second signature: refusing it would
-	// leave a sign nobody heard nagging forever.
+	// leave a sign nobody heard nagging forever. An approved card is already `execute` by derivation,
+	// so a repeat is the one call that lane admits.
 	const contract = card.contract;
 	const signed = signedAs(contract?.approved, actor);
+	if (card.lane !== "plan" && !(signed && card.lane === "execute")) {
+		return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
+	}
 	const missing = missingContractFields(contract);
 	// One refusal for both shapes: a card with no contract names every field, and one with a
 	// line still blank names the blank one. A complete contract is never undefined, so the
@@ -396,6 +383,15 @@ export function approve(
 	// already gone would be a signature on nothing. Order matches `move`'s requirement list.
 	const unproved = unmet("artifact", card, board, op.artifact);
 	if (unproved !== undefined) return { error: unproved };
+	// The approval is what opens `execute` — the lane derives from the evidence it writes — so the gates
+	// that lane owes are asked at the sign rather than at a second move: an unfinished dependency and a
+	// full lane both refuse the pen, not a later call the model might forget.
+	if (!signed) {
+		const waiting = waitingOn(card, board);
+		if (waiting !== undefined) return { error: waiting };
+		const full = wipRefusal("execute", [...board.values()], config.wip, card.lane);
+		if (full !== undefined) return { error: `${cardRef(card.id)} cannot enter execute: ${full}` };
+	}
 	// The ask is asked after the card's own state and before the note: a card that cannot be signed at
 	// all, or whose plan is gone, is the answer worth reading first, and a presentation is what the
 	// note is the account *of*.
@@ -408,7 +404,18 @@ export function approve(
 	if (signed && !noted.wrote) return { changed: false, fields: null, ...(owes ? { notice: "approve" as const } : {}) };
 	// The sign answers the ask: the presentation goes in the same write, so a card never reads as
 	// signed *and* still waiting for somebody to sign it.
-	const approval = signed ? {} : { contract: { ...answered(contract), approved: { ...penMark(actor), at: now } } };
+	const approval = signed
+		? {}
+		: {
+				contract: {
+					...answered(contract),
+					approved: {
+						...penMark(actor),
+						at: now,
+						evidence: promiseEvidence({ contract: answered(contract), planPath: card.planPath }),
+					},
+				},
+			};
 	return { changed: true, fields: { ...approval, ...noted.fields }, ...(owes ? { notice: "approve" as const } : {}) };
 }
 
@@ -480,11 +487,11 @@ export function offer(
 	ownerLabel?: string,
 	to?: CardOwner,
 ): Prepared {
-	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be offered.` };
+	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be offered.` };
 	if (card.owner !== undefined) return { error: heldBy(card, ownerLabel) };
-	// An offer asks a peer to claim, and a shelved card is one nobody should be asked to take.
-	if (card.shelved !== undefined) {
-		return { error: `${cardRef(card.id)} is shelved (${card.shelved.note}); unshelve it first.` };
+	// An offer asks a peer to claim, and a parked card is one nobody should be asked to take.
+	if (card.waiting !== undefined) {
+		return { error: `${cardRef(card.id)} is parked (${card.waiting.why}); \`resume\` it first.` };
 	}
 	const waiting = waitingOn(card, board);
 	if (waiting !== undefined) return { error: waiting };
@@ -494,52 +501,40 @@ export function offer(
 }
 
 /**
- * Set a pool card aside: still nobody's, still on the board, and out of the way.
- *
- * A shelf is a decision about the pool rather than a lane, so this needs no claim, no owner and no
- * WIP slot — which is the point: the seat, which cannot claim a card, still has to be able to say
- * "not now". A held card is refused with its route, because a release is the holder's decision and
- * not one a shelve may take on their behalf. A repeat fixes the reason, the answer a repeated
- * `blocked` gives, and keeps `at`: the card has been aside since it went aside.
+ * Park a pool card: still nobody's, still on the board, and out of the way. It needs no claim, no
+ * owner and no WIP slot, which is what lets the seat say "not now". A repeat fixes the reason and
+ * keeps `at`: the card has been aside since it went aside.
  */
 export function shelve(card: Card, op: Extract<CardOp, { kind: "shelve" }>, actor: Actor, now: number): Prepared {
-	if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be shelved.` };
+	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be parked.` };
 	if (card.lane !== "backlog") {
 		return {
-			error: `${cardRef(card.id)} is in ${card.lane}; only a pool card can be shelved — \`card release ${card.id}\` puts it back.`,
+			error: `${cardRef(card.id)} is in ${card.lane}; only a pool card is parked this way — \`card release ${card.id}\` puts it back.`,
 		};
 	}
-	const reason = normalizeShelfNote(op.note);
-	if ("error" in reason) return { error: reason.error };
-	// The door reads `30d` and hands a width; this is the same fact met at the rules boundary, so a
-	// caller that skipped the door is refused rather than storing a moment that is not one.
-	if (op.until !== undefined && (typeof op.until !== "number" || !Number.isInteger(op.until) || op.until <= 0)) {
-		return { error: "until must be a length of time in whole milliseconds." };
-	}
-	const shelved: CardShelved = {
-		at: card.shelved?.at ?? now,
-		by: actor.label,
-		note: reason.note,
-		...(op.until === undefined ? {} : { until: now + op.until }),
-	};
-	// The same sentence is the same shelf: nothing is written and the revision does not move.
-	if (card.shelved !== undefined && card.shelved.note === shelved.note && card.shelved.until === shelved.until) {
+	const parsed = normalizeWaiting(op.note, op.until, actor.label, isPerson(actor), now, card.waiting);
+	if ("error" in parsed) return { error: parsed.error };
+	// The same sentence is the same park: nothing is written and the revision does not move.
+	if (
+		card.waiting !== undefined &&
+		card.waiting.why === parsed.waiting.why &&
+		card.waiting.until === parsed.waiting.until
+	) {
 		return { changed: false, fields: null };
 	}
-	// An offer is answered by the shelf, so the two facts never sit on one card.
-	return { changed: true, fields: { ...ANSWERED, shelved } };
+	// An offer is answered by the park, so the two facts never sit on one card.
+	return { changed: true, fields: { ...ANSWERED, waiting: parsed.waiting } };
 }
 
 /**
- * Put a shelved card back in the pool.
+ * Put a parked pool card back: the lane never changed, so nothing but the field moves.
  *
- * The card never left `backlog`, so there is no lane to change and no transition to log: the field
- * is deleted by the one write that clears it. Unshelving what was never shelved is a no-op rather
- * than an error, the way claiming a card you already hold is.
+ * Resuming what was never parked is a no-op rather than an error, the way claiming a card you
+ * already hold is.
  */
 export function unshelve(card: Card): Prepared {
-	if (card.shelved === undefined) return { changed: false, fields: null };
-	return { changed: true, fields: { shelved: undefined } };
+	if (card.owner !== undefined || card.waiting === undefined) return { changed: false, fields: null };
+	return { changed: true, fields: { waiting: undefined } };
 }
 
 /**
@@ -562,7 +557,7 @@ export function unshelve(card: Card): Prepared {
  * undo in one `edit`.
  */
 export function archive(card: Card, board: BoardIndex): Prepared {
-	if (!LANE_RULES[card.lane].terminal) {
+	if (!terminal(card.lane)) {
 		return { error: `${cardRef(card.id)} is in ${card.lane}; only a finished card can be archived.` };
 	}
 	const waiting = openDependentsOf(card.id, board);
@@ -580,8 +575,8 @@ export function drop(card: Card, actor: Actor, board: BoardIndex, ownerLabel?: s
 	// remaining link would name nothing, and nothing on the board would say so.
 	const depended = dependedOn(card.id, board);
 	if (depended !== undefined) return { error: depended };
-	const rule = LANE_RULES[card.lane];
-	if (rule.ownerless || rule.terminal) return { changed: true, fields: null };
+	const ownerless = card.lane === "backlog";
+	if (ownerless || terminal(card.lane)) return { changed: true, fields: null };
 	if (!holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} It cannot be dropped while someone holds it.` };
 	return { changed: true, fields: null };
 }

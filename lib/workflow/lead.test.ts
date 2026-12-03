@@ -17,13 +17,9 @@ import {
 	executing,
 	NOW,
 	PERSON,
-	provedFor,
-	refusal,
 	VERIFY,
-	verifying,
 } from "../../test/helpers/fixtures/board-rules.ts";
 import { type Card } from "../board/card.ts";
-import { landedBeforeExecute } from "./landing.ts";
 import {
 	failedSpotCheck,
 	holderRefusal,
@@ -32,7 +28,16 @@ import {
 	staleSpotCheck,
 	unverifiedSpotCheck,
 } from "./lead.ts";
-import { isPerson, PERSON_LABEL, PERSON_SIGN, personActor, signedAs, signMark, signRecord } from "../board/sign.ts";
+import {
+	isPerson,
+	PERSON_LABEL,
+	PERSON_SIGN,
+	personActor,
+	promiseEvidence,
+	signedAs,
+	signMark,
+	signRecord,
+} from "../board/sign.ts";
 import { announced, owesAnnouncement } from "./signs.ts";
 import { signedText } from "./notice.ts";
 import type { Actor } from "../board/contract.ts";
@@ -122,7 +127,7 @@ describe("the run a spot-check records", () => {
 
 	test("a stale run says what to re-run, and why the last one stopped counting", () => {
 		expect(staleSpotCheck(CARD, "bun run check")).toBe(
-			"#4 was written after its spot-check, so the run no longer speaks for it — run `bun run check` and review again with `review` or `/board sign 4`. Where its work is already in the base there is no tree left to run: `move 4 plan` then `move 4 execute` drops the sign and keeps the contract and its approval, and `move 4 done` with `override` and the reason records the merge.",
+			"#4 changed since its spot-check, so the run no longer speaks for it — run `bun run check` and review again with `review` or `/board sign 4`. Where its work is already in the base there is no tree left to run: `contract 4` re-plans it and drops the old approval, and a new approval opens `execute` again.",
 		);
 	});
 
@@ -148,7 +153,13 @@ describe("the announcement", () => {
 	const COMPLETE = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
 	/** A card in plan whose contract the lead approved, or one the person did. */
 	const approved = (by: Actor = OTHER) =>
-		card({ lane: "plan", contract: { ...COMPLETE, approved: { ...signMark(by), at: 1 } } });
+		card({
+			lane: "plan",
+			contract: {
+				...COMPLETE,
+				approved: { ...signMark(by), at: 1, evidence: promiseEvidence({ contract: COMPLETE }) },
+			},
+		});
 	const tell = (target: Card, notice: "approve" | "review", actor: Actor) =>
 		announced(target, { kind: "announced", notice }, actor, NOW);
 
@@ -201,7 +212,7 @@ describe("the announcement", () => {
 			lane: "execute",
 			owner: { label: "api-core" },
 			updatedAt: 2,
-			review: { by: OTHER.label, at: 2 },
+			review: { by: OTHER.label, at: 2, evidence: promiseEvidence({}) },
 		});
 		expect(signRecord(reviewed, "review")).toMatchObject({ at: 2 });
 		expect(signRecord(reviewed, "approve")).toBeUndefined();
@@ -218,59 +229,6 @@ describe("the stamp a repeat makes", () => {
 	const presented = (from: Card, moment: number) =>
 		at(from, { kind: "present", sign: "review", verified: run(moment) }, moment, CORE);
 
-	test("re-makes a sign the card has outgrown, so `done` can open again", () => {
-		// The sequence that stuck #416: sign, a write, a refusal naming "review again", and a repeat
-		// which used to leave the stamp where it was and so could never satisfy the gate it was told
-		// to satisfy. The write also spends the presentation, so the repeat is a fresh ask first.
-		const signed = at(presented(verifying(), NOW + 1), { kind: "review" }, NOW + 1);
-		// The write is the kind's, which is a state write: it chooses the CHANGELOG section `land` writes,
-		// so it outgrows the run as a lane move does (card #1078).
-		const edited = at(signed, { kind: "edit", type: "bug" }, NOW + 2, CORE);
-		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 3, boardOf(edited)))).toContain(
-			"was written after its spot-check",
-		);
-		// The ask was the one the first sign answered, so a sign that arrives now has nothing to read.
-		expect(refusal(applyOp(edited, { kind: "review" }, PERSON, NOW + 3, boardOf(edited)))).toContain(
-			"has nothing presented",
-		);
-		const again = at(presented(edited, NOW + 4), { kind: "review" }, NOW + 4);
-		expect(again.review?.at).toBe(NOW + 4);
-		expect(again.review?.verified).toEqual(run(NOW + 4));
-		expect(accepted(applyOp(again, doneOf(again), CORE, NOW + 5, boardOf(again))).card.lane).toBe("done");
-	});
-
-	test("a card whose work already landed takes the lanes the stale sentence names", () => {
-		// The card #1076 was filed on: the run cannot be re-made once the merge is in the base, so the
-		// refusal names the round-trip — and this walks that route, so the advice cannot outlive the door
-		// it points at. `move plan` is what takes the stale sign; the approval it spoke for stays.
-		const signed = at(presented(verifying(), NOW + 1), { kind: "review" }, NOW + 1);
-		const edited = at(signed, { kind: "edit", type: "bug" }, NOW + 2, CORE);
-		expect(refusal(applyOp(edited, doneOf(edited), CORE, NOW + 3, boardOf(edited)))).toContain("move 4 plan");
-		const planned = at(edited, { kind: "move", lane: "plan" }, NOW + 4, CORE);
-		expect(planned.review).toBeUndefined();
-		expect(planned.contract?.approved).toBeDefined();
-		const resumed = at(planned, { kind: "move", lane: "execute", artifact: provedFor(planned) }, NOW + 5, CORE);
-		// Re-entering moves the card's `since` past the merge, which is the shape an instruction closes: the
-		// verdict `landedVerdict` answers a card whose chain declares a merge older than its `execute`.
-		const merge = "9a7d2e00000000000000000000000000000000000";
-		const verdict = {
-			refusal: landedBeforeExecute("main", resumed.id, merge),
-			shape: "landed" as const,
-			landed: { sha: merge },
-		};
-		const closed = accepted(
-			applyOp(
-				resumed,
-				{ ...doneOf(resumed), landed: verdict, instruction: { text: "its work is in main" } },
-				CORE,
-				NOW + 6,
-				boardOf(resumed),
-			),
-		).card;
-		expect(closed.lane).toBe("done");
-		expect(closed.landed?.sha).toBe(merge);
-	});
-
 	test("a sign the card has not outgrown stands, and its note lands as a note", () => {
 		// The widening #644 asked for: a caveat arrives after the sign, and the record keeps the stamp it
 		// already has — a note is a message about the card, and `signStale` reads the state a sign speaks
@@ -281,17 +239,5 @@ describe("the stamp a repeat makes", () => {
 		expect(said.card.review).toEqual(signed.review);
 		expect(said.card.notes.at(-1)?.text).toBe("one more look");
 		expect(accepted(applyOp(said.card, doneOf(said.card), CORE, NOW + 3, boardOf(said.card))).card.lane).toBe("done");
-	});
-
-	test("owes the owner the message again, because the stamp it replaces was heard", () => {
-		const signed = at(presented(executing(), NOW + 1), { kind: "review" }, NOW + 1);
-		const heard = at(signed, { kind: "announced", notice: "review" }, NOW + 2);
-		const edited = at(heard, { kind: "edit", type: "bug" }, NOW + 3, CORE);
-		const again = applyOp(presented(edited, NOW + 4), { kind: "review" }, PERSON, NOW + 4, boardOf(edited));
-		expect(again.ok && again.notice).toBe("review");
-		// The fresh stamp has no `told`: the owner is told once more, and the next write after it is
-		// the one that makes the sign stale again.
-		expect(again.ok && again.card.review?.told).toBeUndefined();
-		expect(again.ok && again.card.review?.at).toBe(NOW + 4);
 	});
 });

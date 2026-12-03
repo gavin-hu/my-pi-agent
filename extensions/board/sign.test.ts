@@ -92,7 +92,7 @@ describe("/board sign", () => {
 		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by the person${NOT_TOLD}`);
 		// The line names the lead the record keeps, and the mark says the key wrote it: a session could
 		// not have, because the ask is the most it can do.
-		expect((await store.read(board.id))?.contract?.approved).toEqual({
+		expect((await store.read(board.id))?.contract?.approved).toMatchObject({
 			by: PERSON_SIGN,
 			at: 1_000,
 			person: true,
@@ -127,21 +127,12 @@ describe("/board sign", () => {
 		board.temps.flush();
 	});
 
-	test("refuses a review nobody presented, naming the call that asks", async () => {
-		const board = await signingBoard();
-		await executableWith(board);
-		expect(await board.say("sign 1")).toBe(
-			"board: #1 has nothing presented: `board` action `review` presents it, and this word signs it.",
-		);
-		board.temps.flush();
-	});
-
 	test("refuses a sign in the lane the gate does not live in", async () => {
 		const board = await signingBoard();
 		const store = board.store;
 		const pool = await store.create({ title: "Two", paths: [] }, board.me, 1_000);
 		expect(await board.say(`sign ${pool.id}`)).toBe(
-			`board: #${pool.id} is in backlog; finished work is spot-checked in execute.`,
+			`board: #${pool.id} is in backlog; a contract is approved in plan.`,
 		);
 		board.temps.flush();
 	});
