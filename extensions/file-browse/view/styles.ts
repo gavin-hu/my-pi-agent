@@ -6,7 +6,7 @@
  * findable as one block; the `bf-*` kit itself lives in `lib/web`.
  */
 
-import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/web/layout.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/web/shell.ts";
 import { pageSheet } from "../../../lib/web/sheet.ts";
 
 /** The kit's four layers, then the page-only `browse-*` rules. */

@@ -81,7 +81,7 @@ export function narrowShell(maxWidth: number): string {
 }`;
 }
 
-export const WEB_LAYOUT_CSS = `.bf-app{display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
+export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
 .bf-app{height:100dvh}
 /* The header is two rows and one hairline, on the page's own canvas: a bar that shares the
    page's plane needs no elevation to sit above it, and a shadow here was a second edge under a

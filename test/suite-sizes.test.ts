@@ -92,7 +92,7 @@ const LONG_SUITES: Record<string, number> = {
 	// entry falls rather than the number being raised.
 	"lib/tui/interaction.test.ts": 1110,
 	"lib/tui/layout.test.ts": 502,
-	"lib/web/web.test.ts": 652,
+	"lib/web/web.test.ts": 639,
 	"scripts/screenshots.test.ts": 683,
 	"extensions/wechat/bridge.test.ts": 1180,
 	"extensions/wechat/commands/commands.test.ts": 760,
@@ -124,7 +124,7 @@ const LONG_SUITES: Record<string, number> = {
  * runtime double moved to `test/helpers/plan-command.ts` (#862), and the `any` ban's pass took 124
  * more off it.
  */
-const LONG_SUITE_TOTAL = 46234;
+const LONG_SUITE_TOTAL = 46221;
 
 const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeCompare(right));
 
