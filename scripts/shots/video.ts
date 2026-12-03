@@ -19,7 +19,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { WEB_THEME_TOKENS } from "../../lib/web/tokens.ts";
-import { chromeBinary, launchChrome } from "../capture/chrome.ts";
+import { browserBinary, launchOneBrowser } from "../capture/launch.ts";
 import { runCli } from "../cli.ts";
 import { repo } from "../theme.ts";
 
@@ -341,7 +341,7 @@ export async function renderMontage(
 	montage: readonly MontageFrame[] = MONTAGE,
 ): Promise<Uint8Array> {
 	const request = montageRequest(slides(montage), options);
-	const browser = await launchChrome(chromeBinary());
+	const browser = await launchOneBrowser(browserBinary());
 	try {
 		const page = await browser.newPage({ viewport: { width: options.width, height: options.height } });
 		await page.setContent("<!doctype html><title>montage</title><body></body>");

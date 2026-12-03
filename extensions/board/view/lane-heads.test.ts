@@ -9,12 +9,12 @@
  * board and every head rides the pane's edge for the whole scroll.
  *
  * The stylesheet half runs anywhere; the two behavioural cases need a browser and skip without
- * one, naming `PI_CHROME`, like the suites beside them.
+ * one, naming `PI_OBSCURA`, like the suites beside them.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import { type BoardBrowser, BOARD_CHROME as CHROME, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
+import { type BoardBrowser, BOARD_BROWSER as CHROME, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { BOARD_CSS } from "./styles.ts";

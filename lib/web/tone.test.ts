@@ -9,19 +9,19 @@
  * computed colour against a probe painted `var(--token)`, in both appearances, with no hex
  * written here.
  *
- * It needs a browser. Where the machine has none the suite skips, naming `PI_CHROME`, so
+ * It needs a browser. Where the machine has none the suite skips, naming `PI_OBSCURA`, so
  * `bun run check` stays green on a runner without Chrome and still says why nothing ran.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import { findChrome } from "../../scripts/capture/chrome.ts";
+import { findBrowser } from "../../scripts/capture/launch.ts";
 import { type TestBrowser, launchBrowser } from "../../test/helpers/browser.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_THEME_CSS } from "./tokens.ts";
 
 /** The browser this machine has, or nothing: the suite skips on a runner without one. */
-const CHROME = findChrome();
+const CHROME = findBrowser();
 
 /** One boot and one teardown: the page is small, and both appearances read the same one. */
 const HOOK_MS = 30_000;
@@ -88,7 +88,7 @@ async function painted(page: Page, appearance: "dark" | "light"): Promise<Painte
 let browser: TestBrowser | undefined;
 let page: Page | undefined;
 
-describe.skipIf(CHROME === undefined)("a tone's paint (needs PI_CHROME)", () => {
+describe.skipIf(CHROME === undefined)("a tone's paint (needs PI_OBSCURA)", () => {
 	beforeAll(async () => {
 		browser = await launchBrowser(CHROME);
 		page = await browser.newPage({ viewport: { width: 640, height: 200 } });

@@ -18,7 +18,7 @@ import type { ElementLike } from "../../../test/helpers/board-dom.ts";
 import { untouchedExecution } from "../../../test/helpers/board-execution.ts";
 import { LEAD } from "../../../test/helpers/board-fixture.ts";
 import {
-	BOARD_CHROME,
+	BOARD_BROWSER,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	openBoardBrowser,
@@ -85,7 +85,7 @@ interface Seeded {
 let board: BoardBrowser;
 let seeded: Seeded = { quiet: "", signing: "", dead: "" };
 
-describe.skipIf(BOARD_CHROME === undefined)("a card's holder, as the roster names it", () => {
+describe.skipIf(BOARD_BROWSER === undefined)("a card's holder, as the roster names it", () => {
 	beforeAll(async () => {
 		board = await openBoardBrowser({
 			now: clock.now,

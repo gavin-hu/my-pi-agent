@@ -8,12 +8,12 @@
  * of them ends up waiting for the other's idea of "loaded": a case passes the page it
  * wants and the router it wants it answered by, and everything below that is one statement.
  *
- * A machine with no browser has `REVIEW_CHROME === undefined`, which a suite hands to
+ * A machine with no browser has `REVIEW_BROWSER === undefined`, which a suite hands to
  * `describe.skipIf` so `bun run check` stays green there and still says why nothing ran.
  */
 
 import { type Page } from "playwright-core";
-import { findChrome } from "../../scripts/capture/chrome.ts";
+import { findBrowser } from "../../scripts/capture/launch.ts";
 import { LOOPBACK_HOSTS } from "../../lib/http/index.ts";
 import { launchBrowser, suiteTab, type TestBrowser } from "./browser.ts";
 import type { PlanAnnotation } from "../../extensions/plan/feedback.ts";
@@ -22,8 +22,8 @@ import type { ReviewContext, SaveResult } from "../../extensions/plan/web-router
 import { reviewAt } from "./fixtures/plan-web.ts";
 import { testMountSource } from "./serve.ts";
 
-/** The browser this machine has; absent means a browser suite is skipped, naming `PI_CHROME`. */
-export const REVIEW_CHROME = findChrome();
+/** The browser this machine has; absent means a browser suite is skipped, naming `PI_OBSCURA`. */
+export const REVIEW_BROWSER = findBrowser();
 
 /** How long a page gets to paint what its fixture holds. */
 export const REVIEW_PAINT_MS = 10_000;
@@ -148,7 +148,7 @@ export async function mountReview(
 
 /** The browser a review suite drives. */
 export async function launchReviewBrowser(): Promise<TestBrowser> {
-	return launchBrowser(REVIEW_CHROME);
+	return launchBrowser(REVIEW_BROWSER);
 }
 
 /**

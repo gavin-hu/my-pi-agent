@@ -8,7 +8,7 @@
  * `web-switch.test.ts` gives: `web-behaviour.test.ts` and `web-page.test.ts` are named at their
  * height in `LONG_SUITES`, and lines there may only fall.
  *
- * Where the machine has no browser the driving suite skips, naming `PI_CHROME`, so `bun run check`
+ * Where the machine has no browser the driving suite skips, naming `PI_OBSCURA`, so `bun run check`
  * stays green there; the rules themselves are read without a document, because a missing
  * `repeating-linear-gradient` is a case no browser would reach by clicking.
  */
@@ -20,7 +20,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 } from "../../test/helpers/plan-browser.ts";
@@ -143,7 +143,7 @@ function contrastOf(colour: string, background: string): number {
 	return Math.round(((high + 0.05) / (low + 0.05)) * 100) / 100;
 }
 
-describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the rail's geometry and colours", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

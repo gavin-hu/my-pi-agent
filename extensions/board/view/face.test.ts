@@ -12,7 +12,7 @@
  * the type tokens, so a suite that pinned 146 would fail the day a token moved. The one absolute
  * fact is that the row clips, so nothing may be taller than the card holding it.
  *
- * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
+ * It needs a browser; where the machine has none it skips, naming `PI_OBSCURA`.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -22,7 +22,7 @@ import { advance } from "../../../test/helpers/board-flow.ts";
 import { type ElementLike } from "../../../test/helpers/board-dom.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	drawn,

@@ -11,7 +11,7 @@
  * meets, and a spot-check presented in `execute`, which no other suite holds — the shared fixture
  * stays as it is rather than growing a third ask for one case.
  *
- * It needs a browser; where the machine has none the suite skips, naming PI_CHROME.
+ * It needs a browser; where the machine has none the suite skips, naming PI_OBSCURA.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -20,7 +20,7 @@ import type { Actor } from "../../../lib/board/contract.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
 import { advance, TEST_CONTRACT } from "../../../test/helpers/board-flow.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	drawn,

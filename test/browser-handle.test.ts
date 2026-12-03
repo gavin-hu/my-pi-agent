@@ -10,17 +10,17 @@
  * purpose, the other closes it politely and checks that a shutdown is not a death — `close()`
  * kills with `SIGKILL` too, so it is the flag and not the signal that separates the two.
  *
- * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
+ * It needs a browser; where the machine has none it skips, naming `PI_OBSCURA`.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { findChrome } from "../scripts/capture/chrome.ts";
+import { findBrowser } from "../scripts/capture/launch.ts";
 import { alive, browserDeath, guarded, launchBrowser, launchOwnBrowser, type TestBrowser } from "./helpers/browser.ts";
 
-const CHROME = findChrome();
+const CHROME = findBrowser();
 
 /**
  * The suite's own pool record, and the browser it names.

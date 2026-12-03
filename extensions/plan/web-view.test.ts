@@ -8,7 +8,7 @@
  * browser case drives the shipped page, because the client is a string no compiler sees
  * and a source scan cannot tell a wired handler from a documented one.
  *
- * Where the machine has no browser the last suite skips, naming `PI_CHROME`, so
+ * Where the machine has no browser the last suite skips, naming `PI_OBSCURA`, so
  * `bun run check` stays green there and still says why nothing ran.
  */
 
@@ -21,7 +21,7 @@ import { eventsUrl, islandOf, reviewPage, reviewSuite, router } from "../../test
 import {
 	launchReviewBrowser,
 	mountReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 } from "../../test/helpers/plan-browser.ts";
@@ -194,7 +194,7 @@ describe("a view session", () => {
 	});
 });
 
-describe.skipIf(REVIEW_CHROME === undefined)("the served view", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the served view", () => {
 	let browser: TestBrowser;
 	let viewUrl = "";
 	let closeView: () => Promise<void> = async () => {};

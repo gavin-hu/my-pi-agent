@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { landMessage, writeBusRecord } from "../../../test/helpers/bus.ts";
-import { BOARD_CHROME, type BoardBrowser, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
+import { BOARD_BROWSER, type BoardBrowser, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
 import type { BusMessage } from "../../../lib/session/mail.ts";
 
 /** A fixed clock: the queue is ordered by arrival, and a wall clock would reorder it. */
@@ -39,7 +39,7 @@ let bus = "";
 /** The card claimed by the team's word alone, with no id, which the hover case below reads. */
 let heldByName = "";
 
-describe.skipIf(BOARD_CHROME === undefined)("a session's name, on every surface that prints one", () => {
+describe.skipIf(BOARD_BROWSER === undefined)("a session's name, on every surface that prints one", () => {
 	beforeAll(async () => {
 		bus = mkdtempSync(join(tmpdir(), "pi-board-names-"));
 		const now = clock.now();

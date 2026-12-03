@@ -3,7 +3,7 @@
  *
  * The pages under `assets/cards/` are posters, not app surfaces: a fixed box —
  * 1200×675, except the ends card's 1200×1500 portrait — with no server, no script,
- * and no webfont, so they open from `file://` and post to X as a set. This finds the Chrome the machine already has (`PI_CHROME`
+ * and no webfont, so they open from `file://` and post to X as a set. This finds the Chrome the machine already has (`PI_OBSCURA`
  * first, then the usual bundles) and writes the PNG a card is posted as — 2× by
  * default, so the text stays crisp where X scales it.
  *
@@ -16,7 +16,7 @@
  */
 
 import { fileURLToPath } from "node:url";
-import { captureFullPage, readyWhen } from "../capture/chrome.ts";
+import { captureFullPage, readyWhen } from "../capture/launch.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 
 /**

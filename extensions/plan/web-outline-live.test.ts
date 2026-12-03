@@ -10,7 +10,7 @@
  * The second half is the mark after a jump: End and a scrollbar dragged to the bottom both deliver one
  * scroll to the pane's end, which is the movement an observer never reports.
  *
- * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check` stays green
+ * Where the machine has no browser the suite skips, naming `PI_OBSCURA`, so `bun run check` stays green
  * there.
  */
 
@@ -22,7 +22,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openPlanTab,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAINT_MS,
 	REVIEW_PAGE,
 	retryLine,
@@ -210,7 +210,7 @@ async function walkDown(page: Page): Promise<string[]> {
 
 let browser: TestBrowser;
 
-describe.skipIf(REVIEW_CHROME === undefined)("the rail's current-section mark", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the rail's current-section mark", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

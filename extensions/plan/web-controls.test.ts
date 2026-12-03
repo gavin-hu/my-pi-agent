@@ -8,7 +8,7 @@
  * reads as a list, the targets meet 24px, and add/edit/resolve/delete put focus on the card
  * that changed (or the block's control once the thread is empty).
  *
- * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check`
+ * Where the machine has no browser the suite skips, naming `PI_OBSCURA`, so `bun run check`
  * stays green there.
  */
 
@@ -19,7 +19,7 @@ import {
 	type Doc,
 	mountReview,
 	openReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
@@ -32,7 +32,7 @@ async function focusedCard(page: Page): Promise<string> {
 	return page.$eval(".bf-comment:focus", (node) => node.textContent ?? "");
 }
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the review's controls", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

@@ -14,7 +14,7 @@ import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.t
 import {
 	CASE_MS,
 	reloadReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
 	type ReviewPageFixture,
@@ -26,13 +26,13 @@ import {
 	withReviewPage,
 } from "../../../test/helpers/review-browser.ts";
 
-const gated = REVIEW_CHROME === undefined ? describe.skip : describe;
+const gated = REVIEW_BROWSER === undefined ? describe.skip : describe;
 
 gated("the review page's drafts", () => {
 	let browser: TestBrowser;
 
 	beforeAll(async () => {
-		browser = await launchBrowser(REVIEW_CHROME);
+		browser = await launchBrowser(REVIEW_BROWSER);
 	}, 30_000);
 
 	afterAll(async () => {

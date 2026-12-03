@@ -9,7 +9,7 @@
  * other has moved: a suite passes the board it wants and the clock it is read against, and
  * everything below that is one statement.
  *
- * A machine with no browser has `BOARD_CHROME === undefined`, which a suite hands to
+ * A machine with no browser has `BOARD_BROWSER === undefined`, which a suite hands to
  * `describe.skipIf` so `bun run check` stays green there and still says why nothing ran.
  */
 
@@ -17,7 +17,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Page } from "playwright-core";
-import { findChrome } from "../../scripts/capture/chrome.ts";
+import { findBrowser } from "../../scripts/capture/launch.ts";
 import type { BoardPeriods } from "../../extensions/board/view/client.ts";
 import { boardConfig } from "../../lib/workflow/config.ts";
 import { MAX_WIP } from "../../lib/board/settings.ts";
@@ -26,8 +26,8 @@ import { type BoardStore, createStore } from "../../lib/workflow/door.ts";
 import { guarded, launchBrowser, SUITE_VIEWPORT } from "./browser.ts";
 import { type PageDisplay, serveBoardPage } from "./board-page.ts";
 
-/** The browser this machine has; absent means a browser suite is skipped, naming `PI_CHROME`. */
-export const BOARD_CHROME = findChrome();
+/** The browser this machine has; absent means a browser suite is skipped, naming `PI_OBSCURA`. */
+export const BOARD_BROWSER = findBrowser();
 
 /** How long a page gets to show what its fixture holds. */
 export const BOARD_PAINT_MS = 10_000;
@@ -214,7 +214,7 @@ export async function openBoardBrowser(options: BoardBrowserOptions): Promise<Bo
 		...(options.host === undefined ? {} : { host: options.host }),
 		...(options.periods === undefined ? {} : { periods: options.periods }),
 	});
-	const browser = await launchBrowser(BOARD_CHROME);
+	const browser = await launchBrowser(BOARD_BROWSER);
 	const tab = async (url: string): Promise<Page> =>
 		guarded(browser, async () => {
 			const page = await browser.newPage({ viewport: VIEWPORT, reducedMotion: "reduce" });

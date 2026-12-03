@@ -10,7 +10,7 @@
  *
  * Every assertion reads the shipped ids and classes, so a rewrite of the template strings
  * that keeps the contract keeps this green. Where the machine has no browser the suite
- * skips, naming `PI_CHROME`, so `bun run check` stays green without Chrome.
+ * skips, naming `PI_OBSCURA`, so `bun run check` stays green without Chrome.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -20,7 +20,7 @@ import {
 	mountReview,
 	openPlanTab,
 	openReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
@@ -33,7 +33,7 @@ let browser: TestBrowser;
 let reviewUrl = "";
 let closeReview: () => Promise<void> = async () => {};
 
-describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the served review", () => {
 	beforeAll(async () => {
 		const started = await mountReview(REVIEW_PAGE);
 		reviewUrl = started.url;

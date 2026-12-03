@@ -5,7 +5,7 @@
  * A link is stored on the waiting card alone, so the sentences a face derives from the rest of
  * the board belong to the board rather than to that card's file: each case writes to a card in
  * another lane, so only the derived facts can tell the watched lane the frame is news. It needs a
- * browser: where the machine has none the suite skips, naming `PI_CHROME`.
+ * browser: where the machine has none the suite skips, naming `PI_OBSCURA`.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -16,7 +16,7 @@ import { type Doc, type ElementLike, focusedId, hidden } from "../../../test/hel
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { TEST_CONTRACT, advance } from "../../../test/helpers/board-flow.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	openBoardBrowser,

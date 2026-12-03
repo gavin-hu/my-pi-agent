@@ -9,7 +9,7 @@
  * 138px apart on two rows. Everything here is computed off the page — sizes, boxes, the reason's
  * left edge — so a stylesheet that looks right and draws wrong fails.
  *
- * It needs a browser; where the machine has none the suite skips, naming PI_CHROME.
+ * It needs a browser; where the machine has none the suite skips, naming PI_OBSCURA.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -18,7 +18,7 @@ import type { RosterSession } from "../../../lib/session/roster.ts";
 import { type Doc } from "../../../test/helpers/board-dom.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	drawn,

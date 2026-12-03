@@ -6,13 +6,13 @@
  * gets rather than about markup — a list of paths that copied as one word, and a note list whose
  * type claimed an order it does not keep — and one is a pair of stamps that must agree.
  *
- * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
+ * It needs a browser; where the machine has none it skips, naming `PI_OBSCURA`.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	openBoardBrowser,

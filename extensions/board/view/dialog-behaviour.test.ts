@@ -11,13 +11,13 @@
  * fixture (`test/helpers/board-fixture.ts`) and one set of DOM reads
  * (`test/helpers/board-dom.ts`), so a change to the dialog lands in one place.
  *
- * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
+ * It needs a browser; where the machine has none it skips, naming `PI_OBSCURA`.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	openBoardBrowser,

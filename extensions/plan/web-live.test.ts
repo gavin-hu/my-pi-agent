@@ -8,7 +8,7 @@
  * saying why never appeared. These cases drive the frame the server would broadcast, which
  * is a `renderFacts()` away from green in any other suite.
  *
- * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check`
+ * Where the machine has no browser the suite skips, naming `PI_OBSCURA`, so `bun run check`
  * stays green there.
  */
 
@@ -19,7 +19,7 @@ import {
 	type Doc,
 	mountReview,
 	openReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
@@ -56,7 +56,7 @@ async function awaitStatus(page: Page, text: string): Promise<void> {
 	);
 }
 
-describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the live review", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

@@ -18,7 +18,7 @@ import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.t
 import {
 	CASE_MS,
 	pushFrame,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
 	type ReviewPageFixture,
@@ -26,7 +26,7 @@ import {
 	withReviewPage,
 } from "../../../test/helpers/review-browser.ts";
 
-const gated = REVIEW_CHROME === undefined ? describe.skip : describe;
+const gated = REVIEW_BROWSER === undefined ? describe.skip : describe;
 
 /**
  * Press comment on the added line and stop: whether a box opens is the page's answer, and the
@@ -66,7 +66,7 @@ gated("the review page's live frames", () => {
 	let browser: TestBrowser;
 
 	beforeAll(async () => {
-		browser = await launchBrowser(REVIEW_CHROME);
+		browser = await launchBrowser(REVIEW_BROWSER);
 	}, 30_000);
 
 	afterAll(async () => {

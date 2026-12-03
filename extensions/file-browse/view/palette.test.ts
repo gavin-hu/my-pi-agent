@@ -8,7 +8,7 @@
  * the list of refused folders travels on the wire: the client names no directory, so a name added
  * to the walk reaches this message with no client edit.
  *
- * The rendered cases need a browser; where the machine has none they skip, naming `PI_CHROME`.
+ * The rendered cases need a browser; where the machine has none they skip, naming `PI_OBSCURA`.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -16,15 +16,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
-import { findChrome } from "../../../scripts/capture/chrome.ts";
+import { findBrowser } from "../../../scripts/capture/launch.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../config/config.ts";
 import { createFileServer, type FileServer } from "../transport/server.ts";
 import { CLIENT_JS } from "./client.ts";
 
-/** The browser this machine has; absent means the rendered cases skip, naming `PI_CHROME`. */
-const CHROME = findChrome();
+/** The browser this machine has; absent means the rendered cases skip, naming `PI_OBSCURA`. */
+const CHROME = findBrowser();
 
 /** How long one case may take: a boot, a load, and a search. */
 const CASE_MS = 30_000;

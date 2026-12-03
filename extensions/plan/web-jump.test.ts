@@ -7,7 +7,7 @@
  * scrolled would hand it the wrong section — which is why the real pass is compared against one
  * whose focus is stubbed out, on a page tall enough for the difference to exist.
  *
- * Where the machine has no browser the second suite skips, naming `PI_CHROME`, so `bun run check`
+ * Where the machine has no browser the second suite skips, naming `PI_OBSCURA`, so `bun run check`
  * stays green there and still says why nothing ran.
  */
 
@@ -18,7 +18,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 } from "../../test/helpers/plan-browser.ts";
@@ -102,7 +102,7 @@ describe("the block a jump lands on", () => {
 	});
 });
 
-describe.skipIf(REVIEW_CHROME === undefined)("the served review's jump", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the served review's jump", () => {
 	let browser: TestBrowser;
 	let reviewUrl = "";
 	let closeReview: () => Promise<void> = async () => {};

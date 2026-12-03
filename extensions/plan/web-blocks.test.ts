@@ -14,7 +14,7 @@ import type { TestBrowser } from "../../test/helpers/browser.ts";
 import {
 	launchReviewBrowser,
 	mountReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	openPlanTab,
@@ -42,7 +42,7 @@ interface PageRuntime {
 	getComputedStyle(node: DomBlock): { marginBottom: string };
 }
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review's blocks", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the review's blocks", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

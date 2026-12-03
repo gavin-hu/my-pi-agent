@@ -8,7 +8,7 @@
  * fields: the text survives a repaint, one draft at a time, Escape peels the editor, and a
  * write puts the tab stop on the card it changed.
  *
- * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check`
+ * Where the machine has no browser the suite skips, naming `PI_OBSCURA`, so `bun run check`
  * stays green there.
  */
 
@@ -19,7 +19,7 @@ import {
 	mountReview,
 	openPlanTab,
 	openReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
@@ -27,7 +27,7 @@ import {
 
 let browser: TestBrowser;
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the review's comment drafts", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

@@ -14,7 +14,7 @@
  * 122-character line cleared the box by 7% here and fitted it on Windows, where the wait
  * could never come true. This line is 202 characters: 32% wider than the box even at 0.45 em.
  *
- * It needs a browser. Where the machine has none the suite skips, naming `PI_CHROME`, so
+ * It needs a browser. Where the machine has none the suite skips, naming `PI_OBSCURA`, so
  * `bun run check` stays green on a runner without Chrome and still says why nothing ran.
  */
 
@@ -24,7 +24,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openPlanTab,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	type ReviewMount,
@@ -99,7 +99,7 @@ async function outgrows(page: Page, at: number): Promise<void> {
 let mount: ReviewMount;
 let browser: TestBrowser;
 
-describe.skipIf(REVIEW_CHROME === undefined)("a fenced line at a narrow width", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("a fenced line at a narrow width", () => {
 	beforeAll(async () => {
 		mount = await mountReview({
 			...REVIEW_PAGE,
@@ -172,7 +172,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a fenced line at a narrow width", 
  * replaces: at 420 the open band put the plan pane at y=391 of 900 (jack's measurement on
  * #708), and the switch and its count cost the band 38px of the 317 it now sits at.
  */
-describe.skipIf(REVIEW_CHROME === undefined)("the narrow review", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the narrow review", () => {
 	let mount: ReviewMount;
 	let browser: TestBrowser;
 

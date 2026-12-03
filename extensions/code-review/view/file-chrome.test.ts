@@ -21,13 +21,13 @@ import {
 	CASE_MS,
 	fileAddress,
 	islandToken,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAINT_MS,
 	withFilePage,
 	withReviewPage,
 } from "../../../test/helpers/review-browser.ts";
 
-const gated = REVIEW_CHROME === undefined ? describe.skip : describe;
+const gated = REVIEW_BROWSER === undefined ? describe.skip : describe;
 
 /** Two context lines, numbered as a whole file's are. */
 const TEXT: DiffLine[] = [
@@ -54,7 +54,7 @@ gated("the file view's chrome", () => {
 	let browser: TestBrowser;
 
 	beforeAll(async () => {
-		browser = await launchBrowser(REVIEW_CHROME);
+		browser = await launchBrowser(REVIEW_BROWSER);
 	}, 30_000);
 
 	afterAll(async () => {

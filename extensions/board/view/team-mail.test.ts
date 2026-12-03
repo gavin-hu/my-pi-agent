@@ -23,7 +23,7 @@ import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { landMessage, writeBusRecord } from "../../../test/helpers/bus.ts";
-import { BOARD_CHROME as CHROME, type BoardBrowser, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
+import { BOARD_BROWSER as CHROME, type BoardBrowser, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
 import type { BusMessage } from "../../../lib/session/mail.ts";
 import { storedName } from "../../../lib/session/layout.ts";
 

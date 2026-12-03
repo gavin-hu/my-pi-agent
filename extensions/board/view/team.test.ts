@@ -18,7 +18,7 @@ import { type Doc, type ElementLike } from "../../../test/helpers/board-dom.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	drawn,

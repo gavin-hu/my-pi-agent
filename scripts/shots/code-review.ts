@@ -10,7 +10,7 @@
  *   bun run capture:code-review [-o out.png] [--width 1280] [--scale 2]
  *     [--theme light|dark] [--wait 8000]
  *
- * Output defaults to `code-review.png` in the working directory. `PI_CHROME`
+ * Output defaults to `code-review.png` in the working directory. `PI_OBSCURA`
  * selects a Chrome or Chromium other than the macOS default.
  */
 

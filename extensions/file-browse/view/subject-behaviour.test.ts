@@ -8,7 +8,7 @@
  * only a rendered box position can fail, so this suite reads one. The second case holds the
  * truncation the rtl is for, so a fix cannot buy the slash by giving that up.
  *
- * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
+ * It needs a browser; where the machine has none it skips, naming `PI_OBSCURA`.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -16,14 +16,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
-import { findChrome } from "../../../scripts/capture/chrome.ts";
+import { findBrowser } from "../../../scripts/capture/launch.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../config/config.ts";
 import { createFileServer, type FileServer } from "../transport/server.ts";
 
-/** The browser this machine has; absent means the suite is skipped, naming `PI_CHROME`. */
-const CHROME = findChrome();
+/** The browser this machine has; absent means the suite is skipped, naming `PI_OBSCURA`. */
+const CHROME = findBrowser();
 
 /** How long one case may take: a boot, two loads, and a read of one row. */
 const CASE_MS = 30_000;

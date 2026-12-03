@@ -11,7 +11,7 @@
  * resolved to without declaring a face of its own, and an assertion on the stylesheet is green on
  * it (#815). The mono stays where it is earned — the quoted line and the path a dialog names.
  *
- * A machine with no browser has `REVIEW_CHROME === undefined`, which `describe.skip` hands to the
+ * A machine with no browser has `REVIEW_BROWSER === undefined`, which `describe.skip` hands to the
  * suite so the gate stays green there and still says why nothing ran.
  */
 
@@ -20,7 +20,7 @@ import type { Page } from "playwright-core";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
 import {
 	reloadReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAINT_MS,
 	type ReviewPageFixture,
 	withReviewPage,
@@ -29,13 +29,13 @@ import {
 /** A browser case pays a launch, a load, two interactions, and a resize. */
 const CASE_MS = 30_000;
 
-const gated = REVIEW_CHROME === undefined ? describe.skip : describe;
+const gated = REVIEW_BROWSER === undefined ? describe.skip : describe;
 
 gated("the review page's comment faces", () => {
 	let browser: TestBrowser;
 
 	beforeAll(async () => {
-		browser = await launchBrowser(REVIEW_CHROME);
+		browser = await launchBrowser(REVIEW_BROWSER);
 	}, 30_000);
 
 	afterAll(async () => {

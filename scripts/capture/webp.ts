@@ -12,8 +12,7 @@
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { chromium } from "playwright-core";
-import { chromeBinary } from "./chrome.ts";
+import { browserBinary, launchOneBrowser } from "./launch.ts";
 
 /** What an encode wrote: the size it was drawn at, and the file's size in bytes. */
 export interface EncodedWebp {
@@ -59,7 +58,7 @@ function webpBytes(url: unknown): Buffer {
  * Write `target` as a webp drawn from `source` at `options.width` columns.
  *
  * `quality` is the canvas's one compression knob (0–1); the height keeps the source's proportions.
- * A missing browser fails through `chromeBinary`, whose message names `PI_CHROME`.
+ * A missing browser fails through `browserBinary`, whose message names `PI_OBSCURA`.
  */
 export async function encodeWebp(
 	source: string,
@@ -67,7 +66,9 @@ export async function encodeWebp(
 	options: { width: number; quality: number },
 ): Promise<EncodedWebp> {
 	const request = { data: readFileSync(source).toString("base64"), ...options };
-	const browser = await chromium.launch({ executablePath: chromeBinary(), headless: true });
+	// The canvas is a page like any other: it goes through the one launcher, so the engine is
+	// this package's business in one file and not in a second bare `chromium.launch`.
+	const browser = await launchOneBrowser(browserBinary());
 	try {
 		const page = await browser.newPage();
 		const drawn = await page.evaluate<{ url: unknown; width: number; height: number }>(webpScript(request));

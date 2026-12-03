@@ -16,7 +16,7 @@ import type { Page } from "playwright-core";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	drawn,

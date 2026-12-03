@@ -8,7 +8,7 @@
  * and the footer says what the store holds. Every assertion reads the shipped ids and
  * classes, so a rewrite of the template strings that keeps the contract keeps this green.
  *
- * It needs a browser. Where the machine has none the suite skips, naming `PI_CHROME`, so
+ * It needs a browser. Where the machine has none the suite skips, naming `PI_OBSCURA`, so
  * `bun run check` stays green on a runner without Chrome and still says why nothing ran.
  */
 
@@ -25,7 +25,7 @@ import { type Doc, type ElementLike, focusedClass, hidden } from "../../../test/
 import { CORE, LEAD, seedWorkingBoard, seatFor } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	drawn,

@@ -9,7 +9,7 @@
  * its view — the count once went to the header's status line and nothing cleared it — needs a
  * case that reads the note after the reader has left the view.
  *
- * Where the machine has no browser the last suite skips, naming `PI_CHROME`, so `bun run check`
+ * Where the machine has no browser the last suite skips, naming `PI_OBSCURA`, so `bun run check`
  * stays green there and still says why nothing ran; the sentences themselves are read without
  * a document, because a missing row is a case the page cannot reach by driving it.
  */
@@ -21,7 +21,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 } from "../../test/helpers/plan-browser.ts";
 import { reviewNote, VIEW_NOTES } from "./web-note.ts";
@@ -73,7 +73,7 @@ async function withReview(overrides: Partial<typeof REVIEW_PAGE>, run: (page: Pa
 	}
 }
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the review's view switch", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

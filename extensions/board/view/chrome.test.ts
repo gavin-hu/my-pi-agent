@@ -6,7 +6,7 @@
  * the same served document, so the two suites cannot disagree about what a reader is given.
  *
  * The stream's own case needs a browser: it reads what the page offers once its server has gone.
- * Where the machine has none the case skips, naming `PI_CHROME`, so `bun run check` stays green
+ * Where the machine has none the case skips, naming `PI_OBSCURA`, so `bun run check` stays green
  * on a runner without Chrome and still says why nothing ran.
  */
 
@@ -16,7 +16,7 @@ import { contrast, over } from "../../../test/helpers/contrast.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	openBoardBrowser,

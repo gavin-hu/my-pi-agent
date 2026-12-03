@@ -7,7 +7,7 @@
  * content keys, and the `?` sheet's Keyboard shortcuts row persists off across a reload while
  * the buttons and `?` keep working.
  *
- * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check`
+ * Where the machine has no browser the suite skips, naming `PI_OBSCURA`, so `bun run check`
  * stays green there.
  */
 
@@ -18,7 +18,7 @@ import {
 	type Doc,
 	mountReview,
 	openReview,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
@@ -51,7 +51,7 @@ async function addComment(page: Page): Promise<void> {
 	);
 }
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the review's deliberate endings", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

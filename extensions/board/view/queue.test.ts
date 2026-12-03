@@ -7,7 +7,7 @@
  * exactly once — the defect it replaces drew ten cards fourteen times and read `14` over a board
  * whose seat owed nothing. Both sides of every comparison come off the page or the store, so a
  * case cannot pass while the layout drifts under a number written here. It needs a browser; where
- * the machine has none the suite skips, naming PI_CHROME.
+ * the machine has none the suite skips, naming PI_OBSCURA.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -19,7 +19,7 @@ import { UNTOUCHED_MS } from "../../../lib/workflow/round.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	drawn,

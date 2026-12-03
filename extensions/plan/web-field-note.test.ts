@@ -8,7 +8,7 @@
  *
  * Every assertion reads the shipped ids and classes, so a rewrite of the template strings that
  * keeps the contract keeps this green. Where the machine has no browser the suite skips, naming
- * `PI_CHROME`, so `bun run check` stays green without Chrome.
+ * `PI_OBSCURA`, so `bun run check` stays green without Chrome.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -17,7 +17,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openPlanTab,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 } from "../../test/helpers/plan-browser.ts";
@@ -31,7 +31,7 @@ const NOTE_PAGE: ReviewPageData = {
 
 let browser: TestBrowser;
 
-describe.skipIf(REVIEW_CHROME === undefined)("a field note", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("a field note", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
 	}, 30_000);

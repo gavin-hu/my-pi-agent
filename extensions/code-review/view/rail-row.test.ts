@@ -17,7 +17,7 @@ import type { Page } from "playwright-core";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
 import {
 	CASE_MS,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
 	type ReviewPageFixture,
@@ -25,13 +25,13 @@ import {
 	withReviewPage,
 } from "../../../test/helpers/review-browser.ts";
 
-const gated = REVIEW_CHROME === undefined ? describe.skip : describe;
+const gated = REVIEW_BROWSER === undefined ? describe.skip : describe;
 
 gated("the rail's row", () => {
 	let browser: TestBrowser;
 
 	beforeAll(async () => {
-		browser = await launchBrowser(REVIEW_CHROME);
+		browser = await launchBrowser(REVIEW_BROWSER);
 	}, 30_000);
 
 	afterAll(async () => {

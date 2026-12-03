@@ -5,7 +5,7 @@
  * client bundle, theme bootstrap, and Markdown renderer a browser page serves — and
  * writes a full-page PNG, so the document's layout can be checked
  * without opening a browser by hand. It is macOS-friendly (it finds Google
- * Chrome's bundle) and honours `PI_CHROME` for another Chrome or Chromium.
+ * Chrome's bundle) and honours `PI_OBSCURA` for another Chrome or Chromium.
  *
  *   bun run capture:plan <plan.md> [-o out.png] [--width 1280]
  *     [--theme light|dark] [--scale 2] [--wait 8000] [--as owner|reviewer|viewer]

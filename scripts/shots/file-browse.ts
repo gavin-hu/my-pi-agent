@@ -8,7 +8,7 @@
  *
  * Without `--root` it builds a throwaway project in a temporary directory and
  * serves that: the page prints the served root in its header and footer, so the
- * image must not name a real checkout or someone's files. `PI_CHROME` selects a
+ * image must not name a real checkout or someone's files. `PI_OBSCURA` selects a
  * Chrome or Chromium other than the macOS default.
  *
  *   bun run capture:file-browse [--root <dir>] [--file <rel>] [-o out.png]

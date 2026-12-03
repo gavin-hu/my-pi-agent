@@ -10,7 +10,7 @@
  * that wraps rather than scrolls — and because the band's cases are about a surface the desk
  * never draws, which is the last case here: the desk's rail must be the one #731 landed.
  *
- * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check` stays
+ * Where the machine has no browser the suite skips, naming `PI_OBSCURA`, so `bun run check` stays
  * green without Chrome and still says why nothing ran.
  */
 
@@ -21,7 +21,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openPlanTab,
-	REVIEW_CHROME,
+	REVIEW_BROWSER,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	type ReviewMount,
@@ -91,7 +91,7 @@ async function band(page: Page): Promise<Band> {
 	});
 }
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
+describe.skipIf(REVIEW_BROWSER === undefined)("the review's narrow band", () => {
 	let mount: ReviewMount;
 	let browser: TestBrowser;
 

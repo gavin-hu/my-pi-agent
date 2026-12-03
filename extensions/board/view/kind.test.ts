@@ -5,13 +5,13 @@
  * `pages.test.ts` holds the class contract, which already compares the names with the
  * stylesheet; this holds what a reader sees — the label, the breaking half inside it, and the
  * nothing a card that recorded neither draws. It needs a browser, so it skips without one,
- * naming `PI_CHROME`, and the stylesheet half runs either way.
+ * naming `PI_OBSCURA`, and the stylesheet half runs either way.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
 	type BoardBrowser,
-	BOARD_CHROME as CHROME,
+	BOARD_BROWSER as CHROME,
 	openBoardBrowser,
 	typeFilter,
 } from "../../../test/helpers/board-browser.ts";

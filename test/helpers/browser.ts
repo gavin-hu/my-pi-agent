@@ -1,13 +1,12 @@
 /**
  * A headless browser for a suite: one per run, connected per file.
  *
- * The launch and its kill live in `scripts/capture/chrome.ts`, because a capture pays the same
- * four seconds for Chrome's own shutdown and has the same reason to skip it: a SIGKILL drops
- * the browser and its helper processes in ten milliseconds, with Playwright still removing the
- * profile. This is the test-facing half — a machine with no browser is a skip rather than a
- * throw, so the suites name `PI_CHROME` instead of reading a Playwright build error.
+ * The launch and its kill live in `scripts/capture/launch.ts`, because a capture pays the same
+ * shutdown for the engine and has the same reason to skip it: a SIGKILL drops the process and its
+ * worker in milliseconds. This is the test-facing half — a machine with no browser is a skip
+ * rather than a throw, so the suites name `PI_OBSCURA` instead of reading a Playwright build error.
  *
- * A suite used to launch one browser per file: 285 ms of Chrome plus 145 ms of `playwright-core`
+ * A suite used to launch one browser per file: 285 ms of browser plus 145 ms of `playwright-core`
  * import, forty times, for a run that is one process. Now the run keeps one, recorded in a temp
  * file, and a file connects to it — measured at ~40 ms — and drops the connection when it is done.
  * The process outlives the file that started it, which is the price of Bun's test process not
@@ -19,24 +18,25 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Browser, type Page, chromium } from "playwright-core";
+import { type Browser, type Page } from "playwright-core";
 import {
 	type BrowserExit,
 	type BrowserHandle,
-	type ChromeServer,
-	launchChrome,
-	launchChromeServer,
-} from "../../scripts/capture/chrome.ts";
+	type BrowserServer,
+	connectBrowser,
+	launchBrowserServer,
+	launchOneBrowser,
+} from "../../scripts/capture/launch.ts";
 import { processAlive } from "./lock.ts";
 
-/** One browser a suite drives, and the close that does not wait on Chrome. */
+/** One browser a suite drives, and the close that does not wait on the engine. */
 export type TestBrowser = BrowserHandle;
 
-/** What a run leaves for the next one: whose browser it is, which process, and its socket. */
+/** What a run leaves for the next one: whose browser it is, which process, and its endpoint. */
 interface PoolRecord {
 	ownerPid: number;
 	browserPid: number | undefined;
-	wsEndpoint: string;
+	endpoint: string;
 }
 
 /**
@@ -66,9 +66,9 @@ function readPoolRecord(): PoolRecord | undefined {
 		}
 	})();
 	if (typeof value !== "object" || value === null) return undefined;
-	const { ownerPid, browserPid, wsEndpoint } = value as Partial<Record<keyof PoolRecord, unknown>>;
-	if (typeof ownerPid !== "number" || typeof wsEndpoint !== "string") return undefined;
-	return { ownerPid, browserPid: typeof browserPid === "number" ? browserPid : undefined, wsEndpoint };
+	const { ownerPid, browserPid, endpoint } = value as Partial<Record<keyof PoolRecord, unknown>>;
+	if (typeof ownerPid !== "number" || typeof endpoint !== "string") return undefined;
+	return { ownerPid, browserPid: typeof browserPid === "number" ? browserPid : undefined, endpoint };
 }
 
 /** End a browser no file can reach any more, and drop the record that named it. */
@@ -97,7 +97,7 @@ function browserAlive(record: PoolRecord): boolean {
  * `close()` drops this file's contexts and its connection, never the process — that is what makes
  * the next file's boot cheap, and what a `PI_NO_BROWSER_POOL=1` run opts out of.
  */
-async function sharedHandle(record: PoolRecord, browser: Browser, server?: ChromeServer): Promise<BrowserHandle> {
+async function sharedHandle(record: PoolRecord, browser: Browser, server?: BrowserServer): Promise<BrowserHandle> {
 	let closed = false;
 	return {
 		newPage: (options) => browser.newPage(options),
@@ -123,7 +123,7 @@ async function sharedHandle(record: PoolRecord, browser: Browser, server?: Chrom
 async function connectTo(record: PoolRecord): Promise<Browser | undefined> {
 	if (!browserAlive(record)) return undefined;
 	try {
-		return await chromium.connect(record.wsEndpoint);
+		return await connectBrowser(record.endpoint);
 	} catch {
 		return undefined;
 	}
@@ -137,9 +137,9 @@ async function pooledBrowser(executablePath: string): Promise<BrowserHandle> {
 		if (shared !== undefined) return sharedHandle(kept, shared);
 		reap(kept);
 	}
-	const server = await launchChromeServer(executablePath);
-	const browser = await chromium.connect(server.wsEndpoint);
-	const record: PoolRecord = { ownerPid: process.pid, browserPid: server.pid(), wsEndpoint: server.wsEndpoint };
+	const server = await launchBrowserServer(executablePath);
+	const browser = await connectBrowser(server.endpoint);
+	const record: PoolRecord = { ownerPid: process.pid, browserPid: server.pid(), endpoint: server.endpoint };
 	writeFileSync(poolRecordPath(), `${JSON.stringify(record)}\n`);
 	// Best effort: Bun's test process may not run this, and the next run's reap is what actually
 	// bounds the process. It costs nothing when it does run.
@@ -182,14 +182,14 @@ export async function suiteTab(browser: TestBrowser): Promise<Page> {
  * reading a build error out of Playwright.
  */
 function requireBrowser(executablePath: string | undefined): string {
-	if (executablePath === undefined) throw new Error("no browser on this machine: PI_CHROME names one");
+	if (executablePath === undefined) throw new Error("no browser on this machine: PI_OBSCURA names one");
 	return executablePath;
 }
 
 /** Boot or join the run's browser from `executablePath`, or say why a suite cannot. */
 export async function launchBrowser(executablePath: string | undefined): Promise<TestBrowser> {
 	const binary = requireBrowser(executablePath);
-	if (process.env.PI_NO_BROWSER_POOL === "1") return launchChrome(binary);
+	if (process.env.PI_NO_BROWSER_POOL === "1") return launchOneBrowser(binary);
 	return pooledBrowser(binary);
 }
 
@@ -202,7 +202,7 @@ export async function launchBrowser(executablePath: string | undefined): Promise
  * that kills a browser it does not own takes the run's browser down with it.
  */
 export async function launchOwnBrowser(executablePath: string | undefined): Promise<TestBrowser> {
-	return launchChrome(requireBrowser(executablePath));
+	return launchOneBrowser(requireBrowser(executablePath));
 }
 
 /**
