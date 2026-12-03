@@ -144,6 +144,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/queue",
 		"view/queue-row-facts",
 		"view/owner-join",
+		"view/presented-ask",
 		"seat",
 		"seat-holder",
 	],
