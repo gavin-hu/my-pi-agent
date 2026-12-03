@@ -79,7 +79,7 @@ Then, from inside Pi:
 
 ## What you get
 
-24 extensions, 4 packaged skills, and 2 themes, grouped by the work they serve.
+23 extensions, 4 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -92,8 +92,7 @@ and command surface, opening with its capabilities.
 | [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list, one item in progress, in a one-line widget. |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | An objective kept in a widget and restated each turn. |
 | [`question`](./docs/extensions/question.md) | `question` | Ask a question with labelled options, and wait for the answer. |
-| [`job`](./docs/extensions/job.md) | `job`, `/jobs` | Run long commands in the background: read the log, wait, kill. |
-| [`watch`](./docs/extensions/watch.md) | `watch`, `/watchers` | Tail a file or command; alert you or hand a match on. |
+| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background, and tail a file or command for matches. |
 | [`pending`](./docs/extensions/pending.md) | — | A count per source for what is pending, and how to expand it. |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, claims. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |

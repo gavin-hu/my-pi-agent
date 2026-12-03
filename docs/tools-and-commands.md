@@ -24,7 +24,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `session` | [session-bus](./extensions/session-bus.md) | Who is here, the mail between sessions, and the claims a card takes. |
 | `subagent` | [subagent](./extensions/subagent.md) | Delegate a task to a specialist Pi process, alone, in parallel, or in a chain. |
 | `todo` | [todo](./extensions/todo.md) | The task list, with one item in progress at a time. |
-| `watch` | [watch](./extensions/watch.md) | Tail a file or a command and match each new line against patterns. |
+| `watch` | [job](./extensions/job.md) | Tail a file or a command and match each new line against patterns. |
 | `web_fetch` | [web-access](./extensions/web-access.md) | Fetch a URL as readable text, with paging and passage finding. |
 | `web_search` | [web-access](./extensions/web-access.md) | Search the web and return an answer or a list of results. |
 | `worktree` | [worktree](./extensions/worktree.md) | An isolated git worktree on its own branch, for one task. |
@@ -49,7 +49,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `/sessions` | [session-bus](./extensions/session-bus.md) | Who is working in this repository, what each session holds, and the mail only a person clears. |
 | `/team` | [team](./extensions/team.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |
 | `/todos` | [todo](./extensions/todo.md) | The whole task list, scrollable, when the rail's one line is not enough. |
-| `/watchers` | [watch](./extensions/watch.md) | List watchers, read their matches, and stop or clear them. |
+| `/watchers` | [job](./extensions/job.md) | List watchers, read their matches, and stop or clear them. |
 | `/wechat` | [wechat](./extensions/wechat.md) | The bridge's control screen; `login` pairs an account, `start` answers it. |
 | `/worktree` | [worktree](./extensions/worktree.md) | The worktrees screen, plus `enter`, `exit`, and `prune`. |
 

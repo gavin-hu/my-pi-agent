@@ -8,11 +8,11 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { errorResult, textResult } from "../../lib/host/tool-result.ts";
-import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
-import { callLine, detailsOrLine, rejectionLine } from "../../lib/tui/tool.ts";
-import { SEPARATORS } from "../../lib/tui/glyphs.ts";
-import { paint } from "../../lib/tui/tokens.ts";
+import { errorResult, textResult } from "../../../lib/host/tool-result.ts";
+import { reuseText, toolDetails } from "../../../lib/tui/tool.ts";
+import { callLine, detailsOrLine, rejectionLine } from "../../../lib/tui/tool.ts";
+import { SEPARATORS } from "../../../lib/tui/glyphs.ts";
+import { paint } from "../../../lib/tui/tokens.ts";
 import {
 	compareWatches,
 	formatCallText,
@@ -76,7 +76,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 			// After the action is known and before the dispatch: a field this verb never reads would
 			// otherwise be dropped in silence. It loads here rather than at registration, and outside the
 			// schema's normalizer, whose job is parsing; the refusal is policy.
-			const { strayField } = await import("../../lib/host/stray-fields.ts");
+			const { strayField } = await import("../../../lib/host/stray-fields.ts");
 			const stray = strayField(call.action, args, WATCH_FIELDS);
 			if (stray !== undefined) return errorResult(call.action, stray);
 

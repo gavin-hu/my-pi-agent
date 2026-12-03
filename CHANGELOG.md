@@ -58,6 +58,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `job`: watch moves in as a second line source (#1181)
+
 - `refactor`: the git tool moves to its own extension and plan mode drops bash (#1144)
 
 - `board`: the tool set is membership's, and a card's lane refuses in words, so no tool is hidden (#1173)

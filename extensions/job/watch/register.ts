@@ -1,5 +1,5 @@
 /**
- * watch — tail a file or command output and alert on pattern matches.
+ * The watch half of the `job` entry: tail a file or command output and alert on matches.
  *
  * Registers the `watch` tool and `/watchers` command. Watchers read a file or a
  * command's merged output, match each new line against a regular expression,
@@ -8,17 +8,20 @@
  * when the watcher opted into `wake`, including right after a running turn
  * settles. Watchers are session-only and stopped on shutdown.
  *
- * Load with:  pi --extension ./extensions/watch
+ * A line source like a job, so it loads with `extensions/job/index.ts` and not on
+ * its own: one entry, one registration, two verbs. The switch is still its own —
+ * `isExtensionEnabled("watch")` reads the same name it always did, so
+ * `PI_DISABLED_EXTENSIONS=watch` and `doctor` keep working across the move.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { WATCH_MATCH_CHANNEL, type WatchMatchEvent } from "../../lib/host/events.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
-import { type PendingBurst } from "../../lib/host/events.ts";
-import { registerPendingChannel } from "../../lib/host/pending-source.ts";
+import { isExtensionEnabled } from "../../../lib/host/env.ts";
+import { WATCH_MATCH_CHANNEL, type WatchMatchEvent } from "../../../lib/host/events.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
+import { type PendingBurst } from "../../../lib/host/events.ts";
+import { registerPendingChannel } from "../../../lib/host/pending-source.ts";
 import { registerCommands } from "./commands.ts";
-import { label } from "../../lib/tui/fit.ts";
+import { label } from "../../../lib/tui/fit.ts";
 import { createWatchRuntime, type WatchRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import type { PendingMatch } from "./types.ts";
@@ -54,7 +57,7 @@ export interface WatchDeps {
 	runtime?: WatchRuntime;
 }
 
-export default function watch(pi: ExtensionAPI, deps: WatchDeps = {}): void {
+export function registerWatch(pi: ExtensionAPI, deps: WatchDeps = {}): void {
 	if (!isExtensionEnabled("watch")) return;
 	const runtime = deps.runtime ?? createWatchRuntime();
 

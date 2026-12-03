@@ -113,7 +113,6 @@
       "./extensions/plan/index.ts",
       "./extensions/subagent/index.ts",
       "./extensions/job/index.ts",
-      "./extensions/watch/index.ts",
       "./extensions/pending/index.ts",
       "./extensions/web-access/index.ts",
       "./extensions/file-browse/index.ts",

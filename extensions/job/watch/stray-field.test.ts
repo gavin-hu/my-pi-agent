@@ -7,8 +7,8 @@
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { createFakePi } from "../../test/helpers/fakes.ts";
-import { makeCtx, makeHarnessSuite } from "../../test/helpers/fixtures/watch.ts";
+import { createFakePi } from "../../../test/helpers/fakes.ts";
+import { makeCtx, makeHarnessSuite } from "../../../test/helpers/fixtures/watch.ts";
 import { WatchParams } from "./schema.ts";
 import { registerTools, TOOL_NAME } from "./tools.ts";
 import { WATCH_FIELDS } from "./types.ts";
