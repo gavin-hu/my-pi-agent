@@ -371,7 +371,6 @@ __RUNTIME__
 
   /** What a query names, and how strongly: the module's one rank, which each lane reads as its filter. */
   var rank = __MATCH_RANK__;
-
   /** The spot-check rule reasonFor asks below, and the bodies it calls: lib/workflow/lead.ts's own. */
   __SPEAKS__
 
