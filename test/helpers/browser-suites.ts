@@ -34,6 +34,7 @@ export const BROWSER_SUITES: readonly string[] = [
 	"extensions/board/view/named-owners.test.ts",
 	"extensions/board/view/owner-join.test.ts",
 	"extensions/board/view/plan-row-behaviour.test.ts",
+	"extensions/board/view/presented-ask.test.ts",
 	"extensions/board/view/queue.test.ts",
 	"extensions/board/view/queue-row-facts.test.ts",
 	"extensions/board/view/repaint.test.ts",
