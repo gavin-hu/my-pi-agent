@@ -149,7 +149,7 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 		{ name: "team", provides: [], needs: ["N"], source: teamJs() },
 		{ name: "card", provides: [], needs: ["N"], source: BOARD_CARD_JS },
 		{ name: "empty", provides: [], source: BOARD_EMPTY_JS },
-		{ ...dialogFragment(), needs: ["N", "renderInline", "shortenPath", "ranClause"] },
+		dialogFragment(),
 		{
 			name: "inlineMarkdown",
 			provides: ["renderInline"],
