@@ -8,9 +8,9 @@
  * a `toContain` was green on it, which is why the cases read the line count.
  *
  * It reads the tool's real `renderResult` through `registerTools`, not a stand-in, so the wiring
- * from result to component is what these cases hold. It is its own suite because `tools.test.ts` is
- * named at its height in `test/suite-sizes.test.ts`, and this is the width's subject rather than
- * the plan tool's vocabulary. The cross-tool case that reads every rendering through the shared
+ * from result to component is what these cases hold. It is its own suite because the tools' own
+ * prints are `tools/exit-render.test.ts`'s: this is the width's subject rather than the plan
+ * tool's vocabulary. The cross-tool case that reads every rendering through the shared
  * fixture waits on #737's release of `test/tool-render.test.ts`.
  */
 
