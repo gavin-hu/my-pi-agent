@@ -22,7 +22,7 @@ import {
 import { planBody, sanitizePlanText } from "./plan-text.ts";
 import { blockChangeMarks, changedSections, pageRevision, type SectionDigest } from "./plan-text.ts";
 import { bands, type BandLine } from "./record.ts";
-import { readPlanDocument } from "./document.ts";
+import { gapBands, readPlanDocument } from "./document.ts";
 import { extractPlanSteps } from "./steps.ts";
 import { planTitle } from "./plans.ts";
 import type { ReviewCaller, ReviewRole } from "./types.ts";
@@ -195,7 +195,11 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		...(blockMarks.compared ? { blockMarks: true } : {}),
 		annotations: read.annotations,
 		outline,
-		promise: record.ok ? bands(record.document.promise) : [],
+		promise: record.ok
+			? record.document.schema === 2
+				? gapBands(record.document)
+				: bands(record.document.promise)
+			: [],
 		steps: {
 			done: stepList.filter((step) => step.status === "completed").length,
 			total: stepList.length,

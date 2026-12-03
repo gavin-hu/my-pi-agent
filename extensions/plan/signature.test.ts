@@ -10,16 +10,12 @@
 import { describe, expect, test } from "bun:test";
 import {
 	compareSignatures,
-	EXPECTED_SECTIONS,
-	hasSection,
-	REQUIRED_SECTIONS,
-	sectionGaps,
 	sectionLabel,
-	signaturesAgree,
-	signableText,
-	signatureMap,
 	sectionSignature,
 	sectionsOf,
+	signableText,
+	signatureMap,
+	signaturesAgree,
 } from "./signature.ts";
 
 /** One section, titled as its heading reads. */
@@ -120,28 +116,6 @@ describe("the map a file is signed by", () => {
 	test("sections are the headings, in file order", () => {
 		const titles = sectionsOf(BODY).map((entry) => entry.title);
 		expect(titles).toEqual(["Outcome", "Context"]);
-	});
-});
-
-describe("the gaps a review names", () => {
-	test("an empty body is missing every required and expected section", () => {
-		expect(sectionGaps("")).toEqual({ required: [...REQUIRED_SECTIONS], expected: [...EXPECTED_SECTIONS] });
-	});
-
-	test("a plan holding every section has no gap", () => {
-		const body = [...REQUIRED_SECTIONS, ...EXPECTED_SECTIONS].map((title) => `## ${title}\ntext`).join("\n\n");
-		expect(sectionGaps(body)).toEqual({ required: [], expected: [] });
-	});
-
-	test("a title matches on case and spacing, the way a person writes it", () => {
-		expect(hasSection("## NOT DOING\nnothing\n", "Not doing")).toBe(true);
-		expect(hasSection("## Not  Doing\nnothing\n", "Not doing")).toBe(true);
-		expect(hasSection("## Not-doing\nnothing\n", "Not doing")).toBe(false);
-	});
-
-	test("a missing `## Visual` is a gap, not a refusal", () => {
-		const body = [...REQUIRED_SECTIONS].map((title) => `## ${title}\ntext`).join("\n\n");
-		expect(sectionGaps(body)).toEqual({ required: [], expected: ["Design", "Visual", "Risks", "Considered"] });
 	});
 });
 

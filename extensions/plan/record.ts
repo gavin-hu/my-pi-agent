@@ -105,7 +105,7 @@ export const RECORD_KEYS = [
 
 /** A rendered band line: the text, and what kind of prompt it came from. */
 export interface BandLine {
-	kind: "outcome" | "check" | "run" | "exclusion" | "alternative" | "over" | "because";
+	kind: "outcome" | "check" | "run" | "exclusion" | "alternative" | "over" | "because" | "gap";
 	text: string;
 	/** The 0-based item, for the kinds that have one. */
 	index?: number;
