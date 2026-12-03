@@ -15,6 +15,8 @@
  * still opens; this one is written for every plan a build from here on saves.
  */
 
+import type { PlanComment } from "./record.ts";
+
 /** The one schema whose plan file this build writes. */
 export const LEDGER_SCHEMA = 2;
 /** Hex characters a section digest keeps: enough to name a revision's change, small enough to read. */
@@ -65,6 +67,14 @@ export interface PlanLedger {
 	approved?: LedgerApproval;
 	closed?: LedgerClose;
 	deviations: LedgerDeviation[];
+	/**
+	 * The field notes written from the review page, in the order they were made.
+	 *
+	 * A note is prose a person reads, in a block that holds nothing a person reads as prose: the
+	 * exception is deliberate and it is not the first — a deviation's `did` and `because` are prose
+	 * too. The alternative was the schema-1 record's list, which this build no longer writes.
+	 */
+	comments?: PlanComment[];
 }
 
 /** Where a ledger could not be read: a source line in the file, the field it was under, and why. */
@@ -90,6 +100,7 @@ export const LEDGER_KEYS = [
 	"approved",
 	"closed",
 	"deviations",
+	"comments",
 ] as const;
 
 /** Whether this text ends in a ledger at all: the marker is the only promise a plan makes. */
@@ -226,6 +237,44 @@ function deviationsOf(value: unknown): LedgerDeviation[] | string | undefined {
 }
 
 /**
+ * The field notes, when the file carries ones: the record's list, read the same way.
+ *
+ * `field` names a promise band the page draws and `index` names which row of it, so a note sits
+ * where a reader saw the row it is about. `author` is who wrote it and is never absent — an empty
+ * one is the owner — and `resolved` is the settlement a reviewer can leave, kept as the record
+ * keeps it.
+ */
+function commentsOf(value: unknown): PlanComment[] | string | undefined {
+	if (value === undefined) return undefined;
+	if (!Array.isArray(value)) return "`comments` must be a list";
+	const found: PlanComment[] = [];
+	for (const [at, item] of value.entries()) {
+		if (typeof item !== "object" || item === null || Array.isArray(item)) return `\`comments[${at}]\` must be a map`;
+		const fields = item as Record<string, unknown>;
+		if (typeof fields.field !== "string" || fields.field.trim() === "")
+			return `\`comments[${at}].field\` must name a field`;
+		if (typeof fields.text !== "string" || fields.text.trim() === "")
+			return `\`comments[${at}].text\` must say what it says`;
+		if (typeof fields.author !== "string") return `\`comments[${at}].author\` must be a name`;
+		if (
+			fields.index !== undefined &&
+			(typeof fields.index !== "number" || !Number.isInteger(fields.index) || fields.index < 0)
+		)
+			return `\`comments[${at}].index\` must be a whole number`;
+		if (fields.resolved !== undefined && typeof fields.resolved !== "boolean")
+			return `\`comments[${at}].resolved\` must be true or false`;
+		found.push({
+			field: fields.field,
+			...(fields.index === undefined ? {} : { index: fields.index as number }),
+			author: fields.author,
+			text: fields.text,
+			...(fields.resolved === undefined ? {} : { resolved: fields.resolved }),
+		});
+	}
+	return found;
+}
+
+/**
  * A plan file's ledger, or the line to fix.
  *
  * Refusals carry the line and the field, because the one person who reads this text is the one
@@ -291,6 +340,7 @@ export function readLedger(text: string): LedgerRead {
 	let approved: LedgerApproval | undefined;
 	let closed: LedgerClose | undefined;
 	let deviations: LedgerDeviation[] | undefined;
+	let comments: PlanComment[] | undefined;
 	try {
 		const readApproval = approvalOf(fields.approved);
 		if (typeof readApproval === "string") throw new Error(readApproval);
@@ -301,6 +351,9 @@ export function readLedger(text: string): LedgerRead {
 		const readDeviations = deviationsOf(fields.deviations);
 		if (typeof readDeviations === "string") throw new Error(readDeviations);
 		deviations = readDeviations;
+		const readComments = commentsOf(fields.comments);
+		if (typeof readComments === "string") throw new Error(readComments);
+		comments = readComments;
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		// The field a name in the message starts with is the one to point at, e.g. `approved.by`.
@@ -332,6 +385,7 @@ export function readLedger(text: string): LedgerRead {
 			...(card === undefined ? {} : { card }),
 			...(approved === undefined ? {} : { approved }),
 			...(closed === undefined ? {} : { closed }),
+			...(comments === undefined ? {} : { comments }),
 		},
 	};
 }
@@ -365,6 +419,20 @@ function ordered(ledger: PlanLedger): Record<string, unknown> {
 					},
 				}),
 		deviations: ledger.deviations,
+		// Only when a note exists: a plan without one keeps a key set every build knows, and the
+		// version this build writes is unchanged. A file that carries a note is refused by an older
+		// build *by name* (`unknownKey`), loudly and without stripping it — the cost stated in the card.
+		...(ledger.comments === undefined || ledger.comments.length === 0
+			? {}
+			: {
+					comments: ledger.comments.map((comment) => ({
+						field: comment.field,
+						...(comment.index === undefined ? {} : { index: comment.index }),
+						author: comment.author,
+						text: comment.text,
+						...(comment.resolved === undefined ? {} : { resolved: comment.resolved }),
+					})),
+				}),
 	};
 }
 

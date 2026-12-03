@@ -21,7 +21,7 @@ import {
 } from "./feedback.ts";
 import { planBody, sanitizePlanText } from "./plan-text.ts";
 import { blockChangeMarks, changedSections, pageRevision, type SectionDigest } from "./plan-text.ts";
-import { bands, type BandLine } from "./record.ts";
+import { bands, type BandLine, type PlanComment } from "./record.ts";
 import { gapBands, readPlanDocument } from "./document.ts";
 import { extractPlanSteps } from "./steps.ts";
 import { planTitle } from "./plans.ts";
@@ -60,6 +60,8 @@ export interface ReviewPageData {
 	blockMarks?: boolean;
 	/** Feedback already stored in the file. */
 	annotations: PlanAnnotation[];
+	/** The field notes a reader wrote about a promise row, which the plan already carries. */
+	fieldNotes?: PlanComment[];
 	/** Section outline, in document order. */
 	outline: ReviewOutlineItem[];
 	/**
@@ -194,6 +196,8 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		...(blockMarks.starts.length === 0 ? {} : { changed: blockMarks.starts }),
 		...(blockMarks.compared ? { blockMarks: true } : {}),
 		annotations: read.annotations,
+		// The plan's own list, so a page opened after a note was written shows it.
+		fieldNotes: record.ok ? record.document.comments : [],
 		outline,
 		promise: record.ok
 			? record.document.schema === 2

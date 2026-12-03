@@ -152,7 +152,7 @@ export function readPlanDocument(content: string): DocumentRead {
 			body,
 			promise: promiseOf(body).promise,
 			steps: extractPlanSteps(content),
-			comments: [],
+			comments: ledger.comments ?? [],
 			...(ledger.approved === undefined ? {} : { approved: ledger.approved }),
 			deviations: ledger.deviations,
 			ledger,

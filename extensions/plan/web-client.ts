@@ -97,6 +97,7 @@ ${WEB_MARKDOWN_JS}
       setStatus: setStatus,
       saveDraft: saveDraft,
       open: openComposer,
+      openField: openFieldComposer,
     };
   }
 
@@ -138,8 +139,12 @@ ${WEB_MARKDOWN_JS}
       renderBlock: renderBlockContent,
       renderComments: renderComments,
       renderCommentCards: renderCommentCards,
+      fieldNotes: function () { return fieldNotes; },
+      renderFieldNotes: renderFieldNotes,
+      openField: openFieldComposer,
       selectionIn: selectionIn,
-      open: openComposer,
+      // The composer takes one anchor object, so a frame can hand it either kind.
+      open: function (wrap, block, quote) { openComposer({ wrap: wrap, block: block }, quote); },
       facts: facts,
       updateState: updateState,
     };
@@ -267,6 +272,9 @@ ${WEB_MARKDOWN_JS}
       role: function () { return role; },
       mine: function () { return annotations.filter(isMine); },
       annotations: function () { return annotations; },
+      // The plan's notes plus this tab's: a save replaces this writer's at the rows it names.
+      notes: function () { return fieldNotes; },
+      mineNotes: function () { return fieldNotes.filter(isMineNote); },
       // The island's own revision: the server writes only into the plan this page read.
       rev: function () { return typeof data.rev === "string" ? data.rev : ""; },
       settled: function () { return saved || approved || closed; },

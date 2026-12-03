@@ -189,6 +189,13 @@ export const REVIEW_CSS = pageSheet(
 .bf-promise__row[data-kind="exclusion"] .bf-promise__mark,.bf-promise__row[data-kind="alternative"] .bf-promise__mark{color:var(--muted)}
 .bf-promise__text{overflow-wrap:break-word}
 .bf-promise__run{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
+/* A note about a promise row: the control on the row the reader is looking at, and the card the
+   note draws under it. The control sits at the row's end, quiet until it is pointed at. */
+.bf-promise__add{margin-left:auto;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:var(--fs-sm)/1 var(--font-ui);padding:1px 6px;cursor:pointer}
+.bf-promise__add:hover,.bf-promise__add:focus-visible{color:var(--text);border-color:var(--text)}
+/* The thread hangs under the row it is about, indented with the sub-lines it sits beside. */
+.bf-comments--field{margin:2px 0 var(--space-2) calc(1ch + var(--space-2))}
+.bf-comment--note .bf-comment__text{font:var(--fs-sm)/1.5 var(--font-ui);color:var(--text);overflow-wrap:break-word}
 /* The document: one measure, centred, with a comment rail in its left margin. */
 .bf-review>.bf-block{position:relative;width:100%;max-width:var(--review-measure);margin:0 auto;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
 /* The kit gaps one list from the next, which would put a blank line between every two steps: a

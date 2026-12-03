@@ -280,7 +280,7 @@ describe("review client", () => {
 	test("takes its caps from the island instead of retyping them", () => {
 		expect(REVIEW_CLIENT_JS).toContain("var limits = data.limits || fallback.limits;");
 		expect(REVIEW_CLIENT_JS).toContain("area.maxLength = limits.comment;");
-		expect(REVIEW_CLIENT_JS).toContain("annotations.length >= limits.comments");
+		expect(REVIEW_CLIENT_JS).toContain("annotations.length + fieldNotes.length >= limits.comments");
 		expect(REVIEW_CLIENT_JS).toContain("slice(0, limits.quote)");
 		expect(REVIEW_CLIENT_JS).not.toContain(">= 200");
 	});
