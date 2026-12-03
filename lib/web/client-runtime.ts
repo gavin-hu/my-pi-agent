@@ -21,6 +21,7 @@
 
 import type { ChipTone } from "./markup.ts";
 import { pageSource } from "../core/text.ts";
+import { advance, liveStream, type LiveState } from "../stream/client.ts";
 
 /**
  * The pieces of a DOM node the runtime touches, and the ones a page client needs beyond
@@ -54,57 +55,6 @@ export interface ClientNode {
 /** What `document.createElement` has to answer for these helpers. */
 interface RuntimeDocument {
 	createElement(tag: string): ClientNode;
-}
-
-/** One frame off a stream, as a listener reads it: the event's name and the server's text. */
-export interface StreamEvent {
-	type: string;
-	data?: string;
-}
-
-/** The part of an `EventSource` the stream client uses, and the whole of what it needs. */
-interface EventStream {
-	onopen: ((event: StreamEvent) => void) | null;
-	onerror: ((event: StreamEvent) => void) | null;
-	onmessage: ((event: StreamEvent) => void) | null;
-	addEventListener(name: string, listener: (event: StreamEvent) => void): void;
-	close(): void;
-}
-
-/** The states a served page's stream may be in: the one list of them. */
-export type LiveState = "connecting" | "live" | "reconnecting" | "dead";
-
-/** What a page tells its stream: where to listen, what a state says, and what a frame is. */
-export interface LiveStreamOptions {
-	/** Where the stream is served, prefix and all, and no query: the token below is the query. */
-	url: string;
-	/**
-	 * The token this page's own requests carry, or `undefined` for a page that has none.
-	 *
-	 * Required, so a page says which it is. A stream is a request like any other — it is
-	 * behind whatever the mount's router checks — and a page that wrote its own query could
-	 * drop the token without a checker or a reader noticing the hole.
-	 */
-	token: string | undefined;
-	/** Named frames the page wants beside the default `message`. */
-	events?: readonly string[];
-	/**
-	 * Failed connects in a row before the stream is dead.
-	 *
-	 * The browser retries an `EventSource` by itself, so a count is the only thing a page
-	 * has to say which retry is no longer a blip. Defaults to three.
-	 */
-	attempts?: number;
-	/** Paint one state in the page's own words: the chip's tone, its word, and its hover. */
-	words(state: LiveState): void;
-	/** One frame arrived, named or not. */
-	frame(event: StreamEvent): void;
-}
-
-/** A running stream: the page's one way to end it. */
-export interface LiveStream {
-	/** Stop listening. A late state is never painted, and the socket is released. */
-	close(): void;
 }
 
 /**
@@ -204,94 +154,6 @@ export function paintLiveState(node: ClientNode, state: LiveState, suffix?: stri
 	paintLive(node, "accent", "connecting…" + after, title);
 }
 
-/**
- * Follow one event stream: connecting, live, reconnecting, or dead.
- *
- * A live page is one of three surfaces, and each had written its own answer to "the stream
- * errored" — one said reconnecting forever, one said offline on the first blip, and the
- * review's kept a settled state while dropping the connection. The states are the same on
- * all three, so they are decided once, here:
- *
- * - `connecting` — no stream has opened yet;
- * - `live` — it is open, which a frame proves as well as an open event;
- * - `reconnecting` — it was live and the connection went, and the browser is retrying;
- * - `dead` — it has failed `attempts` times in a row without opening, so the page it drew
- *   can no longer be trusted.
- *
- * What each state *says* is the page's: the board's word carries the frame's age, browse's
- * hover the server's own accounting, the review's its comment count and a settled state.
- * So `words` paints, and this owns the transitions and nothing else — plus the two things
- * no page should decide twice: the stream's URL, which carries the page's token, and its
- * teardown, which a page that is going away owes the server. A page with no `EventSource`
- * gets a handle that closes and paints nothing, which leaves its document as the server drew
- * it.
- */
-export function liveStream(options: LiveStreamOptions): LiveStream {
-	// Cast for the same reason as `el`: this project compiles without a DOM lib, so the cast
-	// names the guarantee the page makes — it is a browser, and it has one.
-	const Source = (globalThis as unknown as { EventSource?: new (url: string) => EventStream }).EventSource;
-	const attempts = options.attempts === undefined ? 3 : options.attempts;
-	const names = options.events === undefined ? [] : options.events;
-	let state: LiveState = "connecting";
-	let misses = 0;
-	let ended = false;
-	let source: EventStream | null = null;
-	const url = options.token ? options.url + "?token=" + encodeURIComponent(options.token) : options.url;
-
-	function setState(next: LiveState): void {
-		if (ended || next === state) return;
-		state = next;
-		options.words(next);
-	}
-
-	function close(): void {
-		ended = true;
-		if (source === null) return;
-		source.close();
-		source = null;
-	}
-
-	// A page that is going away releases its own stream, so the mount's idle grace stops
-	// waiting out a teardown. Registered before the socket exists, so every path below — no
-	// event source at all, a URL that cannot open, a live one — is released the same way.
-	const win = globalThis as unknown as { addEventListener?: (type: string, listener: () => void) => void };
-	win.addEventListener?.("pagehide", close);
-
-	/** A failed connect or reconnect attempt: one error is a blip, `attempts` of them is not. */
-	function failed(): void {
-		if (ended) return;
-		misses = misses + 1;
-		if (misses >= attempts) setState("dead");
-		else if (state === "live" || state === "reconnecting") setState("reconnecting");
-	}
-
-	function arrived(event: StreamEvent): void {
-		if (ended) return;
-		misses = 0;
-		setState("live");
-		options.frame(event);
-	}
-
-	try {
-		source = Source === undefined ? null : new Source(url);
-	} catch {
-		// A URL the page cannot open is not a stream that may come back.
-		setState("dead");
-		return { close: close };
-	}
-	if (source === null) return { close: close };
-	const stream = source;
-	stream.onopen = function () {
-		if (ended) return;
-		misses = 0;
-		setState("live");
-	};
-	stream.onerror = failed;
-	stream.onmessage = arrived;
-	for (const name of names) stream.addEventListener(name, arrived);
-	return { close: close };
-}
-
 /** One answer from the server: whether it accepted, its status, and its parsed body. */
 interface PostResult {
 	ok: boolean;
@@ -345,10 +207,21 @@ export function pageBase(): string {
 export const CLIENT_BASE_JS = pageSource(pageBase);
 
 /**
- * The runtime, as a bundle receives it: the eight bodies, in the order a client reads them.
+ * The runtime, as a bundle receives it: the bodies, in the order a client reads them.
+ * `advance` comes before `liveStream`, because the shell folds each attempt through the table.
  *
  * `test` holds each to its module body and proves the string is safe to splice.
  */
-export const CLIENT_RUNTIME_JS = [el, chipNode, typing, paintStatus, paintLive, paintLiveState, postJson, liveStream]
+export const CLIENT_RUNTIME_JS = [
+	el,
+	chipNode,
+	typing,
+	paintStatus,
+	paintLive,
+	paintLiveState,
+	postJson,
+	advance,
+	liveStream,
+]
 	.map(pageSource)
 	.join("\n\n");
