@@ -79,9 +79,8 @@ in: an extension name whenever one extension owns the change, even if all its co
 in `lib/` — a change to the review page reads `code-review`, never `view`. A shared area
 only when no extension owns it: `lib` for kit plumbing several pages consume, `docs` for
 prose no extension owns, `test` for suite scaffolding, `ci` for the workflows. The
-changelog bullet takes the same scope; the landing writes it, bar the moved-verb case that
-[`card`](docs/extensions/card.md) names. Keep the summary imperative, add a short why-body for a non-trivial
-change, and use no emojis.
+changelog bullet takes the same scope, and a release derives it from that title. Keep the summary
+imperative, add a short why-body for a non-trivial change, and use no emojis.
 
 ## Adding an extension
 
@@ -200,13 +199,12 @@ authenticates with npm trusted publishing (OIDC). Read
 
 1. Work on a branch in a worktree (see [the branch flow](#branch-flow)).
 2. Land the version:
-   - Read `[Unreleased]` against `git log <last-tag>..main`: no bullet may describe a state
-     reverted in the same window.
+   - Push what you landed, run `bun run sync:changelog`, then read its bullets and its gaps: no
+     bullet may describe a state reverted in the same window.
    - One subsection set in Keep a Changelog's order — `Added`, `Changed`, `Deprecated`,
-     `Removed`, `Fixed`, `Security` — with nothing empty. Two sessions in one cycle join
-     the section that exists; `test/release.test.ts` fails a repeated, out-of-order,
-     unknown, or empty subsection, and a second bullet opening on one scope with the same
-     sentence as the first.
+     `Removed`, `Fixed`, `Security` — with nothing empty. `test/release.test.ts` fails a
+     repeated, out-of-order, unknown, or empty subsection, and a second bullet opening on one
+     scope with the same sentence as the first.
    - Bump `version` in [`../package.json`](./package.json), move the `Unreleased` entries
      in [`../CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.

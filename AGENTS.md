@@ -109,7 +109,7 @@ Three are gated; the fourth is review-only.
 - A tool rename updates `test/naming.test.ts` and the catalog table in both entry READMEs;
   a command rename updates its `docs/extensions/` page.
 - A behaviour change updates the catalog in both entry READMEs and the relevant `docs/`
-  guide; the landing writes its `CHANGELOG.md` bullet, so a branch never edits it. A removal
+  guide; a release derives `[Unreleased]`, so a branch never edits it. A removal
   also sweeps the `docs/` and `lib/` READMEs naming it.
 - Renaming a heading or moving a file means fixing every relative link and `#anchor`;
   `test/doc-links.test.ts` resolves them.
@@ -132,4 +132,4 @@ is not a release.
 
 - Publish only through `publish.yml`, after the user approves that dispatch — an earlier
   approval expires — and wait on the environment review.
-- The `[Unreleased]` bullet lands with its change.
+- A release derives `[Unreleased]` from landed cards.
