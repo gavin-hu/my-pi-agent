@@ -155,7 +155,7 @@ export const SCREENS: Record<string, Screen> = {
 			new WatchListComponent(
 				() => WATCHES,
 				theme,
-				{ lines: () => undefined, stop: noop, clear: noop },
+				{ lines: () => undefined, drop: async (watch) => `Dropped ${watch.id}.` },
 				noop,
 				noop,
 				() => rows,

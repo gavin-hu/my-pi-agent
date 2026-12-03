@@ -103,14 +103,16 @@ export function registerCommands(pi: ExtensionAPI, runtime: WatchRuntime): void 
 						screen.theme,
 						{
 							lines: (watchId) => runtime.matches(watchId, 500),
-							stop: (watchId) => {
-								runtime.stop(watchId);
-							},
-							clear: () => {
-								const result = runtime.clear(undefined, false);
-								if (result.cleared > 0) {
-									ctx.ui.notify(`Cleared ${result.cleared} watcher${result.cleared === 1 ? "" : "s"}.`, "info");
+							drop: async (watch) => {
+								// One key, two writes: stop it while it runs, drop it once it stopped.
+								if (watch.status === "running") {
+									runtime.stop(watch.id);
+									screen.requestRender();
+									return `Stopped ${watch.id}.`;
 								}
+								const result = runtime.clear(watch.id, false);
+								screen.requestRender();
+								return result.cleared > 0 ? `Dropped ${watch.id}.` : `${watch.id} was gone.`;
 							},
 						},
 						screen.close,
