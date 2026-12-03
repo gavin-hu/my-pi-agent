@@ -33,7 +33,7 @@ import {
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
 import { storeCounts, storeRows } from "./store.ts";
-import { hintRow } from "../../../lib/tui/verbs.ts";
+import { verbHints } from "../../../lib/tui/verbs.ts";
 import { BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The scopes `Tab` cycles through. */
@@ -284,11 +284,23 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		// keeps the first hints and drops the rest, so the undiscoverable ones lead.
 		const tail: ScreenHint[] = [`${GLYPHS.update}/${GLYPHS.hintDown}`, "PgUp/PgDn"];
 		const open: ScreenHint[] = rows.length > 0 ? [{ text: "Enter open", color: "accent" }] : [];
-		return ["Esc", tab(this.nextScope()), ...this.verbHints(focused), ...open, this.watchHint(), ...tail];
+		return [
+			"Esc",
+			tab(this.nextScope()),
+			...verbHints(BOARD_VERBS, focused, this.verbContext()),
+			...open,
+			this.watchHint(),
+			...tail,
+		];
 	}
 
 	protected detailHints(row: BoardRow | undefined): ScreenHint[] {
-		return ["Esc back", ...this.verbHints(row), `${GLYPHS.update}/${GLYPHS.hintDown} scroll`, "g/G ends"];
+		return [
+			"Esc back",
+			...verbHints(BOARD_VERBS, row, this.verbContext()),
+			`${GLYPHS.update}/${GLYPHS.hintDown} scroll`,
+			"g/G ends",
+		];
 	}
 
 	protected detailFor(row: BoardRow): DetailContents {
@@ -369,11 +381,6 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			reply: (message, text) => this.callbacks.reply(message, text),
 			removeRecord: (id) => this.callbacks.removeRecord(id),
 		};
-	}
-
-	/** The removals the footer offers for this row, in the table's order. */
-	private verbHints(row: BoardRow | undefined): ScreenHint[] {
-		return hintRow(BOARD_VERBS, row, this.verbContext());
 	}
 
 	private me(): string {
