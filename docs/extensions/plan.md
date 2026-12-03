@@ -92,8 +92,8 @@ ignored, so the plan's own line works as written; a refusal names the plan file 
 without approving or rejecting
 anything: plan mode stays on.
 
-**Browser review.** `w` opens the plan as a page: comment in the margin, send feedback, or share a
-link. A reviewer reads and comments and draws no **Approve & run**; only the machine that opened
+**Browser review.** `w` opens the plan as a page: comment in the margin, or on a promise row with
+the `+` beside it, then send feedback or share a link. A reviewer reads and comments and draws no **Approve & run**; only the machine that opened
 the review approves, cancels, saves, or shares. The tab is the step, so `serve.autoOpen` does not
 gate it — but a launcher that cannot start is named with the URL to paste, since a review nobody
 can see waits on nobody. The page announces its two moves: a section jump puts the keyboard on the

@@ -25,6 +25,31 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     return box;
   }
 
+  // The same box under a promise row, keyed by the field and the item instead of a line.
+  function fieldBoxAfter(row) {
+    var next = row.nextElementSibling;
+    if (next && next.classList && next.classList.contains("bf-comments")) return next;
+    var box = el("div", "bf-comments bf-comments--field");
+    box.setAttribute("data-field", row.getAttribute("data-field") || "");
+    var at = row.getAttribute("data-index");
+    if (at !== null) box.setAttribute("data-index", at);
+    row.insertAdjacentElement("afterend", box);
+    return box;
+  }
+
+  // Whether a note is this writer's own: the owner's carry no author, a reviewer's carry hers.
+  function isMineNote(note) {
+    var who = note && typeof note.author === "string" ? note.author : "";
+    return role === "reviewer" ? who !== "" && who === reviewerName : who === "";
+  }
+
+  // Whether a note is about the row this element names.
+  function noteOnRow(note, row) {
+    var at = row.getAttribute("data-index");
+    if (note.field !== row.getAttribute("data-field")) return false;
+    return at === null ? note.index === undefined : note.index === Number(at);
+  }
+
   // Enter submits a comment; Shift+Enter is left for the browser.
   function submitOnEnter(area, submit) {
     area.addEventListener("keydown", function (event) {
@@ -60,22 +85,33 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     // which the draft keeps as this writer's own. Reading the edit here would restore it as a
     // second, empty comment after a reload and leave the edited card beside it.
     var area = planEl ? planEl.querySelector(".bf-composer textarea") : null;
-    // The composer hangs under its block's thread box, and that box is what carries the
-    // line: the block itself is the box's previous sibling.
+    // The composer hangs under its block's thread box, or under a promise row's: the box is what
+    // says which, and what the composer is anchored to.
     var box = area && area.closest ? area.closest(".bf-comments") : null;
-    var anchor = box ? Number(box.getAttribute("data-line")) : -1;
-    if (!area || !(anchor >= 0) || area.value === "") return null;
+    if (!area || !box || area.value === "") return null;
+    var field = box.getAttribute("data-field");
     var composer = area.closest ? area.closest(".bf-composer") : null;
-    return { anchor: anchor, text: area.value, quote: (composer && composer.getAttribute("data-quote")) || "" };
+    var typing = { text: area.value, quote: (composer && composer.getAttribute("data-quote")) || "" };
+    if (field !== null && field !== "") {
+      typing.field = field;
+      var at = box.getAttribute("data-index");
+      if (at !== null) typing.index = Number(at);
+      return typing;
+    }
+    var anchor = Number(box.getAttribute("data-line"));
+    if (!(anchor >= 0)) return null;
+    typing.anchor = anchor;
+    return typing;
   }
 
   function saveDraft() {
     if (saved || approved || closed) return;
     var mine = annotations.filter(isMine);
+    var mineNotes = fieldNotes.filter(isMineNote);
     var typing = typingOf();
-    if (mine.length === 0 && !typing) { clearDraft(); return; }
+    if (mine.length === 0 && mineNotes.length === 0 && !typing) { clearDraft(); return; }
     try {
-      var record = { rev: String(data.rev || ""), mine: mine };
+      var record = { rev: String(data.rev || ""), mine: mine, notes: mineNotes };
       if (typing) record.typing = typing;
       var text = JSON.stringify(record);
       if (text.length > DRAFT_LIMIT) return;
@@ -100,19 +136,27 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     var draft = null;
     try { draft = JSON.parse(raw); } catch (error) { draft = null; }
     var mine = draft && Array.isArray(draft.mine) ? draft.mine : [];
+    var mineNotes = draft && Array.isArray(draft.notes) ? draft.notes : [];
     var stored = draft && draft.typing && typeof draft.typing.text === "string" ? draft.typing : null;
     // Rebuilt field by field: storage is hand-editable, and a chip rendered from a
     // non-string quote would read as [object Object].
-    var typing =
-      stored && typeof stored.anchor === "number"
-        ? { anchor: stored.anchor, text: stored.text, quote: typeof stored.quote === "string" ? stored.quote : "" }
-        : null;
-    if (!draft || draft.rev !== String(data.rev || "") || (mine.length === 0 && !typing)) {
+    var typing = null;
+    if (stored && typeof stored.field === "string") {
+      typing = { field: stored.field, text: stored.text };
+      if (typeof stored.index === "number") typing.index = stored.index;
+    } else if (stored && typeof stored.anchor === "number") {
+      typing = { anchor: stored.anchor, text: stored.text, quote: typeof stored.quote === "string" ? stored.quote : "" };
+    }
+    if (!draft || draft.rev !== String(data.rev || "") || (mine.length === 0 && mineNotes.length === 0 && !typing)) {
       clearDraft();
       return null;
     }
     if (mine.length > 0) {
       annotations = annotations.filter(function (annotation) { return !isMine(annotation); }).concat(mine);
+      dirty = true;
+    }
+    if (mineNotes.length > 0) {
+      fieldNotes = fieldNotes.filter(function (note) { return !isMineNote(note); }).concat(mineNotes);
       dirty = true;
     }
     return typing;
@@ -132,7 +176,24 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     requestFocus(annotation.anchor, mine.indexOf(annotation));
   }
 
-  function openComposer(wrap, block, quote, initial) {
+  /**
+   * One composer for both anchors: a block's text, or a promise row's field and item.
+   *
+   * The row is read at click time, so a frame that replaced it cannot strand the composer under
+   * an element nobody is looking at.
+   */
+  function openFieldComposer(from, initial) {
+    var row = from && from.closest ? from.closest(".bf-promise__row, .bf-promise__run, .bf-promise__sub") : null;
+    if (!row) return;
+    var at = row.getAttribute("data-index");
+    var target = { wrap: row, field: row.getAttribute("data-field") || "" };
+    if (at !== null) target.index = Number(at);
+    openComposer(target, "", initial || "");
+  }
+
+  function openComposer(target, quote, initial) {
+    var wrap = target.wrap;
+    var block = target.block;
     // One composer at a time, and the open one holds text the page has not committed:
     // replacing it would drop that text without a word. A restored draft passes its text
     // as the initial value, because it is the thing being reopened, not a draft to protect.
@@ -166,8 +227,23 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       if (role === "reviewer" && !reviewerName) { askName(); return; }
       var comment = area.value.replace(/\s+/g, " ").trim();
       if (!comment) { area.focus(); return; }
-      if (annotations.length >= limits.comments) { setStatus("Comment limit reached (" + limits.comments + ").", "error"); return; }
-        var entry = quote ? { anchor: block.start, quote: quote, comment: comment } : { anchor: block.start, comment: comment };
+      if (annotations.length + fieldNotes.length >= limits.comments) { setStatus("Comment limit reached (" + limits.comments + ").", "error"); return; }
+      // A note about a promise row: one per writer per row, so a second note replaces hers rather
+      // than stacking two cards under the same line.
+      if (target.field !== undefined) {
+        var note = { field: target.field, text: comment };
+        if (target.index !== undefined) note.index = target.index;
+        if (role === "reviewer") note.author = reviewerName;
+        fieldNotes = fieldNotes.filter(function (existing) {
+          return !(isMineNote(existing) && existing.field === note.field && existing.index === note.index);
+        });
+        fieldNotes.push(note);
+        markDirty();
+        setStatus("Note added.");
+        renderAll();
+        return;
+      }
+      var entry = quote ? { anchor: block.start, quote: quote, comment: comment } : { anchor: block.start, comment: comment };
       if (role === "reviewer") entry.author = reviewerName;
       annotations.push(entry);
       // The repaint closes the composer; the frame's hint is what puts the tab stop on the
@@ -180,7 +256,7 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     add.addEventListener("click", submit);
     submitOnEnter(area, submit);
     row.appendChild(cancel); row.appendChild(add); composer.appendChild(row);
-    commentsBoxAfter(wrap).appendChild(composer);
+    (target.field === undefined ? commentsBoxAfter(wrap) : fieldBoxAfter(wrap)).appendChild(composer);
     area.focus();
     // A restored draft resumes where it left off, with the caret at its end.
     if (initial) area.setSelectionRange(area.value.length, area.value.length);
@@ -392,5 +468,75 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     );
     renderCommentCards(box, mine);
     container.appendChild(box);
+  }
+
+  /**
+   * The notes under each promise row, and the control that writes one.
+   *
+   * The band is rebuilt on every frame, so this runs on every frame: a note is drawn from the
+   * page's list, never kept in the DOM, which is what makes it survive a repaint. The control is
+   * the row's own, so a reader comments on the line they are looking at without leaving it.
+   */
+  function renderFieldNotes(band) {
+    if (!band) return;
+    var settled = saved || approved || closed;
+    var rows = band.querySelectorAll(".bf-promise__row[data-field]");
+    for (var index = 0; index < rows.length; index++) {
+      var row = rows[index];
+      var listed = fieldNotes.filter(function (note) { return noteOnRow(note, row); });
+      if (listed.length > 0) {
+        var box = fieldBoxAfter(row);
+        box.setAttribute("role", "list");
+        box.setAttribute(
+          "aria-label",
+          listed.length + (listed.length === 1 ? " note" : " notes") + " on this line"
+        );
+        for (var at = 0; at < listed.length; at++) {
+          var note = listed[at];
+          var card = el("div", "bf-comment bf-comment--note");
+          card.setAttribute("role", "listitem");
+          var head = el("div", "bf-comment__head");
+          var label = el("span", "bf-comment__label");
+          label.textContent = note.author ? "@" + note.author : role === "owner" ? "You" : "The owner";
+          head.appendChild(label);
+          card.appendChild(head);
+          var body = el("div", "bf-comment__text");
+          body.textContent = note.text;
+          card.appendChild(body);
+          if (!settled && isMineNote(note)) {
+            var drop = el("button", "bf-btn");
+            drop.type = "button";
+            drop.textContent = "Delete note";
+            drop.setAttribute("aria-label", "Delete your note on this line");
+            drop.addEventListener("click", noteRemover(note));
+            card.appendChild(drop);
+          }
+          box.appendChild(card);
+        }
+      }
+      if (!settled && role !== "viewer") {
+        var add = el("button", "bf-promise__add");
+        add.type = "button";
+        add.textContent = "+";
+        add.setAttribute("aria-label", "Comment on this promise line");
+        // The row is read from the button at click time: this frame's rows are replaced by the
+        // next one, and a captured row would open a composer under a detached element.
+        add.addEventListener("click", function (event) { openFieldComposer(event.currentTarget); });
+        row.appendChild(add);
+      }
+    }
+  }
+
+  // Deleting a note is this writer's, and it waits for the draft the way every other way out does.
+  function noteRemover(note) {
+    return function () {
+      if (refuseOverDraft()) return;
+      var at = fieldNotes.indexOf(note);
+      if (at < 0) return;
+      fieldNotes.splice(at, 1);
+      markDirty();
+      setStatus("Note deleted.");
+      renderAll();
+    };
   }
 `;

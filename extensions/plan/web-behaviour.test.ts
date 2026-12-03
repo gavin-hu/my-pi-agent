@@ -409,4 +409,49 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		expect(panel.labelHeight).toBeLessThan(30);
 		expect(panel.overflow).toBeLessThanOrEqual(1);
 	});
+	/** The same review, with a promise band: the rows a field note is written about. */
+	const notePage: ReviewPageData = {
+		...REVIEW_PAGE,
+		promise: [{ kind: "outcome", text: "The API answers 429." }],
+	};
+
+	test("writes a field note from its row's control, and the next frame still draws it", async () => {
+		const local = await mountReview(notePage);
+		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+		try {
+			// The control is the row's own: a click on the line the reader is looking at.
+			await page.click('.bf-promise__row[data-field="outcome"] .bf-promise__add');
+			await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
+			await page.fill(".bf-composer textarea", "say what the 429 answers");
+			await page.click(".bf-composer .bf-btn--primary");
+			await page.waitForSelector(".bf-comment--note", { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(".bf-comment--note")).toContain("say what the 429 answers");
+			// A frame rebuilds the band from the page's list, so the note is drawn again.
+			await page.keyboard.press("v");
+			await page.waitForSelector(".bf-comment--note", { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(".bf-comment--note")).toContain("say what the 429 answers");
+		} finally {
+			await local.close();
+		}
+	}, 30_000);
+
+	test("draws a field note the plan already carries under its row", async () => {
+		const carried: ReviewPageData = {
+			...notePage,
+			fieldNotes: [{ field: "outcome", author: "priya", text: "say what the 429 answers" }],
+		};
+		const local = await mountReview(carried);
+		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+		try {
+			await page.waitForSelector(".bf-comment--note", { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(".bf-comment--note .bf-comment__label")).toContain("priya");
+			expect(await page.textContent(".bf-comment--note")).toContain("say what the 429 answers");
+			// The thread hangs under the row it is about, not under a block.
+			expect(
+				await page.$eval('.bf-promise__row[data-field="outcome"] + .bf-comments', (node) => node.className),
+			).toContain("bf-comments--field");
+		} finally {
+			await local.close();
+		}
+	}, 30_000);
 });
