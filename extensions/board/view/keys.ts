@@ -14,9 +14,9 @@ import type { KeyHint } from "../../../lib/web/index.ts";
 
 /** One binding: the key or keys, and what pressing it does. */
 export const BOARD_KEYS: readonly KeyHint[] = [
-	{ keys: "/", label: "Filter the cards" },
+	{ keys: ["/", "Ctrl/Cmd+K"], label: "Filter the cards, or jump to one" },
 	{ keys: ["j", "k"], label: "Next or previous card, or the next card in an open dialog" },
-	{ keys: "Enter", label: "Open the focused card" },
+	{ keys: "Enter", label: "Open the focused card, or the match you are filtering to" },
 	{ keys: "t", label: "Switch Board and Team" },
 	{ keys: "Esc", label: "Close a dialog, or clear the filter" },
 	{ keys: "?", label: "This sheet" },
@@ -76,13 +76,25 @@ export const BOARD_KEYS_JS = String.raw`(function () {
 
   board.bindKeys = function (doc) {
     doc.addEventListener("keydown", function (event) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      var target = event.target;
       // A dialog is modal for the pointer and for the keyboard alike: "/", "t", and "?"
       // reach the page behind the scrim from nowhere else, so a modal keeps them. A card
       // dialog still takes j, k, Enter and Esc, which move inside it; the keys sheet is a
       // cheat sheet that nothing walks, so it keeps only Esc.
-      var modal = (board.dialogOpen && board.dialogOpen()) || (board.keysOpen && board.keysOpen());
+      var modal =
+        (board.dialogOpen && board.dialogOpen()) ||
+        (board.keysOpen && board.keysOpen()) ||
+        (board.paletteOpen && board.paletteOpen());
+      // Ctrl/Cmd+K is the quick open's chord, the one the browse page's palette wears: a page
+      // whose filter is a palette hands a reader the same way in from anywhere on it. It is
+      // read before the modifier guard, because it is the one chord this page claims.
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
+        if (modal) return;
+        event.preventDefault();
+        board.openFilter();
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      var target = event.target;
       var sheet = board.keysOpen !== undefined && board.keysOpen();
       if (event.key === "?" && !typing(target) && !modal) {
         event.preventDefault();
@@ -113,7 +125,8 @@ export const BOARD_KEYS_JS = String.raw`(function () {
         return;
       }
       if (typing(target)) {
-        if (event.key === "Enter" && target.id === "board-filter") board.applyFilter();
+        // A field keeps its keys: the palette's own fragment reads its arrows and Enter, and
+        // typing in the filter is the filter, so there is nothing left to apply on Enter.
         return;
       }
       if (event.key === "/") {

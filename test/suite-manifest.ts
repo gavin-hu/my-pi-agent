@@ -451,6 +451,7 @@ export const LIB_SUITES: readonly string[] = [
 	"workflow/activity",
 	"workflow/artifact",
 	"board/card",
+	"board/query",
 	"workflow/card-arg",
 	"board/card-ended",
 	"workflow/claims",

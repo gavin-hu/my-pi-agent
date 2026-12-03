@@ -15,7 +15,7 @@
  */
 
 import { ACTIVITY_LABEL_JS } from "../../../lib/workflow/activity.ts";
-import { MATCHES_QUERY_JS } from "../../../lib/board/card.ts";
+import { MATCH_RANK_JS } from "../../../lib/board/card.ts";
 import { SPEAKS_JS } from "../../../lib/board/sign.ts";
 import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../../../lib/workflow/tone.ts";
@@ -38,6 +38,7 @@ import { AGE_WORDS_JS, FORMAT_AGE_JS, pageSource, PLURAL_JS, SHORTEN_PATH_JS } f
 import { BOARD_CARD_JS } from "./card.ts";
 import { BOARD_CLASS } from "./names.ts";
 import { BOARD_EMPTY_JS } from "./empty.ts";
+import { BOARD_QUICK_OPEN_JS } from "./quick-open.ts";
 import { dialogJs } from "./dialog.ts";
 import { BOARD_KEYS_JS } from "./keys.ts";
 import { renderJs } from "./render.ts";
@@ -89,7 +90,7 @@ ${renderJs({
 	changeMs: String(periods.changeMs),
 	plural: PLURAL_JS,
 	tabTitle: TAB_TITLE_JS,
-	matches: MATCHES_QUERY_JS,
+	rank: MATCH_RANK_JS,
 	reason: REASON_FOR_JS,
 	speaks: SPEAKS_JS,
 	age: FORMAT_AGE_JS,
@@ -108,11 +109,13 @@ ${feedJs({ labels: ACTIVITY_LABEL_JS })}
 ${teamJs()}
 ${BOARD_CARD_JS}
 ${BOARD_EMPTY_JS}
+${BOARD_QUICK_OPEN_JS}
 ${dialogJs({ inlineMarkdown: INLINE_MARKDOWN_JS, shortenPath: SHORTEN_PATH_JS, ranClause: RAN_CLAUSE_JS })}
 ${BOARD_KEYS_JS}
 ${liveJs({ picker: String(PICKER_MQ), ageTick: String(periods.ageTickMs) })}
 ${THEME_TOGGLE_JS}
 ${dialogScript({ dialogId: "board-card-dialog", closeId: "card-dialog-close", globalName: "bfCard" })}
+${dialogScript({ dialogId: "board-filter-dialog", globalName: "bfPalette" })}
 ${keysDialogScript("keys-open")}
 (function () {
   "use strict";
