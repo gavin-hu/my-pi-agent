@@ -333,7 +333,21 @@ Shared doubles live in `test/helpers/` and are value-only. Extension fixtures
 wrap them; tests must not re-declare a theme double, a `makeFakePi` wrapper, or
 `PI_CODING_AGENT_DIR` save/restore.
 
-`helpers/kernel/session.ts` is the one double that spans a session: `openSession(factory,
+### Tiers
+
+`test/` may hold **tiers** beside the helpers, and `test/layout.test.ts` keeps a closed list of
+which ones exist — a tier joins it with the first file that lives in it, never in advance,
+because a directory that holds nothing is a promise rather than a place. The rule that decides
+what goes in one is **placement follows ownership**: a tier is for code no extension owns, and
+for the cases about that code; a case about an extension's behaviour stays beside the extension.
+That is why there is no `test/surface/` — `extensions/goal/replay.test.ts` *is* that tier, named
+for the behaviour and filed where the next session looks for it — and no `test/contracts/`: a
+package-wide rule is a flat `test/<rule>.test.ts`, named for the rule it holds.
+
+`test/kernel/` is the first tier: `session.ts` and its siblings, plus the suite that checks them
+against the real host.
+
+`kernel/session.ts` is the one double that spans a session: `openSession(factory,
 options?)` composes the shared `FakePi` and `fakeCtx` and gives them a single branch, so
 `appendEntry` writes the array `sessionManager.getBranch()` folds, a tool call's result is
 appended to it as the host appends it, and `restart()` opens a second session over the same
