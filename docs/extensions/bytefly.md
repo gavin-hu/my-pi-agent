@@ -69,10 +69,11 @@ reloads; `?` lists keys; `Esc` closes (and clears a filter or editor first).
 left line carries location, mode, and alerts; the right carries a context gauge,
 session spend, tokens, cache, and the model. The chip beside the location is the name
 the team knows this session by — the label a join settled for it, the page's seat after
-`/board` — drawn only while `team.teammates` holds it. Pi's own session name never stands
+`/board` — read from the session's own record, so a `/new` or a `/reload` draws it again on
+the next frame instead of losing it. Pi's own session name never stands
 in, so a session that has not joined draws no chip. A join draws it on the frame the command
-returns and an exit clears it there, without waiting for a turn; a session that resumes already
-wearing a name draws it on its first frame. A project states its team in `bytefly.json`'s
+returns and an exit clears it there, without waiting for a turn; a row that goes quiet stops
+naming a teammate within two seconds. A project states its team in `bytefly.json`'s
 `team` section (the **Teammates** row); one that states none gets five names, a `[]` is how a
 project draws no chip, and a name a join takes is drawn while its session is on
 the bus. Each turn closes

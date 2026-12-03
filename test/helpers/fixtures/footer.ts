@@ -187,6 +187,8 @@ export interface FooterHarness {
 	render(): string[];
 	/** How many frames the bar asked the host for since it was installed. */
 	frames(): number;
+	/** Run the arm the bar set for its re-read, and let the read settle. */
+	tick(): Promise<void>;
 	/** Price a different branch: the entries swap and the leaf moves. */
 	setBranch(entries: unknown[]): void;
 	subagent(event: unknown): void;
@@ -196,6 +198,10 @@ export interface FooterHarnessOptions {
 	cost?: number;
 	entries?: unknown[];
 	mode?: string;
+	/** The team's word the bar reads; absent is no team at all, so a case supplies what it draws. */
+	readName?: (ctx: any) => Promise<string | null>;
+	/** The repeat timer the bar arms; absent is recorded, so a case runs it instead of waiting. */
+	interval?: (ms: number, run: () => void) => () => void;
 }
 
 /**
@@ -224,7 +230,22 @@ export async function withRegisteredFooter(
 			entries: options.entries ?? [assistantCall(options.cost ?? 0.6)],
 		});
 
-		registerFooter(pi, { notify: (body) => bodies.push(body) });
+		// The re-read is recorded rather than scheduled: a case drives it, so none waits two seconds.
+		let armed: (() => void) | undefined;
+		const interval =
+			options.interval ??
+			((_ms: number, run: () => void) => {
+				armed = run;
+				return () => {
+					armed = undefined;
+				};
+			});
+		registerFooter(pi, {
+			notify: (body) => bodies.push(body),
+			// No roster by default: a suite that draws a chip supplies the word its row carries.
+			readName: options.readName ?? (async () => null),
+			interval,
+		});
 
 		await fn({
 			pi,
@@ -233,16 +254,33 @@ export async function withRegisteredFooter(
 			footers,
 			messages,
 			bodies,
-			start: () => emit(pi, "session_start", { reason: "startup" }, ctx),
-			tree: () => emit(pi, "session_tree", {}, ctx),
+			start: async () => {
+				await emit(pi, "session_start", { reason: "startup" }, ctx);
+				// The install reads its name asynchronously; a case that renders straight after asks for
+				// the frame that read produced.
+				await settleRead();
+			},
+			tree: async () => {
+				await emit(pi, "session_tree", {}, ctx);
+				await settleRead();
+			},
 			settle: () => emit(pi, "agent_settled", { aborted: false }, ctx),
 			stop: () => emit(pi, "session_shutdown", { reason: "quit" }, ctx),
 			render: () => renderFooter(footers.at(-1), footerData, 100, tui),
 			frames: () => frames,
+			tick: async () => {
+				armed?.();
+				await settleRead();
+			},
 			setBranch,
 			subagent: (event) => pi.events.emit(SUBAGENT_FINISHED_CHANNEL, event),
 		});
 	}, "bytefly-footer-agent-");
+}
+
+/** Let the bar's asynchronous read settle: a handful of microtasks, never a clock. */
+export async function settleRead(): Promise<void> {
+	for (let i = 0; i < 5; i += 1) await Promise.resolve();
 }
 
 /** `price` configured for dollars. */

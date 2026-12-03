@@ -4,18 +4,19 @@
  *
  * The footer is installed only in interactive (`tui`) sessions, and the price
  * configuration is read once per install, so starting a new session or changing the session
- * tree is how an edited `bytefly.json` is picked up. Nothing watches the file. The teammate
- * chip is not read from a file at all: the team announces the name the slot holds, and the bar
- * draws the last event it heard, resolved by id at read time (card #1057) — an announcement for
- * this transcript can arrive before this entry has installed the bar, and is kept rather than
- * dropped.
+ * tree is how an edited `bytefly.json` is picked up. Nothing watches the file.
+ *
+ * The teammate chip is a read, not a message. The bar asks the roster for the row that is this
+ * session's own — by the transcript's id, else by this pane — and draws the name that row carries:
+ * a `/new` moves the transcript's id while the row keeps the one it minted (#915), so a bar keyed
+ * on the transcript loses the chip and a row read cannot. The channel between extensions carries
+ * one fact, "the row changed, look again" (`lib/host/events.ts`), and a two-second tick covers the
+ * rest, so a row that goes quiet stops naming a teammate without anything announcing it.
  */
 
 import { homedir } from "node:os";
 import { type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL, type TeammateEvent } from "../../../lib/host/events.ts";
-import { asRecord } from "../../../lib/core/value.ts";
-import { sessionIdOf } from "../../../lib/session/self.ts";
+import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "../../../lib/host/events.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
 import { loadByteflyConfig } from "./price/config.ts";
@@ -23,21 +24,53 @@ import { createFooter } from "./render/footer.ts";
 import type { TuiLike } from "./types.ts";
 import { unpricedBody, unpricedNotice } from "./unpriced.ts";
 
+/** How often the bar re-reads its own name: the cadence the board's Team tab pays for the same rows. */
+const NAME_TICK_MS = 2_000;
+
 /** Host seams, injected by the composition root and by tests. */
 export interface FooterDeps {
 	/** Raise one OS notification through bytefly's notify capability. */
 	notify?: (body: string) => void;
+	/** The team's word for this session, read for the chip; absent reads the session's own row. */
+	readName?: (ctx: ExtensionContext) => Promise<string | null>;
+	/** The repeat timer behind that re-read; absent is the host's own. */
+	interval?: (ms: number, run: () => void) => () => void;
 }
 
 /**
- * A payload the team typed as `unknown`, narrowed to the one channel that carries a name.
+ * The name this session's row carries, read from the roster the bus and the board already share.
  *
- * The shape is `lib/events.ts`'s, and the bus carries nothing else: a consumer that trusted what it
- * was handed would draw any string at all as a teammate.
+ * The modules arrive by `import()`: an entry pays for its static graph, and a footer that draws no
+ * chip must not pay for the roster reader. The board session is opened once and asked for a roster
+ * per read, because a `/new` is where the cwd a read resolves against can move.
  */
-function isTeammateEvent(value: unknown): value is TeammateEvent {
-	const record = asRecord(value);
-	return typeof record?.id === "string" && (record.name === undefined || typeof record.name === "string");
+function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string | null> {
+	let reader: Promise<(ctx: ExtensionContext) => Promise<string | null>> | undefined;
+	return async (ctx) => (await (reader ??= createRosterReader(pi)))(ctx);
+}
+
+async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
+	const [{ openBoardSession }, { sessionRow }, { teammateOf }, { sessionIdOf }] = await Promise.all([
+		import("../../../lib/workflow/session.ts"),
+		import("../../../lib/session/roster.ts"),
+		import("../../../lib/team/teammate.ts"),
+		import("../../../lib/session/self.ts"),
+	]);
+	const session = openBoardSession(pi);
+	return async (ctx) => {
+		const id = sessionIdOf(ctx);
+		if (id === undefined) return null;
+		// One rule for "which row is mine": the transcript's id, else this pane. A second key is what
+		// moved under the chip when a reset replaced the transcript.
+		const row = sessionRow(await session.ownRoster(ctx.cwd), { id, pid: process.pid });
+		return row === undefined ? null : (teammateOf(row.details)?.name ?? null);
+	};
+}
+
+/** The host's repeat timer, as the factory hands one out. */
+function hostInterval(ms: number, run: () => void): () => void {
+	const timer = setInterval(run, ms);
+	return () => clearInterval(timer);
 }
 
 /** Register the footer install/restore lifecycle. */
@@ -47,31 +80,44 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	const delegation = createDelegationLedger();
 	pi.events.on(SUBAGENT_FINISHED_CHANNEL, (event) => delegation.note(event));
 
-	// The name the bar draws: the last name event the team announced, kept whole so the bar can
-	// resolve it by id at read time. `team` is loaded before this entry, so its `session_start`
-	// announces before this one installs the bar; an event discarded for want of an `ownId` would
-	// cost the session its chip. `null` is a session the team holds no slot for, which draws no
-	// chip rather than the address the bus would have to guess at.
-	let teammateEvent: TeammateEvent | undefined;
-	/** This transcript's id, which is the one the team's event names. */
-	let ownId: string | undefined;
-	/** The host of the installed bar, so a name that arrives repaints now rather than at the next frame. */
+	const readName = deps.readName ?? rosterName(pi);
+	const interval = deps.interval ?? hostInterval;
+	/** The name the bar draws: the last read, because a render cannot wait on a file. */
+	let ownName: string | null | undefined;
+	/** The context the bar is installed over: what a read resolves its roster against. */
+	let installed: ExtensionContext | undefined;
+	let stopTick: (() => void) | undefined;
+	/** The host of the installed bar, so a changed name repaints now rather than at the next frame. */
 	let liveTui: TuiLike | undefined;
 
-	// One subscription for the process, installed at registration: the announcer names the transcript
-	// it means, so a reset changes `ownId` rather than the listener. An event for another transcript is
-	// not this bar's; one for this transcript before `install` is kept, because the comparison belongs
-	// where the bar reads, not where the event arrives.
-	pi.events.on(TEAMMATE_CHANNEL, (event) => {
-		if (!isTeammateEvent(event)) return;
-		if (ownId !== undefined && event.id !== ownId) return;
-		teammateEvent = event;
+	/**
+	 * Read the name again, and repaint only when it changed.
+	 *
+	 * A failed read costs the chip and not the bar: this is derived state feeding a footer, so a
+	 * roster that will not read leaves the last word rather than taking the surface down with it.
+	 */
+	const refreshName = async (): Promise<void> => {
+		const ctx = installed;
+		if (ctx === undefined) return;
+		let next: string | null;
+		try {
+			next = await readName(ctx);
+		} catch {
+			return;
+		}
+		if (next === ownName) return;
+		ownName = next;
 		liveTui?.requestRender();
+	};
+
+	// One subscription for the process: a door says the row changed and the bar reads it back. The
+	// payload is never read — a name in flight is a name a listener can lose.
+	pi.events.on(TEAMMATE_CHANNEL, () => {
+		void refreshName();
 	});
 
-	/** The name by the event's own id, every frame: a comparison, never a store read. */
-	const nameOf = (): string | null =>
-		teammateEvent !== undefined && teammateEvent.id === ownId ? (teammateEvent.name ?? null) : null;
+	/** The name for the render: the last read, and never a lookup. */
+	const nameOf = (): string | null => ownName ?? null;
 
 	/** The installed reader, while a footer is up: the unpriced notice reads it after a turn. */
 	let installedRead: SnapshotReader | undefined;
@@ -80,14 +126,18 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 
 	const install = (ctx: ExtensionContext): void => {
 		if (ctx.mode !== "tui") return;
-		ownId = sessionIdOf(ctx);
+		// A re-install (a session tree hop) replaces the tick rather than stacking a second one.
+		stopTick?.();
+		stopTick = undefined;
+		installed = ctx;
+		void refreshName();
 		const config = loadByteflyConfig(ctx.cwd);
 		const read = createSnapshotReader(config, delegation, nameOf);
 		installedRead = read;
 
 		ctx.ui.setFooter((tui, _theme, footerData) => {
-			// The one host handle a name arriving later needs: the bar is already up, so the event itself
-			// is what asks for the frame that draws it.
+			// The one host handle a changed name needs: the bar is already up, so the repaint is what
+			// draws it rather than a frame nobody asks the observer for.
 			liveTui = tui;
 			return createFooter(
 				tui,
@@ -97,12 +147,15 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 				homedir(),
 			);
 		});
+		stopTick = interval(NAME_TICK_MS, () => {
+			void refreshName();
+		});
 	};
 
 	pi.on("session_start", (_event, ctx) => {
-		// A new session in this process starts from zero: the ledger is not branch state. A name event is
-		// not reset here — `team` announces this transcript's before this entry's `session_start` runs,
-		// and `nameOf` compares its id, so an event for the previous transcript draws nothing.
+		// A new session in this process starts from zero: the ledger is not branch state. The name is
+		// read rather than reset — a `/new` and a `/reload` keep the row it belongs to, and the read
+		// follows the row rather than the transcript id the reset replaced.
 		delegation.reset();
 		warnedUnpriced = false;
 		install(ctx);
@@ -126,10 +179,12 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 
 	pi.on("session_shutdown", (_event, ctx) => {
 		installedRead = undefined;
-		// The next transcript announces its own name before this entry installs for it, so both the id
-		// and the event it belonged to go: an id kept here would refuse the announcement it needs.
-		ownId = undefined;
-		teammateEvent = undefined;
+		stopTick?.();
+		stopTick = undefined;
+		// A transcript that ends keeps no name of its own: the next install reads the row it belongs to,
+		// and a word left here would be drawn before that read landed.
+		installed = undefined;
+		ownName = undefined;
 		liveTui = undefined;
 		if (ctx.mode !== "tui") return;
 		ctx.ui.setFooter(undefined);
