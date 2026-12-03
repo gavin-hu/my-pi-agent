@@ -346,9 +346,8 @@ describe("the client bundle", () => {
 		// The reason slot carries the recorded reason rather than the last note somebody
 		// happened to write. One body answers it, spliced in from lib/workflow/reason.ts.
 		expect(BOARD_CLIENT_JS).toContain('"blocked, with nothing recorded"');
-		// The block is one record now, and the line says what kind of block it is when nobody
-		// wrote a sentence — the one thing a reader needs to know what the card is waiting on.
-		expect(BOARD_CLIENT_JS).toContain('"blocked on a "');
+		// The park is one record now, and the line is its own sentence: there is no kind to invent.
+		expect(BOARD_CLIENT_JS).toContain("card.waiting.why");
 		// The Team tab's queue asks the same rule rather than re-deriving a sentence.
 		expect(BOARD_CLIENT_JS).toContain("board.reasonFor(card, ago)");
 	});

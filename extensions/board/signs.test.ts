@@ -42,14 +42,14 @@ describe("a presentation's note", () => {
 		await claimedWithContract(board);
 		await board.peer.callCard({ action: "present", id: "1" });
 		await seal(board.peer);
-		await board.peer.callCard({ action: "move", id: "1", lane: "execute" });
+		await board.peer.callCard({ action: "advance", id: "1" });
 		const asked = await board.peer.callCard({ action: "present", id: "1", note: "Checked: the gate bites." });
 		expect(asked.details.card?.contract?.request?.by).toBe(PEER);
 		expect(asked.details.card?.review).toBeUndefined();
 		expect(asked.details.card?.notes.at(-1)).toMatchObject({ by: PEER, text: "Checked: the gate bites." });
 		// The pen is the person's, and `done` opens on it — the run it keeps is the one presented.
 		await seal(board.peer, "1", "review");
-		expect((await board.peer.callCard({ action: "move", id: "1", lane: "done" })).details.card?.lane).toBe("done");
+		expect((await board.peer.callCard({ action: "advance", id: "1" })).details.card?.lane).toBe("done");
 	});
 
 	test("refuses an account the card cannot keep, before any process starts", async () => {
@@ -63,7 +63,7 @@ describe("a presentation's note", () => {
 		await claimedWithContract(board);
 		await board.peer.callCard({ action: "present", id: "1" });
 		await seal(board.peer);
-		await board.peer.callCard({ action: "move", id: "1", lane: "execute" });
+		await board.peer.callCard({ action: "advance", id: "1" });
 		const refused = await board.peer.callCard({ action: "present", id: "1", note: "x".repeat(4_001) });
 		expect(resultText(refused)).toContain("the limit is 4000");
 		expect(ran).toEqual([]);

@@ -1,10 +1,7 @@
 /**
- * The first-turn line: the cards this session holds, and what each owes next.
- *
- * The builder's cases read like the message: nothing for a session holding nothing, one bullet
- * per card from the page's own reason rule, and a cap that keeps the line a context budget
- * rather than a listing. The last cases go through the factory, because "once, and only when it
- * changed" is a fact about the handlers rather than about the sentence.
+ * The first-turn line: the cards this session holds, and what each owes next. The builder's cases read
+ * like the message, and the last ones go through the factory, because "once, and only when it changed"
+ * is a fact about the handlers rather than about the sentence.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -23,7 +20,7 @@ import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withEnv } from "../../test/helpers/env.ts";
-import { billingCard, numberedCard } from "../../test/helpers/fixtures/board.ts";
+import { billingCard, executeApproval, numberedCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import {
 	BOARD_CONTEXT_MARKER,
@@ -118,7 +115,7 @@ describe("the line", () => {
 		const longest =
 			"waiting on the API owner to confirm the retry cap and the idempotency key for billing, plus the " +
 			"error taxonomy the finance team signed off on, and whether a retried order keeps its original id";
-		const one = buildBoardContext([inLane("blocked", { blocked: { kind: "decision", note: longest } })]) ?? "";
+		const one = buildBoardContext([inLane("blocked", { waiting: { why: longest, by: "billing-core", at: 1 } })]) ?? "";
 		expect(one.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
 		const clipped = one.split("\n")[1] ?? "";
 		expect(clipped.length).toBeLessThanOrEqual(MAX_BULLET_CHARS);
@@ -126,7 +123,10 @@ describe("the line", () => {
 
 		// Three notes that each fit on their own: the third is counted rather than half-written.
 		const held = [1, 2, 3].map((n) =>
-			inLane("blocked", { id: String(n), blocked: { kind: "decision", note: `${n}: ${longest.slice(0, 90)}` } }),
+			inLane("blocked", {
+				id: String(n),
+				waiting: { why: `${n}: ${longest.slice(0, 90)}`, by: "billing-core", at: 1 },
+			}),
 		);
 		const line = buildBoardContext(held) ?? "";
 		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
@@ -200,7 +200,7 @@ describe("heldCards", () => {
 		// A finished card of this session's is history rather than work it still owes.
 		await store.create({ title: "Finished", paths: [] }, mine, NOW);
 		await store.mutate("3", { kind: "claim" }, mine, NOW);
-		const done = await store.mutate("3", { kind: "move", lane: "blocked", blocker: "decision" }, mine, NOW);
+		const done = await store.mutate("3", { kind: "move", lane: "blocked", why: "parked" }, mine, NOW);
 		expect(done.ok).toBe(true);
 		// A card still in the pool is nobody's, so it is not this session's to owe — the fact the
 		// plan-entry gate rests on, and why a `backlog` card can never be its refusal.
@@ -301,7 +301,7 @@ describe("the factory's turn", () => {
 			// and the two signs are proved by their own suites.
 			const file = cardFile(harness.agentDir, "1");
 			const written = JSON.parse(readFileSync(file, "utf8")) as { rev: number };
-			writeFileSync(file, JSON.stringify({ ...written, lane: "execute", rev: written.rev + 1 }));
+			writeFileSync(file, JSON.stringify({ ...written, contract: executeApproval(NOW), rev: written.rev + 1 }));
 
 			const starters = harness.fake.handlers.get("before_agent_start") ?? [];
 			// The context a turn start gets: an event context, with no `executeTool`. Handing it the
@@ -334,7 +334,7 @@ describe("the factory's turn", () => {
 			await callCard({ action: "take", id: "1" });
 			const file = cardFile(harness.agentDir, "1");
 			const written = JSON.parse(readFileSync(file, "utf8")) as { rev: number };
-			writeFileSync(file, JSON.stringify({ ...written, lane: "execute", rev: written.rev + 1 }));
+			writeFileSync(file, JSON.stringify({ ...written, contract: executeApproval(NOW), rev: written.rev + 1 }));
 
 			const starters = harness.fake.handlers.get("before_agent_start") ?? [];
 			const first = (await starters[0]?.({}, harness.ctx)) as { message: { content: string } } | undefined;

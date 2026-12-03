@@ -8,7 +8,7 @@
  * version of that which cannot drift.
  *
  * A lane's printed words live here beside its tone for the same reason: a label, an empty word and
- * a colour are three facts about one lane, and `transitions.ts` takes them from {@link LANE_WORDS}
+ * a colour are three facts about one lane, and this table is the one copy a surface reads.
  * rather than keeping a second copy.
  *
  * The words a decision row wears live here for the same reason: its pill, its rank, and its tone
@@ -55,8 +55,7 @@ export interface LaneWords {
 
 /**
  * The words every surface prints about a lane, keyed by the lane itself so a lane cannot arrive
- * without one. A rule that asks what a lane *is* reads `transitions.ts`; a surface that prints one
- * reads this.
+ * without one. A surface prints {@link LANE_WORDS}; the rules a lane carries live in `board/lane.ts`.
  */
 export const LANE_WORDS: Record<Lane, LaneWords> = {
 	backlog: { label: "Backlog", empty: "the pool is empty", role: "muted" },

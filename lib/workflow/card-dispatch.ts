@@ -16,7 +16,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { cardArg } from "../board/card.ts";
 import { messageOf } from "../core/errors.ts";
-import { listOf } from "../core/text.ts";
 import { busLoaded } from "../session/client.ts";
 import { textResult } from "../host/tool-result.ts";
 import { CARD_VERBS, type CardAction } from "./actions.ts";
@@ -25,7 +24,6 @@ import { type CallResult, type CallSeams, type Opened, openCall } from "./call.t
 import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
 import { CLAIM_NEXT } from "./row.ts";
-import { movableLanes } from "./transitions.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
@@ -108,28 +106,12 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				if (from === "") return await call.write({ kind: "release" }, { cross: call.cross });
 				return await releaseFrom(call, raw, from);
 			}
-			case "move":
-				return await move(call, raw, args);
-			case "decide": {
-				// The ruling is read before the lock, in the step's own words: a sentence the card cannot
-				// hold should cost nothing, and the step asks the same function under the write.
-				const { normalizeRuling } = await import("./decide.ts");
-				const why = normalizeRuling(args.why);
-				if ("error" in why) return refusal(call.action, call.me, why.error);
-				const target = args.lane;
-				if (target !== "plan" && target !== "execute") {
-					return refusal(call.action, call.me, "`decide` resumes a card in `plan` or `execute` — pass `lane`.");
-				}
-				// A resume into `execute` owes the plan proof every entry into that lane owes, read here
-				// exactly as `move` reads it: one question, one answer, whichever verb asked.
-				const proof = target === "execute" ? await call.proofOf(raw, target, undefined) : undefined;
-				return await call.write({
-					kind: "decide",
-					lane: target,
-					why: args.why,
-					...(proof?.artifact === undefined ? {} : { artifact: proof.artifact }),
-				});
-			}
+			case "advance":
+				return await advanceCard(call, raw, args);
+			case "park":
+				return await park(call, raw, args);
+			case "resume":
+				return await resume(call, raw, args);
 			case "note":
 				return await call.write({ kind: "note", text: args.note });
 			case "contract":
@@ -150,20 +132,6 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					to: typeof args.to === "string" ? args.to.trim() : "",
 					note: typeof args.note === "string" ? args.note : undefined,
 				});
-			case "shelve": {
-				// The bound is a spelling a person writes: `bound.ts` parses it and words the refusal, because
-				// "nothing was shelved" is this door's promise rather than the sweep's.
-				const { shelfWidth } = await import("./bound.ts");
-				const width = args.until === undefined ? undefined : shelfWidth(args.until);
-				if (width !== undefined && "error" in width) return refusal(call.action, call.me, width.error);
-				return await call.write({
-					kind: "shelve",
-					note: args.note,
-					...(width === undefined ? {} : { until: width.ms }),
-				});
-			}
-			case "unshelve":
-				return await call.write({ kind: "unshelve" });
 			case "archive": {
 				const { archiveCards } = await import("./archive.ts");
 				return await archiveCards(call.store, call.me, { card: raw }, call.now);
@@ -245,24 +213,30 @@ async function releaseFrom(call: CardCall, raw: string, from: string): Promise<C
 	});
 }
 
-/** `move`: a lane change, with the plan proof and the landing a close names. */
-async function move(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+/** `advance`: the lane the card's facts open next, with the plan proof and the landing a close names. */
+async function advanceCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
 	const arg = cardArg(raw);
 	if ("error" in arg) return refusal(call.action, call.me, arg.error);
-	// The proof and the holder fact take the caller's own spelling by name and normalize inside, so this
-	// guard words the refusal and nothing is re-spelled here.
-	const lane = args.lane;
+	// The target is the facts', not the caller's: an approved contract opens `execute`, and a spot-check
+	// opens `done`. A card that has neither is told the one fact it is missing.
+	const card = await call.store.read(raw).catch(() => undefined);
+	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	const lane: "execute" | "done" | undefined =
+		card.lane === "plan" ? "execute" : card.lane === "execute" ? "done" : undefined;
 	if (lane === undefined) {
-		return refusal(call.action, call.me, `move needs a target lane: ${listOf(movableLanes())}.`);
+		const route =
+			card.lane === "blocked" ? "`resume` it first" : card.lane === "backlog" ? "`take` it first" : "it is finished";
+		return refusal(call.action, call.me, `${raw} is in ${card.lane}; ${route}.`, card);
 	}
 	// A landing the card names is validated before the chain is read: a bad argument costs no git call,
 	// and the check that needs the branch stays in the rule.
 	const declaration = args.landed === undefined ? undefined : await call.closingDeclaration(raw, args.landed, lane);
 	if (declaration !== undefined && "error" in declaration) return refusal(call.action, call.me, declaration.error);
-	const { artifact: proved, landed } =
-		lane === "execute" || lane === "done"
-			? await call.proofOf(raw, lane, declaration === undefined ? undefined : declaration.sha)
-			: {};
+	const { artifact: proved, landed } = await call.proofOf(
+		raw,
+		lane,
+		declaration === undefined ? undefined : declaration.sha,
+	);
 	// Decided here, not in `applyOp`: the write must not import the landing module, so the instruction
 	// arrives as an answer beside the verdict it answers for.
 	const instruction =
@@ -271,8 +245,6 @@ async function move(call: CardCall, raw: string, args: CardArgs): Promise<CallRe
 	const op = {
 		kind: "move" as const,
 		lane,
-		...(args.blockedBy === undefined ? {} : { blockedBy: args.blockedBy }),
-		...(args.blocker === undefined ? {} : { blocker: args.blocker }),
 		...(proved === undefined ? {} : { artifact: proved }),
 		...(landed === undefined ? {} : { landed }),
 		...(instruction === undefined ? {} : { instruction }),
@@ -281,6 +253,49 @@ async function move(call: CardCall, raw: string, args: CardArgs): Promise<CallRe
 		...(lane === "done" ? await holderFact(call.runtime, call.store, raw, call.ctx.cwd) : {}),
 	};
 	return await call.write(op, { cross: call.cross });
+}
+
+/** `park`: set a card aside, in its lane or in the pool, with the one line saying why. */
+async function park(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+	const arg = cardArg(raw);
+	if ("error" in arg) return refusal(call.action, call.me, arg.error);
+	if (args.why === undefined)
+		return refusal(call.action, call.me, "`park` needs `why`: the line saying what it waits on.");
+	const card = await call.store.read(raw).catch(() => undefined);
+	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	// The bound is a spelling a person writes: `bound.ts` parses it and words the refusal, because
+	// "nothing was parked" is this door's promise rather than the sweep's.
+	const { shelfWidth } = await import("./bound.ts");
+	const width = args.until === undefined ? undefined : shelfWidth(args.until);
+	if (width !== undefined && "error" in width) return refusal(call.action, call.me, width.error);
+	const until = width === undefined ? {} : { until: width.ms };
+	// A pool card is set aside where it is; an owned card is parked in `blocked`, which is the lane's own
+	// move and asks the brake's rules.
+	if (card.owner === undefined) return await call.write({ kind: "shelve", note: args.why, ...until });
+	return await call.write({ kind: "move", lane: "blocked", why: args.why, ...until }, { cross: call.cross });
+}
+
+/** `resume`: answer the park a card waits on, in the lane its facts derive. */
+async function resume(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+	const arg = cardArg(raw);
+	if ("error" in arg) return refusal(call.action, call.me, arg.error);
+	const card = await call.store.read(raw).catch(() => undefined);
+	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card.owner === undefined) return await call.write({ kind: "unshelve" });
+	// The ruling is read before the lock, in the step's own words: a sentence the card cannot hold
+	// should cost nothing, and the step asks the same function under the write.
+	if (args.why !== undefined) {
+		const { normalizeRuling } = await import("./decide.ts");
+		const why = normalizeRuling(args.why);
+		if ("error" in why) return refusal(call.action, call.me, why.error);
+	}
+	// A resume may re-enter `execute`, which owes the plan proof every entry into that lane owes.
+	const proof = await call.proofOf(raw);
+	return await call.write({
+		kind: "decide",
+		...(args.why === undefined ? {} : { why: args.why }),
+		...(proof?.artifact === undefined ? {} : { artifact: proof.artifact }),
+	});
 }
 
 /** `contract`: the plan file and the four promises a person's approval covers. */

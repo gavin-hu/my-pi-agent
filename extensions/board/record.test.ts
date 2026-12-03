@@ -157,19 +157,19 @@ describe("dropped history", () => {
 });
 
 describe("a card set aside", () => {
-	const SHELF = { at: NOW, by: "billing-lead", note: "waiting on the release" };
+	const SHELF = { why: "waiting on the release", by: "billing-lead", at: NOW };
 
 	test("the listing names the reason, so an unassigned row is not read as work to pick up", () => {
-		const text = formatBoard([boardCard("7", { shelved: SHELF })], { hiddenDone: 0, archived: 0, skipped: [] });
+		const text = formatBoard([boardCard("7", { waiting: SHELF })], { hiddenDone: 0, archived: 0, skipped: [] });
 		expect(text).toContain("#7 backlog · Card 7 · unassigned · shelved: waiting on the release");
 	});
 
 	test("the card's own line carries the reason, and how long is left when it was bounded", () => {
-		expect(formatCard(boardCard("7", { shelved: SHELF }), undefined, NOW)).toContain("shelved: waiting on the release");
-		const bounded = boardCard("7", { shelved: { ...SHELF, until: NOW + 86_400_000 } });
+		expect(formatCard(boardCard("7", { waiting: SHELF }), undefined, NOW)).toContain("shelved: waiting on the release");
+		const bounded = boardCard("7", { waiting: { ...SHELF, until: NOW + 86_400_000 } });
 		expect(formatCard(bounded, undefined, NOW)).toContain("due in 1d");
 		// A bound that passed is a sentence and not a write: nothing on this board wakes a card.
-		expect(formatCard(boardCard("7", { shelved: { ...SHELF, until: NOW - 1 } }), undefined, NOW)).toContain(
+		expect(formatCard(boardCard("7", { waiting: { ...SHELF, until: NOW - 1 } }), undefined, NOW)).toContain(
 			"its date has passed",
 		);
 	});

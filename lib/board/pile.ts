@@ -25,8 +25,9 @@ import type { Skip } from "./mark.ts";
 import { type Card, CARD_VERSION, isCard, SUPPORTED_VERSIONS } from "./card.ts";
 import { canonicalCardId } from "./card.ts";
 import { priorityRank } from "./mark.ts";
+import { promiseEvidence } from "./sign.ts";
 
-import { BLOCKERS, type BlockerKind, type CardBlock, LANES, type Lane } from "./lane.ts";
+import { LANES, laneOf, type Lane, type Waiting } from "./lane.ts";
 
 /**
  * The lane words the four-lane board used, as this build's names.
@@ -45,7 +46,7 @@ const LEGACY_LANES: Readonly<Record<string, Lane>> = { todo: "backlog", doing: "
  * whose own `status` said `todo` used to skip the map the same file's log went through, so the
  * card was refused as unreadable while its history read `backlog`.
  */
-function laneOf(word: unknown): unknown {
+function legacyLane(word: unknown): unknown {
 	return typeof word === "string" ? (LEGACY_LANES[word] ?? word) : word;
 }
 
@@ -60,8 +61,131 @@ function laneOf(word: unknown): unknown {
  * build's is the store's refusal to name, not this function's.
  */
 export function readCard(value: unknown): Card | undefined {
-	const record = unreadableLanding(unresolvedOwner(migrated(value)));
+	// A v1 or v2 file said its lane; a v3 file does not, and the facts decide. The distinction is the
+	// file's own version, read before the map stamps the current one.
+	const legacy = v1OrV2(value);
+	const record = signedEvidence(withLane(modernized(unreadableLanding(unresolvedOwner(migrated(value)))), legacy));
 	return isCard(record) ? record : undefined;
+}
+
+/** Whether a file was written by a build that still stored its lane. */
+function v1OrV2(value: unknown): boolean {
+	if (typeof value !== "object" || value === null) return false;
+	const version = (value as Record<string, unknown>).v;
+	return version === 1 || version === 2;
+}
+
+/**
+ * The lane a record is read with: the one a v1/v2 file said, or the one a v3 record's facts derive.
+ *
+ * A legacy file's lane is trusted because its facts may predate the fields that now derive it; a v3
+ * file carries no lane at all, so the facts are the whole answer and a stray key is overwritten.
+ */
+function withLane(value: unknown, legacy: boolean): unknown {
+	if (typeof value !== "object" || value === null) return value;
+	const record = value as Record<string, unknown>;
+	if (legacy && LANES.includes(record.lane as Lane)) return record;
+	return { ...record, lane: laneOf(record as Parameters<typeof laneOf>[0]) };
+}
+
+/**
+ * A v2 record as v3: its lane, its block and its shelf become the facts that derive them.
+ *
+ * The map is read-time only, so no file is rewritten and a card takes the new shape on its next
+ * write. A stored `done` with no merge is a close by instruction, and it keeps a landing so the
+ * lane it derived still reads as done; a block and a shelf are one park either way.
+ */
+function modernized(value: unknown): unknown {
+	if (typeof value !== "object" || value === null) return value;
+	const record = value as Record<string, unknown>;
+	if (record.v !== 2) return value;
+	const blocked = record.blocked;
+	const shelved = record.shelved;
+	const waiting =
+		typeof blocked === "object" && blocked !== null
+			? blockOf(blocked as Record<string, unknown>, record)
+			: typeof shelved === "object" && shelved !== null
+				? shelfOf(shelved as Record<string, unknown>)
+				: undefined;
+	const landed =
+		record.lane === "done" && record.landed === undefined
+			? { sha: closedSha(record), at: closedAt(record) }
+			: undefined;
+	const { blocked: _blocked, shelved: _shelved, stateAt: _stateAt, ...rest } = record;
+	return {
+		...rest,
+		v: CARD_VERSION,
+		...(waiting === undefined ? {} : { waiting }),
+		...(landed === undefined ? {} : { landed }),
+	};
+}
+
+/** The commit a close by instruction was accepted against, so a stored `done` keeps deriving done. */
+function closedSha(record: Record<string, unknown>): string {
+	const review = record.review as { verified?: { sha?: unknown } } | undefined;
+	const landing = record.landing as { sha?: unknown } | undefined;
+	if (typeof review?.verified?.sha === "string" && review.verified.sha !== "") return review.verified.sha;
+	if (typeof landing?.sha === "string" && landing.sha !== "") return landing.sha;
+	return "instruction";
+}
+
+/** The moment a stored `done` was closed, as the board's own clock recorded it. */
+function closedAt(record: Record<string, unknown>): number {
+	return typeof record.updatedAt === "number" ? record.updatedAt : 0;
+}
+
+/** A v2 block as this build's one park: its sentence, or the kind it was recorded with. */
+function blockOf(block: Record<string, unknown>, record: Record<string, unknown>): Waiting {
+	const kind = typeof block.kind === "string" ? block.kind : "decision";
+	const why = typeof block.note === "string" && block.note !== "" ? block.note : `blocked on a ${kind}`;
+	return {
+		why,
+		by:
+			typeof block.by === "string" && block.by !== "" ? block.by : typeof record.by === "string" ? record.by : "board",
+		at: typeof record.updatedAt === "number" ? record.updatedAt : 0,
+		...(block.byPerson === true ? { person: true as const } : {}),
+	};
+}
+
+/** A v2 shelf as this build's one park: the reason, who set it aside, and its bound. */
+function shelfOf(shelf: Record<string, unknown>): Waiting {
+	return {
+		why: typeof shelf.note === "string" ? shelf.note : "set aside",
+		by: typeof shelf.by === "string" && shelf.by !== "" ? shelf.by : "board",
+		at: typeof shelf.at === "number" ? shelf.at : 0,
+		...(typeof shelf.until === "number" ? { until: shelf.until } : {}),
+	};
+}
+
+/**
+ * A sign written before the digest existed, given the one it would carry now.
+ *
+ * The evidence is derived from the record being read, so a card an older build wrote neither loses
+ * its signature nor needs the file rewritten: the sign speaks from this read on, and the card's own
+ * next write states the digest itself. Nothing is stamped on a sign that already has one, which is
+ * what makes this idempotent across reads.
+ */
+function signedEvidence(value: unknown): unknown {
+	if (typeof value !== "object" || value === null) return value;
+	const record = value as Record<string, unknown>;
+	const promise = promiseEvidence(record);
+	const next: Record<string, unknown> = { ...record };
+	const contract = record.contract;
+	if (typeof contract === "object" && contract !== null) {
+		const approved = (contract as Record<string, unknown>).approved;
+		if (typeof approved === "object" && approved !== null && !hasEvidence(approved)) {
+			next.contract = { ...contract, approved: { ...approved, evidence: promise } };
+		}
+	}
+	if (typeof record.review === "object" && record.review !== null && !hasEvidence(record.review)) {
+		next.review = { ...record.review, evidence: promise };
+	}
+	return next;
+}
+
+/** Whether a sign already records the evidence it was shown. */
+function hasEvidence(sign: object): boolean {
+	return (sign as Record<string, unknown>).evidence !== undefined;
 }
 
 /**
@@ -103,11 +227,11 @@ function migrated(value: unknown): unknown {
 	const record = value as Record<string, unknown>;
 	if (record.v !== 1) return value;
 	const { status, plan, blockedBy, blocker, log, ...rest } = record;
-	const blocked = blockOf(blockedBy, blocker);
+	const blocked = legacyBlock(blockedBy, blocker);
 	return {
 		...rest,
-		v: CARD_VERSION,
-		...(status === undefined || record.lane !== undefined ? {} : { lane: laneOf(status) }),
+		v: 2,
+		...(status === undefined || record.lane !== undefined ? {} : { lane: legacyLane(status) }),
 		...(plan === undefined ? {} : { planPath: record.planPath ?? plan }),
 		...(blocked === undefined || record.blocked !== undefined ? {} : { blocked }),
 		...(log === undefined ? {} : { log: logEntries(log) }),
@@ -115,9 +239,8 @@ function migrated(value: unknown): unknown {
 }
 
 /** The block a v1 pair spells, keeping whichever half the file actually has. */
-function blockOf(rawNote: unknown, rawKind: unknown): CardBlock | undefined {
-	const kind =
-		typeof rawKind === "string" && BLOCKERS.includes(rawKind as BlockerKind) ? (rawKind as BlockerKind) : undefined;
+function legacyBlock(rawNote: unknown, rawKind: unknown): { kind?: string; note?: string } | undefined {
+	const kind = typeof rawKind === "string" && rawKind !== "" ? rawKind : undefined;
 	const note = typeof rawNote === "string" && rawNote !== "" ? rawNote : undefined;
 	if (kind === undefined && note === undefined) return undefined;
 	return { ...(kind === undefined ? {} : { kind }), ...(note === undefined ? {} : { note }) };
@@ -133,7 +256,7 @@ function logEntries(raw: unknown): unknown {
 		const { status, ...rest } = record;
 		// The same table the record's own `status` goes through: a log entry and the lane it moved
 		// the card to are one question, so they cannot answer it differently.
-		return { ...rest, lane: laneOf(status) };
+		return { ...rest, lane: legacyLane(status) };
 	});
 }
 
@@ -206,7 +329,7 @@ export function sortForLane(cards: Card[]): Card[] {
 	// A shelved pool card keeps its place at the bottom of the pool: it is still on the board, and it
 	// is not work to pick up, so the cards a reader can act on come first in the order they always
 	// had — `shelved.ts` is why the field exists, and the pool's two halves read apart.
-	const aside = (card: Card): number => (card.shelved === undefined ? 0 : 1);
+	const aside = (card: Card): number => (card.owner === undefined && card.waiting !== undefined ? 1 : 0);
 	return cards.sort((a, b) => {
 		const byLane = lane(a) - lane(b);
 		if (byLane !== 0) return byLane;

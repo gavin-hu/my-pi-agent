@@ -13,6 +13,7 @@ import { boardConfig } from "../../lib/workflow/config.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
+import { promiseEvidence } from "../../lib/board/sign.ts";
 import {
 	buildLeadContext,
 	countedList,
@@ -240,7 +241,7 @@ describe("leadFacts", () => {
 		} satisfies Pick<BoardSession, "store" | "roster" | "now">;
 	}
 
-	const block = { kind: "decision" as const, note: "gavin owes it a ruling" };
+	const block = { why: "gavin owes it a ruling", by: "gavin", at: 1 };
 
 	test("reads the round's blocked and untold groups, and the seat's own inbox", async () => {
 		const { ctx } = fakeCtx({ sessionId: "s-seat", cwd: "/repo" });
@@ -248,12 +249,12 @@ describe("leadFacts", () => {
 			await leadFacts(
 				sessionOf(
 					[
-						numberedCard("853", { lane: "blocked", blocked: block }),
+						numberedCard("853", { lane: "blocked", waiting: block }),
 						// A signed card nobody was told about: `told` absent is the bus never taking the message.
 						numberedCard("852", {
 							lane: "execute",
 							planPath: "plan.md",
-							review: { by: "gavin", at: NOW },
+							review: { by: "gavin", at: NOW, evidence: promiseEvidence({ planPath: "plan.md" }) },
 						}),
 					],
 					[
@@ -264,7 +265,7 @@ describe("leadFacts", () => {
 				ctx,
 			),
 		);
-		expect(facts.blocked).toEqual([{ ref: "#853", why: block.note }]);
+		expect(facts.blocked).toEqual([{ ref: "#853", why: block.why }]);
 		expect(facts.untold).toEqual(["#852"]);
 		expect(facts.mail).toBe(2);
 		// The seat's own row is not a peer: it is the seat.

@@ -131,7 +131,7 @@ describe("list and read", () => {
 		// Half-written, another schema version, an id that disagrees with its file
 		// name, a file that is not a card at all, and one that is not a card file.
 		writeFileSync(join(cards, "0002.json"), '{"v":1,');
-		writeFileSync(join(cards, "0003.json"), JSON.stringify({ ...cardLike("3"), v: 3 }));
+		writeFileSync(join(cards, "0003.json"), JSON.stringify({ ...cardLike("3"), v: 4 }));
 		writeFileSync(join(cards, "0004.json"), JSON.stringify(cardLike("9")));
 		writeFileSync(join(cards, "0005.json"), JSON.stringify({ hello: "world" }));
 		writeFileSync(join(cards, "notes.txt"), "ignored");
@@ -141,7 +141,7 @@ describe("list and read", () => {
 		// each refusal is reported with the file and the reason.
 		expect(await store.skipped()).toEqual([
 			{ file: "0002.json", id: "2", why: "bad JSON" },
-			{ file: "0003.json", id: "3", why: "version 3" },
+			{ file: "0003.json", id: "3", why: "version 4" },
 			{ file: "0004.json", id: "4", why: "names card 9" },
 			{ file: "0005.json", id: "5", why: "not a card record" },
 		]);
@@ -164,10 +164,10 @@ describe("list and read", () => {
 	test("a card file that is there but unreadable is named in the refusal", async () => {
 		const { dir, store } = scratchStore();
 		await store.ensure();
-		writeFileSync(join(dir, "cards", "0007.json"), JSON.stringify({ ...cardLike("7"), v: 3 }));
+		writeFileSync(join(dir, "cards", "0007.json"), JSON.stringify({ ...cardLike("7"), v: 4 }));
 		const result = await store.mutate("7", { kind: "claim" }, LEAD, NOW);
 		if (result.ok) throw new Error("expected a refusal");
-		expect(result.error).toBe("#7 is there and this build cannot read it (0007.json: version 3).");
+		expect(result.error).toBe("#7 is there and this build cannot read it (0007.json: version 4).");
 	});
 
 	test("reads a v1 card, and writes it back as the record this build keeps", async () => {
@@ -181,15 +181,14 @@ describe("list and read", () => {
 			JSON.stringify({ ...rest, v: 1, status: lane, blockedBy: "legal has to sign", blocker: "decision" }),
 		);
 		expect((await store.list()).map((card) => card.lane)).toEqual(["backlog"]);
-		// A read loses nothing: the old record's block is mapped, even though a card in the pool
-		// cannot be parked on anything.
-		expect((await store.list())[0]?.blocked).toEqual({ kind: "decision", note: "legal has to sign" });
+		// A read loses nothing: the old record's park is mapped, and a pool card keeps it as its shelf.
+		expect((await store.list())[0]?.waiting?.why).toBe("legal has to sign");
 		await store.mutate("7", { kind: "note", text: "read me" }, LEAD, NOW);
 		const written = JSON.parse(readFileSync(join(dir, "cards", "0007.json"), "utf-8"));
-		// A write enforces the lane's shape: `blocked` is a fact about the `blocked` lane, so the
-		// rewritten record drops it along with the v1 spelling.
-		expect(written).toMatchObject({ v: 2, lane: "backlog" });
+		// A write states the record this build keeps: no lane (it is derived), and no v1 spelling.
+		expect(written).toMatchObject({ v: 3 });
 		expect("status" in written).toBe(false);
+		expect("lane" in written).toBe(false);
 		expect("blocked" in written).toBe(false);
 	});
 
@@ -245,7 +244,7 @@ describe("mutate", () => {
 		await first.mutate(card.id, { kind: "claim" }, CORE, NOW);
 		// …and the other session's "move done" is re-checked against that card rather
 		// than forced onto the copy it read.
-		const moved = await second.mutate(card.id, { kind: "move", lane: "blocked" }, OTHER, NOW);
+		const moved = await second.mutate(card.id, { kind: "move", lane: "blocked", why: "parked" }, OTHER, NOW);
 		if (moved.ok) throw new Error("expected the second session's move to be refused");
 		expect(moved.error).toBe("#1 is held by billing-core. Only its owner can move it.");
 		expect((await second.read(card.id))?.lane).toBe("plan");
@@ -258,7 +257,7 @@ describe("mutate", () => {
 		await first.ensure();
 		const card = await first.create({ title: "T", paths: [] }, LEAD, NOW);
 		await first.mutate(card.id, { kind: "claim" }, CORE, NOW);
-		const moved = await second.mutate(card.id, { kind: "move", lane: "blocked", blocker: "decision" }, CORE, NOW + 1);
+		const moved = await second.mutate(card.id, { kind: "move", lane: "blocked", why: "parked" }, CORE, NOW + 1);
 		if (!moved.ok) throw new Error(moved.error);
 		expect(moved.card).toMatchObject({ lane: "blocked", rev: 3 });
 	});

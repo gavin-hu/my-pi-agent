@@ -13,7 +13,7 @@
 import { artifactRefusal } from "./artifact.ts";
 import { type Card, holds, MAX_NOTES, normalizeNote } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
-import { LANE_RULES } from "./transitions.ts";
+import { terminal } from "../board/lane.ts";
 import {
 	contractApproved,
 	type Contract,
@@ -21,15 +21,7 @@ import {
 	missingContractFields,
 	TELL_FIELDS,
 } from "../board/contract.ts";
-import {
-	currentReview,
-	signedAs,
-	type SignKind,
-	signRecord,
-	type SignRequest,
-	signStale,
-	signWord,
-} from "../board/sign.ts";
+import { signedAs, type SignKind, signRecord, type SignRequest, signWord, speaks } from "../board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 
@@ -109,27 +101,24 @@ export function signOfLane(card: Card): "approve" | "review" | undefined {
 	return undefined;
 }
 
-/** The presentation a card owes a sign for, while it still speaks for the card. */
+/** The presentation a card owes a sign for, while it is still the ask its lane is waiting on. */
 export function liveRequest(card: Card): SignRequest | undefined {
-	const request = card.contract?.request;
-	return request === undefined || signStale(card, request) ? undefined : request;
+	// A request lives on the contract, so a changed line or a re-pointed plan drops it by construction
+	// (`mergedContract` has no request), and a lane change clears it — presence is the whole rule.
+	return card.contract?.request;
 }
 
 /**
  * Why the person's word may not sign this card yet, or `undefined` when it may.
  *
- * Two refusals, and each names the call that fixes it: nothing was presented, or what was presented
- * is no longer what the card says. The second is `signStale`'s answer and not a second rule — the
- * same compare that stops an old signature speaking stops an old presentation being signed.
+ * One refusal: nothing was presented. A presentation the card has outgrown is gone from the contract
+ * rather than stale, so there is nothing else to compare.
  */
 export function requestRefusal(card: Card): string | undefined {
 	const request = card.contract?.request;
 	const word = signWord(card);
 	if (request === undefined) {
 		return `${cardRef(card.id)} has nothing presented: \`board\` action \`${word}\` presents it, and this word signs it.`;
-	}
-	if (liveRequest(card) === undefined) {
-		return `${cardRef(card.id)} changed since ${request.by} presented it — \`board\` action \`${word}\` presents it again.`;
 	}
 	return undefined;
 }
@@ -163,12 +152,12 @@ export function presentGate(card: Card, sign: "approve" | "review", actor: Actor
 	// The word decides which lane owes it, and says so in the sentence its own step would give: a
 	// review asked for in `plan` is not an approval that lost its plan proof.
 	if (sign === "approve" && card.lane !== "plan") {
-		return LANE_RULES[card.lane].terminal
+		return terminal(card.lane)
 			? `${ref} is done; its contract is closed.`
 			: `${ref} is in ${card.lane}; a contract is approved in plan.`;
 	}
 	if (sign === "review") {
-		if (LANE_RULES[card.lane].terminal) return `${ref} is done; it cannot be reviewed.`;
+		if (terminal(card.lane)) return `${ref} is done; it cannot be reviewed.`;
 		if (card.lane !== "execute") return `${ref} is in ${card.lane}; finished work is spot-checked in execute.`;
 	}
 	if (!holds(card, actor) && actor.seat === undefined) {
@@ -184,7 +173,7 @@ export function presentGate(card: Card, sign: "approve" | "review", actor: Actor
 			const gaps = missing.length === 0 ? "" : `: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} missing`;
 			return `${ref} has no contract to present yet${gaps}.`;
 		}
-	} else if (currentReview(card) !== undefined) {
+	} else if (speaks(card, "review") !== undefined) {
 		return `${ref} is already spot-checked.`;
 	}
 	// A card in execute always carries the contract it was executed against, but a file edited by hand

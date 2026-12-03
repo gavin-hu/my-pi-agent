@@ -11,7 +11,7 @@ import { canCreateSymlinks } from "../../test/helpers/platform.ts";
 import { shortenPath } from "../core/text.ts";
 import type { Card } from "../board/card.ts";
 import { gonePlans, planForContract, planForExecute, planIsGone, proved } from "./artifact.ts";
-import { contractRoute } from "./transitions.ts";
+import { contractRoute } from "./artifact.ts";
 
 const ROOT = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-board-artifact-")));
 const STORE = join(ROOT, "plans", "abc123");
@@ -140,7 +140,7 @@ describe("planForExecute", () => {
 		// The host that contracted it no longer holds a plan at that name: the fact is about the
 		// plan, and a store without one refuses it the way it refuses a deleted plan.
 		expect(planForExecute(STORE, card("execute", contract.record))).toEqual({
-			error: `the plan recorded for #92 is gone (${shortenPath(join(STORE, name))}); move it back to plan, then record it with \`contract\`.`,
+			error: `the plan recorded for #92 is gone (${shortenPath(join(STORE, name))}); record it with \`contract\`.`,
 		});
 	});
 
@@ -164,7 +164,7 @@ describe("planForExecute", () => {
 		// `contract` is written in plan and nowhere else, so the way out has to say so.
 		const path = join(STORE, "deleted.md");
 		expect(planForExecute(STORE, card("execute", path))).toEqual({
-			error: `the plan recorded for #92 is gone (${shortenPath(path)}); move it back to plan, then record it with \`contract\`.`,
+			error: `the plan recorded for #92 is gone (${shortenPath(path)}); record it with \`contract\`.`,
 		});
 	});
 
@@ -173,7 +173,7 @@ describe("planForExecute", () => {
 		writeFileSync(outside, "# legacy\n");
 		const checked = planForExecute(STORE, card("blocked", outside));
 		expect("error" in checked && checked.error).toContain("outside this repository's plan store");
-		expect("error" in checked && checked.error).toContain("move it back to plan");
+		expect("error" in checked && checked.error).toContain("record it with `contract`");
 	});
 });
 
@@ -181,8 +181,8 @@ describe("contractRoute", () => {
 	test("names a route that is legal in the lane the card is in", () => {
 		expect(contractRoute({ lane: "plan" })).toBe("record it with `contract`.");
 		// `contract` is written in plan, so a card elsewhere has to get back there first.
-		expect(contractRoute({ lane: "execute" })).toBe("move it back to plan, then record it with `contract`.");
-		expect(contractRoute({ lane: "blocked" })).toBe("move it back to plan, then record it with `contract`.");
+		expect(contractRoute({ lane: "execute" })).toBe("record it with `contract`.");
+		expect(contractRoute({ lane: "blocked" })).toBe("resume it, then record it with `contract`.");
 		// From the pool the missing step is the claim, not the move.
 		expect(contractRoute({ lane: "backlog" })).toBe("claim it, then record it with `contract`.");
 		expect(contractRoute({ lane: "done" })).toBe("a finished card's plan cannot change.");

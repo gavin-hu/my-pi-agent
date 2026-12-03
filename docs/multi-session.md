@@ -68,8 +68,8 @@ requests   board, team ───► lib/session/client.ts
    the presenter the pen for one signature. The write that makes the contract whole
    tells the seat in its inbox, and the presentation is what the person signs, so the
    queue is a wake-up rather than a poll — a board join asks for `wake`.
-5. **Claim the files before editing.** A claim is the card's: `card move <id> lane: "execute"`
-   claims the `paths` it names. The bus takes a batch all or nothing, and the board asks again
+5. **Claim the files before editing.** A claim is the card's: the approval that opens
+   `execute` claims the `paths` it names. The bus takes a batch all or nothing, and the board asks again
    with what was free — so a card whose `paths` a peer holds enters `execute` holding the rest,
    and the move's own line says how many it took and who holds the others. It is visibility,
    not a lock: nothing refuses the write it warns about, and the three gates below say which one
@@ -84,8 +84,7 @@ requests   board, team ───► lib/session/client.ts
    its own.
 7. **Land, then close.** The person's `/board sign 4` is the second signature,
    taken in the card's tree; the seat lands it with `card land 4` — or merges `--no-ff` by
-   hand and pushes — then the holder moves the card to `done` with `card move 4 lane: "done"`,
-   which records the merge.
+   hand and pushes — then the holder closes it with `card advance 4`, which records the merge.
 
 **Three gates, three jobs.** A bus claim is *visibility*: it puts a collision in front of a
 peer before the edit, and nothing refuses the write it warns about. A card's `paths` is

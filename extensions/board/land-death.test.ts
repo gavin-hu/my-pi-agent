@@ -21,6 +21,7 @@ import { shortId } from "../../lib/session/who.ts";
 import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { LandSeat } from "../../lib/workflow/land-door.ts";
 import { landCardDoor } from "../../lib/workflow/land-door.ts";
+import { promiseEvidence } from "../../lib/board/sign.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "../../lib/workflow/seat-lease.ts";
 import { bench, claimedWithContract, type Session, seal } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
@@ -53,14 +54,18 @@ async function scriptedStore(overrides: Partial<Card>): Promise<{ session: Sessi
 	await board.peer.call({ action: "add", title: CARD.title });
 	const store = await board.peer.board.runtime.store(board.peer.board.ctx.cwd);
 	// The fixture card's own id and title, because the scripted landing is the one that subject makes.
+	const promise = promiseEvidence({});
 	const seeded: Card = {
 		...CARD,
 		lane: "execute",
 		owner: HOLDER,
+		// An approval is what keeps the lane `execute` when the file is read back: a review alone is not.
+		contract: { goal: "", acceptance: "", scopeOut: "", approved: { by: "gavin", at: 10, evidence: promise } },
 		review: {
 			by: "gavin",
 			at: 10,
 			verified: { cmd: "true", exit: 0, at: 10, root: "/tree", branch: "worktree-one", sha: REVIEWED },
+			evidence: promise,
 		},
 		...overrides,
 	};
@@ -137,7 +142,7 @@ describe("the landing record's own boundary", () => {
 		expect(
 			(await store.mutate(CARD.id, { kind: "landing", sha: REVIEWED, branch: "worktree-one" }, HOLDER, 10)).ok,
 		).toBe(true);
-		await session.callCard({ action: "move", id: CARD.id, lane: "plan" });
+		await session.callCard({ action: "release", id: CARD.id });
 		const refused = await store.mutate(CARD.id, { kind: "landing", sha: REVIEWED, branch: "worktree-one" }, HOLDER, 11);
 		expect(refused.ok).toBe(false);
 		expect(refused.ok ? "" : refused.error).toContain("runs in `execute`");
@@ -183,7 +188,7 @@ async function presented(): Promise<{ repo: string; session: Session; sha: strin
 	await claimedWithContract(board);
 	await board.peer.callCard({ action: "present", id: "1" });
 	await seal(board.peer);
-	await board.peer.callCard({ action: "move", id: "1", lane: "execute" });
+	await board.peer.callCard({ action: "advance", id: "1" });
 	await board.peer.callCard({ action: "present", id: "1", root: tree });
 	await seal(board.peer, "1", "review");
 	return { repo, session: board.peer, sha: await gitOk(["rev-parse", "worktree-one"], repo) };
@@ -209,8 +214,7 @@ describe("a card whose landing died, and whose sign a release withdrew", () => {
 		await session.callCard({ action: "release", id: "1" });
 		expect((await store.read("1"))?.review).toBeUndefined();
 		await session.callCard({ action: "take", id: "1" });
-		await session.callCard({ action: "move", id: "1", lane: "execute" });
-		const closed = await session.callCard({ action: "move", id: "1", lane: "done" });
+		const closed = await session.callCard({ action: "advance", id: "1" });
 		expect(closed.isError).toBeFalsy();
 		const card: Card | undefined = closed.details.card;
 		expect(card?.lane).toBe("done");
@@ -226,8 +230,8 @@ describe("a card whose landing died, and whose sign a release withdrew", () => {
 		await session.callCard({ action: "release", id: "1" });
 		expect((await store.read("1"))?.landing).toBeUndefined();
 		await session.callCard({ action: "take", id: "1" });
-		await session.callCard({ action: "move", id: "1", lane: "execute" });
-		const refused = await session.callCard({ action: "move", id: "1", lane: "done" });
+		await session.callCard({ action: "advance", id: "1" });
+		const refused = await session.callCard({ action: "advance", id: "1" });
 		// Today's shape, kept as the negative: with no record and no sign there is nothing to resolve.
 		expect(resultText(refused)).toContain("records no spot-check");
 		expect(resultText(refused)).toContain("`override`");

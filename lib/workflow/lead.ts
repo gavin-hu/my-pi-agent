@@ -19,11 +19,12 @@ import { type Card, holds, normalizeNote } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { isVerification, normalizeInstruction, SIGN_WORDS, type Verification } from "../board/contract.ts";
 import type { Lane } from "../board/lane.ts";
-import { contractRoute, LANE_RULES } from "./transitions.ts";
+import { terminal } from "../board/lane.ts";
+import { contractRoute } from "./artifact.ts";
 import { type Prepared, seatCannot } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 import type { BoardAuthority } from "../board/settings.ts";
-import { currentReview, isPerson, laneReview, penMark, signedAs, type SignKind } from "../board/sign.ts";
+import { isPerson, penMark, promiseEvidence, signedAs, type SignKind, speaks } from "../board/sign.ts";
 import type { HolderFact } from "./answer.ts";
 import { answered, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
@@ -114,11 +115,11 @@ export function mayMove(
 	// A person's park first, because it is the one nobody but a person lifts: the sentence below is about
 	// a session's brake, and a human is not a session (#1133).
 	const parked = card.lane === "blocked" && target !== "blocked";
-	if (parked && card.blocked?.byPerson === true) {
+	if (parked && card.waiting?.person === true) {
 		return `${cardRef(card.id)} was parked by a person, and only a person lifts that: it waits on a human decision, not on this session's.`;
 	}
-	if (card.lane === "blocked" && card.blocked?.by !== undefined && card.blocked.by !== actor.label && !pen) {
-		return `${cardRef(card.id)} was parked by ${card.blocked.by}, and only that session or the person resumes it.`;
+	if (card.lane === "blocked" && card.waiting?.by !== undefined && card.waiting.by !== actor.label && !pen) {
+		return `${cardRef(card.id)} was parked by ${card.waiting.by}, and only that session or the person resumes it.`;
 	}
 	if (holds(card, actor)) return undefined;
 	if (pen) {
@@ -192,7 +193,7 @@ export function noVerifyCommand(card: Card): string {
  * is a lane question this sentence is not the place to answer.
  */
 export function staleSpotCheck(card: Card, cmd: string): string {
-	return `${cardRef(card.id)} was written after its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again with \`review\` or \`/board sign ${card.id}\`. Where its work is already in the base there is no tree left to run: \`move ${card.id} plan\` then \`move ${card.id} execute\` drops the sign and keeps the contract and its approval, and \`move ${card.id} done\` with \`override\` and the reason records the merge.`;
+	return `${cardRef(card.id)} changed since its spot-check, so the run no longer speaks for it — run \`${cmd}\` and review again with \`review\` or \`/board sign ${card.id}\`. Where its work is already in the base there is no tree left to run: \`contract ${card.id}\` re-plans it and drops the old approval, and a new approval opens \`execute\` again.`;
 }
 
 /**
@@ -206,7 +207,7 @@ export function staleSpotCheck(card: Card, cmd: string): string {
  * last, so the gate and the reason line cannot tell a card two different stories about one sign.
  */
 export function spotCheckRefusal(card: Card): string | undefined {
-	const made = laneReview(card);
+	const made = card.review;
 	if (made === undefined) return missingSign(card, "review");
 	// The contract's command is the only run worth evidence, so a card that names none is refused a
 	// sign rather than spot-checked by a sentence: only a card written before the line was required,
@@ -214,7 +215,7 @@ export function spotCheckRefusal(card: Card): string | undefined {
 	const cmd = card.contract?.verify;
 	if (cmd === undefined) return noVerifyCommand(card);
 	if (made.verified === undefined) return unverifiedSpotCheck(card, cmd);
-	return currentReview(card) === undefined ? staleSpotCheck(card, cmd) : undefined;
+	return speaks(card, "review") === undefined ? staleSpotCheck(card, cmd) : undefined;
 }
 
 /** What a `review` is refused with when the command it ran did not pass. */
@@ -259,11 +260,11 @@ export function reviewGate(
 	const instruction = override === undefined ? undefined : normalizeInstruction(override);
 	if (instruction !== undefined && "error" in instruction) return { error: instruction.error };
 	if (instruction === undefined) {
-		if (LANE_RULES[card.lane].terminal) return { error: `${cardRef(card.id)} is done; it cannot be reviewed.` };
+		if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be reviewed.` };
 		if (card.lane !== "execute") {
 			return { error: `${cardRef(card.id)} is in ${card.lane}; finished work is spot-checked in execute.` };
 		}
-	} else if (!LANE_RULES[card.lane].terminal) {
+	} else if (!terminal(card.lane)) {
 		return { error: `${cardRef(card.id)} is in ${card.lane}; an override signs a card that is already done.` };
 	}
 	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal("review")}` };
@@ -303,7 +304,7 @@ export function review(
 	const instruction = gate.instruction;
 	// A sign answers a presentation, and an override is the one pen that does not need one: it is a
 	// close by instruction, refused by the lane and the record rather than by an ask.
-	if (instruction === undefined && signedAs(currentReview(card), actor) === false) {
+	if (instruction === undefined && signedAs(speaks(card, "review"), actor) === false) {
 		// The ask is owed while the gate is open: a repeat of the signer's own sign is the retry its
 		// message needs, and a card whose sign the person has not made is waiting to be asked.
 		const nothing = requestRefusal(card);
@@ -311,8 +312,8 @@ export function review(
 	}
 	// The record on the card, whether or not it still speaks for it: an override is refused by a sign
 	// that exists, while `currentReview` decides whether this call re-makes the stamp.
-	const made = laneReview(card);
-	const already = currentReview(card);
+	const made = card.review;
+	const already = speaks(card, "review");
 	const signed = signedAs(already, actor);
 	// A sign is a fact about a person and a moment, so an override never replaces one: it is how a
 	// card with no spot-check gets a record, not how a record gets a different author.
@@ -342,8 +343,8 @@ export function review(
 	const signedAt = Math.max(now, card.updatedAt);
 	const stamp =
 		instruction === undefined
-			? { ...penMark(actor), at: signedAt }
-			: { ...penMark(actor), at: signedAt, byInstruction: instruction };
+			? { ...penMark(actor), at: signedAt, evidence: promiseEvidence(card) }
+			: { ...penMark(actor), at: signedAt, byInstruction: instruction, evidence: promiseEvidence(card) };
 	// The run rides the stamp it is evidence for. A re-made sign takes this call's run, because the
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };
@@ -406,7 +407,7 @@ function evidenceFor(card: Card, instruction: boolean, raw: unknown): { verified
  * never joined this bus has no record either, so no record is not an answer.
  */
 export function reclaim(card: Card, actor: Actor, holder?: HolderFact, swept = false): Prepared {
-	if (LANE_RULES[card.lane].terminal) {
+	if (terminal(card.lane)) {
 		return { error: `${cardRef(card.id)} is done; there is nothing to reclaim.` };
 	}
 	if (card.owner === undefined) return { error: `${cardRef(card.id)} has no owner to reclaim.` };
@@ -453,9 +454,9 @@ function backToPool(card: Card, actor: Actor, swept = false): Partial<Card> {
 		owner: undefined,
 		offeredAt: undefined,
 		offeredTo: undefined,
-		// A card taken back to the pool is pool work again, whoever took it back: the shelf was a fact
-		// about the card nobody held, and the next holder decides whether to set it aside again.
-		shelved: undefined,
+		// A card taken back to the pool is pool work again, whoever took it back: the park was a fact
+		// about the card nobody held, and the next holder decides whether to park it again.
+		waiting: undefined,
 		// A spot-check is evidence that somebody looked at the work, and taking the card back is not
 		// a look: only the signer withdraws their own sign, so a third session keeps what it found.
 		review: swept || !signedAs(card.review, actor) ? card.review : undefined,

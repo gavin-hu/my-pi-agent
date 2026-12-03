@@ -17,21 +17,29 @@
 import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "../core/copy.ts";
 import { pageSource, sanitizeLine } from "../core/text.ts";
 import { type CardLanding, type Contract, type Handoff, isCardLanding, isContract, isHandoff } from "./contract.ts";
-import { type CardBlock, isBlock, LANES, type Lane, MAX_BLOCKED, OWNERLESS_LANES } from "./lane.ts";
+import { isWaiting, LANES, type Lane, OWNERLESS_LANES, type Waiting } from "./lane.ts";
 import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";
 import { isSign, type SignRecord } from "./sign.ts";
 /** The schema version this build writes. A file with another value is refused, never migrated in place. */
-export const CARD_VERSION = 2;
+export const CARD_VERSION = 3;
 
 /**
  * The card versions this build can read.
  *
- * A v1 file is the record before the lane and the block were renamed: `readCard` maps it
- * and hands back a v2 card, and the file itself is rewritten only when the card is next
- * written. A version above {@link CARD_VERSION} is a newer build's record, which this one
- * names rather than guesses at.
+ * A v1 file is the record before the lane and the block were renamed, and a v2 file is one that
+ * still stored its lane and its parks: `readCard` maps both into the facts that derive them and hands
+ * back a v3 card, and the file itself is rewritten only when the card is next written. A version
+ * above {@link CARD_VERSION} is a newer build's record, which this one names rather than guesses at.
  */
-export const SUPPORTED_VERSIONS = [1, CARD_VERSION] as const;
+export const SUPPORTED_VERSIONS = [1, 2, CARD_VERSION] as const;
+
+/**
+ * The sha a close records when no merge can be named: an instruction, not a commit.
+ *
+ * `landed` is what derives `done`, so an instruction close still states one — and this is the marker
+ * that says there is no commit to print.
+ */
+export const CLOSE_BY_INSTRUCTION = "instruction";
 
 /** Longest title, in characters. One line, so it cannot wrap a lane row. */
 export const MAX_TITLE = 120;
@@ -104,37 +112,17 @@ export interface CardTransition {
 	/**
 	 * What the card was parked on, when the lane entered is `blocked`.
 	 *
-	 * The present block is deleted when the card leaves `blocked`, so without this the
+	 * The present park is deleted when the card leaves `blocked`, so without this the
 	 * answer to "why did this sit for two days" dies with the resume. The log keeps it for
 	 * as long as the transition lives, which is the same bounded history as every other transition.
 	 */
-	block?: CardBlock;
-}
-
-/**
- * A pool card set aside: when, by whom, why, and — when the caller said so — until when.
- *
- * The shelf stays here beside `offeredAt`, the other fact a pool card can carry, because it is a
- * decision about the pool rather than a place a card can be: no lane owns it, nobody holds it, and
- * the operations that write it are the pool's. `at` is when it went aside and keeps its moment when
- * a repeat fixes the reason; `until` is a moment, computed by the write from the caller's `30d`,
- * never a spelling. Nothing wakes a card — a passed `until` is a sentence the card's own line prints.
- */
-export interface CardShelved {
-	/** When it went aside, on the board's clock; kept when a repeat `shelve` fixes the reason. */
-	at: number;
-	/** The label of whoever set it aside. */
-	by: string;
-	/** Why, in one line: the reason a reader acts on, and what the round prints. */
-	note: string;
-	/** The moment it was bounded to, when the caller gave one; a passed moment moves nothing. */
-	until?: number;
+	waiting?: Waiting;
 }
 
 /** One feature on the board. */
 export interface Card {
 	/** Schema version; an unknown value is refused rather than guessed at. */
-	v: 2;
+	v: 3;
 	/** `"4"`, shown as `#4`. Allocated by the store, never by a caller. */
 	id: string;
 	/** One line, ≤ {@link MAX_TITLE} — the feature's outcome. */
@@ -156,13 +144,13 @@ export interface Card {
 	/** The reviewed tree a landing was handed, written before the merge that may not survive it (#1161). */
 	landing?: CardLanding;
 	/**
-	 * What the card is blocked on, while it is in `blocked`.
+	 * What the card is parked on, when it is.
 	 *
 	 * A dependency is a different thing, and `waits` is what refuses a claim; this is the
-	 * human decision a card was parked on. Absent unless the card is blocked, and deleted
-	 * when it leaves — the transition log keeps what it was.
+	 * human decision a card was parked on. Absent unless the card is parked, and deleted
+	 * when it resumes — the transition log keeps what it was.
 	 */
-	blocked?: CardBlock;
+	waiting?: Waiting;
 	/**
 	 * When this card was last offered, and to whom when the offer named a peer.
 	 *
@@ -173,16 +161,6 @@ export interface Card {
 	 */
 	offeredAt?: number;
 	offeredTo?: CardOwner;
-	/**
-	 * Why this pool card is set aside, when it is.
-	 *
-	 * A shelf is a decision about the pool, not a place a card can be: the card stays in
-	 * `backlog` and nobody holds it, but it is out of the round's unassigned count and no
-	 * offer may take it. Every answer to the card clears it — a claim, an assignment, a
-	 * release, a move — and so does `unshelve`, so a record here means nobody has answered
-	 * it yet. The transition log is no help: the lane never changed.
-	 */
-	shelved?: CardShelved;
 	/** How urgent the feature is; absent reads as {@link DEFAULT_PRIORITY}. */
 	priority?: Priority;
 	/** What the card changes about the package, when it was recorded; absent draws nothing. */
@@ -213,15 +191,6 @@ export interface Card {
 	rev: number;
 	createdAt: number;
 	updatedAt: number;
-	/**
-	 * When the card last changed in a way a signature speaks for.
-	 *
-	 * Every write moves it but a note: a note is a message *about* the card, not a change to it,
-	 * so a landing note between the spot-check and the close must not stale the run that vouches
-	 * for the work. Absent on a card written before the field existed, which is why `signStale`
-	 * reads it through `updatedAt` rather than directly.
-	 */
-	stateAt?: number;
 	/** The label of whoever wrote this revision. */
 	by: string;
 }
@@ -368,36 +337,6 @@ export function normalizePlanPath(raw: unknown): { path: string } | FieldError {
 }
 
 /**
- * The reason a shelf records, as stored: one line, or the sentence saying why it cannot be.
- *
- * The cap is {@link MAX_BLOCKED} rather than a second 200: both are the one-line reason a lane row
- * holds, and two constants with one number is two answers to one question.
- */
-export function normalizeShelfNote(raw: unknown): { note: string } | FieldError {
-	if (typeof raw !== "string") return { error: "note is required: say why the card is set aside." };
-	const note = sanitizeLine(raw).trim();
-	if (note === "") return { error: "note is required: say why the card is set aside." };
-	if (note.length > MAX_BLOCKED) return { error: overLimit("note", note.length, MAX_BLOCKED) };
-	return { note };
-}
-
-/**
- * Whether `value` is a shelf this build can read: a moment, an author, and a why.
- *
- * A hand-edited file that lost any of the three is not a shelf. The reason is the whole point of the
- * record, and a card that reads as "set aside for no reason" is worse than one that reads as pool
- * work nobody has picked up yet.
- */
-export function isShelved(value: unknown): value is CardShelved {
-	if (typeof value !== "object" || value === null) return false;
-	const shelved = value as Record<string, unknown>;
-	if (!Number.isInteger(shelved.at)) return false;
-	if (typeof shelved.by !== "string" || shelved.by === "") return false;
-	if (typeof shelved.note !== "string" || shelved.note === "" || shelved.note.length > MAX_BLOCKED) return false;
-	return shelved.until === undefined || Number.isInteger(shelved.until);
-}
-
-/**
  * The board's version, as one string: every card's id and revision, sorted.
  *
  * The page pushes a snapshot only when this moves, so the signature has to differ
@@ -456,8 +395,7 @@ export function isCard(value: unknown): value is Card {
 	// A read has already dropped a landing it cannot resolve, so this is the shape a write produces.
 	if (card.landed !== undefined && !isLanding(card.landed)) return false;
 	if (card.landing !== undefined && !isCardLanding(card.landing)) return false;
-	if (card.blocked !== undefined && !isBlock(card.blocked)) return false;
-	if (card.shelved !== undefined && !isShelved(card.shelved)) return false;
+	if (card.waiting !== undefined && !isWaiting(card.waiting)) return false;
 	if (card.offeredAt !== undefined && !Number.isInteger(card.offeredAt)) return false;
 	if (card.offeredTo !== undefined && !isOwner(card.offeredTo)) return false;
 	if (card.priority !== undefined && !PRIORITIES.includes(card.priority as Priority)) return false;
@@ -472,7 +410,6 @@ export function isCard(value: unknown): value is Card {
 	if (card.logDropped !== undefined && !isCount(card.logDropped)) return false;
 	if (typeof card.rev !== "number" || !Number.isInteger(card.rev) || card.rev < 1) return false;
 	if (typeof card.createdAt !== "number" || typeof card.updatedAt !== "number") return false;
-	if (card.stateAt !== undefined && !Number.isInteger(card.stateAt)) return false;
 	if (typeof card.by !== "string") return false;
 	// One ownerless lane, and the table says which: a pool card has no holder, and every
 	// card that is somebody's work has one.
@@ -506,7 +443,7 @@ function isDepends(value: unknown): boolean {
 function isTransition(value: unknown): value is CardTransition {
 	if (typeof value !== "object" || value === null) return false;
 	const entry = value as Record<string, unknown>;
-	if (entry.block !== undefined && !isBlock(entry.block)) return false;
+	if (entry.waiting !== undefined && !isWaiting(entry.waiting)) return false;
 	return (
 		LANES.includes(entry.lane as Lane) &&
 		typeof entry.at === "number" &&
