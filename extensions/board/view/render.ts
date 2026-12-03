@@ -351,8 +351,8 @@ __RUNTIME__
    * ticker calls this; it touches nothing else, so a filter, a folded lane, or an
    * open dialog survives it.
    *
-   * A stamp carries its own wording ("updated {age}", "last note {age} by …"), because a
-   * card now shows two ages and a ticker that assumed one of them would relabel the other.
+   * A stamp carries its own wording ("updated {age}", "last note {age} by …"), because a card now
+   * shows two ages and a ticker that assumed one would relabel the other, and speaks the groups too.
    */
   function refreshAges() {
     var nodes = document.querySelectorAll("[data-at]");
@@ -366,6 +366,7 @@ __RUNTIME__
       if (nodes[i].textContent !== next) nodes[i].textContent = next;
       if (wording !== null) nodes[i].title = board.sentence(wording, ago(at));
     }
+    board.speakAll();
   }
 
   /** Whether the filter keeps a card: the module's one predicate, spliced in as source. */

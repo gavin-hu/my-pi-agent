@@ -27,7 +27,6 @@ const fleetTemplate = String.raw`(function () {
   var board = window.bfBoard || (window.bfBoard = {});
   var el = board.el;
   var chipNode = board.chipNode;
-  var ago = board.ago;
   var plural = board.plural;
   var unreadableText = board.unreadableText;
 
@@ -77,14 +76,20 @@ const fleetTemplate = String.raw`(function () {
       }
       pill.appendChild(document.createTextNode("working "));
       pill.appendChild(board.stamp(agent.turnAt, "working for {age}", true));
-      pill.setAttribute("aria-label", "working for " + ago(agent.turnAt));
+      // The group is spoken from the stamp beside its word, so the label moves with the age rather
+      // than freezing at the paint that made them both.
+      pill.setAttribute("data-at-spoken", "1");
+      board.speak(pill);
       return pill;
     }
     var word = STATE_WORD[agent.state] || agent.state;
     if (agent.state === "quiet" && agent.seen !== undefined) {
       pill.appendChild(document.createTextNode("quiet "));
-      pill.appendChild(board.stamp(agent.seen, undefined, true));
-      pill.setAttribute("aria-label", "quiet for " + ago(agent.seen));
+      // The wording is the stamp's as well as the pill's: one string templates the hover and the
+      // spoken name, which is what keeps a second copy from drifting.
+      pill.appendChild(board.stamp(agent.seen, "quiet for {age}", true));
+      pill.setAttribute("data-at-spoken", "1");
+      board.speak(pill);
       return pill;
     }
     pill.appendChild(document.createTextNode(word));
