@@ -17,7 +17,7 @@ import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/page/client-sc
 import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
 import { keysDialogScript } from "../../../lib/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
-import { NARROW_MAX_PX } from "../../../lib/web/components.ts";
+import { NARROW_MAX_PX } from "../../../lib/web/components/code.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";

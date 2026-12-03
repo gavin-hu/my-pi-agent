@@ -1,0 +1,52 @@
+/**
+ * The frames a page puts things in: the gauge, the badge, the panel, the status line, the footer's
+ * one fact, a note, the empty state, the dialog and the shortcut sheet.
+ *
+ * A dialog is the only thing in the kit that floats: elevation is `--shadow-2`, the second step, so
+ * a page cannot fork the depth into a third. Everything else here is a hairline and a tint on the
+ * page's own plane.
+ */
+export const WEB_PANEL_CSS = `/* A quantity is literal: ten fixed cells, then the count itself, so a reader reads without
+   counting glyphs. The number lives in the text and the cells are decoration. */
+.bf-gauge{display:inline-flex;align-items:baseline;gap:6px;font:var(--fs-sm) var(--font-ui);white-space:nowrap}
+.bf-gauge__cells{color:var(--success);font-variant-numeric:tabular-nums}
+.bf-gauge__empty{color:var(--border)}
+.bf-gauge__text{color:var(--muted);font:var(--fs-xs) var(--font-ui);font-variant-numeric:tabular-nums}
+/* The only rounded shape in the kit. */
+.bf-badge{display:inline-block;min-width:1.4em;padding:0 4px;border-radius:var(--radius-badge);background:var(--canvas);color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:center}
+.bf-panel{min-width:0;overflow:auto;overscroll-behavior:contain}
+.bf-panel__summary{display:none}
+.bf-status{color:var(--muted);font-size:var(--fs-sm)}
+.bf-status--saved{color:var(--success)}
+.bf-status--error{color:var(--danger)}
+/* The footer's one line: where the content came from, and what it holds. It wraps rather than
+   truncating — a footer is one sentence carrying two facts, and cutting it hides one of them. */
+.bf-footer__facts{display:block;min-width:0;overflow-wrap:anywhere}
+.bf-note{margin-top:var(--space-3);font-size:var(--fs-sm);color:var(--muted)}
+.bf-empty{padding:64px var(--space-6);text-align:center}
+.bf-empty__title{font-size:var(--fs-base);margin:0 0 6px}
+.bf-empty__sub{color:var(--muted);font-size:var(--fs-sm);margin:0 0 var(--space-4)}
+/* A missing page is a glyph a terminal would print, not a red banner. */
+.bf-empty__code{font:var(--fw-normal) 48px/1 var(--font-mono);color:var(--dim)}
+/* A dialog floats: the second elevation step is what says so, and the accent rail keeps the
+   kit's signature. */
+.bf-dialog{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:var(--space-4);background:var(--scrim)}
+.bf-dialog__panel{width:min(560px,100%);max-height:70vh;display:flex;flex-direction:column;overflow:hidden;background:var(--raised);border:1px solid var(--border);border-top:2px solid var(--accent);border-radius:var(--radius-lg);box-shadow:var(--shadow-2)}
+.bf-dialog__status{margin:0;padding:var(--space-2) var(--space-4);border-top:1px solid var(--border);color:var(--muted);font-size:var(--fs-xs)}
+.bf-dialog__input{appearance:none;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:var(--fs-md) var(--font-ui);padding:var(--space-3) var(--space-4);outline:none}
+.bf-dialog__list{list-style:none;margin:0;padding:var(--space-1) 0;overflow:auto;min-height:0}
+.bf-dialog__option{padding:var(--space-1) var(--space-4);font:var(--fs-sm) var(--font-mono);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bf-dialog__option[aria-selected="true"]{background:var(--accent-soft);color:var(--text)}
+.bf-dialog mark{background:transparent;color:var(--warn);font-weight:var(--fw-semibold)}
+.bf-dialog__head{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--border)}
+.bf-dialog__head h2{margin:0;font:var(--fw-semibold) var(--fs-md) var(--font-ui)}
+.bf-dialog__body{padding:var(--space-3) var(--space-4);font-size:var(--fs-sm);line-height:var(--lh-relaxed);overflow:auto;min-height:0}
+.bf-dialog__body p{margin:0 0 var(--space-2)}
+.bf-dialog__body p:last-child{margin:0}
+.bf-dialog__hint{color:var(--muted)}
+.bf-dialog__actions{display:flex;justify-content:flex-end;gap:var(--space-2);padding:var(--space-2) var(--space-4);border-top:1px solid var(--border)}
+.bf-keys{display:grid;grid-template-columns:auto 1fr;gap:8px var(--space-4);margin:0;padding:var(--space-4)}
+.bf-keys dt{white-space:nowrap}
+.bf-keys dd{margin:0;color:var(--muted);font-size:var(--fs-sm)}
+/* One line under the table, for a rule that is not a key: what an open dialog keeps. */
+.bf-keys__note{margin:0;padding:0 var(--space-4) var(--space-4);color:var(--muted);font-size:var(--fs-xs)}`;

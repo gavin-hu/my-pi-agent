@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { paintLive } from "../../../lib/page/client/status.ts";
-import { NARROW_MAX_PX } from "../../../lib/web/components.ts";
+import { NARROW_MAX_PX } from "../../../lib/web/components/code.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "./client.ts";
 import { directoryPage } from "../../../test/helpers/file-browse-view.ts";
