@@ -30,9 +30,9 @@ describe("web reset", () => {
 		expect(WEB_RESET_CSS).toContain("html,body{margin:0}");
 	});
 
-	test("normalises box sizing and hidden", () => {
+	test("normalises box sizing, and leaves hidden to the sheet's own line", () => {
 		expect(WEB_RESET_CSS).toContain("*{box-sizing:border-box}");
-		expect(WEB_RESET_CSS).toContain("[hidden]{display:none!important}");
+		expect(WEB_RESET_CSS).not.toContain("[hidden]");
 	});
 
 	test("styles links from tokens, never literals", () => {
