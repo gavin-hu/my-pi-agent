@@ -21,12 +21,14 @@ import { paint } from "../../../../lib/tui/tokens.ts";
 import { compareWatches, formatWatchDetail, shortLabel, watchRow } from "../format.ts";
 import type { WatchRecord } from "../types.ts";
 import { GLYPHS } from "../../../../lib/tui/glyphs.ts";
+import { hintRow } from "../../../../lib/tui/verbs.ts";
+import { WATCH_VERBS, type WatchContext } from "./verbs.ts";
 
 export interface WatchListCallbacks {
 	/** Current matched lines for a watcher, or undefined when unknown. */
 	lines(id: string): { lines: string[]; more?: boolean } | undefined;
-	stop(id: string): void;
-	clear(): void;
+	/** End the row: stop it while it runs, drop it once it stopped. */
+	drop(watch: WatchRecord): Promise<string>;
 }
 
 /** Dismissible `/watchers` screen: a selectable list with a focus pane and a matches view. */
@@ -91,19 +93,27 @@ export class WatchListComponent extends DockListScreen<WatchRecord> {
 		return cells;
 	}
 
-	protected listHints(): ScreenHint[] {
+	/** What the verb may reach: the one door a watcher's ending goes through. */
+	private verbContext(): WatchContext {
+		return { drop: (watch) => this.callbacks.drop(watch) };
+	}
+
+	protected listHints(_rows: readonly WatchRecord[], focused?: WatchRecord): ScreenHint[] {
 		return [
 			"Esc close",
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
-			{ text: "Enter or l matches", color: "accent" },
-			{ text: "x or K stop", color: "warn" },
-			{ text: "d clear stopped", color: "warn" },
-			"PgUp/PgDn",
+			{ text: "Enter matches", color: "accent" },
+			...hintRow(WATCH_VERBS, focused, this.verbContext()),
 		];
 	}
 
-	protected detailHints(): ScreenHint[] {
-		return ["Esc back", `${GLYPHS.update}/${GLYPHS.hintDown} scroll`, "g/G ends", "PgUp/PgDn"];
+	protected detailHints(watch: WatchRecord | undefined): ScreenHint[] {
+		return [
+			"Esc back",
+			`${GLYPHS.update}/${GLYPHS.hintDown} scroll`,
+			"g/G ends",
+			...hintRow(WATCH_VERBS, watch, this.verbContext()),
+		];
 	}
 
 	protected detailFor(watch: WatchRecord): DetailContents {
@@ -120,23 +130,10 @@ export class WatchListComponent extends DockListScreen<WatchRecord> {
 	}
 
 	protected handleVerb(key: string, watch: WatchRecord | undefined): void {
-		if (key === "x" || key === "K") {
-			if (!watch) return;
-			if (watch.status === "running") {
-				this.confirm(`Stop ${watch.id} (${shortLabel(watch)})? y/N`, () => this.callbacks.stop(watch.id));
-			} else {
-				this.notify(`${watch.id} is ${watch.status}; nothing to stop.`);
-			}
-			return;
-		}
-		if (key !== "d") return;
-		const stopped = this.rows().filter((row) => row.status !== "running");
-		if (stopped.length === 0) {
-			this.notify("No stopped watchers to clear.");
-			return;
-		}
-		this.confirm(`Clear ${stopped.length} stopped watcher${stopped.length === 1 ? "" : "s"}? y/N`, () =>
-			this.callbacks.clear(),
-		);
+		this.pressVerb(WATCH_VERBS, key, watch, this.verbContext());
+	}
+
+	protected handleDetailVerb(key: string, watch: WatchRecord): boolean {
+		return this.pressVerb(WATCH_VERBS, key, watch, this.verbContext());
 	}
 }
