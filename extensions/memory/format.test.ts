@@ -133,7 +133,13 @@ describe("memory text", () => {
 
 	test("formatListing names what recall would not carry, and whether recall is even on", () => {
 		const entries = { project: notesOf(["p"]), global: notesOf(["g"]) };
-		const plan = { lines: [], omitted: { project: 1, global: 1 }, expired: { project: 0, global: 1 }, policyBytes: 0, overBudget: false };
+		const plan = {
+			lines: [],
+			omitted: { project: 1, global: 1 },
+			expired: { project: 0, global: 1 },
+			policyBytes: 0,
+			overBudget: false,
+		};
 		expect(formatListing(entries, listing({ plan }))).toContain("2 notes over the cap, not recalled · 1 expired");
 		expect(formatListing(entries, listing({ inject: false }))).toContain("recall is off (memory.inject)");
 	});
@@ -143,12 +149,7 @@ describe("memory text", () => {
 			"No global memory stored yet. Project memory is unavailable for an untrusted project.",
 		);
 		expect(formatListing({ project: notesOf(["p"]), global: notesOf(["g"]) }, listing({ trusted: false }))).toBe(
-			[
-				"Memory",
-				"  global",
-				"    fact   g",
-				"— project memory is unavailable for an untrusted project",
-			].join("\n"),
+			["Memory", "  global", "    fact   g", "— project memory is unavailable for an untrusted project"].join("\n"),
 		);
 	});
 
