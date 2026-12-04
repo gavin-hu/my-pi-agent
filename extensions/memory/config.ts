@@ -14,12 +14,16 @@ export interface MemoryConfig {
 	inject: boolean;
 	/** Largest injected body, in UTF-8 bytes. */
 	maxInjectBytes: number;
+	/** How long a `status` note is recalled without a fresh assertion, in days. */
+	statusTtlDays: number;
 }
 
-export const DEFAULT_MEMORY_CONFIG: MemoryConfig = { inject: true, maxInjectBytes: 8192 };
+export const DEFAULT_MEMORY_CONFIG: MemoryConfig = { inject: true, maxInjectBytes: 8192, statusTtlDays: 30 };
 
 const MIN_INJECT_BYTES = 512;
 const MAX_INJECT_BYTES = 32768;
+const MIN_STATUS_DAYS = 1;
+const MAX_STATUS_DAYS = 365;
 
 /** Validate a raw config object over `base`. */
 export function normalizeMemoryConfig(raw: Record<string, unknown> | undefined, base: MemoryConfig): MemoryConfig {
@@ -27,6 +31,7 @@ export function normalizeMemoryConfig(raw: Record<string, unknown> | undefined, 
 	return {
 		inject: typeof raw.inject === "boolean" ? raw.inject : base.inject,
 		maxInjectBytes: clampInteger(raw.maxInjectBytes, base.maxInjectBytes, MIN_INJECT_BYTES, MAX_INJECT_BYTES),
+		statusTtlDays: clampInteger(raw.statusTtlDays, base.statusTtlDays, MIN_STATUS_DAYS, MAX_STATUS_DAYS),
 	};
 }
 

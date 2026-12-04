@@ -1,12 +1,14 @@
 /**
  * Markdown storage for the memory extension.
  *
- * Two files, one note per bullet: the global store under the agent directory and
- * the project store under the repository root's `.pi/`. Notes are read from
- * bullet lines, and every other line is preserved on write, so the files stay
- * human-editable. Reads are size-capped and refuse a symlinked path; writes are
- * read-modify-write under the host's file-mutation queue and land through the one
- * atomic write in `lib/core/files.ts`, whose temp name is per process and per write.
+ * Two files, one record per bullet: the global store under the agent directory and the
+ * project store under the repository's own state directory. The grammar is `record.ts`;
+ * this module owns the paths, the read, the ceilings, and the transforms.
+ *
+ * Notes are read from bullet lines, and every other line is preserved on write, so the
+ * files stay human-editable. Reads are size-capped and refuse a symlinked path; writes are
+ * read-modify-write under the host's file-mutation queue and land through the one atomic
+ * write in `lib/core/files.ts`, whose temp name is per process and per write.
  */
 
 import { appendFileSync, existsSync, lstatSync, readFileSync, statSync } from "node:fs";
@@ -17,11 +19,24 @@ import {
 	type ExtensionAPI,
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../lib/core/text.ts";
-import { ensurePrivateDir, FILE_MODE, tightenMode } from "../../lib/core/files.ts";
-import { writeTextAtomic } from "../../lib/core/files.ts";
+import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "../../lib/core/files.ts";
 import { bytes } from "./format.ts";
-import { noteLabel, type MemoryNote, type NoteStamp } from "./types.ts";
+import {
+	duplicateKey,
+	expiresAt,
+	findNote,
+	idsOf,
+	isNoteLine,
+	mintId,
+	newerStoreError,
+	noteIsNamed,
+	noteLine,
+	parseNote,
+	parseNoteLines,
+	readVersion,
+	STORE_HEADER,
+} from "./record.ts";
+import { noteLabel, type MemoryKind, type MemoryNote, type NoteStamp, type SupersededNote } from "./types.ts";
 
 /**
  * Largest store Pi will write to, in bytes. A write that grows a store past this is refused
@@ -40,101 +55,19 @@ export const MAX_STORE_BYTES = 256 * 1024;
 export const MAX_READ_BYTES = 4 * 1024 * 1024;
 
 /** A note is instruction the session trusts, so the store is the owner's alone. */
-
 const FILE_NAME = "memory.md";
-const HEADER = "<!-- Pi memory: one note per bullet; written by the memory tool and /memory -->";
 
-/** A bullet line's note text. */
-const BULLET = /^\s*[-*]\s+(.+?)\s*$/;
+/** A markdown heading, whose body `/memory clear` removes with the notes it held. */
+const HEADING = /^#{1,6}\s/;
 
-/** Bullet line as marker, note, and trailing whitespace. */
-const BULLET_PARTS = /^(\s*[-*]\s+)(.+?)(\s*)$/;
+/** The version this build writes; a store naming a higher one is refused, never rewritten. */
+const WRITE_VERSION = 2;
 
-/**
- * The attribution trailer: written last on the bullet, anchored to the end of the line so a
- * `-->` inside a label or a note can never close it early. The label is captured without its
- * surrounding space, and the moment exactly as written.
- */
-const TRAILER = /\s*<!--\s*by:\s*(.+?)\s*@\s*(\S+)\s*-->\s*$/;
-
-/** One bullet line as a note, or `undefined` when the line is not a bullet with text. */
-function parseNote(line: string): MemoryNote | undefined {
-	const match = BULLET_PARTS.exec(line);
-	if (!match) return undefined;
-	const trailer = TRAILER.exec(match[2]);
-	if (!trailer) {
-		const text = sanitizeLine(match[2]);
-		return text ? { text } : undefined;
-	}
-	const text = sanitizeLine(match[2].slice(0, trailer.index));
-	if (!text) return undefined;
-	// A trailer without a label is not one: the note reads as text and keeps its words.
-	const by = sanitizeLine(trailer[1]);
-	return by ? { text, by, at: trailer[2] } : { text };
-}
-
-/** A note with the line it was written on, 1-based, as a reader of the file counts. */
-export interface NoteLine {
-	line: number;
-	note: MemoryNote;
-}
-
-/** Every note in a store's text, in file order, with the line each came from. */
-export function parseNoteLines(content: string): NoteLine[] {
-	const notes: NoteLine[] = [];
-	for (const [index, line] of content.split(/\r?\n/).entries()) {
-		const note = parseNote(line);
-		if (note !== undefined) notes.push({ line: index + 1, note });
-	}
-	return notes;
-}
-
-/** Every note in a store's text, in file order. */
-export function parseNotes(content: string): MemoryNote[] {
-	return parseNoteLines(content).map((entry) => entry.note);
-}
-
-/** A note the tool would have refused to write, with where in the file it sits. */
-export interface NoteProblem {
-	/** 1-based line in the store's file. */
-	line: number;
-	/** Characters in the note's text — the unit `MAX_ENTRY_CHARS` speaks. */
-	length: number;
-	note: MemoryNote;
-}
-
-/**
- * The notes a write through the tool could not have produced: over the per-note
- * character cap, measured on the sanitized text so a long trailer is never counted
- * against the note.
- *
- * A missing `by:` trailer is deliberately not one of these. The tool writes an
- * untrailered note itself whenever no session label resolves, so that alert would
- * fire on the tool's own output; the doctor's authors row keeps that count instead.
- */
-export function noteProblems(lines: readonly NoteLine[], cap: number): NoteProblem[] {
-	const problems: NoteProblem[] = [];
-	for (const entry of lines) {
-		const length = entry.note.text.length;
-		if (length > cap) problems.push({ line: entry.line, length, note: entry.note });
-	}
-	return problems;
-}
-
-/** Note text of every bullet line, sanitized to one terminal-safe line. */
-export function parseEntries(content: string): string[] {
-	return parseNotes(content).map((note) => note.text);
-}
-
-/** The bullet a note is written as, with its trailer when there is a stamp to write. */
-function noteLine(note: MemoryNote, marker = "- "): string {
-	const trailer = note.by !== undefined && note.at !== undefined ? ` <!-- by: ${note.by} @ ${note.at} -->` : "";
-	return `${marker}${note.text}${trailer}`;
-}
-
-/** Whether a stored note is the one a caller named: its text, or the label a reader saw. */
-function noteIsNamed(note: MemoryNote, named: string): boolean {
-	return [note.text, noteLabel(note)].includes(named);
+export interface MemoryPaths {
+	/** Project store path: `<agent-dir>/repos/<id>/memory.md`, with the rest of the repository's state. */
+	project: string;
+	/** Global store path (the agent directory's `memory.md`). */
+	global: string;
 }
 
 /**
@@ -155,13 +88,6 @@ export async function busLabelFor(
 	]);
 	const dir = join(getAgentDir(), BUS_DIR_NAME, (await repoKeyFor(pi, cwd)).key);
 	return (await readRoster(dir))?.find((entry) => entry.id === sessionId)?.label;
-}
-
-export interface MemoryPaths {
-	/** Project store path: `<agent-dir>/repos/<id>/memory.md`, with the rest of the repository's state. */
-	project: string;
-	/** Global store path (the agent directory's `memory.md`). */
-	global: string;
 }
 
 /**
@@ -224,25 +150,38 @@ export function readMemoryFile(path: string): string {
 	return readFileSync(path, "utf-8");
 }
 
-interface FileChange {
+/** A transform's answer: the store's new text, and what the caller should hear about it. */
+export interface FileChange {
 	content: string;
 	changed: boolean;
 	/** The stored note that made `add` a duplicate, when one matched. */
 	existing?: string;
+	/** The value an `add` replaced, when it landed on a live key. */
+	superseded?: SupersededNote;
+	/** The record an `add`, `update` or `merge` wrote. */
+	note?: MemoryNote;
+	/** The bytes an `add` publishes by appending, when the plan is an append at all. */
+	appended?: string;
 }
 
-/**
- * Comparison key for near-duplicate detection: case-folded, whitespace-collapsed
- * (via `sanitizeLine`), and with trailing sentence punctuation removed.
- * Deliberately conservative: it folds only presentation differences (case, runs
- * of whitespace, a trailing `.`/`!`/`?`/`,`/`;`/`:`), never word order, stemming,
- * or internal punctuation, so two distinct facts are never merged.
- */
-export function duplicateKey(text: string): string {
-	return sanitizeLine(text)
-		.toLowerCase()
-		.replace(/[.!?,;:]+$/, "")
-		.trim();
+/** What `add` writes: the value, and the belief it is the current value of. */
+export interface AddInput {
+	text: string;
+	key?: string;
+	kind?: MemoryKind;
+	expires?: string;
+}
+
+/** What `update` writes: the new value, and any field the caller moves with it. */
+export interface UpdateInput {
+	to: string;
+	kind?: MemoryKind;
+	expires?: string;
+}
+
+/** The instant a `status` asserted at `at` stops being recalled; another kind has none. */
+export function expiryFor(kind: MemoryKind | undefined, at: string, ttlDays: number): string | undefined {
+	return kind === "status" ? expiresAt(at, ttlDays) : undefined;
 }
 
 function endWithNewline(text: string): string {
@@ -250,25 +189,128 @@ function endWithNewline(text: string): string {
 	return trimmed ? `${trimmed}\n` : "";
 }
 
-/**
- * Append a note, unless it is already present — exactly or as a near-duplicate.
- * A duplicate is a no-op that reports the stored note in `existing` (as a reader sees it,
- * `[jack] text`), so the caller can point at `update` instead of storing a reworded copy.
- */
-export function applyAdd(content: string, entry: string, stamp: NoteStamp = {}): FileChange {
-	const notes = parseNotes(content);
-	const found = notes.find((note) => noteIsNamed(note, entry));
-	if (found !== undefined) return { content, changed: false, existing: noteLabel(found) };
-	const key = duplicateKey(entry);
-	const near = notes.find((note) => duplicateKey(note.text) === key);
-	if (near !== undefined) return { content, changed: false, existing: noteLabel(near) };
-	const trimmed = content.replace(/\s+$/, "");
-	const line = noteLine({ text: entry, ...stamp });
-	const next = trimmed ? `${trimmed}\n${line}\n` : `${HEADER}\n\n${line}\n`;
-	return { content: next, changed: true };
+/** A heading whose body went with its notes is a heading that no longer says anything. */
+function dropEmptyHeadings(lines: readonly string[]): string[] {
+	const kept: string[] = [];
+	for (const [index, line] of lines.entries()) {
+		if (!HEADING.test(line)) {
+			kept.push(line);
+			continue;
+		}
+		const body = lines.slice(index + 1).find((next) => HEADING.test(next) || next.trim() !== "");
+		if (body !== undefined && !HEADING.test(body)) kept.push(line);
+	}
+	return kept;
 }
 
-/** Remove every bullet whose note a caller names, by its text or by `[by] text`. */
+/** The store's lines with one line replaced, keeping the file's trailing newline. */
+function replaceLine(content: string, line: number, text: string): string {
+	const lines = content.split(/\r?\n/);
+	lines[line - 1] = text;
+	const joined = lines.join("\n");
+	return joined.endsWith("\n") ? joined : `${joined}\n`;
+}
+
+/** The marker a stored line already uses, so a rewrite leaves a hand-typed list alone. */
+function markerOf(line: string): string {
+	return /^(\s*[-*]\s+)/.exec(line)?.[1] ?? "- ";
+}
+
+/** The line a note sits on, by identity in one parse, and the line's own text. */
+interface Placed {
+	line: number;
+	raw: string;
+	note: MemoryNote;
+}
+
+function placed(entries: readonly Placed[], note: MemoryNote | undefined): Placed | undefined {
+	return entries.find((entry) => entry.note === note);
+}
+
+/** A store's text with its header brought to the version this build writes. */
+function upgradedHeader(content: string): string {
+	const lines = content.split(/\r?\n/);
+	const first = lines[0] ?? "";
+	if (!/^<!--\s*Pi memory:/.test(first)) return content;
+	lines[0] = STORE_HEADER;
+	return lines.join("\n");
+}
+
+/** One parse of a store, with each note's line and raw text, for a transform that rewrites. */
+function readPlaces(content: string): Placed[] {
+	const lines = content.split(/\r?\n/);
+	const places: Placed[] = [];
+	for (const [index, raw] of lines.entries()) {
+		const note = parseNote(raw);
+		if (note !== undefined) places.push({ line: index + 1, raw, note });
+	}
+	return places;
+}
+
+/**
+ * Append a note, or supersede the value a live key already holds.
+ *
+ * A keyed write that finds its key replaces that record in place: same `id`, same line, the
+ * new text, the assertion's stamp, and a renewed expiry for a `status`. Anything else is a
+ * create, refused when the same text — or a presentation-only variant of it — is stored, and
+ * reported so the caller can point at `update` instead of storing a reworded copy.
+ */
+export function applyAdd(content: string, input: AddInput, stamp: NoteStamp = {}): FileChange {
+	const places = readPlaces(content);
+	const notes = places.map((place) => place.note);
+	const live = input.key === undefined ? undefined : notes.find((note) => note.key === input.key);
+	if (live !== undefined) return supersede(content, places, live, input, stamp);
+	const found = notes.find((note) => noteIsNamed(note, input.text));
+	if (found !== undefined) return { content, changed: false, existing: noteLabel(found) };
+	const near = notes.find((note) => duplicateKey(note.text) === duplicateKey(input.text));
+	if (near !== undefined) return { content, changed: false, existing: noteLabel(near) };
+	const note: MemoryNote = { text: input.text, id: mintId(idsOf(notes)), kind: input.kind ?? "fact" };
+	if (input.key !== undefined) note.key = input.key;
+	if (input.expires !== undefined) note.expires = input.expires;
+	if (stamp.by !== undefined) note.by = stamp.by;
+	if (stamp.at !== undefined) note.at = stamp.at;
+	const trimmed = content.replace(/\s+$/, "");
+	const line = noteLine(note);
+	// What the append lands as its own bytes: a rewrite would collapse the blank lines a store
+	// already carries, and an append cannot remove a byte it did not write.
+	const prefix = content === "" ? `${STORE_HEADER}\n\n` : content.endsWith("\n") ? "" : "\n";
+	const appended = `${prefix}${line}\n`;
+	return { content: `${trimmed === "" ? "" : content}${appended}`, changed: true, note, appended };
+}
+
+/** The in-place half of `applyAdd`: one key, one line, one live value. */
+function supersede(
+	content: string,
+	places: readonly Placed[],
+	live: MemoryNote,
+	input: AddInput,
+	stamp: NoteStamp,
+): FileChange {
+	const kind = input.kind ?? live.kind;
+	const expires = kind === "status" ? (input.expires ?? live.expires) : undefined;
+	const note: MemoryNote = { ...live, text: input.text, kind };
+	if (expires === undefined) delete note.expires;
+	else note.expires = expires;
+	if (stamp.by !== undefined) note.by = stamp.by;
+	if (stamp.at !== undefined) note.at = stamp.at;
+	const superseded: SupersededNote = { key: live.key ?? input.key ?? "", text: live.text };
+	if (live.id !== undefined) superseded.id = live.id;
+	if (live.by !== undefined) superseded.by = live.by;
+	// Content, not the stamp: a call that says the same thing says nothing new, and the age a
+	// reader sees is the age of this text. A status still renews, because its expiry moved.
+	const same = note.text === live.text && note.kind === live.kind && note.expires === live.expires;
+	if (same) return { content, changed: false, existing: noteLabel(live), superseded, note };
+	const where = placed(places, live);
+	if (where === undefined) return { content, changed: false };
+	return {
+		content: replaceLine(content, where.line, noteLine(note, markerOf(where.raw))),
+		changed: true,
+		superseded,
+		note,
+	};
+}
+
+/** Remove every bullet whose note a caller names, by its handle, its key, or its text. */
 export function applyForget(content: string, entry: string): FileChange {
 	let changed = false;
 	const kept = content.split(/\r?\n/).filter((line) => {
@@ -283,37 +325,42 @@ export function applyForget(content: string, entry: string): FileChange {
 }
 
 /**
- * Replace every bullet whose note a caller names with one `to` at the end of the store,
- * keeping the first match's marker and every line of prose.
+ * Replace the record a caller names with one `to`, where it stands, keeping its handle.
  *
- * A note's position is its age: `applyAdd` appends, and the injected body keeps the
- * newest notes when its byte cap is hit. An update that stayed where it stood would make
- * a corrected fact the first one the cap drops, which is the opposite of a correction. The
- * trailer is refreshed too: whoever last corrected a note is the one asserting it now.
+ * A correction does not move: recall orders records by kind and assertion time, so the line's
+ * position in the file carries no meaning. The trailer is refreshed — whoever last corrected
+ * a note is the one asserting it now — and a `status` keeps or renews its expiry, while a
+ * record that leaves `status` drops one.
  */
-export function applyUpdate(content: string, from: string, to: string, stamp: NoteStamp = {}): FileChange {
-	if (from === to) return { content, changed: false };
-	let marker: string | undefined;
-	const kept: string[] = [];
-	for (const line of content.split(/\r?\n/)) {
-		const note = parseNote(line);
-		if (note !== undefined && noteIsNamed(note, from)) {
-			marker ??= BULLET_PARTS.exec(line)?.[1] ?? "- ";
-			continue;
-		}
-		kept.push(line);
-	}
-	if (marker === undefined) return { content, changed: false };
-	const trimmed = kept.join("\n").replace(/\s+$/, "");
-	const line = noteLine({ text: to, ...stamp }, marker);
-	return { content: trimmed ? `${trimmed}\n${line}\n` : `${line}\n`, changed: true };
+export function applyUpdate(content: string, from: string, input: UpdateInput, stamp: NoteStamp = {}): FileChange {
+	const places = readPlaces(content);
+	const target = findNote(
+		places.map((place) => place.note),
+		from,
+	);
+	if (target === undefined) return { content, changed: false };
+	const kind = input.kind ?? target.kind;
+	const expires = kind === "status" ? (input.expires ?? target.expires) : undefined;
+	const note: MemoryNote = { ...target, text: input.to, kind };
+	if (expires === undefined) delete note.expires;
+	else note.expires = expires;
+	if (stamp.by !== undefined) note.by = stamp.by;
+	if (stamp.at !== undefined) note.at = stamp.at;
+	// Content, not the stamp: an update that changes no field changes nothing, and the tool
+	// answers "already set" rather than minting an identical line with a fresher moment.
+	const same = note.text === target.text && note.kind === target.kind && note.expires === target.expires;
+	if (same) return { content, changed: false, existing: noteLabel(target), note };
+	const where = placed(places, target);
+	if (where === undefined) return { content, changed: false };
+	return { content: replaceLine(content, where.line, noteLine(note, markerOf(where.raw))), changed: true, note };
 }
 
 /**
- * Merge two notes into one: replace `first` in place with `merged` and drop `second`, so
- * the pair becomes a single bullet where the first one stood. One transform, so the
- * caller's write is atomic; a missing note or two identical names changes nothing. The
- * merging session's stamp replaces both: it is the one asserting the merged text.
+ * Merge two notes into one: the first becomes `merged` where it stands and the second goes.
+ *
+ * One transform, so the caller's write is atomic; a missing note or two identical names
+ * changes nothing. The first note's handle and key survive, because the merged belief is the
+ * one it named, and the merging session's stamp replaces both.
  */
 export function applyMerge(
 	content: string,
@@ -323,52 +370,45 @@ export function applyMerge(
 	stamp: NoteStamp = {},
 ): FileChange {
 	if (first === second) return { content, changed: false };
+	const places = readPlaces(content);
+	const notes = places.map((place) => place.note);
+	const head = findNote(notes, first);
+	const tail = findNote(notes, second);
+	if (head === undefined || tail === undefined) return { content, changed: false };
+	const note: MemoryNote = { ...head, text: merged };
+	if (stamp.by !== undefined) note.by = stamp.by;
+	if (stamp.at !== undefined) note.at = stamp.at;
 	const lines = content.split(/\r?\n/);
-	const notes = lines.map((line) => parseNote(line));
-	const named = (value: string) => notes.find((note) => note !== undefined && noteIsNamed(note, value));
-	if (named(first) === undefined || named(second) === undefined) return { content, changed: false };
-
-	let changed = false;
-	const out: string[] = [];
-	for (const line of lines) {
-		const note = parseNote(line);
-		if (note !== undefined && noteIsNamed(note, first)) {
-			const marker = BULLET_PARTS.exec(line)?.[1] ?? "- ";
-			out.push(noteLine({ text: merged, ...stamp }, marker));
-			changed = true;
-			continue;
-		}
-		if (note !== undefined && noteIsNamed(note, second)) continue;
-		out.push(line);
-	}
-
-	return changed ? { content: endWithNewline(out.join("\n")), changed: true } : { content, changed: false };
+	const headPlace = placed(places, head);
+	const tailPlace = placed(places, tail);
+	if (headPlace === undefined || tailPlace === undefined) return { content, changed: false };
+	lines[headPlace.line - 1] = noteLine(note, markerOf(headPlace.raw));
+	lines.splice(tailPlace.line - 1, 1);
+	const joined = lines.join("\n");
+	return { content: joined.endsWith("\n") ? joined : `${joined}\n`, changed: true, note };
 }
 
-/** Remove every note, keeping the header and any prose. */
+/** Remove every note, keeping the header and any prose; a heading it emptied goes too. */
 export function applyClear(content: string): FileChange {
-	let changed = false;
-	const kept = content.split(/\r?\n/).filter((line) => {
-		if (BULLET.test(line)) {
-			changed = true;
-			return false;
-		}
-		return true;
-	});
-	if (!changed) return { content, changed: false };
-	const body = kept
+	const lines = content.split(/\r?\n/);
+	const kept = lines.filter((line) => !isNoteLine(line));
+	if (kept.length === lines.length) return { content, changed: false };
+	const body = dropEmptyHeadings(kept)
 		.join("\n")
 		.replace(/\n{3,}/g, "\n\n")
 		.trim();
-	return { content: body ? endWithNewline(body) : `${HEADER}\n`, changed: true };
+	return { content: body ? endWithNewline(body) : `${STORE_HEADER}\n`, changed: true };
 }
 
-/** Owner-only: a store written before the mode was set is still wider than it claims. */
-interface MutationResult {
+export interface MutationResult {
 	entries: MemoryNote[];
 	changed: boolean;
 	/** The stored note an `add` matched, when the transform reported a duplicate. */
 	existing?: string;
+	/** The value an `add` replaced, when it landed on a live key. */
+	superseded?: SupersededNote;
+	/** The record an `add`, `update` or `merge` wrote. */
+	note?: MemoryNote;
 }
 
 /** The refusal a write gets when it would take a store past its cap. */
@@ -380,44 +420,50 @@ function overCapError(path: string, after: number): Error {
 }
 
 /**
- * Append one note to a store instead of rewriting it.
+ * Append one note to a store, or land a keyed supersede as one rewrite.
  *
- * One `O_APPEND` write is the whole publication: no temp, no rename, no read-modify-write of
- * the store's bytes, so a peer appending at the same instant keeps its line and this one keeps
- * ours. The read before it only decides — is this a duplicate, would the *landed* bytes cross
- * the cap, does an empty file need the header — and a decision that raced is a duplicate note
- * rather than a lost one.
+ * An append is one `O_APPEND` write and is the whole publication: no temp, no rename, no
+ * read-modify-write of the store's bytes, so a peer appending at the same instant keeps its
+ * line and this one keeps ours. The read before it only decides — is this a duplicate, would
+ * the *landed* bytes cross the cap, does an empty file need the header — and a decision that
+ * raced is a duplicate note rather than a lost one.
  *
- * The queue is still taken, for a narrower reason than before: it serialises this process's
- * add against its own `forget`/`update`, where a rewrite that read first would otherwise write
- * the store back without the new line.
- *
- * What an append cannot do is tidy: a store with blank lines at its end keeps them, because a
- * rewrite is the only thing that collapses them. The next `forget` or `update` does.
+ * A keyed write that lands on a live key is not an append: it goes through the atomic rewrite
+ * below, where the last assertion wins by design and the store's ceiling is checked on the
+ * result.
  */
-export async function appendMemoryNote(path: string, entry: string, stamp: NoteStamp = {}): Promise<MutationResult> {
+export async function appendMemoryNote(path: string, input: AddInput, stamp: NoteStamp = {}): Promise<MutationResult> {
 	return withFileMutationQueue(path, async () => {
 		const content = readMemoryFile(path);
-		// The decision, and the one place a note's bullet is built.
-		const planned = applyAdd(content, entry, stamp);
+		const version = readVersion(content);
+		if (version > WRITE_VERSION) throw newerStoreError(version, path);
+		const planned = applyAdd(content, input, stamp);
 		// The view is the file, not our read plus our line: a peer that appended between the two
 		// is in the store and belongs in this session's list. A peer that lands after this read
 		// is the window every `commit` already carries, whose stamp is taken from the file too.
-		const view = () => parseNotes(readMemoryFile(path));
-		if (!planned.changed) {
-			return planned.existing === undefined
-				? { entries: view(), changed: false }
-				: { entries: view(), changed: false, existing: planned.existing };
+		const view = () => parseNoteLines(readMemoryFile(path)).map((entry) => entry.note);
+		const answer = (): MutationResult => ({
+			entries: view(),
+			changed: planned.changed,
+			...(planned.existing === undefined ? {} : { existing: planned.existing }),
+			...(planned.superseded === undefined ? {} : { superseded: planned.superseded }),
+			...(planned.note === undefined ? {} : { note: planned.note }),
+		});
+		if (!planned.changed) return answer();
+		const appended = planned.appended;
+		if (appended === undefined) {
+			const after = bytes(planned.content);
+			if (after > MAX_STORE_BYTES) throw overCapError(path, after);
+			writeTextAtomic(path, upgradedHeader(planned.content), { mode: FILE_MODE });
+			return answer();
 		}
-		const prefix = content === "" ? `${HEADER}\n\n` : content.endsWith("\n") ? "" : "\n";
-		const suffix = `${prefix}${noteLine({ text: entry, ...stamp })}\n`;
-		// What lands, not what the rewrite would have collapsed: trailing blank lines stay.
-		const after = bytes(content) + bytes(suffix);
+		// What lands, not what a rewrite would have collapsed: trailing blank lines stay.
+		const after = bytes(content) + bytes(appended);
 		if (after > MAX_STORE_BYTES) throw overCapError(path, after);
 		ensurePrivateDir(dirname(path));
-		appendFileSync(path, suffix, { encoding: "utf-8", mode: FILE_MODE });
+		appendFileSync(path, appended, { encoding: "utf-8", mode: FILE_MODE });
 		tightenMode(path);
-		return { entries: view(), changed: true };
+		return answer();
 	});
 }
 
@@ -429,6 +475,9 @@ export async function appendMemoryNote(path: string, entry: string, stamp: NoteS
  * that grows the store past `MAX_STORE_BYTES` is refused, and a write that shrinks it lands
  * however large it was, so `forget`, `clear` and a trimming edit are always the way back.
  * The refusal names the file and both sizes, because deciding what to prune is the next act.
+ *
+ * A store a newer build wrote is refused before anything is transformed, so this build
+ * cannot mangle fields it does not understand.
  */
 export async function mutateMemoryFile(
 	path: string,
@@ -436,18 +485,22 @@ export async function mutateMemoryFile(
 ): Promise<MutationResult> {
 	return withFileMutationQueue(path, async () => {
 		const content = readMemoryFile(path);
+		const version = readVersion(content);
+		if (version > WRITE_VERSION) throw newerStoreError(version, path);
 		const result = transform(content);
 		if (result.changed) {
 			const before = bytes(content);
-			const after = bytes(result.content);
-			if (after > MAX_STORE_BYTES && after >= before) {
-				throw overCapError(path, after);
-			}
-			writeTextAtomic(path, result.content, { mode: FILE_MODE });
+			const next = upgradedHeader(result.content);
+			const after = bytes(next);
+			if (after > MAX_STORE_BYTES && after >= before) throw overCapError(path, after);
+			writeTextAtomic(path, next, { mode: FILE_MODE });
 		} else tightenMode(path);
-		const entries = parseNotes(result.content);
-		return result.existing === undefined
-			? { entries, changed: result.changed }
-			: { entries, changed: result.changed, existing: result.existing };
+		return {
+			entries: parseNoteLines(result.content).map((entry) => entry.note),
+			changed: result.changed,
+			...(result.existing === undefined ? {} : { existing: result.existing }),
+			...(result.superseded === undefined ? {} : { superseded: result.superseded }),
+			...(result.note === undefined ? {} : { note: result.note }),
+		};
 	});
 }
