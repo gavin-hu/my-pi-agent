@@ -93,7 +93,7 @@ describe("the overdue count a session carries", () => {
 	const OVERDUE = { count: 2, age: "2h" };
 
 	test("carries the count and the oldest age, so the page can draw what the terminal prints", () => {
-		// One session, two answers until now: `context.ts` printed `2 overdue (2h)` while the row had
+		// One session, two answers until now: `lead-context.ts` printed `2 overdue (2h)` while the row had
 		// no field to carry it, so the Team tab could never say it (#1221).
 		const view = viewOf([record({ overdue: OVERDUE })]);
 		expect(view.teammates?.map((mate) => mate.overdue)).toEqual([OVERDUE]);

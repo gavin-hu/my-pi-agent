@@ -14,15 +14,13 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { buildBoardContext, MAX_CONTEXT_CARDS, MAX_CONTEXT_CHARS } from "../extensions/board/board-context.ts";
 import {
-	buildBoardContext,
 	buildLeadContext,
 	LEAD_CONTEXT_MARKER,
-	MAX_CONTEXT_CARDS,
-	MAX_CONTEXT_CHARS,
 	MAX_LEAD_CHARS,
 	MAX_LEAD_LINES,
-} from "../extensions/board/context.ts";
+} from "../extensions/board/lead-context.ts";
 import { buildGoalContext, GOAL_CONTEXT_MARKER } from "../extensions/goal/index.ts";
 import { PLAN_MODE_MARKER, planModeContext } from "../extensions/plan/index.ts";
 import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";

@@ -17,7 +17,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { takeSeat } from "./domain/seat-lease.ts";
 import { JOIN_DOORS } from "./domain/join.ts";
-import { doorContext, MAX_CONTEXT_CHARS } from "./context.ts";
+import { doorContext, MAX_CONTEXT_CHARS } from "./board-context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import board from "./index.ts";

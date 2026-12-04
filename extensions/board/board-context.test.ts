@@ -31,7 +31,7 @@ import {
 	MAX_BULLET_CHARS,
 	MAX_CONTEXT_CARDS,
 	MAX_CONTEXT_CHARS,
-} from "./context.ts";
+} from "./board-context.ts";
 import board from "./index.ts";
 
 const temps = makeTempTracker();

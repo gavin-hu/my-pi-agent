@@ -445,7 +445,8 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
  */
 export function stubDeferred(): BoardDeferred {
 	return {
-		context: lazy(() => import("../../extensions/board/context.ts")),
+		boardContext: lazy(() => import("../../extensions/board/board-context.ts")),
+		leadContext: lazy(() => import("../../extensions/board/lead-context.ts")),
 		dispatch: lazy(() => import("../../extensions/board/domain/dispatch.ts")),
 		ended: lazy(() => import("../../extensions/board/ended.ts")),
 		enterGate: lazy(() => import("../../extensions/board/enter-gate.ts")),
