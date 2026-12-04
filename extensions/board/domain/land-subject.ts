@@ -15,7 +15,7 @@
  * 600-line bar; the bullet has gone, and the words stayed because the subject still earns them.
  */
 
-import { posixPath } from "../../../lib/core/path.ts";
+import { lastSegment, posixPath } from "../../../lib/core/path.ts";
 import type { Card } from "../../../lib/board/card.ts";
 
 /**
@@ -43,6 +43,14 @@ function extensionOf(path: string): string | undefined {
  */
 function isWorkingDir(path: string): boolean {
 	return path === ".pi" || path.startsWith(".pi/");
+}
+
+/**
+ * Whether a hint names a directory: it stands for every file under it, where a hint naming one file
+ * is a single vote. A card's directory hints carry no extension, which is what this reads.
+ */
+function isDirHint(path: string): boolean {
+	return !lastSegment(path).includes(".");
 }
 
 /** A path's top-level directory, or `undefined` for a file at the repository root. */
@@ -109,7 +117,10 @@ function namedElsewhere(path: string, name: string): string | undefined {
  * because a card whose paths are directories names it just as clearly as one whose paths are files.
  * That hint is the surface rather than one vote in the count above: it names every file under it,
  * so no list of riders outvotes it — #1183's `extensions/plan` stood for 34 changed files and lost
- * 1-to-4 to four doc and asset paths, landing `merge(docs)` over a plan feature.
+ * 1-to-4 to four doc and asset paths, landing `merge(docs)` over a plan feature. The directory is the
+ * fact, not the exact name: a hint one level down — `extensions/bytefly/panel` — names every file under
+ * it just the same, and #1330 landed `merge(test)` because the count rung read it as one vote and four
+ * doc paths outvoted it. A hint naming a file under the extension stays one vote.
  *
  * A path under `.pi/` is dropped before any rung reads it, because it is the worktree a card is
  * edited in rather than a surface: the write boundary needs the hint in `paths`, and no reader
@@ -150,10 +161,12 @@ function readScope(card: Pick<Card, "title" | "paths">): ScopeReading {
 			const elsewhere = paths.filter(
 				(path) => namedElsewhere(path, first) !== undefined && !(own && areaOf(path) === "test"),
 			).length;
-			// A hint that is the extension's own directory names every file under it, so it is the surface
-			// rather than one vote in this count: #1183's `extensions/plan` stood for 34 changed files and
-			// lost 1-to-4 to its riders, while #931's `extensions/wechat/boundary.test.ts` was one file.
-			const whole = paths.includes(`extensions/${first}`);
+			// A hint that names a directory under the extension stands for every file under it, so it is the
+			// surface rather than one vote in this count: #1183's `extensions/plan` stood for 34 changed files
+			// and lost 1-to-4 to its riders, while #931's `extensions/wechat/boundary.test.ts` was one file.
+			// The directory can sit below the root: #1330's `extensions/bytefly/panel`.
+			const hint = `extensions/${first}`;
+			const whole = paths.some((path) => path === hint || (path.startsWith(`${hint}/`) && isDirHint(path)));
 			if (whole || names.length >= elsewhere) return { scope: first, surfaces, titled };
 		}
 	}
