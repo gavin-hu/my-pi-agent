@@ -427,7 +427,9 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	],
 	wechat: [
 		"boundary",
-		"bridge",
+		"bridge/command",
+		"bridge/transport",
+		"bridge/turn",
 		"bridge-durability",
 		"bridge-lock",
 		"config",

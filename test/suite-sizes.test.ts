@@ -113,7 +113,6 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	"lib/tui/layout.test.ts": { lines: 502, setups: 12 },
 	"lib/web/web.test.ts": { lines: 639, setups: 8 },
 	"scripts/screenshots.test.ts": { lines: 683, setups: 13 },
-	"extensions/wechat/bridge.test.ts": { lines: 1180, setups: 8 },
 	"extensions/wechat/commands/commands.test.ts": { lines: 760, setups: 13 },
 	"extensions/wechat/conversation/turn.test.ts": { lines: 529, setups: 1 },
 	"extensions/wechat/transport/client.test.ts": { lines: 691, setups: 15 },
