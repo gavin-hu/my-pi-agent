@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import type { Doc } from "../../../test/helpers/board-dom.ts";
-import { CORE, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { CORE, seedWorkingBoard, seatFor } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import {
@@ -255,5 +255,65 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		expect(BOARD_CLIENT_JS).toContain("data-at-label");
 		expect(BOARD_CLIENT_JS).not.toContain("data-at-spoken");
 		expect(BOARD_CLIENT_JS).toContain("function speak(node) {");
+	});
+});
+
+describe.skipIf(CHROME === undefined)("the seat with nobody in it", () => {
+	/** The sliver of a row this case reads: one attribute, or a stamp inside it. */
+	interface VacancyPill {
+		textContent: string | null;
+		getAttribute(name: string): string | null;
+		querySelector(selector: string): { getAttribute(name: string): string | null } | null;
+	}
+
+	/** A board whose lease had already run out when the page read it. */
+	let vacant: BoardBrowser;
+
+	beforeAll(async () => {
+		vacant = await openBoardBrowser({
+			now: clock.now,
+			// Taken long enough ago that the lease is over: a lapse is the ordinary case — ten minutes
+			// after the holder stops renewing — and it was the one the column drew as silence (#1329).
+			seed: async (store, now) => {
+				await seedWorkingBoard(store, now);
+				await seatFor(store, "s-peer", now - 30 * 60_000);
+			},
+			roster: sessions,
+			display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/agent-age" },
+		});
+	}, HOOK_MS);
+
+	afterAll(async () => {
+		await vacant?.close();
+	}, HOOK_MS);
+
+	test("says the office is free, where the lead's row would have been", async () => {
+		const page = await vacant.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team [data-seat='vacant']", { timeout: PAINT_MS });
+		await drawn(page);
+		// No row wears the lead's mark, because the lease that made one is over — and that is the state
+		// the page used to draw as nothing at all, over a queue only that office can clear.
+		expect(await page.$$eval("#board-team [data-lead='1']", (nodes) => nodes.length)).toBe(0);
+		// The vacancy takes the column's first place, where the lead's card would have been — and it is
+		// not one of the cards: the column counts sessions, and this row is the office they would hold.
+		const order = await page.$$eval("#board-team .board-team__agents > li", (nodes) =>
+			Array.from(nodes as ArrayLike<VacancyPill>).map((node) => node.getAttribute("data-seat")),
+		);
+		expect(order[0]).toBe("vacant");
+		// The vacancy is not one of the cards: the column counts sessions, and this row is the office
+		// they would hold.
+		expect(await page.$$eval("#board-team .board-agent[data-seat]", (nodes) => nodes.length)).toBe(0);
+		expect(await page.textContent("#board-team [data-seat='vacant'] .board-agent__name")).toBe("no one holds the seat");
+		// Its pill is what a record that is not there wears — a ring and a word, never a hue — and its
+		// age is the lease's own end, which is what tells a reader how long the queue has waited.
+		const pill = await page.$$eval("#board-team [data-seat='vacant'] .board-agent__state", (nodes) =>
+			Array.from(nodes as ArrayLike<VacancyPill>).map((node) => ({
+				text: node.textContent ?? "",
+				at: node.querySelector("[data-at]")?.getAttribute("data-at") ?? null,
+			})),
+		);
+		expect(pill[0]?.text.startsWith("unheld ")).toBe(true);
+		expect(Number(pill[0]?.at)).toBeLessThan(clock.now());
 	});
 });
