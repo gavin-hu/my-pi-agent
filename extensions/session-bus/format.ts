@@ -15,7 +15,7 @@ import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/session/mail.ts";
 import { type PeerMark, peerMark, type RosterState } from "../../lib/session/roster.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
-import type { BusMessage, ClaimRecord, SessionStatus, UnaccountedPage } from "./types.ts";
+import type { BusMessage, ClaimRecord, CursorSource, SessionStatus, UnaccountedPage } from "./types.ts";
 
 /** The separator as a glyph, for the scan that neutralizes it inside a value. */
 const SEPARATOR_GLYPH = SEPARATORS.item.trim();
@@ -261,24 +261,37 @@ export { unreadableText };
  * last row it printed as the `after` that continues it, so the advice is a call that works. A
  * caller with no cursor to offer — the notice's preview — passes none and keeps the plain
  * sentence, which is what it has done since a read could only start at the front.
+ *
+ * `note` is a line the caller owes above the rows — why the page starts where it does, when the
+ * cursor it was given was not one it could use — and it is charged to the same budget the rows are:
+ * a page that loses a row to it is still a page whose tail names the way on.
  */
 export function formatInbox(
 	messages: readonly BusMessage[],
 	waiting = 0,
 	unreadable: readonly string[] = [],
 	next?: string,
+	note?: string,
 ): ReadPage {
 	const refused = unreadableText(unreadable);
-	if (messages.length === 0) return { text: refused === "" ? "Inbox empty." : refused, shown: 0 };
-	const lines: string[] = [];
-	let used = 0;
+	if (messages.length === 0) {
+		// The note still prints: an empty inbox is exactly when a caller needs to hear that its cursor
+		// named nothing, and the empty line alone would read as "there was never anything there".
+		return {
+			text: [refused === "" ? "Inbox empty." : refused, ...(note === undefined ? [] : [note])].join("\n"),
+			shown: 0,
+		};
+	}
+	const lines: string[] = note === undefined ? [] : [note];
+	let used = note === undefined ? 0 : note.length + 1;
+	let shown = 0;
 	for (const message of messages) {
-		const line = inboxLine(message, lines.length);
-		if (lines.length > 0 && used + line.length > INBOX_BUDGET) break;
+		const line = inboxLine(message, shown);
+		if (shown > 0 && used + line.length > INBOX_BUDGET) break;
 		lines.push(line);
 		used += line.length + 1;
+		shown += 1;
 	}
-	const shown = lines.length;
 	// The unreadable files are not waiting to be read, so they are not part of what a second
 	// `read` would return: counting them here is how a tail promises mail nobody can have.
 	const more = Math.max(0, messages.length - shown + waiting - unreadable.length);
@@ -309,10 +322,42 @@ export function formatRead(
 	waiting = 0,
 	unreadable: readonly string[] = [],
 	next?: string,
+	note?: string,
 ): ReadPage {
-	const read = formatInbox(messages, waiting, unreadable, next);
+	const read = formatInbox(messages, waiting, unreadable, next, note);
 	if (read.shown === 0) return read;
 	return { ...read, text: `${read.text}\nMarked told; every file is kept, so \`read\` shows them again.` };
+}
+
+/** What a read asked to start after, and what the page did instead. */
+export interface CursorNote {
+	/** The `after` as it arrived, for the sentence. */
+	asked: string;
+	/** Whether it is a message id at all — `normalizeAfter`'s answer, not a second rule of this one. */
+	wellFormed: boolean;
+	/** The cursor the page actually started from. */
+	cursor: CursorSource;
+}
+
+/**
+ * Why a page did not start where the caller asked, for the page to print.
+ *
+ * A model passes back the id it remembers, and what it remembers is often not a cursor at all — most
+ * of all its own `send`'s `messageId`, which names the copy the peer holds and reads after nothing
+ * here. The page starts somewhere useful anyway, so the sentence does the teaching in one line:
+ * which value was refused, what kind of thing it was, and where the page started instead. Two
+ * shapes, because the two mistakes have different fixes: a value that is not an id is a caller
+ * naming the wrong field, while a well-formed id this inbox does not hold is a position the mail
+ * moved out from under. A cursor that did locate the page gets no note at all.
+ */
+export function cursorNote(note: CursorNote): string | undefined {
+	if (note.cursor === "after") return undefined;
+	const asked = `"${sanitizeLine(note.asked)}"`;
+	const why = note.wellFormed
+		? `${asked} is not a message in this inbox \u2014 a sent message's id names the copy its recipient holds, and cleared mail is gone`
+		: `${asked} is not a message id`;
+	const start = note.cursor === "resume" ? "continuing from the page I showed you last" : "showing the front";
+	return `The \`after\` ${why}; ${start}.`;
 }
 
 /**
@@ -330,9 +375,13 @@ export function formatAsk(ask: string, delivered: readonly string[]): string {
 	].join("\n");
 }
 
-/** Confirmation for a send. */
+/** Confirmation for a send. * It says `message`, and it says the id is not a read cursor: a caller that keeps the id it just sent
+ * is a caller that pages from a copy filed in some peer's inbox, and this line is where that
+ * mistake was first made — the model read `Delivered to jack (1796…)` and passed `1796…` back as
+ * `after`. The read's own tail names its cursor as `after: "…"`, so the two ids no longer read alike.
+ */
 export function formatSend(delivered: readonly string[], messageId: string): string {
 	if (delivered.length === 0) return "Delivered to 0 sessions.";
 	const names = delivered.map((label) => sanitizeLine(label)).join(", ");
-	return `Delivered to ${names} (${sanitizeLine(messageId)}).`;
+	return `Delivered to ${names} \u2014 message ${sanitizeLine(messageId)} (not a read cursor).`;
 }

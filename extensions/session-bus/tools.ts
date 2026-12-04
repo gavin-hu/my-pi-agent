@@ -18,11 +18,10 @@ import { type Static, Type } from "typebox";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/session/mail.ts";
 import { notDeliveredLine, sendOutcome } from "../../lib/session/client.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
 import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/tui/tool.ts";
-import { formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
+import { formatAsk, formatRead, formatSend, formatStatus, cursorNote } from "./format.ts";
 import {
 	ACTION_FIELDS,
 	MAX_AFTER,
@@ -226,17 +225,25 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 						// file, so this is the call for a burst the notice only previewed. Paging is the tail's own
 						// advice: a page names the id it ended on, and the next call carries it as `after`, so the
 						// whole inbox is reachable a bounded page at a time rather than the oldest page forever.
-						const after = normalizeAfter(args.after);
-						// A cursor read as absent would show the front of the inbox again — the page the caller
-						// already has — so a malformed one is refused rather than dropped.
-						if (args.after !== undefined && after === undefined) {
-							return errorResult(
-								action,
-								`after "${sanitizeLine(args.after)}" is not a message id — take one from \`details.after\`.`,
-							);
-						}
-						const page = await bus.read(normalizeLimit(args.limit), after);
-						const read = formatRead(page.mail, page.remaining, page.unreadable, page.mail.at(-1)?.id);
+						//
+						// A cursor the page cannot use is not a refusal. The runtime continues from this session's
+						// own last page, and the note says which value was refused and where the page started —
+						// the one place a model learns that an id it sent names its peer's copy and reads after
+						// nothing here. The raw value goes down rather than the normalized one, so a value that is
+						// not an id still continues the caller's page instead of starting over.
+						const page = await bus.read(normalizeLimit(args.limit), args.after);
+						const note =
+							args.after === undefined
+								? undefined
+								: cursorNote({
+										asked: args.after,
+										wellFormed: normalizeAfter(args.after) !== undefined,
+										cursor: page.cursor,
+									});
+						const read = formatRead(page.mail, page.remaining, page.unreadable, page.mail.at(-1)?.id, note);
+						// The position is the last row this session *showed*: the printed cursor when the byte budget
+						// cut the page, and the last row loaded otherwise.
+						bus.rememberPage(read.after ?? page.mail.at(-1)?.id);
 						return textResult(read.text, {
 							action,
 							messages: page.mail,
