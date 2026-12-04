@@ -193,6 +193,22 @@ describe("memory runtime", () => {
 		expect(runtime.changedBeliefs()).toEqual([]);
 	});
 
+	test("a belief that appeared is not one that moved", async () => {
+		const peer = await load(true);
+		peer.setActor("jack");
+		// A key this session has never seen: the block already carries its line, so naming it as
+		// a reassertion would report news back at the reader that it just read.
+		await peer.add("project", { text: "brand new", key: "fresh-key" });
+
+		expect(runtime.changedBeliefs()).toEqual([]);
+
+		// Gone and back is an appearance again, not a move twice: the snapshot follows the store.
+		await peer.forget("project", "fresh-key");
+		expect(runtime.changedBeliefs()).toEqual([]);
+		await peer.add("project", { text: "brand new", key: "fresh-key" });
+		expect(runtime.changedBeliefs()).toEqual([]);
+	});
+
 	test("write replaces one store's raw text for the editor", async () => {
 		await runtime.write("global", "# manual\n- written by hand\n");
 
