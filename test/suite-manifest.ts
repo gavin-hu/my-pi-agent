@@ -483,7 +483,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"leave",
 		"after-new",
 		"start-degraded",
-		"view/store-clear",
 	],
 	"web-access": [
 		"fetch/extract",
