@@ -10,7 +10,7 @@
  *
  * The heights are asserted as relations, never as numbers of pixels: the boxes are computed from
  * the type tokens, so a suite that pinned 146 would fail the day a token moved. The one absolute
- * fact is that the row clips, so nothing may be taller than the card holding it.
+ * fact is that a card is as tall as its content, so nothing may be taller than the card holding it.
  *
  * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
  */
@@ -168,6 +168,9 @@ describe.skipIf(CHROME === undefined)("the card face", () => {
 						prose: line.textContent ?? "",
 						hover: line.getAttribute("title") ?? "",
 						innerWidth: inner === null ? 0 : Math.round(inner.getBoundingClientRect().width),
+						// What the sentence needs and what the row gives it: equal unless the row clips.
+						scroll: Math.round((line as unknown as { scrollWidth: number }).scrollWidth),
+						client: Math.round((line as unknown as { clientWidth: number }).clientWidth),
 					};
 				});
 			// #3 owes a spot-check: the row draws the sentence, on one line.
@@ -175,17 +178,18 @@ describe.skipIf(CHROME === undefined)("the card face", () => {
 			expect(owed.height).toBeGreaterThan(12);
 			expect(owed.prose.length).toBeGreaterThan(10);
 			expect(owed.hover).toBe(owed.prose);
-			// #1's reason is its last note: the row is still there, one line tall, and the prose inside it
-			// is a one-pixel span — the hover and the description read it, the face does not.
+			// #1's reason is its last note: the row is still there, and the prose inside it is a
+			// one-pixel span — the hover and the description read it, the face does not.
 			const noted = await rowOf("1");
 			expect(noted.height).toBeGreaterThan(12);
 			expect(noted.prose.length).toBeGreaterThan(10);
 			expect(noted.hover).toBe(noted.prose);
 			expect(noted.innerWidth).toBeLessThanOrEqual(1);
 			// A card that owes nothing reserves the same row and says nothing in it: no words, no hover,
-			// and nothing to describe the title with.
+			// and nothing to describe the title with. The row is as tall as the sentence it draws, so a
+			// blank one is never taller than the card that owes somebody something.
 			const blank = await rowOf(nothing.id);
-			expect(blank.height).toBe(owed.height);
+			expect(blank.height).toBeLessThanOrEqual(owed.height);
 			expect(blank.prose).toBe("");
 			expect(blank.hover).toBe("");
 			const described = await page.$eval(
@@ -205,6 +209,47 @@ describe.skipIf(CHROME === undefined)("the card face", () => {
 			);
 			expect(notedDescribed).toContain("card-reason-1");
 			await page.setViewportSize({ width: 1280, height: 900 });
+		},
+		CASE_MS,
+	);
+
+	test(
+		"lets a state row finish its sentence instead of ellipsising it",
+		async () => {
+			const page = await openPage();
+			await page.waitForSelector(".board-row", { timeout: PAINT_MS });
+			// The failure this rule exists for (#1327): the row was one line with an ellipsis, so a
+			// blocked card's obligation read "waiting on the gateway owner to …" at the card's width.
+			const why =
+				"the gateway owner has not answered the retry question, and the fixture cannot be pinned until they do";
+			const held = await board.store.create({ title: "Held on a schema", paths: [] }, LEAD, clock.now());
+			// A pool card is nobody's, and only an owned card parks: claim it, then set it aside.
+			await board.store.mutate(held.id, { kind: "claim" }, LEAD, clock.now());
+			await board.store.mutate(held.id, { kind: "move", lane: "blocked", why }, LEAD, clock.now());
+			await page.reload({ waitUntil: "load" });
+			await page.waitForSelector(".board-row", { timeout: PAINT_MS });
+			const row = await page.$eval(`.board-row[data-card="${held.id}"] .bf-row__reason`, (node) => {
+				const line = node as unknown as { textContent: string | null } & {
+					getBoundingClientRect(): { height: number };
+					scrollWidth: number;
+					clientWidth: number;
+					getAttribute(name: string): string | null;
+				};
+				return {
+					height: Math.round(line.getBoundingClientRect().height),
+					prose: line.textContent ?? "",
+					hover: line.getAttribute("title") ?? "",
+					scroll: line.scrollWidth,
+					client: line.clientWidth,
+				};
+			});
+			// The record's words, whole: the holder, the kind of hand, and the reason it is parked.
+			expect(row.prose).toBe("held by " + LEAD.label + " (a session): " + why);
+			expect(row.hover).toBe(row.prose);
+			// Nothing is hidden: the row gives the sentence every column it asks for, which is the fact an
+			// ellipsis would break, and the card that holds it is still never taller than its content.
+			expect(row.scroll).toBeLessThanOrEqual(row.client + 1);
+			expect(clipped(await faces(page))).toEqual([]);
 		},
 		CASE_MS,
 	);
