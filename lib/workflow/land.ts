@@ -22,9 +22,8 @@ import type { Card } from "../board/card.ts";
 import { messageOf } from "../core/errors.ts";
 import type { RunGit } from "../git/runner.ts";
 import { type Call, firstLine, short } from "./git-call.ts";
-import { landScopeProblem, landSubject } from "./land-subject.ts";
-import { staleVerb } from "./land-verb.ts";
-import { type DeclaredSuite, declaredSuites, suiteFileOf } from "./suite-declarations.ts";
+import type { DeclaredSuite } from "./suite-declarations.ts";
+import type { LandingVerb } from "./verb.ts";
 
 /** The branch a landing writes. Fixed: the record's landing is resolved against it too. */
 export const LAND_BRANCH = "main";
@@ -59,12 +58,13 @@ export interface LandOptions {
 	/** The git seam: `createExecRunner` in production, a fake in a suite. */
 	run: RunGit;
 	/**
-	 * The verb's fingerprint as this process holds it, recomputed at land time.
+	 * The verb this landing runs: the subject, the scope check, the suite declarations and the merge,
+	 * loaded from disk at this call rather than held since the process imported them.
 	 *
-	 * The one fact a suite cannot fake through {@link RunGit}: a case says "moved" or `undefined` the
-	 * way it says "the merge conflicts", and the default is the real read of {@link VERB_SOURCES}.
+	 * Injected rather than imported because a cache-busted `import()` of this module cannot bust its
+	 * own static imports: the door loads them under the digest and hands them in here.
 	 */
-	fingerprint?: () => string | undefined;
+	verb: LandingVerb;
 	/**
 	 * The card's own record of the tree this landing was handed, or the sentence refusing it.
 	 *
@@ -113,7 +113,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	// The card's own record, before any command: a scope that names a module is the record's defect
 	// rather than the checkout's, and a card the door would write `merge(lib)` for is refused while
 	// the branch is still untouched.
-	const unnamed = landScopeProblem(card);
+	const unnamed = options.verb.landScopeProblem(card);
 	if (unnamed !== undefined) return { error: unnamed };
 	const remote = LAND_REMOTE;
 	const branch = LAND_BRANCH;
@@ -181,18 +181,15 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		};
 	}
 
-	// The verb this process holds is the one a landing would run: the files it imported are the files
-	// on disk. It is the last read-only refusal, because every check above names a remedy a holder can
-	// act on, and a stale process must not mask one.
-	const stale = staleVerb(options.fingerprint);
-	if (stale !== undefined) return { error: stale };
+	// The verb this call runs was read from disk by the door, so there is no staleness to refuse: the
+	// code that merges is the code the digest names. The board's write guard keeps its own comparison.
 
 	// The card's record of the tree it was handed, before the merge that can outlive this process: the
 	// last read-only refusal is behind it, and everything after is git's own work, with an undo.
 	const recorded = options.record === undefined ? undefined : await options.record();
 	if (recorded !== undefined) return { error: recorded };
 
-	const subject = landSubject(card);
+	const subject = options.verb.landSubject(card);
 	const merged = await call(["merge", "--no-ff", "-m", subject, branchTip.out]);
 	if (!merged.ok) {
 		// A conflict leaves a half-merge behind: abort it, so the branch is the one it was.
@@ -230,7 +227,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	// The manifest's deletion is the one a suite's removal requires, so it is judged by the suite it
 	// names: gone from the merge is a removal, still there is a rewritten record.
 	if (rows.some((row) => row.deleted > 0 && row.path === SUITE_HOTSPOT)) {
-		const suites = await removedSuitesAbove(call, base, merge);
+		const suites = await removedSuitesAbove(call, base, merge, options.verb);
 		if (suites.kind === "failed") {
 			await undo();
 			return { error: `${suites.message}: the merge was undone.` };
@@ -278,13 +275,14 @@ async function removedSuitesAbove(
 	call: (args: string[]) => Promise<Call>,
 	base: string,
 	merge: string,
+	verb: Pick<LandingVerb, "declaredSuites" | "suiteFileOf">,
 ): Promise<{ kind: "failed"; message: string } | { kind: "checked"; alive: RemovedSuite[] }> {
 	const before = await call(["show", `${base}:${SUITE_HOTSPOT}`]);
 	if (!before.ok) return { kind: "failed", message: `could not read the base manifest (${firstLine(before.out)})` };
 	const after = await call(["show", `${merge}:${SUITE_HOTSPOT}`]);
 	if (!after.ok) return { kind: "failed", message: `could not read the merge's manifest (${firstLine(after.out)})` };
-	const from = declaredSuites(before.out);
-	const to = declaredSuites(after.out);
+	const from = verb.declaredSuites(before.out);
+	const to = verb.declaredSuites(after.out);
 	if (from === undefined || to === undefined) {
 		return { kind: "failed", message: `could not read the groups ${SUITE_HOTSPOT} declares` };
 	}
@@ -301,7 +299,7 @@ async function removedSuitesAbove(
 	);
 	const alive: RemovedSuite[] = [];
 	for (const entry of removed) {
-		const path = suiteFileOf(entry.owner, entry.stem);
+		const path = verb.suiteFileOf(entry.owner, entry.stem);
 		if (files.has(path)) alive.push({ stem: entry.stem, path });
 	}
 	return { kind: "checked", alive };

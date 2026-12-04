@@ -1,6 +1,6 @@
 /**
- * The landing verb's seam, as the suites drive it: a scripted `RunGit`, the shas a case reads, and
- * the one call each case makes.
+ * The landing verb's seam, as the suites drive it: a scripted `RunGit`, the shas a case reads, the
+ * verb a call runs, and the one call each case makes.
  *
  * Shared because the verb's own suite, the append-hotspot suite and the door's suite all need the
  * same script — a second copy of `fakeGit` would be the drift the landing gate exists to refuse, and
@@ -14,6 +14,9 @@
 import { boardCard } from "./fixtures/board.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { landCard } from "../../lib/workflow/land.ts";
+import { landScopeProblem, landSubject } from "../../lib/workflow/land-subject.ts";
+import { declaredSuites, suiteFileOf } from "../../lib/workflow/suite-declarations.ts";
+import type { LandingVerb } from "../../lib/workflow/verb.ts";
 import type { RunGit } from "../../lib/git/runner.ts";
 
 export const BASE = "1111111111111111111111111111111111111111";
@@ -72,16 +75,21 @@ export const LIB_CARD: Card = boardCard("857", {
 });
 
 /**
- * What a landing is handed: the card, the checkout, the review's own evidence, and the verb's seam.
+ * The verb a suite runs when it is not testing the loader: the real modules, statically imported.
  *
- * `fingerprint` is the one fact a scripted git cannot supply, so it comes in beside the script: a
- * case says "moved" or `undefined` the way it says "the merge conflicts".
+ * The product never does this — `land-door.ts` loads them from disk per call through `verb.ts` — and
+ * a case that needs to prove *that* is `verb.test.ts`'s. Here the real code keeps a suite about the
+ * landing's order from also being a suite about module loading.
  */
-export function landingFor(
-	card: Card,
-	script: Record<string, Answer | Answer[]>,
-	fingerprint?: () => string | undefined,
-) {
+export const REAL_VERB: LandingVerb = { landCard, landSubject, landScopeProblem, declaredSuites, suiteFileOf };
+
+/**
+ * What a landing is handed: the card, the checkout, the review's own evidence, and the verb.
+ *
+ * `verb` is the one fact a scripted git cannot supply, so it comes in beside the script: a case that
+ * drives the landing's decisions hands its own, and every other case takes {@link REAL_VERB}.
+ */
+export function landingFor(card: Card, script: Record<string, Answer | Answer[]>, verb: LandingVerb = REAL_VERB) {
 	const git = fakeGit(script);
 	return {
 		git,
@@ -90,12 +98,12 @@ export function landingFor(
 			cwd: "/checkout",
 			reviewed: { sha: REVIEWED, branch: "worktree-one" },
 			run: git.run,
-			...(fingerprint === undefined ? {} : { fingerprint }),
+			verb,
 		}),
 	};
 }
 
 /** {@link landingFor} for {@link CARD}: the card nearly every case lands. */
-export function landingWith(script: Record<string, Answer | Answer[]>, fingerprint?: () => string | undefined) {
-	return landingFor(CARD, script, fingerprint);
+export function landingWith(script: Record<string, Answer | Answer[]>, verb?: LandingVerb) {
+	return landingFor(CARD, script, verb);
 }
