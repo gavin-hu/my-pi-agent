@@ -79,7 +79,8 @@ carries its age (`· 3w`), a status the days it has left (`· expires in 9d`). T
 block is reserved first and a cap never drops a policy: if policies alone pass the budget the
 block says so and names the way out. Past the cap the oldest facts go, and the tail names
 them; expired statuses are named separately. One last line names any belief a peer reasserted
-since this session loaded, so a pane whose fact moved under it can see that it did.
+since this session loaded, so a pane whose fact moved under it can see that it did — never its own
+write, which the session records as it lands it, label or no label.
 
 **The picker.** `/memory` lists notes with their scope, handle and kind; add, edit, forget,
 merge and move are in place, `s`/Tab filters by scope, `r` reloads.
