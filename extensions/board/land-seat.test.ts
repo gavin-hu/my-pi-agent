@@ -94,7 +94,7 @@ const HOLDER: SeatHolder = { id: "s-tom" };
 describe("the seat a landing asks for", () => {
 	test("lands for a session the lease names, though the mode was never entered", async () => {
 		const { pi, notify } = host();
-		// `me` carries no `seat` flag at all: this is the session `team seat take` made the lead, and
+		// `me` carries no `seat` flag at all: this is the session `/lead take` made the lead, and
 		// the door it could not use before. The lease is the whole of its claim.
 		const answer = await landCardDoor({
 			pi,

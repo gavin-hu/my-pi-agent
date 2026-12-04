@@ -108,7 +108,10 @@ describe("penRefusal", () => {
 		const told = penRefusal(PEER, "lead") ?? "";
 		expect(told).toContain("the pen is the seat's on this board");
 		expect(told).toContain("already `lead`");
-		expect(told).toContain("seat take");
+		expect(told).toContain("/lead take");
+		// The door is a command a person types, and the sentence that offered one of `board`'s actions is
+		// gone (#1315): the positive line alone would have passed while the invented action was there.
+		expect(told).not.toContain("`board` action");
 	});
 
 	test("the hand is one rule, read by the refusals and by the presentation's own line", () => {
@@ -120,7 +123,8 @@ describe("penRefusal", () => {
 		expect(penHand(PEER, "lead")).toBe("unheld");
 		expect(signNext("4", "person")).toContain("a person signs it: `/board sign 4`");
 		expect(signNext("4", "seat")).toContain("the seat signs it: `card sign 4`");
-		expect(signNext("4", "unheld")).toContain("seat take");
+		expect(signNext("4", "unheld")).toContain("/lead take");
+		expect(signNext("4", "unheld")).not.toContain("`board` action");
 	});
 
 	test("the seat may on an unattended board, and is told the setting when it may not", () => {

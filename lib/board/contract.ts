@@ -559,7 +559,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 export function signNext(id: string, hand: PenHand): string {
 	if (hand === "seat") return `the seat signs it: \`card sign ${id}\``;
 	if (hand === "unheld") {
-		return `the seat signs it, and this session holds none: \`board\` action \`seat take\`, or \`/board sign ${id}\` at a keyboard`;
+		return `the seat signs it, and this session holds none: \`/lead take\` at a keyboard, or \`/board sign ${id}\``;
 	}
 	return `a person signs it: \`/board sign ${id}\``;
 }

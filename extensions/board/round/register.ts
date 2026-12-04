@@ -7,7 +7,8 @@
  * membership or answer a question about it: `join`, `leave`, and a member's name.
  *
  * There is no `team` tool. A handoff is `card hand`, a question is `session send kind: "ask"`, and the
- * seat is `board seat` — three verbs of two nouns, each on the tool that owns the noun. What is left
+ * seat is `/lead take` — two tool verbs, each on the noun that owns it, and one command a person types.
+ * What is left
  * here is what a command alone can do: a person's door onto a team and the round it asks about.
  *
  * The bar's chip is no longer this entry's to tell: a name is a fact of the session's record, so the
