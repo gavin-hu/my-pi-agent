@@ -120,7 +120,7 @@ const BANS: Ban[] = [
 
 /**
  * The same bans, on extension, `lib/`, and `scripts/` **source** (not `.test.ts`):
- * the half of `AGENTS.md` "Code quality" a line scan can hold. The capture
+ * the half of the code-quality rules a line scan can hold. The capture
  * scripts are unshipped dev tooling, which is why they are not in `SCANNED_DIRS`
  * with the renderer and boundary scans, but they are still read as code.
  */

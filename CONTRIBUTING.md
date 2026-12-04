@@ -1,15 +1,13 @@
 # Contributing
 
 `my-pi-agent` is a Pi package of extensions, themes, skills, and shared helpers. The
-rules and their gates are in [`AGENTS.md`](./AGENTS.md), the test tiers and determinism
-rules in [`test/README.md`](./test/README.md), the dev tooling in
-[`scripts/README.md`](./scripts/README.md), and the user documentation in [`docs/`](./docs/),
-which GitHub Pages builds.
+test tiers and determinism rules are in [`test/README.md`](./test/README.md), the dev
+tooling in [`scripts/README.md`](./scripts/README.md), and the user documentation in
+[`docs/`](./docs/), which GitHub Pages builds.
 
 ## Before you start
 
 - Install [Bun](https://bun.sh) and put `git` on `PATH`.
-- Read [`AGENTS.md`](./AGENTS.md) — the rules and what holds them.
 - For a large change, open an issue so the approach is agreed.
 
 ## Checks
@@ -60,8 +58,9 @@ With the work committed and the merge checked, ask how to reconcile the branch b
 `worktree` exits (commit, merge, keep, or discard). Exiting with
 `remove: true, keepBranch: true` drops the clean worktree, keeps the branch, and reports
 the commits ahead plus the merge command; merge on the main checkout with
-`git merge --no-ff <branch>`, push, and delete the branch. Stage explicit paths;
-[`AGENTS.md`](./AGENTS.md) lists the commands never to run.
+`git merge --no-ff <branch>`, push, and delete the branch. Stage explicit paths; never
+`git add -A`, `git add .`, `git reset --hard`, `git checkout .`, `git clean -fd`,
+`git stash`, or a force-push of `main`.
 
 A file-mutating edit and the `git add` that stages it are never issued in one parallel
 tool block: the edit truncates first, so the commit records a whole file deleted while
@@ -180,7 +179,6 @@ Do not duplicate across these:
   Its navigation is `docs/_data/docs.json`, so a new page is a row there, and a page off
   the template fails its test.
 - `CONTRIBUTING.md` — this file: the contributor entry point and the release.
-- `AGENTS.md` — the machine-facing entry point: the rules, their gates, and the traps.
 - `lib/README.md`, `lib/tui/README.md`, `lib/workflow/README.md`, `scripts/README.md`,
   `test/README.md` — the deep per-area contracts, with no copy beside the code.
 
