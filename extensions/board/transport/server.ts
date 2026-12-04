@@ -20,8 +20,8 @@ import {
 import type { IdleReason } from "../../../lib/http/sink.ts";
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../../lib/core/timer.ts";
 import { createStreams, eventFrame } from "../../../lib/stream/server.ts";
-import { BOARD_BASE } from "../../../lib/workflow/page-pointer.ts";
-import type { BoardWire } from "../../../lib/workflow/view.ts";
+import { BOARD_BASE } from "../domain/page-pointer.ts";
+import type { BoardWire } from "../domain/view.ts";
 import type { PageView } from "../view/page.ts";
 import { type BoardRouterContext, handleBoardRequest } from "./router.ts";
 import { defaultWatchDirs, type WatchDirs } from "./watch.ts";

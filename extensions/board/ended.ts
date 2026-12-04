@@ -20,8 +20,8 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { holds } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
-import { laneFacts } from "../../lib/workflow/view.ts";
-import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
+import { laneFacts } from "./domain/view.ts";
+import { actorOf, type BoardSession } from "./domain/session.ts";
 import { listOf } from "../../lib/core/text.ts";
 import { presenceOf, SESSION_TTL_MS } from "../../lib/session/roster.ts";
 

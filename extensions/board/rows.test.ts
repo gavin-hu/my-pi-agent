@@ -13,7 +13,7 @@ import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { promiseEvidence } from "../../lib/board/sign.ts";
 import type { Actor } from "../../lib/board/contract.ts";
-import type { RoundSummary } from "../../lib/workflow/round.ts";
+import type { RoundSummary } from "./domain/round.ts";
 import { resultInput } from "./render.ts";
 import { boardRowLineFor } from "./rows.ts";
 

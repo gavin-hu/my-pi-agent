@@ -15,7 +15,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { Card } from "../../lib/board/card.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import type { BoardSession } from "./domain/session.ts";
 import { BOARD_COMMAND, NEXT_CANCELLED, nextRefusal, registerCommands } from "./commands.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 

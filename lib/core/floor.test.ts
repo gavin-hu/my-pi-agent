@@ -20,20 +20,12 @@ import type {} from "@earendil-works/pi-agent-core";
 import { scratchDir, useEnv, wroteConfig } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
-import { readJson, readJsonResult } from "../core/files.ts";
-import {
-	asBoolean,
-	asRecord,
-	clampInteger,
-	clampNumber,
-	cleanString,
-	optionalString,
-	stringList,
-} from "../core/value.ts";
+import { readJson, readJsonResult } from "./files.ts";
+import { asBoolean, asRecord, clampInteger, clampNumber, cleanString, optionalString, stringList } from "./value.ts";
 import { ENV_DISABLED_EXTENSIONS, ENV_OFFLINE, ENV_ROOT } from "../host/env.ts";
 
-import { escapeHtml } from "../core/escape.ts";
-import { isInside, isInsideReal, realPathOfNearest } from "../core/path.ts";
+import { escapeHtml } from "./escape.ts";
+import { isInside, isInsideReal, realPathOfNearest } from "./path.ts";
 
 const temps = makeTempTracker();
 

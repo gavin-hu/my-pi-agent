@@ -315,6 +315,12 @@
       "title": "board-triage",
       "group": "Skills",
       "summary": "Turn a board's open cards into a prioritized wave plan with evidence, without writing."
+    },
+    {
+      "path": "board-domain.md",
+      "title": "The board's domain",
+      "group": "Guides",
+      "summary": "The modules behind the board: what each one owns, and the couple it must not drift out of."
     }
   ]
 }

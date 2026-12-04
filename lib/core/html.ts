@@ -15,7 +15,7 @@
  * byte output cannot move because of this type.
  */
 
-import { escapeHtml } from "../core/escape.ts";
+import { escapeHtml } from "./escape.ts";
 
 declare const trusted: unique symbol;
 

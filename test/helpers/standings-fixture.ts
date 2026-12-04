@@ -8,7 +8,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { TeamFile } from "../../lib/workflow/team-retired.ts";
+import type { TeamFile } from "../../extensions/board/domain/team-retired.ts";
 
 /** The suite's clock: one moment, so a record's `at` is a literal a case can print. */
 export const FIXTURE_NOW = 1_000_000;

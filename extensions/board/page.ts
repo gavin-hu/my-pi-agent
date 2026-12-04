@@ -32,9 +32,9 @@ import {
 	readPointer,
 	settlePointer,
 	urlOf,
-} from "../../lib/workflow/page-pointer.ts";
-import { type BoardStore } from "../../lib/workflow/door.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+} from "./domain/page-pointer.ts";
+import { type BoardStore } from "./domain/door.ts";
+import type { BoardSession } from "./domain/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import type { BoardDeferred } from "./index.ts";

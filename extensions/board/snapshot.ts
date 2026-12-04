@@ -14,8 +14,8 @@ import type { RosterSession, TeamRead } from "../../lib/session/roster.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { Skip } from "../../lib/board/mark.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
-import { type BoardStore, plansGone } from "../../lib/workflow/door.ts";
-import { type BoardWire, boardWire, buildView, type TeammateRow } from "../../lib/workflow/view.ts";
+import { type BoardStore, plansGone } from "./domain/door.ts";
+import { type BoardWire, boardWire, buildView, type TeammateRow } from "./domain/view.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
@@ -49,7 +49,7 @@ export interface SnapshotContext {
 	 * Taken rather than imported: the page is one of two files in this entry that read the lease, and a
 	 * second `import()` here would be a second deferred site for a module the record already loads.
 	 */
-	readSeat: (dir: string) => ReturnType<typeof import("../../lib/workflow/seat-lease.ts").readSeat>;
+	readSeat: (dir: string) => ReturnType<typeof import("./domain/seat-lease.ts").readSeat>;
 	/** The team's rows, again from the record: the page and the transcript must name a session one way. */
 	namedRows: (rows: readonly RosterSession[]) => Promise<TeammateRow[]>;
 }

@@ -10,8 +10,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_CONTRACT } from "../../lib/board/contract.ts";
-import type { BoardDetails } from "../../lib/workflow/answer.ts";
-import { NOT_ON_TEAM } from "../../lib/workflow/join.ts";
+import type { BoardDetails } from "./domain/answer.ts";
+import { NOT_ON_TEAM } from "./domain/join.ts";
 import {
 	LEAD,
 	LEAD_ID,

@@ -7,7 +7,7 @@ and the rows a page draws.
 
 The direction is one way and it is a gate (`test/layering.test.ts`): nothing here reaches
 `workflow/`, an extension, or a surface. The one thing that needs the board is the retirement's
-locked write ([`../workflow/team-retired.ts`](../workflow/team-retired.ts)) — it stays above, because
+locked write ([`../../extensions/board/domain/team-retired.ts`](../../extensions/board/domain/team-retired.ts)) — it stays above, because
 a lock is board state, not a team's.
 
 | Module | Responsibility |
