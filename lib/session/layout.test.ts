@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { busPaths, storedName } from "./layout.ts";
+import { busPaths, legacyBusDir, storedName } from "./layout.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -49,5 +49,14 @@ describe("busPaths", () => {
 		expect(paths.inboxOf("s-1")).toBe(join(paths.inbox, name));
 		expect(paths.claimOf("src/a.ts")).toBe(join(paths.claims, `${storedName("src/a.ts")}.json`));
 		expect(paths.messageOf("s-1", "m-1")).toBe(join(paths.inbox, name, "m-1.json"));
+	});
+});
+
+describe("legacyBusDir", () => {
+	test("names the flat directory an older build filed the bus under", () => {
+		// The front of the bus's two layouts: `<agent dir>/session-bus/<key>` before a store was filed
+		// under a repository's identity. Every caller that resolves a bus directory hands this seam to
+		// `repoStoreDirFor`, so one body decides what the old spelling was and the copy migrates once.
+		expect(legacyBusDir("/agent")({ key: "0123456789ab" })).toBe(join("/agent", "session-bus", "0123456789ab"));
 	});
 });

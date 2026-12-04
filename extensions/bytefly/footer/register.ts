@@ -15,7 +15,7 @@
  */
 
 import { homedir } from "node:os";
-import { type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "../../../lib/host/events.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
@@ -50,19 +50,28 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
 }
 
 async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
-	const [{ openBoardSession }, { sessionRow }, { teammateOf }, { sessionIdOf }] = await Promise.all([
-		import("../../../lib/workflow/session.ts"),
-		import("../../../lib/session/roster.ts"),
-		import("../../../lib/team/teammate.ts"),
-		import("../../../lib/session/self.ts"),
-	]);
-	const session = openBoardSession(pi);
+	const [{ busDirForCwd }, { readRoster, sessionRow }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
+		await Promise.all([
+			import("../../../lib/store-paths.ts"),
+			import("../../../lib/session/roster.ts"),
+			import("../../../lib/team/teammate.ts"),
+			import("../../../lib/session/self.ts"),
+			import("../../../lib/session/hosts.ts"),
+		]);
+	// Asked once and held: the bus's directory is one per working directory, and this machine's
+	// identity is one per installation, while the bar re-reads the roster every two seconds.
+	const agentDir = getAgentDir();
+	let dir: Promise<string> | undefined;
+	let host: Promise<string | undefined> | undefined;
 	return async (ctx) => {
 		const id = sessionIdOf(ctx);
 		if (id === undefined) return null;
 		// One rule for "which row is mine": the transcript's id, else this pane. A second key is what
 		// moved under the chip when a reset replaced the transcript.
-		const row = sessionRow(await session.ownRoster(ctx.cwd), { id, pid: process.pid });
+		dir ??= busDirForCwd(pi, ctx.cwd, agentDir);
+		host ??= readHostIdentity(agentDir).then((found) => found?.id);
+		const rows = await readRoster(await dir, { host: await host });
+		const row = sessionRow(rows, { id, pid: process.pid });
 		return row === undefined ? null : (teammateOf(row.details)?.name ?? null);
 	};
 }

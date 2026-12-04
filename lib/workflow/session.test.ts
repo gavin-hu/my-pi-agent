@@ -15,8 +15,8 @@ import { billingCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ENV_ROOT } from "../host/env.ts";
 import { ensureHostIdentity } from "../session/hosts.ts";
-import { busDirFor, openBoardSession } from "./session.ts";
-import { createStore, openBoard } from "./door.ts";
+import { openBoardSession } from "./session.ts";
+import { openBoard } from "./door.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -163,13 +163,16 @@ describe("busDir", () => {
 		expect(await runtime.busDir(cwd)).toBe(join(dirname(store.dir), "session-bus"));
 	});
 
-	test("derives the bus from the store's directory, not from a key read off its name", async () => {
-		// The discriminating case: a store whose directory name is nothing like its key. The bus
-		// follows the directory it sits beside, so a store filed under an id and a bus filed under
-		// that id agree whatever the key happens to be.
+	test("files the bus beside the board it belongs to", async () => {
+		// The discriminating case: a store whose directory is nothing like its key. The bus follows the
+		// directory it sits beside, so a store filed under an id and a bus filed under that id agree
+		// whatever the key happens to be. `busDirForCwd` asks the identity once; this holds the
+		// session's half of it — that `busDir` answers the directory the store is in.
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const store = createStore(temps.track(tempDir("board-")), { key: "0123456789ab" });
-		expect(await busDirFor(agentDir, store)).toBe(join(dirname(store.dir), "session-bus"));
+		const runtime = openSession(agentDir);
+		const cwd = temps.track(tempDir("pi-cwd-"));
+		const store = await runtime.store(cwd);
+		expect(await runtime.busDir(cwd)).toBe(join(dirname(store.dir), "session-bus"));
 	});
 
 	test("resolves once per working directory", async () => {
@@ -180,25 +183,23 @@ describe("busDir", () => {
 		await first;
 	});
 
-	test("asks again after the store it is built on failed", async () => {
+	test("answers without opening the board's store", async () => {
+		// The directory is the repository's, not the board store's: a store that cannot open is not a
+		// reason to lose the roster. That independence is what lets `bytefly`'s footer read one without
+		// opening a board session, and the store's own directory was what tied the two together.
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		let attempts = 0;
 		const runtime = openBoardSession(offlinePi().pi, {
 			now: () => NOW,
 			agentDir,
-			open: async (cwd) => {
+			open: async () => {
 				attempts += 1;
-				if (attempts === 1) throw new Error("the store could not be opened");
-				return openBoard(offlinePi().pi, cwd, { agentDir });
+				throw new Error("the store could not be opened");
 			},
 		});
-		await expect(runtime.busDir("/repo/billing")).rejects.toThrow("the store could not be opened");
-		// The directory is the store's own, so the store's failure is this one's too — and the
-		// retry has to reach both, or the roster stays a rejection for the whole session.
-		expect(await runtime.busDir("/repo/billing")).toBe(
-			join(dirname((await runtime.store("/repo/billing")).dir), "session-bus"),
-		);
-		expect(attempts).toBe(2);
+		const dir = await runtime.busDir("/repo/billing");
+		expect(dir.endsWith("session-bus")).toBe(true);
+		expect(attempts, "the board's store is never opened for a bus directory").toBe(0);
 	});
 });
 
