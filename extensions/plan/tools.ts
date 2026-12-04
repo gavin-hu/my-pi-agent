@@ -30,6 +30,7 @@ import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { paint } from "../../lib/tui/tokens.ts";
 import { detailsOrLine, messageText, callLine, reuseLines } from "../../lib/tui/tool.ts";
 import { MAX_STEPS } from "./steps.ts";
+import { contractSentence, REQUIRED_SECTIONS } from "./document.ts";
 import { planRefusal } from "./tools/refusal.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
 import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
@@ -59,9 +60,9 @@ export const PlanParams = Type.Object({
 	),
 	content: Type.Optional(
 		Type.String({
-			description:
-				"`write`: the plan's body — `## Outcome`, `## Context`, `## Approach`, `## Verification`, `## Not doing`. " +
-				"With plan_path it replaces the body and keeps the promise.",
+			// The `plan_path` field's own description already says that naming it refines that file,
+			// so this field states the body it takes and nothing about the write it feeds.
+			description: `\`write\`: the plan's body — ${REQUIRED_SECTIONS.map((title) => `\`## ${title}\``).join(", ")}.`,
 		}),
 	),
 	outcome: Type.Optional(
@@ -118,17 +119,12 @@ export const PlanParams = Type.Object({
 	),
 });
 
-const DESCRIPTION =
+export const DESCRIPTION =
 	"Plan mode and the plan file it is built around, in one tool. `enter` asks the user to enter read-only plan mode; " +
 	"`write` saves the plan you designed; `exit` presents the saved plan for approval; `steps` ticks its steps off in " +
 	"place; `cancel` leaves plan mode without approving. Each action refuses outside its mode, and every field but " +
 	"`action` says which action reads it.\n\n" +
-	"`write` saves the plan as markdown over a ledger. Five sections are required, each refused by name when missing: " +
-	"`## Outcome` (the claim; it becomes the session goal), `## Context`, `## Approach` (one outcome per top-level " +
-	"item; these become the todo list), `## Verification` (a claim each, ending `— run: `cmd`` or `— judged`) and " +
-	"`## Not doing`. `## Design` and `## Visual` are expected: the review names their absence as a gap. The promise is " +
-	"the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section. A plan with " +
-	`more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.\n\n` +
+	`${contractSentence()} A plan with more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.\n\n` +
 	"`steps` sets the checkboxes of the given top-level steps of an approved plan in one write, and their todo items " +
 	"with them. Each step number matches the order the plan was approved in; a step can be marked completed or reopened. " +
 	"Only the checkboxes change; the step text is left as written. Nothing changes when any step is out of range or an " +

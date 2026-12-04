@@ -339,6 +339,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"ledger",
 		"plan-file",
 		"document",
+		"contract",
 		"compat-v1",
 		"review-gaps",
 		"document-gaps",
