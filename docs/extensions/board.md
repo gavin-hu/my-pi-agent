@@ -99,10 +99,10 @@ owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --wh
 session may lift. A word refuses a flag it does not declare, and `approve`, `review`, `delegate`, `status`, `archive`, `team`, `stop` and `--team` are the ones it retired.
 
 **Who signs.** A signature is the pen's judgement, and the pen has two hands: the keyboard, always, and —
-where `board.authority` is `lead` — the seat. The `card` tool **presents** a card with its evidence (the
-plan proof or the run), and the sign is written by `/board sign <id>` at a keyboard or `card sign <id>` by
-the seat. A session cannot sign a card it holds, a card nobody presented is refused, and the refusal names
-the hand that is missing. The sign says who heard it: quiet, not listening, or not told.
+where `board.authority` is `lead` — the seat (`/board sign <id>`, or `card sign <id>`). The `card` tool **presents**
+the evidence (plan proof or run); a session cannot sign a card it holds, a card nobody presented is refused, and
+the refusal names the missing hand. Where `board.waiver` is `lead` that pen also closes a card with no spot-check,
+naming a reason the card keeps. A sign says who heard it: quiet, not listening, or not told.
 
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/` — a card per file under `cards/`, with
 `archive/` and `ended/` beside it. A shared store is compared on every write, so it converges rather than

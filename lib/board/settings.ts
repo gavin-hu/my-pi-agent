@@ -85,6 +85,31 @@ export function readAuthoritySetting(cwd: string, options: { agentDir?: string }
 	);
 }
 
+/**
+ * Whether the pen may excuse a spot-check: the grant a card is closed under without one.
+ *
+ * Not `authority`'s word, and it does not widen it. `authority` answers who holds the pen for a
+ * judgement somebody made; a waiver is the pen deciding that no judgement is needed, and a board
+ * that could grant that to itself in the same breath as its own signature would have one switch
+ * for two claims — "I read this" and "nobody needs to". `off` is the default for the same reason
+ * `DEFAULT_AUTHORITY` is: autonomy is a decision a file makes, and here it also costs one recorded
+ * reason per card.
+ */
+export type BoardWaiver = "off" | "lead";
+
+/** Nobody may waive a spot-check until a file says so. */
+export const DEFAULT_WAIVER: BoardWaiver = "off";
+
+/** The grant a file asks for; anything this build does not know is the default, not an error. */
+export function normalizeWaiver(raw: unknown, base: BoardWaiver = DEFAULT_WAIVER): BoardWaiver {
+	return raw === "lead" || raw === "off" ? raw : base;
+}
+
+/** One board's waiver grant: the `board` section, the project's layer over the global one. */
+export function readWaiverSetting(cwd: string, options: { agentDir?: string } = {}): BoardWaiver {
+	return loadConfigSection(cwd, "board", DEFAULT_WAIVER, (raw, base) => normalizeWaiver(raw?.waiver, base), options);
+}
+
 /** What a project's `team` section says: who is on the team. */
 export interface TeamConfig {
 	/**
