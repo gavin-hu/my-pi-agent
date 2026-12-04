@@ -5,15 +5,15 @@
  * the cap diagnosis, the step-source note, and the merge summary in one place.
  */
 
-import { MAX_STEP_LENGTH, MAX_STEPS, type PlanStep, type StepUpdate } from "./doc/projections.ts";
+import { MAX_STEP_LENGTH, MAX_STEPS, type PlanStep } from "./doc/projections.ts";
 import type { TodoMerge } from "./todos.ts";
 
 /**
- * How every message names the tick-off call. One spelling, because the tool is now
- * one verb among five and a message that still spelled the old name would teach the
- * model a tool that no longer exists.
+ * How every message names the one record of progress. The plan file no longer carries a step's
+ * state, so a message that still spelled `plan` action `steps` would teach the model a verb that
+ * does not exist.
  */
-export const TICK_CALL = "`plan` action `steps`";
+export const TICK_CALL = "`todo`";
 
 /**
  * One sentence when a step is longer than the display cap. The text stays in the
@@ -33,21 +33,6 @@ export function overCap(total: number): string {
 	return `The plan has ${total} top-level steps but approval tracks at most ${MAX_STEPS}.`;
 }
 
-/** "Step 2" or "Steps 1, 2" for a set of step numbers. */
-export function stepLabel(steps: number[]): string {
-	return `${steps.length === 1 ? "Step" : "Steps"} ${steps.join(", ")}`;
-}
-
-/** "Steps 1, 2 completed; step 3 reopened" for the tool's text result. */
-export function describeUpdates(updates: StepUpdate[]): string {
-	const completed = updates.filter((update) => update.status === "completed").map((update) => update.step);
-	const pending = updates.filter((update) => update.status === "pending").map((update) => update.step);
-	const parts: string[] = [];
-	if (completed.length > 0) parts.push(`${stepLabel(completed)} completed`);
-	if (pending.length > 0) parts.push(`${stepLabel(pending)} reopened`);
-	return parts.join("; ");
-}
-
 /** What the merge did, for the approval message; `steps` is the plan's step count. */
 export function mergeSummary(merged: TodoMerge, steps: PlanStep[]): string {
 	const total = steps.length;
@@ -61,7 +46,7 @@ export function mergeSummary(merged: TodoMerge, steps: PlanStep[]): string {
 		merged.deferred > 0 ? `${merged.deferred} deferred, list full` : "",
 	].filter(Boolean);
 	const suffix = notes.length > 0 ? ` (${notes.join(", ")})` : "";
-	const tick = `Tick each one off in the file with ${TICK_CALL} as you finish it, passing the step's text as \`expected\`.`;
+	const tick = `Tick each one off with ${TICK_CALL} as you finish it.`;
 	const touched =
 		merged.stale > 0
 			? ` ${merged.stale} older item${merged.stale === 1 ? "" : "s"} no longer match${merged.stale === 1 ? "es" : ""} this plan but ${merged.stale === 1 ? "was" : "were"} left alone: ${merged.stale === 1 ? "it was" : "they were"} started or finished, so check ${merged.stale === 1 ? "it" : "them"} yourself.`

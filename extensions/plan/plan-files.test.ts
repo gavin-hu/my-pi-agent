@@ -109,7 +109,7 @@ describe("a new plan's name", () => {
 });
 
 describe("a plan's edits take turns", () => {
-	test("a tick and a comment save fired together both land", async () => {
+	test("an approval and a comment save fired together both land", async () => {
 		const root = realpathSync.native(scratchDir(temps, "pi-plan-store-"));
 		const store = repoStore(root);
 		const plan = await store.write(root, {
@@ -118,14 +118,14 @@ describe("a plan's edits take turns", () => {
 		});
 
 		await Promise.all([
-			store.setSteps(root, plan.path, [{ step: 1, status: "completed", expected: "One" }]),
+			store.write(root, { title: "Two writers", content: "second\n", planPath: plan.path }),
 			store.saveFeedback(root, plan.path, [{ anchor: 0, comment: "Looks right" }]),
 		]);
 
 		const after = readFileSync(plan.path, "utf-8");
 		// Each write rebuilt the file from its own read; without the queue one of them wrote a
 		// copy that predated the other and the later write discarded it.
-		expect(after).toContain("- [x] One");
+		expect(after).toContain("second");
 		expect(after).toContain("Looks right");
 	});
 
@@ -136,14 +136,14 @@ describe("a plan's edits take turns", () => {
 		const second = await store.write(root, { title: "Second", content: "## Steps\n- [ ] One\n" });
 
 		const [a, b] = await Promise.all([
-			store.setSteps(root, first.path, [{ step: 1, status: "completed", expected: "One" }]),
-			store.setSteps(root, second.path, [{ step: 1, status: "completed", expected: "One" }]),
+			store.write(root, { title: "First", content: "first again\n", planPath: first.path }),
+			store.write(root, { title: "Second", content: "second again\n", planPath: second.path }),
 		]);
 
-		expect(a.content).toContain("- [x] One");
-		expect(b.content).toContain("- [x] One");
-		expect(readFileSync(first.path, "utf-8")).toContain("- [x] One");
-		expect(readFileSync(second.path, "utf-8")).toContain("- [x] One");
+		expect(a.content).toContain("first again");
+		expect(b.content).toContain("second again");
+		expect(readFileSync(first.path, "utf-8")).toContain("first again");
+		expect(readFileSync(second.path, "utf-8")).toContain("second again");
 	});
 });
 
