@@ -713,6 +713,7 @@ export const ROOT_SUITES: readonly string[] = [
 	"scripts-surface",
 	"settings-coverage",
 	"shared-helpers",
+	"shared-home",
 	"site-docs",
 	"skill-bank",
 	"skill-docs",
