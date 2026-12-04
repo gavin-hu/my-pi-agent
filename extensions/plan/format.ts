@@ -5,7 +5,7 @@
  * the cap diagnosis, the step-source note, and the merge summary in one place.
  */
 
-import { MAX_STEP_LENGTH, MAX_STEPS, type PlanStep, type StepUpdate } from "./steps.ts";
+import { MAX_STEP_LENGTH, MAX_STEPS, type PlanStep, type StepUpdate } from "./doc/projections.ts";
 import type { TodoMerge } from "./todos.ts";
 
 /**

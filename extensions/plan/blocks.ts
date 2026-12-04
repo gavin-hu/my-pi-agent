@@ -21,7 +21,7 @@ import {
 	scanBlocks,
 	splitLines,
 } from "../../lib/markdown/scan.ts";
-import { FENCE } from "./headings.ts";
+import { FENCE } from "./doc/scan.ts";
 
 /** How a block is rendered and grouped. */
 export type PlanBlockKind = "heading" | "paragraph" | "list" | "code" | "quote" | "table" | "hr" | "blank";

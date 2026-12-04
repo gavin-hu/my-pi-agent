@@ -71,11 +71,13 @@ export interface DocHeading {
 	level: number;
 }
 
-/** The section as every caller names it: the heading, its lines, and the body under them. */
-export type PlanSection = DocSection;
+/** A section as navigation and comparison name it: where it starts, what it is called, what it holds. */
+export interface PlanSection extends DocHeading {
+	text: string;
+}
 
 /** One heading and the lines it governs. */
-export interface DocSection extends DocHeading {
+export interface DocSection extends PlanSection {
 	/** The section's markdown, including its heading line. */
 	text: string;
 	/** The same lines without the heading line. */
@@ -286,7 +288,7 @@ export function findSection(sections: readonly DocSection[], title: string): Doc
  * verification list stop at the next heading of any level. Both answers are today's, and both
  * come from one scan.
  */
-export function sectionBody(
+export function sectionText(
 	markdown: string,
 	title: string,
 	options: { throughDeeper?: boolean } = {},

@@ -9,12 +9,13 @@
  */
 
 import type { MarkdownTheme } from "@earendil-works/pi-tui";
-import { sectionDigests } from "../../extensions/plan/plan-text.ts";
-import type { StoredPlan } from "../../extensions/plan/plans.ts";
-import { planStepSummary } from "../../extensions/plan/steps.ts";
+import { sectionDigests } from "../../extensions/plan/doc/digest.ts";
+import { planStepSummary } from "../../extensions/plan/doc/projections.ts";
 import { PlanViewComponent, type PlanViewAction, type PlanViewOptions } from "../../extensions/plan/tui.ts";
-import type { ApprovalEffects } from "../../extensions/plan/types.ts";
 import { fakeMarkdownTheme, fakeTheme } from "./fakes.ts";
+import type { StoredPlan } from "../../extensions/plan/plans.ts";
+
+import type { ApprovalEffects } from "../../extensions/plan/types.ts";
 
 /** The demo plan the fixtures render under. */
 const DEMO_PATH = "~/.pi/agent/plans/a1f9c02/2026-10-08-1530-demo.md";

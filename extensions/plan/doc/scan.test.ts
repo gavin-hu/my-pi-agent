@@ -13,7 +13,7 @@ import {
 	itemsOf,
 	normalizeHeadingText,
 	scanDoc,
-	sectionBody,
+	sectionText,
 	sectionKeys,
 	sectionRange,
 } from "./scan.ts";
@@ -44,9 +44,9 @@ describe("the sections", () => {
 	);
 
 	test("splits at any heading, with the preamble first only when it says something", () => {
-		const scan = scanDoc(plan);
+		const scan = scanDoc(plan).sections;
 
-		expect(scan.sections.map((section) => section.title)).toEqual(["Title", "Outcome", "Details", "Context"]);
+		expect(scan.map((section) => section.title)).toEqual(["Title", "Outcome", "Details", "Context"]);
 	});
 
 	test("drops an empty preamble", () => {
@@ -57,19 +57,19 @@ describe("the sections", () => {
 	});
 
 	test("ends a prose section at the next heading of any level", () => {
-		expect(sectionBody(plan, "Outcome")).toBe("it lands");
+		expect(sectionText(plan, "Outcome")).toBe("it lands");
 	});
 
 	test("reads through a deeper heading when the caller asks for it, which is the step list's rule", () => {
-		expect(sectionBody(plan, "Outcome", { throughDeeper: true })).toBe("it lands\n### Details\ndeep");
+		expect(sectionText(plan, "Outcome", { throughDeeper: true })).toBe("it lands\n### Details\ndeep");
 		expect(sectionRange(plan, "Title", { throughDeeper: true })).toEqual({ start: 0, end: plan.split("\n").length });
 	});
 
 	test("matches a title the way every reader does, markup and case ignored", () => {
 		const marked = ["## **Outcome**", "it lands"].join("\n");
 
-		expect(sectionBody(marked, "outcome")).toBe("it lands");
-		expect(sectionBody(marked, "Nothing")).toBeUndefined();
+		expect(sectionText(marked, "outcome")).toBe("it lands");
+		expect(sectionText(marked, "Nothing")).toBeUndefined();
 	});
 
 	test("keys a repeated heading by which occurrence it is", () => {

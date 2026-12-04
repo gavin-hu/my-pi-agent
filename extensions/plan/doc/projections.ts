@@ -26,7 +26,7 @@ import {
 	itemsOf,
 	normalizeHeadingText,
 	scanDoc,
-	sectionBody,
+	sectionText,
 	sectionRange,
 	topLevel,
 	type DocItem,
@@ -119,7 +119,7 @@ function firstParagraph(text: string | undefined): string {
 
 /** The bullets of a section, as the file words them. */
 function bulletsOf(body: string, title: string): string[] {
-	return itemsOf(sectionBody(body, title) ?? "").map((item) => item.text);
+	return itemsOf(sectionText(body, title) ?? "").map((item) => item.text);
 }
 
 /**
@@ -147,7 +147,7 @@ function alternativeOf(line: string): PlanAlternative {
  * ledger's `unproven` names.
  */
 export function extractChecks(body: string): PlanCheck[] {
-	return itemsOf(sectionBody(body, "Verification") ?? "").map((item, at) => {
+	return itemsOf(sectionText(body, "Verification") ?? "").map((item, at) => {
 		const attribute = attributeOf(item.text);
 		const suffix =
 			attribute !== undefined && (attribute.key === "run" || attribute.key === "judged") ? attribute : undefined;
@@ -165,7 +165,7 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
 	const checks = extractChecks(body);
 	return {
 		promise: {
-			outcome: firstParagraph(sectionBody(body, "Outcome")),
+			outcome: firstParagraph(sectionText(body, "Outcome")),
 			checks: checks.map((check) =>
 				check.run === undefined ? { claim: check.claim } : { claim: check.claim, run: check.run },
 			),

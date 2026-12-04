@@ -2,13 +2,13 @@
  * Shared types for the plan-mode extension.
  */
 
-import type { Lazy } from "../../lib/core/lazy.ts";
-import type { PlanAnnotation } from "./feedback.ts";
-import type { SectionDigest } from "./plan-text.ts";
-import type { PlanAction } from "./runtime.ts";
+import { Lazy } from "../../lib/core/lazy.ts";
+import { PlanAnnotation } from "./feedback.ts";
+import { SectionDigest } from "./doc/digest.ts";
+import { PlanAction } from "./runtime.ts";
+import { StepUpdate } from "./doc/projections.ts";
 
 export type { PlanAction };
-import type { StepUpdate } from "./steps.ts";
 
 /**
  * The four modules the plan entry reaches only from a call, one loader each.

@@ -12,8 +12,7 @@ import { basename } from "node:path";
 import { callTool, resultText } from "../../../test/helpers/tools.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
 import { remoteCtx } from "../../../test/helpers/remote-ui.ts";
-import type { PlanAnnotation } from "../feedback.ts";
-import { sectionDigests } from "../plan-text.ts";
+import { sectionDigests } from "../doc/digest.ts";
 import { PLAN_REVIEW_TIMEOUT_MS } from "../review.ts";
 import {
 	planAgentScope,
@@ -25,6 +24,8 @@ import {
 	enterPlanThroughTool,
 	savePlanThroughTool,
 } from "../../../test/helpers/plan-tool.ts";
+
+import type { PlanAnnotation } from "../feedback.ts";
 
 /** The agent-dir scope is registered by the helper, so this suite holds one home for its plans. */
 planAgentScope("pi-plan-exit-review-agent-");

@@ -18,7 +18,7 @@
  * exactly as they wrote it.
  */
 
-import { readPlanDocument } from "./document.ts";
+import { readPlanDocument } from "./doc/projections.ts";
 import { normalizeAuthor } from "./feedback.ts";
 import { renderLedger } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";

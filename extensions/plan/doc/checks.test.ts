@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { extractChecks } from "./verification.ts";
+import { extractChecks } from "./projections.ts";
 
 /** A plan body holding one `## Verification` section. */
 function body(list: string): string {
