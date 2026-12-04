@@ -80,7 +80,10 @@ names no directory — a branch name where the worktree's own does — is refuse
 not sign a card it holds — it releases it first — and the pen is a session's only where `board.authority` says
 `lead` and it holds the seat; every refusal names the hand that is missing. `sign` runs nothing: the run it signs is the
 presentation's. A sign that the card has outgrown is re-made by presenting again; a sign a
-card no longer owes is refused rather than silently kept.
+card no longer owes is refused rather than silently kept. Where `board.waiver` is `lead`, `sign` with
+`override` closes the card without a spot-check instead: the record says `byInstruction` and the reason,
+the presentation is left standing so the person's own look can still replace it, and the merge proof is
+what vouches for the tree.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and
 the shell, which is judged by lane rather than by path. A card in `plan`, `blocked`, or the pool refuses those

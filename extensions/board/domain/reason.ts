@@ -34,6 +34,7 @@ export const REASON_KINDS = [
 	"approval",
 	"executing",
 	"review",
+	"waived",
 	"done",
 	"note",
 ] as const;
@@ -136,6 +137,13 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 			// in beside this one): a sign the card outgrew and one a reclaim carried in from an earlier
 			// execution are both stale, and the line names the reader's next move either way.
 			const current = speaks(card, "review");
+			const why = card.review.byInstruction;
+			// A waiver is not a spot-check, so the line says who excused it and why — and a live waiver is
+			// merely true of the card (`waived` is muted), while an outgrown one asks the pen again.
+			if (why !== undefined) {
+				if (current !== undefined) return { kind: "waived", text: "waived by " + current.by + " — " + why };
+				return { kind: "review", text: "waived by " + card.review.by + " — waive it again, or spot-check it" };
+			}
 			if (current !== undefined) return { kind: "review", text: "spot-checked by " + current.by };
 			return { kind: "review", text: "spot-checked by " + card.review.by + " — review again" };
 		}

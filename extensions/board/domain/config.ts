@@ -19,11 +19,14 @@
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
+	DEFAULT_WAIVER,
 	DEFAULT_WIP,
 	readAuthoritySetting,
 	readTeamConfig,
+	readWaiverSetting,
 	readWipSettings,
 	type BoardAuthority,
+	type BoardWaiver,
 	type TeamConfig,
 	type WipLimits,
 } from "../../../lib/board/settings.ts";
@@ -35,6 +38,8 @@ export interface BoardConfig extends TeamConfig {
 	wip: WipLimits;
 	/** Who answers the pen: the person at the keyboard, or the lead's own judgement. */
 	authority: BoardAuthority;
+	/** Whether that pen may excuse a spot-check, or nobody may: `off` until a file says `lead`. */
+	waiver: BoardWaiver;
 }
 
 /** A board's settings when nobody said otherwise: the default team, the limits, and a person's pen. */
@@ -42,6 +47,7 @@ export const DEFAULT_BOARD_CONFIG: BoardConfig = {
 	...DEFAULT_TEAM_CONFIG,
 	wip: DEFAULT_WIP,
 	authority: DEFAULT_AUTHORITY,
+	waiver: DEFAULT_WAIVER,
 };
 
 /**
@@ -60,6 +66,7 @@ export function boardConfigNow(cwd: string, options: { agentDir?: string } = {})
 		...readTeamConfig(cwd, options),
 		wip: readWipSettings(cwd, options),
 		authority: readAuthoritySetting(cwd, options),
+		waiver: readWaiverSetting(cwd, options),
 	};
 }
 
