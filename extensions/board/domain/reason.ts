@@ -21,6 +21,7 @@ import { ageWords, pageSource } from "../../../lib/core/text.ts";
 
 import { type Card } from "../../../lib/board/card.ts";
 import { speaks } from "../../../lib/board/sign.ts";
+import { heldSentence } from "./round-text.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
 export const REASON_KINDS = [
@@ -78,13 +79,12 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 	const last = card.notes.length > 0 ? card.notes[card.notes.length - 1] : undefined;
 	if (card.lane === "blocked") {
 		// The record, never the note (#1327): the park is what the door that set it wrote, and it is
-		// the one fact a reader acts on. A card in this lane has a waiting by construction (the lane
-		// rule says so), so one without is a file somebody edited -- and then the honest line says so
-		// rather than reaching for history. The kind is the brake: a person's hold is the one park a
-		// session may not lift, so the sentence names which it is.
-		if (card.waiting === undefined) return { kind: "blocked", text: "blocked, with nothing recorded" };
-		const held = card.waiting.person === true ? "a person" : "a session";
-		return { kind: "blocked", text: "held by " + card.waiting.by + " (" + held + "): " + card.waiting.why };
+		// the one fact a reader acts on. The sentence is the round's own (`round-text.ts`'s `heldSentence`),
+		// so the face and the queue cannot describe one park two ways. A card in this lane has a block
+		// by construction (the lane rule says so), so one without is a file somebody edited -- and then
+		// the honest line says so rather than reaching for history.
+		const block = heldSentence(card);
+		return { kind: "blocked", text: block ?? "blocked, with nothing recorded" };
 	}
 	if (card.lane === "backlog") {
 		// The park outranks an offer and a note, because it is the decision the card is under: a

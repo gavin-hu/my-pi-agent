@@ -12,6 +12,7 @@ import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.t
 import { type Card } from "../../../lib/board/card.ts";
 import { promiseEvidence, speaks } from "../../../lib/board/sign.ts";
 import { REASON_FOR_JS, REASON_KINDS, reasonFor } from "./reason.ts";
+import { heldSentence } from "./round-text.ts";
 
 const NOW = 1_000_000;
 /** The clock a caller supplies: the page passes its own, the transcript the snapshot's. */
@@ -196,9 +197,9 @@ describe("REASON_FOR_JS", () => {
 	});
 
 	test("answers what the module answers, with no imports to reach for", () => {
-		// The two helpers the execute lane asks are passed in as the page holds them: a var in the
-		// fragment's own scope, spliced from the same module bodies `client.ts` hands it.
-		const browser = new Function("speaks", `return (${REASON_FOR_JS});`)(speaks) as (
+		// The helpers the body asks are passed in as the page holds them: a var in the fragment's own
+		// scope, spliced from the same module bodies `client.ts` hands it.
+		const browser = new Function("speaks", "heldSentence", `return (${REASON_FOR_JS});`)(speaks, heldSentence) as (
 			card: Card,
 			ago: (at: number) => string,
 		) => { kind: string; text: string } | undefined;
