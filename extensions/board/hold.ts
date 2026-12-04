@@ -4,7 +4,7 @@
  * The lead's stop is a park recorded with the session's name, and the pen lifts it because the pen made
  * it (#1133). A person's word is not the pen's: an unattended board may decide everything except that a
  * human said "not this one, not yet", so the record carries `byPerson` and both `mayMove` and `decide`
- * refuse it. That is the whole reason this word exists rather than a flag on `card move` — the brake has
+ * refuse it. That is the whole reason this word exists rather than a flag on `card advance` — the brake has
  * to outlive the session that typed it, and it has to be unliftable by the model reading the transcript.
  *
  * The write is the store's own `mutate` with the move the tool would make, so the transition, the
