@@ -9,7 +9,6 @@
 
 import { ARROW, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
-import { clip } from "../../lib/tui/fit.ts";
 import { ageOf, daysUntil, isExpired, kindOf, noteHandle, type NoteProblem } from "./record.ts";
 import {
 	noteLabel,
@@ -391,18 +390,10 @@ export function groupDigits(value: number): string {
 	return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-/** Columns of a note's opening the doctor quotes beside its line and length. */
-const PROBLEM_NOTE_WIDTH = 40;
-
 /**
  * One over-cap note as the load warning says it: the store, the line, the length,
  * the cap it broke, and the two commands that fix it without losing the note.
  */
 export function noteProblemText(scope: MemoryScope, problem: NoteProblem, cap: number): string {
 	return `${scopeLabel(scope)} line ${problem.line} is ${groupDigits(problem.length)} characters; the limit is ${groupDigits(cap)} — /memory edit or /memory forget`;
-}
-
-/** The doctor's line for that note: where it is, how long it is, and its opening words. */
-export function noteProblemDetail(problem: NoteProblem): string {
-	return `line ${problem.line} · ${groupDigits(problem.length)} characters · "${clip(problem.note.text, PROBLEM_NOTE_WIDTH)}"`;
 }
