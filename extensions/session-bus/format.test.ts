@@ -286,8 +286,8 @@ describe("inbox", () => {
 });
 
 describe("confirmations", () => {
-	test("names the recipients a send reached", () => {
-		expect(formatSend(["backend"], "100-abcd")).toBe("Delivered to backend (100-abcd).");
+	test("names the recipients a send reached, and that its id is not a cursor", () => {
+		expect(formatSend(["backend"], "100-abcd")).toBe("Delivered to backend — message 100-abcd (not a read cursor).");
 		expect(formatSend([], "100-abcd")).toBe("Delivered to 0 sessions.");
 	});
 });
@@ -324,7 +324,7 @@ describe("untrusted text", () => {
 	});
 
 	test("a delivered label is flattened too", () => {
-		expect(formatSend(["back\nend"], "100-abcd")).toBe("Delivered to back end (100-abcd).");
+		expect(formatSend(["back\nend"], "100-abcd")).toBe("Delivered to back end — message 100-abcd (not a read cursor).");
 	});
 });
 

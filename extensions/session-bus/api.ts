@@ -218,9 +218,21 @@ export interface SessionChannel {
 	 * The one read of the mail there is: the count falls because the mail reached the model, and every
 	 * file is kept — a burst a notice only previewed is read again rather than eaten. `after` is the id
 	 * the last page ended on, so a backlog is read a page at a time by carrying the page's own cursor
-	 * back in.
+	 * back in; it is normalized here, so a value that is not a message id, or one this inbox does not
+	 * hold, continues from this session's own last page instead of refusing the read. The answer's
+	 * `cursor` names the one that located the page, and the door words it — a caller that named a
+	 * cursor does not have to be right about it.
 	 */
 	read(limit?: number, after?: string): Promise<InboxPeek>;
+	/**
+	 * The row the page a caller printed ended on, so a later cursor it cannot use continues there.
+	 *
+	 * The formatting side owns this word because the page the store returns is bounded by `limit`
+	 * while the text the model saw is bounded by bytes as well: a position on a row the byte budget
+	 * cut would skip it. `read` sets it from the page's last loaded row for a caller that never
+	 * formats, and the door overrides it in the same call.
+	 */
+	rememberPage(after: string | undefined): void;
 	/** Whether the armed watch asked for a triggered turn; the settle retry reads it. */
 	wantsWake(): boolean;
 	/** A run began: stamp the record, so a peer reads this session as at work. */

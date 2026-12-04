@@ -103,6 +103,7 @@ describe("inbox", () => {
 			unread: new Set(["100-a"]),
 			unreadable: [],
 			remaining: 1,
+			cursor: "front",
 		});
 		expect(await untoldOf(store.dir, "s2")).toBe(1);
 		expect((await store.peek("s2", { limit: 10 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
@@ -179,7 +180,7 @@ describe("inbox", () => {
 
 		// Both reads name it: a board polling every second would otherwise pass it off as
 		// empty inbox space, and the id it holds stays in the peek's set while its file is here.
-		const peeked = { mail: [], unread: new Set(["100-a"]), unreadable: [file], remaining: 1 };
+		const peeked = { mail: [], unread: new Set(["100-a"]), unreadable: [file], remaining: 1, cursor: "front" as const };
 		expect(await store.peek("s2", { limit: 10 })).toEqual(peeked);
 		expect(await store.peek("s2", { limit: 10 })).toEqual(peeked);
 

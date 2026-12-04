@@ -29,6 +29,7 @@ import type {
 	DiscardResult,
 	InboxPeek,
 	LapsedClaims,
+	PeekOptions,
 	SessionRecord,
 } from "./types.ts";
 
@@ -77,11 +78,10 @@ export interface BusStore {
 	 * Read up to `limit` messages from a recipient's inbox, skipping the ids the caller already has and
 	 * keeping every file, with every id still unread.
 	 *
-	 * `after` names the message the last page ended on: the walk starts one past it, so a backlog is
-	 * reachable a bounded page at a time. An id the inbox no longer holds is refused rather than read
-	 * as the front, which would show the page the caller already has.
+	 * `after` names the message the last page ended on, so a backlog is reachable a page at a time. A
+	 * cursor the inbox does not hold is not refused: `resumeFrom` is tried next, and the answer says which.
 	 */
-	peek(id: string, options: { limit: number; known?: ReadonlySet<string>; after?: string }): Promise<InboxPeek>;
+	peek(id: string, options: PeekOptions): Promise<InboxPeek>;
 	/**
 	 * Remove the mail `ids` name from this session's inbox and the inboxes no record holds, and name
 	 * what stayed: another record's copy stays where its reader can return it.
