@@ -62,8 +62,9 @@ the team knows this session by — the label a join settled for it, the page's s
 `/board` — read from the session's own record, so a `/new` or a `/reload` draws it again on
 the next frame instead of losing it. Pi's own session name never stands
 in, so a session that has not joined draws no chip. A join draws it on the frame the command
-returns and an exit clears it there, without waiting for a turn; a row that goes quiet stops
-naming a teammate within two seconds. A project states its team in `bytefly.json`'s
+returns and an exit clears it there, without waiting for a turn; a record whose process has ended
+stops naming a teammate within two seconds, while one whose heartbeat merely aged does not, because
+a paused pane whose process still runs is still on the team. A project states its team in `bytefly.json`'s
 `team` section (the **Teammates** row); one that states none gets five names, a `[]` is how a
 project draws no chip, and a name a join takes is drawn while its session is on
 the bus. Each turn closes

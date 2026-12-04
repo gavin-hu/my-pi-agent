@@ -6,12 +6,13 @@
  * configuration is read once per install, so starting a new session or changing the session
  * tree is how an edited `bytefly.json` is picked up. Nothing watches the file.
  *
- * The teammate chip is a read, not a message. The bar asks the roster for the row that is this
- * session's own — by the transcript's id, else by this pane — and draws the name that row carries:
- * a `/new` moves the transcript's id while the row keeps the one it minted (#915), so a bar keyed
- * on the transcript loses the chip and a row read cannot. The channel between extensions carries
- * one fact, "the row changed, look again" (`lib/host/events.ts`), and a two-second tick covers the
- * rest, so a row that goes quiet stops naming a teammate without anything announcing it.
+ * The teammate chip is a read, not a message. The bar asks the roster for this session's membership
+ * — one rule, `lib/session/membership.ts`'s — and draws the name of the row it is, while that row's
+ * process is still one: a `/new` moves the transcript's id while the row keeps the one it minted
+ * (#915), so a bar keyed on the transcript loses the chip and the pane's row read cannot. The channel
+ * between extensions carries one fact, "the row changed, look again" (`lib/host/events.ts`), and a
+ * two-second tick covers the rest, so a row that goes quiet stops naming a teammate without anything
+ * announcing it.
  */
 
 import { homedir } from "node:os";
@@ -49,11 +50,21 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
 	return async (ctx) => (await (reader ??= createRosterReader(pi)))(ctx);
 }
 
+/**
+ * The chip's answer: `lib/session/membership.ts`'s, and the row's name only while it is a membership.
+ *
+ * One rule, asked by the bar and by `/lead` alike — which is the point: a name drawn from a record
+ * whose process has ended was a chip the gate would refuse, and this reader used to take the row's
+ * name alone, so the two surfaces disagreed for the life of the record. A read that does not name
+ * this machine cannot vouch for any row (`recordFacts` calls every hosted one foreign), so it draws
+ * nothing rather than guessing.
+ */
 async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
-	const [{ busDirForCwd }, { readRoster, sessionRow }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
+	const [{ busDirForCwd }, { readRoster }, { membershipOf }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
 		await Promise.all([
 			import("../../../lib/store-paths.ts"),
 			import("../../../lib/session/roster.ts"),
+			import("../../../lib/session/membership.ts"),
 			import("../../../lib/team/teammate.ts"),
 			import("../../../lib/session/self.ts"),
 			import("../../../lib/session/hosts.ts"),
@@ -66,13 +77,11 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 	return async (ctx) => {
 		const id = sessionIdOf(ctx);
 		if (id === undefined) return null;
-		// One rule for "which row is mine": the transcript's id, else this pane. A second key is what
-		// moved under the chip when a reset replaced the transcript.
 		dir ??= busDirForCwd(pi, ctx.cwd, agentDir);
 		host ??= readHostIdentity(agentDir).then((found) => found?.id);
 		const rows = await readRoster(await dir, { host: await host });
-		const row = sessionRow(rows, { id, pid: process.pid });
-		return row === undefined ? null : (teammateOf(row.details)?.name ?? null);
+		const membership = membershipOf(rows, { id, pid: process.pid }, Date.now());
+		return membership.kind === "member" ? (teammateOf(membership.row.details)?.name ?? null) : null;
 	};
 }
 
