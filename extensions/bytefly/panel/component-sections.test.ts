@@ -12,7 +12,7 @@ import { buildPanel, enabledItem, focusPanel, selectedLine } from "../../../test
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import type { Settings } from "../picker/types.ts";
-import { settingViews } from "./settings.ts";
+import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 import { groupAt, settingEntries } from "./tui/entries.ts";
 import { tabsLine } from "./tui/frame.ts";
@@ -38,7 +38,7 @@ describe("PanelComponent sections", () => {
 		expect(text).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(text).toContain(`${ROLE_SGR.other}Skills`);
 		expect(text).toContain(`${ROLE_SGR.accent}Settings`);
-		expect(text).toContain(`${ROLE_SGR.other} 15`);
+		expect(text).toContain(`${ROLE_SGR.other} ${MAX_SETTING_ROWS}`);
 		expect(text).toContain("Startup screen");
 		expect(text).toContain("Desktop notifications");
 		expect(text).toContain("When a watcher matches");
@@ -113,7 +113,7 @@ describe("PanelComponent sections", () => {
 		const refused = component.render(80).join("\n");
 		expect(refused).toContain("Project is not trusted");
 		expect(refused).toContain("scope: Global");
-		expect(refused).toContain("Settings 15");
+		expect(refused).toContain(`Settings ${MAX_SETTING_ROWS}`);
 		expect(refused).not.toContain("Esc close");
 
 		component.handleInput("j");

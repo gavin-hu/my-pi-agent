@@ -88,7 +88,7 @@ const SECTIONS: readonly SectionCase[] = [
 			authority: normalizeAuthority(raw.authority, DEFAULT_AUTHORITY),
 			waiver: normalizeWaiver(raw.waiver, DEFAULT_WAIVER),
 		}),
-		jsonOnly: { waiver: "the screen's catalogue is at its row ceiling, so it is set in bytefly.json" },
+		jsonOnly: {},
 	},
 	{
 		// The team is its own section: the lead whose signature the gates take, and its names.
