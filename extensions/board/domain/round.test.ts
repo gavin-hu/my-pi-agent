@@ -167,6 +167,31 @@ describe("buildRound", () => {
 		expect(round.unreviewed.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
+	test("a request speaks only in a lane that can write its signature", () => {
+		// #1332: a released card kept the present its holder had made, so the round listed it as unassigned
+		// and requested at once, and the seat's OWED line named a keystroke the lane refuses. The ask is
+		// the lane's, so the pool, a park and the history answer nothing.
+		const loose = card("1", { lane: "backlog", contract: PRESENTED });
+		const parked = card("2", {
+			lane: "blocked",
+			owner: { id: "s-2", label: "billing-core" },
+			waiting: { why: "legal signs", by: "gavin", at: NOW },
+			contract: PRESENTED,
+		});
+		const finished = card("3", {
+			lane: "done",
+			owner: { id: "s-3", label: "billing-core" },
+			landed: { sha: "1d3a8ce", at: NOW },
+			contract: PRESENTED,
+		});
+		const round = buildRound([loose, parked, finished], NOW);
+		expect(round.requested).toEqual([]);
+		expect(round.unassigned.map((entry) => entry.id)).toEqual(["1"]);
+		// The two lanes that can give the signature still count: plan's approval and execute's run.
+		const asked = [planned("4", PRESENTED), doing("5", { contract: PRESENTED })];
+		expect(buildRound(asked, NOW).requested.map((entry) => entry.id)).toEqual(["4", "5"]);
+	});
+
 	test("an executing card with nothing presented owes no spot-check", () => {
 		// #1274: the lane alone is not the fact. A card that has only just entered `execute` has no run
 		// to review, and the sign OWED would invite is refused on a tree that carries no work — so the

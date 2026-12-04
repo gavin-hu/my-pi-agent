@@ -145,6 +145,12 @@ describe("buildLeadContext", () => {
 		expect(text).not.toContain("unread");
 	});
 
+	test("counts the presentations a keystroke can answer, and names none it cannot", () => {
+		// The clause the seat acts on (#1332): the round counts only a request whose lane can write the
+		// signature, so a released card's leftover ask never reaches this line.
+		expect(buildLeadContext({ ...EMPTY, requested: ["#853"] })).toContain("OWED: 1 presented.");
+	});
+
 	test("names the seat's own mail and the three groups only it can sign", () => {
 		const text = buildLeadContext({ ...EMPTY, mail: 2, approve: ["#12"], review: ["#9"], untold: ["#3"] });
 		// Cheapest first: the mail, then a keystroke, a read, a run and a re-sign.

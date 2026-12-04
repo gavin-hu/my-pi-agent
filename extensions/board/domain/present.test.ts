@@ -6,7 +6,7 @@
  * `signs.test.ts`'s, and the sentences a refusal is written with are `lead.test.ts`'s.
  */
 
-import { contractAnswered, liveRequest, requestRefusal, signOfLane } from "./signs.ts";
+import { withoutRequest, liveRequest, requestRefusal, signOfLane } from "./signs.ts";
 import { describe, expect, test } from "bun:test";
 import { type Card } from "../../../lib/board/card.ts";
 import {
@@ -135,6 +135,20 @@ describe("the request a sign answers", () => {
 		expect(liveRequest(replanned)).toBeUndefined();
 	});
 
+	test("a request speaks only in a lane that can write its sign", () => {
+		// A card in the pool, a park or the history has no signature to give (`signOfLane` answers nothing
+		// for those lanes), so the present it still carries is not an ask a reader may answer: the round's
+		// `requested` and the seat's `OWED:` line count what can be signed, never what a record happens to
+		// hold (#1332). A parked card's ask comes back with it, which is why this is the lane and not a
+		// deletion.
+		const card = written();
+		const asked = stepOf(card, presentOf(card), CORE);
+		expect(liveRequest(asked)?.by).toBe(CORE.label);
+		for (const lane of ["backlog", "blocked", "done"] as const) {
+			expect(liveRequest({ ...asked, lane })).toBeUndefined();
+		}
+	});
+
 	test("the person's word is refused before anything was presented, naming the call that would", () => {
 		expect(requestRefusal(written())).toBe(
 			"#4 has nothing presented: `card` action `present` asks, and this word signs it.",
@@ -154,13 +168,30 @@ describe("the request a sign answers", () => {
 		);
 	});
 
-	test("a sign clears the presentation it contractAnswered, and a card without one is left alone", () => {
+	test("a release takes the present with it, and leaves the contract and its approval", () => {
+		// The ask is the lane's, so the pool may not keep it (#1332). What travels is the contract and the
+		// approval the pre-approval pattern needs — and nothing a pen could mistake for an unspent request.
+		const card = written();
+		const back = stepOf(stepOf(card, presentOf(card), CORE), { kind: "release" }, CORE);
+		expect(back.lane).toBe("backlog");
+		expect(back.contract?.request).toBeUndefined();
+		expect(back.contract?.goal).toBe(card.contract?.goal);
+		expect(back.planPath).toBe(card.planPath);
+		// A card approved in plan keeps its signature on the way back, which is what a claim can act on.
+		const signed = approved();
+		expect(stepOf(signed, { kind: "release" }, CORE).contract?.approved).toBeDefined();
+		// And a re-claim cannot advertise a spot-check for a run this execution never made: the request is
+		// gone, so there is nothing for the lane to start speaking again.
+		expect(stepOf(back, { kind: "claim" }, OTHER).contract?.request).toBeUndefined();
+	});
+
+	test("a sign clears the presentation it withoutRequest, and a card without one is left alone", () => {
 		const card = written();
 		const presented = stepOf(card, presentOf(card), CORE);
 		const asked = presented.contract as NonNullable<typeof presented.contract>;
 		expect(asked.request).toBeDefined();
-		expect(contractAnswered(asked).request).toBeUndefined();
-		expect(contractAnswered(asked).goal).toBe(asked.goal);
+		expect(withoutRequest(asked).request).toBeUndefined();
+		expect(withoutRequest(asked).goal).toBe(asked.goal);
 	});
 });
 
