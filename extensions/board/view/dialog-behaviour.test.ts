@@ -250,13 +250,16 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 			expect(await hidden(page, "#card-dialog-reason")).toBe(false);
 			expect(await page.textContent("#card-dialog-reason")).toBe("executing \u2014 no spot-check yet");
 
-			// Parked on a decision, the line is the block's own sentence, in the refusal's tone.
+			// Parked on a decision, the line is the block's own sentence, in the refusal's tone: who holds
+			// it, whether a person's hand is the brake, and the reason the door recorded.
+			const held = `held by ${CORE.label} (a session): waiting on the gateway owner`;
 			await store.mutate("2", { kind: "move", lane: "blocked", why: "waiting on the gateway owner" }, CORE, now);
 			await page.waitForFunction(
-				() =>
-					((globalThis as unknown as { document: Doc }).document.getElementById("card-dialog-reason")?.textContent ??
-						"") === "waiting on the gateway owner",
-				undefined,
+				(want) => {
+					const line = (globalThis as unknown as { document: Doc }).document.getElementById("card-dialog-reason");
+					return (line?.textContent ?? "") === want;
+				},
+				held,
 				{ timeout: PAINT_MS },
 			);
 			expect(await page.getAttribute("#card-dialog-reason", "data-tone")).toBe("danger");
