@@ -147,10 +147,11 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 	function seated(
 		card: Card | undefined,
 		read: SeatRead = leased("gavin"),
-	): { runtime: { store: () => Promise<LandStore> }; seat: () => Promise<LandSeat> } {
+	): { runtime: { store: () => Promise<LandStore>; cross: () => Promise<undefined> }; seat: () => Promise<LandSeat> } {
 		return {
 			// The landing's one board write: a case about the seat reads the answer, not the record.
 			runtime: {
+				cross: async () => undefined,
 				store: async () => ({
 					read: async () => card,
 					mutate: async () =>
@@ -177,13 +178,16 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			read: async () => card,
 			mutate: async (_id, op, _actor, now) => {
 				ops.push(op);
+				const previous = card;
 				if (op.kind === "landing") {
 					card =
 						op.merge === undefined
 							? ({ ...card, landing: { sha: op.sha, branch: op.branch, at: now } } as Card)
 							: ({ ...card, lane: "done", landed: { sha: op.merge, at: now } } as Card);
 				}
-				return { ok: true, card, changed: true, dropped: false, archived: false };
+				// `previous` as the real store answers it: the card this pass read, which is what a
+				// crossing reads to tell which lane the write left.
+				return { ok: true, card, changed: true, dropped: false, archived: false, previous };
 			},
 		};
 	}
@@ -273,7 +277,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		const door = {
 			pi,
 			notify,
-			runtime: { store: async () => board },
+			runtime: { store: async () => board, cross: async () => undefined },
 			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
 			ctx: { cwd: "/checkout" },
 			me: { id: "gavin", label: "gavin" },
@@ -305,6 +309,10 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 							? { ok: false, error: "#856 is in execute; a landing runs in `execute`." }
 							: { ok: true, card, changed: true, dropped: false, archived: false },
 				}),
+				// A refused close crosses nothing: this case's card never got the chance.
+				cross: async () => {
+					throw new Error("a refused close must not cross");
+				},
 			},
 			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
 			ctx: { cwd: "/checkout" },
@@ -315,6 +323,67 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		expect(answer.kind === "landed" ? answer.text : "").toContain("close refused: #856 is in execute");
 		// The merge is still the answer's, so a holder can close by hand against it.
 		expect(answer.kind === "landed" ? answer.text : "").toContain("Landed: merge 44444444");
+	});
+
+	test("crosses the close, so a landed card stops claiming its paths", async () => {
+		// The half the door never did: `land` mutated the store itself, so the `execute`→`done` crossing
+		// never reached `holdPaths` and the paths it held stayed another session's to work around.
+		const { pi, notify } = host(cleanLanding());
+		const board = recording(EXECUTED);
+		const crossed: unknown[] = [];
+		const answer = await landCardDoor({
+			pi,
+			notify,
+			runtime: {
+				store: async () => board,
+				cross: async (_ctx, result) => {
+					crossed.push(result);
+					return "released 1 path";
+				},
+			},
+			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			ctx: { cwd: "/checkout" },
+			me: { id: "gavin", label: "gavin" },
+			card: "856",
+		});
+		expect(answer.kind).toBe("landed");
+		// The close, and only the close: the record written before the merge leaves the lane alone, so a
+		// crossing of it would be a call that answers nothing.
+		expect(crossed).toHaveLength(1);
+		const closed = crossed[0] as { previous?: Card; card?: Card };
+		expect(closed.previous?.lane).toBe("execute");
+		expect(closed.card?.lane).toBe("done");
+		expect(answer.kind === "landed" ? answer.text : "").toContain("\nclaims: released 1 path");
+	});
+
+	test("crosses nothing when the close was refused, because the card still claims", async () => {
+		const card = EXECUTED;
+		const { pi, notify } = host(cleanLanding());
+		const crossed: unknown[] = [];
+		const answer = await landCardDoor({
+			pi,
+			notify,
+			runtime: {
+				store: async () => ({
+					read: async () => card,
+					mutate: async (_id, op) =>
+						op.kind === "landing" && op.merge !== undefined
+							? { ok: false, error: "#856 is in execute; a landing runs in `execute`." }
+							: { ok: true, card, changed: true, dropped: false, archived: false },
+				}),
+				cross: async (_ctx, result) => {
+					crossed.push(result);
+					return undefined;
+				},
+			},
+			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			ctx: { cwd: "/checkout" },
+			me: { id: "gavin", label: "gavin" },
+			card: "856",
+		});
+		expect(answer.kind).toBe("landed");
+		expect(crossed).toEqual([]);
+		expect(answer.kind === "landed" ? answer.text : "").not.toContain("claims:");
 	});
 
 	test("tells the holder the merge and its close, once, as the event the close hangs off", async () => {
