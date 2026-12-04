@@ -77,7 +77,7 @@ Then, from inside Pi:
 
 ## What you get
 
-22 extensions, 5 packaged skills, and 2 themes, grouped by the work they serve.
+22 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -86,15 +86,15 @@ and command surface, opening with its capabilities.
 | Extension | Tools and commands | What it does |
 |---|---|---|
 | [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `/plans`, `--plan` | Read-only planning: investigate, then approve before it lands. |
-| [`subagent`](./docs/extensions/subagent.md) | `subagent` | Delegate to a specialist agent in its own process: single, parallel, chained. |
-| [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list, one item in progress, in a one-line widget. |
+| [`subagent`](./docs/extensions/subagent.md) | `subagent` | Delegate to a specialist agent in its own process: one, parallel, chained. |
+| [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list, one in progress, in one line. |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | An objective kept in a widget and restated each turn. |
 | [`question`](./docs/extensions/question.md) | `question` | Ask a question with labelled options, and wait for the answer. |
-| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background, and tail a file or command for matches; a job's outcome reaches only the session that started it. |
-| [`pending`](./docs/extensions/pending.md) | — | A count per source for what is pending, and how to expand it. |
+| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background and tail a file or command; a job's outcome reaches only its session. |
+| [`pending`](./docs/extensions/pending.md) | — | A count per source for pending work, and how to expand it. |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, claims. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
-| [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead`, `/team` | One board per repository: cards by id, a lead whose pen signs, and the round over who holds what. |
+| [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead`, `/team` | One board per repository: cards by id, a lead who signs, and the round over who holds what. |
 | [`git`](./docs/extensions/git.md) | `git` | Read-only git inspection, with no shell. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 
@@ -110,18 +110,18 @@ and command surface, opening with its capabilities.
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | Search the web; fetch a page as text, with paging and `find`. |
+| [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | Search the web and fetch pages as text, with paging and `find`. |
 | [`file-browse`](./docs/extensions/file-browse.md) | `/browse` | A loopback, read-only browser for the working directory, with Markdown preview. |
-| [`code-review`](./docs/extensions/code-review.md) | `code_review`, `/review` | A diff review page: comment on a line, then send the notes back. |
+| [`code-review`](./docs/extensions/code-review.md) | `code_review`, `/review` | A diff review page: comment on a line, send the notes back. |
 | [`file-read`](./docs/extensions/file-read.md) | `read_doc` | Extract text from a PDF, DOCX, DOC, ODT, RTF, or XLSX, paged. |
-| [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | Open or reveal a file or directory in the OS's application. |
+| [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | Open or reveal a file or directory in the OS app. |
 | [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to this session: message in, answer out. |
 
 ### Chrome and upkeep
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with the `settings`, `skills`, `update`, and `upgrade` subcommands) | The visible layer: header, footer, transcript blocks, settings, notifications, and `bytefly.json`, the config every extension reads. |
+| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with the `settings`, `skills`, `update`, and `upgrade` subcommands) | Header, footer, blocks, settings and notifications, plus `bytefly.json`, which every extension reads. |
 
 ### Skills
 
@@ -131,11 +131,12 @@ advertised to the model, and its instructions load only when the task matches
 
 | Skill | What it does |
 |---|---|
-| [`init`](./skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a plan you review. |
+| [`init`](./skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a reviewed plan. |
 | [`design`](./skills/design/SKILL.md) | Designs a change, structural and visual, as one document. |
 | [`refactor`](./skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
-| [`next`](./skills/next/SKILL.md) | Suggests what to do next from this conversation, or from the tree when it is empty. |
+| [`next`](./skills/next/SKILL.md) | Suggests what to do next from this conversation, or from the tree when empty. |
 | [`board-triage`](./skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
+| [`doctor`](./skills/doctor/SKILL.md) | Checks the live session and this package for what is broken or degraded. |
 
 ### Themes
 

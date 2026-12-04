@@ -16,6 +16,8 @@ that declares `disable-model-invocation`.
   tree when the conversation is empty.
 - [`board-triage`](./board-triage.md) — turn a board's open cards into a prioritized
   wave plan with evidence, without writing.
+- [`doctor`](./doctor.md) — check a live session and this package for what is broken or
+  degraded, without writing.
 
 Discovery is read-only in the auditing skills: they report and ask, and
 nothing is edited, committed, or started before you pick an item.
