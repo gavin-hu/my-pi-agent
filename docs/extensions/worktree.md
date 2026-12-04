@@ -9,8 +9,9 @@ relative paths; only the root they resolve against changes.
 - **One task, one checkout.** `<repo>/.pi/worktrees/<name>` on `worktree-<name>`. The registry that
   records where each came from is state, and lives at `~/.pi/agent/repos/<repo-id>/worktrees.json`.
 - **The built-ins follow.** `read`, `write`, `edit`, `bash`, `grep`, `find`, `ls`.
-- **Writes may not leave the checkout**, through a symlink or a redirect; reads stay
-  put only with `guard.blockReadEscapes` in
+- **Writes may not leave the checkout** by the path a tool is given, through a symlink, or by a
+  shell redirect; a command that writes through its own arguments is not parsed (see
+  [Limits](#limits)), and reads stay put only with `guard.blockReadEscapes` in
   [configuration](../configuration-reference.md#worktree--isolated-worktrees).
 - **It never commits, merges, or pushes** — the exit handoff prints those commands.
 
@@ -52,7 +53,7 @@ One tool with four actions, one lifecycle:
 | Action | What it does |
 |---|---|
 | `enter` | create a worktree by `name`, or enter an existing one by `path`, and re-root the session |
-| `exit` | return to the main checkout; asks about work in progress and returns the handoff |
+| `exit` | return to the main checkout; removes it when nothing would be lost, asks otherwise, and returns the handoff. `force` discards uncommitted files |
 | `list` | read-only: active root, overrides, isolation gaps, every managed worktree |
 | `prune` | remove clean, unused, old worktrees; reports each one kept and why |
 
@@ -76,8 +77,10 @@ alone would otherwise lock the process out of its own tree. A start then reconci
 the locks the process left behind — the tree it is standing in is locked again under
 the session running now, and the rest are released. That lock is held by a worktree
 the session created or took over; entering an unlocked checkout by path does not lock
-it. A clean, unused worktree older than `pruneAfterDays` is eligible; everything else is
-kept and named.
+it. A session that restores its recorded worktree claims the lock again at start, so a
+`/resume` works under its own lock rather than the one a dead process wrote. A clean,
+unused worktree older than `pruneAfterDays` is eligible; everything else is kept and
+named.
 
 **Child sessions.** A `pi` started from inside a session binds to the same
 worktree, read-only for the lifecycle, so a delegated run cannot exit or prune
@@ -94,6 +97,9 @@ it behind your back.
 - The tool is unavailable while planning: plan mode hides the whole tool, and
   `/worktree` still reads the inventory.
 - It is not a branch manager: no rename, rebase, merge, or push.
+- A `bash` write that names its target as an argument — `tee`, `cp`, `mv`, `sed -i`, `dd` —
+  is not refused: the fence reads redirects and the paths a tool is handed, not the
+  arguments of a command that writes.
 - A shutdown releases the lock behind a 250 ms deadline; a git call that misses it
   leaves the lock for the next start to reclaim.
 - A start's reconcile caps each git call at 5 s, so a repository that never answers
