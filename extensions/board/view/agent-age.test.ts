@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import type { Doc } from "../../../test/helpers/board-dom.ts";
-import { CORE, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { CORE, seedWorkingBoard, seatFor } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import {
@@ -40,7 +40,17 @@ const TURN_MS = 120_000;
 const sessions = (now: number): RosterSession[] => [
 	{ id: "s-peer", label: "billing-peer", mode: "tui", lastSeen: now - 20_000, mail: 0 },
 	// A heartbeat older than the bus's ten-minute window: the quiet branch, whose age is a minute count.
-	{ id: "s-quiet", label: "billing-quiet", mode: "tui", lastSeen: now - 20 * 60_000, mail: 0 },
+	// It carries a turn stamp, which is what a process that died mid-run leaves behind — and the case
+	// below holds that a stale stamp is not a session at work (`lib/team/tab.ts` believes a stamp only
+	// beside a fresh heartbeat).
+	{
+		id: "s-quiet",
+		label: "billing-quiet",
+		mode: "tui",
+		lastSeen: now - 20 * 60_000,
+		turnAt: now - 30 * 60_000,
+		mail: 0,
+	},
 	// The executing card's owner, inside a turn: the one row whose pill has an age to print — and the
 	// one row whose asks have sat past the bound, which the column draws as its own chip.
 	{
@@ -121,6 +131,38 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		expect(quiet?.text).toMatch(/^quiet \d+[a-z]+$/);
 		expect(quiet?.title).toBe(quiet?.text);
 		expect(quiet?.label).toBe(quiet?.text);
+	});
+
+	/** The sliver of an Agents card a case reads: its name, and the two attributes a state lives in. */
+	interface AgentCard {
+		getAttribute(name: string): string | null;
+		querySelector(selector: string): { textContent: string | null } | null;
+	}
+
+	test("draws presence and the turn as two attributes, so the paper stays presence's", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await drawn(page);
+		const cards = await page.$$eval("#board-team .board-agent", (nodes) =>
+			Array.from(nodes as ArrayLike<AgentCard>).map((node) => ({
+				name: node.querySelector(".board-agent__name")?.textContent ?? "",
+				state: node.getAttribute("data-state"),
+				working: node.getAttribute("data-working"),
+			})),
+		);
+		const of = (name: string) => cards.find((card) => card.name === name);
+		// A session inside a turn is `live`, and the turn is a second fact in an attribute of its own:
+		// that split is what lets the card's paper answer presence alone, which is what the card's
+		// stylesheet has claimed since it first painted a mid-turn paper it could never reach.
+		expect(of("billing-core")).toEqual({ name: "billing-core", state: "live", working: "1" });
+		// The stamp a dead or sleeping process left behind is not a turn, and the page says nothing it
+		// was not handed: the row is `quiet`, and claims no work.
+		expect(of("billing-quiet")?.state).toBe("quiet");
+		expect(of("billing-quiet")?.working ?? null).toBeNull();
+		// No card's state is ever the turn's word: the attribute carries presence, and a page that wrote
+		// `working` there is the rule this case exists to keep out of the stylesheet.
+		expect(cards.map((card) => card.state)).not.toContain("working");
 	});
 
 	test("draws how far behind a session is, in one chip whose title names the age", async () => {
@@ -213,5 +255,65 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		expect(BOARD_CLIENT_JS).toContain("data-at-label");
 		expect(BOARD_CLIENT_JS).not.toContain("data-at-spoken");
 		expect(BOARD_CLIENT_JS).toContain("function speak(node) {");
+	});
+});
+
+describe.skipIf(CHROME === undefined)("the seat with nobody in it", () => {
+	/** The sliver of a row this case reads: one attribute, or a stamp inside it. */
+	interface VacancyPill {
+		textContent: string | null;
+		getAttribute(name: string): string | null;
+		querySelector(selector: string): { getAttribute(name: string): string | null } | null;
+	}
+
+	/** A board whose lease had already run out when the page read it. */
+	let vacant: BoardBrowser;
+
+	beforeAll(async () => {
+		vacant = await openBoardBrowser({
+			now: clock.now,
+			// Taken long enough ago that the lease is over: a lapse is the ordinary case — ten minutes
+			// after the holder stops renewing — and it was the one the column drew as silence (#1329).
+			seed: async (store, now) => {
+				await seedWorkingBoard(store, now);
+				await seatFor(store, "s-peer", now - 30 * 60_000);
+			},
+			roster: sessions,
+			display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/agent-age" },
+		});
+	}, HOOK_MS);
+
+	afterAll(async () => {
+		await vacant?.close();
+	}, HOOK_MS);
+
+	test("says the office is free, where the lead's row would have been", async () => {
+		const page = await vacant.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team [data-seat='vacant']", { timeout: PAINT_MS });
+		await drawn(page);
+		// No row wears the lead's mark, because the lease that made one is over — and that is the state
+		// the page used to draw as nothing at all, over a queue only that office can clear.
+		expect(await page.$$eval("#board-team [data-lead='1']", (nodes) => nodes.length)).toBe(0);
+		// The vacancy takes the column's first place, where the lead's card would have been — and it is
+		// not one of the cards: the column counts sessions, and this row is the office they would hold.
+		const order = await page.$$eval("#board-team .board-team__agents > li", (nodes) =>
+			Array.from(nodes as ArrayLike<VacancyPill>).map((node) => node.getAttribute("data-seat")),
+		);
+		expect(order[0]).toBe("vacant");
+		// The vacancy is not one of the cards: the column counts sessions, and this row is the office
+		// they would hold.
+		expect(await page.$$eval("#board-team .board-agent[data-seat]", (nodes) => nodes.length)).toBe(0);
+		expect(await page.textContent("#board-team [data-seat='vacant'] .board-agent__name")).toBe("no one holds the seat");
+		// Its pill is what a record that is not there wears — a ring and a word, never a hue — and its
+		// age is the lease's own end, which is what tells a reader how long the queue has waited.
+		const pill = await page.$$eval("#board-team [data-seat='vacant'] .board-agent__state", (nodes) =>
+			Array.from(nodes as ArrayLike<VacancyPill>).map((node) => ({
+				text: node.textContent ?? "",
+				at: node.querySelector("[data-at]")?.getAttribute("data-at") ?? null,
+			})),
+		);
+		expect(pill[0]?.text.startsWith("unheld ")).toBe(true);
+		expect(Number(pill[0]?.at)).toBeLessThan(clock.now());
 	});
 });

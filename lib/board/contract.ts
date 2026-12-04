@@ -549,6 +549,23 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 };
 
 /**
+ * Who signs, in the words a surface prints when it names the hand and not the call.
+ *
+ * `signNext` below is the terminal's sentence and names the call as well, because a reader there can
+ * type it; a browser row can type nothing (the page is a view), so its clause is the hand alone. One
+ * table, because both read `penHand`, and two wordings of "who signs" is how the five surfaces naming
+ * it drifted apart before.
+ */
+export const HAND_WORDS: Readonly<Record<PenHand, string>> = {
+	person: "a person",
+	seat: "the seat",
+	unheld: "no seat held",
+};
+
+/** {@link HAND_WORDS} as the browser receives it: the page's rows name the hand they wait on. */
+export const HAND_WORDS_JS = JSON.stringify(HAND_WORDS);
+
+/**
  * What a presentation's next line says: the hand that signs now, and the call it names.
  *
  * `penHand`'s three answers, because a presentation is asked on every board and the answer is not

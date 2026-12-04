@@ -120,6 +120,10 @@ const fleetTemplate = String.raw`(function () {
   function agentCard(agent, view, needs) {
     var card = el("li", "bf-row " + N.agent);
     card.setAttribute("data-state", agent.state);
+    // The turn is a second fact, so it gets its own attribute: presence owns the card's paper, and a
+    // rule keyed on a state of "working" could never match — the state carries presence, and the turn
+    // is a boolean beside it (lib/team/tab.ts, believed only on a live session).
+    if (agent.working) card.setAttribute("data-working", "1");
     if (agent.lead) card.setAttribute("data-lead", "1");
     // The team's word for the session, through the one resolver every surface names a session with —
     // and the address the frame carries (a build before #1060 has only that) when no slot backs it.
@@ -271,6 +275,50 @@ const fleetTemplate = String.raw`(function () {
   };
 
   /**
+   * The seat with nobody in it, drawn where the lead's row would be.
+   *
+   * The middle column is the seat's own queue, so a column that draws those moves and never says the
+   * office is empty reads as nobody attending rather than nobody holding it — and a lapse is the
+   * ordinary case: ten minutes after the last renew, or the moment a session stops. No control: a page
+   * is a view, so the door is named in words a reader types.
+   */
+  function seatRow(view) {
+    // Not an agent card: the column counts sessions, and an office is not one — while the classes inside
+    // are the card's own, so a vacancy reads in the same shape and adds no second set of rules.
+    var row = el("li", "bf-row " + N.seat);
+    row.setAttribute("data-seat", "vacant");
+    var mark = el("span", "bf-row__mark " + N.monogram, "\u2014");
+    mark.setAttribute("aria-hidden", "true");
+    row.appendChild(mark);
+    var body = el("div", N.agentBody);
+    row.appendChild(body);
+    var head = el("div", N.agentHead);
+    var title = el("span", N.agentName, "no one holds the seat");
+    title.title = "The office is free; the queue below is its work.";
+    head.appendChild(title);
+    // The pill, in the shape a record that is not there wears: a hollow ring and a word, never a hue.
+    var pill = el("span", N.agentState);
+    pill.setAttribute("data-state", "absent");
+    var dot = el("span", N.dot);
+    dot.setAttribute("data-state", "absent");
+    dot.setAttribute("aria-hidden", "true");
+    pill.appendChild(dot);
+    pill.appendChild(document.createTextNode("unheld "));
+    if (view.seat.lapsedAt !== undefined) {
+      pill.appendChild(board.stamp(view.seat.lapsedAt, undefined, true));
+      pill.setAttribute("data-at-label", "unheld {age}");
+      board.speak(pill);
+    }
+    head.appendChild(pill);
+    body.appendChild(head);
+    var missions = el("ul", N.missions);
+    // The seat holds no card by rule, so its line is the door rather than an empty holding.
+    missions.appendChild(el("li", N.agentNone, "type /lead take to hold it"));
+    body.appendChild(missions);
+    return row;
+  }
+
+  /**
    * The column, as a signature and a builder: the facts its cards print, and the drawing.
    *
    * The signature is what keeps a frame from repainting a card the reader is on: it lists the
@@ -284,7 +332,15 @@ const fleetTemplate = String.raw`(function () {
     var agents = joined.agents;
     var machines = joined.machines;
     var needs = decisions.length;
-    var sig = [joined.roster === null ? "no bus" : "bus", String(needs)];
+    // The seat is a fact of the column and not only of a row: a lease lapsing moves no card and no
+    // roster row, and the lead's chip is exactly what stops being drawn when it does.
+    var seat = view.seat;
+    var vacant = seat !== undefined && seat.holder === undefined;
+    var seatSig = "seat:unknown";
+    if (seat !== undefined) {
+      seatSig = vacant ? "seat:free:" + (seat.lapsedAt === undefined ? "" : seat.lapsedAt) : "seat:" + seat.holder;
+    }
+    var sig = [joined.roster === null ? "no bus" : "bus", String(needs), seatSig];
     function row(agent) {
       var ids = [];
       for (var i = 0; i < agent.cards.live.length; i++) {
@@ -311,6 +367,9 @@ const fleetTemplate = String.raw`(function () {
           return;
         }
         var list = el("ul", N.agents);
+        // The vacancy takes the lead's pinned place: the eye starts top-left, and that is where the
+        // office a reader is looking for would have been.
+        if (vacant) list.appendChild(seatRow(view));
         for (var k = 0; k < agents.length; k++) list.appendChild(agentCard(agents[k], view, needs));
         // The machines after the sessions: a reader scans who is here, then where else here is.
         for (var m2 = 0; m2 < machines.length; m2++) list.appendChild(machineRow(machines[m2]));

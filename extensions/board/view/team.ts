@@ -2,7 +2,7 @@
  * The Team tab's shell: three columns, each counting itself, and nothing else.
  *
  * There is no summary header: the tab opens on its columns, and the numbers are in the
- * captions a reader's eye lands on anyway — `AGENTS · 4`, `ACTIVE WORK · 3`, `ACTIVITY · 11`.
+ * captions a reader's eye lands on anyway — `AGENTS · 4`, `NEEDS YOU · 3`, `ACTIVITY · 11`.
  * The columns answer, left to right, *who is here*, *what is moving*, *what arrived*; each is
  * painted by its own fragment (`fleet.ts`, `active.ts`, `feed.ts`) and this module only says
  * where they go and when they are rebuilt.
