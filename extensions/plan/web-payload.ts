@@ -27,9 +27,9 @@ import {
 	pageRevision,
 	type SectionDigest,
 } from "./doc/digest.ts";
-import { bands, type BandLine, type PlanComment } from "./record.ts";
+import type { PlanComment } from "./ledger.ts";
 import { readPlanDocument, extractPlanSteps } from "./doc/projections.ts";
-import { gapBands } from "./doc/contract.ts";
+import { type BandLine, gapBands } from "./doc/contract.ts";
 import { planTitle } from "./plans.ts";
 
 import type { ReviewCaller, ReviewRole } from "./types.ts";
@@ -72,8 +72,8 @@ export interface ReviewPageData {
 	/** Section outline, in document order. */
 	outline: ReviewOutlineItem[];
 	/**
-	 * The promise, as the bands a reader judges before the work — the same lines the
-	 * terminal review draws, from `record.bands()`. Empty when the file has no block.
+	 * The gaps a reader meets before the work — the same lines the terminal review draws, from
+	 * `gapBands()`. Empty when the plan is whole.
 	 */
 	promise: BandLine[];
 	/**
@@ -152,7 +152,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	// wrote: the page and the baseline must read the plan the same way, or every tabbed plan
 	// would come back marked as changed. Not stripped, because the comments have to survive
 	// for `readFeedback` to parse them.
-	// The body, not the file: the promise block is the page's data — drawn as bands — and a
+	// The body, not the file: the ledger is the page's data, and a
 	// reader never sees YAML in the plan they are reviewing.
 	const read = readFeedback(planBody(sanitizePlanText(input.content)));
 	const current = read.body;
@@ -206,11 +206,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// The plan's own list, so a page opened after a note was written shows it.
 		fieldNotes: record.ok ? record.document.comments : [],
 		outline,
-		promise: record.ok
-			? record.document.schema === 2
-				? gapBands(record.document)
-				: bands(record.document.promise)
-			: [],
+		promise: record.ok ? gapBands(record.document) : [],
 		steps: {
 			done: stepList.filter((step) => step.status === "completed").length,
 			total: stepList.length,

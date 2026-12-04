@@ -1,15 +1,15 @@
 /**
- * The schema dispatcher: which plan file this is, and the body that goes with it.
+ * The one reader a plan file has: which shape it is, and the body that goes with it.
  *
- * The case worth keeping is the one that is refused rather than resolved — a file carrying a
- * promise block *and* a ledger. No writer makes one, so reading it either way would hide the half
- * a person did not mean to leave behind.
+ * A file a previous build wrote is migrated here, so the case worth keeping is that the migration is
+ * the reader's — the caller gets one shape either way — and the one that is refused rather than
+ * resolved: a file carrying a promise block *and* a ledger.
  */
 
 import { describe, expect, test } from "bun:test";
 import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, renderLedger } from "./ledger.ts";
+import { parseRecord, RECORD_VERSION } from "./migrate.ts";
 import { readPlanFile } from "./plan-file.ts";
-import { parseRecord, RECORD_VERSION } from "./record.ts";
 
 const BODY = "# Add rate limiting\n\n## Outcome\nThe API answers 429.\n";
 
@@ -39,37 +39,39 @@ const V1 = [
 	"- [ ] Bound the store",
 ].join("\n");
 
-describe("the schema a file is in", () => {
-	test("a ledger at the end makes it schema 2, and the body is every line above it", () => {
+describe("the one shape a file is read as", () => {
+	test("a ledger at the end is the document, and the body is every line above it", () => {
 		const read = readPlanFile(`${BODY}\n${renderLedger(LEDGER)}`);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.file.schema).toBe(2);
-		expect(read.file.schema === 2 ? read.file.ledger : undefined).toEqual(LEDGER);
+		expect(read.file.ledger).toEqual(LEDGER);
 		expect(read.file.body).toBe(BODY.trimEnd());
 	});
 
-	test("a fence on line 1 with no ledger makes it schema 1, and the body excludes the block", () => {
+	test("a promise block is migrated: its promise becomes sections and its steps are Approach", () => {
 		const read = readPlanFile(V1);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.file.schema).toBe(1);
-		expect(read.file.schema === 1 ? read.file.record.outcome : undefined).toBe("The API answers 429.");
-		expect(read.file.body).toBe("## Steps\n- [ ] Bound the store");
+		expect(read.file.body).toContain("## Outcome");
+		expect(read.file.body).toContain("The API answers 429.");
+		expect(read.file.body).toContain("## Approach");
+		expect(read.file.body).not.toContain("## Steps");
+		expect(read.file.body).toContain("## Not doing");
+		expect(read.file.ledger.revision).toBe(1);
+		expect(Object.keys(read.file.ledger.sections).length).toBeGreaterThan(0);
 	});
 
-	test("a `---` inside a schema-2 body is prose, not a second schema", () => {
+	test("a `---` inside a body is prose, not a second shape", () => {
 		const text = `${BODY}\n---\n\nafter a rule\n\n${renderLedger(LEDGER)}`;
 		const read = readPlanFile(text);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.file.schema).toBe(2);
 		expect(read.file.body).toContain("after a rule");
 	});
 });
 
-describe("what the dispatcher refuses", () => {
-	test("a file that is neither a ledger nor a block names both schemas", () => {
+describe("what the reader refuses", () => {
+	test("a file that is neither a ledger nor a block names both shapes", () => {
 		const read = readPlanFile("# A plan\n\nNo block.");
 		expect(read.ok).toBe(false);
 		if (read.ok) return;
@@ -108,7 +110,7 @@ describe("what the dispatcher refuses", () => {
 		expect(read.error).toEqual(block.error);
 	});
 
-	test("the marker alone, with nothing under it, is a ledger that is not closed", () => {
+	test("the opener alone, with nothing under it, is a ledger that is not closed", () => {
 		const read = readPlanFile(`${BODY}\n${LEDGER_MARKER}\n`);
 		expect(read.ok).toBe(false);
 		if (read.ok) return;

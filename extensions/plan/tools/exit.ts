@@ -38,7 +38,6 @@ import { firstTextLine } from "./nested.ts";
 import { planRefusal } from "./refusal.ts";
 import { seededCount, seedTodos } from "./todo-seed.ts";
 
-import type { PlanRecord } from "../record.ts";
 import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
 import type { PlanWebReview } from "../web.ts";
 
@@ -95,24 +94,16 @@ function planObjective(plan: StoredPlan): string {
  */
 async function writeRecord(
 	file: StoredPlan,
-	update: (record: PlanRecord) => PlanRecord,
+	close: { unproven: readonly number[]; at: string },
 	deferred: PlanRuntime["deferred"],
-	close?: { unproven: readonly number[]; at: string },
 ): Promise<void> {
 	const { readPlanFile } = await import("../plan-file.ts");
 	const read = readPlanFile(file.content);
 	if (!read.ok) throw new Error(`${file.relativePath} is not a plan this build can close: ${read.error.message}`);
-	let text: string;
-	if (read.file.schema === 2) {
-		// A schema-2 close records the answer: one fact in the ledger, rather than a checkbox and a
-		// `closed` block that can disagree about the same check.
-		const { renderLedger } = await import("../ledger.ts");
-		if (close === undefined) throw new Error(`${file.relativePath} is a schema-2 plan; a close needs its answer`);
-		text = `${read.file.body}\n\n${renderLedger({ ...read.file.ledger, closed: { at: close.at, unproven: [...close.unproven] } })}`;
-	} else {
-		const { renderRecord } = await import("../record-write.ts");
-		text = renderRecord(update(read.file.record), read.file.body);
-	}
+	// A close records the answer: one fact in the ledger, rather than a checkbox and a `closed` block
+	// that can disagree about the same check.
+	const { renderLedger } = await import("../ledger.ts");
+	const text = `${read.file.body}\n\n${renderLedger({ ...read.file.ledger, closed: { at: close.at, unproven: [...close.unproven] } })}`;
 	await withFileMutationQueue(file.path, async () => {
 		const { writeAtomic } = await deferred.planFiles.get();
 		writeAtomic(file.path, text);
@@ -132,8 +123,6 @@ async function closeApproved(
 	document: PlanDocument,
 	deferred: PlanRuntime["deferred"],
 ): Promise<AgentToolResult<PlanDetails>> {
-	// Deferred: a close is the one action that needs the close grammar, and registration does not.
-	const { closeWith } = await import("../close.ts");
 	const checks = document.promise.checks;
 	const total = checks.length;
 	const all = await ctx.ui.confirm(
@@ -160,10 +149,7 @@ async function closeApproved(
 	}
 
 	const numbered = unproven.map((claim) => checks.findIndex((check) => check.claim === claim) + 1);
-	const note = await writeRecord(file, (record) => closeWith(record, unproven), deferred, {
-		unproven: numbered,
-		at: new Date().toISOString(),
-	})
+	const note = await writeRecord(file, { unproven: numbered, at: new Date().toISOString() }, deferred)
 		.then(() => undefined)
 		.catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 	const listing = checks

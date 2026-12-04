@@ -122,7 +122,7 @@ describe("a minimal install", () => {
 		const text = readFileSync(path, "utf-8");
 		expect(text.startsWith("# ")).toBe(true);
 		expect(text).toContain("## Approach");
-		expect(text).toContain("plan-ledger");
+		expect(text).toContain("__PLAN_LEDGER__");
 	});
 });
 

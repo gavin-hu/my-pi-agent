@@ -10,24 +10,16 @@
  *   section holding the same sentence in different words is the drift this format ends.
  * - A plan a review cannot be held without is refused **before** it is written: `## Outcome`,
  *   `## Context`, a step under `## Approach`, a claim under `## Verification`, `## Not doing`.
- * - A schema-1 plan refined here is **transposed** on the way through: its promise block becomes
- *   the sections it names, and its `## Steps` becomes `## Approach`. Nobody re-types a promise,
- *   and the file that was signed as four fields does not keep that signature as a document.
- *
- * The transposition fills only what the body lacks, so a v1 plan that already grew a `## Context`
- * by hand keeps it.
+ * - A v1 plan arrives here already migrated: `readPlanFile` transposes its promise block into the
+ *   sections it names and its `## Steps` into `## Approach`, so nobody re-types a promise and the
+ *   file that was signed as four fields does not keep that signature as a document.
  */
 
-import { FENCE, HEADING, normalizeHeadingText } from "./doc/scan.ts";
-import { renderLedger } from "./ledger.ts";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
-import { promisesHash } from "./record.ts";
-import { renderRecord } from "./record-write.ts";
-import { hasSection, extractPlanSteps, extractChecks } from "./doc/projections.ts";
+import { extractChecks, extractPlanSteps } from "./doc/projections.ts";
 import { sectionGaps, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
-
-import type { PlanRecord } from "./record.ts";
 
 /**
  * A promise field, and the section schema 2 puts it in.
@@ -66,93 +58,6 @@ function refusalOf(message: string): ComposeResult {
 	return { ok: false, message };
 }
 
-/** One section as the file writes it. */
-function sectionOf(title: string, lines: readonly string[]): string {
-	return [`## ${title}`, "", ...lines].join("\n");
-}
-
-/** The sections a schema-1 promise becomes, for the ones the body does not already hold. */
-function transposed(record: PlanRecord, body: string): string[] {
-	const blocks: string[] = [];
-	if (!hasSection(body, "Outcome")) blocks.push(sectionOf("Outcome", [record.outcome.trim()]));
-	if (!hasSection(body, "Verification") && record.checks.length > 0) {
-		blocks.push(
-			sectionOf(
-				"Verification",
-				record.checks.map((check) =>
-					check.run === undefined ? `- [ ] ${check.claim} — judged` : `- [ ] ${check.claim} — run: \`${check.run}\``,
-				),
-			),
-		);
-	}
-	if (!hasSection(body, "Not doing") && record.not_doing.length > 0) {
-		blocks.push(
-			sectionOf(
-				"Not doing",
-				record.not_doing.map((item) => `- ${item}`),
-			),
-		);
-	}
-	if (!hasSection(body, "Considered") && record.alternatives.length > 0) {
-		blocks.push(
-			sectionOf(
-				"Considered",
-				record.alternatives.map((alternative) =>
-					alternative.over === undefined
-						? `- **${alternative.chose}** — because ${alternative.because}`
-						: `- **${alternative.chose}** over ${alternative.over} — because ${alternative.because}`,
-				),
-			),
-		);
-	}
-	return blocks;
-}
-
-/**
- * A body with its `## Steps` heading renamed, when the plan has not moved to `## Approach` yet.
- *
- * One heading, outside a fence: a `## Steps` written inside an example is the example's.
- */
-function renamedSteps(body: string): string {
-	if (hasSection(body, "Approach")) return body;
-	let fence: string | undefined;
-	let renamed = false;
-	const lines = body.split("\n").map((line) => {
-		const fenceMatch = line.match(FENCE);
-		if (fenceMatch) {
-			if (fence === undefined) fence = fenceMatch[1][0];
-			else if (fence === fenceMatch[1][0]) fence = undefined;
-			return line;
-		}
-		if (fence !== undefined || renamed) return line;
-		const heading = line.match(HEADING);
-		if (heading === null || normalizeHeadingText(heading[2]).toLowerCase() !== "steps") return line;
-		renamed = true;
-		return line.replace(HEADING, (_whole: string, hashes: string) => `${hashes} Approach`);
-	});
-	return lines.join("\n");
-}
-
-/**
- * A v1 file's promise written into the body it came with: the sections it lacks, added around the
- * body — `## Outcome` under the title, where a reader starts, and the rest at the end.
- */
-function upgrade(record: PlanRecord, body: string): string {
-	const blocks = transposed(record, body);
-	if (blocks.length === 0) return renamedSteps(body);
-	const [outcome, ...rest] = blocks;
-	let text = renamedSteps(body);
-	if (outcome !== undefined) {
-		const title = /^#\s+.+$/m.exec(text);
-		text =
-			title === null
-				? `${outcome}\n\n${text}`
-				: `${text.slice(0, title.index + title[0].length)}\n\n${outcome}\n${text.slice(title.index + title[0].length)}`;
-	}
-	for (const block of rest) text = `${text.trimEnd()}\n\n${block}\n`;
-	return text.trim();
-}
-
 /**
  * The refusal a body earns before it is written: a missing required section, or a list that
  * carries nothing. Both name the section and say what it is for.
@@ -187,11 +92,11 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
 }
 
 /**
- * A schema-2 plan file, or the refusal that stopped it.
+ * A composed plan file, or the refusal that stopped it.
  *
- * An approval survives a refinement only while every section it signed still agrees, and only
- * within schema 2: a v1 file's approval named four fields and the file that leaves here is a
- * document, so it is cleared — a stamp over text nobody read in that shape is worse than none.
+ * An approval survives a refinement only while every section it signed still agrees. A v1 approval
+ * never arrives here: the migration clears it, because it named four fields of a block the document
+ * no longer has, and a stamp over words nobody read in that shape is worse than none.
  */
 export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 	const moved = MOVED_FIELDS.find((field) => input.given.includes(field.name));
@@ -208,21 +113,20 @@ export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 
 	const bodyRead = bodyOf(input, stored?.ok === true ? stored.file.body : undefined);
 	if ("message" in bodyRead) return refusalOf(bodyRead.message);
-	const body =
-		stored?.ok === true && stored.file.schema === 1 ? upgrade(stored.file.record, bodyRead.body) : bodyRead.body;
+	const body = bodyRead.body;
 
 	const gaps = gapsOf(body);
 	if (gaps !== undefined) return refusalOf(gaps);
 
 	const before = stored?.ok === true ? stored.file : undefined;
-	const previousLedger = before?.schema === 2 ? before.ledger : undefined;
+	const previousLedger = before?.ledger;
 	const sections = signatureMap(body);
 	const approved = previousLedger?.approved;
 	const ledger = {
-		schema: 2,
+		schema: LEDGER_SCHEMA,
 		...(previousLedger?.id === undefined ? {} : { id: previousLedger.id }),
 		...(previousLedger?.card === undefined ? {} : { card: previousLedger.card }),
-		revision: (before === undefined ? 0 : before.schema === 2 ? before.ledger.revision : before.record.revision) + 1,
+		revision: (before === undefined ? 0 : before.ledger.revision) + 1,
 		sections,
 		...(approved === undefined || !signaturesAgree(approved.sections, sections) ? {} : { approved }),
 		// A write is an edit, and a close answered the text it closed: the answer does not travel
@@ -239,9 +143,8 @@ export type StampResult = { ok: true; text: string } | { ok: false; message: str
 /**
  * The same plan file with an approval stamped into it.
  *
- * Two stamps, one meaning: schema 2 signs the document, one digest per section, so a tick or a
- * re-wrap never voids it and one edited sentence names its section; schema 1 signs its four fields,
- * which is what a plan already on disk was approved as.
+ * One stamp, one meaning: the document is signed section by section, so a tick or a re-wrap never
+ * voids it and one edited sentence names its section.
  *
  * An approval is not an edit: the revision does not move, so "approved at revision 3" still names
  * the text the person read.
@@ -249,13 +152,6 @@ export type StampResult = { ok: true; text: string } | { ok: false; message: str
 export function stampApproval(content: string, at: string): StampResult {
 	const parsed = readPlanFile(content);
 	if (!parsed.ok) return { ok: false, message: parsed.error.message };
-	if (parsed.file.schema === 1) {
-		const text = renderRecord(
-			{ ...parsed.file.record, approved: { at, promises: promisesHash(parsed.file.record) } },
-			parsed.file.body,
-		);
-		return { ok: true, text };
-	}
 	const body = parsed.file.body;
 	return {
 		ok: true,

@@ -16,13 +16,16 @@
  * job is to say what it holds.
  */
 
-import type { LedgerError, PlanLedger } from "../ledger.ts";
+import type { LedgerError, PlanComment, PlanLedger } from "../ledger.ts";
+import type { PlanRecord } from "../migrate.ts";
 import { hasLedger } from "../ledger.ts";
 import { readPlanFile } from "../plan-file.ts";
-import type { PlanAlternative, PlanCheck as PromiseCheck, PlanComment, PlanPromise, PlanRecord } from "../record.ts";
 import {
 	attributeOf,
 	consideredOf,
+	FENCE,
+	hasSection,
+	HEADING,
 	itemsOf,
 	normalizeHeadingText,
 	scanDoc,
@@ -32,15 +35,12 @@ import {
 	type DocItem,
 } from "./scan.ts";
 
-/** Who approved a plan, and what that approval covered. One shape for both schemas. */
+/** Who approved a plan, and what that approval covered: one digest per signed section. */
 export interface DocumentApproval {
 	at: string;
 	/** The session that signed, when the record says so. */
 	by?: string;
-	/** Schema 2: one digest per signed section. */
 	sections?: Record<string, string>;
-	/** Schema 1: the digest of the four promise fields. */
-	promises?: string;
 }
 
 /** One thing that changed after approval, and why. */
@@ -69,13 +69,34 @@ export interface PlanStep {
 	status: "pending" | "completed";
 }
 
+/** One thing a promise says must be true, as the sections word it. */
+export interface PromiseCheck {
+	/** The claim, in the words a person would check it by. */
+	claim: string;
+	/** The command that shows it. Absent: a person judges it. */
+	run?: string;
+}
+
+/** One approach that was not taken, and what was taken instead. */
+export interface PlanAlternative {
+	chose: string;
+	over?: string;
+	because: string;
+}
+
+/** The four things a review judges, projected from the sections a plan writes. */
+export interface PlanPromise {
+	outcome: string;
+	checks: PromiseCheck[];
+	not_doing: string[];
+	alternatives: PlanAlternative[];
+}
+
 /** A plan file as every surface reads it. */
 export interface PlanDocument {
-	/** Which dialect this file is written in. */
-	schema: 1 | 2;
 	/** The markdown a person reads: the file without its machine half. */
 	body: string;
-	/** The four things a review judges, derived from whichever dialect the file uses. */
+	/** The four things a review judges, projected from the sections. */
 	promise: PlanPromise;
 	/** The steps a plan asks a reader to take, in order. */
 	steps: PlanStep[];
@@ -88,10 +109,8 @@ export interface PlanDocument {
 	comments: PlanComment[];
 	approved?: DocumentApproval;
 	deviations: DocumentDeviation[];
-	/** Schema 1's record, for the code that still writes a block. */
-	record?: PlanRecord;
-	/** Schema 2's ledger, for the code that writes one. */
-	ledger?: PlanLedger;
+	/** The ledger this file was written with: the only machine half there is now. */
+	ledger: PlanLedger;
 }
 
 /** A file as this build reads it, or the line to fix. */
@@ -308,12 +327,6 @@ export function setStepStatuses(plan: string, updates: readonly StepEdit[]): str
 	return lines.join("\n");
 }
 
-/** Whether a body holds a section whose heading reads as `title`, case and emphasis ignored. */
-export function hasSection(body: string, title: string): boolean {
-	const wanted = normalizeHeadingText(title).toLowerCase();
-	return scanDoc(body).sections.some((section) => section.title.toLowerCase() === wanted);
-}
-
 /**
  * A plan file as the surfaces read it.
  *
@@ -324,35 +337,11 @@ export function hasSection(body: string, title: string): boolean {
 export function readPlanDocument(content: string): DocumentRead {
 	const read = readPlanFile(content);
 	if (!read.ok) return { ok: false, error: read.error };
-	if (read.file.schema === 1) {
-		const record = read.file.record;
-		return {
-			ok: true,
-			document: {
-				schema: 1,
-				body: read.file.body,
-				promise: {
-					outcome: record.outcome,
-					checks: record.checks,
-					not_doing: record.not_doing,
-					alternatives: record.alternatives,
-				},
-				steps: extractPlanSteps(content),
-				comments: record.comments,
-				...(record.approved === undefined
-					? {}
-					: { approved: { at: record.approved.at, promises: record.approved.promises } }),
-				deviations: record.deviations,
-				record,
-			},
-		};
-	}
 	const body = read.file.body;
 	const ledger = read.file.ledger;
 	return {
 		ok: true,
 		document: {
-			schema: 2,
 			body,
 			promise: promiseOf(body).promise,
 			steps: extractPlanSteps(content),
@@ -362,4 +351,96 @@ export function readPlanDocument(content: string): DocumentRead {
 			ledger,
 		},
 	};
+}
+
+/** One section as the file writes it. */
+function sectionOf(title: string, lines: readonly string[]): string {
+	return [`## ${title}`, "", ...lines].join("\n");
+}
+
+/** The sections a v1 promise becomes, for the ones the body does not already hold. */
+function transposed(record: PlanRecord, body: string): string[] {
+	const blocks: string[] = [];
+	if (!hasSection(body, "Outcome")) blocks.push(sectionOf("Outcome", [record.outcome.trim()]));
+	if (!hasSection(body, "Verification") && record.checks.length > 0) {
+		blocks.push(
+			sectionOf(
+				"Verification",
+				record.checks.map((check) =>
+					check.run === undefined ? `- [ ] ${check.claim} — judged` : `- [ ] ${check.claim} — run: \`${check.run}\``,
+				),
+			),
+		);
+	}
+	if (!hasSection(body, "Not doing") && record.not_doing.length > 0) {
+		blocks.push(
+			sectionOf(
+				"Not doing",
+				record.not_doing.map((item) => `- ${item}`),
+			),
+		);
+	}
+	if (!hasSection(body, "Considered") && record.alternatives.length > 0) {
+		blocks.push(
+			sectionOf(
+				"Considered",
+				record.alternatives.map((alternative) =>
+					alternative.over === undefined
+						? `- **${alternative.chose}** — because ${alternative.because}`
+						: `- **${alternative.chose}** over ${alternative.over} — because ${alternative.because}`,
+				),
+			),
+		);
+	}
+	return blocks;
+}
+
+/**
+ * A body with its `## Steps` heading renamed, when the plan has not moved to `## Approach` yet.
+ *
+ * One heading, outside a fence: a `## Steps` written inside an example is the example's.
+ */
+function renamedSteps(body: string): string {
+	if (hasSection(body, "Approach")) return body;
+	let fence: string | undefined;
+	let renamed = false;
+	const lines = body.split("\n").map((line) => {
+		const fenceMatch = line.match(FENCE);
+		if (fenceMatch) {
+			if (fence === undefined) fence = fenceMatch[1][0];
+			else if (fence === fenceMatch[1][0]) fence = undefined;
+			return line;
+		}
+		if (fence !== undefined || renamed) return line;
+		const heading = line.match(HEADING);
+		if (heading === null || normalizeHeadingText(heading[2]).toLowerCase() !== "steps") return line;
+		renamed = true;
+		return line.replace(HEADING, (_whole: string, hashes: string) => `${hashes} Approach`);
+	});
+	return lines.join("\n");
+}
+
+/**
+ * A v1 file's promise written into the body it came with: the sections it lacks, added around the
+ * body — `## Outcome` under the title, where a reader starts, and the rest at the end.
+ */
+export function upgradePromiseSections(record: PlanRecord, body: string): string {
+	return upgrade(record, body);
+}
+
+/** The sections a v1 promise becomes, written into the body it came with. */
+function upgrade(record: PlanRecord, body: string): string {
+	const blocks = transposed(record, body);
+	if (blocks.length === 0) return renamedSteps(body);
+	const [outcome, ...rest] = blocks;
+	let text = renamedSteps(body);
+	if (outcome !== undefined) {
+		const title = /^#\s+.+$/m.exec(text);
+		text =
+			title === null
+				? `${outcome}\n\n${text}`
+				: `${text.slice(0, title.index + title[0].length)}\n\n${outcome}\n${text.slice(title.index + title[0].length)}`;
+	}
+	for (const block of rest) text = `${text.trimEnd()}\n\n${block}\n`;
+	return text.trim();
 }

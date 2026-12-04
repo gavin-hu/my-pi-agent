@@ -9,11 +9,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { v1File } from "../../test/helpers/plan-files.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { planReview, renderReview, scrollRow } from "../../test/helpers/plan-view.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
-import { RECORD_VERSION } from "./record.ts";
-import { renderRecord } from "./record-write.ts";
 
 const BODY = [
 	"# Add rate limiting",
@@ -101,26 +100,13 @@ describe("a schema-2 plan in the review", () => {
 	});
 });
 
-describe("a schema-1 plan in the review", () => {
-	test("keeps its bands: the block is machine text, and the bands are its readable form", () => {
-		const plan = renderRecord(
-			{
-				plan: RECORD_VERSION,
-				outcome: "A store past its bound is reaped in one pass.",
-				checks: [{ claim: "the 20 removed are named", run: "bun test prune.test.ts" }],
-				not_doing: ["not changing the default"],
-				alternatives: [],
-				revision: 1,
-				deviations: [],
-				comments: [],
-			},
-			"# Bound the store\n\n## Steps\n\n- [ ] Split the sweep's bound\n",
-		);
-		const screen = screenOf(plan);
-		expect(screen).toContain("PROMISE");
+describe("a plan a previous build wrote, in the review", () => {
+	test("arrives as sections: the review draws them, and no gap", () => {
+		const screen = screenOf(v1File("# Bound the store\n\n## Steps\n\n- [ ] Split the sweep's bound\n"));
+		// The block became sections, so the review draws the document rather than a band list — and the
+		// sections a v1 promise never had are named as gaps, which is the truthful answer.
 		expect(screen).toContain("A store past its bound is reaped in one pass.");
-		expect(screen).toContain("NOT DOING");
-		// A v1 body has no sections to be missing, so nothing is called a gap.
-		expect(screen).not.toContain("GAPS");
+		expect(screen).toContain("GAPS");
+		expect(screen).toContain("`## Context` is required and missing");
 	});
 });
