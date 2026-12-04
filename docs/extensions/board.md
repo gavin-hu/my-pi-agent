@@ -29,7 +29,7 @@ Two signatures are needed before a card ships, and the lane records which one is
 | Put a feature on it | `board add title: "…" paths: ["src/billing"]` — a call, because `add` takes a title rather than a card id |
 | Say what kind of work it is | `type` on `add` — `feature`, `bug`, `refactor`, `docs`, `test`, `chore`; `breaking: true` flags a user-facing change |
 | Sweep finished work | `board archive` — every finished card nothing open waits on; `olderThan: "30d"` bounds it |
-| Read the board, or open its page | `/board` prints the open lanes; `/board open` serves the page |
+| Read the board, or open its page | `/board` prints the board as a screen — one heading per lane, one row per card; `/board open` serves the page |
 | Sign a card | `/board sign 4` — the one signature the card's lane owes, typed at a keyboard |
 | Hold a card | `/board hold 4 --why "waiting on legal"` — a person's brake: no session lifts it |
 | Start the next session | `/board next`; `/board close` ends the page |
@@ -58,11 +58,12 @@ it is with its age and history. A read that names no lane leaves `done` out and 
 `round` answers the whole board after it as one line, and `archived` reads the pile the sweep made.
 
 **The round.** `/team` prints who is here and what waits: one row per member with its name and holding
-and the state on the row — `quiet` after ten minutes, `gone` once its process stopped, `not listening`
-for a live peer whose mail waits, `not on the bus` for an owner no record answers — then one line per
-queue, ids capped at eight with `+N more`, the history as one count with one capped dropped-history
-line, and one line per owner whose record has stopped, naming the cards and the verb that takes them
-back (`card release 1, 2 from kate`), folded at five with `… N more`. No headline — `/team <label>`
+and the state on the row — `quiet 20m` after ten minutes and for how long, `gone 1h` once its process
+stopped, `not listening` for a live peer whose mail waits, `not on the bus` for an owner no record
+answers — then one blank row, then one line per queue, ids capped at eight with `+N more`, the history
+as one count with one capped dropped-history line, and one line per owner whose record has stopped,
+naming the cards and the verb that takes them back (`card release 1, 2 from kate`), folded at thirteen
+with `… N lines more`. No headline — `/team <label>`
 answers for one member, and the Team tab is that same round as a page: three columns that scroll as one.
 
 **Joining and leaving.** `/team join <label>` names this session; a bare join draws the first free
@@ -93,10 +94,7 @@ is the lead's at all — on a `person` board only a keyboard spends it. Each tur
 MODE]` block of four lines: the **standing**, **OWED** (what the seat alone can finish), **DECIDE** (each
 card parked on a person), and **MORE**.
 
-**The commands.** `/board` prints the board — the same rows `board read` returns — and `/board open`
-serves its page while `/board close` ends it; `/board sign <id>` writes the one signature the card
-owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --why` parks a card no
-session may lift. A word refuses a flag it does not declare, and a word another door owns is answered with that door — `/board lead` with `/lead take`, `/board land` with `card land <id>`, `/board team` with `/team`; a retired flag is simply not there.
+**The commands.** `/board` prints the board as a screen — a lane heading with its count, then a row per card: number, holder, owed, and a title clipped into what is left; a fold at twelve names `/board open` for the rest. `board read` is unchanged — the report a model reads — and `/board open` serves its page while `/board close` ends it; `/board sign <id>` writes the one signature the card owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --why` parks a card no session may lift. A word refuses a flag it does not declare, and a word another door owns is answered with that door — `/board lead` with `/lead take`, `/board land` with `card land <id>`, `/board team` with `/team`; a retired flag is simply not there.
 
 **Who signs.** A signature is the pen's judgement, and the pen has two hands: the keyboard, always, and —
 where `board.authority` is `lead` — the seat (`/board sign <id>`, or `card sign <id>`). The `card` tool **presents**
