@@ -1,3 +1,4 @@
+import { test } from "bun:test";
 import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,3 +19,11 @@ export function canCreateSymlinks(): boolean {
 	}
 	return cached;
 }
+
+/**
+ * A case that needs a symlink: skipped where the privilege is unavailable, rather than failed.
+ *
+ * The alias travels with the predicate, because two suites ask it and a copy each is the drift
+ * `test/shared-helpers.test.ts` fails.
+ */
+export const symlinkTest = (canCreateSymlinks() ? test : test.skip) as typeof test;
