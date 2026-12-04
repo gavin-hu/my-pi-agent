@@ -40,6 +40,7 @@ import {
 } from "./lifecycle.ts";
 import { formatWorktreeStatus, statusMarks, worktreeLabel } from "./status.ts";
 import { getActive, getInactiveOverrides } from "./runtime.ts";
+import { type Handoff, handoffLines } from "./handoff.ts";
 import type { WorktreeState } from "./state.ts";
 
 /**
@@ -122,7 +123,7 @@ export interface WorktreeActive {
  */
 export type WorktreeDetails =
 	| { action: "enter"; state: WorktreeState }
-	| { action: "exit"; state: WorktreeState; removed?: boolean; handoff?: string }
+	| { action: "exit"; state: WorktreeState; removed?: boolean; handoff?: Handoff }
 	| { action: "list"; active: WorktreeActive | null; inactiveOverrides: string[]; managed: WorktreeRow[] }
 	| { action: "prune"; removed: string[]; kept: string[] };
 
@@ -200,7 +201,9 @@ function resultLines(
 			},
 		];
 		// The handoff is the next person's instruction, so it keeps its lines when there are any.
-		for (const line of (details.handoff ?? "").split("\n")) {
+		// It arrives as the facts, not as prose: the lines are this block's to draw, and the
+		// sentence the model reads is `exit`'s output.
+		for (const line of details.handoff ? handoffLines(details.handoff) : []) {
 			if (line.trim() !== "") lines.push({ text: paint(theme, "meta", line) });
 		}
 		return lines;
