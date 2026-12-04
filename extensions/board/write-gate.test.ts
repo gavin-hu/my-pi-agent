@@ -93,7 +93,7 @@ describe("a team member holding nothing", () => {
 		// The state a hide used to speak for (#1173). Nothing is removed now, so this sentence is the
 		// whole of the narrow — and it has to name an opening, or the member is stuck.
 		expect(member("write", { path: "anywhere.ts" })).toBe(
-			"board: no card of yours is open; a file write needs the card in execute. `card take <id>` then `card move <id> lane: execute` opens the work. Or `/team leave` to work without the round.",
+			"board: no card of yours is open; a file write needs the card in execute. `card take <id>` then `card advance <id>` opens the work. Or `/team leave` to work without the round.",
 		);
 		expect(member("edit", { path: "anywhere.ts" })).toContain("no card of yours is open");
 		expect(member("bash", { command: "bun run check" })).toContain("no card of yours is open");
@@ -129,7 +129,7 @@ describe("a card on its way to execute", () => {
 
 	test("offers only the move once the contract is signed", () => {
 		expect(gate([signedPlan()], "edit", { path: "extensions/board/write-gate.ts" })).toBe(
-			"board: #928 is in plan; a file write needs the card in execute. `card move 928 lane: execute` clears it. Or `card release 928` to work without it.",
+			"board: #928 is in plan; a file write needs the card in execute. `card advance 928` clears it. Or `card release 928` to work without it.",
 		);
 	});
 
@@ -145,7 +145,7 @@ describe("a card on its way to execute", () => {
 		expect(gate([planned()], "bash", { command: "bun test" })).toBe(
 			"board: #928 is in plan; a shell command needs the card in execute. Record it with `contract`. Approval clears it. Or `card release 928` to work without it.",
 		);
-		expect(gate([signedPlan()], "bash", { command: "bun test" })).toContain("`card move 928 lane: execute` clears it");
+		expect(gate([signedPlan()], "bash", { command: "bun test" })).toContain("`card advance 928` clears it");
 		expect(gate([planned()], "bash", { command: "git log -1" })).toContain("Record it with `contract`.");
 		expect(gate([planned()], "bash", { command: "" })).toContain("a shell command needs the card in execute");
 		expect(gate([planned()], "powershell", { command: "Get-ChildItem" })).toContain(
@@ -169,7 +169,7 @@ describe("a session holding more than one card", () => {
 
 	test("names both, and says the door rather than one card's route", () => {
 		expect(gate(pair(), "write", { path: "extensions/board/write-gate.ts" })).toBe(
-			"board: #928 and #929 are in plan; a file write needs the card in execute. Move the one you are working with `card move <id> lane: execute`; a card nobody approved needs `contract` first. Or `card release <id>` for the card you are not working.",
+			"board: #928 and #929 are in plan; a file write needs the card in execute. Advance the one you are working with `card advance <id>`; a card nobody approved needs `contract` first. Or `card release <id>` for the card you are not working.",
 		);
 	});
 
@@ -182,7 +182,7 @@ describe("a session holding more than one card", () => {
 
 	test("offers only the move when every card's contract is signed", () => {
 		expect(gate([signedPlan(), signedPlan({ id: "929" })], "write", { path: "a.ts" })).toContain(
-			"`card move <id> lane: execute`. Or `card release <id>` for the card you are not working.",
+			"`card advance <id>`. Or `card release <id>` for the card you are not working.",
 		);
 	});
 
@@ -201,7 +201,7 @@ describe("a session holding more than one card", () => {
 	test("names both for a delegated child that cannot be pinned", () => {
 		const refused = gate(pair(), "subagent", {}, () => "that tool cannot be pinned read-only.");
 		expect(refused).toBe(
-			"board: #928 and #929 are in plan; that tool cannot be pinned read-only. Move the one you are working with `card move <id> lane: execute`; a card nobody approved needs `contract` first. Or `card release <id>` for the card you are not working.",
+			"board: #928 and #929 are in plan; that tool cannot be pinned read-only. Advance the one you are working with `card advance <id>`; a card nobody approved needs `contract` first. Or `card release <id>` for the card you are not working.",
 		);
 	});
 
