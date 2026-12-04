@@ -43,8 +43,6 @@ import { extensionsDir, filesIn, libDir, relative, repo, scriptsDir, sourceFiles
 const OWED: Readonly<Record<string, readonly string[]>> = {
 	// Reached only by `extensions/board/view/chrome.test.ts`: board's own test fixture.
 	board: ["lib/web/contrast.ts"],
-	// Reached by nothing at all — no entry, no script, no suite. A deletion, not a move.
-	none: ["lib/diff/index.ts"],
 	// The drain's contract, read by `extensions/pending/drain.ts` and nothing else.
 	pending: ["lib/host/pending.ts"],
 	// The gates' own library: the doc-link arithmetic and the reserved-path registry.
