@@ -87,8 +87,7 @@ describe("the queues", () => {
 		// verbatim in a seven-line round. The record bounds the sentence and a screen bounds it again,
 		// while the read prints the record whole and still reads no history.
 		const note = "prose about the fixture ".repeat(140);
-		const why =
-			"the gateway owner has not answered the retry question, and the fixture cannot be pinned until they do";
+		const why = "the gateway owner has not answered the retry question, and the fixture cannot be pinned until they do";
 		const blocked = card("11", {
 			lane: "blocked",
 			owner: { label: "gavin", id: "s-gavin" },
