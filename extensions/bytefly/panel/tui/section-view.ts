@@ -102,7 +102,7 @@ export function chipsFor(
 	editing: { buffer: string } | undefined,
 ): SummarySegment[] {
 	if (editing !== undefined) return [{ text: `/${editing.buffer}▏`, color: "accent" }];
-	const chips = filterChips(source.filter, section === "settings" ? "settings" : "rows");
+	const chips = filterChips(source.filter);
 	// The command's own narrowing (`/bytefly plan`) is a filter the reader did not
 	// ask for this time, so the tab row says why the list is short.
 	if (source.commandFilter !== undefined && section === "extensions") {

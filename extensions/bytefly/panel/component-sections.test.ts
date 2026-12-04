@@ -193,12 +193,19 @@ describe("PanelComponent sections", () => {
 		expect(text).toContain("unsaved changes");
 	});
 
-	test("changes the focused setting with Enter too", async () => {
+	test("changes the focused setting with Space, and leaves Enter to the JSON pane", async () => {
 		const settings = fakeSettingsSurface();
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", settings: settings.surface });
 
 		focusPanel(component, "Desktop notifications");
 		component.handleInput("\r");
+		await settle();
+		await settle();
+
+		// Enter is details everywhere now, so it shows the row's section instead of changing it.
+		expect(settings.changes).toEqual([]);
+
+		component.handleInput(" ");
 		await settle();
 		await settle();
 

@@ -203,7 +203,7 @@ describe("PanelComponent skills", () => {
 			"-/agent/skills/pdf/SKILL.md",
 		]);
 
-		component.handleInput("x");
+		component.handleInput("u");
 		await settle();
 		await settle();
 		expect(projectStore.calls.setProjectSkillPaths.at(-1)).toEqual([]);

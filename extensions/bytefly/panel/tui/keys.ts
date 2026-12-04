@@ -33,11 +33,7 @@ export type PanelKeyId =
 	| "detail"
 	| "scope"
 	| "filter"
-	| "attention"
-	| "reload"
 	| "reset"
-	| "json"
-	| "inherit"
 	| "help";
 
 /** One binding, its hint label, and what the help block says about it. */
@@ -56,6 +52,12 @@ export interface PanelKey {
 /** Every section, and the two resource lists that share a set of keys. */
 const ALL: readonly PanelSection[] = ["extensions", "skills", "settings"];
 const LISTS: readonly PanelSection[] = ["extensions", "skills"];
+
+/**
+ * Why a list names `u` in its help block and not on its hint row: the row is full
+ * with the seven keys a list always offers, and an override sits on only some rows.
+ */
+const OVERRIDE_HELP = "Drop the Project override, on a row that carries one (not on the hint row: seven is full)";
 
 /** The screen's keys, in help order. */
 export const PANEL_KEYS: readonly PanelKey[] = [
@@ -90,8 +92,8 @@ export const PANEL_KEYS: readonly PanelKey[] = [
 	{
 		id: "detail",
 		label: "Enter",
-		sections: LISTS,
-		help: "Show or hide the focused row's findings",
+		sections: ALL,
+		help: "Show or hide the focused row's details",
 		match: (data) => matchesKey(data, Key.enter),
 	},
 	{
@@ -99,21 +101,14 @@ export const PANEL_KEYS: readonly PanelKey[] = [
 		label: "Space",
 		sections: ["settings"],
 		help: "Change the focused value",
-		match: (data) => matchesKey(data, Key.space) || matchesKey(data, Key.enter),
+		match: (data) => matchesKey(data, Key.space),
 	},
 	{
 		id: "reset",
 		label: "u",
-		sections: ["settings"],
-		help: "Reset the focused value to its default",
+		sections: ALL,
+		help: "Reset to the default, or drop the Project override",
 		match: (data) => data === "u",
-	},
-	{
-		id: "json",
-		label: "J",
-		sections: ["settings"],
-		help: "Show the whole `bytefly.json` section the value lives in",
-		match: (data) => data === "J",
 	},
 	{
 		id: "scope",
@@ -128,27 +123,6 @@ export const PANEL_KEYS: readonly PanelKey[] = [
 		sections: ALL,
 		help: "Filter the rows by text; Esc clears it",
 		match: (data) => matchesKey(data, Key.slash),
-	},
-	{
-		id: "attention",
-		label: "!",
-		sections: ALL,
-		help: "Show only the rows that need attention",
-		match: (data) => matchesKey(data, Key.exclamation),
-	},
-	{
-		id: "inherit",
-		label: "x",
-		sections: LISTS,
-		help: "Drop the Project override, so Global applies again",
-		match: (data) => data === "x",
-	},
-	{
-		id: "reload",
-		label: "R",
-		sections: ALL,
-		help: "Reload now, to apply what you changed",
-		match: (data) => data === "R",
 	},
 	{
 		id: "help",
@@ -178,10 +152,6 @@ export function keyFor(data: string, section: PanelSection): PanelKeyId | undefi
 export interface HintState {
 	/** The focused row's details are expanded (lists only). */
 	expanded: boolean;
-	/** The focused row carries a project override, so the inherit key would do something. */
-	projectOverride: boolean;
-	/** Something was changed this session, so the reload key applies. */
-	dirty: boolean;
 	/** The help block is open. */
 	help: boolean;
 }
@@ -192,28 +162,35 @@ function hint(text: string, primary = false): ScreenHint {
 }
 
 /**
- * The hint row for a section, most useful first: whole hints drop from the right
- * as the width runs out, so the close and section keys survive on a narrow
- * terminal and `?` is the one that leaves first.
+ * The hint row for a section: at most seven, and the help key is the one this row
+ * never spends — `hintLine` splits it off, so a narrow frame drops the middles and
+ * keeps the way to the block that names what was dropped.
+ *
+ * Only the keys every row of a section offers appear here. `u` on a list drops a
+ * Project override, which most rows do not carry, so the help block names it
+ * instead of it spending one of the seven.
  */
 export function hintsFor(section: PanelSection, state: HintState): ScreenHint[] {
-	const hints: ScreenHint[] = [
-		hint("Esc close"),
-		hint("←/→ section"),
-		section === "settings" ? hint("Space change", true) : hint("Space toggle", true),
-		...(section === "settings" ? [] : [hint(state.expanded ? "Enter collapse" : "Enter detail", true)]),
-	];
-	// Settings leads with the scope key: with Project the default, an app row's only
-	// route to a write is the switch, so it outranks filtering there.
-	if (section === "settings") {
-		hints.push(hint("s scope"), hint("/ filter"), hint("u reset"), hint(state.help ? "? hide" : "? keys"));
-		return hints;
-	}
-	hints.push(hint("/ filter"), hint(state.help ? "? hide" : "? keys"));
-	if (state.dirty) hints.push(hint("R reload", true));
-	hints.push(hint("s scope"));
-	if (state.projectOverride) hints.push(hint("x inherit"));
-	hints.push(hint(`${GLYPHS.update}/${GLYPHS.hintDown} select`));
+	const hints: ScreenHint[] =
+		section === "settings"
+			? [
+					hint("Esc close"),
+					hint("←/→ section"),
+					hint("Space change", true),
+					hint("s scope"),
+					hint("/ filter"),
+					hint("u reset"),
+				]
+			: [
+					hint("Esc close"),
+					hint("←/→ section"),
+					hint("Space toggle", true),
+					hint(state.expanded ? "Enter collapse" : "Enter detail", true),
+					hint("/ filter"),
+					hint("s scope"),
+				];
+	// Reserved, not last-in-order: `hintLine` keeps it whatever the width.
+	hints.push(hint(state.help ? "? hide" : "? keys"));
 	return hints;
 }
 
@@ -268,11 +245,9 @@ const HELP: Record<PanelSection, readonly HelpRow[]> = {
 		...MOVEMENT,
 		{ ids: ["toggle"], help: "Enable or disable the focused extension" },
 		{ ids: ["detail"], help: "Show or hide its details" },
-		{ ids: ["attention"], help: "Show only the rows that need attention" },
 		{ ids: ["filter"], help: "Filter the rows by text; Esc clears it" },
 		{ ids: ["scope"], help: "Switch where a change is written" },
-		{ ids: ["inherit"], help: "Drop the Project override" },
-		{ ids: ["reload"], help: "Reload to apply what you changed" },
+		{ ids: ["reset"], help: OVERRIDE_HELP },
 		{ ids: ["help"], help: "Show or hide this key list" },
 	],
 	skills: [
@@ -280,23 +255,19 @@ const HELP: Record<PanelSection, readonly HelpRow[]> = {
 		...MOVEMENT,
 		{ ids: ["toggle"], help: "Enable or disable the focused skill" },
 		{ ids: ["detail"], help: "Show or hide what its `SKILL.md` declares" },
-		{ ids: ["attention"], help: "Show only the rows that need attention" },
 		{ ids: ["filter"], help: "Filter the rows by text; Esc clears it" },
 		{ ids: ["scope"], help: "Switch where a change is written" },
-		{ ids: ["inherit"], help: "Drop the Project override" },
-		{ ids: ["reload"], help: "Reload to apply what you changed" },
+		{ ids: ["reset"], help: OVERRIDE_HELP },
 		{ ids: ["help"], help: "Show or hide this key list" },
 	],
 	settings: [
 		{ ids: ["close", "previousSection", "nextSection"], help: "Close, or change section" },
 		...MOVEMENT,
 		{ ids: ["change"], help: "Change the focused value" },
+		{ ids: ["detail"], help: "Show the `bytefly.json` section the value lives in" },
 		{ ids: ["reset"], help: "Reset it to its default" },
-		{ ids: ["json"], help: "Show the section it lives in" },
-		{ ids: ["attention"], help: "Show only the values you changed" },
 		{ ids: ["filter"], help: "Filter the rows by text; Esc clears it" },
 		{ ids: ["scope"], help: "Switch where a change is written" },
-		{ ids: ["reload"], help: "Reload to apply what you changed" },
 		{ ids: ["help"], help: "Show or hide this key list" },
 	],
 };

@@ -57,7 +57,7 @@ describe("PanelComponent input", () => {
 		expect(runtime.scope()).toBe("global");
 	});
 
-	test("x clears the project override the toggle wrote", async () => {
+	test("u clears the project override the toggle wrote", async () => {
 		const item = makeItem({ path: "/agent/extensions/auto.ts" });
 		const { component, projectStore } = buildPanel({ items: [item] });
 
@@ -69,7 +69,7 @@ describe("PanelComponent input", () => {
 			"-/agent/extensions/auto.ts",
 		]);
 
-		component.handleInput("x");
+		component.handleInput("u");
 		await settle();
 		await settle();
 
@@ -81,10 +81,10 @@ describe("PanelComponent input", () => {
 		expect(component.render(80).join("\n")).toContain("Saved · reload to apply");
 	});
 
-	test("x explains a row with no project override and writes nothing", async () => {
+	test("u explains a row with no project override and writes nothing", async () => {
 		const { component, projectStore } = buildPanel({ items: [enabledItem("plan")] });
 
-		component.handleInput("x");
+		component.handleInput("u");
 		await settle();
 		await settle();
 
@@ -94,19 +94,24 @@ describe("PanelComponent input", () => {
 		expect(text).not.toContain("Esc close");
 	});
 
-	test("offers x only for a row that carries a project override", () => {
+	test("names u in the help block, and never spends a hint on it", () => {
 		const overridden = buildPanel({
 			items: [makeItem({ path: "/proj/extensions/p.ts", metadata: { scope: "project" } })],
 		});
-		expect(overridden.component.render(120).join("\n")).toContain("x inherit");
 
-		// An inherited row sits in Project scope too, and has nothing for the key to drop.
-		const inherited = buildPanel({ items: [enabledItem("plan")] });
-		expect(inherited.component.render(120).join("\n")).not.toContain("x inherit");
+		// Seven hints is the row's cap, and only some rows carry an override: the help block
+		// names the verb so it does not read as a key that was dropped.
+		expect(overridden.component.render(120).join("\n")).not.toContain("u inherit");
+		overridden.component.handleInput("?");
+		expect(overridden.component.render(120).join("\n")).toContain("Drop the Project override");
+	});
 
-		inherited.component.handleInput("x");
-		expect(inherited.store.calls.setExtensionPaths).toEqual([]);
-		expect(inherited.projectStore.calls.setProjectExtensionPaths).toEqual([]);
+	test("u on an inherited row writes nothing", () => {
+		const { component, store, projectStore } = buildPanel({ items: [enabledItem("plan")] });
+
+		component.handleInput("u");
+		expect(store.calls.setExtensionPaths).toEqual([]);
+		expect(projectStore.calls.setProjectExtensionPaths).toEqual([]);
 	});
 
 	test("Escape closes the screen", () => {
@@ -171,7 +176,6 @@ describe("PanelComponent input", () => {
 			cwd: "/proj",
 			viewportRows: 24,
 			requestRender: () => {},
-			reload: () => {},
 			onClose: () => {},
 		});
 
