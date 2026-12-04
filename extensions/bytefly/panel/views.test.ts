@@ -1,7 +1,7 @@
 /**
  * What one row says, and what the focused row's block says under or beside it:
  * the resource row grammar both list sections share, the settings row with its
- * value column, and `sideRows` — the facts, findings, and stored document the
+ * value column, and `sideRows` — the facts, path, and stored document the
  * list row cannot carry.
  */
 
@@ -42,13 +42,12 @@ function block(row: PanelRow | undefined, options: { dirty?: boolean; expanded?:
 describe("the resource row", () => {
 	const model = textModel();
 
-	test("draws the checkbox, the verdict glyph, the name, and the verdict", () => {
+	test("draws the checkbox and the name", () => {
 		const line = resourceRow(fakeTheme, 80, findRow(model, "plan"), false, 12);
 
 		expect(line).toContain("◼");
-		expect(line).toContain(GLYPHS.cross);
 		expect(line).toContain("plan");
-		expect(line).toContain("1 missing");
+		expect(line).not.toContain(GLYPHS.cross);
 	});
 
 	test("names the extension rather than its file", () => {
@@ -66,19 +65,6 @@ describe("the resource row", () => {
 		expect(disabled).toContain("off");
 	});
 
-	test("reserves the checkbox column for a report with no item", () => {
-		const onlyReport: PanelRow = {
-			key: "report:ghost",
-			report: { extension: "ghost", enabled: true, findings: [] } as unknown as PanelRow["report"],
-			label: "ghost",
-			group: "reported-only",
-		};
-		const line = resourceRow(fakeTheme, 80, onlyReport, false);
-
-		expect(line).toContain("ghost");
-		expect(line).not.toContain("◼");
-	});
-
 	test("keeps a clean row quiet and gives the verdict a column of its own", () => {
 		const clean = findRow(model, "todo");
 		const verdicts = verdictColumn(model.rows);
@@ -89,12 +75,11 @@ describe("the resource row", () => {
 		expect(verdicts).toBeGreaterThan(0);
 		const line = resourceRow(fakeTheme, 80, findRow(model, "plan"), false, verdicts);
 		expect(line).toContain("plan");
-		expect(line.indexOf("1 missing")).toBeGreaterThan(line.indexOf("plan"));
 	});
 });
 
 describe("the focused row's block", () => {
-	test("names the path, the source, the state, and the health", () => {
+	test("names the path, the source, and the state", () => {
 		const lines = block(findRow(textModel(), "plan")).join("\n");
 
 		expect(lines).toContain("plan");
@@ -103,16 +88,6 @@ describe("the focused row's block", () => {
 		expect(lines).toContain("npm:pkg (user)");
 		expect(lines).toContain("State");
 		expect(lines).toContain("enabled");
-		expect(lines).toContain("Health");
-		expect(lines).toContain("1 missing");
-	});
-
-	test("lists the findings with their fix", () => {
-		const lines = block(findRow(textModel(), "plan")).join("\n");
-
-		expect(lines).toContain("findings");
-		expect(lines).toContain("git");
-		expect(lines).toContain("install git");
 	});
 
 	test("says when the row has no report to show a path for", () => {
@@ -361,7 +336,7 @@ describe("the settings block", () => {
 	});
 
 	test("says when the section is not set in this scope", () => {
-		const view = settingView(snapshot, "global", "doctor.proactive");
+		const view = settingView(snapshot, "global", "board.wip.plan");
 		const lines = sideRows({
 			theme: fakeTheme,
 			width: 50,
@@ -371,7 +346,7 @@ describe("the settings block", () => {
 			expanded: true,
 			dirty: false,
 			paths: PATHS,
-			json: { section: "doctor", document: undefined },
+			json: { section: "board", document: undefined },
 		}).join("\n");
 
 		expect(lines).toContain("Not set in this scope.");

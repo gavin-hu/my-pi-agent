@@ -58,8 +58,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.32.0      # a pinned release
 
 `git` on `PATH` is needed by [`worktree`](./docs/extensions/worktree.md) and
 [`rewind`](./docs/extensions/rewind.md); everything else degrades or disables
-cleanly, and `/bytefly doctor` names what is missing, including optional runtime
-pieces. Windows, macOS, and Linux all work, and the full check suite runs on each
+cleanly. Windows, macOS, and Linux all work, and the full check suite runs on each
 in CI.
 
 Everything is optional and independently toggleable. Nothing is forked, and no
@@ -69,9 +68,8 @@ any other.
 
 Then, from inside Pi:
 
-- `/bytefly` opens the control center: the sixteen preferences a session changes,
-  every loaded extension and skill with its checkbox, and the doctor report that
-  names anything missing at runtime.
+- `/bytefly` opens the control center: the fifteen preferences a session changes,
+  and every loaded extension and skill with its checkbox and one verdict word.
 - `/plan <task>` starts a task in read-only planning mode.
 - `/plans` lists the saved plans, and the screen it opens manages them.
 - `/skill:init` creates or updates the instruction file Pi reads through a short
@@ -123,7 +121,7 @@ and command surface, opening with its capabilities.
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with the `doctor`, `settings`, `skills`, `update`, and `upgrade` subcommands), `run_doctor` | The visible layer: header, footer, transcript blocks, settings, notifications, and `bytefly.json`, the config every extension reads. |
+| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with the `settings`, `skills`, `update`, and `upgrade` subcommands) | The visible layer: header, footer, transcript blocks, settings, notifications, and `bytefly.json`, the config every extension reads. |
 
 ### Skills
 

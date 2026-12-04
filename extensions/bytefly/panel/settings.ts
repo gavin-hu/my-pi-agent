@@ -12,13 +12,13 @@
  * order, and it is capped — sixteen rows and their five headings want a 30-row
  * terminal, and a shorter one scrolls the list rather than the frame
  * (`settings.test.ts` holds the ceiling); a new row has to displace one. Everything else stays
- * `bytefly.json` — a list (`doctor.skip`), a table (`price.rates`), a schedule
+ * `bytefly.json` — a table (`price.rates`), a schedule
  * (`price.peak`), and the tuning numbers and labels this screen deliberately does
  * not carry — documented in `docs/configuration.md` and reachable from the JSON
  * pane of any row whose section is still on the list.
  *
- * Three sections have a normalizer here, so the screen shows what the notifier,
- * the doctor, and the footer keep. The two owned by other extensions (`rewind`
+ * Two sections have a normalizer here, so the screen shows what the notifier and
+ * the footer keep. The two owned by other extensions (`rewind`
  * and `job`) are read as the file states them, because importing their
  * normalizer would be one extension importing another's module; each such row
  * declares the loader's default, and `test/settings-coverage.test.ts` holds the
@@ -36,7 +36,6 @@ import {
 	normalizeWipConfig,
 } from "../../../lib/board/settings.ts";
 import { countRule, splitList, teammatesRule, type TextRule } from "./settings-rules.ts";
-import { DEFAULT_CONFIG as DEFAULT_DOCTOR_CONFIG, normalizeConfig as normalizeDoctorConfig } from "../doctor/config.ts";
 import {
 	CURRENCY_DEFAULTS,
 	DEFAULT_BYTEFLY_CONFIG,
@@ -71,7 +70,7 @@ interface SettingOption {
 }
 
 /** The `bytefly.json` sections a row still reaches. */
-export type ConfigSectionName = "notify" | "doctor" | "price" | "rewind" | "job" | "board" | "team";
+export type ConfigSectionName = "notify" | "price" | "rewind" | "job" | "board" | "team";
 
 /** Where a `bytefly.json` row lives: a section, and the path to its leaf. */
 interface SettingConfig {
@@ -303,18 +302,6 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		config: { section: "rewind", path: ["autoSnapshots"] },
 	},
 	{
-		id: "doctor.proactive",
-		group: "Session",
-		label: "Health check at startup",
-		description: "Probe what the extensions need before the first turn and say what is missing.",
-		source: "bytefly",
-		kind: "boolean",
-		fallback: "true",
-		json: "boolean",
-		options: ON_OFF,
-		config: { section: "doctor", path: ["proactive"] },
-	},
-	{
 		id: "board.wip.plan",
 		group: "Board",
 		label: "Plan limit",
@@ -464,8 +451,6 @@ type SectionReader = (
 const SECTION_READERS: Partial<Record<ConfigSectionName, SectionReader>> = {
 	notify: (globalRaw, projectRaw, path) =>
 		configValueAt(normalizeNotifyConfig(projectRaw, normalizeNotifyConfig(globalRaw, DEFAULT_NOTIFY_CONFIG)), path),
-	doctor: (globalRaw, projectRaw, path) =>
-		configValueAt(normalizeDoctorConfig(projectRaw, normalizeDoctorConfig(globalRaw, DEFAULT_DOCTOR_CONFIG)), path),
 	price: (globalRaw, projectRaw, path) =>
 		configValueAt(normalizeByteflyConfig(projectRaw, normalizeByteflyConfig(globalRaw, DEFAULT_BYTEFLY_CONFIG)), path),
 	// `normalizeWipConfig` is the loader's own layering, and it answers the limits flat

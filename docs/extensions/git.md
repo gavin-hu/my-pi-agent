@@ -54,8 +54,8 @@ stderr of a failure with `isError` set — stderr first, then stdout, then `git 
 Output past 20 000 characters is cut with a `… output truncated` marker, and a call that runs
 past 30 seconds is killed.
 
-**Where it comes from.** Git itself, resolved from `PATH`. `run_doctor` reports it missing, naming
-what stops working.
+**Where it comes from.** Git itself, resolved from `PATH`; a session without it refuses with a
+sentence naming what stopped working.
 
 ## Limits
 

@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import pkg from "../../../package.json";
 import { fakeCtx } from "../../../test/helpers/context.ts";
 import { makeFakePi } from "../../../test/helpers/fakes.ts";
-import { bootPanel, commandDiscovery, fakeDoctor, fakeUpdate } from "../../../test/helpers/fixtures/panel.ts";
+import { bootPanel, commandDiscovery, fakeUpdate } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettings } from "../../../test/helpers/fixtures/settings.ts";
 import { registerPanel } from "./commands.ts";
 import type { UpdateOutcome } from "../update/state.ts";
@@ -17,7 +17,6 @@ describe("bytefly update command", () => {
 		const checks: number[] = [];
 		const { pi, commands } = makeFakePi();
 		registerPanel(pi, {
-			doctor: fakeDoctor([]),
 			update: fakeUpdate(outcome, checks),
 			discover: async () => {
 				throw new Error("should not resolve extensions");
@@ -61,7 +60,6 @@ describe("bytefly update command", () => {
 		const checks: number[] = [];
 		const { pi, commands } = makeFakePi();
 		registerPanel(pi, {
-			doctor: fakeDoctor([]),
 			update: fakeUpdate({ kind: "current" }, checks),
 			discover: async () => commandDiscovery(),
 			settings: () => fakeSettings(),
@@ -89,7 +87,6 @@ describe("bytefly upgrade command", () => {
 		const applies: number[] = [];
 		const { pi, commands } = makeFakePi();
 		registerPanel(pi, {
-			doctor: fakeDoctor([]),
 			update: {
 				recheck: async () => ({ kind: "current" }),
 				apply: async (): Promise<UpdateOutcome> => {

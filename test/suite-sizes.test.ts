@@ -235,7 +235,7 @@ describe("suite sizes", () => {
 		expect(declaredRootSuites().length, "the root contracts are measured too").toBeGreaterThan(30);
 		expect(suites.length).toBeGreaterThan(400);
 		expect(suites.filter((file) => lineCount(file) > SUITE_BAR)).toHaveLength(named.length);
-		expect(named.length).toBeGreaterThan(50);
+		expect(named.length).toBeGreaterThan(45);
 	});
 });
 

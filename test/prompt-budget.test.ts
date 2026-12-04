@@ -145,7 +145,7 @@ interface Ceiling {
  * of three fields) are rows too — they are just as redraw-heavy a call surface — and the case
  * below fails a registered tool that has an `action` and no row here, so a new verb-shaped tool
  * cannot arrive with nobody having measured it. A single-verb tool (`goal`, `read_doc`, `open_path`,
- * `web_search`, `run_doctor`) is out of scope: it has no verb list to choose wrong. Out of scope is not
+ * `web_search`) is out of scope: it has no verb list to choose wrong. Out of scope is not
  * the same as unmeasured, so two carry a row anyway: `web_fetch`, whose surface publishes a configured
  * body cap the model must know before it calls (#898), and `todo`, which cost more than two measured
  * rows while stating three of its own facts twice (#959).

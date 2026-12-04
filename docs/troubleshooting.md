@@ -10,7 +10,6 @@ shipped code uses.
 | `this session has no port` when you open a page | `serve` is switched off, so this session binds no server; every page refuses rather than binding a rival socket | toggle `serve` in `/bytefly`, then run the command again | [`serve`](./extensions/serve.md) |
 | `port N is in use — change "port" in the bytefly.json serve section, or stop what answers on it` | `serve.port` pins one number for the session, and another process holds that number | free the port, or set `serve.port` back to `0` so the session picks one | [`serve`](./extensions/serve.md), [configuration keys](./configuration-reference.md#serve--the-sessions-page-server) |
 | the chip keeps `✆ wechat expired` | the stored reply token expired, so the account cannot be answered any more | `/wechat login` and scan, then `/wechat start` | [`wechat`](./extensions/wechat.md) |
-| `/bytefly doctor` prints `env disabled` for a row | `PI_DISABLED_EXTENSIONS` names that extension, so it is never loaded, and a disabled row is not probed | drop the name from the variable and restart the session | [`bytefly`](./extensions/bytefly.md), [configuration](./configuration.md#environment-variables) |
 | `Its contract is signed by somebody who does not hold it.` on `approve`, or the same about a spot-check on `review` | a session cannot sign a card it holds: the gate would be approving itself | release the card, then sign it with `/board sign <id>` at the keyboard — or spend a pen it was lent | [`board`](./extensions/board.md) |
 | `That session is running, so only the seat takes a live peer's card back` on `release ... from` | the owner's record says it is running, and a card changes hands through its owner or the seat: a peer takes one only from an owner whose record says quiet or gone | ask the owner to release it, or hold the seat with `/lead take` and reclaim it | [`board`](./extensions/board.md) |
 | `the plan recorded for #N is gone` on `move`, or `its plan is gone` on the card | the plan the card recorded is no longer in the plan store, and the gate re-reads it where the write lands | move the card back to `plan` and record the plan again with `contract` | [`board`](./extensions/board.md), [`plan`](./extensions/plan.md) |
@@ -20,15 +19,14 @@ shipped code uses.
 
 ## If no row fits
 
-`run_doctor` — or `/bytefly doctor` in the session — reports what each enabled extension needs at
-runtime and what is missing, which is the first thing to read when the symptom is not in the
-table. A surface that draws wrong, or a finding that names a binary you know you have, is worth an
+An extension's own refusal sentence is the first thing to read when the symptom is not in the
+table, because it names what is absent and what that stops. A surface that draws wrong is worth an
 [issue](https://github.com/gavin-hu/my-pi-agent/issues) with the sentence it printed: each message
 above names the setting or the extension it is about, and an issue that carries it needs no
 translation.
 
 ## Learn more
 
-- [Install](./install.md) — requirements, pinning a release, and the doctor run after a fresh install.
-- [`bytefly`](./extensions/bytefly.md) — the doctor, the control center, and the switches.
+- [Install](./install.md) — requirements and pinning a release.
+- [`bytefly`](./extensions/bytefly.md) — the control center and the switches.
 - [A minimal install](./minimal-install.md) — what each part costs while it is on.
