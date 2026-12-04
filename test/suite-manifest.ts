@@ -533,6 +533,7 @@ export const LIB_SUITES: readonly string[] = [
 	"workflow/signature",
 	"workflow/rules",
 	"workflow/seat-lease",
+	"workflow/steps",
 	"workflow/signs",
 	"workflow/session",
 	"team/name",
