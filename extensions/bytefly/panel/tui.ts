@@ -534,7 +534,14 @@ export class PanelComponent implements Component {
 			entries,
 			note: section === "settings" && scope === "project" ? projectNote(this.theme, w, globalSettings) : undefined,
 			detail:
-				wide || helpBlock !== undefined ? [] : clipRows(block, detailRows(expanded, this.options.viewportRows), w),
+				wide || helpBlock !== undefined
+					? []
+					: clipRows(
+							block,
+							detailRows(expanded, this.options.viewportRows),
+							w,
+							expanded ? undefined : "Enter to expand",
+						),
 			block: helpBlock,
 			hint: hintRow({
 				theme: this.theme,
