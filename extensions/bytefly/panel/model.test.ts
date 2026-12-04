@@ -180,7 +180,8 @@ describe("panel text projection", () => {
 		}).rows[0];
 		if (!off) throw new Error("expected a row");
 
-		expect(formatRow(off)).toContain(`${GLYPHS.disabled} plan — off`);
+		expect(formatRow(off)).toContain("[ ] plan — off");
+		expect(formatRow(off)).not.toContain(GLYPHS.disabled);
 		expect(formatRow(off)).not.toContain("ok");
 	});
 
@@ -189,7 +190,8 @@ describe("panel text projection", () => {
 		expect(text.split("\n")[0]).toBe("bytefly: Global · 3 extensions · 1 off");
 		expect(text).toContain("npm:pkg (user) (3)");
 		expect(text).toContain("[x] plan");
-		expect(text).toContain(`[ ] ${GLYPHS.disabled} memory — off`);
+		expect(text).toContain("[ ] memory — off");
+		expect(text).not.toContain(GLYPHS.disabled);
 	});
 
 	test("lists skills with the skills noun and one verdict per row", () => {

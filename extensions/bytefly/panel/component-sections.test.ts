@@ -7,13 +7,15 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { ROLE_SGR, roleSgrTheme } from "../../../test/helpers/fakes.ts";
+import { ROLE_SGR, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { buildPanel, enabledItem, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import type { Settings } from "../picker/types.ts";
 import { settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
+import { groupAt, settingEntries } from "./tui/entries.ts";
+import { tabsLine } from "./tui/frame.ts";
 
 describe("PanelComponent sections", () => {
 	test("draws every section name and accents the active one", () => {
@@ -82,13 +84,13 @@ describe("PanelComponent sections", () => {
 	test("keeps the scope switch working in Settings", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
 
-		expect(component.render(80).join("\n")).toContain("Change marked rows in Global scope.");
+		expect(component.render(80).join("\n")).toContain("Global rows are written to");
 
 		component.handleInput("s");
 
 		const text = component.render(80).join("\n");
-		expect(text).toContain("writes Global");
-		expect(text).not.toContain("Change marked rows in Global scope.");
+		expect(text).toContain("scope: Global");
+		expect(text).not.toContain("Global rows are written to");
 		expect(text).toContain("Startup screen");
 	});
 
@@ -99,7 +101,7 @@ describe("PanelComponent sections", () => {
 		focusPanel(component, "Theme");
 
 		component.handleInput("s");
-		expect(component.render(80).join("\n")).toContain("writes Global");
+		expect(component.render(80).join("\n")).toContain("scope: Global");
 		expect(selectedLine(component)).toContain("Theme");
 	});
 
@@ -110,7 +112,7 @@ describe("PanelComponent sections", () => {
 
 		const refused = component.render(80).join("\n");
 		expect(refused).toContain("Project is not trusted");
-		expect(refused).toContain("writes Global");
+		expect(refused).toContain("scope: Global");
 		expect(refused).toContain("Settings 15");
 		expect(refused).not.toContain("Esc close");
 
@@ -239,12 +241,19 @@ describe("PanelComponent sections", () => {
 		component.handleInput("?");
 		const help = component.render(140).join("\n");
 		const scope = help.split("\n").find((line) => line.includes("Switch where a change is written")) ?? "";
-		expect(
-			scope
-				.slice(scope.lastIndexOf("╎") + 1)
-				.trimStart()
-				.startsWith("s "),
-		).toBe(true);
+		expect(scope.trimStart().startsWith("s ")).toBe(true);
+	});
+
+	test("gives the key table the body's width, so no sentence is clipped", () => {
+		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
+
+		component.handleInput("?");
+		const help = component.render(100);
+
+		// 100 columns is wide enough for the fact pane, and that pane's 42–56 columns cut
+		// `Move to the next or previous r…`; the key table is drawn at the body's width instead.
+		expect(help.join("\n")).toContain("Move to the next or previous row");
+		expect(help.join("\n")).toContain("Show the `bytefly.json` section the value lives in");
 	});
 
 	test("names the source and target file in the detail pane", () => {
@@ -258,5 +267,64 @@ describe("PanelComponent sections", () => {
 		expect(text).toContain("Startup screen");
 		// A row only Global writes names its scope and its file, whatever the screen shows.
 		expect(text).toContain(`Global only · ${join("/agent", "settings.json")}`);
+	});
+});
+
+describe("the tab row's width budget", () => {
+	const counts = { extensions: 8, skills: 3, settings: 4 };
+
+	test("keeps the scope and drops the filter chips whole", () => {
+		const line = tabsLine(fakeTheme, 60, "extensions", counts, {
+			chips: [{ text: "/workt", color: "meta" }],
+			scope: "Project",
+		});
+
+		expect(line).toContain("scope: Project");
+		expect(line).not.toContain("/workt");
+		expect(line).toContain("…");
+		// The scope keeps the right edge, so the mark sits before it rather than at the end.
+		expect(line.trimEnd().endsWith("scope: Project")).toBe(true);
+		expect(visibleWidth(line)).toBe(60);
+	});
+
+	test("drops the scope before it clips a section name", () => {
+		const line = tabsLine(fakeTheme, 28, "extensions", counts, { scope: "Project" });
+
+		expect(line).not.toContain("scope:");
+		expect(line).toContain("Extensions 8");
+		expect(line).not.toContain("Sett");
+		expect(line.trimEnd().endsWith("…")).toBe(true);
+		expect(visibleWidth(line)).toBeLessThanOrEqual(28);
+	});
+});
+
+describe("the divider beside the focused row", () => {
+	test("accents the one row the list has selected", () => {
+		const { component } = buildPanel({
+			items: [enabledItem("plan"), enabledItem("todo")],
+			theme: roleSgrTheme,
+		});
+		const lines = component.render(120);
+		const accented = lines.filter((line) => line.includes(`${ROLE_SGR.accent}╎`));
+
+		// One accent, on the focused row: a note row above the list and the list's padding
+		// are body lines too, and none of them may take it.
+		expect(accented).toHaveLength(1);
+		expect(accented[0]).toContain("plan");
+	});
+});
+
+describe("the range row's group", () => {
+	test("names the heading above the first visible row", () => {
+		const entries = settingEntries(settingViews(settingsSnapshot(), "global"));
+		const groups = entries.filter((entry) => entry.kind === "group");
+		const second = groups[1];
+		if (second === undefined) throw new Error("expected the catalogue to have a second group");
+		const first = groups[0];
+
+		expect(groupAt(entries, 0)).toBe(first?.label);
+		// The heading is one entry above the window's first row, so the row has to look up.
+		expect(groupAt(entries, entries.indexOf(second) + 1)).toBe(second.label);
+		expect(groupAt([], 0)).toBeUndefined();
 	});
 });
