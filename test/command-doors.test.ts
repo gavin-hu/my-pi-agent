@@ -28,6 +28,7 @@ import { describe, expect, test } from "bun:test";
 import { walkFiles } from "./helpers/files.ts";
 import { sectionOf, tablesOf } from "./helpers/docs.ts";
 import { extensionsDir, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
+import { BOARD_VERBS, CARD_VERBS } from "../lib/workflow/actions.ts";
 
 /** A written door: the front of a backticked span, its word, then the span's end or the space its arguments follow. */
 const DOOR = /^\/([a-z][a-z0-9-]*)(?=$| )/;
@@ -98,6 +99,50 @@ const NOT_A_DOOR: ReadonlyMap<string, string> = new Map([
 	["stop", "a verb of the WeChat chat, not a Pi command"],
 ]);
 
+/**
+ * The verbs each noun's table carries, read from the tables a call is dispatched with.
+ *
+ * Read per noun rather than as one set, because the two tables do not overlap and the mistake this
+ * guards against is the swap: `card land` is a call and `board land` is not, so a union would pass the
+ * one spelling that actually misled a reader.
+ */
+function verbTables(): ReadonlyMap<string, ReadonlySet<string>> {
+	const board: ReadonlySet<string> = new Set(BOARD_VERBS.actions);
+	const card: ReadonlySet<string> = new Set(CARD_VERBS.actions);
+	return new Map([
+		["board", board],
+		["card", card],
+	]);
+}
+
+/** A written tool call: a backticked span that opens with a noun and then the verb it names. */
+const TOOL_WORD = /^(board|card) ([a-z][a-z_]*)/;
+
+/** The `[noun, verb]` pairs one line prints, which is what the tables are keyed by. */
+function toolWordsOf(line: string): Array<[string, string]> {
+	const pairs: Array<[string, string]> = [];
+	for (const span of line.split("`").filter((_, index) => index % 2 === 1)) {
+		const found = TOOL_WORD.exec(span);
+		if (found?.[1] !== undefined && found[2] !== undefined) pairs.push([found[1], found[2]]);
+	}
+	return pairs;
+}
+
+/**
+ * The prose this scan reads: every Markdown file in the tree a reader or a contributor meets.
+ *
+ * `CHANGELOG.md` is left out because a released entry is history — the spellings a version shipped
+ * with are what happened, and a release derives `[Unreleased]` rather than rewriting it. The walk stops
+ * at the four Markdown homes so it never descends into an installed package.
+ */
+function proseFiles(): string[] {
+	const areas = ["docs", "lib", "scripts", "skills", "test"].map((area) => join(repo, area));
+	const roots = ["AGENTS.md", "CONTRIBUTING.md", "README.md", "README.zh-CN.md"].map((name) => join(repo, name));
+	return [...areas.flatMap((dir) => walkFiles(dir)), ...roots].filter(
+		(file) => file.endsWith(".md") && !file.endsWith("CHANGELOG.md"),
+	);
+}
+
 /** The prose this scan reads: the docs, plus every `.ts` under `extensions/` and `lib/` — tests included. */
 function scannedFiles(): string[] {
 	const docs = walkFiles(join(repo, "docs"));
@@ -160,6 +205,36 @@ describe("a door we print is one that a person can type", () => {
 		const files = scannedFiles();
 		expect(files).toContain(join(repo, "docs", "extensions", "board.md"));
 		expect(files).toContain(join(libDir, "host", "tool-set.ts"));
+		expect(proseFiles()).toContain(join(repo, "test", "README.md"));
+	});
+
+	test("names a tool verb whose table does not have it", () => {
+		// The same comparison one noun over: a printed `board <verb>` or `card <verb>` is a call a session
+		// makes, and the tables in `actions.ts` are the only list of them. `todo.md` said `board land` and a
+		// `plan.md` said `board move` for two versions, which is how a reader learns a door that is not there.
+		const tables = verbTables();
+		const offenders: string[] = [];
+		for (const file of proseFiles()) {
+			textOf(file)
+				.split("\n")
+				.forEach((line, index) => {
+					for (const [noun, verb] of toolWordsOf(line)) {
+						if (tables.get(noun)?.has(verb) === true) continue;
+						offenders.push(`${relative(file)}:${index + 1}: \`${noun} ${verb}\``);
+					}
+				});
+		}
+		expect(offenders.sort(), "a printed tool verb no table answers").toEqual([]);
+	});
+
+	test("reads a tool verb by its noun, and leaves prose alone", () => {
+		expect(toolWordsOf("a landing is `card land <id>` and a read is `board read round: true`")).toEqual([
+			["card", "land"],
+			["board", "read"],
+		]);
+		expect(toolWordsOf("the `board` tool, `card's` id, and `/board lead` as a door")).toEqual([]);
+		expect(verbTables().get("board")?.has("land")).toBe(false);
+		expect(verbTables().get("card")?.has("land")).toBe(true);
 	});
 
 	test("finds a real door, and leaves a mount, a path and a flag alone", () => {
