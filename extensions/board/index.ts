@@ -211,12 +211,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			return sent.ok ? undefined : sent.error;
 		},
 		// Membership, the same fact the tool list and the gate read: the seat is a role over a member,
-		// and a board with no bus is somebody's own work list.
-		onTeam: async (ctx) => {
-			if (!busLoaded(pi)) return false;
-			const { onTeam } = await deferred.join.get();
-			return onTeam(session, ctx);
-		},
+		// and a board with no bus is somebody's own work list. The answer, not a boolean: the refusal a
+		// teamless door prints is worded from its cause (`runtime.ts`'s `noTeamRefusal`).
+		membership: async (ctx) => (await deferred.join.get()).membershipAt(session, ctx),
 		now: () => session.now(),
 	};
 	/**
@@ -237,10 +234,11 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		async withoutTeam(ctx) {
 			// The two causes, in the order a reader can act on: no bus is no team to join, so the switch is the answer
 			// rather than a membership nobody has. Read fresh at the keystroke, never the gate's per-turn memo (#1252).
-			const { NO_BUS_REFUSAL, NO_TEAM_REFUSAL } = await deferred.runtime.get();
+			const { NO_BUS_REFUSAL, noTeamRefusal } = await deferred.runtime.get();
 			if (!busLoaded(pi)) return { text: `lead: ${NO_BUS_REFUSAL}`, tone: "warning" };
-			if (await leadDeps.onTeam(ctx).catch(() => false)) return undefined;
-			return { text: `lead: not on the team — ${NO_TEAM_REFUSAL}`, tone: "warning" };
+			const answer = await leadDeps.membership(ctx).catch(() => ({ kind: "unknown", why: "unreadable" }) as const);
+			if (answer.kind === "member") return undefined;
+			return { text: `lead: not on the team — ${noTeamRefusal(answer)}`, tone: "warning" };
 		},
 		async seat(ctx) {
 			// The same reconcile every door comes through, then one read of the record and one of the roster: the

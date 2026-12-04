@@ -70,10 +70,14 @@ export interface BoardTeamClauseInput {
  */
 export async function boardTeamClause(input: BoardTeamClauseInput): Promise<string> {
 	if (!busLoaded(input.pi)) return "";
-	const { JOIN_DOORS, teamStatus } = input.join;
-	const [state, me] = await Promise.all([
-		teamStatus(input.session, input.ctx),
+	const { JOIN_DOORS, causeOf, teamAnswer } = input.join;
+	const [{ answer, state }, me] = await Promise.all([
+		teamAnswer(input.session, input.ctx),
 		input.session.who(input.ctx, input.ctx.cwd),
 	]);
-	return state === undefined ? ` · not on the team — join with ${JOIN_DOORS}` : teamLine(state, me.name);
+	// The standing first, which is the answer #1053 gave: a record that would not read says so on the
+	// line. Only a session with no standing behind it is sent to the door with the cause of its absence.
+	if (state !== undefined) return teamLine(state, me.name);
+	const cause = causeOf(answer);
+	return cause === undefined ? "" : ` · not on the team — ${cause}; join with ${JOIN_DOORS}`;
 }

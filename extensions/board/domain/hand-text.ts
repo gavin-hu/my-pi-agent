@@ -19,11 +19,12 @@ import { cardRef } from "../../../lib/board/card.ts";
  * live one — so a session the bus cannot name has nobody to reach, and the notice it owes could never
  * be answered. `take` owes nobody a message and names this session, so it needs no team; the two verbs
  * differ on purpose, and saying so is what stops a model reading "hand refused" beside "take allowed"
- * as a bug to route around.
+ * as a bug to route around. The cause is the caller's, from `domain/join.ts`'s `causeOf`, so this file
+ * owns the frame and the funnel owns the four answers.
  */
-export function noTeamLine(): string {
+export function noTeamLine(cause: string): string {
 	return (
-		"hand needs a team: an offer is addressed to a peer the bus can name, and the notice it owes is " +
+		`hand needs a team: ${cause} — an offer is addressed to a peer the bus can name, and the notice it owes is ` +
 		"one that peer reads. `/team join <label>` puts this session on one."
 	);
 }

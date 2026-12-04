@@ -13,6 +13,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
+import type { Membership } from "../../lib/session/membership.ts";
 import { SEAT_FILE, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./domain/seat-lease.ts";
 import { shortId } from "../../lib/session/who.ts";
 import { namedRows } from "../../lib/team/teammate.ts";
@@ -55,7 +56,12 @@ async function seatCase(options: { record?: string; peer?: string; bus?: boolean
 		// The word a line prints: this case's roster, or none at all while the bus is off.
 		rows: async (ctx) => (options.bus === false ? [] : namedRows((await harness.runtime.roster(ctx.cwd)) ?? [])),
 		notify: async () => undefined,
-		onTeam: async () => true,
+		membership: async () =>
+			({
+				kind: "member",
+				row: { id: "x", label: "x", mode: "tui", lastSeen: 0, mail: 0 },
+				state: "live",
+			}) as Membership,
 		now: () => clock.now,
 	};
 	const runtime = createLeadRuntime(deps);

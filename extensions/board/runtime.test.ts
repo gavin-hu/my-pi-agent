@@ -17,7 +17,10 @@ import { join } from "node:path";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "./domain/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { createLeadRuntime, type LeadDeps, NO_TEAM_REFUSAL } from "./runtime.ts";
+import type { Membership } from "../../lib/session/membership.ts";
+import { causeOf, JOIN_DOORS, notOnTeam } from "./domain/join.ts";
+import { noTeamLine } from "./domain/hand-text.ts";
+import { createLeadRuntime, type LeadDeps, noTeamRefusal } from "./runtime.ts";
 
 const ROOT = mkdtempSync(join(tmpdir(), "pi-seat-runtime-"));
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
@@ -89,7 +92,7 @@ function caseDeps(
 		pinnedSubagent?: boolean;
 		branch?: unknown[];
 		broken?: boolean;
-		onTeam?: boolean;
+		membership?: Membership;
 		working?: boolean;
 	} = {},
 ) {
@@ -113,7 +116,13 @@ function caseDeps(
 			return undefined;
 		},
 		// The seat is a role over a member: a case says whether this session is on the team.
-		onTeam: async () => options.onTeam ?? true,
+		membership: async () =>
+			options.membership ??
+			({
+				kind: "member",
+				row: { id: "x", label: "x", mode: "tui", lastSeen: 0, mail: 0 },
+				state: "live",
+			} as Membership),
 		now: () => clock.now,
 		dir,
 		seatPath: join(dir, "seat.json"),
@@ -179,12 +188,12 @@ describe("lead runtime — the lease", () => {
 	test("a session on no team takes no seat, and the sentence is the door's", async () => {
 		// The write's own guard: `/lead` refuses before this is asked (#1252), and the lease's rule is still
 		// stated where the lease is written rather than only where a person typed.
-		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"], onTeam: false });
+		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"], membership: { kind: "absent" } });
 		const answer = await runtime.acquire(ctx);
 
 		expect(answer.kind).toBe("refused");
 		// One cause, one wording: the clause the door prints is this one.
-		expect(answer.text).toContain(NO_TEAM_REFUSAL);
+		expect(answer.text).toContain(noTeamRefusal({ kind: "absent" }));
 		expect(runtime.isEnabled()).toBe(false);
 		expect((await readSeat(deps.dir)).kind).toBe("none");
 	});
@@ -261,5 +270,57 @@ describe("lead runtime — the lease", () => {
 		expect(runtime.isEnabled()).toBe(false);
 		await runtime.reconcile(ctx);
 		expect(entries).toEqual([]);
+	});
+});
+
+/** One roster row, for the two answers that carry one: no case here prints it. */
+const ROW = { id: "01a2", label: "gavin", mode: "tui", lastSeen: 0, mail: 0 };
+
+/** Every way a session is off the team, and the words #1288 asks each one to carry. */
+const CAUSES: readonly { answer: Membership; says: string }[] = [
+	{ answer: { kind: "absent" }, says: "the session bus has no record of this session" },
+	{ answer: { kind: "gone", row: ROW }, says: "names a process that has ended" },
+	{ answer: { kind: "elsewhere", row: ROW }, says: "another pane holds this transcript's id" },
+	{ answer: { kind: "unknown", why: "no-session-id" }, says: "the host reports no session id" },
+	{ answer: { kind: "unknown", why: "unreadable" }, says: "the roster could not be read" },
+];
+
+describe("a teamless refusal names its cause", () => {
+	test("gives every way off the team its own sentence", () => {
+		// The card's whole reason: one sentence for four answers leaves a reader unable to tell
+		// whether to join, to join again, or to open another pane.
+		const says = CAUSES.map(({ answer }) => causeOf(answer));
+		expect(says.every((cause) => cause !== undefined)).toBe(true);
+		expect(new Set(says).size, "two answers sharing a sentence is one answer").toBe(CAUSES.length);
+	});
+
+	test("says what each answer means, in the clause the card asked for", () => {
+		const offenders = CAUSES.filter(({ answer, says }) => !(causeOf(answer) ?? "").includes(says)).map(
+			({ says }) => says,
+		);
+		expect(offenders, "a cause whose sentence does not say what the answer means").toEqual([]);
+	});
+
+	test("has no cause for a member, so a caller holding one answer never asks twice", () => {
+		expect(causeOf({ kind: "member", row: ROW, state: "live" })).toBeUndefined();
+	});
+
+	test("frames one cause three ways, and never drops it", () => {
+		// A claim, an offer and a seat refuse for three different reasons, so each keeps its frame —
+		// and all three print the funnel's one clause, which is what stops two doors wording it twice.
+		for (const { answer } of CAUSES) {
+			const cause = causeOf(answer) as string;
+			expect(notOnTeam(answer)).toBe(`Not on the team: ${cause}. Join with ${JOIN_DOORS}.`);
+			expect(noTeamRefusal(answer)).toContain(cause);
+			expect(noTeamLine(cause)).toStartWith(`hand needs a team: ${cause} — an offer is addressed`);
+		}
+	});
+
+	test("the seat's refusal is the cause's, not a generic sentence", async () => {
+		// The end of the wire: the seam hands a value, and the sentence a person reads carries it.
+		const { runtime, ctx } = caseDeps({ membership: { kind: "gone", row: ROW } });
+		const answer = await runtime.acquire(ctx);
+		expect(answer.kind).toBe("refused");
+		expect(answer.text).toContain("names a process that has ended");
 	});
 });
