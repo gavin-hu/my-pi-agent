@@ -14,14 +14,9 @@ import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
 import type { BoardSession } from "./domain/session.ts";
 import type { BoardDeferred } from "./index.ts";
 import type { VerifyRun } from "./domain/answer.ts";
-import { BOARD_VERBS, CARD_VERBS, type Verbs } from "../../lib/workflow/actions.ts";
+import { BOARD_VERBS, CARD_VERBS, verbHelp } from "../../lib/workflow/actions.ts";
 import { type BoardArgs, BoardParams, type CardArgs, CardParams } from "./domain/params.ts";
 import { renderBoardCall, renderBoardResult, renderCardCall, renderCardResult } from "./render.ts";
-
-/** The verbs as one sentence, in the table's order; the table owns the words. */
-function verbHelp<Action extends string>(verbs: Verbs<Action>): string {
-	return `${verbs.actions.map((action) => `\`${action}\` ${verbs.docs[action]}`).join("; ")}.`;
-}
 
 /**
  * The two tools' descriptions: what the noun is, and the verbs that act on it.
@@ -60,7 +55,7 @@ export const CARD_GUIDELINES = [
 export const BOARD_GUIDELINES = [
 	"`read round` is the lead's: who is here, and what needs a decision.",
 	"Note each phase, and release a card you stop holding, so the lane count means what it says.",
-	"`seat` is the role that presents and lands: take it to dispatch; `/lead take` holds it.",
+	"The seat is the role that presents and lands; `/lead take` holds it.",
 ];
 
 /** The one line in the system prompt's tool list: the verbs, and nothing they do. */

@@ -93,6 +93,17 @@ export interface Verbs<Action extends string> {
 	readonly fields: Readonly<Record<Action, readonly string[]>>;
 }
 
+/**
+ * The verbs as one sentence, in the table's order: the table owns the words.
+ *
+ * Here rather than at either surface because a tool states its verbs twice — once in the tool
+ * description and once on the `action` field a caller picks one with — and two hand-written
+ * sentences are how a field came to offer a verb no table had (#1315).
+ */
+export function verbHelp<Action extends string>(verbs: Verbs<Action>): string {
+	return `${verbs.actions.map((action) => `\`${action}\` ${verbs.docs[action]}`).join("; ")}.`;
+}
+
 /** The `board` tool: four verbs, two of them reads. */
 export const BOARD_VERBS: Verbs<BoardAction> = {
 	tool: BOARD_TOOL,
