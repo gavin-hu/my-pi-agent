@@ -80,6 +80,7 @@ export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL,
  */
 export interface BoardDeferred {
 	context: Lazy<typeof import("./context.ts")>;
+	dispatch: Lazy<typeof import("../../lib/workflow/dispatch.ts")>;
 	ended: Lazy<typeof import("./ended.ts")>;
 	enterGate: Lazy<typeof import("./enter-gate.ts")>;
 	join: Lazy<typeof import("../../lib/workflow/join.ts")>;
@@ -90,20 +91,18 @@ export interface BoardDeferred {
 	runtime: Lazy<typeof import("./runtime.ts")>;
 	seatLease: Lazy<typeof import("../../lib/workflow/seat-lease.ts")>;
 	staleNote: Lazy<typeof import("./stale-note.ts")>;
+	stateRead: Lazy<typeof import("./state-read.ts")>;
 	teammate: Lazy<typeof import("../../lib/team/teammate.ts")>;
 	writeGate: Lazy<typeof import("./write-gate.ts")>;
 }
 
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/**
-	 * The entry's one record of deferred modules, built before the round half for one reason: `board()`
-	 * calls `registerRound(pi)` first, and before `isExtensionEnabled("board")` returns, so a record
-	 * built after the gate is a record the round half can never be handed. It holds `lazy` closures
-	 * only, so a session with the cards switched off pays nothing for it.
-	 *
-	 * Not at module scope: two factories in one process — every suite that boots an entry — must not
-	 * share a loaded module, and a call that fails in one must not answer the other. `lib/core/lazy.ts`
-	 * is already in this entry's static graph through `lazy-page.ts`, so the budget does not move.
+	 * The entry's one record of deferred modules, built before the round half because `board()` calls
+	 * `registerRound(pi)` first, before its own gate returns — a record built after it is one the round
+	 * half can never be handed. `lazy` closures only, so a session with the cards off pays nothing, and
+	 * not at module scope: two factories in one process must not share a loaded module, nor one failed
+	 * call answer the other. `lib/core/lazy.ts` is in the static graph already, via `lazy-page.ts`.
 	 *
 	 * No `catch` anywhere, deliberately: whether a failure is a sentence or a silence is decided inside
 	 * the module being loaded, never by the loader — a broken tree stays loud every turn rather than
@@ -111,6 +110,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 */
 	const deferred: BoardDeferred = {
 		context: lazy(() => import("./context.ts")),
+		dispatch: lazy(() => import("../../lib/workflow/dispatch.ts")),
 		ended: lazy(() => import("./ended.ts")),
 		enterGate: lazy(() => import("./enter-gate.ts")),
 		join: lazy(() => import("../../lib/workflow/join.ts")),
@@ -121,6 +121,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		runtime: lazy(() => import("./runtime.ts")),
 		seatLease: lazy(() => import("../../lib/workflow/seat-lease.ts")),
 		staleNote: lazy(() => import("./stale-note.ts")),
+		stateRead: lazy(() => import("./state-read.ts")),
 		teammate: lazy(() => import("../../lib/team/teammate.ts")),
 		writeGate: lazy(() => import("./write-gate.ts")),
 	};

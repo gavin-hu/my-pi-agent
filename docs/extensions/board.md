@@ -10,7 +10,7 @@ Two signatures are needed before a card ships, and the lane records which one is
 
 <img src="../../assets/screens/board.png" alt="The board page: a toolbar with the repository's name, the live state, theme and keyboard controls; Board and Team tabs, a ten-cell done gauge and a quick open; five lane columns with counts and fold controls; and note-shaped cards as tall as they draw, tinted by the lane they sit in and separated by space rather than rules, each carrying its number and kind, its title, its path hints, the state it owes somebody, and on its last line whose it is with its age and history" width="1280" height="480">
 
-- **One board per repository**, one page: the first `/board` serves it, every other session opens it.
+- **One board per repository**, one page: the first `/board open` serves it, every other session opens it.
 - **The page is a view**: it follows the files, and nothing is claimed, moved, or signed from a browser.
 - **The lane is the record**: told once which cards are its own and what each owes, and again after a
   `/tree` or a `/compact`. Steps stay out of it — they live in the owner's plan and `todo`.
@@ -29,10 +29,10 @@ Two signatures are needed before a card ships, and the lane records which one is
 | Put a feature on it | `board add title: "…" paths: ["src/billing"]` — a call, because `add` takes a title rather than a card id |
 | Say what kind of work it is | `type` on `add` — `feature`, `bug`, `refactor`, `docs`, `test`, `chore`; `breaking: true` flags a user-facing change |
 | Sweep finished work | `board archive` — every finished card nothing open waits on; `olderThan: "30d"` bounds it |
-| Open the page | `/board` — Board and Team tabs, live; `--team` opens it on the Team tab |
+| Read the board, or open its page | `/board` prints the open lanes; `/board open` serves the page |
 | Sign a card | `/board sign 4` — the one signature the card's lane owes, typed at a keyboard |
 | Hold a card | `/board hold 4 --why "waiting on legal"` — a person's brake: no session lifts it |
-| Start the next session | `/board next`, `/board stop` |
+| Start the next session | `/board next`; `/board close` ends the page |
 
 ## Try it
 
@@ -93,10 +93,10 @@ is the lead's at all — on a `person` board only a keyboard spends it. Each tur
 MODE]` block of four lines: the **standing**, **OWED** (what the seat alone can finish), **DECIDE** (each
 card parked on a person), and **MORE**.
 
-**The commands.** `/board` serves or opens the page and says where this session stands with the team;
-`/board sign <id>` writes the one signature the card owes — its contract in `plan`, its spot-check
-everywhere else; `hold <id> --why` parks a card no session may lift. A word refuses a flag it does not
-declare, and `approve`, `review`, `delegate`, `status`, `archive` and `team` are the six it retired.
+**The commands.** `/board` prints the board — the same rows `board read` returns — and `/board open`
+serves its page while `/board close` ends it; `/board sign <id>` writes the one signature the card
+owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --why` parks a card no
+session may lift. A word refuses a flag it does not declare, and `approve`, `review`, `delegate`, `status`, `archive`, `team`, `stop` and `--team` are the ones it retired.
 
 **Who signs.** A signature is a person's judgement, so the doors are two hands: the `card` tool
 **presents** a card with its evidence — the plan proof for an approval, the run for a spot-check — and

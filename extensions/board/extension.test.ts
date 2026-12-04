@@ -221,7 +221,7 @@ describe("the board extension", () => {
 		});
 	});
 
-	test("/board stop ends the page and leaves the seat alone", async () => {
+	test("/board close ends the page and leaves the seat alone", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
@@ -236,15 +236,15 @@ describe("the board extension", () => {
 			const { ctx, notifications } = fakeCtx({ sessionId: MY_ID });
 			expect(await guard(CALL, ctx)).toBeUndefined();
 
-			await command.handler("stop", ctx);
+			await command.handler("close", ctx);
 			expect(calls).toContain("stop");
-			expect(notifications.at(-1)).toBe("board: stopped");
+			expect(notifications.at(-1)).toBe("board: the page is closed");
 			// The page is the page: closing it is not the mode's move, and `/lead` is the door that is.
 			expect(await guard(CALL, ctx)).toBeUndefined();
 		});
 	});
 
-	test("an attached /board leaves the seat this session holds", async () => {
+	test("an attached /board open leaves the seat this session holds", async () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
@@ -269,7 +269,7 @@ describe("the board extension", () => {
 			const { ctx, notifications } = fakeCtx({ sessionId: MY_ID });
 			expect(await guard(CALL, ctx)).toBeUndefined();
 
-			await command.handler("", ctx);
+			await command.handler("open", ctx);
 			expect(notifications.at(-1)).toContain("viewing");
 			// The page is somebody else's; the seat is not, and nothing about it moved.
 			expect(await guard(CALL, ctx)).toBeUndefined();

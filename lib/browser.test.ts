@@ -20,9 +20,9 @@ describe("browserCommand", () => {
 	});
 
 	test("keeps a URL whole on Windows, so a query's '&' reaches the browser", () => {
-		// `/board --team` appends `&view=team`; `cmd /c start` would split the URL there.
-		const command = browserCommand("http://127.0.0.1:4781/board&view=team", "win32", {});
-		expect(command.args).toEqual(["http://127.0.0.1:4781/board&view=team"]);
+		// A page link carries `&view=team` beside its token; `cmd /c start` would split the URL there.
+		const command = browserCommand("http://127.0.0.1:4781/board/?token=abc&view=team", "win32", {});
+		expect(command.args).toEqual(["http://127.0.0.1:4781/board/?token=abc&view=team"]);
 		expect(command.command).not.toBe("cmd");
 	});
 
