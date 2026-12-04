@@ -59,8 +59,10 @@ The card cannot move until the answer exists.
 - **Evidence**: the card's own note says what is unresolved, or the contract/acceptance
   cannot be written without an answer. Name the question, not the card's title.
 - **Write**: none in triage. If the user wants it queued, the handoff is `card take` then
-  `card move … lane: "blocked" blocker "decision" blockedBy "<the question>"`, which holds the card and
-  spends the session's in-flight slot; say that cost.
+  `card park <id> why: "<the question>"`, which holds the card and spends the session's
+  in-flight slot until `card resume` answers it; say that cost. A card already in `blocked` is
+  this decision already queued: read its `why`, and `card resume <id> why: "<the ruling>"` is
+  the write that clears it.
 
 ## Ready
 
@@ -73,7 +75,7 @@ The work can be planned and contracted without another decision.
 - If a contract is already recorded, say whether it is approved; an approved contract in
   the pool can be executed just-in-time (see below).
 - **Write**: the wave proposes `card take`, `card contract`, `card present` (a person signs at the
-  keyboard), then `card move … lane: "execute"`; the triage itself stops at the proposal.
+  keyboard), then `card advance <id>`; the triage itself stops at the proposal.
 
 ## Later
 
@@ -115,7 +117,7 @@ executed just-in-time.
 - Do not merge or split cards: the board's identity and signatures are per card; fold a
   duplicate with a note and a drop instead.
 - Do not raise the limits to fit the queue; name the setting and let the user decide.
-- Do not drop a card another card waits on, sign a gate, move a card to `execute`, or close
+- Do not drop a card another card waits on, sign a gate, advance a card to `execute`, or close
   one. Those are `card`'s verbs, and the triage stops before them.
 - Do not run the project's full check in triage; name the narrow command the card will use.
 - Do not read a refactor from a title, or a priority from a note: `type` and `priority` are
