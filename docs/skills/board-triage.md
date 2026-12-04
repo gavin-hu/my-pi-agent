@@ -54,9 +54,10 @@ test they name. The limits come from `board.wip` in `bytefly.json` (`plan`, `exe
 are plan 3, execute 5, one card per session. The triage never reads the card store directly
 and never runs the project's full check.
 
-**The handoff.** Nothing is taken, moved, signed or dropped by the triage. When you pick a
-row, the chosen `board` and `card` writes are applied one at a time, with the result of each. Contract
-and approval remain the board's gates.
+**The handoff.** Nothing is taken, advanced, parked, signed or dropped by the triage. When you
+pick a row, the chosen `board` and `card` writes are applied one at a time, with the result of
+each — `card take` into `plan`, `card advance` into `execute` or `done`, `card park` out of the
+lane with its `why`, `card resume` back in. Contract and approval remain the board's gates.
 
 **Pre-approval.** `card release` keeps a contract and its approval, so a wave can be approved in
 `plan`, released, and executed just-in-time. Keep that queue to one wave: the default branch
@@ -66,7 +67,7 @@ moves while it waits.
 
 - It is read-only: it reports and asks, and the writes are a separate step after you pick.
 - It needs the `board` and `card` tools; without them there is no board to read.
-- It does not decide a product question, and it does not sign, move or close a card. An
+- It does not decide a product question, and it does not sign, advance or close a card. An
   approval is the lead's, on a card they do not hold, so the report names who owes a signature.
 - An unowned card waiting on a decision has no board queue; the report names it instead.
 - A pre-approved plan drifts from the default branch; the triage keeps the queue to one wave
