@@ -1,52 +1,27 @@
 /**
- * The plan record's codec (pure): the promise block at the top of a plan file.
+ * The plan record a v1 file carries, and its one migration (pure).
  *
- * A plan is a YAML block above a markdown body. The block holds the four things a
- * person agrees to — `outcome`, `checks`, `not_doing`, `alternatives` — plus the
- * bookkeeping of an approval (`revision`, `approved`, `deviations`) and the field
- * comments YAML cannot carry as blockquotes. Everything a person reads at length
- * stays in the body, where the model writes best and where a heading is
- * navigation rather than meaning.
+ * A plan used to be a YAML block above a markdown body: the four things a person agreed to —
+ * `outcome`, `checks`, `not_doing`, `alternatives` — plus the bookkeeping of an approval and the
+ * field comments YAML cannot carry as blockquotes. This build reads that format only to migrate it:
+ * `migrateV1` parses the block, writes its promise into the sections it names, and answers the
+ * document every reader above this module works with, so nothing above it sees two dialects (#1298).
  *
- * The subset is deliberate, not a YAML implementation: top-level scalars, lists of
- * scalars, lists of block or flow maps, and nothing else. A line the codec cannot
- * place is refused with its source line and field, because a plan whose promise is
- * half-read is worse than one that will not load. `renderRecord` writes only what
- * `parseRecord` reads, so a round trip is the test that keeps the pair honest.
+ * The subset is deliberate, not a YAML implementation: top-level scalars, lists of scalars, lists of
+ * block or flow maps, and nothing else. A line the codec cannot place is refused with its source line
+ * and field, because a plan whose promise is half-read is worse than one that will not load.
  */
 
-import { createHash } from "node:crypto";
+import { upgradePromiseSections } from "./doc/projections.ts";
+import { LEDGER_SCHEMA, spellsOpener } from "./ledger.ts";
+import { signatureMap } from "./signature.ts";
 
-/** The format this build writes; an unknown one is refused rather than guessed. */
+import type { PlanAlternative, PlanPromise, PromiseCheck } from "./doc/projections.ts";
+import type { PlanComment, PlanLedger } from "./ledger.ts";
+import type { PlanFileRead } from "./plan-file.ts";
+
+/** The format the block states; an unknown one is refused rather than guessed. */
 export const RECORD_VERSION = 1;
-/** Hex characters kept from the promise digest: short enough to read beside a revision. */
-export const PROMISE_HASH_LENGTH = 7;
-
-/** One thing that must be true when the change is done. */
-export interface PlanCheck {
-	/** The claim, in the words a person would check it by. */
-	claim: string;
-	/** The command that shows it, when one can. Absent means the person judges it. */
-	run?: string;
-}
-
-/** One approach that was not taken, and what was taken instead. */
-export interface PlanAlternative {
-	chose: string;
-	over?: string;
-	because: string;
-}
-
-/** A note on a promise field, which YAML cannot hold as a blockquote. */
-export interface PlanComment {
-	/** The field it is about, e.g. `outcome` or `checks`. */
-	field: string;
-	/** The 0-based item, for a field that holds a list. */
-	index?: number;
-	author: string;
-	text: string;
-	resolved?: boolean;
-}
 
 /** Something that changed after approval, and why: a step, or a check the close left unproven. */
 export interface PlanDeviation {
@@ -60,14 +35,6 @@ export interface PlanDeviation {
 export interface PlanApproval {
 	at: string;
 	promises: string;
-}
-
-/** The part of a record a person agrees to, and the only part the digest covers. */
-export interface PlanPromise {
-	outcome: string;
-	checks: PlanCheck[];
-	not_doing: string[];
-	alternatives: PlanAlternative[];
 }
 
 /** One plan file's promise block. */
@@ -102,14 +69,6 @@ export const RECORD_KEYS = [
 	"deviations",
 	"comments",
 ] as const;
-
-/** A rendered band line: the text, and what kind of prompt it came from. */
-export interface BandLine {
-	kind: "outcome" | "check" | "run" | "exclusion" | "alternative" | "over" | "because" | "gap";
-	text: string;
-	/** The 0-based item, for the kinds that have one. */
-	index?: number;
-}
 
 /** A block line with what it held, before the field's own reader runs. */
 interface BlockKey {
@@ -322,8 +281,8 @@ function strayKey(item: BlockItem, field: string): RecordError | undefined {
 	return undefined;
 }
 
-function checksOf(items: readonly BlockItem[]): PlanCheck[] | RecordError {
-	const checks: PlanCheck[] = [];
+function checksOf(items: readonly BlockItem[]): PromiseCheck[] | RecordError {
+	const checks: PromiseCheck[] = [];
 	for (const item of items) {
 		const stray = strayKey(item, "checks");
 		if (stray !== undefined) return stray;
@@ -550,46 +509,33 @@ export function parseRecord(content: string): RecordRead {
 	};
 }
 
-/** The promise's text, in a fixed order, so the digest changes only when it changes. */
-function promisesText(promise: PlanPromise): string {
-	return [
-		promise.outcome,
-		...promise.checks.map((check) => `${check.claim}\u0000${check.run ?? ""}`),
-		...promise.not_doing,
-		...promise.alternatives.map((entry) => `${entry.chose}\u0000${entry.over ?? ""}\u0000${entry.because}`),
-	].join("\u0001");
-}
-
 /**
- * The digest an approval covers: the promise and nothing else, so re-planning the
- * steps does not read as a different plan.
- */
-export function promisesHash(promise: PlanPromise): string {
-	return createHash("sha256").update(promisesText(promise)).digest("hex").slice(0, PROMISE_HASH_LENGTH);
-}
-
-/**
- * The bands a review shows, above the body: one line per promise item, in the order
- * a person judges them. Both surfaces draw these lines and only paint them, so the
- * terminal and the page cannot word the promise differently.
+ * A v1 file migrated into the document every reader above this module works with, or the line that
+ * stopped it.
  *
- * A command is its own row under the claim it would prove, and an alternative is
- * three rows — the choice, the approach it was chosen over, and the reason — so a
- * reader meets each as its own fact rather than as one line a surface has to clip.
+ * The approval does not travel: it covered four fields of a block this shape no longer has, so a stamp
+ * over words nobody read as sections is worse than none. Deviations and comments do — they are facts
+ * about what happened, not a signature over a shape.
  */
-export function bands(promise: PlanPromise): BandLine[] {
-	const lines: BandLine[] = [{ kind: "outcome", text: promise.outcome }];
-	promise.checks.forEach((check, index) => {
-		lines.push({ kind: "check", text: check.claim, index });
-		if (check.run !== undefined) lines.push({ kind: "run", text: check.run, index });
-	});
-	for (const item of promise.not_doing) lines.push({ kind: "exclusion", text: item });
-	promise.alternatives.forEach((alternative, index) => {
-		lines.push({ kind: "alternative", text: alternative.chose, index });
-		// The rejected approach and its reason are rows of their own: one concatenated
-		// string put the `because` past the end of whatever column a surface had left.
-		if (alternative.over !== undefined) lines.push({ kind: "over", text: alternative.over, index });
-		lines.push({ kind: "because", text: alternative.because, index });
-	});
-	return lines;
+export function migrateV1(content: string): PlanFileRead {
+	const read = parseRecord(content);
+	if (!read.ok) return { ok: false, error: read.error };
+	const body = upgradePromiseSections(read.record, read.body.replace(/^\n+/, "").replace(/\s+$/, ""));
+	if (spellsOpener(body)) {
+		return {
+			ok: false,
+			error: {
+				line: 1,
+				message: "a plan body may not spell the ledger's opener: the file's frame spells it, a body is not one",
+			},
+		};
+	}
+	const ledger: PlanLedger = {
+		schema: LEDGER_SCHEMA,
+		revision: read.record.revision,
+		sections: signatureMap(body),
+		deviations: read.record.deviations,
+		...(read.record.comments.length === 0 ? {} : { comments: read.record.comments }),
+	};
+	return { ok: true, file: { body, ledger } };
 }

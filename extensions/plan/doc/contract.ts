@@ -16,8 +16,8 @@
  * Value-only: the caller brings the body.
  */
 
-import type { BandLine } from "../record.ts";
-import { hasSection, type PlanDocument } from "./projections.ts";
+import { hasSection } from "./scan.ts";
+import type { PlanDocument, PlanPromise } from "./projections.ts";
 
 /** One section a plan owes, and what a missing one earns from each reader. */
 export interface SectionRule {
@@ -138,7 +138,6 @@ export function sectionGaps(body: string): SectionGaps {
  * this answers nothing for it.
  */
 export function gapBands(document: PlanDocument): BandLine[] {
-	if (document.schema === 1) return [];
 	const gaps = sectionGaps(document.body);
 	return [
 		...gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` })),
@@ -147,4 +146,39 @@ export function gapBands(document: PlanDocument): BandLine[] {
 			text: `no \`## ${title}\`: ${sectionRule(title)?.gap ?? "not stated"}`,
 		})),
 	];
+}
+
+/** A rendered band line: the text, and what kind of prompt it came from. */
+export interface BandLine {
+	kind: "outcome" | "check" | "run" | "exclusion" | "alternative" | "over" | "because" | "gap";
+	text: string;
+	/** The 0-based item, for the kinds that have one. */
+	index?: number;
+}
+
+/**
+ * The bands a review shows for a promise: one line per item, in the order a person judges them.
+ *
+ * The promise is the document's, derived from its sections, so these are the rows a field note
+ * anchors to — the vocabulary a comment names its row by.
+ *
+ * A command is its own row under the claim it would prove, and an alternative is three rows — the
+ * choice, the approach it was chosen over, and the reason — so a reader meets each as its own fact
+ * rather than as one line a surface has to clip.
+ */
+export function bands(promise: PlanPromise): BandLine[] {
+	const lines: BandLine[] = [{ kind: "outcome", text: promise.outcome }];
+	promise.checks.forEach((check, index) => {
+		lines.push({ kind: "check", text: check.claim, index });
+		if (check.run !== undefined) lines.push({ kind: "run", text: check.run, index });
+	});
+	for (const item of promise.not_doing) lines.push({ kind: "exclusion", text: item });
+	promise.alternatives.forEach((alternative, index) => {
+		lines.push({ kind: "alternative", text: alternative.chose, index });
+		// The rejected approach and its reason are rows of their own: one concatenated string put
+		// the `because` past the end of whatever column a surface had left.
+		if (alternative.over !== undefined) lines.push({ kind: "over", text: alternative.over, index });
+		lines.push({ kind: "because", text: alternative.because, index });
+	});
+	return lines;
 }
