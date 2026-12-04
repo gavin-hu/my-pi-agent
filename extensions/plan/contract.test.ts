@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { contractBullets, contractSentence, EXPECTED_SECTIONS, REQUIRED_SECTIONS, SECTION_RULES } from "./document.ts";
 import { planModeContext } from "./index.ts";
-import { composeSchemaTwo } from "./plan-compose.ts";
+import { composeSchemaTwo, MOVED_FIELDS } from "./plan-compose.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";
 
 /** The five required sections as a body a composer accepts, with one of them left out. */
@@ -27,9 +27,6 @@ function bodyWithout(title: string): string {
 		.map(([name, text]) => `## ${name}\n\n${text}`)
 		.join("\n\n");
 }
-
-/** The fields the promise block used to take, each refused by name since the promise is sections. */
-const RETIRED_FIELDS = ["outcome", "checks", "not_doing", "alternatives"] as const;
 
 /** The prompt a planning session reads each turn, and one parameter's published description. */
 const prompt = planModeContext();
@@ -73,8 +70,14 @@ describe("the planning prompt", () => {
 
 	test("teaches no heading or field this build refuses", () => {
 		expect(prompt).not.toContain("## Steps");
-		expect(prompt).toContain("never `outcome`");
-		for (const field of RETIRED_FIELDS) expect(prompt).toContain(`\`${field}\``);
+		// Present is not enough: a field named anywhere the prompt is read could be read as a
+		// field to pass. Every line that names one has to forbid it, and `MOVED_FIELDS` says
+		// which fields those are, so a fifth cannot appear untaught.
+		for (const { name } of MOVED_FIELDS) {
+			const lines = prompt.split("\n").filter((line) => line.includes(`\`${name}\``));
+			expect(lines.length, `the prompt names \`${name}\``).toBeGreaterThan(0);
+			for (const line of lines) expect(line).toContain("never");
+		}
 	});
 });
 
@@ -106,10 +109,17 @@ describe("the refusal a missing section earns", () => {
 	});
 
 	test("refuses every retired promise field, naming the section that replaced it", () => {
-		for (const field of RETIRED_FIELDS) {
-			const composed = composeSchemaTwo({ content: bodyWithout("none"), given: [field] });
+		for (const field of MOVED_FIELDS) {
+			const composed = composeSchemaTwo({ content: bodyWithout("none"), given: [field.name] });
 			expect(composed.ok).toBe(false);
-			if (!composed.ok) expect(composed.message).toContain("##");
+			if (composed.ok) continue;
+			expect(composed.message).toContain(field.section);
+			// A message that listed every heading would satisfy the line above while naming
+			// nothing: the refusal is this field's own section, so no other one may appear.
+			for (const other of MOVED_FIELDS) {
+				if (other.name === field.name) continue;
+				expect(composed.message).not.toContain(other.section);
+			}
 		}
 	});
 });
