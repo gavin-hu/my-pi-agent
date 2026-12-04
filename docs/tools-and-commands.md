@@ -32,7 +32,7 @@ it, and Pi's own built-in tools are not repeated here.
 
 | Command | Extension | What it does |
 |---|---|---|
-| `/board` | [board](./extensions/board.md) | Serve or open the board page, and give a card either signature. |
+| `/board` | [board](./extensions/board.md) | Print the board, serve its page, and give a card either signature. |
 | `/lead` | [board](./extensions/board.md) | Report the seat; `/lead take` takes or renews it, `/lead drop` gives it back. |
 | `/browse` | [file-browse](./extensions/file-browse.md) | Serve the working directory as a loopback page and open it. |
 | `/bytefly` | [bytefly](./extensions/bytefly.md) | The control center: extensions, settings, skills, and update. |
