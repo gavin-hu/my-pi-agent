@@ -89,7 +89,7 @@ one flat namespace.
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
-| [`board/settings.ts`](./board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `normalizeTeammates`, `readTeamConfig`. |
+| [`board/settings.ts`](./board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `normalizeTeammates`, `readTeamConfig`, `BoardWaiver`, `DEFAULT_WAIVER`, `normalizeWaiver`, `readWaiverSetting`. |
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
@@ -135,7 +135,7 @@ one flat namespace.
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
 | [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `presentGate`, `present`. |
 | [`workflow/decide.ts`](./workflow/decide.ts) | The pen answering a parked card. |
-| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or reclaim, and the hand `penRefusal` refuses for. |
+| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign, waive or reclaim, and the hand `penRefusal` refuses for. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words, and the release's: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`. |
 | [`workflow/verb.ts`](./workflow/verb.ts) | Which verb runs: `LANDING_SOURCES`, `verbFingerprint`, `loadLandingVerb`, and the `LandingVerb` it hands the landing. |
 | [`workflow/git-call.ts`](./workflow/git-call.ts) | One git answer, folded: `Call`, `GitCall`, `short`, `firstLine`. |

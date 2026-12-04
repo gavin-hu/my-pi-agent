@@ -75,13 +75,13 @@ describe("a spot-check of a card whose contract names a command", () => {
 		).toContain(`\`${VERIFY}\` exited 1`);
 	});
 
-	test("refuses an override on a card it could still spot-check, because an instruction is not a run", () => {
-		// A close by instruction signs a card that is already done: a card in `execute` has a gate to
-		// pass, and the instruction that waives it is typed at the keyboard rather than presented.
+	test("refuses an override on a card it could still spot-check, because no waiver is granted", () => {
+		// A close by instruction in `execute` is a waiver, and a board that has not said `lead` closes its
+		// executions with a spot-check: the refusal names the word rather than the keyboard.
 		const card = verifying();
 		expect(
 			refusal(applyOp(card, { kind: "review", override: "closed on my instruction" }, PERSON, NOW, boardOf(card))),
-		).toContain("an override signs a card that is already done");
+		).toContain("`board.waiver`");
 	});
 });
 
@@ -308,15 +308,13 @@ describe("a spot-check made by instruction", () => {
 		});
 	});
 
-	test("refuses an override with no reason, and one on a card that is not finished", () => {
+	test("refuses an override with no reason, on a card with no execution, and with no waiver granted", () => {
 		const card = closedByHand();
 		expect(refusal(applyOp(card, { kind: "review", override: "   " }, PERSON, NOW, boardOf(card)))).toBe(
 			"override needs the one line saying why.",
 		);
-		const running = executing();
-		expect(
-			refusal(applyOp(running, { kind: "review", override: "shipped anyway" }, PERSON, NOW, boardOf(running))),
-		).toBe("#4 is in execute; an override signs a card that is already done.");
+		// The lane, the grant and the empty presentation are `lead.test.ts`'s: they are the ladder's
+		// refusals rather than the sign's behaviour.
 	});
 
 	test("keeps the holder out, and never rewrites a sign already there", () => {
