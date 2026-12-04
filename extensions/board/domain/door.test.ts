@@ -9,6 +9,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
+import { stubDeferred } from "../../../test/helpers/board.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { type Card, signatureOf } from "../../../lib/board/card.ts";
 import { createCard } from "./rules.ts";
@@ -579,12 +580,11 @@ describe("openBoard", () => {
 	test("files a repository-less directory under a local- name in the one layout", async () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const cwd = temps.track(tempDir("pi-cwd-"));
-		// No git answers, so there is no identity another machine could compute: `local-<pathKey>`
-		// keeps it out of a real id's space and out of a second layout of its own.
+		// No git answers, so there is no identity another machine could compute: `local-<pathKey>` keeps it out of a real id's space.
 		const pi = { exec: async () => ({ stdout: "", stderr: "", code: 1 }) } as unknown as Parameters<
 			typeof openBoard
 		>[0];
-		const store = await openBoard(pi, cwd, { agentDir });
+		const store = await openBoard(pi, cwd, { agentDir, defer: stubDeferred() });
 		expect(store.dir.startsWith(join(agentDir, "repos", "local-"))).toBe(true);
 		expect(store.dir.endsWith(join("board"))).toBe(true);
 		// Outside git the working directory is the identity, so it is also the name.

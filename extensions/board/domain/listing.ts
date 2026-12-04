@@ -13,6 +13,7 @@
  */
 
 import type { RosterSession } from "../../../lib/session/roster.ts";
+import type { BoardDeferred } from "../index.ts";
 import { textResult } from "../../../lib/host/tool-result.ts";
 import { planIsGone } from "./artifact.ts";
 import { holds, matchesQuery } from "../../../lib/board/card.ts";
@@ -35,9 +36,12 @@ import type { BoardDetails } from "./answer.ts";
  * session two ways. `namedRows` is the same body the page's snapshot uses, and it reads nothing: since
  * #1099 the name is on the record the roster read already opened.
  */
-async function named(roster: readonly RosterSession[] | undefined): Promise<readonly TeammateRow[] | undefined> {
+async function named(
+	roster: readonly RosterSession[] | undefined,
+	defer: BoardDeferred,
+): Promise<readonly TeammateRow[] | undefined> {
 	if (roster === undefined) return undefined;
-	const { namedRows } = await import("../../../lib/team/teammate.ts");
+	const { namedRows } = await defer.teammate.get();
 	return namedRows(roster);
 }
 
@@ -48,6 +52,7 @@ export async function read(
 	me: BoardDetails["me"],
 	args: BoardArgs,
 	roster: () => Promise<readonly RosterSession[] | undefined>,
+	defer: BoardDeferred,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	// The roster is read for every listing, not only a rollup: a card shows its owner by the name the
 	// session answers to now, and a rename moves the record rather than the card. No bus (`undefined`)
@@ -58,7 +63,7 @@ export async function read(
 	// already opened — so one read serves both, and there is no directory whose failure could leave a
 	// listing half named.
 	const read = await roster().catch(() => undefined);
-	const rosterRows = await named(read);
+	const rosterRows = await named(read, defer);
 	if (args.archived === true) return readArchive(store, action, me, args, rosterRows);
 	// One read of the pile answers both questions a listing asks — the cards, and the files the
 	// reader refused, which is the difference between "not there" and "there, and unreadable".
@@ -151,13 +156,14 @@ export async function showCard(
 	now: number,
 	roster: () => Promise<readonly RosterSession[] | undefined>,
 	planDir: () => Promise<string>,
+	defer: BoardDeferred,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	const arg = cardArg(raw);
 	if ("error" in arg) return refusal(action, me, arg.error);
 	const id = arg.id;
 	// The roster is read for the same reason a board read reads it: a card shows its owner by the name the
 	// session answers to now, and a rename moves the record rather than the card.
-	const rows = await named(await roster().catch(() => undefined));
+	const rows = await named(await roster().catch(() => undefined), defer);
 	const scanned = await store.scan();
 	const card = scanned.cards.map((entry) => withLiveOwner(entry, rows)).find((entry) => entry.id === id);
 	if (card !== undefined) {

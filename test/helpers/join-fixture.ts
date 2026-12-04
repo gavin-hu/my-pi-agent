@@ -21,6 +21,7 @@ import { type Register, type RegisterInput } from "../../lib/session/client.ts";
 import type { JoinSession } from "../../extensions/board/domain/join.ts";
 import type { TeamStanding, TeamState } from "../../extensions/board/domain/session.ts";
 import { registeredRecord, writeBusRecord } from "./bus.ts";
+import { stubDeferred } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir } from "./env.ts";
 import type { TempTracker } from "./git.ts";
@@ -84,6 +85,7 @@ export function joinHarness(temps: TempTracker, options: JoinHarnessOptions = {}
 		},
 	};
 	const session: JoinSession = {
+		defer: stubDeferred(),
 		team: {
 			last: () => standing,
 			record: (result) => {
