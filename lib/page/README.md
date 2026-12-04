@@ -94,7 +94,9 @@ with every static check green, because `bun`'s transpiler leaves the call site a
 forms a body can use, so a spliced body may call a helper the page also holds whatever module declares
 it — which is what the class table and the Markdown renderer already assumed. A default import it
 refuses rather than splicing a page that throws: the local name it stood for is gone, and a body that
-needs one belongs with it.
+needs one belongs with it. A page's hole it refuses too: a host fills its own tokens before a body
+arrives, so one that comes in with the body is text nothing fills — and carrying it costs the
+*host's* name, which is how the board's `render` was blamed for a comment `reasonFor` held.
 
 Every `*_JS` constant crosses through it, and [`../../test/spliced-bodies.test.ts`](../../test/spliced-bodies.test.ts)
 holds each site to that.

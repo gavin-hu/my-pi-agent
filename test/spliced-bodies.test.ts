@@ -18,14 +18,17 @@
  * body names nothing of its own with a leading underscore, and one that writes that form fails
  * here rather than reading the wrong value on a page, which nothing else would report.
  *
- * The forms a body may not spell are `.replace`'s own. A fragment substitutes a body as a
- * *value*, so a `${` or a backtick in it is inert — six bodies on the tree spell them and draw —
- * while `$$`, `$&`, `$'` and `` $` `` in the replacement string are expanded where the body was
- * meant to land. The third check holds those four, and they are the whole list.
+ * The forms a body may not spell are `.replace`'s own, and the page's own holes. A fragment
+ * substitutes a body as a *value*, so a `${` or a backtick in it is inert — six bodies on the tree
+ * spell them and draw — while `$$`, `$&`, `$'` and `` $` `` in the replacement string are expanded
+ * where the body was meant to land. The third check holds those four, and they are the whole list.
+ * The fourth holds `__NAME__` ([`../lib/core/text.ts`](../lib/core/text.ts)'s `holeIn`): a host's
+ * tokens are filled before a body arrives, so one that comes in with the body is text nothing fills.
  */
 
 import { describe, expect, test } from "bun:test";
 import { bodyAfter } from "./helpers/bundle.ts";
+import { holeIn } from "../lib/core/text.ts";
 import { extensionsDir, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** A declaration of a page-bound constant: its file, its first line's number, and its text. */
@@ -109,6 +112,28 @@ function bodies(): Map<string, { file: string; text: string }[]> {
 		}
 	}
 	return found;
+}
+
+/**
+ * The spliced bodies that spell a page's hole, as `file: name spells token`.
+ *
+ * A body arrives in a host as text, and a host's own tokens are filled before then: nothing fills
+ * a token that comes in with the body. The board's page refused to bundle over exactly this —
+ * `reasonFor` spelled `__AGE_WORDS__` in a comment — and no `bun` suite could see it, because
+ * `bun` strips a body's comments out of `String(fn)` and the host keeps them. This reads the
+ * source, so a comment counts.
+ */
+function holes(found: readonly Splice[], index: ReadonlyMap<string, { file: string; text: string }[]>): string[] {
+	const offenders: string[] = [];
+	for (const splice of found) {
+		for (const name of splicedNames(splice.text)) {
+			for (const body of index.get(name) ?? []) {
+				const hole = holeIn(body.text);
+				if (hole !== undefined) offenders.push(`${body.file}: ${name} spells \`${hole}\``);
+			}
+		}
+	}
+	return offenders.sort();
 }
 
 /** The spliced bodies that spell a form the rewrite eats, as `file: name writes form`. */
@@ -295,6 +320,25 @@ describe("the bodies a page receives", () => {
 		// The form the old rule banned for the wrong reason: a template literal in a body is inert.
 		const words = new Map([["render", [{ file: "lib/x.ts", text: "function render(age) { return `${age} ago`; }" }]]]);
 		expect(replacementForms(splice, words)).toEqual([]);
+	});
+
+	test("spell no hole a page fills, because a body is text and a host cannot fill text", () => {
+		// A token here is served as written, or refused after assembly under a host's name: the board's
+		// `render` was blamed for a comment `reasonFor` carried.
+		expect(holes(found, index), "a spliced body spells a page's hole; name the helper instead").toEqual([]);
+	});
+
+	test("fails a body that spells a page's hole, in a comment as well as a string", () => {
+		// The board's page refused to bundle over the comment form, and only the host's loader saw it.
+		const splice = [{ file: "lib/x.ts", line: 6, text: "export const A_JS = pageSource(render);" }];
+		const commented = new Map([
+			["render", [{ file: "lib/x.ts", text: "function render() {\n// filled as __RUNTIME__\nreturn 1;\n}" }]],
+		]);
+		expect(holes(splice, commented)).toEqual(["lib/x.ts: render spells `__RUNTIME__`"]);
+		const clean = new Map([
+			["render", [{ file: "lib/x.ts", text: "function render() { return { __proto__: null }; }" }]],
+		]);
+		expect(holes(splice, clean)).toEqual([]);
 	});
 
 	test("fails a body stringified straight from its function, and one mapped by name", () => {
