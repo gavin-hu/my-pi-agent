@@ -6,12 +6,12 @@
  * merges the plan's steps into the list `lib/todo/replay.ts` replays from the
  * session branch: existing items keep their place and status, a step whose text
  * is already present is skipped, and the tool's item cap is respected without
- * dropping anything the user had. It also mirrors a step's new state back onto
- * the item it seeded, so ticking the plan file keeps the list honest.
+ * dropping anything the user had. Progress after approval is the todo list's alone: the
+ * plan file is never written for it, so nothing here mirrors a file's tick into a row.
  */
 
 import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/todo/item.ts";
-import { elideStep, matchesStepText, normalizeStepText, type PlanStep, type StepUpdate } from "./doc/projections.ts";
+import { normalizeStepText, type PlanStep } from "./doc/projections.ts";
 
 /**
  * A step as the bridge seeds it: the plan's own words, and the marker its row should carry.
@@ -56,57 +56,6 @@ export interface TodoMerge {
 	seeded: string[];
 	/** Plan steps left out because the list reached its cap. */
 	deferred: number;
-}
-
-/** What the tick-time mirror did for one `steps` batch. */
-export interface TodoMirror {
-	/** The list after the matching items were brought in line with the plan. */
-	todos: TodoItem[];
-	/** Items whose status the batch changed. */
-	updated: number;
-	/** Steps in the batch with no matching item, so nothing was written for them. */
-	unmatched: number;
-}
-
-/**
- * Bring the todo items seeded at approval in line with the plan's new step
- * statuses.
- *
- * A row is found by the marker it carries — `(plan, step)` — because the caller's
- * `expected` has already proved that number still means that step, so the row is known by
- * what it came from rather than by its words: reword a step and its row is still ticked.
- * Only a row nobody claimed may match by text, which keeps the rule that an item the reader
- * already had and that names the same task is that task. Only `status` changes, and the last
- * update for a step number wins, the same rule the plan file's own edit follows. An update
- * that changes nothing is not counted, so a refused or repeated call does not churn the
- * widget.
- */
-export function mirrorStepStatuses(existing: TodoItem[], updates: readonly StepUpdate[], path: string): TodoMirror {
-	const byStep = new Map<number, StepUpdate>();
-	for (const update of updates) byStep.set(update.step, update);
-	const todos = existing.map((todo) => ({ ...todo }));
-	let updated = 0;
-	let unmatched = 0;
-	for (const update of byStep.values()) {
-		const at = { path, step: update.step };
-		let index = todos.findIndex((todo) => samePlanStep(todo.planStep, at));
-		if (index === -1) {
-			// A todo item is the step shortened to one line, so the step the caller named is
-			// compared in that same form: the item holds the elision, the caller holds the
-			// file's line, and both are this step. Only an unclaimed row may match this way.
-			const want = elideStep(update.expected);
-			index = todos.findIndex((todo) => todo.planStep === undefined && matchesStepText(todo.content, want));
-		}
-		if (index === -1) {
-			unmatched += 1;
-			continue;
-		}
-		const todo = todos[index];
-		if (todo === undefined || todo.status === update.status) continue;
-		todos[index] = { ...todo, status: update.status };
-		updated += 1;
-	}
-	return { todos, updated, unmatched };
 }
 
 /**
@@ -194,4 +143,21 @@ export function mergeTodos(
 		seeded,
 		deferred,
 	};
+}
+
+/**
+ * The step numbers of `path` whose todo rows are completed, in step order.
+ *
+ * Progress after approval is the todo list's, not the plan file's: a row records the plan
+ * step it came from, so a surface joins the plan's steps to these numbers and draws the tick
+ * the file no longer holds. A row marked in progress is not done, and a row another plan
+ * seeded is not this plan's — the marker is compared as the store key `plan` wrote.
+ */
+export function completedStepNumbers(path: string, todos: readonly TodoItem[]): number[] {
+	const numbers = new Set<number>();
+	for (const todo of todos) {
+		if (todo.status !== "completed" || todo.planStep?.path !== path) continue;
+		numbers.add(todo.planStep.step);
+	}
+	return [...numbers].sort((a, b) => a - b);
 }

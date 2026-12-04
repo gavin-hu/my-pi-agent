@@ -6,7 +6,6 @@ import { Lazy } from "../../lib/core/lazy.ts";
 import { PlanAnnotation } from "./feedback.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { PlanAction } from "./runtime.ts";
-import { StepUpdate } from "./doc/projections.ts";
 
 export type { PlanAction };
 
@@ -128,22 +127,6 @@ export interface WritePlanDetails {
 	bytes: number;
 }
 
-/** Structured result carried in the `plan` tool's `details` for `action: "steps"`. */
-export interface SetPlanStepsDetails {
-	/** The verb this result answers. */
-	action: "steps";
-	/** Absolute path of the plan file that was updated. */
-	path: string;
-	/** How the path is shown: `~`-shortened. */
-	relativePath: string;
-	/** The checkbox changes that were applied, in call order. */
-	updates: StepUpdate[];
-	/** Completed steps after the update. */
-	done: number;
-	/** Total top-level steps in the plan. */
-	total: number;
-}
-
 /** Structured result carried in the `plan` tool's `details` for `action: "exit"`. */
 export interface ExitPlanModeDetails {
 	/** The verb this result answers. */
@@ -166,6 +149,10 @@ export interface ExitPlanModeDetails {
 	closed?: boolean;
 	/** The checks the close named as not proven, when `closed` is true. */
 	unproven?: string[];
+	/** Steps the plan's todo rows report completed, when the surface read the list. */
+	done?: number;
+	/** Top-level steps in the plan, with `done`. */
+	total?: number;
 	/** True when the user left plan mode without approving the plan. */
 	cancelled?: boolean;
 	/** True when the reader interrupted the turn, so the review settled nothing. */
@@ -208,6 +195,5 @@ export type PlanDetails =
 	| EnterPlanModeDetails
 	| WritePlanDetails
 	| ExitPlanModeDetails
-	| SetPlanStepsDetails
 	| CancelPlanModeDetails
 	| RefusedPlanDetails;

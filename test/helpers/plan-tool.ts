@@ -168,7 +168,6 @@ export function planToolWorld(web?: PlanWebReview, options: { allTools?: unknown
 		exit: boundPlanAction(plan, "exit"),
 		cancel: boundPlanAction(plan, "cancel"),
 		write: boundPlanAction(plan, "write"),
-		setSteps: boundPlanAction(plan, "steps"),
 	};
 }
 
@@ -213,7 +212,10 @@ export function planStepsFixture(content: string): string {
 }
 
 /** A branch carrying one successful todo tool result. */
-export function planTodoBranch(todos: Array<{ content: string; status: string }>, error?: string): unknown[] {
+export function planTodoBranch(
+	todos: Array<{ content: string; status: string; planStep?: { path: string; step: number } }>,
+	error?: string,
+): unknown[] {
 	return [
 		{
 			type: "message",

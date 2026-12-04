@@ -1,6 +1,6 @@
 /**
- * Plan mode in the gallery: entering it, writing the plan, leaving it, and the step
- * ticks — one block per action of the folded `plan` tool.
+ * Plan mode in the gallery: entering it, writing the plan, and leaving it — one
+ * block per action of the folded `plan` tool.
  *
  * The fixtures carry a stored plan and its reviewed steps, so the blocks show
  * the document a session actually reads.
@@ -10,7 +10,6 @@ import type {
 	CancelPlanModeDetails,
 	EnterPlanModeDetails,
 	ExitPlanModeDetails,
-	SetPlanStepsDetails,
 	WritePlanDetails,
 } from "../../../extensions/plan/types.ts";
 import type { ToolFixture } from "./types.ts";
@@ -56,32 +55,9 @@ const APPROVED: ExitPlanModeDetails = {
 	].join("\n"),
 };
 
-const STEPPED: SetPlanStepsDetails = {
-	action: "steps",
-	path: PLAN_PATH,
-	relativePath: shown(PLAN_PATH),
-	updates: [{ step: 1, status: "completed", expected: "Add a token-bucket limiter" }],
-	done: 1,
-	total: 3,
-};
-
-/** The batch form: one call that ticks a whole plan, which is where the call line's label showed. */
-const STEPPED_BATCH: SetPlanStepsDetails = {
-	action: "steps",
-	path: PLAN_PATH,
-	relativePath: shown(PLAN_PATH),
-	updates: [
-		{ step: 1, status: "completed", expected: "Add a token-bucket limiter" },
-		{ step: 2, status: "completed", expected: "Wire it into the API middleware" },
-		{ step: 3, status: "completed", expected: "Add tests for burst and sustained rates" },
-	],
-	done: 3,
-	total: 3,
-};
-
 const CANCELLED: CancelPlanModeDetails = { action: "cancel", cancelled: true };
 
-/** One entry per action of the `plan` tool, in gallery order, plus the batch form of `steps`. */
+/** One entry per action of the `plan` tool, in gallery order. */
 export const PLAN_FIXTURES: ToolFixture[] = [
 	{
 		name: "plan",
@@ -114,40 +90,6 @@ export const PLAN_FIXTURES: ToolFixture[] = [
 		result: {
 			content: [{ type: "text", text: "Plan approved. Plan mode is off and write access is restored." }],
 			details: APPROVED,
-		},
-	},
-	{
-		name: "plan-steps",
-		tool: "plan",
-		group: "package",
-		label: "a step ticked off",
-		args: {
-			action: "steps",
-			plan_path: PLAN_PATH,
-			updates: [{ step: 1, status: "completed", expected: "Add a token-bucket limiter" }],
-		},
-		result: {
-			content: [{ type: "text", text: `Step 1 completed (1/3 done) in ${shown(PLAN_PATH)}` }],
-			details: STEPPED,
-		},
-	},
-	{
-		name: "plan-steps-batch",
-		tool: "plan",
-		group: "package",
-		label: "three steps ticked in one call",
-		args: {
-			action: "steps",
-			plan_path: PLAN_PATH,
-			updates: [
-				{ step: 1, status: "completed", expected: "Add a token-bucket limiter" },
-				{ step: 2, status: "completed", expected: "Wire it into the API middleware" },
-				{ step: 3, status: "completed", expected: "Add tests for burst and sustained rates" },
-			],
-		},
-		result: {
-			content: [{ type: "text", text: `Steps 1, 2, 3 completed (3/3 done) in ${shown(PLAN_PATH)}` }],
-			details: STEPPED_BATCH,
 		},
 	},
 	{

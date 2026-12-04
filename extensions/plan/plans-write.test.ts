@@ -20,7 +20,6 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { planTitle, slugify, stamp } from "./plans.ts";
-import { MAX_STEP_LENGTH } from "./doc/projections.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planAgentRoot, planStoreFor, planTempRoot } from "../../test/helpers/fixtures/plan.ts";
 import { symlinkTest } from "../../test/helpers/platform.ts";
@@ -87,17 +86,6 @@ describe("plan store — atomic writes", () => {
 		expect(readdirSync(dir).sort()).toEqual([`.${basename(file.path, ".md")}-r001.md`, basename(file.path)].sort());
 		expect(readdirSync(dir).filter((name) => name.endsWith(".tmp"))).toEqual([]);
 	});
-
-	test("a step edit leaves no temp file either", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Steps", content: "## Steps\n- One" });
-
-		await store.setSteps(root, file.path, [{ step: 1, status: "completed", expected: "One" }]);
-
-		const dir = await store.dirFor(root);
-		expect(readdirSync(dir).sort()).toEqual([basename(file.path)]);
-	});
 });
 
 describe("plan store — containment", () => {
@@ -161,101 +149,6 @@ describe("plan store — containment", () => {
 		await expect(
 			store.write(root, { title: "x", content: "pwn", planPath: join(dir, "sub", "escape.md") }),
 		).rejects.toThrow(/markdown plan file/);
-	});
-});
-
-describe("plan store — setSteps", () => {
-	test("refuses a stale expected text and writes nothing", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Steps", content: "## Steps\n- [ ] One\n- [ ] Two" });
-
-		await expect(
-			store.setSteps(root, file.path, [{ step: 2, status: "completed", expected: "Wire it" }]),
-		).rejects.toThrow(/Step 2 no longer reads "Wire it"/);
-		expect(readFileSync(file.path, "utf-8")).toBe("## Steps\n- [ ] One\n- [ ] Two");
-	});
-
-	test("accepts an expected text that matches after normalization", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Steps", content: "## Steps\n1. Add the cache\n2. Wire it" });
-
-		const updated = await store.setSteps(root, file.path, [
-			{ step: 1, status: "completed", expected: " add   the CACHE " },
-		]);
-		expect(updated.content).toBe("## Steps\n1. [x] Add the cache\n2. Wire it");
-	});
-
-	test("ticks a step past the display cap with the line the file holds", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		const long = "x".repeat(MAX_STEP_LENGTH + 40);
-		const file = await store.write(root, { title: "Steps", content: `## Steps\n- [ ] ${long}` });
-
-		// The file's own line, which is what a model reads and passes back: it used to be refused
-		// because the guard compared against the shortened form nobody could see.
-		const updated = await store.setSteps(root, file.path, [{ step: 1, status: "completed", expected: long }]);
-		expect(updated.content).toBe(`## Steps\n- [x] ${long}`);
-	});
-
-	test("ticks off a step and returns the rewritten plan", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Steps", content: "## Steps\n1. One\n2. Two" });
-
-		const updated = await store.setSteps(root, file.path, [{ step: 2, status: "completed", expected: "Two" }]);
-		expect(updated.content).toBe("## Steps\n1. One\n2. [x] Two");
-		expect(readFileSync(file.path, "utf-8")).toBe("## Steps\n1. One\n2. [x] Two");
-	});
-
-	test("applies a batch in one write", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Steps", content: "## Steps\n1. One\n2. Two\n3. Three" });
-
-		const updated = await store.setSteps(root, file.path, [
-			{ step: 1, status: "completed", expected: "One" },
-			{ step: 3, status: "completed", expected: "Three" },
-		]);
-		expect(updated.content).toBe("## Steps\n1. [x] One\n2. Two\n3. [x] Three");
-	});
-
-	test("rejects an out-of-range step without touching the file", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Steps", content: "- One" });
-
-		await expect(
-			store.setSteps(root, file.path, [
-				{ step: 1, status: "completed", expected: "One" },
-				{ step: 3, status: "completed", expected: "Three" },
-			]),
-		).rejects.toThrow(/out of range/);
-		expect(readFileSync(file.path, "utf-8")).toBe("- One");
-	});
-
-	test("names the valid range, or that the plan has no steps", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Steps", content: "Just prose." });
-
-		await expect(store.setSteps(root, file.path, [{ step: 1, status: "completed", expected: "One" }])).rejects.toThrow(
-			/it has no steps/,
-		);
-	});
-
-	test("rejects a missing or outside plan", async () => {
-		const root = planTempRoot();
-		const store = planStoreFor(root);
-		writeFileSync(join(root, "outside.md"), "- One");
-
-		await expect(
-			store.setSteps(root, join(root, ".pi", "plans", "nope.md"), [{ step: 1, status: "completed", expected: "One" }]),
-		).rejects.toThrow(/No plan file/);
-		await expect(
-			store.setSteps(root, join(root, "outside.md"), [{ step: 1, status: "completed", expected: "One" }]),
-		).rejects.toThrow(/No plan file/);
 	});
 });
 

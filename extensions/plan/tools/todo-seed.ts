@@ -1,17 +1,18 @@
 /**
- * The two nested `todo` writes the plan tools make: seeding a new plan's steps
- * at approval, and mirroring a step update into the items that came from it.
+ * The nested `todo` write the plan tools make: seeding a new plan's steps at
+ * approval. Progress is the todo list's own afterwards — the `todo` tool is the
+ * only writer — so nothing here mirrors a plan file back into the list.
  *
- * The todo list is whole-list replacement, so both go through `todos.ts`'s pure
- * merge/mirror against the list the branch holds, and both report a nested
- * failure in the result rather than becoming error results.
+ * The todo list is whole-list replacement, so the seed goes through `todos.ts`'s
+ * pure merge against the list the branch holds, and a nested failure is reported
+ * in the result rather than becoming an error result.
  */
 
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { TODO_TOOL } from "../../../lib/host/tool-names.ts";
 import { MAX_TODOS } from "../../../lib/todo/item.ts";
-import { elideStep, extractPlanSteps, type PlanStep, type StepUpdate } from "../doc/projections.ts";
-import { mergeTodos, mirrorStepStatuses, type TodoMerge } from "../todos.ts";
+import { elideStep, extractPlanSteps, type PlanStep } from "../doc/projections.ts";
+import { completedStepNumbers, mergeTodos, type TodoMerge } from "../todos.ts";
 import { firstTextLine } from "./nested.ts";
 
 /**
@@ -105,30 +106,12 @@ export async function seedTodos(
 }
 
 /**
- * Bring the todo items seeded at approval in line with the batch, and describe
- * what happened for the result text.
+ * The steps of `path` the todo list reports completed.
  *
- * The plan file is authoritative and has already been written, so a nested
- * failure is reported in the result instead of becoming an error result: once
- * one of the two artifacts changed there is no previous state to hand back.
- * Nothing is written when no item changed, so a repeated call does not churn the
- * widget.
+ * One read of the branch, through the same replay the seed uses, so a surface that draws a
+ * plan's progress asks the list and never the signed file.
  */
-export async function mirrorTodos(
-	ctx: ExtensionToolContext,
-	updates: readonly StepUpdate[],
-	path: string,
-): Promise<string> {
+export async function completedSteps(ctx: ExtensionToolContext, path: string): Promise<number[]> {
 	const { lastList } = await import("../../../lib/todo/replay.ts");
-	const mirror = mirrorStepStatuses(lastList(ctx.sessionManager.getBranch()), updates, path);
-	if (mirror.updated === 0) {
-		if (mirror.unmatched === 0) return "";
-		const steps = mirror.unmatched === 1 ? "1 step has" : `${mirror.unmatched} steps have`;
-		return `; ${steps} no matching todo item`;
-	}
-	const items = mirror.updated === 1 ? "1 todo item" : `${mirror.updated} todo items`;
-	const outcome = await ctx.executeTool(TODO_TOOL, { todos: mirror.todos });
-	if (!outcome.isError) return `; ${items} updated`;
-	const firstLine = firstTextLine(outcome);
-	return `; could not update ${items} in the todo list${firstLine ? `: ${firstLine}` : ""}`;
+	return completedStepNumbers(path, lastList(ctx.sessionManager.getBranch()));
 }

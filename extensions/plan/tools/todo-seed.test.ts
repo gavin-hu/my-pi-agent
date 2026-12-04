@@ -79,7 +79,7 @@ describe("what an approval leaves behind", () => {
 		expect(result.content[0].text).toContain("test-plan.md");
 		expect(result.content[0].text).toContain("source of truth");
 		expect(result.content[0].text).toContain("1. [ ] Read the parser");
-		expect(result.content[0].text).toContain("`plan` action `steps`");
+		expect(result.content[0].text).toContain("`todo`");
 	});
 
 	test("seeds only the Approach section, not prose bullets", async () => {

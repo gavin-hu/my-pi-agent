@@ -22,7 +22,6 @@ import { MAX_WAITING } from "../lib/board/lane.ts";
 import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/board/card.ts";
 import { MAX_CONTRACT } from "../lib/board/contract.ts";
 import { HEADER_MAX_WIDTH } from "../extensions/question/schema.ts";
-import { MAX_STEPS } from "../extensions/plan/doc/projections.ts";
 import { MESSAGE_FIELDS } from "../extensions/wechat/tools.ts";
 import { MAX_ENTRY_CHARS } from "../extensions/memory/schema.ts";
 import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "../extensions/job/schema.ts";
@@ -74,8 +73,6 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "send_wechat", at: "", bound: "maxProperties", value: MESSAGE_FIELDS },
 	// The tab header's clip, published: a header past it is refused rather than shortened.
 	{ tool: "question", at: "questions[items].header", bound: "maxLength", value: HEADER_MAX_WIDTH },
-	// Approval tracks at most this many steps, so one batch sets at most this many.
-	{ tool: "plan", at: "updates", bound: "maxItems", value: MAX_STEPS },
 	{ tool: "card", at: "title", bound: "maxLength", value: MAX_TITLE },
 	{ tool: "card", at: "note", bound: "maxLength", value: MAX_NOTE },
 	{ tool: "card", at: "why", bound: "maxLength", value: MAX_WAITING },
