@@ -192,4 +192,47 @@ describe("landSubject", () => {
 		expect(landScope(card)).toBe("lib");
 		expect(landScopeProblem(card)).toContain("names no surface");
 	});
+
+	test("refuses a card that names two surfaces and no title, naming them whatever the path order", () => {
+		// #1277's record, verbatim: the chip's work in `extensions/bytefly/footer`, the domain move's
+		// riders in `extensions/board`, and a title with no prefix. The area rung answered `lib` because
+		// `lib/session` was listed first; rotated, the same record would have landed `merge(docs)`.
+		const paths = [
+			"lib/session",
+			"lib/README.md",
+			"extensions/board/domain/join.ts",
+			"extensions/board/domain/join.test.ts",
+			"extensions/bytefly/footer",
+			"extensions/board",
+			"docs/extensions/bytefly.md",
+			"docs/extensions/session-bus.md",
+			"test/suite-manifest.ts",
+		];
+		const title = "One floor predicate, standingOf, answers which bus row is this session and whether it is a member";
+		const problem = landScopeProblem(boardCard("1277", { title, paths }));
+		expect(problem).toContain("`board`");
+		expect(problem).toContain("`bytefly`");
+		expect(problem).toContain("Retitle it");
+		// The hint that repairs a helper-only card cannot name one of two surfaces, so it is not offered.
+		expect(problem).not.toContain("or add the");
+
+		// Order no longer decides: whichever path the card lists first, the answer is the same refusal.
+		for (const first of ["docs/extensions/session-bus.md", "test/suite-manifest.ts", "lib/session"]) {
+			const rotated = [first, ...paths.filter((path) => path !== first)];
+			expect(landScopeProblem(boardCard("1277", { title, paths: rotated }))).toBe(problem);
+		}
+
+		// The record that did land (4548fed): the same paths, titled, earn the surface the work is in.
+		const retitled = boardCard("1277", {
+			title: "session-bus: one predicate answers which bus row is this session and whether it is a member",
+			paths,
+		});
+		expect(landScopeProblem(retitled)).toBeUndefined();
+		expect(landScope(retitled)).toBe("session-bus");
+
+		// The same rule where nothing under `lib/` is listed at all: `board` was a subject nobody chose.
+		const disagreeing = boardCard("3", { paths: ["extensions/plan/a.ts", "extensions/board/b.ts"] });
+		expect(landScope(disagreeing)).toBe("board");
+		expect(landScopeProblem(disagreeing)).toContain("`plan`, `board`");
+	});
 });
