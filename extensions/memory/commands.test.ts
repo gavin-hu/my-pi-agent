@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { memorySuite, type MemorySuite } from "../../test/helpers/fixtures/memory.ts";
 import { TOOL_NAME } from "./tools.ts";
 
@@ -70,42 +68,6 @@ describe("memory commands", () => {
 		await suite.pi.tools.get(TOOL_NAME)?.execute("call", { action: "add", text: "mine" }, undefined, undefined);
 		await suite.command().handler("reload", suite.ctx);
 		expect(suite.notices.at(-1)).toBe("Memory is already up to date.");
-	});
-
-	test("/memory doctor reports counts, the injection budget, and duplicates", async () => {
-		suite.write("project", "- Use bun\n- use bun.\n");
-		suite.write("global", "- global note\n");
-		await suite.start();
-
-		await suite.command().handler("doctor", suite.ctx);
-
-		const last = suite.notices.at(-1) ?? "";
-		expect(last).toContain("Memory health");
-		expect(last).toMatch(/project\s+2 notes/);
-		expect(last).toMatch(/global\s+1 note/);
-		expect(last).toContain("all notes fit");
-		expect(last).toContain("1 pair");
-		expect(last).toContain('"Use bun"');
-	});
-
-	test("/memory doctor names the notes the cap drops", async () => {
-		const notes = Array.from({ length: 40 }, (_, index) => `- note ${index} ${"x".repeat(40)}`);
-		suite.write("global", `${notes.join("\n")}\n`);
-		mkdirSync(join(suite.cwd, ".pi"), { recursive: true });
-		writeFileSync(join(suite.cwd, ".pi", "bytefly.json"), JSON.stringify({ memory: { maxInjectBytes: 512 } }));
-		await suite.start();
-
-		await suite.command().handler("doctor", suite.ctx);
-
-		expect(suite.notices.at(-1)).toMatch(/omitted \(project 0, global \d+\)/);
-	});
-
-	test("/memory doctor works without a store and in a non-TUI mode", async () => {
-		await suite.start();
-		await suite.command().handler("doctor", { ...suite.ctx, mode: "print" });
-		const last = suite.notices.at(-1) ?? "";
-		expect(last).toContain("Memory health");
-		expect(last).toContain("nothing to inject");
 	});
 
 	test("/memory edit saves the edited text", async () => {

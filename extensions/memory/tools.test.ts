@@ -75,7 +75,7 @@ describe("memory registration", () => {
 	test("completes memory subcommands and edit/clear scopes", () => {
 		const complete = (prefix: string): string[] =>
 			(suite.command().getArgumentCompletions(prefix) ?? []).map((item: { label: string }) => item.label);
-		expect(complete("")).toEqual(["list", "path", "reload", "doctor", "edit", "prune", "clear"]);
+		expect(complete("")).toEqual(["list", "path", "reload", "edit", "prune", "clear"]);
 		expect(complete("edit ")).toEqual(["project", "global"]);
 		expect(complete("clear g")).toEqual(["global"]);
 	});

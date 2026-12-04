@@ -27,7 +27,6 @@ and `/tree`.
 | Remove what has expired | `/memory prune` (behind a confirmation) |
 | Clear a whole scope | `/memory clear` (behind a confirmation) |
 | Find where the files are | `/memory path` |
-| Check the store | `/memory doctor` — counts, kinds, the injection budget, what the cap hid, expired statuses, near-duplicates |
 | Pick up a hand edit | `/memory reload` |
 
 ## Try it
@@ -69,8 +68,8 @@ text (or the `[jack] text` a listing shows), in that order.
 
 **Kinds and expiry.** A `policy` is a rule recall must never lose; a `fact` is durable
 knowledge; a `status` is a state of the tree that will go stale — an open question, a line
-count, a card in flight. A status past its `expires` is left out of recall, counted by
-`/memory doctor`, and removed by `/memory prune`; nothing live is ever pruned.
+count, a card in flight. A status past its `expires` is left out of recall and removed by
+`/memory prune`; nothing live is ever pruned.
 
 **Recall.** Notes are injected as a `[MEMORY]` context block before each run, grouped by
 scope and ordered `policy`, then `fact`, then `status` — policies by belief, facts newest
@@ -86,9 +85,8 @@ write, which the session records as it lands it, label or no label.
 merge and move are in place, `s`/Tab filters by scope, `r` reloads.
 
 **Migration.** A store written before this grammar reads as it always did; ids and fields are
-added the next time a line is rewritten, and the header moves to `v2`. `/memory doctor`
-then shows what each note is and what it should be — the classification pass is by hand, on
-purpose.
+added the next time a line is rewritten, and the header moves to `v2`. The classification
+pass is by hand, on purpose.
 
 ## Limits
 
@@ -96,7 +94,8 @@ purpose.
   reviewed; a copy in memory is the copy that rots.
 - The duplicate check folds presentation only — case, runs of whitespace and a trailing
   punctuation mark — so a paraphrase lands as a second fact rather than being refused.
-  Naming a `key` is the structural answer; `/memory doctor` lists the pairs it does see.
+  Naming a `key` is the structural answer; an `add` that near-duplicates a stored note
+  answers with the note it matched.
 - A note is matched by text when it has no handle, and text is not unique: two notes reading
   the same are removed together by a `forget`.
 - A store stops taking new notes at 256 KB. Growth past that is refused, and a write that

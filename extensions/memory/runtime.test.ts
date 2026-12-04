@@ -252,15 +252,6 @@ describe("memory runtime", () => {
 		expect(runtime.entries().global.map((note) => note.text)).toEqual(["written by hand"]);
 	});
 
-	test("sizes reports each store's bytes and hides an untrusted project", async () => {
-		suite.write("project", "- one\n");
-		const trusted = await load(true);
-		expect(trusted.sizes()).toEqual({ project: Buffer.byteLength("- one\n"), global: undefined });
-
-		const untrusted = await load(false);
-		expect(untrusted.sizes().project).toBeUndefined();
-	});
-
 	test("an untrusted load drops project notes but keeps the global store", async () => {
 		suite.write("project", "- secret\n");
 		suite.write("global", "- shared\n");

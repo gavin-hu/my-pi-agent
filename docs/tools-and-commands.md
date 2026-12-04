@@ -39,7 +39,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `/context` | [context](./extensions/context.md) | Show what the context window holds, and compact from the report. |
 | `/goal` | [goal](./extensions/goal.md) | Set, finish, or clear the session objective. |
 | `/jobs` | [job](./extensions/job.md) | One screen of running jobs and recent ones, with their logs. |
-| `/memory` | [memory](./extensions/memory.md) | The note picker, plus edit, clear, path, and doctor. |
+| `/memory` | [memory](./extensions/memory.md) | The note picker, plus edit, clear, path, and prune. |
 | `/open` | [file-open](./extensions/file-open.md) | Open a path in the OS handler, or reveal it in the file manager. |
 | `/plan` | [plan](./extensions/plan.md) | Take write access away and review the plan before anything is written. |
 | `/plans` | [plan](./extensions/plan.md) | The saved plans, and the screen that manages them. |

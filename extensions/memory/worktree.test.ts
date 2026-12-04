@@ -20,7 +20,6 @@ import { useEnv, withAgentDir } from "../../test/helpers/env.ts";
 import { memorySuite, type MemorySuite } from "../../test/helpers/fixtures/memory.ts";
 import { cleanup, execP, makeRepo } from "../../test/helpers/git.ts";
 import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
-import { formatHealth, memoryHealth } from "./doctor.ts";
 import { createMemoryRuntime } from "./runtime.ts";
 import { resolveMemoryPaths } from "./store.ts";
 
@@ -72,27 +71,6 @@ describe("an isolated session", () => {
 		await runtime.load(suite.cwd, true);
 
 		expect(runtime.entries().project).toEqual([{ text: "from the checkout" }]);
-		runtime.reset();
-	});
-
-	test("names the file it read in the doctor report", async () => {
-		const runtime = createMemoryRuntime(suite.pi);
-		await runtime.load(suite.cwd, true);
-		const paths = runtime.paths();
-		if (!paths) throw new Error("the session did not resolve its stores");
-
-		const text = formatHealth(
-			memoryHealth({
-				entries: runtime.entries(),
-				sizes: runtime.sizes(),
-				paths,
-				trusted: runtime.trusted(),
-				config: runtime.config(),
-				now: runtime.now(),
-			}),
-		);
-
-		expect(text).toContain(`0 notes · ${suite.projectPath}`);
 		runtime.reset();
 	});
 });
