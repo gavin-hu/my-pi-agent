@@ -15,7 +15,7 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { asRecord } from "../core/value.ts";
-import { readJson, readJsonResult, writeJsonFile } from "../core/files.ts";
+import { fileStamp, readJson, readJsonResult, sameStamp, type FileStamp, writeJsonFile } from "../core/files.ts";
 
 /**
  * Load an effective config: `base`, then the global file, then the project file.
@@ -98,6 +98,32 @@ export function loadConfigSection<T>(
 		(raw, running) => normalize(configSection(raw, section), running),
 		options.agentDir,
 	);
+}
+
+/** The stamps of the two documents a section is read from. */
+export interface ConfigStamp {
+	global: FileStamp | undefined;
+	project: FileStamp | undefined;
+}
+
+/**
+ * The identity of the settings documents as a re-read would find them.
+ *
+ * A caller that kept what it read asks this on each use and pays a stat rather than a parse, which
+ * is what lets a setting be obeyed by the next call instead of the next session. Absence is a value
+ * here — two missing documents are one state — so a checkout that states nothing does not re-read
+ * its defaults on every call.
+ */
+export function configStamp(cwd: string, options: SectionOptions = {}): ConfigStamp {
+	return {
+		global: fileStamp(join(options.agentDir ?? getAgentDir(), SHARED_CONFIG_FILE)),
+		project: fileStamp(join(cwd, CONFIG_DIR_NAME, SHARED_CONFIG_FILE)),
+	};
+}
+
+/** Whether two stamps describe the same pair of documents. */
+export function sameConfigStamp(a: ConfigStamp, b: ConfigStamp): boolean {
+	return sameStamp(a.global, b.global) && sameStamp(a.project, b.project);
 }
 
 /**

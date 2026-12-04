@@ -36,7 +36,7 @@ one flat namespace.
 | [`core/errors.ts`](./core/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`core/html.ts`](./core/html.ts) | `Html`, `raw`, `escaped`. |
 | [`core/escape.ts`](./core/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
-| [`core/files.ts`](./core/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `DIR_MODE`, `FILE_MODE`. |
+| [`core/files.ts`](./core/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `fileStamp`, `sameStamp`, `FileStamp`, `DIR_MODE`, `FILE_MODE`. |
 | [`core/highlight.ts`](./core/highlight.ts), [`core/highlight-scan.ts`](./core/highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for `js/ts`, `json`, `css`, `html`, `shell`, `python`, `java`, `yaml` and `sql`, and the scan budget (`createBudget`, `spendStep`). |
 | [`core/lazy.ts`](./core/lazy.ts) | Deferred module loading: `lazy`, `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`core/lines.ts`](./core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
@@ -51,7 +51,7 @@ one flat namespace.
 | [`host/`](./host/) | The Pi contract: tool names and results, the event bus, modes, config, and child processes. |
 | [`host/bus-request.ts`](./host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
 | [`host/child.ts`](./host/child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
-| [`host/config.ts`](./host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
+| [`host/config.ts`](./host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `configStamp`, `sameConfigStamp`, `ConfigStamp`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
 | [`host/effects.ts`](./host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EFFECT_CLASSES`, `EffectClass`. |
 | [`host/env.ts`](./host/env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
 | [`host/events.ts`](./host/events.ts) | The inter-extension `pi.events` channels and payloads: `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, and their event types. |
@@ -126,7 +126,7 @@ one flat namespace.
 | [`board/path.ts`](./board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
 | [`board/lock.ts`](./board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
 | [`board/write.ts`](./board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
-| [`workflow/config.ts`](./workflow/config.ts) | The two sections composed: `BoardConfig`, `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, and `readBoardConfig`, read once and handed to `applyOp` whole. |
+| [`workflow/config.ts`](./workflow/config.ts) | The two sections composed: `BoardConfig`, `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, `boardConfigNow`, and `boardConfigReader`, which re-reads when a document moves. |
 | [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: a store per directory, its row's name and seat, `cross`, `primeRules`, `rules`. |
 | [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
 | [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |

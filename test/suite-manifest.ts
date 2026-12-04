@@ -575,6 +575,7 @@ export const LIB_SUITES: readonly string[] = [
 	"host/pending-source",
 	"host/pending-source-load",
 	"repo-key",
+	"host/config",
 	"host/serve-config",
 	"store-paths",
 	"session/layout",
