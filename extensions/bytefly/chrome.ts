@@ -10,6 +10,14 @@
  * The value is read at `session_start`/`session_tree` (nothing watches the
  * document), held in a `RailSource` closure created once per load, and read by
  * the renderers at render time, so no module state lives here.
+ *
+ * The same section names the label a *hidden* thinking run draws. It is the one
+ * part of a message block this pack can shape: Pi owns the block, but
+ * `setHiddenThinkingLabel` is its own door, and an empty label makes a hidden run
+ * contribute nothing — not even the blank row the run would have owned
+ * (`assistant-message.js`). Empty is the default, because a turn draws one
+ * `Thinking...` per model round-trip and only one of those carries the answer;
+ * `extensions/bytefly/working/` is where a reader learns a run is underway.
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
@@ -44,12 +52,22 @@ export function railGlyph(theme: Theme, role: TuiRole, glyph: string): string {
 export interface ChromeConfig {
 	/** The rail glyph: exactly one visible column. */
 	rail: string;
+	/** The label a hidden thinking run draws; empty draws nothing at all. */
+	thinking: string;
 }
 
 /** The default rail glyph, from the shared vocabulary. */
 export const DEFAULT_RAIL_GLYPH: string = GLYPHS.divider;
 
-export const DEFAULT_CHROME_CONFIG: ChromeConfig = { rail: DEFAULT_RAIL_GLYPH };
+/**
+ * The longest thinking label that still draws on one row.
+ *
+ * A label past this wraps the row it exists to keep short, so it is not one: the value
+ * falls back rather than clipping a word the reader would have to guess at.
+ */
+export const MAX_THINKING_LABEL = 32;
+
+export const DEFAULT_CHROME_CONFIG: ChromeConfig = { rail: DEFAULT_RAIL_GLYPH, thinking: "" };
 
 /**
  * Whether `value` is a single, unstyled terminal column.
@@ -63,11 +81,27 @@ export function isRailGlyph(value: string): boolean {
 	return [...value].length === 1 && visibleWidth(value) === 1;
 }
 
+/**
+ * Validate the `thinking` label: a string of at most {@link MAX_THINKING_LABEL} characters.
+ *
+ * Unlike every other string in this section, an empty one is a *value* rather than an unset
+ * key — it is the default, and it means the run draws nothing — so this cannot lean on
+ * `cleanString`, which answers its fallback for a blank.
+ */
+export function normalizeThinkingLabel(raw: unknown, base: string): string {
+	if (typeof raw !== "string") return base;
+	const label = raw.trim();
+	return label.length > MAX_THINKING_LABEL ? base : label;
+}
+
 /** Validate the `chrome` section over `base`. Total: never throws, never guesses. */
 export function normalizeChromeConfig(raw: Record<string, unknown> | undefined, base: ChromeConfig): ChromeConfig {
 	if (!raw) return base;
 	const rail = cleanString(raw.rail, "");
-	return { rail: isRailGlyph(rail) ? rail : base.rail };
+	return {
+		rail: isRailGlyph(rail) ? rail : base.rail,
+		thinking: normalizeThinkingLabel(raw.thinking, base.thinking),
+	};
 }
 
 /** Effective chrome config for `cwd` (defaults, then the shared `chrome` section). */
@@ -96,7 +130,17 @@ export function createRailSource(initial: string = DEFAULT_RAIL_GLYPH): RailSour
 
 /** Register the chrome lifecycle and hand back the rail source it keeps current. */
 export function registerChrome(pi: ExtensionAPI, rail: RailSource = createRailSource()): RailSource {
-	const load = (ctx: ExtensionContext): void => rail.set(loadChromeConfig(ctx.cwd).rail);
+	/**
+	 * Read the section, keep the rail, and hand the host the label every hidden thinking run
+	 * draws. Only a TUI session draws a transcript, and both calls are optional: a mode with
+	 * no transcript has no editor to label, and a host older than the label keeps its default.
+	 */
+	const load = (ctx: ExtensionContext): void => {
+		const config = loadChromeConfig(ctx.cwd);
+		rail.set(config.rail);
+		if (ctx.mode !== "tui") return;
+		ctx.ui?.setHiddenThinkingLabel?.(config.thinking);
+	};
 	pi.on("session_start", (_event, ctx) => load(ctx));
 	pi.on("session_tree", (_event, ctx) => load(ctx));
 	return rail;
