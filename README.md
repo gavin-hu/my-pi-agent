@@ -77,7 +77,7 @@ Then, from inside Pi:
 
 ## What you get
 
-22 extensions, 4 packaged skills, and 2 themes, grouped by the work they serve.
+22 extensions, 5 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -132,6 +132,7 @@ advertised to the model, and its instructions load only when the task matches
 | Skill | What it does |
 |---|---|
 | [`init`](./skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a plan you review. |
+| [`design`](./skills/design/SKILL.md) | Designs a change, structural and visual, as one document. |
 | [`refactor`](./skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
 | [`next`](./skills/next/SKILL.md) | Suggests what to do next from this conversation, or from the tree when it is empty. |
 | [`board-triage`](./skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
