@@ -9,7 +9,7 @@
 
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { isInside } from "../../lib/core/path.ts";
+import { isInsideReal } from "../../lib/core/path.ts";
 import { isShellEscapable } from "../../lib/core/shell.ts";
 
 // ---------------------------------------------------------------------------
@@ -148,11 +148,17 @@ export function expandShellPath(raw: string): { path?: string; unresolved: boole
 	return { path: value, unresolved };
 }
 
-/** Whether a shell path argument leaves the worktree once expanded. */
+/**
+ * Whether a shell path argument leaves the worktree once expanded.
+ *
+ * Resolved through symlinks, as the file tools are: a link committed in the repository — or one a
+ * command just made with `ln -s` — makes a target that reads as inside and writes outside, and
+ * `pathEscapes` is what the redirect, `cd` and git-flag rules all ask.
+ */
 export function pathEscapes(root: string, raw: string): boolean {
 	const expanded = expandShellPath(raw);
 	if (expanded.unresolved || !expanded.path) return true;
-	return !isInside(root, resolve(root, expanded.path));
+	return !isInsideReal(root, resolve(root, expanded.path));
 }
 
 /**
