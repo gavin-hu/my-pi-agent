@@ -276,9 +276,10 @@ const runOpen: Runner = async (door, ctx) => openPage(door, ctx);
  * The bare word: the board, printed by the call that prints it for a model.
  *
  * A command cannot call a tool, so it calls the dispatch that call would use — `dispatch.ts` is public
- * for exactly this — and prints the one text block the tool hands back. A read is a read whichever door
- * typed it, so the seat is left as the tool's own read leaves it, and the listing cannot drift from
- * `board read`'s: the rows, the done count and the skipped files stay one body.
+ * for exactly this — and prints the one text block the tool hands back. It asks for that block as a
+ * *screen* (`screen: true`): the same read, the same scan and the same filters, drawn as headings and
+ * rows a person scans instead of the report a model reads. One dispatch, two bodies, and the choice is
+ * the only thing this door adds — `board read` is untouched.
  */
 const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> => {
 	// Through the entry's own record, not a second `import()` here: the tool defers the same module, and
@@ -295,6 +296,8 @@ const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> 
 		},
 		// The bare word reads the board and never this session's standing: `state` is the tool's own verb.
 		args: { action: "read" },
+		// The one difference from `board read`: a person scans lanes, so the body is the screen.
+		screen: true,
 		readState: (input) => readState(input, { load: () => door.defer.leadContext.get() }),
 	});
 	// A refusal is the tool's sentence, so a board that cannot be read says the same thing here.

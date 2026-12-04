@@ -36,7 +36,7 @@ describe("one member's line", () => {
 		const roster = [{ ...mate("s-core", "billing-core"), watching: { armed: false, wake: false } }];
 		expect(oneMember([], NOW, roster, "billing-core")).toBe("team: billing-core — idle · not listening");
 		const quiet = [{ ...mate("s-core", "billing-core"), lastSeen: NOW - 20 * 60_000 }];
-		expect(oneMember([], NOW, quiet, "billing-core")).toBe("team: billing-core — idle · quiet");
+		expect(oneMember([], NOW, quiet, "billing-core")).toBe("team: billing-core — idle · quiet 20m");
 	});
 
 	test("answers about an owner the board names and the bus has no record of", () => {
