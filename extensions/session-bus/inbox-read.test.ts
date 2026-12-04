@@ -14,6 +14,7 @@ import { scratchDir } from "../../test/helpers/env.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { joinBusSession as joins, busToolSession as session } from "../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { createBusStore } from "./store.ts";
 import { idOfFile } from "./mail-store.ts";
 
 const temps = makeTempTracker();
@@ -267,6 +268,39 @@ describe("an inbox read", () => {
 		expect([head, ...rest]).toEqual(held);
 		expect(new Set([head, ...rest]).size).toBe(held.length);
 		expect(next.content[0]?.text).not.toContain("more in the inbox");
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("a page whose mail is all known holds nothing and still counts what follows", async () => {
+		// The one shape where a page returns nothing over a non-empty inbox: the watcher asks with every id
+		// it has already told, so the walk skips them all. `remaining` is still the files from the cursor —
+		// the arithmetic the `last < 0` branch carried, which the walk's own start position now states.
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		for (let index = 0; index < 3; index += 1) {
+			await frontend.bus.send({ to: "backend", text: `message ${index}` });
+		}
+		const me = (await backend.bus.status()).me.id;
+		const held = (await listMessages(busPaths(dir).inboxOf(me))).map(idOfFile);
+		expect(held).toHaveLength(3);
+		const [first = ""] = held;
+		const store = createBusStore({ dir });
+
+		// No cursor: the page holds nothing, and what is left is the whole inbox.
+		const all = await store.peek(me, { limit: 20, known: new Set(held) });
+		expect(all.mail).toEqual([]);
+		expect(all.remaining).toBe(held.length);
+		expect(all.cursor).toBe("front");
+
+		// A cursor with every file past it known: nothing returns, and the count is the files after it.
+		const after = await store.peek(me, { limit: 20, known: new Set(held), after: first });
+		expect(after.mail).toEqual([]);
+		expect(after.remaining).toBe(held.length - 1);
+		expect(after.cursor).toBe("after");
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
