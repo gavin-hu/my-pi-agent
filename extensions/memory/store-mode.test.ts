@@ -22,14 +22,14 @@ describe("note store file mode", () => {
 
 	test.skipIf(process.platform === "win32")("a written store is the user's eyes only", async () => {
 		const path = join(dir, "nested", "memory.md");
-		await mutateMemoryFile(path, (content) => applyAdd(content, "one"));
+		await mutateMemoryFile(path, (content) => applyAdd(content, { text: "one" }));
 		expect(statSync(path).mode & 0o777).toBe(0o600);
 	});
 
 	test("a store write leaves nothing beside the store", async () => {
 		const path = join(dir, "memory.md");
-		await mutateMemoryFile(path, (content) => applyAdd(content, "one"));
-		await mutateMemoryFile(path, (content) => applyAdd(content, "two"));
+		await mutateMemoryFile(path, (content) => applyAdd(content, { text: "one" }));
+		await mutateMemoryFile(path, (content) => applyAdd(content, { text: "two" }));
 
 		// The assertion that would have caught the shared temp: `${path}.tmp` was a second
 		// file in this directory for as long as a write took, and two sessions shared it.
@@ -44,7 +44,7 @@ describe("note store file mode", () => {
 		chmodSync(path, 0o644);
 		// The note is already there, so the transform reports no change: the mode is the
 		// only thing this write has left to fix.
-		const result = await mutateMemoryFile(path, (content) => applyAdd(content, "one"));
+		const result = await mutateMemoryFile(path, (content) => applyAdd(content, { text: "one" }));
 		expect(result.changed).toBe(false);
 		expect(statSync(path).mode & 0o777).toBe(0o600);
 	});

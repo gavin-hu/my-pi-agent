@@ -60,7 +60,7 @@ describe("an isolated session", () => {
 		const runtime = createMemoryRuntime(suite.pi);
 		await runtime.load(suite.cwd, true);
 
-		await runtime.add("project", "learned in a worktree");
+		await runtime.add("project", { text: "learned in a worktree" });
 
 		expect(suite.read("project")).toContain("- learned in a worktree");
 		runtime.reset();
@@ -88,6 +88,7 @@ describe("an isolated session", () => {
 				paths,
 				trusted: runtime.trusted(),
 				config: runtime.config(),
+				now: runtime.now(),
 			}),
 		);
 
@@ -158,7 +159,7 @@ describe.skipIf(!runSlowSuites)("the store of a real linked worktree", () => {
 			const store = runtime.paths()?.project ?? "";
 			expect(store.includes(join(repo, ".pi"))).toBe(false);
 			expect(store).toContain(join("repos", ""));
-			await runtime.add("project", "written in a worktree");
+			await runtime.add("project", { text: "written in a worktree" });
 			runtime.reset();
 
 			const removed = await execP("git", ["worktree", "remove", worktree], { cwd: repo });
