@@ -8,7 +8,10 @@
  */
 
 import type { PackageSource } from "@earendil-works/pi-coding-agent";
-import { getDisplayName, getPackageResourcePattern, getResourcePattern } from "./resources.ts";
+import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
+import { join } from "node:path";
+import { withPending, writeFileLabel, type PendingWrite } from "./pending.ts";
+import { getDisplayName, getPackageResourcePattern, getResourcePattern, resourceKey } from "./resources.ts";
 import {
 	clearProjectPackages,
 	clearProjectTopLevelList,
@@ -41,6 +44,10 @@ export interface PickerRuntime {
 	disabledCount(kind: ResourceKind): number;
 	projectAvailable(): boolean;
 	isDirty(): boolean;
+	/** The writes that landed in a file and are waiting for a reload, in the order they were made. */
+	pending(): readonly PendingWrite[];
+	/** Forget them: the reload applied every one. */
+	markApplied(): void;
 	toggle(kind: ResourceKind, item: ResourceItem): Promise<void>;
 	/** Drop `item`'s project override in Project scope; a no-op when it has none. */
 	clearOverride(kind: ResourceKind, item: ResourceItem): Promise<void>;
@@ -50,6 +57,11 @@ export interface PickerRuntime {
 /** The store a scope writes through. */
 function storeFor(discovery: Discovery, scope: WriteScope): SettingsStore {
 	return scope === "global" ? discovery.stores.global : discovery.stores.project;
+}
+
+/** The settings file a resource write lands in, in the scope's own layer. */
+function settingsFile(scope: WriteScope, cwd: string, agentDir: string): string {
+	return scope === "global" ? join(agentDir, "settings.json") : join(cwd, CONFIG_DIR_NAME, "settings.json");
 }
 
 /** Whether two rows name the same resource, for an inherited-state lookup. */
@@ -106,7 +118,8 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 	// the one the repository keeps. An untrusted project has no store to write to, so
 	// Global is the only scope there.
 	let scope: WriteScope = discovery.trusted ? "project" : "global";
-	let dirty = false;
+	/** The writes waiting for a reload, oldest first: the set of unapplied changes, not a log. */
+	let pending: PendingWrite[] = [];
 	const listeners = new Set<() => void>();
 	const views: Record<WriteScope, Record<ResourceKind, ResourceItem[]>> = {
 		global: { extensions: copies(discovery.extensions.global), skills: copies(discovery.skills.global) },
@@ -196,7 +209,12 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 		items: current,
 		disabledCount: (kind) => current(kind).filter((item) => !item.enabled).length,
 		projectAvailable: () => discovery.trusted,
-		isDirty: () => dirty,
+		isDirty: () => pending.length > 0,
+		pending: () => pending,
+		markApplied: () => {
+			pending = [];
+			emit();
+		},
 		toggle: async (kind, item) => {
 			const enabled = !item.enabled;
 			const store = storeFor(discovery, scope);
@@ -208,8 +226,17 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 				deps.onError?.(failure);
 				return;
 			}
+
 			item.enabled = enabled;
-			dirty = true;
+			pending = withPending(pending, {
+				key: resourceKey(item),
+				section: kind,
+				label: getDisplayName(item, kind),
+				scope,
+				file: writeFileLabel(scope, settingsFile(scope, cwd, agentDir), cwd),
+				from: enabled ? "off" : "on",
+				to: enabled ? "on" : "off",
+			});
 			emit();
 		},
 		clearOverride: async (kind, item) => {
@@ -230,9 +257,18 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 			}
 			// With the override gone the row shows the inherited state again; a
 			// project-only resource has no global twin and keeps its value.
+
 			const inherited = views.global[kind].find((entry) => sameResource(entry, item));
 			if (inherited) item.enabled = inherited.enabled;
-			dirty = true;
+			pending = withPending(pending, {
+				key: resourceKey(item),
+				section: kind,
+				label: getDisplayName(item, kind),
+				scope: "project",
+				file: writeFileLabel("project", settingsFile("project", cwd, agentDir), cwd),
+				from: "project override",
+				to: "inherited",
+			});
 			emit();
 		},
 		onChange: (listener) => {

@@ -19,11 +19,12 @@ import type { ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { ListCursor, wheelDelta } from "../../../lib/tui/cursor.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";
+import type { PendingWrite } from "../picker/pending.ts";
 import { NO_FILTER, type PanelFilter } from "./filter.ts";
 import { SECTION_ORDER } from "./format.ts";
 import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
 import type { SettingsSurface } from "./settings-runtime.ts";
-import type { PanelModel, PanelSection, SkillInfo } from "./types.ts";
+import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
 import { applyEditKey, type EditingState } from "./tui/editing.ts";
 import { entriesOf, entryKey, isSelectable, type PanelEntry } from "./tui/entries.ts";
 import { BODY_START, detailRows, groupLine, headerLine, panelFrame, tabsLine } from "./tui/frame.ts";
@@ -43,6 +44,7 @@ import {
 } from "./tui/section-view.ts";
 import { sideRows } from "./tui/side-pane.ts";
 import { SettingsSection } from "./tui/settings-section.ts";
+import type { SettingView } from "./settings.ts";
 import { projectNote, settingLabelColumn, settingRow } from "./tui/settings-view.ts";
 
 /** A section that draws a resource list rather than the settings table. */
@@ -141,9 +143,17 @@ export class PanelComponent implements Component {
 		return this.options.theme;
 	}
 
-	/** Whether anything has been written this session, in any section. */
-	private get dirty(): boolean {
-		return this.options.runtime.isDirty() || this.options.settings.isDirty();
+	/** Every write waiting for a reload, from the two runtimes that make them. */
+	private pendingWrites(): readonly PendingWrite[] {
+		return [...this.options.runtime.pending(), ...this.options.settings.pending()];
+	}
+
+	/** The write waiting for the row or setting on screen, when there is one. */
+	private pendingFor(row: PanelRow | undefined, setting: SettingView | undefined): PendingWrite | undefined {
+		const writes = this.pendingWrites();
+		if (row !== undefined) return writes.find((write) => write.key === row.key);
+		if (setting !== undefined) return writes.find((write) => write.section === "settings" && write.key === setting.id);
+		return undefined;
 	}
 
 	invalidate(): void {
@@ -159,7 +169,7 @@ export class PanelComponent implements Component {
 			agentDir: this.options.agentDir,
 			filter: this.filter,
 			commandFilter: this.options.filter,
-			dirty: this.dirty,
+			pending: this.pendingWrites(),
 		};
 	}
 
@@ -473,7 +483,7 @@ export class PanelComponent implements Component {
 			// Below the pane breakpoint the block shares the rows with a table, so it
 			// leaves out what the row above already says.
 			compact: !wide,
-			dirty: this.dirty,
+			pending: this.pendingFor(row, setting),
 			// `settingsRoot` is the checkout: a worktree session's own tree holds no settings.
 			paths: { scope, cwd: this.options.cwd, agentDir: this.options.agentDir, settingsRoot: this.options.settingsRoot },
 			json: this.settingsSection.jsonFor(setting),
@@ -526,6 +536,7 @@ export class PanelComponent implements Component {
 		if (section !== "settings") return undefined;
 		const editing =
 			this.settingsSection.editingState?.id === entry.setting.id ? this.settingsSection.editingState : undefined;
-		return settingRow(this.theme, width, entry.setting, selected, editing, this.labelColumn);
+		const write = this.pendingFor(undefined, entry.setting);
+		return settingRow(this.theme, width, entry.setting, selected, editing, this.labelColumn, write !== undefined);
 	}
 }
