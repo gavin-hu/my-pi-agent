@@ -74,12 +74,17 @@ export function composeRows(
 /**
  * Cut the side block to the rows it has, keeping the reader informed: the last row
  * says how many lines are left out, which is the same convention the JSON pane uses.
+ *
+ * `hint` says how the block could be read in full (`Enter to expand`), appended to the
+ * marker rather than spent on a row of its own: the caller that gives the block a
+ * growth state is the one that knows the key.
  */
-export function clipRows(rows: readonly string[], budget: number, width: number): string[] {
+export function clipRows(rows: readonly string[], budget: number, width: number, hint?: string): string[] {
 	const room = Math.max(0, Math.floor(budget));
 	if (rows.length <= room) return [...rows];
 	if (room === 0) return [];
 	const kept = rows.slice(0, room - 1);
 	const hidden = rows.length - kept.length;
-	return [...kept, clip(`… ${hidden} more line${hidden === 1 ? "" : "s"}`, width)];
+	const suffix = hint === undefined ? "" : ` · ${hint}`;
+	return [...kept, clip(`… ${hidden} more line${hidden === 1 ? "" : "s"}${suffix}`, width)];
 }

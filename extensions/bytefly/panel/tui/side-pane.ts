@@ -24,6 +24,7 @@ import type { PanelRow, PanelSection } from "../types.ts";
 import type { PendingWrite } from "../../picker/pending.ts";
 import { INDENT, savedLine } from "./frame.ts";
 import { helpRows } from "./keys.ts";
+import { clipRows } from "./panes.ts";
 import { PI_SETTINGS_FILE, resourceWrite } from "./writes.ts";
 import { GLYPHS } from "../../../../lib/tui/glyphs.ts";
 import type { ResourceKind } from "../../picker/types.ts";
@@ -108,13 +109,17 @@ function blockRule(theme: Theme, width: number, label: string): string {
 	);
 }
 
-/** A description, wrapped and indented under a label of its own. */
+/**
+ * A description, wrapped and indented under a label of its own.
+ *
+ * A description that does not fit says so, with the block's own `… N more lines`
+ * convention — the last line that fitted is not the end of the sentence.
+ */
 function description(theme: Theme, width: number, label: string, text: string, rows: number): string[] {
 	const room = Math.max(1, width - BODY_INDENT);
-	const wrapped = wrapTextWithAnsi(sanitizeLine(text), room).slice(0, Math.max(1, rows));
-	const lines = [clip(`${INDENT}${paint(theme, "faint", label)}`, width)];
-	for (const line of wrapped) lines.push(clip(`${INDENT}${paint(theme, "meta", line)}`, width));
-	return lines;
+	const wrapped = wrapTextWithAnsi(sanitizeLine(text), room);
+	const body = wrapped.map((line) => clip(`${INDENT}${paint(theme, "meta", line)}`, width));
+	return [clip(`${INDENT}${paint(theme, "faint", label)}`, width), ...clipRows(body, Math.max(1, rows), width)];
 }
 
 /** The focused resource's name and verdict, then its facts. */
