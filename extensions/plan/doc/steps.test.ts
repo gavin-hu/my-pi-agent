@@ -223,7 +223,6 @@ describe("step summary", () => {
 		expect(planStepSummary(prose)).toEqual({ total: 0, elided: 0 });
 		expect(extractPlanSteps(prose)).toEqual([]);
 	});
-
 });
 
 describe("step status edits", () => {

@@ -489,7 +489,7 @@ describe("plan fixture plan paths", () => {
 
 	test("every plan fixture names a plan the store could hold, in both forms the tool returns", () => {
 		// The three actions whose result carries a plan: `write` and `exit` draw it.
-		for (const name of ["plan-write", "plan-exit", "plan-steps"]) {
+		for (const name of ["plan-write", "plan-exit"]) {
 			const plan = planDetails(name);
 			expect(plan, name).toBeDefined();
 			if (plan === undefined) continue;

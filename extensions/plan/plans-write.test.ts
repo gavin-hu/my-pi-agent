@@ -86,7 +86,6 @@ describe("plan store — atomic writes", () => {
 		expect(readdirSync(dir).sort()).toEqual([`.${basename(file.path, ".md")}-r001.md`, basename(file.path)].sort());
 		expect(readdirSync(dir).filter((name) => name.endsWith(".tmp"))).toEqual([]);
 	});
-
 });
 
 describe("plan store — containment", () => {

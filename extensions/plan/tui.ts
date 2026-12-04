@@ -74,10 +74,7 @@ interface BodyCache {
 
 export interface PlanViewOptions {
 	plan: StoredPlan;
-	/**
-	 * The body this screen draws, when it is not the file's own text: the review lays the todo
-	 * rows' progress over the plan's steps, and the marks still compare the file.
-	 */
+	/** The body to draw when it is not the file's own text: the steps with their rows' progress. */
 	display?: string;
 	/**
 	 * The section digests the previous review of this plan showed, when there was
@@ -539,9 +536,7 @@ export class PlanViewComponent implements Component {
 		const title = sanitizeLine(planTitle(basename(plan.path)));
 
 		const previousWidth = this.cache?.width;
-		const built = (this.options.display ?? plan.content).trim()
-			? this.build(w)
-			: { width: w, lines: [], sections: [], changedCount: 0 };
+		const built = plan.content.trim() ? this.build(w) : { width: w, lines: [], sections: [], changedCount: 0 };
 		const body = built.lines;
 		const sections = built.sections;
 		const changedCount = built.changedCount;
