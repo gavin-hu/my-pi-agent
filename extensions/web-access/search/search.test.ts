@@ -1,5 +1,5 @@
 /**
- * The `web_search` capability: config and key resolution, provider facts,
+ * The `web_search` capability: config and key resolution,
  * response formatting, the provider registry and its three backends, the
  * throttled orchestrator, the tool surface, and the shared web-text helpers.
  *
@@ -20,7 +20,6 @@ import { tempDir, useEnv, withEnv } from "../../../test/helpers/env.ts";
 import { createFakePi, fakeTheme } from "../../../test/helpers/fakes.ts";
 import { jsonResponse } from "../../../test/helpers/fixtures/web-access.ts";
 import { DEFAULT_SEARCH_CONFIG, MAX_RESULTS, normalizeSearchConfig, resolveSearchApiKey } from "./config.ts";
-import { providerFacts } from "./facts.ts";
 import { formatResults } from "./format.ts";
 import { buildBraveUrl, parseBrave, searchBrave } from "./providers/brave.ts";
 import {
@@ -204,64 +203,6 @@ describe("resolveSearchApiKey", () => {
 		withEnv({ WEB_ACCESS_CONFIG_TEST_KEY: undefined }, () => {
 			expect(resolveSearchApiKey(DEFAULT_SEARCH_CONFIG)).toBeUndefined();
 		});
-	});
-});
-
-function searchConfig(over: Partial<typeof DEFAULT_SEARCH_CONFIG> = {}): typeof DEFAULT_SEARCH_CONFIG {
-	return { ...DEFAULT_SEARCH_CONFIG, ...over };
-}
-
-describe("providerFacts", () => {
-	test("reports the keyless default when nothing is configured", () => {
-		expect(providerFacts(searchConfig())).toEqual({
-			provider: "duckduckgo",
-			reason: "default",
-			configured: true,
-			endpoint: null,
-			apiKeyEnv: null,
-			keyConfigured: false,
-		});
-	});
-
-	test("reports an explicit SearXNG with its endpoint", () => {
-		const facts = providerFacts(searchConfig({ provider: "searxng", endpoint: "http://localhost:8080" }));
-		expect(facts).toMatchObject({
-			provider: "searxng",
-			reason: "explicit",
-			configured: true,
-			endpoint: "http://localhost:8080",
-		});
-	});
-
-	test("reports an explicit provider that is not configured", () => {
-		const facts = providerFacts(searchConfig({ provider: "searxng" }));
-		expect(facts).toMatchObject({ provider: "searxng", reason: "explicit", configured: false, endpoint: null });
-	});
-
-	test("names the key variable without ever carrying the key", () => {
-		const facts = providerFacts(searchConfig({ provider: "brave", apiKeyEnv: "BRAVE_SEARCH_API_KEY" }));
-		expect(facts).toMatchObject({
-			provider: "brave",
-			configured: false,
-			apiKeyEnv: "BRAVE_SEARCH_API_KEY",
-			keyConfigured: false,
-		});
-		expect(JSON.stringify(facts)).not.toContain("secret");
-	});
-
-	test("marks a literal key as configured", () => {
-		const facts = providerFacts(searchConfig({ provider: "brave", apiKey: "literal-secret" }));
-		expect(facts).toMatchObject({ provider: "brave", configured: true, keyConfigured: true });
-		expect(JSON.stringify(facts)).not.toContain("literal-secret");
-	});
-
-	test("auto picks a configured SearXNG over the keyless default", () => {
-		const facts = providerFacts(normalizeSearchConfig({ endpoint: "http://searx.local:8888" }));
-		expect(facts).toMatchObject({ provider: "searxng", reason: "configured", endpoint: "http://searx.local:8888" });
-	});
-
-	test("has no endpoint to probe for a provider without one", () => {
-		expect(providerFacts(searchConfig({ provider: "brave", apiKey: "k" })).endpoint).toBeNull();
 	});
 });
 

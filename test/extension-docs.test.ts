@@ -283,7 +283,6 @@ const STORES: readonly StoreRow[] = [
  * either a store row or listed here with a reason, so a new store cannot ship unannounced.
  */
 const READS_AGENT_DIR = new Map<string, string>([
-	["extensions/bytefly/doctor/runtime.ts", "probes what the health report lists"],
 	["extensions/bytefly/panel/commands.ts", "opens the settings screen over Pi's own file"],
 	["extensions/bytefly/panel/settings-runtime.ts", "reads and writes Pi's own settings"],
 	["extensions/bytefly/picker/discovery.ts", "finds installed packages in the agent directory"],
@@ -304,7 +303,6 @@ const READS_AGENT_DIR = new Map<string, string>([
 		"lib/workflow/session.ts",
 		"derives the bus directory a card's owner is read from, and the plan store a plan is proved against",
 	],
-	["lib/host/requirements.ts", "checks the state files doctor reports on"],
 ]);
 
 /** Every non-test module under `directory`, relative to the repository root. */

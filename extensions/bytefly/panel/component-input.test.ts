@@ -9,7 +9,6 @@ import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import { coloringTheme, mouseEvent } from "../../../test/helpers/fakes.ts";
 import { buildPanel, enabledItem, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";
-import { makeReport } from "../../../test/helpers/fixtures/doctor.ts";
 import { makeItem } from "../../../test/helpers/fixtures/picker.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import type { ResourceItem } from "../picker/types.ts";
@@ -19,7 +18,6 @@ describe("PanelComponent input", () => {
 	test("navigation skips group headers", async () => {
 		const { component, projectStore } = buildPanel({
 			items: [enabledItem("plan"), makeItem({ path: "/agent/extensions/auto.ts" })],
-			reports: [],
 		});
 
 		component.handleInput("j");
@@ -31,7 +29,7 @@ describe("PanelComponent input", () => {
 	});
 
 	test("space toggles the focused item and marks the screen dirty", async () => {
-		const { component } = buildPanel({ items: [enabledItem("plan")], reports: [makeReport("plan")] });
+		const { component } = buildPanel({ items: [enabledItem("plan")] });
 
 		expect(component.render(60).join("\n")).not.toContain("Saved");
 		component.handleInput(" ");
@@ -41,20 +39,8 @@ describe("PanelComponent input", () => {
 		expect(component.render(60).join("\n")).toContain("Saved · reload to apply");
 	});
 
-	test("space explains a report with no item instead of doing nothing", async () => {
-		const { component, store } = buildPanel({ items: [], reports: [makeReport("bytefly")] });
-
-		component.handleInput(" ");
-		await settle();
-
-		expect(store.calls.setExtensionPaths).toHaveLength(0);
-		const text = component.render(80).join("\n");
-		expect(text).toContain("bytefly is not resolved; manage it with pi config.");
-		expect(text).not.toContain("Esc close");
-	});
-
 	test("s warns instead of switching when the project is untrusted", () => {
-		const { component, runtime } = buildPanel({ items: [enabledItem("plan")], reports: [], trusted: false });
+		const { component, runtime } = buildPanel({ items: [enabledItem("plan")], trusted: false });
 
 		component.handleInput("s");
 
@@ -63,7 +49,7 @@ describe("PanelComponent input", () => {
 	});
 
 	test("s switches to Global scope when trusted, where the personal file is written", () => {
-		const { component, runtime } = buildPanel({ items: [enabledItem("plan")], reports: [] });
+		const { component, runtime } = buildPanel({ items: [enabledItem("plan")] });
 
 		expect(runtime.scope()).toBe("project");
 		component.handleInput("s");
@@ -73,7 +59,7 @@ describe("PanelComponent input", () => {
 
 	test("x clears the project override the toggle wrote", async () => {
 		const item = makeItem({ path: "/agent/extensions/auto.ts" });
-		const { component, projectStore } = buildPanel({ items: [item], reports: [] });
+		const { component, projectStore } = buildPanel({ items: [item] });
 
 		component.handleInput(" ");
 		await settle();
@@ -96,7 +82,7 @@ describe("PanelComponent input", () => {
 	});
 
 	test("x explains a row with no project override and writes nothing", async () => {
-		const { component, projectStore } = buildPanel({ items: [enabledItem("plan")], reports: [] });
+		const { component, projectStore } = buildPanel({ items: [enabledItem("plan")] });
 
 		component.handleInput("x");
 		await settle();
@@ -111,12 +97,11 @@ describe("PanelComponent input", () => {
 	test("offers x only for a row that carries a project override", () => {
 		const overridden = buildPanel({
 			items: [makeItem({ path: "/proj/extensions/p.ts", metadata: { scope: "project" } })],
-			reports: [],
 		});
 		expect(overridden.component.render(120).join("\n")).toContain("x inherit");
 
 		// An inherited row sits in Project scope too, and has nothing for the key to drop.
-		const inherited = buildPanel({ items: [enabledItem("plan")], reports: [] });
+		const inherited = buildPanel({ items: [enabledItem("plan")] });
 		expect(inherited.component.render(120).join("\n")).not.toContain("x inherit");
 
 		inherited.component.handleInput("x");
@@ -125,7 +110,7 @@ describe("PanelComponent input", () => {
 	});
 
 	test("Escape closes the screen", () => {
-		const { component, closedCount } = buildPanel({ items: [enabledItem("plan")], reports: [] });
+		const { component, closedCount } = buildPanel({ items: [enabledItem("plan")] });
 
 		component.handleInput("\u001b");
 
@@ -133,7 +118,7 @@ describe("PanelComponent input", () => {
 	});
 
 	test("drops whole hint keys rather than truncating one", () => {
-		const { component } = buildPanel({ items: [enabledItem("plan")], reports: [makeReport("plan")] });
+		const { component } = buildPanel({ items: [enabledItem("plan")] });
 
 		const narrow = component.render(44).join("\n");
 		expect(narrow).toContain("Esc close");
@@ -142,7 +127,7 @@ describe("PanelComponent input", () => {
 	});
 
 	test("focuses the row under a click", () => {
-		const { component } = buildPanel({ items: [enabledItem("alpha"), enabledItem("beta")], reports: [] });
+		const { component } = buildPanel({ items: [enabledItem("alpha"), enabledItem("beta")] });
 
 		component.render(80);
 		expect(component.handleMouse(mouseEvent({ type: "click", button: "left", x: 10, y: 5 }))).toEqual({
@@ -155,7 +140,7 @@ describe("PanelComponent input", () => {
 	});
 
 	test("ignores a click on the frame or a group header", () => {
-		const { component } = buildPanel({ items: [enabledItem("alpha"), enabledItem("beta")], reports: [] });
+		const { component } = buildPanel({ items: [enabledItem("alpha"), enabledItem("beta")] });
 
 		component.render(80);
 		const before = selectedLine(component);
@@ -179,7 +164,6 @@ describe("PanelComponent input", () => {
 		};
 		const component = new PanelComponent({
 			runtime,
-			reports: () => [],
 			settings: fakeSettingsSurface().surface,
 			skills: () => new Map(),
 			theme: coloringTheme,
@@ -187,7 +171,6 @@ describe("PanelComponent input", () => {
 			cwd: "/proj",
 			viewportRows: 24,
 			requestRender: () => {},
-			refresh: () => {},
 			reload: () => {},
 			onClose: () => {},
 		});

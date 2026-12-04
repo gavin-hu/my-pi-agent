@@ -17,7 +17,7 @@ import { type SettingsSurface } from "./settings-runtime.ts";
 
 describe("PanelComponent sections", () => {
 	test("draws every section name and accents the active one", () => {
-		const { component } = buildPanel({ items: [enabledItem("plan")], reports: [], theme: roleSgrTheme });
+		const { component } = buildPanel({ items: [enabledItem("plan")], theme: roleSgrTheme });
 
 		const text = component.render(90).join("\n");
 		expect(text).toContain(`${ROLE_SGR.accent}Extensions`);
@@ -28,7 +28,6 @@ describe("PanelComponent sections", () => {
 	test("opens on the Settings section when the command asks for it", () => {
 		const { component } = buildPanel({
 			items: [enabledItem("plan")],
-			reports: [],
 			section: "settings",
 			theme: roleSgrTheme,
 		});
@@ -37,7 +36,7 @@ describe("PanelComponent sections", () => {
 		expect(text).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(text).toContain(`${ROLE_SGR.other}Skills`);
 		expect(text).toContain(`${ROLE_SGR.accent}Settings`);
-		expect(text).toContain(`${ROLE_SGR.other} 16`);
+		expect(text).toContain(`${ROLE_SGR.other} 15`);
 		expect(text).toContain("Startup screen");
 		expect(text).toContain("Desktop notifications");
 		expect(text).toContain("When a watcher matches");
@@ -45,7 +44,7 @@ describe("PanelComponent sections", () => {
 	});
 
 	test("switches sections with the arrow keys and keeps the extension focus", () => {
-		const { component } = buildPanel({ items: [enabledItem("alpha"), enabledItem("beta")], reports: [] });
+		const { component } = buildPanel({ items: [enabledItem("alpha"), enabledItem("beta")] });
 
 		component.render(80);
 		component.handleInput("j");
@@ -65,7 +64,7 @@ describe("PanelComponent sections", () => {
 	});
 
 	test("wraps the section ring at both ends", () => {
-		const { component } = buildPanel({ items: [enabledItem("alpha")], reports: [] });
+		const { component } = buildPanel({ items: [enabledItem("alpha")] });
 
 		component.handleInput("\u001b[D");
 		expect(component.render(80).join("\n")).toContain("Setup (3)");
@@ -112,7 +111,7 @@ describe("PanelComponent sections", () => {
 		const refused = component.render(80).join("\n");
 		expect(refused).toContain("Project is not trusted");
 		expect(refused).toContain("writes Global");
-		expect(refused).toContain("Settings 16");
+		expect(refused).toContain("Settings 15");
 		expect(refused).not.toContain("Esc close");
 
 		component.handleInput("j");

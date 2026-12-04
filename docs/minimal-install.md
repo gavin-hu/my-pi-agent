@@ -49,8 +49,7 @@ off takes only its rail and its notes out of the session.
 
 - **A missing part says so.** A page whose extension is switched off refuses with
   a sentence naming the extension rather than binding a rival socket, and once a
-  session is running `/bytefly doctor` reports the extension as disabled instead of
-  probing it.
+  session is running, the extension simply does not load.
 - **The files stay.** Settings live in `bytefly.json`, and notes, cards, plans, and
   jobs are files under the agent directory, so switching an extension back on
   finds what it saw before.
@@ -63,6 +62,6 @@ off takes only its rail and its notes out of the session.
 ## Learn more
 
 - [Install](./install.md) — adding the pack, pinning a release, upgrading, removing.
-- [`bytefly`](./extensions/bytefly.md) — the control center, the checkbox rows, and `doctor`.
+- [`bytefly`](./extensions/bytefly.md) — the control center and the checkbox rows.
 - [All extensions](./extensions/README.md) — what each one does before you decide.
 - [Several sessions](./multi-session.md) — the shape that needs the most of it.

@@ -10,7 +10,6 @@
  * Pure: the source is handed in, no host is touched, and nothing is cached.
  */
 
-import type { ExtensionReport } from "../../../../lib/host/requirements.ts";
 import { filterChips, isFiltering, rowMatches, type PanelFilter } from "../filter.ts";
 import { attentionSegments, panelCounts, type SummarySegment } from "../format.ts";
 import { buildPanelModel, buildSkillModel, groupedEntryCount } from "../join.ts";
@@ -25,8 +24,6 @@ export interface ViewSource {
 	scope: WriteScope;
 	/** The resolved resources of one kind. */
 	items(kind: ResourceKind): readonly ResourceItem[];
-	/** The current doctor reports. */
-	reports(): readonly ExtensionReport[];
 	/** The settings surface, for its rows. */
 	settings: SettingsSurface;
 	/** The agent directory the resource groups are labelled from. */
@@ -56,7 +53,6 @@ export function modelFor(
 	}
 	return buildPanelModel({
 		items: source.items("extensions"),
-		reports: source.reports(),
 		agentDir: source.agentDir,
 		filter: source.commandFilter,
 		where,

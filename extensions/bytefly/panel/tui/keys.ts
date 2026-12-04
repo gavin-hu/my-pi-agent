@@ -34,7 +34,6 @@ export type PanelKeyId =
 	| "scope"
 	| "filter"
 	| "attention"
-	| "refresh"
 	| "reload"
 	| "reset"
 	| "json"
@@ -138,13 +137,6 @@ export const PANEL_KEYS: readonly PanelKey[] = [
 		match: (data) => matchesKey(data, Key.exclamation),
 	},
 	{
-		id: "refresh",
-		label: "r",
-		sections: ["extensions"],
-		help: "Re-probe every extension's requirements",
-		match: (data) => data === "r",
-	},
-	{
 		id: "inherit",
 		label: "x",
 		sections: LISTS,
@@ -184,10 +176,8 @@ export function keyFor(data: string, section: PanelSection): PanelKeyId | undefi
 
 /** What the hint row needs to know about the screen's state. */
 export interface HintState {
-	/** The focused row's findings are expanded (lists only). */
+	/** The focused row's details are expanded (lists only). */
 	expanded: boolean;
-	/** A probe is in flight, so the refresh key is not offered. */
-	refreshing: boolean;
 	/** The focused row carries a project override, so the inherit key would do something. */
 	projectOverride: boolean;
 	/** Something was changed this session, so the reload key applies. */
@@ -220,7 +210,6 @@ export function hintsFor(section: PanelSection, state: HintState): ScreenHint[] 
 		return hints;
 	}
 	hints.push(hint("/ filter"), hint(state.help ? "? hide" : "? keys"));
-	if (section === "extensions") hints.push(hint(state.refreshing ? "refreshing…" : "r refresh"));
 	if (state.dirty) hints.push(hint("R reload", true));
 	hints.push(hint("s scope"));
 	if (state.projectOverride) hints.push(hint("x inherit"));
@@ -278,11 +267,10 @@ const HELP: Record<PanelSection, readonly HelpRow[]> = {
 		{ ids: ["close", "previousSection", "nextSection"], help: "Close, or change section" },
 		...MOVEMENT,
 		{ ids: ["toggle"], help: "Enable or disable the focused extension" },
-		{ ids: ["detail"], help: "Show or hide its findings" },
+		{ ids: ["detail"], help: "Show or hide its details" },
 		{ ids: ["attention"], help: "Show only the rows that need attention" },
 		{ ids: ["filter"], help: "Filter the rows by text; Esc clears it" },
 		{ ids: ["scope"], help: "Switch where a change is written" },
-		{ ids: ["refresh"], help: "Re-probe every extension's requirements" },
 		{ ids: ["inherit"], help: "Drop the Project override" },
 		{ ids: ["reload"], help: "Reload to apply what you changed" },
 		{ ids: ["help"], help: "Show or hide this key list" },
