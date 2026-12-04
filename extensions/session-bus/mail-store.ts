@@ -108,7 +108,7 @@ export function createMailStore(dir: string): MailStore {
 			["resume", resumeFrom],
 		]);
 		const { messages, unreadable, last } = await walk(directory, names, from, limit, known);
-		return { messages, unreadable, remaining: count(names, last), cursor };
+		return { messages, unreadable, remaining: count(names, last, { known, unreadable }), cursor };
 	}
 
 	/**
@@ -160,15 +160,32 @@ export function createMailStore(dir: string): MailStore {
 	}
 
 	/**
-	 * The files left after the last one the page reached, in one subtraction on every path.
+	 * The mail left after the last file the page reached, as a later call can still show it.
 	 *
-	 * The walk's {@link walk} `last` is a position and nothing else, which is what lets this be an
-	 * expression rather than a branch: a page that returned nothing has the position `from - 1`, and the
-	 * answer is the same arithmetic as a page that stopped midway. This is where #1316's `known`-aware
-	 * count lands — the number the tail promises and the unread files behind it are one question.
+	 * The walk's {@link walk} `last` is a position and nothing else, so a page that returned nothing has
+	 * one too — `from - 1` — and no path needs a branch. Two kinds of name stop counting: the ids the
+	 * caller already has, which the walk skipped and would skip again, and the ones this page could not
+	 * read, which it already named and no later page can show. Counting either promises a page that
+	 * paging cannot deliver (#1316).
+	 *
+	 * Names cost no read: this is the list `listMessages` already produced. A file the walk never reached
+	 * still counts, because whether it can be read is only knowable by opening it — and the whole-backlog
+	 * read is the one cost this store exists to avoid. The comparison flattens each name the way the walk
+	 * stored its own, since `sanitizeLine` is idempotent.
 	 */
-	function count(names: readonly string[], last: number): number {
-		return names.length - 1 - last;
+	function count(
+		names: readonly string[],
+		last: number,
+		left: { known?: ReadonlySet<string>; unreadable: readonly string[] },
+	): number {
+		const refused = new Set(left.unreadable);
+		let remaining = 0;
+		for (let index = last + 1; index < names.length; index += 1) {
+			const name = names[index] as string;
+			if (left.known?.has(idOfFile(name)) || refused.has(sanitizeLine(name))) continue;
+			remaining += 1;
+		}
+		return remaining;
 	}
 
 	/**

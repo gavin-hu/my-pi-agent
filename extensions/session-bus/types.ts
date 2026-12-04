@@ -67,12 +67,14 @@ export interface InboxPeek {
 	 */
 	unreadable: string[];
 	/**
-	 * Files left in the inbox *after* the last message this page returned.
+	 * Mail a later call can still show: the files after the last message this page returned, less the ids
+	 * the caller already has and the names this page could not read.
 	 *
 	 * Counted from the walk that built the page rather than from `unread.size` minus what it
 	 * returned, because a page is bounded by two things: a burst of long bodies stops the text
 	 * before `limit` does, and the count the tail promises is the one a call carrying the page's
-	 * cursor reaches.
+	 * cursor reaches. A name the walk never reached still counts: whether it can be read is only
+	 * knowable by opening it.
 	 */
 	remaining: number;
 	/**
