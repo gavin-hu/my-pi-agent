@@ -17,16 +17,14 @@ export const MEMORY_ENTRIES: MemoryEntries = {
 
 /**
  * The picker's store double: reads the fixture and refuses every write, so a
- * capture can never add, move, or forget a note in the real store.
+ * capture can never add or forget a note in the real store, or clear one.
  */
 export const MEMORY_CALLBACKS: MemoryPickerCallbacks = {
 	entries: () => MEMORY_ENTRIES,
 	trusted: () => true,
-	refresh: () => false,
 	now: () => Date.UTC(2026, 11, 4, 12, 0, 0),
 	add: async () => ({ changed: false }),
 	update: async () => false,
 	forget: async () => false,
-	merge: async () => false,
-	move: async () => ({ moved: false }),
+	clear: async () => false,
 };

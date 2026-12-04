@@ -56,14 +56,11 @@ async function openPicker(pi: ExtensionAPI, runtime: MemoryRuntime, ctx: Extensi
 				{
 					entries: () => runtime.entries(),
 					trusted: () => runtime.trusted(),
-					refresh: () => runtime.refresh().changed.length > 0,
 					now: () => runtime.now(),
 					add: (scope, text) => runtime.add(scope, { text }),
 					update: async (scope, from, to) => (await runtime.update(scope, from, { to })) !== undefined,
 					forget: (scope, entry) => runtime.forget(scope, entry),
-					merge: async (scope, first, second, merged) =>
-						(await runtime.merge(scope, first, second, merged)) !== undefined,
-					move: (from, to, text) => runtime.move(from, to, text),
+					clear: (scope) => runtime.clear(scope),
 				},
 				screen.close,
 				screen.requestRender,
