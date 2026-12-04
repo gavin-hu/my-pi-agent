@@ -71,29 +71,32 @@ export const BOARD_CARD_JS = String.raw`(function () {
   }
 
   /**
-   * The spoken name of a group whose age a stamp inside it draws.
+   * A group's own wording, filled with the age its stamp inside it draws.
    *
    * A pill's word is static and its age is not, so the label is *derived* from the stamp rather than
-   * written beside it: a label set once at build freezes at "working for 18m" while the ticker moves
-   * the text on to 25m, and a reader who hears the row is then told a clock nobody is looking at. The
-   * stamp's own wording is the template, so one string serves the hover and the spoken name; a group
-   * with no stamp, and a stamp with no wording, is left alone rather than given an invented name.
+   * written beside it: a label set once at build freezes at "working 18m" while the ticker moves the
+   * text on to 25m, and a reader who hears the row is then told a clock nobody is looking at. The
+   * group's own template supplies the words, filled with the *drawn* age: "working {age}" is a
+   * duration, so it takes "18m"/"now" — not the moment phrase ageWords would make of it ("18m
+   * ago"). One string serves the hover and the spoken name; a group with no stamp is left alone
+   * rather than given an invented name.
    *
    * Called where the group is built and again by every tick: one body, two callers, and no second copy
-   * of a moving fact. data-at-spoken is the hook the ticker finds such a group by.
+   * of a moving fact. data-at-label is the hook the ticker finds such a group by.
    */
   function speak(node) {
+    var template = node.getAttribute("data-at-label");
+    if (template === null) return;
     var stamp = node.querySelector("[data-at]");
     if (stamp === null) return;
-    var wording = stamp.getAttribute("data-at-title");
-    if (wording === null) return;
-    var age = ago(Number(stamp.getAttribute("data-at")));
-    node.setAttribute("aria-label", sentence(wording, age));
+    var words = template.replace("{age}", ago(Number(stamp.getAttribute("data-at"))));
+    node.setAttribute("aria-label", words);
+    node.title = words;
   }
 
-  /** Every group the ticker keeps honest: the ones marked as spoken by a stamp inside them. */
+  /** Every group the ticker keeps honest: the ones carrying a template its age fills. */
   function speakAll() {
-    var nodes = document.querySelectorAll("[data-at-spoken]");
+    var nodes = document.querySelectorAll("[data-at-label]");
     for (var i = 0; i < nodes.length; i++) speak(nodes[i]);
   }
 

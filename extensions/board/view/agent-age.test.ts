@@ -39,6 +39,8 @@ const TURN_MS = 120_000;
 /** The roster the Agents column draws: one session at work, two that are not. */
 const sessions = (now: number): RosterSession[] => [
 	{ id: "s-peer", label: "billing-peer", mode: "tui", lastSeen: now - 20_000, mail: 0 },
+	// A heartbeat older than the bus's ten-minute window: the quiet branch, whose age is a minute count.
+	{ id: "s-quiet", label: "billing-quiet", mode: "tui", lastSeen: now - 20 * 60_000, mail: 0 },
 	// The executing card's owner, inside a turn: the one row whose pill has an age to print.
 	{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: now - 5_000, mail: 0, turnAt: now - TURN_MS },
 	// A record written before the bus carried a turn's clock: the word alone, and no age invented.
@@ -70,7 +72,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 				text: node.textContent ?? "",
 				label: node.getAttribute("aria-label"),
 				at: node.querySelector("[data-at]")?.getAttribute("data-at") ?? null,
-				title: node.querySelector("[data-at]")?.getAttribute("title") ?? null,
+				title: node.getAttribute("title"),
 			})),
 		);
 	}
@@ -92,15 +94,24 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		// One row is inside a turn, and the word carries the turn's own age beside it: the age is a
 		// stamp rather than text, which is what lets a minute pass without the column repainting.
 		expect(working).toHaveLength(1);
-		expect(working[0]?.text).toMatch(/^working \d+[a-z]+( ago)?$/);
-		expect(working[0]?.at).toBe(String(clock.now() - TURN_MS));
-		expect(working[0]?.title).toMatch(/^working for \d+[a-z]+( ago)?$/);
-		expect(working[0]?.label).toMatch(/^working for \d+[a-z]+( ago)?$/);
+		const pill = working[0];
+		// A duration, not a moment: the words carry the age the eye reads, so "for" and "ago" are gone
+		// from the text, the hover and the spoken name alike.
+		expect(pill?.text).toMatch(/^working \d+[a-z]+$/);
+		expect(pill?.at).toBe(String(clock.now() - TURN_MS));
+		expect(pill?.title).toBe(pill?.text);
+		expect(pill?.label).toBe(pill?.text);
 		// Every other row keeps the word it had and claims no clock: two live sessions outside a turn,
 		// and the owner the fixture leaves holding a card no record answers to.
-		const others = drawnPills.filter((pill) => !pill.text.startsWith("working"));
+		const others = drawnPills.filter((pill) => !pill.text.startsWith("working") && !pill.text.startsWith("quiet"));
 		expect(others.map((pill) => pill.text).filter((text) => text === "free")).toHaveLength(2);
 		expect(others.map((pill) => pill.at)).toEqual(others.map(() => null));
+		// The quiet branch reads the same grammar: a heartbeat past the bus's window, its age in the
+		// words the stamp draws rather than a moment phrase.
+		const quiet = drawnPills.find((entry) => entry.text.startsWith("quiet"));
+		expect(quiet?.text).toMatch(/^quiet \d+[a-z]+$/);
+		expect(quiet?.title).toBe(quiet?.text);
+		expect(quiet?.label).toBe(quiet?.text);
 	});
 
 	test("does not repaint the Agents column when a finished card leaves the board", async () => {
@@ -160,15 +171,19 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		expect(after?.text).not.toBe(before?.text);
 		expect(after?.title).not.toBe(before?.title);
 		expect(after?.label).toBe(after?.title);
+		expect(after?.label).toBe(after?.text);
 	});
 
 	test("builds no spoken age of its own, and marks the groups the ticker speaks", () => {
 		// The quiet branch's age is measured in tens of minutes, so no fast case can watch its text move
 		// — what is held instead is that neither branch keeps a label of its own to freeze with, and that
 		// both hand the job to the one body: `board.speak`.
-		expect(BOARD_CLIENT_JS).not.toContain('"working for " + ago(');
-		expect(BOARD_CLIENT_JS).not.toContain('"quiet for " + ago(');
-		expect(BOARD_CLIENT_JS).toContain('setAttribute("data-at-spoken", "1")');
+		expect(BOARD_CLIENT_JS).not.toContain('"working for {age}"');
+		expect(BOARD_CLIENT_JS).not.toContain('"quiet for {age}"');
+		expect(BOARD_CLIENT_JS).toContain('"working {age}"');
+		expect(BOARD_CLIENT_JS).toContain('"quiet {age}"');
+		expect(BOARD_CLIENT_JS).toContain("data-at-label");
+		expect(BOARD_CLIENT_JS).not.toContain("data-at-spoken");
 		expect(BOARD_CLIENT_JS).toContain("function speak(node) {");
 	});
 });

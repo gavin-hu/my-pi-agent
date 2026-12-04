@@ -75,20 +75,19 @@ const fleetTemplate = String.raw`(function () {
         return pill;
       }
       pill.appendChild(document.createTextNode("working "));
-      pill.appendChild(board.stamp(agent.turnAt, "working for {age}", true));
-      // The group is spoken from the stamp beside its word, so the label moves with the age rather
-      // than freezing at the paint that made them both.
-      pill.setAttribute("data-at-spoken", "1");
+      // The stamp is the clock and nothing else: the words belong to the group, so the drawn age and
+      // the spoken one cannot drift into two grammars. The template takes the age the eye reads.
+      pill.appendChild(board.stamp(agent.turnAt, undefined, true));
+      pill.setAttribute("data-at-label", "working {age}");
       board.speak(pill);
       return pill;
     }
     var word = STATE_WORD[agent.state] || agent.state;
     if (agent.state === "quiet" && agent.seen !== undefined) {
       pill.appendChild(document.createTextNode("quiet "));
-      // The wording is the stamp's as well as the pill's: one string templates the hover and the
-      // spoken name, which is what keeps a second copy from drifting.
-      pill.appendChild(board.stamp(agent.seen, "quiet for {age}", true));
-      pill.setAttribute("data-at-spoken", "1");
+      // The working branch's shape, for the same reason: the group names the age, the stamp dates it.
+      pill.appendChild(board.stamp(agent.seen, undefined, true));
+      pill.setAttribute("data-at-label", "quiet {age}");
       board.speak(pill);
       return pill;
     }
