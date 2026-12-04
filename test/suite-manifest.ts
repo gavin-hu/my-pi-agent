@@ -44,6 +44,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"panel/component-settings",
 		"panel/editing",
 		"panel/filter",
+		"panel/hit",
 		"panel/keys",
 		"panel/layout",
 		"panel/model",

@@ -57,6 +57,11 @@ its description, the `bytefly.json` section an extension owns (`── board`) o
 a setting lives in — and anything the block cannot fit says so: `… N more lines`,
 followed by `· Enter to expand` when the block is drawing under a short list.
 
+The pointer does what the keys do: a click on a tab opens that section, a click on
+the `scope:` chip switches scope, a click on a row's box column focuses that row and
+toggles it, and a click anywhere else in a row only moves the focus. The boxes come
+from the row the frame drew, so a click lands on the name it reads.
+
 ## Reference
 
 **Commands.** `/bytefly [extension]` opens Extensions; `/bytefly settings`,
@@ -66,13 +71,15 @@ found, behind a confirmation. Outside the TUI each prints its listing instead of
 mounting the screen.
 
 **Keys.** Eight, one per verb. `Esc` closes — clearing a filter or an editor first,
-and applying what is pending once the screen is gone; `←/→` (or `Tab`) changes
+and applying what is pending once the screen is gone — and in the filter editor it puts
+back the query `/` was pressed with; `←/→` (or `Tab`) changes
 section; `Space` toggles a row or edits a value; `Enter` is the one growth — it
 expands the focused row's facts, and shows the `bytefly.json` section the row lives
 in, on Settings and on an extension that owns one; `u` resets — a
 setting to its default, a resource row's Project override away; `s` switches scope —
 Project by default in a trusted project, Global in an untrusted one; `/` filters,
-matching a row's verdict word or a setting's origin as well as its text; `?` lists
+matching a row's verdict word or a setting's origin as well as its text, and `Ctrl+U`
+clears it while the editor is open; `?` lists
 every key, and stays on the hint row at any width. Movement — `↑/↓ j/k`, `g G`, `[ ]` —
 is never on the hint row; `?` names it.
 
