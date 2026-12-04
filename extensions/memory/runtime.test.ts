@@ -213,14 +213,6 @@ describe("memory runtime", () => {
 		expect(unlabelled.changedBeliefs().map((change) => change.by)).toEqual(["jack"]);
 	});
 
-	test("a move into the project is this session's write, not a change", async () => {
-		await runtime.add("global", { text: "shared", key: "shared-key" });
-
-		await runtime.move("global", "project", "shared-key");
-
-		expect(runtime.changedBeliefs()).toEqual([]);
-	});
-
 	test("a reset cannot resurrect a report for a key the session wrote", async () => {
 		await runtime.add("project", { text: "mine", key: "k" });
 		runtime.reset();
@@ -250,15 +242,6 @@ describe("memory runtime", () => {
 
 		expect(runtime.raw("global")).toBe("# manual\n- written by hand\n");
 		expect(runtime.entries().global.map((note) => note.text)).toEqual(["written by hand"]);
-	});
-
-	test("sizes reports each store's bytes and hides an untrusted project", async () => {
-		suite.write("project", "- one\n");
-		const trusted = await load(true);
-		expect(trusted.sizes()).toEqual({ project: Buffer.byteLength("- one\n"), global: undefined });
-
-		const untrusted = await load(false);
-		expect(untrusted.sizes().project).toBeUndefined();
 	});
 
 	test("an untrusted load drops project notes but keeps the global store", async () => {
@@ -327,50 +310,6 @@ describe("memory runtime", () => {
 		expect(runtime.refresh()).toEqual({ changed: [] });
 		await runtime.add("project", { text: "mine" });
 		expect(runtime.refresh().changed).toEqual([]);
-	});
-
-	test("moves a project note into global memory, keeping its handle and belief", async () => {
-		const added = await runtime.add("project", { text: "Use bun for scripts", key: "test-command" });
-
-		const result = await runtime.move("project", "global", added.note?.id ?? "");
-
-		expect(result.moved).toBe(true);
-		expect(runtime.entries().project).toEqual([]);
-		expect(runtime.entries().global.map((note) => note.key)).toEqual(["test-command"]);
-		expect(read("global")).toContain("- Use bun for scripts");
-	});
-
-	test("refuses a move into an untrusted project and leaves the source alone", async () => {
-		await runtime.add("global", { text: "global fact" });
-		const untrusted = await load(false);
-
-		await expect(untrusted.move("global", "project", "global fact")).rejects.toThrow(/untrusted/);
-
-		expect(read("global")).toContain("- global fact");
-		expect(read("project")).not.toContain("- global fact");
-	});
-
-	test("does not duplicate a note the target already holds, and still removes the source", async () => {
-		await runtime.add("project", { text: "Use bun" });
-		await runtime.add("global", { text: "use bun." });
-
-		const result = await runtime.move("project", "global", "Use bun");
-
-		expect(result).toEqual({ moved: true, existing: "use bun." });
-		expect(runtime.entries().project).toEqual([]);
-		expect(runtime.entries().global.map((note) => note.text)).toEqual(["use bun."]);
-	});
-
-	test("refuses a note the source does not hold, writing nothing to the target", async () => {
-		await runtime.add("project", { text: "only this" });
-
-		await expect(runtime.move("project", "global", "something else")).rejects.toThrow(/No project memory note/);
-		expect(read("global")).not.toContain("something else");
-	});
-
-	test("refuses a move that does not change scope", async () => {
-		await runtime.add("project", { text: "here" });
-		await expect(runtime.move("project", "project", "here")).rejects.toThrow(/already in project memory/);
 	});
 
 	test("reset drops the session view, paths, trust, config and what it had seen", async () => {

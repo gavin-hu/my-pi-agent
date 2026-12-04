@@ -9,8 +9,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { memorySuite, type MemorySuite } from "../../test/helpers/fixtures/memory.ts";
-import { DEFAULT_MEMORY_CONFIG } from "./config.ts";
-import { memoryHealth } from "./doctor.ts";
 import { buildInjection } from "./format.ts";
 import { parseNotes } from "./record.ts";
 import { createMemoryRuntime, type MemoryRuntime } from "./runtime.ts";
@@ -153,36 +151,5 @@ describe("a session's label", () => {
 		if (first) first.by = "someone else";
 
 		expect(runtime.entries().project[0]?.by).toBe("jack");
-	});
-
-	test("is what the doctor counts, most first and the unattributed last", async () => {
-		suite.write(
-			"project",
-			[
-				"- first <!-- by: gavin @ 2026-11-18T05:00:00.000Z -->",
-				"- second <!-- by: gavin @ 2026-11-18T05:01:00.000Z -->",
-				"- third <!-- by: jack @ 2026-11-18T05:02:00.000Z -->",
-				"- by hand",
-				"",
-			].join("\n"),
-		);
-		await runtime.load(suite.cwd, true);
-		const paths = runtime.paths();
-		if (!paths) throw new Error("the session did not resolve its stores");
-
-		const health = memoryHealth({
-			entries: runtime.entries(),
-			sizes: runtime.sizes(),
-			paths,
-			trusted: true,
-			config: DEFAULT_MEMORY_CONFIG,
-			now: NOW,
-		});
-
-		expect(health.authors).toEqual([
-			{ by: "gavin", notes: 2 },
-			{ by: "jack", notes: 1 },
-			{ by: "unattributed", notes: 1 },
-		]);
 	});
 });

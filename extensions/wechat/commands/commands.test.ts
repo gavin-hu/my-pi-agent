@@ -314,18 +314,6 @@ describe("/wechat start and stop", () => {
 	});
 });
 
-describe("/wechat doctor", () => {
-	test("prints a health report", async () => {
-		const { deps } = harness({ status: bridgeStatus({ state: "running", lastPollAt: 500, lock: { pid: 1, at: 1 } }) });
-		const { ctx, notices } = fakeCtx();
-		await handler(deps)("doctor", ctx);
-		const text = notices.at(-1)?.message ?? "";
-		expect(text).toContain("wechat — health");
-		expect(text).toContain("Poll");
-		expect(text).toContain("Lock");
-	});
-});
-
 describe("/wechat logout", () => {
 	test("needs a confirmation dialog, which some modes have no UI for", async () => {
 		const { deps, logouts } = harness();

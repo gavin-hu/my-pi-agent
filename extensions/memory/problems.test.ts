@@ -55,24 +55,23 @@ describe("a load that names a problem", () => {
 
 		const warning = await runtime.load(suite.cwd, true);
 
-		expect(warning).toBe("project line 1 is 1,539 characters; the limit is 500 \u2014 /memory edit or /memory forget");
+		expect(warning).toBe("project line 1 is 1,539 characters; the limit is 500 \u2014 shorten it in /memory");
 		// Reports, never refuses: the note is what a session reads, and it can still be forgotten.
 		expect(runtime.entries().project.map((note) => note.text.length)).toEqual([1539]);
-		expect(runtime.problems().project.map((problem) => [problem.line, problem.length])).toEqual([[1, 1539]]);
 	});
 
 	test("a clean store warns about nothing and names no problem", async () => {
 		suite.write("project", "- short note\n");
 
 		expect(await runtime.load(suite.cwd, true)).toBeUndefined();
-		expect(runtime.problems()).toEqual({ project: [], global: [] });
+		expect(runtime.refresh().warning).toBeUndefined();
 	});
 
 	test("a note with no trailer is not a problem", async () => {
 		suite.write("project", "- written by hand, with no trailer at all\n");
 
 		expect(await runtime.load(suite.cwd, true)).toBeUndefined();
-		expect(runtime.problems().project).toEqual([]);
+		expect(runtime.refresh().warning).toBeUndefined();
 	});
 
 	test("fixing the note through the tool clears the problem", async () => {
@@ -81,6 +80,6 @@ describe("a load that names a problem", () => {
 
 		await runtime.write("project", "- short note\n");
 
-		expect(runtime.problems().project).toEqual([]);
+		expect(runtime.refresh().warning).toBeUndefined();
 	});
 });

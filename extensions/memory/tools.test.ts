@@ -72,12 +72,8 @@ describe("memory registration", () => {
 		});
 	});
 
-	test("completes memory subcommands and edit/clear scopes", () => {
-		const complete = (prefix: string): string[] =>
-			(suite.command().getArgumentCompletions(prefix) ?? []).map((item: { label: string }) => item.label);
-		expect(complete("")).toEqual(["list", "path", "reload", "doctor", "edit", "prune", "clear"]);
-		expect(complete("edit ")).toEqual(["project", "global"]);
-		expect(complete("clear g")).toEqual(["global"]);
+	test("offers no argument completion, because it takes no arguments", () => {
+		expect(suite.command().getArgumentCompletions).toBeUndefined();
 	});
 });
 
@@ -197,8 +193,10 @@ describe("memory context lifecycle", () => {
 		const [injected] = await suite.emit("before_agent_start", {});
 		expect(injected).toBeUndefined();
 
-		await suite.command().handler("path", suite.ctx);
-		expect(suite.notices.at(-1)).toContain("not initialized");
+		await suite.command().handler("", { ...suite.ctx, mode: "print" });
+		// The command reads the dropped view: no note, and the project store is no longer trusted.
+		expect(suite.notices.at(-1)).not.toContain("one");
+		expect(suite.notices.at(-1)).toContain("unavailable for an untrusted project");
 	});
 });
 
