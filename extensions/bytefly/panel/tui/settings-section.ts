@@ -11,7 +11,7 @@ import type { ListCursor } from "../../../../lib/tui/cursor.ts";
 import type { WriteScope } from "../../picker/types.ts";
 import { settingMatches, type PanelFilter } from "../filter.ts";
 import type { SettingsSurface } from "../settings-runtime.ts";
-import { SETTING_ROWS, type SettingView } from "../settings.ts";
+import { SETTING_ROWS, type ConfigSectionName, type SettingView } from "../settings.ts";
 import { applyEditKey, type EditingState } from "./editing.ts";
 import { settingEntries, type PanelEntry } from "./entries.ts";
 import { clampSelection } from "./nav.ts";
@@ -39,18 +39,12 @@ export interface SettingsSectionDeps {
 export class SettingsSection {
 	private chain: Promise<void> = Promise.resolve();
 	private editing: EditingState | undefined;
-	private json = false;
 
 	constructor(private readonly deps: SettingsSectionDeps) {}
 
 	/** Whether a text row is open in the editor, so the hint row and keys defer. */
 	get isEditing(): boolean {
 		return this.editing !== undefined;
-	}
-
-	/** Whether the focused row's section is shown as JSON. */
-	get jsonOpen(): boolean {
-		return this.json;
 	}
 
 	/** The editor's buffer and caret, for the row that is being typed into. */
@@ -86,17 +80,20 @@ export class SettingsSection {
 		return entry?.kind === "setting" ? entry.setting : undefined;
 	}
 
-	/** The stored document behind the focused row, when the JSON pane is open. */
-	jsonFor(view: SettingView | undefined): { section: string; document: unknown } | undefined {
-		if (!this.json || view?.config === undefined) return undefined;
-		const { section } = view.config;
-		return { section, document: this.deps.surface.sectionDocument(this.deps.scope(), section) };
+	/** The stored document for a named section, for a row whose extension owns one. */
+	section(name: ConfigSectionName): { section: ConfigSectionName; document: unknown } {
+		return { section: name, document: this.deps.surface.sectionDocument(this.deps.scope(), name) };
 	}
 
-	/** Drop the editor and the JSON pane when another section takes over. */
+	/** The stored document behind a row, when it has a `bytefly.json` section to show. */
+	sectionDocument(view: SettingView): { section: ConfigSectionName; document: unknown } | undefined {
+		if (view.config === undefined) return undefined;
+		return this.section(view.config.section);
+	}
+
+	/** Drop the editor when another section takes over. */
 	reset(): void {
 		this.editing = undefined;
-		this.json = false;
 	}
 
 	/** A click leaves the editor the way `Esc` does: nothing is written. */
@@ -124,21 +121,6 @@ export class SettingsSection {
 		if (view === undefined) return;
 		const scope = this.deps.scope();
 		this.write(() => this.deps.surface.reset(scope, view.id));
-	}
-
-	/** Toggle the focused row between its value and the whole section as stored. */
-	toggleJson(): void {
-		const view = this.focused();
-		if (view === undefined) return;
-		if (!view.config) {
-			// There is no section to show, so leave the mode off rather than keeping a
-			// hidden toggle that would reopen the pane on another row.
-			this.json = false;
-			this.deps.notify(`${view.label} is a Pi setting; bytefly.json has no section for it.`);
-			return;
-		}
-		this.json = !this.json;
-		this.deps.requestRender();
 	}
 
 	/** Store the editor's buffer; a refusal keeps it open with the reason shown. */

@@ -69,8 +69,11 @@ interface SettingOption {
 	label: string;
 }
 
-/** The `bytefly.json` sections a row still reaches. */
-export type ConfigSectionName = "notify" | "price" | "rewind" | "job" | "board" | "team";
+/** The `bytefly.json` sections a row still reaches, in catalogue order. */
+export const CONFIG_SECTIONS = ["notify", "price", "rewind", "job", "board", "team"] as const;
+
+/** One of those sections. A closed set: a row folds in a section only if its name is here. */
+export type ConfigSectionName = (typeof CONFIG_SECTIONS)[number];
 
 /** Where a `bytefly.json` row lives: a section, and the path to its leaf. */
 interface SettingConfig {
