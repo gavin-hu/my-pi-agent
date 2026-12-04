@@ -21,11 +21,11 @@ import {
 	type ViewportRowsSource,
 } from "../../../../lib/tui/frame.ts";
 import { formatRange, type ListCursor } from "../../../../lib/tui/cursor.ts";
-import { BODY_INDENT, cells, clip } from "../../../../lib/tui/fit.ts";
+import { BODY_INDENT, cells, clip, padTo } from "../../../../lib/tui/fit.ts";
 import { SEPARATORS } from "../../../../lib/tui/glyphs.ts";
 import { emptyState } from "../../../../lib/tui/rows.ts";
 import { titleRule } from "../../../../lib/tui/rules.ts";
-import { paint } from "../../../../lib/tui/tokens.ts";
+import { paint, type TuiRole } from "../../../../lib/tui/tokens.ts";
 import type { PendingWrite } from "../../picker/pending.ts";
 import { pendingTransition } from "../../picker/pending.ts";
 import { sectionLabel, type SummarySegment } from "../format.ts";
@@ -68,47 +68,184 @@ export function headerLine(theme: Theme, width: number, title: string, right: re
  * and, at the right edge, the scope a change is written to — printed as the state it
  * is (`scope: Project`) rather than as a verb phrase whose subject is the row. The
  * active tab takes the accent; the counts stay faint so the names read first.
+ *
+ * The row is laid out once, in plain columns, by {@link tabLayout}; `tabsLine` paints
+ * that layout and {@link tabRanges} reports its boxes, so a click cannot land where a
+ * name is not. Measuring the plain text is also what keeps a themed role out of the
+ * arithmetic: a role is not a column.
  */
 export function tabsLine(
 	theme: Theme,
 	width: number,
 	active: PanelSection,
 	counts: Record<PanelSection, number>,
-	options: { chips?: readonly SummarySegment[]; scope?: string } = {},
+	options: TabOptions = {},
 ): string {
+	const layout = tabLayout(width, active, counts, options);
 	const separator = paint(theme, "faint", SEPARATORS.item);
-	const tabs = (["extensions", "skills", "settings"] as const).map(
-		(section) =>
-			paint(theme, section === active ? "accent" : "faint", sectionLabel(section)) +
-			paint(theme, "faint", ` ${counts[section]}`),
-	);
-	// One cell per section and per chip, so a narrow row drops a whole name instead of
-	// clipping one in half; the run is `drop` for the same reason `countsLine` is.
-	const [firstTab, ...otherTabs] = tabs;
-	const run = [
-		`  ${firstTab}`,
-		...otherTabs,
-		...(options.chips ?? []).map((chip) => paint(theme, chip.color, chip.text)),
-	];
-	const right = options.scope === undefined ? "" : paint(theme, "meta", `scope: ${options.scope}`);
-	// The widths here are the plain ones, measured before the paint: a theme's role is not a
-	// column, so the budget is spent on the words the row prints.
-	const plainTabs = (["extensions", "skills", "settings"] as const).map(
-		(section) => `${sectionLabel(section)} ${counts[section]}`,
-	);
-	const tabsWidth = 2 + visibleWidth(plainTabs.join(SEPARATORS.item));
-	const scopeWidth = options.scope === undefined ? 0 : `scope: ${options.scope}`.length;
-	// The scope keeps its edge while every section still fits beside it, which is what
-	// makes it give way after the chips and before a section name: the run below loses
-	// the chips first, because they are the cells after the sections.
-	const room = Math.max(1, width - scopeWidth - 1);
-	const keepScope = right !== "" && room >= tabsWidth;
-	const left = cells(run, keepScope ? room : width, {
-		align: "drop",
-		separator,
-		overflow: paint(theme, "faint", "…"),
-	});
-	return keepScope ? clip(cells([left, right], width, { align: "edges" }), width) : clip(left, width);
+	let line = "";
+	for (const [index, cell] of layout.cells.entries()) {
+		if (index > 0) line += separator;
+		line += paintSegments(theme, cell);
+	}
+	if (layout.overflow !== undefined) {
+		line += `${layout.overflow.punctuated ? separator : ""}${paintSegments(theme, layout.overflow)}`;
+	}
+	if (layout.scope !== undefined) line = padTo(line, layout.scope.start) + paintSegments(theme, layout.scope);
+	return clip(line, width);
+}
+
+/** What a cell of the tab row does when it is clicked. */
+export type TabVerb = { kind: "tab"; section: PanelSection } | { kind: "scope" };
+
+/** One run of text in one role: a tab's name and its count take two. */
+export interface TabSegment {
+	text: string;
+	role: TuiRole;
+}
+
+/** One drawn cell of the tab row, in plain columns from the row's left edge. */
+export interface TabCell {
+	segments: readonly TabSegment[];
+	/** The cell's first column, and the one after its last. */
+	start: number;
+	end: number;
+	/** What a click on it does; a chip carries no verb. */
+	verb?: TabVerb;
+}
+
+/** The tab row as data: the cells that fit, the mark for one that did not, and the scope. */
+export interface TabLayout {
+	cells: readonly TabCell[];
+	/** The `…` that marks a dropped cell, and whether its separator was spent. */
+	overflow?: TabCell & { punctuated: boolean };
+	scope?: TabCell;
+}
+
+/** The options the row is drawn and hit-tested with. */
+export interface TabOptions {
+	chips?: readonly SummarySegment[];
+	/** The write scope, printed as `scope: <name>` at the right edge. */
+	scope?: string;
+}
+
+/** The boxes a click can land in: one per tab, and the scope chip when it was kept. */
+export interface TabRanges {
+	tabs: { section: PanelSection; start: number; end: number }[];
+	scope?: { start: number; end: number };
+}
+
+/** The sections the row prints, in order. */
+const TAB_SECTIONS = ["extensions", "skills", "settings"] as const;
+
+/** Paint one cell's segments in their roles. */
+function paintSegments(theme: Theme, cell: { segments: readonly TabSegment[] }): string {
+	return cell.segments.map((segment) => paint(theme, segment.role, segment.text)).join("");
+}
+
+/**
+ * Lay the tab row out in plain columns.
+ *
+ * One cell per section and per chip, so a narrow row drops a whole name rather than
+ * clipping one in half; the scope keeps its edge while every section still fits beside
+ * it, which is what makes it give way after the chips and before a section name. The
+ * drop mirrors `cells(..., { align: "drop" })` exactly — the first cell always stays,
+ * the mark is reserved before the prefix is fitted, and its separator is spent only
+ * when it costs no cell — because this row was drawn that way and a hit box has to
+ * describe what is on screen.
+ */
+export function tabLayout(
+	width: number,
+	active: PanelSection,
+	counts: Record<PanelSection, number>,
+	options: TabOptions = {},
+): TabLayout {
+	const gap = visibleWidth(SEPARATORS.item);
+	const scopeText = options.scope === undefined ? undefined : `scope: ${options.scope}`;
+	const run: { segments: TabSegment[]; verb?: TabVerb }[] = TAB_SECTIONS.map((section) => ({
+		segments: [
+			// The two-column lead is its own run, so the accent starts at the name a reader sees.
+			...(section === TAB_SECTIONS[0] ? [{ text: INDENT, role: "faint" as const }] : []),
+			{ text: sectionLabel(section), role: section === active ? "accent" : "faint" },
+			{ text: ` ${counts[section]}`, role: "faint" },
+		],
+		verb: { kind: "tab", section },
+	}));
+	for (const chip of options.chips ?? []) run.push({ segments: [{ text: chip.text, role: chip.color }] });
+
+	const plainWidth = (cell: { segments: readonly TabSegment[] }): number =>
+		visibleWidth(cell.segments.map((s) => s.text).join(""));
+	const joined = (count: number): number => {
+		let total = 0;
+		for (let index = 0; index < count; index += 1) total += plainWidth(run[index] ?? { segments: [] });
+		return total + gap * Math.max(0, count - 1);
+	};
+	const bareTabs = joined(TAB_SECTIONS.length);
+	const budget = Math.max(1, scopeText === undefined ? width : width - scopeText.length - 1);
+	const keepScope = scopeText !== undefined && budget >= bareTabs;
+	const room = keepScope ? budget : Math.max(1, width);
+
+	// `cells`' drop mode: the prefix that fits beside the mark, then the prefix that fits
+	// once the mark's separator is spent — the first cell is kept whatever happens.
+	const keep = (available: number): number => {
+		let count = 1;
+		while (count < run.length && joined(count + 1) <= available) count += 1;
+		return count;
+	};
+	const mark = 1;
+	const tight = keep(room - mark);
+	const dropped = tight < run.length;
+	const spaced = dropped ? keep(room - mark - gap) : tight;
+	const punctuated = dropped && spaced === tight;
+	const kept = dropped ? (punctuated ? spaced : tight) : run.length;
+
+	const cells: TabCell[] = [];
+	let column = 0;
+	for (let index = 0; index < kept; index += 1) {
+		const cell = run[index];
+		if (cell === undefined) break;
+		const widthOf = plainWidth(cell);
+		cells.push({
+			segments: cell.segments,
+			start: column,
+			end: column + widthOf,
+			...(cell.verb ? { verb: cell.verb } : {}),
+		});
+		column += widthOf + gap;
+	}
+
+	const layout: TabLayout = { cells };
+	if (dropped) {
+		const markStart = column - gap + (punctuated ? gap : 0);
+		layout.overflow = {
+			segments: [{ text: "…", role: "faint" }],
+			start: markStart,
+			end: markStart + mark,
+			punctuated,
+		};
+	}
+	if (keepScope && scopeText !== undefined) {
+		const start = Math.max(0, width - scopeText.length);
+		layout.scope = {
+			segments: [{ text: scopeText, role: "meta" }],
+			start,
+			end: start + scopeText.length,
+			verb: { kind: "scope" },
+		};
+	}
+	return layout;
+}
+
+/** The boxes the drawn tab row puts its names in, for a hit test to read. */
+export function tabRanges(width: number, counts: Record<PanelSection, number>, options: TabOptions = {}): TabRanges {
+	const layout = tabLayout(width, "extensions", counts, options);
+	const ranges: TabRanges = {
+		tabs: layout.cells.flatMap((cell) =>
+			cell.verb?.kind === "tab" ? [{ section: cell.verb.section, start: cell.start, end: cell.end }] : [],
+		),
+	};
+	if (layout.scope !== undefined) ranges.scope = { start: layout.scope.start, end: layout.scope.end };
+	return ranges;
 }
 
 /** One section's counts as whole segments, so a narrow screen drops a count and marks it. */

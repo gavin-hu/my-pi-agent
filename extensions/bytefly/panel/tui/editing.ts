@@ -9,6 +9,13 @@
 
 import { Key, matchesKey } from "@earendil-works/pi-tui";
 import { isCloseKey } from "../../../../lib/tui/cursor.ts";
+import type { PanelFilter } from "../filter.ts";
+
+/** The filter editor's identity, so it can share the settings editor's key map. */
+const FILTER_EDIT_ID = "filter";
+
+/** The longest filter query the editor accepts. */
+const FILTER_MAX = 60;
 
 /** Bracketed-paste markers a terminal wraps around pasted text. */
 const PASTE_START = "\x1b[200~";
@@ -74,4 +81,76 @@ export function applyEditKey(data: string, state: EditingState, maxLength: numbe
 		}
 	}
 	return { kind: "update", state: next, changed: next.buffer !== buffer || next.caret !== caret };
+}
+
+/** What the filter editor needs from the screen that owns it. */
+export interface FilterEditorDeps {
+	/** The filter as it is applied right now. */
+	query(): PanelFilter;
+	/** Apply a filter to the list. */
+	apply(filter: PanelFilter): void;
+	requestRender(): void;
+}
+
+/**
+ * The `/` editor: the query as it is typed, and the one `Esc` puts back.
+ *
+ * The query applies as it is typed — a filter that only took effect on `Enter` would
+ * make the reader wait to see it work — which is why the editor remembers the filter it
+ * opened on: by the time `Esc` arrives, the applied one is the typed one. `Ctrl+U` is
+ * `applyEditKey`'s own clear, and `Enter` commits what is already applied.
+ */
+export class FilterEditor {
+	private editing: EditingState | undefined;
+	private before: PanelFilter | undefined;
+
+	constructor(private readonly deps: FilterEditorDeps) {}
+
+	/** The typed state, while the editor is open. */
+	get state(): EditingState | undefined {
+		return this.editing;
+	}
+
+	/** Whether a query is being typed, so the panel's own keys defer. */
+	get isEditing(): boolean {
+		return this.editing !== undefined;
+	}
+
+	/** Open the editor on the applied query, remembering it. */
+	open(): void {
+		const filter = this.deps.query();
+		this.before = filter;
+		this.editing = { id: FILTER_EDIT_ID, buffer: filter.query, caret: filter.query.length };
+		this.deps.requestRender();
+	}
+
+	/** One key, against the shared editor map. */
+	handle(data: string): void {
+		const editing = this.editing;
+		if (editing === undefined) return;
+		const action = applyEditKey(data, editing, FILTER_MAX);
+		if (action.kind === "commit") {
+			this.reset();
+			this.deps.requestRender();
+			return;
+		}
+		if (action.kind === "cancel") {
+			// `Esc` puts back the query `/` was pressed with; `Ctrl+U` is the key that clears.
+			const before = this.before;
+			this.reset();
+			if (before !== undefined) this.deps.apply(before);
+			this.deps.requestRender();
+			return;
+		}
+		if (!action.changed) return;
+		this.editing = action.state;
+		this.deps.apply({ ...this.deps.query(), query: action.state.buffer });
+		this.deps.requestRender();
+	}
+
+	/** Close the editor, forgetting the query it opened on. */
+	reset(): void {
+		this.editing = undefined;
+		this.before = undefined;
+	}
 }
