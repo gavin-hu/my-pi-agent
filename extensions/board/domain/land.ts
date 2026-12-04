@@ -51,12 +51,15 @@ export interface LandOptions {
 	 */
 	cwd: string;
 	/**
-	 * What the spot-check recorded: the commit that was read, and the branch it was made on.
+	 * What the spot-check recorded: the commit that was read, the branch it was made on, and the tree the
+	 * sign named.
 	 *
-	 * Both come from the review's own evidence, so a branch that moved after the sign is caught
-	 * by the ancestry check rather than merged because a caller said so.
+	 * The first two come from the review's own evidence, so a branch that moved after the sign is caught
+	 * by the ancestry check rather than merged because a caller said so. `tree` is the third, and it is
+	 * what a review written over uncommitted work could not say before #1320: the landing compares it with
+	 * the tree the commit carries, and a record without it — an older sign — binds nothing.
 	 */
-	reviewed: { sha: string; branch: string };
+	reviewed: { sha: string; branch: string; tree?: string };
 	/** The git seam: `createExecRunner` in production, a fake in a suite. */
 	run: RunGit;
 	/**
@@ -177,6 +180,20 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		if (branchTip.out !== reviewed.sha) {
 			return {
 				error: `\`${reviewed.branch}\` is at ${short(branchTip.out)}, not ${short(reviewed.sha)}: the branch moved past the sign — review it again, and re-plan it to \`plan\` then back to \`execute\` first: that drops the review and keeps the contract and the approval, so the presentation signs this tip.`,
+			};
+		}
+		const recordedTree = reviewed.tree;
+		// The sign's tree is the tree this commit carries: a record written against another tree is evidence
+		// about work that is not landing, so it is refused rather than merged under (#1320). The read is the
+		// arena's, the one tree that holds the commit being landed, and the comparison is against the commit
+		// and not the merge — a landing onto a base that moved reconciles two trees by design, so the
+		// merge's own tree is a different fact and refusing on it would refuse every landing after a peer's.
+		const carriedTree = recordedTree === undefined ? undefined : await at(["rev-parse", `${reviewed.sha}^{tree}`]);
+		// A record with no tree binds nothing, and a read git will not answer refuses nothing either: the rule
+		// every fact in `verify.ts` follows, kept here so a broken git cannot refuse a landing by accident.
+		if (recordedTree !== undefined && carriedTree?.ok === true && carriedTree.out !== recordedTree) {
+			return {
+				error: `the sign names tree ${short(recordedTree)}, and the commit it lands carries ${short(carriedTree.out)}: the evidence was taken on a tree this commit does not have — re-present at the tip that has the fix.`,
 			};
 		}
 		const subject = verb.landSubject(card);
