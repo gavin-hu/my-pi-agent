@@ -192,6 +192,13 @@ export interface PanelFrameInput {
 	note?: string;
 	/** The focused row's block, drawn under the list below the pane breakpoint. */
 	detail: string[];
+	/**
+	 * A full-width block that takes the list's place: drawn at the frame's own width,
+	 * without a cursor window, a range row or a side pane. The key table is the case —
+	 * a block that names every key has to be readable at the width it gets, and the fact
+	 * pane's 42–56 columns clip every sentence it holds.
+	 */
+	block?: readonly string[];
 	hint: string;
 	/** The line a section shows in place of its body when it has no entries. */
 	emptyLabel?: string;
@@ -222,7 +229,8 @@ export interface PanelFrameResult {
  * The height comes from one place. With a side pane the body is the whole free
  * height, capped by the tallest section; without one the bottom pane is paid for
  * first and the body gets what is left. Either way `target` is the same for all
- * three sections at a given terminal size.
+ * three sections at a given terminal size. A `block` takes the whole body at the
+ * frame's width, so the height arithmetic still comes from this one place.
  */
 export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	const { theme, viewportRows, cursor, width, entries, note, hint } = input;
@@ -248,24 +256,28 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	const { start, end } = cursor.window(entries.length);
 
 	const body: string[] = [];
-	if (note !== undefined && noteShown) body.push(note);
-	if (entries.length === 0 && input.emptyLabel !== undefined) {
-		body.push(...emptyState(theme, width, { label: input.emptyLabel }));
-	}
-	for (let index = start; index < end; index += 1) {
-		const line = input.draw(entries[index], index);
-		if (line !== undefined) body.push(line);
-	}
-	if (scrolling) {
-		// A scrolled window starts at a row, so the heading above it is off screen: the range
-		// row names the group its first visible row belongs to instead.
-		const group = groupAt(entries, start);
-		body.push(
-			formatRange(theme, width, {
-				...selectableRange(entries, { start, end }),
-				...(group === undefined ? {} : { label: group, separator: SEPARATORS.item }),
-			}),
-		);
+	if (input.block !== undefined) {
+		body.push(...input.block.slice(0, target));
+	} else {
+		if (note !== undefined && noteShown) body.push(note);
+		if (entries.length === 0 && input.emptyLabel !== undefined) {
+			body.push(...emptyState(theme, width, { label: input.emptyLabel }));
+		}
+		for (let index = start; index < end; index += 1) {
+			const line = input.draw(entries[index], index);
+			if (line !== undefined) body.push(line);
+		}
+		if (scrolling) {
+			// A scrolled window starts at a row, so the heading above it is off screen: the range
+			// row names the group its first visible row belongs to instead.
+			const group = groupAt(entries, start);
+			body.push(
+				formatRange(theme, width, {
+					...selectableRange(entries, { start, end }),
+					...(group === undefined ? {} : { label: group, separator: SEPARATORS.item }),
+				}),
+			);
+		}
 	}
 	while (body.length < target) body.push("");
 

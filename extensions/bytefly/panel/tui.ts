@@ -446,6 +446,9 @@ export class PanelComponent implements Component {
 			moveRows(this.activeEntries(), this.cursor, delta);
 			return { handled: true };
 		}
+		// While the key table holds the body, those lines are not rows: a click would select
+		// whatever row the table happened to cover.
+		if (this.helpOpen) return undefined;
 		if ((event.type !== "click" && event.type !== "press") || event.button !== "left") return undefined;
 		const entries = this.activeEntries();
 		if (entries.length === 0) return undefined;
@@ -468,10 +471,12 @@ export class PanelComponent implements Component {
 		const focusedEntry = this.retain(entries);
 		const row = focusedEntry?.kind === "row" ? focusedEntry.row : undefined;
 		const setting = focusedEntry?.kind === "setting" ? focusedEntry.setting : undefined;
-		// The help block takes the focused row's place, and the block gets the whole
-		// free height while it is open: a key table clipped to three rows is no help.
+		// The help block takes the list's place, and the block gets the whole free height
+		// while it is open: a key table clipped to three rows is no help. It also takes the
+		// body's width rather than the fact pane's, because a sentence naming a key does not
+		// fit 42–56 columns.
 		const expanded = this.helpOpen || (row !== undefined && this.expanded.has(row.key));
-		const wide = isWide(w);
+		const wide = isWide(w) && !this.helpOpen;
 		const blockWidth = wide ? sideWidth(w) : w;
 		const block = sideRows({
 			theme: this.theme,
@@ -498,6 +503,8 @@ export class PanelComponent implements Component {
 			join(this.options.agentDir, PI_SETTINGS_FILE),
 			this.options.settingsRoot ?? this.options.cwd,
 		);
+		// The key table is one block with one place: the body, at the frame's width.
+		const helpBlock = this.helpOpen ? clipRows(block, detailRows(true, this.options.viewportRows), w) : undefined;
 		const { lines, noteShown } = panelFrame({
 			theme: this.theme,
 			viewportRows: this.options.viewportRows,
@@ -510,7 +517,9 @@ export class PanelComponent implements Component {
 			}),
 			entries,
 			note: section === "settings" && scope === "project" ? projectNote(this.theme, w, globalSettings) : undefined,
-			detail: wide ? [] : clipRows(block, detailRows(expanded, this.options.viewportRows), w),
+			detail:
+				wide || helpBlock !== undefined ? [] : clipRows(block, detailRows(expanded, this.options.viewportRows), w),
+			block: helpBlock,
 			hint: hintRow({
 				theme: this.theme,
 				width: w,
@@ -520,7 +529,7 @@ export class PanelComponent implements Component {
 				state: { expanded, help: this.helpOpen },
 			}),
 			emptyLabel: emptyLabelFor(this.filter, section),
-			tallest: tallestBody(source),
+			tallest: this.helpOpen ? block.length : tallestBody(source),
 			side: wide ? (rows) => clipRows(block, rows, blockWidth) : undefined,
 			draw: (entry, index) => this.drawRow(entry, index, w, section, model),
 		});

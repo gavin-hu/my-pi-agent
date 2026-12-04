@@ -35,12 +35,9 @@ describe("PanelComponent settings actions", () => {
 		const help = component.render(140).join("\n");
 		expect(help).toContain("Move to the next or previous row");
 		const json = help.split("\n").find((line) => line.includes("bytefly.json")) ?? "";
-		expect(
-			json
-				.slice(json.lastIndexOf("╎") + 1)
-				.trimStart()
-				.startsWith("Enter "),
-		).toBe(true);
+		// The table takes the body's width, so its row is a line of its own rather than a cell
+		// beside the list's divider.
+		expect(json.trimStart().startsWith("Enter ")).toBe(true);
 	});
 
 	test("resets the focused row and marks the screen saved", async () => {
