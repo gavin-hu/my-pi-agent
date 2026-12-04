@@ -206,7 +206,7 @@ describe("PanelComponent settings review", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", rows: 12 });
 
 		const project = component.render(80).join("\n");
-		expect(project).toContain("showing");
+		expect(project).toContain("Setup · 1–2 of 15");
 		expect(project).toContain("of 15");
 
 		component.handleInput("s");
@@ -218,7 +218,7 @@ describe("PanelComponent settings review", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", rows: 12 });
 
 		const lines = component.render(80);
-		const rangeY = lines.findIndex((line) => line.includes("showing"));
+		const rangeY = lines.findIndex((line) => line.includes(" of 15"));
 		const hintY = lines.findIndex((line) => line.includes("Esc close"));
 		const before = selectedLine(component);
 
@@ -326,7 +326,7 @@ describe("PanelComponent settings frame", () => {
 		]) {
 			expect(text, gone).not.toContain(gone);
 		}
-		expect(text).not.toContain("showing");
+		expect(text).not.toContain(" of 15");
 		expect(text).toContain("Teammates");
 	});
 
@@ -338,14 +338,14 @@ describe("PanelComponent settings frame", () => {
 		const lines = component.render(96);
 
 		expect(lines.length).toBeLessThanOrEqual(24);
-		expect(lines.join("\n")).toContain("showing 1–11 of 15");
+		expect(lines.join("\n")).toContain("Setup · 1–11 of 15");
 	});
 
 	test("fits the whole catalogue on a terminal tall enough for it", () => {
 		const { component } = buildPanel({ items: [], section: "settings", rows: 40 });
 		const lines = component.render(96);
 
-		expect(lines.join("\n")).not.toContain("showing");
+		expect(lines.join("\n")).not.toContain(" of 15");
 		expect(lines.join("\n")).toContain("Teammates");
 		expect(lines.length).toBeLessThanOrEqual(40);
 	});

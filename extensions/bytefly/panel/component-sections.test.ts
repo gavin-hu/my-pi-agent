@@ -14,7 +14,9 @@ import { settle } from "../../../test/helpers/process.ts";
 import type { Settings } from "../picker/types.ts";
 import { settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
+import { groupAt, settingEntries } from "./tui/entries.ts";
 import { tabsLine } from "./tui/frame.ts";
+import { settingViews } from "./settings.ts";
 
 describe("PanelComponent sections", () => {
 	test("draws every section name and accents the active one", () => {
@@ -287,5 +289,20 @@ describe("the tab row's width budget", () => {
 		expect(line).not.toContain("Sett");
 		expect(line.trimEnd().endsWith("…")).toBe(true);
 		expect(visibleWidth(line)).toBeLessThanOrEqual(28);
+	});
+});
+
+describe("the range row's group", () => {
+	test("names the heading above the first visible row", () => {
+		const entries = settingEntries(settingViews(settingsSnapshot(), "global"));
+		const groups = entries.filter((entry) => entry.kind === "group");
+		const second = groups[1];
+		if (second === undefined) throw new Error("expected the catalogue to have a second group");
+		const first = groups[0];
+
+		expect(groupAt(entries, 0)).toBe(first?.label);
+		// The heading is one entry above the window's first row, so the row has to look up.
+		expect(groupAt(entries, entries.indexOf(second) + 1)).toBe(second.label);
+		expect(groupAt([], 0)).toBeUndefined();
 	});
 });

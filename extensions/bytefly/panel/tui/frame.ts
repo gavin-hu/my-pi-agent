@@ -30,7 +30,7 @@ import type { PendingWrite } from "../../picker/pending.ts";
 import { pendingTransition } from "../../picker/pending.ts";
 import { sectionLabel, type SummarySegment } from "../format.ts";
 import type { PanelSection } from "../types.ts";
-import { selectableRange, type PanelEntry } from "./entries.ts";
+import { selectableRange, groupAt, type PanelEntry } from "./entries.ts";
 import { composeRows } from "./panes.ts";
 
 /** Body rows when the terminal height is unknown. */
@@ -257,7 +257,15 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 		if (line !== undefined) body.push(line);
 	}
 	if (scrolling) {
-		body.push(formatRange(theme, width, selectableRange(entries, { start, end })));
+		// A scrolled window starts at a row, so the heading above it is off screen: the range
+		// row names the group its first visible row belongs to instead.
+		const group = groupAt(entries, start);
+		body.push(
+			formatRange(theme, width, {
+				...selectableRange(entries, { start, end }),
+				...(group === undefined ? {} : { label: group, separator: SEPARATORS.item }),
+			}),
+		);
 	}
 	while (body.length < target) body.push("");
 

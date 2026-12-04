@@ -68,16 +68,18 @@ export function selectionMarker(theme: Theme, selected: boolean): string {
 }
 
 /**
- * One faint, two-space-indented range row: `showing A–B of N` by default, or
- * `line A–B of N` for a log pane. Clipped to `width`.
+ * One faint, two-space-indented range row: `showing A–B of N` by default, `line A–B of N`
+ * for a log pane, or whatever label a screen passes — the panel passes the group the
+ * window starts in and separates it with ` · `. Clipped to `width`.
  */
 export function formatRange(
 	theme: Theme,
 	width: number,
-	range: { start: number; end: number; total: number; label?: string },
+	range: { start: number; end: number; total: number; label?: string; separator?: string },
 ): string {
 	const label = range.label ?? "showing";
-	const text = `  ${label} ${range.start + 1}–${range.end} of ${range.total}`;
+	const joiner = range.separator ?? " ";
+	const text = `  ${label}${joiner}${range.start + 1}–${range.end} of ${range.total}`;
 	return truncateToWidth(paint(theme, "faint", text), Math.max(1, width));
 }
 
