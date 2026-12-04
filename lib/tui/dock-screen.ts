@@ -25,7 +25,18 @@ import { frameRows, screenFrame, screenHint, type ScreenHint, type ViewportRowsS
 import { messageOf } from "../core/errors.ts";
 import { ComposeState } from "./compose.ts";
 import { ConfirmState } from "./confirm.ts";
-import { formatRange, IdCursor, isCloseKey, navIntent, wheelDelta } from "./cursor.ts";
+import {
+	anchorHeld,
+	type CursorScope,
+	focusHeld,
+	formatRange,
+	heldIndices,
+	heldOrdinal,
+	IdCursor,
+	isCloseKey,
+	navIntent,
+	wheelDelta,
+} from "./cursor.ts";
 import { BODY_INDENT, cells, clip } from "./fit.ts";
 import { SEPARATORS } from "./glyphs.ts";
 import { LinePane } from "./line-pane.ts";
@@ -144,18 +155,11 @@ export abstract class DockListScreen<T> implements Component {
 	protected handleDetailVerb?(key: string, row: T): boolean;
 	/** A list-mode verb other than navigation, open, and close. */
 	protected abstract handleVerb(key: string, focused: T | undefined): void;
-	/**
-	 * Whether a row can hold the cursor. A heading — a row drawn to be read, never acted on — answers
-	 * false, and every move, page and clamp steps over it, so the marker never lands on a word that is
-	 * not a row and no key is offered for one.
-	 */
+	/** Whether a row can hold the cursor: a heading, drawn to be read, answers false and is stepped over. */
 	protected selectable(_row: T): boolean {
 		return true;
 	}
-	/**
-	 * A row's own door, asked before the base opens its pane: `true` when the screen took the press.
-	 * An ask opens its answer rather than a pane, and says so here rather than growing a second key.
-	 */
+	/** A row's own door, asked before the base opens its pane: `true` when the screen took the press. */
 	protected onEnter(_row: T): boolean {
 		return false;
 	}
@@ -175,11 +179,10 @@ export abstract class DockListScreen<T> implements Component {
 	 * screen paints its own selection marker and needs no hardware cursor.
 	 */
 	protected get focusedRow(): T | undefined {
-		const rows = this.rows();
-		const holds = this.holds(rows);
-		if (holds.length === 0) return undefined;
-		const at = holds.indexOf(this.cursor.indexOf(rows, (row) => this.idOf(row)));
-		return rows[holds[at < 0 ? 0 : at]];
+		const scope = this.scope();
+		const held = heldIndices(scope);
+		const at = held.indexOf(this.cursor.indexOf(scope.rows, scope.key));
+		return scope.rows[held[at < 0 ? 0 : at]];
 	}
 
 	/** The row whose pane is open, while it is still in the list. */
@@ -228,7 +231,7 @@ export abstract class DockListScreen<T> implements Component {
 
 	/** Re-clamp the focus after a mutation removed the selected row. */
 	protected resort(): void {
-		this.anchor(this.rows());
+		anchorHeld(this.scope(), this.cursor);
 		this.options.requestRender();
 	}
 
@@ -334,7 +337,7 @@ export abstract class DockListScreen<T> implements Component {
 		if (delta === undefined) return undefined;
 		if (this.confirmState.pending || this.composeState.pending) return { handled: true };
 		if (this.mode === "list") {
-			this.select(this.ordinal(this.rows()) + delta);
+			this.select(heldOrdinal(this.scope(), this.cursor) + delta);
 		} else {
 			this.pane.setScroll(this.pane.scroll + delta);
 			this.options.requestRender();
@@ -342,39 +345,14 @@ export abstract class DockListScreen<T> implements Component {
 		return { handled: true };
 	}
 
-	/** The indices of the rows the cursor may hold: every row but a heading. */
-	private holds(rows: readonly T[]): number[] {
-		return rows.flatMap((row, index) => (this.selectable(row) ? [index] : []));
+	/** The list as the cursor sees it: what to draw, how one is named, and where it may sit. */
+	private scope(): CursorScope<T> {
+		return { rows: this.rows(), key: (row) => this.idOf(row), holds: (row) => this.selectable(row) };
 	}
 
-	/** The focused row's ordinal among the rows the cursor may hold; 0 when it holds none. */
-	private ordinal(rows: readonly T[]): number {
-		const at = this.holds(rows).indexOf(this.cursor.indexOf(rows, (row) => this.idOf(row)));
-		return at < 0 ? 0 : at;
-	}
-
-	/**
-	 * Keep the anchor on a row the cursor may hold. A live re-sort can leave the anchor on a heading —
-	 * a list whose first row is one anchors there before the first move — so the marker steps to the
-	 * next row it is allowed to hold rather than drawing itself beside a word no key acts on.
-	 */
-	private anchor(rows: readonly T[]): void {
-		this.cursor.clamp(rows, (row) => this.idOf(row));
-		const holds = this.holds(rows);
-		if (holds.length === 0) return;
-		const index = this.cursor.indexOf(rows, (row) => this.idOf(row));
-		if (holds.includes(index)) return;
-		const target = rows[holds.find((candidate) => candidate > index) ?? holds[holds.length - 1] ?? -1];
-		if (target !== undefined) this.cursor.id = this.idOf(target);
-	}
-
-	/** Focus the selectable row at `ordinal`, counted among the rows the cursor may hold. */
+	/** Focus the row at `ordinal`, counted among the rows the cursor may hold. */
 	private select(ordinal: number): void {
-		const rows = this.rows();
-		const holds = this.holds(rows);
-		const target = holds[Math.min(Math.max(0, ordinal), holds.length - 1)];
-		if (target === undefined) return;
-		this.cursor.select(rows, (row) => this.idOf(row), target);
+		focusHeld(this.scope(), this.cursor, ordinal);
 		this.options.requestRender();
 	}
 
@@ -418,8 +396,7 @@ export abstract class DockListScreen<T> implements Component {
 			this.feedback = undefined;
 			this.options.requestRender();
 		}
-		const rows = this.rows();
-		const at = this.ordinal(rows);
+		const at = heldOrdinal(this.scope(), this.cursor);
 		switch (navIntent(data)) {
 			case "up":
 				this.select(at - 1);
@@ -437,7 +414,8 @@ export abstract class DockListScreen<T> implements Component {
 				this.select(0);
 				return;
 			case "end":
-				this.select(this.holds(rows).length - 1);
+				// Past every count: `focusHeld` clamps, so the last row a person may hold is what it lands on.
+				this.select(heldIndices(this.scope()).length);
 				return;
 		}
 		if (matchesKey(data, Key.enter) || data === "l") {
@@ -452,7 +430,7 @@ export abstract class DockListScreen<T> implements Component {
 	private handleConfirmKey(data: string): void {
 		const outcome = this.confirmState.resolve(data);
 		if (!outcome) return;
-		if (outcome === "accept") this.anchor(this.rows());
+		if (outcome === "accept") anchorHeld(this.scope(), this.cursor);
 		this.options.requestRender();
 	}
 
@@ -497,7 +475,7 @@ export abstract class DockListScreen<T> implements Component {
 	private renderList(w: number): string[] {
 		const rows = this.rows();
 		const id = (row: T): string => this.idOf(row);
-		this.anchor(rows);
+		anchorHeld(this.scope(), this.cursor);
 		const focused = this.focusedRow;
 		const block = focused ? this.detailBlock(focused) : [];
 		this.cursor.visible = frameRows(
@@ -506,7 +484,7 @@ export abstract class DockListScreen<T> implements Component {
 			rows.length,
 			SCREEN_DEFAULT_ROWS,
 		);
-		this.anchor(rows);
+		anchorHeld(this.scope(), this.cursor);
 		const index = this.cursor.indexOf(rows, id);
 		this.cursor.ensureVisible(index);
 
