@@ -8,9 +8,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { readPlanDocument } from "./document.ts";
-import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
-import { RECORD_VERSION } from "./record.ts";
+import { readPlanDocument } from "./projections.ts";
+import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
+import { RECORD_VERSION } from "../record.ts";
 
 /** A schema-1 file with the four promise fields and a step list. */
 const V1 = [

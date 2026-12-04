@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { closeRead, closeWith } from "./close.ts";
 import { parseRecord, PROMISE_HASH_LENGTH, promisesHash, type PlanRecord, RECORD_VERSION } from "./record.ts";
 import { renderBlock, renderRecord } from "./record-write.ts";
-import { extractPlanSteps } from "./steps.ts";
+import { extractPlanSteps } from "./doc/projections.ts";
 
 const RECORD: PlanRecord = {
 	plan: RECORD_VERSION,

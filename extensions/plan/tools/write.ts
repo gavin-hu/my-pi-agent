@@ -13,9 +13,10 @@ import { paint } from "../../../lib/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/tui/tool.ts";
 import { overCap, stepElisionNote } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
-import { MAX_STEPS, planStepSummary } from "../steps.ts";
-import type { PlanDetails, WritePlanDetails } from "../types.ts";
+import { MAX_STEPS, planStepSummary } from "../doc/projections.ts";
 import { planRefusal } from "./refusal.ts";
+
+import type { PlanDetails, WritePlanDetails } from "../types.ts";
 
 /** The fields `action: "write"` reads. */
 export interface WritePlanArgs {

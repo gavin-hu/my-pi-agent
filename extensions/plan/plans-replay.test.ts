@@ -8,7 +8,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { blockChangeMarks, changedBlocks, changedSections, type SectionDigest, sectionDigests } from "./plan-text.ts";
+import { blockChangeMarks, changedBlocks, changedSections, type SectionDigest, sectionDigests } from "./doc/digest.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { planAgentRoot, planStoreFor, planTempRoot } from "../../test/helpers/fixtures/plan.ts";
 

@@ -13,7 +13,7 @@
 import { describe, expect, test } from "bun:test";
 import { basename } from "node:path";
 import { stripFeedback } from "../extensions/plan/feedback.ts";
-import { planDigest } from "../extensions/plan/plan-text.ts";
+import { planDigest } from "../extensions/plan/doc/digest.ts";
 import { parseArgs as parsePlanReviewArgs } from "./shots/plan-review.ts";
 import { draftSeed } from "./shots/plan-review-capture.ts";
 

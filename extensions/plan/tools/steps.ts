@@ -15,10 +15,11 @@ import { paint } from "../../../lib/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/tui/tool.ts";
 import { describeUpdates, stepLabel } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
-import { extractPlanSteps } from "../steps.ts";
-import type { PlanDetails, SetPlanStepsDetails } from "../types.ts";
+import { extractPlanSteps } from "../doc/projections.ts";
 import { planRefusal } from "./refusal.ts";
 import { mirrorTodos } from "./todo-seed.ts";
+
+import type { PlanDetails, SetPlanStepsDetails } from "../types.ts";
 
 /** One step of an `updates` batch, as the tool schema validates it. */
 export const StepUpdateParams = Type.Object({

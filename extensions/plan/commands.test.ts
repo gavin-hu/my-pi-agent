@@ -10,12 +10,14 @@
 
 import { describe, expect, test } from "bun:test";
 import { registerCommands } from "./commands.ts";
-import type { PlanAnnotation } from "./feedback.ts";
-import { sectionDigests } from "./plan-text.ts";
+import { sectionDigests } from "./doc/digest.ts";
 import { type ReviewBaselines, reviewPlan, runBrowserReview } from "./review.ts";
-import type { PlanReviewOptions, PlanReviewResult, PlanWebReview } from "./web.ts";
 import { planCtx, makePlanPi, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import { fakePlanRuntime, type PlanCommandOptions } from "../../test/helpers/plan-command.ts";
+
+import type { PlanAnnotation } from "./feedback.ts";
+
+import type { PlanReviewOptions, PlanReviewResult, PlanWebReview } from "./web.ts";
 
 const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
 

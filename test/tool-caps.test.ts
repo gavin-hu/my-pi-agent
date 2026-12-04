@@ -22,7 +22,7 @@ import { MAX_WAITING } from "../lib/board/lane.ts";
 import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/board/card.ts";
 import { MAX_CONTRACT } from "../lib/board/contract.ts";
 import { HEADER_MAX_WIDTH } from "../extensions/question/schema.ts";
-import { MAX_STEPS } from "../extensions/plan/steps.ts";
+import { MAX_STEPS } from "../extensions/plan/doc/projections.ts";
 import { MESSAGE_FIELDS } from "../extensions/wechat/tools.ts";
 import { MAX_ENTRY_CHARS } from "../extensions/memory/schema.ts";
 import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "../extensions/job/schema.ts";

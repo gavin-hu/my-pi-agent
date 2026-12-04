@@ -18,24 +18,29 @@ import {
 import { sanitizeLine } from "../../../lib/core/text.ts";
 import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
 import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS, expandHint, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { checkbox } from "../../../lib/tui/rows.ts";
-import { expandHint, SEPARATORS } from "../../../lib/tui/glyphs.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { callLine, type ToolCallText, type WidthLine } from "../../../lib/tui/tool.ts";
 import { feedbackSummary } from "../feedback.ts";
 import { mergeSummary, overCap, TICK_CALL } from "../format.ts";
-import { sanitizePlanText, taskMarker } from "../plan-text.ts";
+import { sanitizePlanText, taskMarker } from "../doc/digest.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
-import { extractPlanSteps, MAX_STEPS, planStepSummary } from "../steps.ts";
-import { readPlanDocument, type PlanDocument } from "../document.ts";
-import type { PlanRecord } from "../record.ts";
-import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
-import type { PlanWebReview } from "../web.ts";
+import {
+	extractPlanSteps,
+	MAX_STEPS,
+	planStepSummary,
+	readPlanDocument,
+	type PlanDocument,
+} from "../doc/projections.ts";
 import { firstTextLine } from "./nested.ts";
 import { planRefusal } from "./refusal.ts";
 import { seededCount, seedTodos } from "./todo-seed.ts";
+
+import type { PlanRecord } from "../record.ts";
+import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
+import type { PlanWebReview } from "../web.ts";
 
 /** The fields `action: "exit"` reads. */
 export interface ExitPlanModeArgs {

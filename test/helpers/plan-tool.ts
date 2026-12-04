@@ -21,6 +21,19 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, expect } from "bun:test";
+import { asRecord } from "../../lib/core/value.ts";
+import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
+import { repoKeyOf } from "../../lib/repo-key.ts";
+import { readPlanDocument } from "../../extensions/plan/doc/projections.ts";
+import { sectionText } from "../../extensions/plan/doc/scan.ts";
+import { createPlanPolicy } from "../../extensions/plan/policy.ts";
+import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "../../extensions/plan/runtime.ts";
+import { registerTools } from "../../extensions/plan/tools.ts";
+import { toolRenderContext } from "./fakes.ts";
+import { useEnv } from "./env.ts";
+import { makePlanPi, planCtx } from "./fixtures/plan.ts";
+import { callTool } from "./tools.ts";
+
 import type {
 	AgentToolResult,
 	ExtensionContext,
@@ -31,23 +44,15 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import type { Static } from "typebox";
-import { asRecord } from "../../lib/core/value.ts";
-import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
-import { repoKeyOf } from "../../lib/repo-key.ts";
-import { readPlanDocument } from "../../extensions/plan/document.ts";
+
 import type { PlanAnnotation } from "../../extensions/plan/feedback.ts";
-import { sectionText } from "../../extensions/plan/headings.ts";
-import { createPlanPolicy } from "../../extensions/plan/policy.ts";
-import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "../../extensions/plan/runtime.ts";
+
 import type { PlanParams } from "../../extensions/plan/tools.ts";
-import { registerTools } from "../../extensions/plan/tools.ts";
+
 import type { PlanAction, PlanDetails } from "../../extensions/plan/types.ts";
 import type { PlanReviewOptions, PlanWebReview } from "../../extensions/plan/web.ts";
-import { toolRenderContext } from "./fakes.ts";
-import { useEnv } from "./env.ts";
-import { makePlanPi, planCtx } from "./fixtures/plan.ts";
+
 import type { ExecResult } from "./git.ts";
-import { callTool } from "./tools.ts";
 
 /** The registered plan tool, with the details its renderers read. */
 export type PlanTool = ToolDefinition<typeof PlanParams, PlanDetails>;

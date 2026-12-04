@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { ListCursor } from "../../../lib/tui/cursor.ts";
-import { coloringTheme, fakeTheme } from "../../../test/helpers/fakes.ts";
+import { ROLE_SGR, coloringTheme, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem, pathRow, pendingWrite } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../test/helpers/fixtures/settings.ts";
 import { attentionSegments } from "./format.ts";
@@ -203,8 +203,10 @@ describe("panel frame arithmetic", () => {
 	});
 
 	test("draws the tab row with counts, the active tab accented, and the write scope", () => {
+		// A real SGR per role, not a bracket marker: the row fits itself in plain columns, and a
+		// marker made of text would be counted as width by every fit this row does.
 		const line = tabsLine(
-			coloringTheme,
+			roleSgrTheme,
 			100,
 			"settings",
 			{ extensions: 10, skills: 2, settings: 12 },
@@ -222,13 +224,13 @@ describe("panel frame arithmetic", () => {
 			},
 		);
 
-		expect(line).toContain("[dim]Extensions");
-		expect(line).toContain("[accent]Settings");
+		expect(line).toContain(`${ROLE_SGR.other}Extensions`);
+		expect(line).toContain(`${ROLE_SGR.accent}Settings`);
 		expect(plain).toContain("Settings 12");
-		expect(line).toContain("[muted]writes Global");
+		expect(line).toContain(`${ROLE_SGR.other}scope: Global`);
 		expect(visibleWidth(plain)).toBe(100);
 		// The scope is the right-hand cell, so the tabs stay left-aligned under the title.
-		expect(plain.trimEnd().endsWith("writes Global")).toBe(true);
+		expect(plain.trimEnd().endsWith("scope: Global")).toBe(true);
 	});
 
 	test("shows the filter chips between the tabs and the scope", () => {
@@ -258,9 +260,9 @@ describe("panel frame arithmetic", () => {
 
 		expect(plain).toContain("/workt");
 		expect(warnChip).toContain("[warning]needs attention");
-		expect(plain).toContain("writes Project");
+		expect(plain).toContain("scope: Project");
 		// The chips sit between the tabs and the scope, not after it.
-		expect(plain.indexOf("/workt")).toBeLessThan(plain.indexOf("writes Project"));
+		expect(plain.indexOf("/workt")).toBeLessThan(plain.indexOf("scope: Project"));
 		expect(visibleWidth(plain)).toBe(120);
 	});
 
@@ -364,7 +366,9 @@ describe("the marked settings row", () => {
 		const project = settingView(snapshot, "project", "byteflyUi");
 		const line = settingRow(coloringTheme, 80, project, false, undefined, 14);
 
-		expect(projectNote(fakeTheme, 80)).toContain("Change marked rows in Global scope.");
+		expect(projectNote(fakeTheme, 80, "/agent/settings.json")).toContain(
+			"Global rows are written to /agent/settings.json",
+		);
 		expect(project.readOnly).toBe(true);
 		expect(line).toContain("On · Global");
 		expect(line).toContain("[dim]");

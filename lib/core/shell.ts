@@ -1,14 +1,13 @@
 /**
- * Shell escape rule shared by the worktree isolation guard and plan mode's
- * read-only git guard.
+ * Shell escape rule for the worktree isolation guard.
  *
  * A backslash escapes the character after it. For guarding, only a meaningful
  * set matters: whitespace, quotes, another backslash, and shell metacharacters
  * (`;`, `&`, `|`, `<`, `>`, `(`, `)`, `{`, `}`, `[`, `]`, `$`, and the
  * backtick). A backslash before anything else is a literal separator, so a
  * Windows path (`C:\Users\x`) survives; that distinction is the whole point of
- * this module, and it is why the rule lives in one place rather than in two
- * guards that can drift.
+ * this module, and it is why the rule is a named function rather than a
+ * condition inside the parser that asks it.
  *
  * Value-only: a constant and pure functions, no module state. The regex is not
  * global, so `.test` never mutates `lastIndex`.

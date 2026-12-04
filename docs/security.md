@@ -71,10 +71,9 @@ server nobody can use.
 ### Worktree and shell isolation
 
 [`worktree`](extensions/worktree.md) rebinds the session's working root and
-guards against paths that escape it. The same shell-escape rule
-(`lib/core/shell.ts`) backs [`plan`](extensions/plan.md)'s read-only git guard, so a
-command that would leave the sandbox is rejected rather than run. Cleanup never
-discards a worktree that still holds work.
+guards against paths that escape it. Its parser reads the shell-escape rule
+(`lib/core/shell.ts`), so a command that would leave the sandbox is rejected
+rather than run. Cleanup never discards a worktree that still holds work.
 
 ### Read-only plan mode
 
