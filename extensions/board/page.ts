@@ -1,6 +1,6 @@
 /**
- * The page's lifecycle: one mount per session, started by `/board` and given back by
- * `/board stop`, by the idle grace once the last tab has been gone for a minute, or by
+ * The page's lifecycle: one mount per session, started by `/board open` and given back by
+ * `/board close`, by the idle grace once the last tab has been gone for a minute, or by
  * `session_shutdown`.
  *
  * Only the lifecycle lives here — the state machine, the prefix it holds, the note that
@@ -68,7 +68,7 @@ export interface BoardPageStatus {
 	attached?: boolean;
 	/**
 	 * True when that page no longer answers: the note is there, the process behind it is
-	 * not, and `/board stop` may drop it.
+	 * not, and `/board close` may drop it.
 	 */
 	stale?: boolean;
 	port?: number;
@@ -124,13 +124,13 @@ export interface BoardPageDeps {
 }
 
 /**
- * What `/board stop` got when it went to drop a note nobody answers.
+ * What `/board close` got when it went to drop a note nobody answers.
  *
  * An answer rather than a boolean, because the two ways it can end without dropping anything
- * are said differently: a page that came back is somebody's to stop, and a note that is
+ * are said differently: a page that came back is somebody's to close, and a note that is
  * already gone is nothing left to do — calling that one "answering" is how a stale note
- * survived the `/board stop` that had just proved it dead. `gone` is also "this session
- * watches nothing", which `/board stop` never reaches: `stale` is what sends it here.
+ * survived the `/board close` that had just proved it dead. `gone` is also "this session
+ * watches nothing", which `/board close` never reaches: `stale` is what sends it here.
  */
 export type StaleDrop = "dropped" | "live" | "gone";
 
@@ -157,7 +157,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	/**
 	 * Close the page this session serves, and take its note with it.
 	 *
-	 * One close for both callers: `/board stop` has a context and clears the status line, and
+	 * One close for both callers: `/board close` has a context and clears the status line, and
 	 * a clean `session_shutdown` has none. The note must leave either way — a note nobody
 	 * answers makes every open tab reconnect forever and costs the next `/board` a probe
 	 * and a takeover before it serves.
@@ -403,7 +403,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	 * check makes that true even if a new page wrote one in between. Either way this session
 	 * stops watching what it was: a note already removed by its owner, or replaced by a newer
 	 * one, is not one this session can clear, and holding the reference to it is what kept
-	 * the status call calling a gone note stale and `/board stop` calling its page alive.
+	 * the status call calling a gone note stale and `/board close` calling its page alive.
 	 */
 	const dropStale = async (ctx: ExtensionContext): Promise<StaleDrop> => {
 		const pointer = attachedTo;

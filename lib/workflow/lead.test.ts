@@ -2,8 +2,8 @@
  * Who may sign a card's two gates, and the sentences the other sessions are refused with.
  *
  * The gate is the person's, or a session spending a granted pen, so what matters here is that both
- * are accepted and that every refusal names the way out: `/board sign` at the keyboard, and
- * `/board lend` for the session that would sign.
+ * are accepted and that every refusal names the way out: `/board sign` at the keyboard, typed by the
+ * person whose judgement the signature is.
  */
 
 import { describe, expect, test } from "bun:test";
