@@ -306,6 +306,11 @@ ${DECISION_WHY_CSS}
 .board-fold{appearance:none;display:inline-flex;align-items:center;gap:var(--space-2);width:auto;margin:0;padding:0;min-height:24px;border:0;background:none;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
 .board-fold:hover{color:var(--text)}
 
+/* The seat with nobody in it: an office, not a session, so it wears no agent card — and its mark is a
+   plain plane rather than the wash a person's monogram takes, because the ring beside it is the whole
+   of the claim that nothing is there. */
+.board-seat[data-seat="vacant"] .board-agent__monogram{background:var(--surface);color:var(--muted)}
+
 /* One dot for one state, wherever it is drawn: an agent's pill, a recipient, an owner. A record
    that is not there is a hollow ring, never a colour. */
 .board-dot{flex:0 0 auto;width:8px;height:8px;background:var(--muted)}

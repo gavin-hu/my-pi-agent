@@ -75,27 +75,6 @@ export function laneFacts(lane: Lane): LaneFacts {
 	};
 }
 
-/**
- * The board's seat, as a page may draw it.
- *
- * One record instead of the per-row boolean it used to be: a lease that has lapsed is nobody's, so
- * a page holding only `lead` on a roster row had no way to say the seat was free — and the queue
- * that column exists for kept listing moves with no one pointed at (#1329).
- */
-export interface ViewSeat {
-	/** The lease's holder id, absent when nobody holds it. */
-	holder?: string;
-	/**
-	 * When the last lease ran out: the instant a reader's eye turns into an age.
-	 *
-	 * A stamp rather than a phrase, because the page's ticker draws ages and a wording decided here
-	 * would be a second copy of that rule. Absent when no record has ever named an end.
-	 */
-	lapsedAt?: number;
-	/** The hand the board's setting grants, which is what a row that owes a signature names. */
-	authority: BoardAuthority;
-}
-
 /** One machine on the bus, as the Team tab draws it: a `hosts/` row, not this machine's. */
 export interface ViewMachine {
 	/** The name the machine wrote when it first appeared, which it keeps. */
@@ -124,20 +103,12 @@ export interface ViewWaiting extends Omit<WaitingPage["messages"][number], "to">
 }
 
 /**
- * What a message owes the person reading the pane — or `read`, which is the absence of a debt.
- *
- * `nobody` is a debt of its own: mail every reader has left is no longer anyone's to answer, so the
- * row is a clearing job. `read` is not a debt at all and the pane drops it, but the value stays
- * distinct so a test can ask why a row went.
+ * What a message owes the reader — or `read`, the absence of a debt. `nobody` is its own: mail every
+ * reader has left is a clearing job, not a question.
  */
 export type MailDebt = "answer" | "start" | "nobody" | "read";
 
-/**
- * The most debts one page draws: past six, a pane is a backlog with its own card.
- *
- * The bus has no cap — it keeps every message until its TTL — so the number lives here, with the
- * surface that spends it, and the page says what its cap left out.
- */
+/** The most debts one page draws: the bus has no cap, so this surface spends one and says what it left out. */
 export const WAITING_LIMIT = 6;
 
 /** The debts the page draws, oldest first, and what the cap left out. */
@@ -237,13 +208,10 @@ export interface BoardView {
 	/** The machines on the bus that are not this one; absent when the bus has recorded none. */
 	machines?: ViewMachine[];
 	/**
-	 * The board's seat: who holds it, how long it has been free, and the hand it grants.
-	 *
-	 * Always present, because a page needs the authority whether or not anybody has taken the seat —
-	 * and `holder` absent is the ordinary answer rather than a missing fact: the lease lapses ten
-	 * minutes after its holder stops renewing.
+	 * The board's seat: who holds it, when it went free, and the hand it grants — always present, because
+	 * a page needs the authority whether or not anybody ever took the office (#1329).
 	 */
-	seat: ViewSeat;
+	seat: { holder?: string; lapsedAt?: number; authority: BoardAuthority };
 	/**
 	 * Mail nobody has read, oldest first, at most the reader's cap — and the count of what
 	 * that cap left out, so a deep queue does not draw like a quiet one.
@@ -360,19 +328,9 @@ export interface ViewInput {
 	 * nothing waiting, which is what a machine with no bus has.
 	 */
 	waiting?: WaitingPage;
-	/**
-	 * The id of the session holding the board's seat, from its lease; absent when nobody holds it.
-	 *
-	 * The Team tab pins that row and marks it `lead`. An id rather than a name because a lease records
-	 * an identity: a rename moves the mark with no write, and nobody wearing a name can claim it.
-	 */
+	/** The lease's holder id, absent when nobody holds it: the Team tab pins that row and marks it `lead`. */
 	seat?: string;
-	/**
-	 * When the lease ran out, for a page that draws a vacant seat.
-	 *
-	 * Supplied by the read that saw the record, because only that read knows the lease's own end: a
-	 * frame is built from facts, and a clock this module kept would be a second one.
-	 */
+	/** When the lease ran out, for a page that draws a vacant seat — a stamp, not a phrase. */
 	seatLapsedAt?: number;
 	/** The hand `board.authority` grants; absent reads the default, which is the keyboard. */
 	authority?: BoardAuthority;
@@ -420,9 +378,8 @@ export function buildView(input: ViewInput): BoardView {
 		};
 	});
 	const machines = machinesOf(input.hosts, input.host, input.now);
-	// The seat as one fact: a page that may draw a vacant seat, and every row that owes a signature,
-	// read it here rather than from a per-row mark a lapsed lease leaves nowhere to put.
-	const seat: ViewSeat = {
+	// The seat as one fact, for a page that may draw a vacancy and every row that owes a signature.
+	const seat: BoardView["seat"] = {
 		...(input.seat === undefined ? {} : { holder: input.seat }),
 		...(input.seatLapsedAt === undefined ? {} : { lapsedAt: input.seatLapsedAt }),
 		authority: input.authority ?? DEFAULT_AUTHORITY,
@@ -494,6 +451,8 @@ export function buildView(input: ViewInput): BoardView {
 			`|untouched:${round.untouched.map((card) => card.id).join(",")}` +
 			// A plan going away moves no revision, and the tab would keep a frame that reads it as there.
 			`|gone:${[...gone].sort().join(",")}` +
+			// A lease lapsing moves no card and no roster row, and the column's whole vacancy turns on it.
+			`|seat:${seat.holder === undefined ? "" : seat.holder}:${seat.lapsedAt === undefined ? "" : seat.lapsedAt}` +
 			machinesSuffix(machines),
 		repo: input.repo,
 		root: input.root,
