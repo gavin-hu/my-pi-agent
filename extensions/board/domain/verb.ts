@@ -2,11 +2,15 @@
  * The landing verb, read from disk when a landing is called.
  *
  * A landing runs the code its process imported, and a process outlives the tree it started in — a
- * landed card changes `lib/workflow` while other sessions are still working through the board. The
+ * landed card changes a landing file while other sessions are still working through the board. The
  * old guard answered that with a refusal and a restart. This module answers it by loading the verb
  * per call: one digest of the files that decide a landing, then each module imported with that
  * digest as a cache key, so the code that runs is the code the digest names and a pane that merged a
  * rule file lands again without restarting.
+ *
+ * The walk and the key are the floor's (`lib/core/lazy.ts`), because every seam that wants a second
+ * evaluation needs the same two facts — one digest of the sources, one key form — and a key spelled
+ * per caller is how an absolute URL survived `#1265`.
  *
  * The digest is a cache key, not a comparison. Nothing here refuses because the disk moved; the
  * board's own write guard (`stale-rule.ts`) keeps the comparison it needs, because a board write
@@ -15,10 +19,9 @@
  * Value-only, like the rest of `lib/`: the loader reads files and imports modules, and keeps nothing.
  */
 
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Card } from "../../../lib/board/card.ts";
+import { digestOfFiles, keyedSpecifier } from "../../../lib/core/lazy.ts";
 import type { LandAnswer, LandOptions } from "./land.ts";
 import type { DeclaredSuite, SuiteOwner } from "./suite-declarations.ts";
 
@@ -38,15 +41,7 @@ export const LANDING_SOURCES: readonly string[] = [
 
 /** The sha256 of every source in order, or `undefined` when one could not be read. */
 export function verbFingerprint(sources: readonly string[] = LANDING_SOURCES): string | undefined {
-	const hash = createHash("sha256");
-	for (const path of sources) {
-		try {
-			hash.update(readFileSync(path));
-		} catch {
-			return undefined;
-		}
-	}
-	return hash.digest("hex");
+	return digestOfFiles(sources);
 }
 
 /** One call's verb: the modules the digest names, and the merge that runs them. */
@@ -81,10 +76,10 @@ const defaultImport = (specifier: string): Promise<unknown> => import(specifier)
 /**
  * Read the verb on disk and load the modules the digest names.
  *
- * A cache-busted specifier is how a running process gets a second copy of a module: the URL is the
- * cache key, so a landed change is a new URL and a new evaluation. `land.ts` cannot import its own
- * helpers that way — a static specifier carries no digest — so the two are loaded here and handed
- * in through {@link LandingVerb}.
+ * A keyed specifier is how a running process gets a second copy of a module: the key is the module's
+ * URL, so a landed change is a new key and a new evaluation. `land.ts` cannot import its own helpers
+ * that way — a static specifier carries no digest — so the two are loaded here and handed in through
+ * {@link LandingVerb}.
  */
 export async function loadLandingVerb(seams: LandingVerbSeams = {}): Promise<LoadedVerb> {
 	const sources = seams.sources ?? LANDING_SOURCES;
@@ -96,7 +91,7 @@ export async function loadLandingVerb(seams: LandingVerbSeams = {}): Promise<Loa
 		};
 	}
 	const load = seams.importModule ?? defaultImport;
-	const busted = (path: string): string => `${new URL(path, import.meta.url).href}?v=${digest}`;
+	const busted = (specifier: string): string => keyedSpecifier(specifier, digest);
 	try {
 		const [land, subject, suites] = await Promise.all([
 			load(busted("./land.ts")),
