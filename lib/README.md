@@ -13,7 +13,9 @@ This directory sits outside `extensions/` on purpose: nothing here is a
 loadable extension entrypoint, and every module is a contract shared *between*
 extensions rather than private to one. A helper used by only one extension
 belongs in that extension instead — see `extensions/web-access/http.ts` and
-`extensions/plan/plan-files.ts`.
+`extensions/plan/plan-files.ts` — and that is a gate, not a convention:
+`test/shared-home.test.ts` derives each module's home from the roots that reach
+it and fails a module with one owner, naming the ones that still owe a move.
 
 Here the modules also divide by direction, not only by topic: `session/` is the
 bus's floor — records, reads and the caller contract; `board/` is the record above
