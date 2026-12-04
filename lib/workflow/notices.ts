@@ -65,6 +65,8 @@ export interface DeliveryRequest {
 	note?: string;
 	/** The merge a landing made, for the `land` row's sentence. */
 	merged?: string;
+	/** Whether the landing also closed the card, for that sentence's next line. */
+	closed?: boolean;
 	/**
 	 * The seat's holder, when the caller read the lease: what a `ready` is addressed to.
 	 *
@@ -89,6 +91,7 @@ export async function deliverNotice(request: DeliveryRequest): Promise<Delivery>
 		...(request.to === undefined ? {} : { to: request.to }),
 		...(request.note === undefined ? {} : { note: request.note }),
 		...(request.merged === undefined ? {} : { merged: request.merged }),
+		...(request.closed === undefined ? {} : { closed: request.closed }),
 	});
 	// A board nobody holds has no gate for a session to open: the person's door is the only one, and
 	// the result already says so. Nothing to send, and nothing owed.

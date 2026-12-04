@@ -190,16 +190,21 @@ function closedSha(card: Card): string {
 }
 
 /**
- * Record the reviewed tree a landing was handed, before the merge it may not survive (#1161).
- *
- * A landing writes git and can die inside it, so the commit its close needs is on the card first. A
- * repeat writes nothing: a refused merge is retried.
+ * Record the reviewed tree before the merge (#1161), or — naming `merge` — close the card the landing
+ * made. The first shape is the crash guard, and a repeat writes nothing because a refused merge is
+ * retried; the second records `landed` and moves the lane, so `advance` has nothing left to do.
  */
 export function recordLanding(card: Card, op: Extract<CardOp, { kind: "landing" }>, now: number): Prepared {
 	if (card.lane !== "execute")
 		return { error: `${cardRef(card.id)} is in ${card.lane}; a landing runs in \`execute\`.` };
 	if (speaks(card, "review") === undefined) return { error: missingSign(card, "review") };
-	if (card.landing?.sha === op.sha && card.landing.branch === op.branch) return { changed: false, fields: null };
+	const sameTree = card.landing?.sha === op.sha && card.landing.branch === op.branch;
+	if (op.merge !== undefined) {
+		if (!sameTree) return { error: `${cardRef(card.id)} has no record of the tree on \`${op.branch}\`.` };
+		if (card.landed?.sha === op.merge) return { changed: false, fields: null };
+		return { changed: true, fields: { landed: { sha: op.merge, at: now }, lane: "done", waiting: undefined } };
+	}
+	if (sameTree) return { changed: false, fields: null };
 	return { changed: true, fields: { landing: { sha: op.sha, branch: op.branch, at: now } } };
 }
 

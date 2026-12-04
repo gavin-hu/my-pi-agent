@@ -104,12 +104,20 @@ async function land(store: BoardStore, script: Record<string, Answer | Answer[]>
 }
 
 describe("the tree a landing was handed, recorded before the merge", () => {
-	test("is on the card when the process never comes back", async () => {
+	test("is on the card when the close never lands", async () => {
 		const { store } = await scriptedStore({});
-		const { answer } = await land(store, cleanLanding());
+		// The process died between the merge and the close: the record is what survives, and the answer
+		// says the close was refused so the holder knows the advance is still theirs.
+		const crashed: BoardStore = {
+			...store,
+			mutate: async (id, op, actor, now) =>
+				op.kind === "landing" && op.merge !== undefined
+					? { ok: false, error: "the process died before the close" }
+					: store.mutate(id, op, actor, now),
+		};
+		const { answer } = await land(crashed, cleanLanding());
 		expect(answer.kind).toBe("landed");
-		// The process died after the merge: nothing wrote `landed`, and a later release withdrew the sign —
-		// the two facts the close used to read. What survives is the record taken before the merge.
+		expect(answer.kind === "landed" ? answer.text : "").toContain("close refused");
 		const card = await store.read(CARD.id);
 		expect(card?.landing).toEqual({ sha: REVIEWED, branch: "worktree-one", at: expect.any(Number) });
 		expect(card?.landed).toBeUndefined();

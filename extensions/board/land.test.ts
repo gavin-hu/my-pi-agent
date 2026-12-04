@@ -163,6 +163,31 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		};
 	}
 
+	/**
+	 * The store the close cases need: it applies the two landing shapes the way the real store does,
+	 * so `read` answers the card after the write. The rules are `lib/workflow/steps.test.ts`'s; this
+	 * double only records what the door asked for.
+	 */
+	function recording(start: Card): LandStore & { card(): Card; ops: Array<Parameters<LandStore["mutate"]>[1]> } {
+		let card = start;
+		const ops: Array<Parameters<LandStore["mutate"]>[1]> = [];
+		return {
+			ops,
+			card: () => card,
+			read: async () => card,
+			mutate: async (_id, op, _actor, now) => {
+				ops.push(op);
+				if (op.kind === "landing") {
+					card =
+						op.merge === undefined
+							? ({ ...card, landing: { sha: op.sha, branch: op.branch, at: now } } as Card)
+							: ({ ...card, lane: "done", landed: { sha: op.merge, at: now } } as Card);
+				}
+				return { ok: true, card, changed: true, dropped: false, archived: false };
+			},
+		};
+	}
+
 	/** `pi.exec` as the door's seam, answering from the same script the unit cases use. */
 	function host(script: Record<string, Answer | Answer[]>, bus: { fail?: string; delivered?: string } = {}) {
 		const git = fakeGit(script);
@@ -233,16 +258,68 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		});
 		expect(answer).toMatchObject({
 			kind: "landed",
-			text: "Landed: merge 44444444 — merge(board): land is a reviewed card's verb, not a mode exit (#856)\nproof: extensions/board/lead-gate.test.ts 59/0\npublish: git push origin main\n  told jack",
+			text: "Landed: merge 44444444 — merge(board): land is a reviewed card's verb, not a mode exit (#856)\nproof: extensions/board/lead-gate.test.ts 59/0\npublish: git push origin main\nclosed: #856 is done\n  told jack",
 		});
 		// The last thing the door runs is the proof; the push is the person's, printed rather than made.
 		expect(git.calls.at(-1)).toEqual(["diff", "--numstat", BASE, MERGE]);
 		expect(git.argv("push")).toEqual([]);
 	});
 
-	test("tells the holder the merge is theirs to close, once, as the event the close hangs off", async () => {
+	test("closes the card it lands, so the holder's advance has nothing to do", async () => {
+		// The card's defect: the landing wrote the reviewed tree and left the lane in `execute`, so the
+		// holder's `advance` was the only close and the rollup counted landed work as in flight.
+		const { pi, notify } = host(cleanLanding());
+		const board = recording(EXECUTED);
+		const door = {
+			pi,
+			notify,
+			runtime: { store: async () => board },
+			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			ctx: { cwd: "/checkout" },
+			me: { id: "gavin", label: "gavin" },
+			card: "856",
+		};
+		const answer = await landCardDoor(door);
+		expect(answer.kind).toBe("landed");
+		expect(board.card().lane).toBe("done");
+		expect(board.card().landed?.sha).toBe(MERGE);
+		// One close, not a write per retry: the door asked for the record and the close.
+		expect(board.ops.map((op) => (op.kind === "landing" ? op.merge : undefined))).toEqual([undefined, MERGE]);
+		// The second land is refused by the lane, which is the check that a half-applied close cannot hide.
+		const again = await landCardDoor(door);
+		expect(again).toMatchObject({ kind: "refused", error: expect.stringContaining("is in done") });
+	});
+
+	test("a refused close leaves the merge and says so, so the holder's advance is named", async () => {
+		// The merge is on main and cannot be undone; a close the board refuses is a clause, not a lost landing.
+		const card = EXECUTED;
+		const { pi, notify } = host(cleanLanding());
+		const answer = await landCardDoor({
+			pi,
+			notify,
+			runtime: {
+				store: async () => ({
+					read: async () => card,
+					mutate: async (_id, op) =>
+						op.kind === "landing" && op.merge !== undefined
+							? { ok: false, error: "#856 is in execute; a landing runs in `execute`." }
+							: { ok: true, card, changed: true, dropped: false, archived: false },
+				}),
+			},
+			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			ctx: { cwd: "/checkout" },
+			me: { id: "gavin", label: "gavin" },
+			card: "856",
+		});
+		expect(answer.kind).toBe("landed");
+		expect(answer.kind === "landed" ? answer.text : "").toContain("close refused: #856 is in execute");
+		// The merge is still the answer's, so a holder can close by hand against it.
+		expect(answer.kind === "landed" ? answer.text : "").toContain("Landed: merge 44444444");
+	});
+
+	test("tells the holder the merge and its close, once, as the event the close hangs off", async () => {
 		// The last step of the loop had no message: the seat merged and the holder found out by
-		// polling `origin/main`. The sha is in the sentence because `done` resolves against it.
+		// polling `origin/main`. The sha is in the sentence because a refused close still resolves it.
 		const { pi, notify, sent } = host(cleanLanding());
 		await landCardDoor({
 			pi,
@@ -255,7 +332,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		expect(sent).toHaveLength(1);
 		expect(sent[0]).toMatchObject({ kind: "event", to: "jack", about: "856" });
 		expect(sent[0]?.text).toContain("merge 44444444 on main");
-		expect(sent[0]?.text).toContain('lane "done"');
+		expect(sent[0]?.text).toContain("Closed: the card is done");
 	});
 
 	test("a refused send costs a clause, and the landing stands", async () => {

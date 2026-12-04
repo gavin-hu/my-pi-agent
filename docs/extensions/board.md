@@ -112,8 +112,8 @@ serializing — [two machines, one store](../multi-session.md#two-machines-one-s
 
 - `done` is terminal and nothing prunes itself: `archive` takes a card nothing waits on, naming what it kept.
 - `wip.plan` and `wip.execute` cap the two pulled lanes, and `wip.perOwner` caps what one session holds.
-- The lead is the seat, not a name, and a seat holds no card: a lead that does not hold the card owns
-  three moves — park on a decision, resume one it parked, close a signed card whose holder is gone.
+- The lead is the seat, not a name, and holds no card: outside the tree it lands (which closes it), a
+  lead owns three moves — park, resume one it parked, and close a signed card whose holder is gone.
 - `/team leave` refuses while the seat is served, and a record that goes without a leave takes all four
   of `board`, `card`, `git` and `session` at the next turn — whose seat line carries the door with it.
 - The round is a read: a peer's work moves through `card`'s verbs, the seat's through `card land`, and an
