@@ -343,6 +343,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"plan-file",
 		"document",
 		"contract",
+		"doc/scan",
 		"compat-v1",
 		"review-gaps",
 		"document-gaps",
