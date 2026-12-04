@@ -24,6 +24,9 @@ import { registerTools } from "./tools.ts";
 import type { JobRecord, JobsRuntime } from "./types.ts";
 import { registerWatch } from "./watch/register.ts";
 
+/** The command that expands a finished job, on the count line and on a failure's line alike. */
+const JOB_EXPAND = "`job logs <id>`";
+
 /** One severity per job, which is what the drawer's glyph and the rail read. */
 function severityOf(job: JobRecord): "bad" | "ok" | "warn" {
 	return job.status === "failed" ? "bad" : job.status === "exited" ? "ok" : "warn";
@@ -34,14 +37,14 @@ function severityOf(job: JobRecord): "bad" | "ok" | "warn" {
  * the whole line only for a job that asked to wake the agent — the one case where
  * the text decides what happens next.
  */
-function jobBurst(jobs: JobRecord[]): PendingBurst {
+export function jobBurst(jobs: JobRecord[]): PendingBurst {
 	const count = jobs.length;
 	const waking = jobs.filter((job) => job.wake);
 	return {
 		source: "job",
 		count,
 		headline: `${count} background job${count === 1 ? "" : "s"} finished`,
-		expand: "`job logs <id>`",
+		expand: JOB_EXPAND,
 		ids: jobs.map((job) => job.id),
 		rows: jobs.map((job) => ({
 			label: `${job.id} ${shortLabel(job)}`,
@@ -86,6 +89,7 @@ export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
 	// one `wake` job in the group raises the turn for the whole group.
 	registerPendingChannel(pi, {
 		source: "job",
+		expand: JOB_EXPAND,
 		runtime,
 		pending: () => {
 			const jobs = runtime.pendingCompletions();

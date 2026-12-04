@@ -63,7 +63,7 @@ describe("pendingText", () => {
 		expect(lines.at(-1)).toBe("… 2 more sources");
 	});
 
-	test("three bodies at most, each clipped to the notice's budget", () => {
+	test("one source may not take every body: each source's first is spent before any second", () => {
 		const long = "x".repeat(300);
 		const content = pendingText([
 			burst({ bodies: [long, "second"] }),
@@ -72,8 +72,38 @@ describe("pendingText", () => {
 		const bodies = (content ?? "").split("\n").filter((line) => line.startsWith("> "));
 		expect(bodies).toHaveLength(3);
 		expect(bodies[0]).toBe(`> ${"x".repeat(199)}…`);
-		expect(bodies[1]).toBe("> second");
-		expect(bodies[2]).toBe("> third");
+		expect(bodies[1]).toBe("> third");
+		expect(bodies[2]).toBe("> second");
+	});
+
+	test("the budget passes back to a source only when no source is left with a first body", () => {
+		const content = pendingText([
+			burst({ source: "job", bodies: ["a", "b", "c"] }),
+			burst({ source: "session-bus", at: 2, bodies: ["d"] }),
+			burst({ source: "watch", at: 3 }),
+		]);
+		const bodies = (content ?? "").split("\n").filter((line) => line.startsWith("> "));
+		expect(bodies).toEqual(["> a", "> d", "> b"]);
+	});
+
+	test("a source that could not report comes first and costs nobody else their line", () => {
+		const content = pendingText([
+			burst({ source: "job", count: 3, headline: "3 background jobs finished" }),
+			burst({
+				source: "session-bus",
+				count: 0,
+				headline: "could not report what it owes",
+				expand: "`session read`",
+				ids: [],
+				rows: [{ label: "reporting failed", severity: "bad" }],
+				at: 9,
+			}),
+		]);
+		expect(content?.split("\n")).toEqual([
+			PENDING_CONTEXT_MARKER,
+			"- session-bus: could not report what it owes — `session read`",
+			"- job: 3 background jobs finished — `job logs <id>`",
+		]);
 	});
 
 	test("every field is sanitized, so a peer's text cannot break the line", () => {
@@ -114,6 +144,15 @@ describe("pendingDetails", () => {
 		const rows = Array.from({ length: 24 }, (_, index) => ({ label: `j${index}` }));
 		const details = pendingDetails([burst({ count: 24, rows })]);
 		expect(details?.items).toHaveLength(24);
+	});
+
+	test("a status leads the rows, so the drawer cannot cap the broken source out of sight", () => {
+		const rows = Array.from({ length: 8 }, (_, index) => ({ label: `j${index}` }));
+		const details = pendingDetails([
+			burst({ source: "job", count: 8, rows }),
+			burst({ source: "watch", count: 0, at: 9, rows: [{ label: "reporting failed", severity: "bad" }] }),
+		]);
+		expect(details?.items?.[0]).toEqual({ label: "watch: reporting failed", severity: "bad" });
 	});
 
 	test("nothing owed has no details either", () => {

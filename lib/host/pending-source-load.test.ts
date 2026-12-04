@@ -16,6 +16,11 @@ import { waitFor } from "../../test/helpers/process.ts";
 
 const ctx = {} as ExtensionContext;
 
+/** The commands these sources register; the load ordering is what these cases are about. */
+const BUS_EXPAND = "`session read`";
+const JOB_EXPAND = "`job logs <id>`";
+const WATCH_EXPAND = "`watch matches <id>`";
+
 describe("the load a channel starts", () => {
 	test("the session start returns while the load is landing, and the answer waits for it", async () => {
 		const log: string[] = [];
@@ -23,6 +28,7 @@ describe("the load a channel starts", () => {
 		const scan = heldGate();
 		registerPendingChannel(pi, {
 			source: "session-bus",
+			expand: BUS_EXPAND,
 			runtime: {
 				load: async () => {
 					await scan.landed;
@@ -54,6 +60,7 @@ describe("the load a channel starts", () => {
 		const { pi } = createFakePi();
 		registerPendingChannel(pi, {
 			source: "session-bus",
+			expand: BUS_EXPAND,
 			runtime: {
 				load: async () => {
 					throw new Error("the store is unreadable");
@@ -76,6 +83,7 @@ describe("the load a channel starts", () => {
 		const scan = heldGate();
 		registerPendingChannel(pi, {
 			source: "job",
+			expand: JOB_EXPAND,
 			runtime: {
 				load: async () => {
 					await scan.landed;
@@ -105,6 +113,7 @@ describe("the load a channel starts", () => {
 		const { pi } = createFakePi();
 		registerPendingChannel(pi, {
 			source: "watch",
+			expand: WATCH_EXPAND,
 			runtime: {
 				load: async () => {},
 				setStatus: () => paints.push("paint"),

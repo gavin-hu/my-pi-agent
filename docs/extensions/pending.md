@@ -46,11 +46,21 @@ cheap and the newest picture is the whole of what is owed.
 
 What a notice holds: one line per source, up to six, then `… N more sources`; and at
 most three bodies of 200 characters each, taken only from outcomes whose text changes
-what you do next — a handoff, a job that asked to wake you. Everything else is one
-command away. The drawer keeps every row and caps them at the height it has.
+what you do next — a handoff, a job that asked to wake you. The slots are shared one
+per source before any source takes a second, so three waking jobs cannot spend the
+whole budget and leave a handoff unread; which of its own bodies a source offers first
+is the source's choice. Everything else is one command away. The drawer keeps every
+row and caps them at the height it has.
+
+A source that cannot report says so itself: one line, `could not report what it owes`,
+with its own command beside it and one `bad` row in the drawer, placed first so neither
+cap can hide it. It is said once per outage, not once per turn — a line repeated every
+turn is one you learn to skip — and nothing is marked reported, so the outcomes are
+still owed when the source recovers.
 
 It keeps no state of its own: what is pending lives with the extension that owes it,
-which is why switching this off loses nothing.
+which is why switching this off loses nothing. The one thing it holds is which sources
+have already said an outage, and forgetting that on a `/resume` costs one extra line.
 
 ## Limits
 
@@ -58,6 +68,8 @@ which is why switching this off loses nothing.
   read is not repeated on the next turn; `session read` is how you check.
 - An outcome that arrives mid-turn waits for the run to settle before it can wake you,
   and an interrupted run is not woken again for it.
+- A source that cannot report is no reason to interrupt you: its line arrives at the
+  next turn boundary and never raises one.
 - With this extension off, nothing is reported: the job, watch, mail and review tools
   still answer, and their outcomes stay owed and unmentioned until it is switched back
   on.

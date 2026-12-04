@@ -3,7 +3,7 @@
  * survive when a source misbehaves.
  *
  * A merge is the only place four independent extensions meet, so its failures are
- * the ones no single source's suite can see: a listener that throws half way, an
+ * the ones no single source's suite can see: a source whose own answer throws, an
  * answer that arrives after the notice was built, and a settle that must reach the
  * one source it names.
  */
@@ -17,9 +17,11 @@ import {
 	type PendingBurst,
 	type PendingCollectEvent,
 } from "../../lib/host/events.ts";
-import { createFakePi, emitFirst } from "../../test/helpers/fakes.ts";
+import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
+import { registerPendingChannel } from "../../lib/host/pending-source.ts";
 import pending from "./index.ts";
 import { askTurn, pendingBurst } from "../../test/helpers/pending.ts";
+import { waitFor } from "../../test/helpers/process.ts";
 
 /** The extension on a fake host; each case adds its own listeners. */
 function mount() {
@@ -43,16 +45,33 @@ describe("the collect across sources", () => {
 		expect(lines.slice(1).map((line) => line.split(":")[0])).toEqual(["- session-bus", "- job"]);
 	});
 
-	test("a source that throws costs its line and not the notice", async () => {
+	test("a source that cannot answer costs its line but not the notice, and the notice names it", async () => {
 		const fake = mount();
+		let armed = false;
 		fake.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => event.add([pendingBurst()]));
-		fake.pi.events.on(PENDING_COLLECT_CHANNEL, () => {
-			throw new Error("this source cannot answer");
+		registerPendingChannel(fake.pi, {
+			source: "session-bus",
+			expand: "`session read`",
+			runtime: { load: () => {}, shutdown: async () => {} },
+			pending: () => {
+				throw new Error("this source cannot answer");
+			},
+			settle: () => {},
+			// Called once the two listeners are on, so a case can wait without asking the drain's
+			// channel — a probe is a collect, and a collect is what spends the outage's one line.
+			onSessionStart: () => {
+				armed = true;
+			},
 		});
+		await emit(fake.pi, "session_start", {}, {});
+		// The listeners are armed when the source's own load lands, which is a module import away.
+		await waitFor(() => armed);
 
-		const sent = await askTurn(fake.pi);
+		const lines = (await askTurn(fake.pi))?.message?.content.split("\n") ?? [];
 
-		expect(sent?.message?.content).toContain("job: 1 background job finished");
+		// The source speaks for itself, so the merge loses no line, and a status leads them all.
+		expect(lines.slice(1).map((line) => line.split(":")[0])).toEqual(["- session-bus", "- job"]);
+		expect(lines[1]).toBe("- session-bus: could not report what it owes — `session read`");
 	});
 
 	test("an answer that arrives after the notice is built is the next turn's", async () => {
