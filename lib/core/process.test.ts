@@ -13,9 +13,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { mapConcurrent } from "../core/pool.ts";
-import { hasShellEscape, isShellEscapable } from "../core/shell.ts";
-import { defaultTimer } from "../core/timer.ts";
+import { mapConcurrent } from "./pool.ts";
+import { hasShellEscape, isShellEscapable } from "./shell.ts";
+import { defaultTimer } from "./timer.ts";
 import { settle } from "../../test/helpers/process.ts";
 
 // --- The shell-escape rule --------------------------------------------------

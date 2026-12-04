@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { Actor } from "./contract.ts";
-import { createStore } from "../workflow/door.ts";
+import { createStore } from "../../extensions/board/domain/door.ts";
 import { BOARD_LOCK_NAME, lockBoard, lockPathFor } from "./lock.ts";
 
 const temps = makeTempTracker();

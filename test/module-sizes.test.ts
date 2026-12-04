@@ -150,8 +150,8 @@ const MAX_DIR_MODULES = 25;
  * in the diff, and that is the whole ratchet.
  */
 const FAN_OUT: Record<string, number> = {
+	"extensions/board/domain": 52,
 	"extensions/plan": 66,
-	"lib/workflow": 53,
 };
 
 /** One directory and the source modules filed directly in it. */

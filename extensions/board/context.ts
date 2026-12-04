@@ -23,13 +23,13 @@ import { plural } from "../../lib/core/text.ts";
 import { SESSION_TTL_MS } from "../../lib/session/roster.ts";
 import { type Card, holds } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
-import { JOIN_DOORS } from "../../lib/workflow/join.ts";
-import { laneFacts } from "../../lib/workflow/view.ts";
-import { reasonFor } from "../../lib/workflow/reason.ts";
-import { buildRound } from "../../lib/workflow/round.ts";
-import { readSeat, termText } from "../../lib/workflow/seat-lease.ts";
+import { JOIN_DOORS } from "./domain/join.ts";
+import { laneFacts } from "./domain/view.ts";
+import { reasonFor } from "./domain/reason.ts";
+import { buildRound } from "./domain/round.ts";
+import { readSeat, termText } from "./domain/seat-lease.ts";
 import type { BoardAuthority } from "../../lib/board/settings.ts";
-import { actorOf, type BoardSession } from "../../lib/workflow/session.ts";
+import { actorOf, type BoardSession } from "./domain/session.ts";
 import { namedRows, wordFor } from "../../lib/team/teammate.ts";
 
 /** The marker the model reads, and the custom type the session stores. */

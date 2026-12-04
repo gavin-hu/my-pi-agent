@@ -11,10 +11,10 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
 import { shortenPath } from "../../../lib/core/text.ts";
 import type { Card } from "../../../lib/board/card.ts";
-import { buildRound } from "../../../lib/workflow/round.ts";
-import { CLAIM_NEXT, formatCard } from "../../../lib/workflow/row.ts";
+import { buildRound } from "../../../extensions/board/domain/round.ts";
+import { CLAIM_NEXT, formatCard } from "../../../extensions/board/domain/row.ts";
 import { plansDirFor } from "../../../lib/plans/paths.ts";
-import type { BoardDetails } from "../../../lib/workflow/answer.ts";
+import type { BoardDetails } from "../../../extensions/board/domain/answer.ts";
 import type { ToolFixture } from "./types.ts";
 
 const NOW = 1_760_000_000_000;

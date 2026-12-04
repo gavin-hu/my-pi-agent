@@ -11,7 +11,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { BoardStore } from "../../lib/workflow/door.ts";
+import type { BoardStore } from "./domain/door.ts";
 import { seatedHarness } from "../../test/helpers/board.ts";
 import { bench, claimedWithContract, flushFixture, PEER, type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";

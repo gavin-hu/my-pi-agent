@@ -20,9 +20,9 @@ import {
 	pageWithNoRecording,
 	signingBoard,
 } from "../../test/helpers/board-command.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import type { BoardSession } from "./domain/session.ts";
 import { PERSON_SIGN } from "../../lib/board/sign.ts";
-import { noSizeGatesSentence, SIZE_GATE_FILES } from "../../lib/workflow/verify.ts";
+import { noSizeGatesSentence, SIZE_GATE_FILES } from "./domain/verify.ts";
 import type { Deliver } from "../../lib/session/client.ts";
 import { BOARD_COMMAND, registerCommands } from "./commands.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";

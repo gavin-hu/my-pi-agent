@@ -12,9 +12,9 @@ import { basename } from "node:path";
 import { callTool, resultText } from "../../../test/helpers/tools.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
 import { remoteCtx } from "../../../test/helpers/remote-ui.ts";
-import type { PlanAnnotation } from ".././feedback.ts";
-import { sectionDigests } from ".././plan-text.ts";
-import { PLAN_REVIEW_TIMEOUT_MS } from ".././review.ts";
+import type { PlanAnnotation } from "../feedback.ts";
+import { sectionDigests } from "../plan-text.ts";
+import { PLAN_REVIEW_TIMEOUT_MS } from "../review.ts";
 import {
 	planAgentScope,
 	planApprovingWeb,

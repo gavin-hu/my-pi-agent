@@ -14,7 +14,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { applyKillPlan, isPidAlive, killChildTree, killPlan, spawnOptions } from "../host/spawn.ts";
+import { applyKillPlan, isPidAlive, killChildTree, killPlan, spawnOptions } from "./spawn.ts";
 
 const POSIX = "linux";
 const WINDOWS = "win32";

@@ -16,18 +16,18 @@ import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import board, { type BoardDeferred } from "../../extensions/board/index.ts";
 import { registerTools } from "../../extensions/board/tools.ts";
-import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import type { BoardDetails } from "../../extensions/board/domain/answer.ts";
 import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { shortId } from "../../lib/session/who.ts";
-import type { Claims } from "../../lib/workflow/claims.ts";
-import { DEFAULT_BOARD_CONFIG } from "../../lib/workflow/config.ts";
+import type { Claims } from "../../extensions/board/domain/claims.ts";
+import { DEFAULT_BOARD_CONFIG } from "../../extensions/board/domain/config.ts";
 import { MAX_WIP } from "../../lib/board/settings.ts";
-import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../lib/workflow/seat-lease.ts";
-import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../lib/workflow/session.ts";
+import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../extensions/board/domain/seat-lease.ts";
+import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../extensions/board/domain/session.ts";
 import { personActor } from "../../lib/board/sign.ts";
-import type { BoardStore } from "../../lib/workflow/door.ts";
-import type { VerifyRun } from "../../lib/workflow/answer.ts";
+import type { BoardStore } from "../../extensions/board/domain/door.ts";
+import type { VerifyRun } from "../../extensions/board/domain/answer.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
 import { writeJoinedRecord } from "./bus.ts";
@@ -446,16 +446,16 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 export function stubDeferred(): BoardDeferred {
 	return {
 		context: lazy(() => import("../../extensions/board/context.ts")),
-		dispatch: lazy(() => import("../../lib/workflow/dispatch.ts")),
+		dispatch: lazy(() => import("../../extensions/board/domain/dispatch.ts")),
 		ended: lazy(() => import("../../extensions/board/ended.ts")),
 		enterGate: lazy(() => import("../../extensions/board/enter-gate.ts")),
-		join: lazy(() => import("../../lib/workflow/join.ts")),
+		join: lazy(() => import("../../extensions/board/domain/join.ts")),
 		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
 		name: lazy(() => import("../../lib/team/name.ts")),
 		notice: lazy(() => import("../../lib/host/notice.ts")),
 		policy: lazy(() => import("../../lib/host/policy.ts")),
 		runtime: lazy(() => import("../../extensions/board/runtime.ts")),
-		seatLease: lazy(() => import("../../lib/workflow/seat-lease.ts")),
+		seatLease: lazy(() => import("../../extensions/board/domain/seat-lease.ts")),
 		staleNote: lazy(() => import("../../extensions/board/stale-note.ts")),
 		stateRead: lazy(() => import("../../extensions/board/state-read.ts")),
 		teammate: lazy(() => import("../../lib/team/teammate.ts")),

@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { type AppHeadOptions, appHead } from "../page/atoms.ts";
-import { raw } from "../../lib/core/html.ts";
+import { raw } from "../core/html.ts";
 
 /** A one-row head: the board's zones and no controls, which is all a case needs. */
 const ROW: AppHeadOptions = {

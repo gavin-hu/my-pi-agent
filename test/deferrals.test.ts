@@ -130,6 +130,10 @@ const OWED: Readonly<Record<string, Owed>> = {
 		card: "#1211",
 		why: "three cross-tick latent pairs (`lib/session/record.ts`, `hosts.ts`, `temps.ts`); the fix costs one budget module and 86 call sites in 20 fixtures",
 	},
+	board: {
+		card: "#1276",
+		why: "thirteen pairs, every one of them latent until #1254 moved the domain out of `lib/workflow/` and so into the walk this rule takes; the fix is one loader module per target, which is a refactor rather than a rename",
+	},
 };
 
 describe("every module an entry defers", () => {

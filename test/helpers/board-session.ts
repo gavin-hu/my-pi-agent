@@ -9,7 +9,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type BoardSession, openBoardSession } from "../../lib/workflow/session.ts";
+import { type BoardSession, openBoardSession } from "../../extensions/board/domain/session.ts";
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";
 import { createFakePi } from "./fakes.ts";

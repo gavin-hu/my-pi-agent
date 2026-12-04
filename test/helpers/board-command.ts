@@ -13,9 +13,9 @@ import { join } from "node:path";
 import { BOARD_COMMAND, registerCommands } from "../../extensions/board/commands.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import type { Deliver, Register, Registered, RegisterInput } from "../../lib/session/client.ts";
-import type { BoardSession, TeamState } from "../../lib/workflow/session.ts";
+import type { BoardSession, TeamState } from "../../extensions/board/domain/session.ts";
 import { personActor } from "../../lib/board/sign.ts";
-import type { BoardStore } from "../../lib/workflow/door.ts";
+import type { BoardStore } from "../../extensions/board/domain/door.ts";
 import { boardHarness } from "./board.ts";
 import { runner } from "./board-signs.ts";
 import { registeredRecord } from "./bus.ts";
@@ -27,7 +27,7 @@ import { makeTempTracker } from "./git.ts";
 const PERSON = personActor();
 
 import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/board/page.ts";
-import type { VerifyRun } from "../../lib/workflow/answer.ts";
+import type { VerifyRun } from "../../extensions/board/domain/answer.ts";
 import { stubDeferred } from "./board.ts";
 
 /** A page that records every call and answers with a fixed status. */

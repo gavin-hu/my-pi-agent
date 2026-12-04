@@ -85,75 +85,23 @@ one flat namespace.
 | [`tui/screen-session.ts`](./tui/screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watchers`, `/memory`. |
 | [`tui/verbs.ts`](./tui/verbs.ts) | A key's three surfaces and the footer's line: `Verb`, `VerbPress`, `PressRun`, `verbHints`. |
 | [`tui/compose.ts`](./tui/compose.ts) | The footer's field: `ComposeState`. |
-| [`workflow/`](./workflow/) | The feature board: the record, its lifecycle, the store, and the shapes every surface renders. |
+| [`workflow/`](./workflow/) | The closed verb table an extension may import; the board's domain moved to `extensions/board/domain/`. |
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
 | [`board/settings.ts`](./board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `normalizeTeammates`, `readTeamConfig`. |
-| [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
 | [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, `PenHand`/`penHand`, and `speaks`/`promiseOf` for which one still speaks. |
-| [`workflow/links.ts`](./workflow/links.ts) | The dependency graph: blockers, readiness, dependents, cycles, and one stored edge per link. |
-| [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
-| [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
-| [`workflow/activity.ts`](./workflow/activity.ts) | The board's activity line: `activityOf`, `ActivityEvent`, `ACTIVITY_LIMIT`, `ACTIVITY_LABEL`, `ACTIVITY_KINDS`. |
-| [`workflow/artifact.ts`](./workflow/artifact.ts) | An artifact's refusal: `artifactRefusal`, `artifact`. |
-| [`workflow/rules.ts`](./workflow/rules.ts) | The lifecycle as a pure dispatch: `createCard`, `mayOp`, `applyOp`, `closedArchive`, and the write that bumps the revision. |
-| [`workflow/steps.ts`](./workflow/steps.ts) | The card operations: `claim`, `assign`, `move`, `shelve`, `note`, `approve`, `review`, `drop`. |
 | [`workflow/actions.ts`](./workflow/actions.ts) | The action list, and which of them can change a working tree. |
-| [`workflow/door.ts`](./workflow/door.ts) | The store: the piles, `mutate`'s locked re-check, the id allocator, the archive, `refusalFor`, `plansGone`, `staleRuleOn`, `primeRuleGuard`. |
-| [`workflow/answer.ts`](./workflow/answer.ts) | The result and the door's contract: `BoardDetails`, `ArchiveOutcome`, `refusal`, `CardOp`, `Prepared`, `ArtifactProof`, `LandingVerdict`, `HolderFact`, `VerifyRun`, `isUntold`. |
-| [`workflow/archive.ts`](./workflow/archive.ts) | One archive sweep: `archiveCards`. |
-| [`workflow/bound.ts`](./workflow/bound.ts) | The shelf bound a person writes: `shelfWidth`. |
-| [`workflow/call.ts`](./workflow/call.ts) | The preamble both tools share: `openCall`. |
-| [`workflow/card-dispatch.ts`](./workflow/card-dispatch.ts) | The card's verbs: `runCard`. |
-| [`workflow/dispatch.ts`](./workflow/dispatch.ts) | The board's five verbs, dispatched: `runAction`, `ActionInput`. |
-| [`workflow/input.ts`](./workflow/input.ts) | A new card's input, bent to the record: `createInput`. |
-| [`workflow/land-door.ts`](./workflow/land-door.ts) | The `land` action's door: `landCardDoor`. |
-| [`workflow/hand-text.ts`](./workflow/hand-text.ts) | A handoff's words: `formatHandoff`, `formatOffer`. |
-| [`workflow/hand.ts`](./workflow/hand.ts) | One card given away: `handCard`. |
-| [`workflow/listing.ts`](./workflow/listing.ts) | The reads' answers: `read` the board, `showCard` one card. |
-| [`workflow/notices.ts`](./workflow/notices.ts) | A write's notice, delivered and recorded: `deliverNotice`, `settleNotice`. |
-| [`workflow/params.ts`](./workflow/params.ts) | Both tools' typed arguments: `BoardParams`, `BoardArgs`, `CardParams`, `CardArgs`. |
-| [`workflow/proof.ts`](./workflow/proof.ts) | The plan's proof: `moveProofs`. |
-| [`workflow/recipient.ts`](./workflow/recipient.ts) | Who a notice is addressed to: `recipientOf`, `seatRecipient`, `Recipient`. |
-| [`workflow/seat-answer.ts`](./workflow/seat-answer.ts) | Handing the seat to a peer: `handAnswer`. |
-| [`workflow/row.ts`](./workflow/row.ts) | A card as the transcript prints it: `formatCard`, `formatDropped`, `formatBoard`, `formatArchive`. |
-| [`workflow/writes.ts`](./workflow/writes.ts) | One write and the row it prints: `mutate`, `dropCard`, `reclaimOp`, `holderFact`. |
 | [`store-paths.ts`](./store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
 | [`board/id.ts`](./board/id.ts) | Card numbering and spelling: `nextCardId`, `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg`, `cardRefOf`. |
 | [`board/path.ts`](./board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
 | [`board/lock.ts`](./board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
 | [`board/write.ts`](./board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
-| [`workflow/config.ts`](./workflow/config.ts) | The two sections composed: `BoardConfig`, `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, `boardConfigNow`, and `boardConfigReader`, which re-reads when a document moves. |
-| [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: a store per directory, its row's name and seat, `cross`, `primeRules`, `rules`. |
-| [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`, `releaseFinished`, `reconcileClaims`. |
-| [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
-| [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |
-| [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, the writes, and `seatStanding` the live read `who()` dresses an actor with. |
-| [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
-| [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `presentGate`, `present`. |
-| [`workflow/decide.ts`](./workflow/decide.ts) | The pen answering a parked card. |
-| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or reclaim, and the hand `penRefusal` refuses for. |
-| [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words, and the release's: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`. |
-| [`workflow/verb.ts`](./workflow/verb.ts) | Which verb runs: `LANDING_SOURCES`, `verbFingerprint`, `loadLandingVerb`, and the `LandingVerb` it hands the landing. |
-| [`workflow/git-call.ts`](./workflow/git-call.ts) | One git answer, folded: `Call`, `GitCall`, `short`, `firstLine`. |
-| [`workflow/land.ts`](./workflow/land.ts) | The landing verb: `landCard`, `parseNumstat`, `RunGit`. |
-| [`workflow/stale-rule.ts`](./workflow/stale-rule.ts) | `RULE_SOURCES`, `digestOf`, `staleRule`. |
-| [`workflow/suite-declarations.ts`](./workflow/suite-declarations.ts) | What a merge may delete: `declaredSuites`, `EXTENSION_SUITES`, `suiteFileOf`, `SuiteOwner`, `DeclaredSuite`, `withoutComments`, `literalBody`, `extensionGroups`. |
-| [`workflow/round.ts`](./workflow/round.ts) | The lead's round: `gateOf`, `ready`, `unassigned`. |
-| [`workflow/round-text.ts`](./workflow/round-text.ts) | The round's lines: `formatDecisions`, `historyLines`, `SCREEN_REFS`, `withLiveOwner`, `teamPhrase`. |
-| [`workflow/skipped.ts`](./workflow/skipped.ts) | The sentence for the card files a board refused. |
 | [`team/name.ts`](./team/name.ts) | The take: which name a session answers to, and the pool it draws from (`takeName`, `wearerOf`, `freeNames`, `takenNotice`). |
 | [`team/retirement.ts`](./team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
-| [`workflow/team-retired.ts`](./workflow/team-retired.ts) | The retirement record: `readNames`, `retireName`, and the one locked write it takes. |
 | [`team/tab.ts`](./team/tab.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
-| [`workflow/view.ts`](./workflow/view.ts) | The page's snapshot, and `laneFacts`: one lane as a surface reads it. |
-| [`workflow/page-pointer.ts`](./workflow/page-pointer.ts) | How a session finds a page already serving, and proves a stale note dead. |
-| [`workflow/verify.ts`](./workflow/verify.ts) | The acceptance command a contract names, and the run a spot-check records: `runVerification`, `verifiedCommand`, `verifySpotCheck`, `shaOf`. |
-| [`workflow/tone.ts`](./workflow/tone.ts) | The lane and decision-row words, their colour, and their order. |
-| [`workflow/reason.ts`](./workflow/reason.ts) | Why a card sits where it does, in one sentence. |
 | [`session/layout.ts`](./session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
 | [`session/hosts.ts`](./session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
 | [`session/record.ts`](./session/record.ts) | A document's shape: `SessionRecord`, `ClaimRecord`, `SessionMode`, the parsers, `claimsWithLiveLabels`, `seenOf`. |

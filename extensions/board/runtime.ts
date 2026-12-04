@@ -56,7 +56,7 @@ import {
 	takeRefusedLine,
 	takeSeat,
 	tellDisplaced,
-} from "../../lib/workflow/seat-lease.ts";
+} from "./domain/seat-lease.ts";
 
 /**
  * Why the seat needs a team, and a bus under it, in the words a model acts on (#1133, #1252).
