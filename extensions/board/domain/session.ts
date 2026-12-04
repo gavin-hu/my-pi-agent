@@ -37,6 +37,7 @@ import {
 	type TeamRead,
 } from "../../../lib/session/roster.ts";
 import { shortId } from "../../../lib/session/who.ts";
+import type { BoardDeferred } from "../index.ts";
 import { type Card } from "../../../lib/board/card.ts";
 import { normalizeCardId } from "../../../lib/board/card.ts";
 import type { Claims } from "./claims.ts";
@@ -140,6 +141,13 @@ export function actorOf(who: SessionName): Actor {
 
 /** What a tool, a page, and a round need from the session, without any of them owning it. */
 export interface BoardSession {
+	/**
+	 * The entry's one record of deferred modules.
+	 *
+	 * Carried on the session because every door already holds it: a leaf loads through the memo the
+	 * factory built, so a module two files of this entry used to load is loaded once (#1276).
+	 */
+	defer: BoardDeferred;
 	/**
 	 * The board for `cwd`'s repository.
 	 *
@@ -290,6 +298,13 @@ export interface BoardSession {
 
 /** Test seams and the one place a caller may redirect the store. */
 export interface BoardSessionOptions {
+	/**
+	 * The entry's record of deferred modules, handed in by the factory that built it.
+	 *
+	 * Required rather than defaulted: a record built here would be a second loader for a module the
+	 * entry already records, which is the second site the rule refuses.
+	 */
+	defer: BoardDeferred;
 	now?: () => number;
 	agentDir?: string;
 	/**
@@ -364,7 +379,7 @@ function rememberLoad<T>(cache: Map<string, Promise<T>>, key: string, load: () =
  * session, so the first caller's options are the ones built: a second extension joins
  * the session that exists rather than opening a second one beside it.
  */
-export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions = {}): BoardSession {
+export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions): BoardSession {
 	const host = pi as BoardHost;
 	const shared = host[SESSION_KEY];
 	if (shared !== undefined) return shared;
@@ -377,22 +392,18 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 	/** This machine's identity, once one is there to read: a miss is asked again, not remembered. */
 	let identity: Promise<HostIdentity | undefined> | undefined;
 	let standing: TeamState | undefined;
-	// The crossing's rule, loaded on the first lane change: a session that never moves a card pays
-	// nothing for it, and the deferral is what keeps both entries' registration graphs where they are.
-	let claimsModule: Promise<typeof import("./claims.ts")> | undefined;
-	// The seat's reader, deferred for the same reason: the lease is asked for to dress an actor, and a
-	// static import here would put it in this entry's graph whether or not a card moves.
-	let seatModule: Promise<typeof import("./seat-lease.ts")> | undefined;
 	const agentDir = options.agentDir;
 	/** The real open, unless a suite supplied one: the store a call works on. */
 	const open =
 		options.open ??
 		((cwd: string) =>
 			openBoard(pi, cwd, {
+				defer: options.defer,
 				...(agentDir === undefined ? {} : { agentDir }),
 				...(options.fingerprint === undefined ? {} : { fingerprint: options.fingerprint }),
 			}));
 	const session: BoardSession = {
+		defer: options.defer,
 		store(cwd) {
 			// Keyed by the effective root, not the cwd: entering or leaving a worktree moves
 			// `PI_WORKTREE_ROOT`, and `worktreeRoot()` stops answering once the path is gone, so this
@@ -403,7 +414,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 		async who(ctx, cwd) {
 			// Deferred: the host's own answer about this session, loaded where a name is asked for rather
 			// than on every entry that opens a board.
-			const { sessionIdOf } = await import("../../../lib/session/self.ts");
+			const { sessionIdOf } = await options.defer.self.get();
 			const id = sessionIdOf(ctx);
 			// The record is this session's name and its id: two rows can be its own — the one its id
 			// names, and the one this process served before a `/new` replaced the transcript, because a
@@ -419,14 +430,14 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// read it (`leadAuthority`), and a `/resume` onto an old branch cannot revive an office nobody
 			// holds, because the branch says nothing about it (#1133). Deferred and cached in this
 			// closure, so an entry that never asks pays nothing for it.
-			const { seatStanding } = await (seatModule ??= import("./seat-lease.ts"));
+			const { seatStanding } = await options.defer.seatLease.get();
 			const seat: SeatStanding | undefined = await seatStanding(
 				(await session.store(cwd)).dir,
 				holder === undefined ? undefined : { id: holder },
 			);
 			// The block's own key is not this file's to spell: the module that owns it answers the word, and
 			// it is loaded here rather than at the top so an entry that never asks pays nothing for it.
-			const { teammateOf } = await import("../../../lib/team/teammate.ts");
+			const { teammateOf } = await options.defer.teammate.get();
 			const name = teammateOf(mine?.details)?.name;
 			return {
 				...(holder === undefined ? {} : { id: holder }),
@@ -444,7 +455,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			// `import()` for the reason this module defers every read: a static import of it put the
 			// whole store-topology leaf, and the bus's file layer behind it, in this entry's graph.
 			return rememberLoad(busDirs, cwd, async () => {
-				const { busDirForCwd } = await import("../../../lib/store-paths.ts");
+				const { busDirForCwd } = await options.defer.storePaths.get();
 				return busDirForCwd(pi, cwd, agentDir ?? getAgentDir());
 			});
 		},
@@ -490,9 +501,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			);
 		},
 		cross: (ctx, result) =>
-			(claimsModule ??= import("./claims.ts")).then((module) =>
-				module.holdPaths(options.claims ?? module.busClaims(pi), ctx, result),
-			),
+			options.defer.claims
+				.get()
+				.then((module) => module.holdPaths(options.claims ?? module.busClaims(pi), ctx, result)),
 		team: {
 			last: () => standing,
 			record: (result) => {

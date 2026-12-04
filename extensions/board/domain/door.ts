@@ -35,6 +35,7 @@ import { readFile, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyFor } from "../../../lib/repo-key.ts";
+import type { BoardDeferred } from "../index.ts";
 import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
 import { shortenPath } from "../../../lib/core/text.ts";
 import { ensurePrivateDir } from "../../../lib/core/files.ts";
@@ -167,7 +168,7 @@ export interface BoardStore {
 export async function openBoard(
 	pi: Pick<ExtensionAPI, "exec">,
 	cwd: string,
-	options: { agentDir?: string; fingerprint?: () => string | undefined } = {},
+	options: { agentDir?: string; fingerprint?: () => string | undefined; defer: BoardDeferred },
 ): Promise<BoardStore> {
 	const agentDir = options.agentDir ?? getAgentDir();
 	// A tool receives the session's cwd, not the worktree the user entered; the
@@ -181,7 +182,7 @@ export async function openBoard(
 	const repo = await repoKeyFor(pi, base);
 	// The layout and the five-way directory rule are the floor's: a board opened once pays for
 	// them once, and the entry that only registers a tool pays for neither.
-	const { repoStoreDirFor } = await import("../../../lib/store-paths.ts");
+	const { repoStoreDirFor } = await options.defer.storePaths.get();
 	const { BOARD_DIR_NAME, boardDirFor, presenceDirFor } = await import("../../../lib/board/path.ts");
 	const { dir, id } = await repoStoreDirFor(
 		pi,
@@ -554,8 +555,9 @@ export type ArchiveWriter = () => Promise<
 export async function archiveSweep(
 	spec: string | undefined,
 	writer: ArchiveWriter,
+	defer: BoardDeferred,
 ): Promise<{ ok: true; text: string; warned: boolean } | { ok: false; error: string }> {
-	const { boundOf, sweepFinished, sweepText } = await import("./archive.ts");
+	const { boundOf, sweepFinished, sweepText } = await defer.archive.get();
 	const read = boundOf(spec);
 	if (!read.ok) return read;
 	const write = await writer();
