@@ -71,21 +71,17 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	"extensions/board/view/behaviour.test.ts": { lines: 695, setups: 1 },
 	"extensions/board/view/pages.test.ts": { lines: 610, setups: 3 },
 	"extensions/bytefly/block/block.test.ts": { lines: 561, setups: 8 },
-	"extensions/bytefly/chrome.test.ts": { lines: 1185, setups: 16 },
 	"extensions/bytefly/doctor/doctor.test.ts": { lines: 511, setups: 12 },
-	"extensions/bytefly/footer/footer.test.ts": { lines: 2031, setups: 17 },
 	"extensions/bytefly/notify/notify.test.ts": { lines: 424, setups: 10 },
 	"extensions/bytefly/panel/model.test.ts": { lines: 427, setups: 2 },
 	"extensions/bytefly/update/update.test.ts": { lines: 1171, setups: 20 },
 	"extensions/file-browse/files/files.test.ts": { lines: 731, setups: 10 },
 	"extensions/file-browse/transport/router.test.ts": { lines: 850, setups: 8 },
-	"extensions/file-browse/view/pages.test.ts": { lines: 1202, setups: 18 },
 	"extensions/plan/web-page.test.ts": { lines: 407, setups: 7 },
 	"extensions/file-read/tool.test.ts": { lines: 599, setups: 12 },
 	"extensions/memory/store.test.ts": { lines: 655, setups: 11 },
 	"extensions/memory/view/memory-picker.test.ts": { lines: 406, setups: 6 },
 	"extensions/plan/feedback.test.ts": { lines: 499, setups: 5 },
-	"extensions/plan/plans.test.ts": { lines: 1152, setups: 17 },
 	// The plan's steps suite crossed 400 when the formatter expanded the promise fixtures; it
 	// waits on the record suite that will take its parse cases.
 	"extensions/plan/steps.test.ts": { lines: 413, setups: 7 },
@@ -113,10 +109,6 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	// 657 -> 610: the `createRolePolicy` cases left with the role table they proved; the modes
 	// those doors now belong to are proved in `test/effects.test.ts`, record by record.
 	"lib/host/platform.test.ts": { lines: 583, setups: 15 },
-	// 1245 -> 1125: the status controller's lifecycle moved to its own suite when a
-	// navigation case here needed room (#947); the split lands the pair of keys once, so the
-	// entry falls rather than the number being raised.
-	"lib/tui/interaction.test.ts": { lines: 1110, setups: 16 },
 	"lib/tui/layout.test.ts": { lines: 502, setups: 12 },
 	"lib/web/web.test.ts": { lines: 639, setups: 8 },
 	"scripts/screenshots.test.ts": { lines: 683, setups: 13 },
@@ -133,7 +125,7 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	"test/dependencies.test.ts": { lines: 627, setups: 3 },
 	"test/release.test.ts": { lines: 601, setups: 6 },
 	"test/settings-coverage.test.ts": { lines: 493, setups: 2 },
-	"test/shared-helpers.test.ts": { lines: 628, setups: 1 },
+	"test/shared-helpers.test.ts": { lines: 624, setups: 1 },
 	"test/site-docs.test.ts": { lines: 808, setups: 10 },
 	"test/theme.test.ts": { lines: 560, setups: 3 },
 	"test/wait-budget.test.ts": { lines: 489, setups: 5 },
