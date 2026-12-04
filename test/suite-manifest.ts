@@ -161,6 +161,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"reclaim",
 		"state",
 		"render",
+		"replay",
 		"runtime",
 		"result",
 		"result-rollup",
