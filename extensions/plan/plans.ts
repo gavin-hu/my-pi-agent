@@ -31,14 +31,14 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { sanitizeLine, shortenPath } from "../../lib/core/text.ts";
-
 import { isContainedPlan, isPlanFileName, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "../../lib/plans/paths.ts";
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
+import { pageRevision } from "./doc/digest.ts";
+import { scanDoc } from "./doc/scan.ts";
+import { extractPlanSteps, matchesStepText, setStepStatuses, type StepUpdate } from "./doc/projections.ts";
+
 import type { FieldNote } from "./field-note.ts";
 import type { PlanDeferred } from "./types.ts";
-import { pageRevision } from "./plan-text.ts";
-import { extractSections } from "./headings.ts";
-import { extractPlanSteps, matchesStepText, setStepStatuses, type StepUpdate } from "./steps.ts";
 
 /** Largest plan accepted, in UTF-8 bytes. */
 export const MAX_PLAN_BYTES = 256 * 1024;
@@ -575,7 +575,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 				const content = readFileSync(path, "utf-8");
 				// The document's own H1, through the fence-aware parser: a `#` inside a code
 				// sample is not a heading, and the row's name must be the one a reader sees.
-				const heading = extractSections(content).find((section) => section.level === 1)?.title ?? "";
+				const heading = scanDoc(content).sections.find((section) => section.level === 1)?.title ?? "";
 				const title = sanitizeLine(heading).trim();
 				const steps = extractPlanSteps(content);
 				summaries.push({

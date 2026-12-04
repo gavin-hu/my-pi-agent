@@ -22,7 +22,6 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "../../lib/host/bus-request.ts";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
-import type { MountSource } from "../../lib/http/mount.ts";
 import { assertDeferredPresent } from "../../lib/core/lazy.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { isPursued, type Goal } from "../../lib/goal/record.ts";
@@ -37,12 +36,14 @@ import { QUESTION_TOOL } from "../../lib/host/tool-names.ts";
 import { clip } from "../../lib/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
-import { contractBullets } from "./document.ts";
+import { contractBullets } from "./doc/contract.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import { createLazyPlanWebReview } from "./web-lazy.ts";
+
+import type { MountSource } from "../../lib/http/mount.ts";
 
 /** Marker embedded in the injected prompt and used to filter stale context. */
 export const PLAN_MODE_MARKER = "[PLAN MODE ACTIVE]";

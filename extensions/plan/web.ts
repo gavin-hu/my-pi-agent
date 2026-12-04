@@ -20,25 +20,26 @@ import {
 	type MountSource,
 	parseRequestUrl,
 	type ServeResponse,
+	mintToken,
 } from "../../lib/http/index.ts";
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/core/timer.ts";
 import { createTeardown } from "../../lib/host/teardown.ts";
-import { mintToken } from "../../lib/http/index.ts";
 import { stripFeedback, type PlanAnnotation } from "./feedback.ts";
-import type { FieldNote } from "./field-note.ts";
-import type { PlanStore, StoredPlan } from "./plans.ts";
-import type { SectionDigest } from "./plan-text.ts";
-import type { ReviewCaller } from "./types.ts";
+import { FieldNote } from "./field-note.ts";
+import { PlanStore, StoredPlan } from "./plans.ts";
+import { SectionDigest } from "./doc/digest.ts";
+import { ReviewCaller } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web-router.ts";
 import { reviewPageData, type ReviewPageData } from "./web-payload.ts";
 import { postReviewerAnnotations, saveOwnerAnnotations } from "./web-write.ts";
 import { createShareSession, type ShareSession } from "./web-share-session.ts";
+import { createStreams } from "../../lib/stream/server.ts";
+import { createTokens } from "./web-tokens.ts";
+import { NetworkInterfaces, ShareResult, ShareState } from "./web-share.ts";
+
 // The leaf, not a kit barrel: plan's entry budget counts static module evaluations, and the
 // registry is one module — a barrel over the shared directories would put every one of them in
 // plan's graph for one stream set.
-import { createStreams } from "../../lib/stream/server.ts";
-import { createTokens } from "./web-tokens.ts";
-import type { NetworkInterfaces, ShareResult, ShareState } from "./web-share.ts";
 
 /** How a browser review ended. */
 export type PlanReviewResult =

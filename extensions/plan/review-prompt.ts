@@ -8,7 +8,7 @@
  */
 
 import type { InteractionLanguage } from "../../lib/host/interaction.ts";
-import { extractPlanSteps } from "./steps.ts";
+import { extractPlanSteps } from "./doc/projections.ts";
 
 /** The four outcomes a review offers, in the order the options are numbered. */
 export type PlanReviewOption = "approve" | "keep" | "cancel" | "revise";

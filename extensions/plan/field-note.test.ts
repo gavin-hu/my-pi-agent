@@ -10,14 +10,13 @@
  */
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
-import { readPlanDocument } from "./document.ts";
+import { readPlanDocument } from "./doc/projections.ts";
 import { FieldNoteRefused, mergeFieldNotes, withFieldNotes } from "./field-note.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
-import { pageRevision } from "./plan-text.ts";
+import { pageRevision } from "./doc/digest.ts";
 import { createPlanStore } from "./plans.ts";
 
 /** One agent directory for this file: plans live outside the project, so a test must not write the real one. */

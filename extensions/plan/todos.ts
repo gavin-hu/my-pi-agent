@@ -11,7 +11,7 @@
  */
 
 import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/todo/item.ts";
-import { elideStep, matchesStepText, normalizeStepText, type PlanStep, type StepUpdate } from "./steps.ts";
+import { elideStep, matchesStepText, normalizeStepText, type PlanStep, type StepUpdate } from "./doc/projections.ts";
 
 /**
  * A step as the bridge seeds it: the plan's own words, and the marker its row should carry.
