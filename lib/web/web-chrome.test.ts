@@ -14,7 +14,7 @@ import { appHead, chip, keysButton, liveChip, pageFooter, reloadChip, themeToggl
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
 import { paintLive } from "../page/client/status.ts";
 import { rule } from "../../test/helpers/web-classes.ts";
-import { escaped, raw } from "../../lib/core/html.ts";
+import { escaped, raw } from "../core/html.ts";
 
 describe("the chrome's atoms", () => {
 	test("draws the mark's own two-tone rule, out of the flow of the identity row", () => {

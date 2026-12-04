@@ -11,7 +11,7 @@
  */
 
 import { LANES } from "../../../lib/board/lane.ts";
-import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../../../lib/workflow/tone.ts";
+import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../domain/tone.ts";
 import { reducedMotion } from "../../../lib/web/media.ts";
 import { pageSheet } from "../../../lib/web/sheet.ts";
 

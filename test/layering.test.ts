@@ -151,8 +151,8 @@ const LADDER: readonly Rung[] = [
 	},
 	{
 		from: "lib/session/",
-		to: ["lib/team/", "lib/board/", "lib/workflow/"],
-		why: "the session floor is below the vocabulary, the record and the domain",
+		to: ["lib/team/", "lib/board/", "lib/workflow/", "extensions/"],
+		why: "the session floor is below the vocabulary, the record and the domain, and reaches no extension",
 	},
 	{
 		from: "lib/board/",
@@ -163,8 +163,8 @@ const LADDER: readonly Rung[] = [
 	},
 	{
 		from: "lib/team/",
-		to: ["lib/board/", "lib/workflow/"],
-		why: "the team's vocabulary is below the record and the domain",
+		to: ["lib/board/", "lib/workflow/", "extensions/"],
+		why: "the team's vocabulary is below the record and the domain, and reaches no extension",
 	},
 	{
 		from: "lib/workflow/",
@@ -250,39 +250,15 @@ function floorAndPlatformEdges(): Edge[] {
 }
 
 /**
- * The `lib/workflow/` modules an extension may import: the surface a tool or a page calls, rather
- * than a rule it would be re-deciding.
+ * The one `lib/workflow/` module an extension may import: the closed verb table, because a tool
+ * registers the actions it offers and a refusal names the verb it refused.
  *
- * Derived from the tree rather than imagined — `extensions/` names no other workflow module. Each
- * entry says what a surface needs it for; a module that is absent is a rule, and an extension
- * importing one is a defect the gate prints.
+ * It is the whole list now. The board's domain left `lib/` for `extensions/board/domain/`, so every
+ * other module an extension might have wanted is another extension's internals, and
+ * `test/boundaries.test.ts` refuses those — the stronger rule, and the shorter table.
  */
 const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "actions.ts", why: "the closed action list and the docs a tool registers" },
-	{ module: "activity.ts", why: "the activity line a page prints" },
-	{ module: "answer.ts", why: "the tool result's shape, its refusal sentence, and the card fact a row prints" },
-	{ module: "card-dispatch.ts", why: "the call that runs a parsed card verb" },
-	{ module: "claims.ts", why: "the claim a store opens" },
-	{ module: "dispatch.ts", why: "the one call that runs a parsed action" },
-	{ module: "door.ts", why: "the store every surface opens" },
-	{ module: "join.ts", why: "the join a command runs" },
-	{ module: "leave.ts", why: "the leave a command runs" },
-	{ module: "notice.ts", why: "the transcript notice a handover writes" },
-	{ module: "notices.ts", why: "the notices a sweep writes" },
-	{ module: "page-pointer.ts", why: "the paths a page serves" },
-	{ module: "params.ts", why: "the tool's parameter schema" },
-	{ module: "proof.ts", why: "the proof a command reports" },
-	{ module: "reason.ts", why: "the page's sentence for what happens next" },
-	{ module: "round.ts", why: "the round a page builds" },
-	{ module: "round-text.ts", why: "the round's lines and its two budgets" },
-	{ module: "row.ts", why: "the block a row prints" },
-	{ module: "seat-answer.ts", why: "the hand `/lead` writes the lease with" },
-	{ module: "seat-lease.ts", why: "the lease a page's driver holds" },
-	{ module: "session.ts", why: "the session a surface opens the board as" },
-	{ module: "skipped.ts", why: "the sentence for the cards a sweep refused" },
-	{ module: "team-retired.ts", why: "the retirement a standing reports" },
-	{ module: "tone.ts", why: "the tone table every renderer reads" },
-	{ module: "view.ts", why: "the wire the page and the tool both build" },
 ];
 
 /** The edges an extension has into a workflow module that is not the domain's public surface. */
@@ -374,7 +350,7 @@ describe("the dependency layers", () => {
 		// The table is the gate, so each row is shown refusing one edge of its own: a row nobody has
 		// seen fire is a row the tree never tried.
 		expect(ladderOffenders([{ file: "lib/session/who.ts", line: 3, to: "lib/team/name.ts" }])).toEqual([
-			"lib/session/who.ts:3: imports lib/team/name.ts — the session floor is below the vocabulary, the record and the domain",
+			"lib/session/who.ts:3: imports lib/team/name.ts — the session floor is below the vocabulary, the record and the domain, and reaches no extension",
 		]);
 		expect(ladderOffenders([{ file: "lib/board/settings.ts", line: 13, to: "lib/workflow/limits.ts" }])).toEqual([
 			"lib/board/settings.ts:13: imports lib/workflow/limits.ts — the record is below the vocabulary, the domain, every extension and every surface",
@@ -386,10 +362,10 @@ describe("the dependency layers", () => {
 			"lib/board/write.ts:8: imports lib/session/roster.ts — the record is below the vocabulary, the domain, every extension and every surface",
 		]);
 		expect(ladderOffenders([{ file: "lib/team/name.ts", line: 9, to: "lib/workflow/config.ts" }])).toEqual([
-			"lib/team/name.ts:9: imports lib/workflow/config.ts — the team's vocabulary is below the record and the domain",
+			"lib/team/name.ts:9: imports lib/workflow/config.ts — the team's vocabulary is below the record and the domain, and reaches no extension",
 		]);
 		expect(ladderOffenders([{ file: "lib/team/tab.ts", line: 12, to: "lib/board/card.ts" }])).toEqual([
-			"lib/team/tab.ts:12: imports lib/board/card.ts — the team's vocabulary is below the record and the domain",
+			"lib/team/tab.ts:12: imports lib/board/card.ts — the team's vocabulary is below the record and the domain, and reaches no extension",
 		]);
 		expect(ladderOffenders([{ file: "lib/workflow/view.ts", line: 5, to: "extensions/board/page.ts" }])).toEqual([
 			"lib/workflow/view.ts:5: imports extensions/board/page.ts — lib/ is below every extension",
@@ -431,7 +407,7 @@ describe("the dependency layers", () => {
 		// pass, so the refusal above is the module and not the scan.
 		expect(
 			workflowOffenders([
-				{ file: "extensions/board/tools.ts", line: 20, to: "lib/workflow/dispatch.ts" },
+				{ file: "extensions/board/tools.ts", line: 20, to: "lib/workflow/actions.ts" },
 				{ file: "extensions/board/tools.test.ts", line: 9, to: "lib/workflow/land.ts" },
 				{ file: "extensions/board/tools.ts", line: 12, to: "lib/board/card.ts" },
 			]),

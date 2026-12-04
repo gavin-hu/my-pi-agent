@@ -19,7 +19,7 @@ import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
-import { createStore } from "../../../lib/workflow/door.ts";
+import { createStore } from "../domain/door.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { type Doc, type ElementLike, focusedClass, hidden } from "../../../test/helpers/board-dom.ts";
 import { CORE, LEAD, seedWorkingBoard, seatFor } from "../../../test/helpers/board-fixture.ts";

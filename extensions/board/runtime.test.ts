@@ -14,7 +14,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "./domain/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { createLeadRuntime, type LeadDeps, NO_TEAM_REFUSAL } from "./runtime.ts";

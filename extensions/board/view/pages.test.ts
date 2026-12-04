@@ -19,7 +19,7 @@ import { boardDocument as pageOf, ownRules } from "../../../test/helpers/board-d
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CLASS } from "./names.ts";
 import { BOARD_CSS, PICKER_MQ } from "./styles.ts";
-import { DECISION_KINDS, DECISION_TONE } from "../../../lib/workflow/tone.ts";
+import { DECISION_KINDS, DECISION_TONE } from "../domain/tone.ts";
 
 describe("the document", () => {
 	test("is a complete page under the shared head", () => {

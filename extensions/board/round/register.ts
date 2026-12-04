@@ -22,7 +22,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../../lib/host/env.ts";
 import { createRegister, createUnregister, type Register, type Unregister } from "../../../lib/session/client.ts";
 import { lazy } from "../../../lib/core/lazy.ts";
-import { type BoardSession, openBoardSession } from "../../../lib/workflow/session.ts";
+import { type BoardSession, openBoardSession } from "../domain/session.ts";
 import type { BoardDeferred } from "../index.ts";
 import { registerCommands } from "./commands.ts";
 

@@ -20,11 +20,11 @@ import { renderBoardPage } from "../../extensions/board/view/page.ts";
 import type { WaitingMail } from "../../lib/session/ledger.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
 import { readTeam } from "../../lib/session/roster.ts";
-import { BOARD_BASE, type PagePointer, readPointer } from "../../lib/workflow/page-pointer.ts";
-import type { BoardSession } from "../../lib/workflow/session.ts";
+import { BOARD_BASE, type PagePointer, readPointer } from "../../extensions/board/domain/page-pointer.ts";
+import type { BoardSession } from "../../extensions/board/domain/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
-import { type BoardStore } from "../../lib/workflow/door.ts";
-import { type BoardWire, boardWire, buildView } from "../../lib/workflow/view.ts";
+import { type BoardStore } from "../../extensions/board/domain/door.ts";
+import { type BoardWire, boardWire, buildView } from "../../extensions/board/domain/view.ts";
 import { testMountSource } from "./serve.ts";
 
 /** The page a start served here, or a failure that says why there is none. */
@@ -161,7 +161,7 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 		const queue =
 			team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), replies: new Set<string>() });
 		// The seat, as the Team tab marks it: the lease's live holder, read the way the page reads it.
-		const { readSeat } = await import("../../lib/workflow/seat-lease.ts");
+		const { readSeat } = await import("../../extensions/board/domain/seat-lease.ts");
 		const lease = await readSeat(store.dir).catch(() => undefined);
 		const seat = lease?.kind === "lease" && lease.lease.leaseUntil > at ? lease.lease.holder.id : undefined;
 		// The same compaction `/board` serves: a suite that drove an uncompacted frame would be

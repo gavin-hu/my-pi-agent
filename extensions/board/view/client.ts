@@ -14,11 +14,11 @@
  * starts last, after every `board.*` handler it wires exists.
  */
 
-import { ACTIVITY_LABEL_JS } from "../../../lib/workflow/activity.ts";
+import { ACTIVITY_LABEL_JS } from "../domain/activity.ts";
 import { MATCH_RANK_JS } from "../../../lib/board/card.ts";
 import { SPEAKS_JS } from "../../../lib/board/sign.ts";
-import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
-import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../../../lib/workflow/tone.ts";
+import { REASON_FOR_JS } from "../domain/reason.ts";
+import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../domain/tone.ts";
 import { LANES } from "../../../lib/board/lane.ts";
 import { TAB_TITLE_JS } from "../../../lib/page/atoms.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/page/client-script.ts";
@@ -27,10 +27,10 @@ import { dialogScript, keysDialogScript } from "../../../lib/page/keys.ts";
 import { namesScript } from "../../../lib/page/names.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
 import { INLINE_MARKDOWN_JS } from "../../../lib/markdown/inline.ts";
-import { RAN_CLAUSE_JS } from "../../../lib/workflow/round-text.ts";
+import { RAN_CLAUSE_JS } from "../domain/round-text.ts";
 import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";
 import { unreadableText } from "../../../lib/session/mail.ts";
-import { skippedText } from "../../../lib/workflow/skipped.ts";
+import { skippedText } from "../domain/skipped.ts";
 import { AGE_WORDS_JS, FORMAT_AGE_JS, pageSource, PLURAL_JS, SHORTEN_PATH_JS } from "../../../lib/core/text.ts";
 import { bundle, type Fragment } from "../../../lib/page/bundle.ts";
 import { BOARD_CARD_JS } from "./card.ts";
