@@ -13,6 +13,7 @@ import { makeItem } from "../../../test/helpers/fixtures/picker.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import type { ResourceItem } from "../picker/types.ts";
 import { TAB_ROW } from "./tui/hit.ts";
+import { MAX_SETTING_ROWS } from "./settings.ts";
 import { PanelComponent } from "./tui.ts";
 
 describe("PanelComponent input", () => {
@@ -200,7 +201,7 @@ describe("PanelComponent input", () => {
 		expect(component.handleMouse(mouseEvent({ type: "click", button: "left", x: settings, y: TAB_ROW }))).toEqual({
 			handled: true,
 		});
-		expect(component.render(120)[TAB_ROW]).toContain("Settings 15");
+		expect(component.render(120)[TAB_ROW]).toContain(`Settings ${MAX_SETTING_ROWS}`);
 
 		expect(component.handleMouse(mouseEvent({ type: "click", button: "left", x: scope, y: TAB_ROW }))).toEqual({
 			handled: true,

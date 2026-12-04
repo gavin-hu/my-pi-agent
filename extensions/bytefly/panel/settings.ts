@@ -9,9 +9,10 @@
  * The catalogue is the shortlist a session changes, not the whole document: every
  * row is one a workflow differs on, and each states its own rule so a value the
  * screen accepts is a value the loader keeps. The catalogue order is the screen's
- * order, and it is capped — sixteen rows and their five headings want a 30-row
- * terminal, and a shorter one scrolls the list rather than the frame
- * (`settings.test.ts` holds the ceiling); a new row has to displace one. Everything else stays
+ * order, and it is capped by {@link MAX_SETTING_ROWS} — `settings.test.ts` holds that
+ * number exactly, so a new row has to displace one — while a shorter terminal scrolls
+ * the list rather than the frame (`layout.test.ts` measures the height it stops
+ * scrolling at). Everything else stays
  * `bytefly.json` — a table (`price.rates`), a schedule
  * (`price.peak`), and the tuning numbers and labels this screen deliberately does
  * not carry — documented in `docs/configuration.md` and reachable from the JSON
@@ -29,10 +30,12 @@ import { configSection, configValueAt } from "../../../lib/host/config.ts";
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
+	DEFAULT_WAIVER,
 	DEFAULT_WIP,
 	MAX_WIP,
 	normalizeAuthority,
 	normalizeTeamConfig,
+	normalizeWaiver,
 	normalizeWipConfig,
 } from "../../../lib/board/settings.ts";
 import { countRule, splitList, teammatesRule, type TextRule } from "./settings-rules.ts";
@@ -57,9 +60,9 @@ type SettingKind = "boolean" | "enum" | "text";
 type SettingOrigin = "default" | "global" | "project" | "inherited";
 
 /**
- * The heading a row sits under. The screen draws one heading per group, so sixteen
- * rows read as five short lists: what a session is set up with, what it tells you
- * about, what it keeps, what its board holds, and who signs for the team.
+ * The heading a row sits under. The screen draws one heading per group, so the catalogue
+ * reads as five short lists: what a session is set up with, what it tells you about, what
+ * it keeps, what its board holds, and who answers its pen.
  */
 export type SettingGroup = "Setup" | "Notifications" | "Session" | "Board" | "Team";
 
@@ -159,10 +162,27 @@ const AUTHORITY: readonly SettingOption[] = [
 	{ value: "lead", label: "The lead signs for itself" },
 ];
 
+/** Whether that pen may skip a spot-check, in the order a screen offers the words. */
+const WAIVER: readonly SettingOption[] = [
+	{ value: "off", label: "A check is needed" },
+	{ value: "lead", label: "The lead may waive" },
+];
+
+/**
+ * How many rows the catalogue may hold.
+ *
+ * One number, asserted exactly by `settings.test.ts` in both directions, the way a named module
+ * holds its height: a row added without one removed fails, and so does one removed without the
+ * number following. It is not a shelf — the ceiling and the catalogue are the same size, so the
+ * next preference arrives by displacing one, which is the decision the screen's shortness asks
+ * for rather than a line nobody re-read.
+ */
+export const MAX_SETTING_ROWS = 16;
+
 /**
  * The catalogue, in screen order.
  *
- * Every scope lists all sixteen rows: the screen is the catalogue, and hiding a
+ * Every scope lists every row: the screen is the catalogue, and hiding a
  * row from a scope is how a reader loses the way to reach it. The three rows under
  * Setup are personal-file choices — the two app rows in Pi's `settings.json`, and
  * Currency in `bytefly.json` — so `settings-runtime.ts` refuses a Project write to
@@ -345,8 +365,10 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		config: { section: "board", path: ["wip", "perOwner"] },
 	},
 	{
+		// The pen and the names are one subject, which is why both are under Team: a heading here
+		// names the job, not the `bytefly.json` section the value happens to live in.
 		id: "board.authority",
-		group: "Board",
+		group: "Team",
 		label: "Who signs",
 		description:
 			"Whether a person answers the board's pen or the lead does: `person` (the default) needs a keyboard for every sign, land and decision, `lead` lets the lead run unattended. `bytefly.json` `board.authority`.",
@@ -355,6 +377,18 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		fallback: DEFAULT_AUTHORITY,
 		options: AUTHORITY,
 		config: { section: "board", path: ["authority"] },
+	},
+	{
+		id: "board.waiver",
+		group: "Team",
+		label: "Spot-check waiver",
+		description:
+			"Whether the pen may close a card nobody looked at: `off` needs a spot-check for every card, and `lead` lets a lead that holds the seat waive it per card, naming a reason the card keeps. `bytefly.json` `board.waiver`.",
+		source: "bytefly",
+		kind: "enum",
+		fallback: DEFAULT_WAIVER,
+		options: WAIVER,
+		config: { section: "board", path: ["waiver"] },
 	},
 	{
 		id: "team.teammates",
@@ -460,7 +494,9 @@ const SECTION_READERS: Partial<Record<ConfigSectionName, SectionReader>> = {
 	// (`{perOwner, plan, execute}`) while a row's path is the document's spelling — `["wip",
 	// "plan"]`. Both halves of that difference were wrong once: the section was given to a
 	// document reader, and the answer was looked up under `wip`. So the reader rebuilds the
-	// document's own shape: the limits under `wip`, and the authority beside them.
+	// document's own shape: the limits under `wip`, and the pen's answers beside them — every
+	// row this section carries has to be named here, or it reads as its default while the file
+	// states otherwise.
 	board: (globalRaw, projectRaw, path) =>
 		configValueAt(
 			{
@@ -469,6 +505,7 @@ const SECTION_READERS: Partial<Record<ConfigSectionName, SectionReader>> = {
 					projectRaw?.authority,
 					normalizeAuthority(globalRaw?.authority, DEFAULT_AUTHORITY),
 				),
+				waiver: normalizeWaiver(projectRaw?.waiver, normalizeWaiver(globalRaw?.waiver, DEFAULT_WAIVER)),
 			},
 			path,
 		),

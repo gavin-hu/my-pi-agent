@@ -13,7 +13,7 @@ import { settingsSnapshot, settingView } from "../../../test/helpers/fixtures/se
 import { attentionSegments } from "./format.ts";
 import { buildPanelModel } from "./join.ts";
 import { resourceKey } from "../picker/resources.ts";
-import { settingViews } from "./settings.ts";
+import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 import { entriesOf, entryKey, isSelectable, nextRow, selectableRange, settingEntries } from "./tui/entries.ts";
 import {
 	BODY_START,
@@ -54,7 +54,7 @@ describe("panel entries", () => {
 			"Board",
 			"Team",
 		]);
-		expect(entries.filter((entry) => entry.kind === "setting")).toHaveLength(15);
+		expect(entries.filter((entry) => entry.kind === "setting")).toHaveLength(MAX_SETTING_ROWS);
 		expect(entryKey(entries[1])).toBe("byteflyUi");
 		expect(entryKey(entries.at(-1))).toBe("team.teammates");
 	});

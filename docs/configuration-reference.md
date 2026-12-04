@@ -87,10 +87,10 @@ repository root rather than the active working directory.
 ## `board` — the shared feature board
 
 The board's own section: how many cards a lane holds, who answers its pen, and whether that pen may
-excuse a spot-check. `/bytefly
-settings` edits the first four under `Board`; `waiver` is the file's, because the catalogue is at its row
-ceiling and a fifth row would land exactly on it. The section is read at the call that spends it, through a
-stamp of the two documents: a change lands on the board's next call, without a restart.
+excuse a spot-check. `/bytefly settings` edits the three limits under `Board`, and the pen's two
+answers — `authority` and `waiver` — under `Team`, beside the names it draws them from. The section
+is read at the call that spends it, through a stamp of the two documents: a change lands on the
+board's next call, without a restart.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ Who the footer names, and who a bare join draws from. The section has a default 
 repository that says nothing has a name to draw; a file states the team it wants instead, whole, and
 one that states nobody draws no chip. Who signs is the pen, not a name: a session holding the board's seat presents a card, and the signature
 is the keyboard's — or that seat's, where `board.authority` is `lead`.
-`/bytefly settings` edits the list under `Team`. The section is read at the call that needs it,
+`/bytefly settings` edits `authority`, `waiver` and the list under `Team`. The section is read at the call that needs it,
 through the same stamp, so a new name is drawn by the next turn.
 
 | Key | Type | Default | Values | What it does |

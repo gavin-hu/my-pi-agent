@@ -20,7 +20,7 @@ import {
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import type { Settings } from "../picker/types.ts";
-import { settingViews } from "./settings.ts";
+import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 
 describe("PanelComponent settings actions", () => {
@@ -203,19 +203,19 @@ describe("PanelComponent settings review", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", rows: 12 });
 
 		const project = component.render(80).join("\n");
-		expect(project).toContain("Setup · 1–2 of 15");
-		expect(project).toContain("of 15");
+		expect(project).toContain(`Setup · 1–2 of ${MAX_SETTING_ROWS}`);
+		expect(project).toContain(`of ${MAX_SETTING_ROWS}`);
 
 		component.handleInput("s");
 		// Every scope lists the catalogue, so the count is the same on both layers.
-		expect(component.render(80).join("\n")).toContain("of 15");
+		expect(component.render(80).join("\n")).toContain(`of ${MAX_SETTING_ROWS}`);
 	});
 
 	test("ignores a click below the last body row", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", rows: 12 });
 
 		const lines = component.render(80);
-		const rangeY = lines.findIndex((line) => line.includes(" of 15"));
+		const rangeY = lines.findIndex((line) => line.includes(` of ${MAX_SETTING_ROWS}`));
 		const hintY = lines.findIndex((line) => line.includes("Esc close"));
 		const before = selectedLine(component);
 
@@ -323,26 +323,26 @@ describe("PanelComponent settings frame", () => {
 		]) {
 			expect(text, gone).not.toContain(gone);
 		}
-		expect(text).not.toContain(" of 15");
+		expect(text).not.toContain(` of ${MAX_SETTING_ROWS}`);
 		expect(text).toContain("Teammates");
 	});
 
 	test("scrolls the list on a 24-row terminal, saying how much it shows", () => {
-		// Fifteen rows, five headings, and the Project note are taller than a 24-row
+		// Sixteen rows, five headings, and the Project note are taller than a 24-row
 		// terminal, which is the trade the catalogue's cap states: the screen keeps its
 		// frame and scrolls the list.
 		const { component } = buildPanel({ items: [], section: "settings", rows: 24 });
 		const lines = component.render(96);
 
 		expect(lines.length).toBeLessThanOrEqual(24);
-		expect(lines.join("\n")).toContain("Setup · 1–11 of 15");
+		expect(lines.join("\n")).toContain(`Setup · 1–11 of ${MAX_SETTING_ROWS}`);
 	});
 
 	test("fits the whole catalogue on a terminal tall enough for it", () => {
 		const { component } = buildPanel({ items: [], section: "settings", rows: 40 });
 		const lines = component.render(96);
 
-		expect(lines.join("\n")).not.toContain(" of 15");
+		expect(lines.join("\n")).not.toContain(` of ${MAX_SETTING_ROWS}`);
 		expect(lines.join("\n")).toContain("Teammates");
 		expect(lines.length).toBeLessThanOrEqual(40);
 	});
