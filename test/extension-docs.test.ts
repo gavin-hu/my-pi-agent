@@ -292,6 +292,7 @@ const READS_AGENT_DIR = new Map<string, string>([
 	["extensions/bytefly/panel/settings-runtime.ts", "reads and writes Pi's own settings"],
 	["extensions/bytefly/picker/discovery.ts", "finds installed packages in the agent directory"],
 	["extensions/bytefly/picker/resources.ts", "reads a package's own metadata"],
+	["extensions/bytefly/picker/runtime.ts", "names the settings file a write landed in, for the confirm"],
 	["extensions/bytefly/picker/toggle.ts", "writes Pi's own settings through the host"],
 	["extensions/bytefly/footer/register.ts", "hands the agent directory to the label follower"],
 	["extensions/bytefly/update/check.ts", "asks the package manager what is installed"],

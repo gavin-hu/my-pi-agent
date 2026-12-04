@@ -23,9 +23,10 @@ from a stated behaviour contract.
 ```
 
 The reply states the scope and the file count, then the top three to five
-candidates — tier, `path:line` evidence, the structural change, benefit, risk,
-effort, and the narrow plus full verification command — then the signals it
-rejected, one line each. No file is touched before you pick one.
+candidates — tier, `path:line` evidence, the read that confirmed it, the structural
+change, benefit, risk, effort, and the narrow plus full verification command — then a
+ledger giving every file the inventory flagged a disposition: promoted, rejected with its
+reason, or not read. No file is touched before you pick one.
 
 ## Reference
 
@@ -37,22 +38,30 @@ them: facts, never a verdict. A `no history`, `unresolved`, or `skipped` line is
 repeated in the report rather than read as zero. It needs Bun for the script and git
 for the churn window.
 
-**What a signal needs.** Duplication, size, coupling, cohesion and drift, change
-pressure, shotgun surgery, test friction, boundary erosion, and doc-versus-code
-drift, read against the project's own standards. The script measures per file, so
-nesting, parameter counts, and function length come from reading the outliers. A
-threshold counts only when it is quoted with the file that states it; with none, the
-finding rests on a comparison within the scope, and the report says so.
+**What promotes a signal.** The skill ships a lookup table of nine signals — duplication, size,
+coupling, cohesion and drift, change pressure, shotgun surgery, test friction, boundary erosion,
+and doc-versus-code drift — and a row becomes a candidate only when its `confirm by` read comes out
+wrong: duplication by the history of the copies, size by naming the seams and the callers that
+would move, drift by grepping for callers. A file confirmed only by being large is a file nobody
+confirmed, and it is dropped with its reason. Before any of that, the skill reads the instruments
+your project already runs — a linter, a dead-code checker, a coverage report — and quotes their
+command and output, rather than measuring by hand what a tool already measures. A threshold counts
+only when it is quoted with the file that states it; with none, the finding rests on a comparison
+within the scope, and the report says so.
 
-**Tiers and the report.** **Do next** (contained blast radius, fast verification),
-**Worth planning** (higher leverage, more risk, a public surface, or missing tests),
-and **Leave it** — no numeric score, because the reasons have to be readable. A bug
-is reported as a bug, never smuggled into the list, and a candidate with no test is
-marked "tests first".
+**Tiers, the report, and its ledger.** **Do next** (contained blast radius, fast verification),
+**Worth planning** (higher leverage, more risk, a public surface, or missing tests), and **Leave
+it** — no numeric score, because the reasons have to be readable. The report then carries a ledger:
+one line per file the inventory listed as an outlier, and nothing else — `promoted`, `rejected:
+<why>`, or `not read`. That is what makes a shortlist reviewable, because a file someone read and
+found cohesive is then distinguishable from one nobody opened. A bug is reported as a bug, never
+smuggled into the list, and a candidate with no test is marked `tests first` as its first step.
 
-**The handoff.** A stated behaviour contract, a recorded baseline, characterisation
-tests first when the behaviour is untested, one structural change per step, and no
-mixed cleanup — which is what keeps the promise that behaviour did not change.
+**The handoff.** A stated behaviour contract, a recorded baseline, characterisation tests first
+when the behaviour is untested, one structural change per step, and no mixed cleanup. At the end,
+the exported surface is read back over `git diff -U0`: what that proves is narrow and stated — no
+exported declaration line changed unless the contract freed it. A rename behind an unchanged name
+is caught by the characterisation test or not at all.
 
 ## Limits
 
@@ -69,6 +78,7 @@ mixed cleanup — which is what keeps the promise that behaviour did not change.
 ## Learn more
 
 - [`next`](./next.md) — the wider triage; it hands a scoped refactor question here.
+- [`design`](./design.md) — a change that alters behaviour is a design, not this.
 - [`plan`](../extensions/plan.md) — the read-only mode an audit runs in.
 - [`worktree`](../extensions/worktree.md) — where the refactor after the audit lands.
 - [`init`](./init.md) — the project's instructions, which set the thresholds a

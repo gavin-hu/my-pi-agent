@@ -36,7 +36,7 @@ describe("PanelComponent input", () => {
 		await settle();
 		await settle();
 
-		expect(component.render(60).join("\n")).toContain("Saved · reload to apply");
+		expect(component.render(60).join("\n")).toContain("saved, not applied");
 	});
 
 	test("s warns instead of switching when the project is untrusted", () => {
@@ -78,7 +78,7 @@ describe("PanelComponent input", () => {
 			.render(80)
 			.find((line) => line.includes("auto.ts") && (line.includes("◼") || line.includes("◻")));
 		expect(row).toContain(GLYPHS.boxOn);
-		expect(component.render(80).join("\n")).toContain("Saved · reload to apply");
+		expect(component.render(80).join("\n")).toContain("saved, not applied");
 	});
 
 	test("u explains a row with no project override and writes nothing", async () => {
@@ -163,6 +163,8 @@ describe("PanelComponent input", () => {
 			disabledCount: () => 0,
 			projectAvailable: () => true,
 			isDirty: () => false,
+			pending: () => [],
+			markApplied: () => {},
 			toggle: async () => {},
 			clearOverride: async () => {},
 			onChange: () => () => {},

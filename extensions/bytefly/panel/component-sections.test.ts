@@ -134,6 +134,8 @@ describe("PanelComponent sections", () => {
 			},
 			sectionDocument: () => undefined,
 			isDirty: () => false,
+			pending: () => [],
+			markApplied: () => {},
 		};
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", settings: surface });
 
@@ -173,7 +175,7 @@ describe("PanelComponent sections", () => {
 		await settle();
 
 		const lines = component.render(80);
-		expect(lines.join("\n")).toContain("unsaved changes");
+		expect(lines.join("\n")).toContain(" pending");
 		expect(lines.length).toBeLessThanOrEqual(12);
 	});
 
@@ -190,7 +192,7 @@ describe("PanelComponent sections", () => {
 		expect(settings.isDirty()).toBe(true);
 		const text = component.render(80).join("\n");
 		expect(text).toContain("On");
-		expect(text).toContain("unsaved changes");
+		expect(text).toContain(" pending");
 	});
 
 	test("changes the focused setting with Space, and leaves Enter to the JSON pane", async () => {
@@ -224,7 +226,7 @@ describe("PanelComponent sections", () => {
 		expect(settings.changes).toEqual([]);
 		const text = component.render(80).join("\n");
 		expect(text).toContain("Startup screen");
-		expect(text).not.toContain("unsaved changes");
+		expect(text).not.toContain(" pending");
 	});
 
 	test("hints the section switch and the change key, and lists the scope key in the key table", () => {

@@ -26,6 +26,8 @@ import { SEPARATORS } from "../../../../lib/tui/glyphs.ts";
 import { emptyState } from "../../../../lib/tui/rows.ts";
 import { titleRule } from "../../../../lib/tui/rules.ts";
 import { paint } from "../../../../lib/tui/tokens.ts";
+import type { PendingWrite } from "../../picker/pending.ts";
+import { pendingTransition } from "../../picker/pending.ts";
 import { sectionLabel, type SummarySegment } from "../format.ts";
 import type { PanelSection } from "../types.ts";
 import { selectableRange, type PanelEntry } from "./entries.ts";
@@ -128,10 +130,14 @@ export function noticeLine(theme: Theme, width: number, notice: string): string 
 	return clip(`${INDENT}${paint(theme, "meta", sanitizeLine(notice))}`, width);
 }
 
-/** The saved-then-reload marker, shared by every focused-row block. */
-export function savedLine(theme: Theme, width: number, dirty: boolean): string[] {
-	if (!dirty) return [];
-	return [clip(`${INDENT}${paint(theme, "warn", "Saved · reload to apply")}`, width)];
+/**
+ * The focused row's pending line, shared by every focused-row block: what the write
+ * changed, said as a transition, so the row on screen and the change waiting to be
+ * applied are one fact.
+ */
+export function savedLine(theme: Theme, width: number, pending: PendingWrite | undefined): string[] {
+	if (pending === undefined) return [];
+	return [clip(`${INDENT}${paint(theme, "warn", pendingTransition(pending))}`, width)];
 }
 
 /** Terminal rows, or `undefined` when the height is unknown. */

@@ -155,13 +155,10 @@ describe("panel text projection", () => {
 		expect(SECTION_ORDER.map(sectionLabel)).toEqual(["Extensions", "Skills", "Settings"]);
 	});
 
-	test("states the attention line, then a pending reload", () => {
-		expect(attentionSegments({ rows: 3, off: 2 }, false)).toEqual([{ text: "2 off", color: "faint" }]);
-		expect(attentionSegments({ rows: 3, off: 0 }, false)).toEqual([{ text: "all clear", color: "ok" }]);
-		expect(attentionSegments({ rows: 3, off: 1 }, true).map((segment) => segment.text)).toEqual([
-			"1 off",
-			"unsaved changes",
-		]);
+	test("states the attention line, then what waits to be applied", () => {
+		expect(attentionSegments({ rows: 3, off: 2 }, 0)).toEqual([{ text: "2 off", color: "faint" }]);
+		expect(attentionSegments({ rows: 3, off: 0 }, 0)).toEqual([{ text: "all clear", color: "ok" }]);
+		expect(attentionSegments({ rows: 3, off: 1 }, 2).map((segment) => segment.text)).toEqual(["1 off", "2 pending"]);
 	});
 
 	test("states the settings scope and count", () => {

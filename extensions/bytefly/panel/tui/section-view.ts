@@ -12,7 +12,8 @@
 
 import { filterChips, isFiltering, rowMatches, type PanelFilter } from "../filter.ts";
 import { attentionSegments, panelCounts, type SummarySegment } from "../format.ts";
-import { buildPanelModel, buildSkillModel, groupedEntryCount } from "../join.ts";
+import { buildPanelModel, buildSkillModel, groupedEntryCount, markPending } from "../join.ts";
+import type { PendingWrite } from "../../picker/pending.ts";
 import type { ResourceItem, ResourceKind, WriteScope } from "../../picker/types.ts";
 import type { SettingsSurface } from "../settings-runtime.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "../types.ts";
@@ -32,8 +33,8 @@ export interface ViewSource {
 	filter: PanelFilter;
 	/** The extension the command narrowed to, if it named one. */
 	commandFilter?: string;
-	/** Something was changed this session. */
-	dirty: boolean;
+	/** The writes waiting for a reload, so a row can say it is one of them. */
+	pending: readonly PendingWrite[];
 }
 
 /**
@@ -48,15 +49,16 @@ export function modelFor(
 	filtered = true,
 ): PanelModel {
 	const where = filtered && isFiltering(source.filter) ? (row: PanelRow) => rowMatches(row, source.filter) : undefined;
-	if (kind === "skills") {
-		return buildSkillModel({ items: source.items("skills"), index: skills(), agentDir: source.agentDir, where });
-	}
-	return buildPanelModel({
-		items: source.items("extensions"),
-		agentDir: source.agentDir,
-		filter: source.commandFilter,
-		where,
-	});
+	const model =
+		kind === "skills"
+			? buildSkillModel({ items: source.items("skills"), index: skills(), agentDir: source.agentDir, where })
+			: buildPanelModel({
+					items: source.items("extensions"),
+					agentDir: source.agentDir,
+					filter: source.commandFilter,
+					where,
+				});
+	return markPending(model, source.pending);
 }
 
 /**
@@ -92,7 +94,7 @@ export function tallestBody(source: ViewSource): number {
 
 /** The header's attention, over every extension rather than the filter. */
 export function attentionFor(source: ViewSource): SummarySegment[] {
-	return attentionSegments(panelCounts(modelFor(source, "extensions", () => new Map(), false)), source.dirty);
+	return attentionSegments(panelCounts(modelFor(source, "extensions", () => new Map(), false)), source.pending.length);
 }
 
 /** The chips the tab row shows: the filter editor while open, else what applies. */
