@@ -11,7 +11,8 @@
 import type { MarkdownTheme } from "@earendil-works/pi-tui";
 import { sectionDigests } from "../../extensions/plan/doc/digest.ts";
 import { planStepSummary } from "../../extensions/plan/doc/projections.ts";
-import { PlanViewComponent, type PlanViewAction, type PlanViewOptions } from "../../extensions/plan/tui.ts";
+import { reviewModel } from "../../extensions/plan/review/model.ts";
+import { PlanViewComponent, type PlanViewAction, type PlanViewOptions } from "../../extensions/plan/render/tui.ts";
 import { fakeMarkdownTheme, fakeTheme } from "./fakes.ts";
 import type { StoredPlan } from "../../extensions/plan/plans.ts";
 
@@ -62,8 +63,11 @@ export function planReview(
 	const theme = options.theme ?? fakeTheme;
 	const component = new PlanViewComponent({
 		plan: planFixture(content, options.path),
-		baseline: options.baseline === undefined ? undefined : sectionDigests(options.baseline),
-		approval: options.approval ?? { steps: planStepSummary(content).total, setsGoal: true },
+		model: reviewModel({
+			content,
+			...(options.baseline === undefined ? {} : { baseline: sectionDigests(options.baseline) }),
+			approval: options.approval ?? { steps: planStepSummary(content).total, setsGoal: true },
+		}),
 		theme,
 		markdownTheme: options.markdownTheme ?? fakeMarkdownTheme(theme),
 		onClose: (action, refinement) => {

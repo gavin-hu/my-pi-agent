@@ -33,24 +33,23 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../lib/core/text.ts";
-import { clipLine } from "../../lib/tui/fit.ts";
-import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../lib/tui/frame.ts";
-import { editorTheme, paint } from "../../lib/tui/tokens.ts";
-import { isCloseKey, isInterruptKey } from "../../lib/tui/cursor.ts";
-import { ConfirmState } from "../../lib/tui/confirm.ts";
-import { gaugeBar } from "../../lib/tui/gauge.ts";
-import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { plainRule, titleRule } from "../../lib/tui/rules.ts";
-import { emptyState, checkbox } from "../../lib/tui/rows.ts";
-import { planTitle, type StoredPlan } from "./plans.ts";
-import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./doc/digest.ts";
-import type { PlanComment } from "./ledger.ts";
-import { readPlanDocument } from "./doc/projections.ts";
-import { type BandLine, gapBands } from "./doc/contract.ts";
-import { scanDoc } from "./doc/scan.ts";
+import { sanitizeLine } from "../../../lib/core/text.ts";
+import { clipLine } from "../../../lib/tui/fit.ts";
+import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
+import { editorTheme, paint } from "../../../lib/tui/tokens.ts";
+import { isCloseKey, isInterruptKey } from "../../../lib/tui/cursor.ts";
+import { ConfirmState } from "../../../lib/tui/confirm.ts";
+import { gaugeBar } from "../../../lib/tui/gauge.ts";
+import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { plainRule, titleRule } from "../../../lib/tui/rules.ts";
+import { emptyState, checkbox } from "../../../lib/tui/rows.ts";
+import { planTitle, type StoredPlan } from "../plans.ts";
+import { taskMarker } from "../doc/digest.ts";
+import type { PlanComment } from "../ledger.ts";
+import type { BandLine } from "../doc/contract.ts";
+import type { ReviewModel } from "../review/model.ts";
 
-import type { ApprovalEffects } from "./types.ts";
+import type { ApprovalEffects } from "../types.ts";
 
 /** What the user chose from the read/review screen. */
 export type PlanViewAction = "approve" | "refine" | "keep" | "browser" | "cancel" | "interrupt";
@@ -74,18 +73,8 @@ interface BodyCache {
 
 export interface PlanViewOptions {
 	plan: StoredPlan;
-	/** The body to draw when it is not the file's own text: the steps with their rows' progress. */
-	display?: string;
-	/**
-	 * The section digests the previous review of this plan showed, when there was
-	 * one. Used only to mark the sections that changed since then.
-	 */
-	baseline?: SectionDigest[];
-	/**
-	 * What approving will do, so the question says it. Absent from a review that
-	 * cannot approve, and from a frame drawn without an approval behind it.
-	 */
-	approval?: ApprovalEffects;
+	/** Everything the screen draws, from one reading of the plan and the baseline. */
+	model: ReviewModel;
 	theme: Theme;
 	/**
 	 * Called once when the screen closes. `refinement` carries the typed text
@@ -349,24 +338,14 @@ export class PlanViewComponent implements Component {
 		const padding = width >= MIN_PADDED_WIDTH ? BODY_PADDING : 0;
 		const base = this.options.markdownTheme ?? getMarkdownTheme();
 		const theme = planMarkdownTheme(this.theme, base);
-		// The body is the display text — a stored comment reads as the quote it is — while the
-		// marks compare the text the baseline was recorded from. Pairing the two by index is
-		// what keeps a commented section from reading as changed on every review; a parse that
-		// disagreed on the count marks nothing rather than the wrong section.
-		const shown = this.options.display ?? this.options.plan.content;
-		const chunks = scanDoc(planDisplayText(shown)).sections;
-		const flags = changedFlags(this.options.baseline, reviewText(this.options.plan.content));
-		const changed = flags.length === chunks.length ? flags : chunks.map(() => false);
+		const model = this.options.model;
+		const chunks = model.sections;
 		const lines: string[] = [];
 		// What a reader meets first, before the work; the section offsets start below it.
-		const read = readPlanDocument(this.options.plan.content);
-		if (read.ok) {
-			const rows = gapBands(read.document);
-			if (rows.length > 0) lines.push(...promiseLines(this.theme, rows, width, read.document.comments));
-		}
+		if (model.gaps.length > 0) lines.push(...promiseLines(this.theme, model.gaps, width, model.comments));
 		const sections: SectionOffset[] = [];
 		chunks.forEach((chunk, index) => {
-			const moved = changed[index] === true;
+			const moved = chunk.changed;
 			// Markdown pads every line to the full width for backgrounds; this screen
 			// draws no background, so the padding is dropped.
 			const rendered = new Markdown(chunk.text, padding, 0, theme)
@@ -383,7 +362,7 @@ export class PlanViewComponent implements Component {
 			// chunk omits before the next section.
 			if (index < chunks.length - 1 && lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
 		});
-		this.cache = { width, lines, sections, changedCount: changed.filter(Boolean).length };
+		this.cache = { width, lines, sections, changedCount: chunks.filter((chunk) => chunk.changed).length };
 		return this.cache;
 	}
 
@@ -510,7 +489,7 @@ export class PlanViewComponent implements Component {
 		else if (data === "n") this.jumpSection(1);
 		else if (data === "p") this.jumpSection(-1);
 		else if (data === "a") {
-			this.confirm.ask(approvalQuestion(this.options.approval), () => this.options.onClose("approve"));
+			this.confirm.ask(approvalQuestion(this.options.model.approval), () => this.options.onClose("approve"));
 			this.options.requestRender();
 		} else if (data === "r") this.startRefine();
 		else if (data === "w") this.options.onClose("browser");
@@ -536,7 +515,7 @@ export class PlanViewComponent implements Component {
 		const title = sanitizeLine(planTitle(basename(plan.path)));
 
 		const previousWidth = this.cache?.width;
-		const built = plan.content.trim() ? this.build(w) : { width: w, lines: [], sections: [], changedCount: 0 };
+		const built = !this.options.model.empty ? this.build(w) : { width: w, lines: [], sections: [], changedCount: 0 };
 		const body = built.lines;
 		const sections = built.sections;
 		const changedCount = built.changedCount;

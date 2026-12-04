@@ -27,8 +27,9 @@ import {
 	planReviewQuestion,
 	parsePlanReviewOption,
 	refinePrompt,
-} from "./review-prompt.ts";
-import { PlanViewComponent, type PlanViewAction } from "./tui.ts";
+} from "./render/dialog.ts";
+import { PlanViewComponent, type PlanViewAction } from "./render/tui.ts";
+import { reviewModel, type ReviewModel } from "./review/model.ts";
 import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web.ts";
 
 /** A choice from the review screen, with the refinement the screen carried, if any. */
@@ -112,9 +113,7 @@ async function askRefinement(ctx: ExtensionToolContext, language: InteractionLan
 async function askPlanReview(
 	ctx: ExtensionToolContext,
 	plan: StoredPlan,
-	baseline: SectionDigest[] | undefined,
-	approval: ApprovalEffects | undefined,
-	display: string | undefined,
+	model: ReviewModel,
 ): Promise<PlanReviewChoice> {
 	const language = dialogLanguage(ctx);
 	return askHuman<PlanReviewChoice>(ctx, {
@@ -123,9 +122,7 @@ async function askPlanReview(
 				(tui, theme, _keybindings, done) =>
 					new PlanViewComponent({
 						plan,
-						...(display === undefined ? {} : { display }),
-						baseline,
-						approval,
+						model,
 						theme,
 						onClose: (action, refinement) => done({ action, refinement }),
 						requestRender: () => tui.requestRender(),
@@ -150,8 +147,8 @@ async function askPlanReview(
 		// choices, and the digest after it says what is being decided even when the
 		// attachment is never opened.
 		file: { path: plan.path, name: basename(plan.relativePath) },
-		body: display ?? plan.content,
-		note: planReviewDigest(display ?? plan.content, language, isRemoteTurn(ctx)),
+		body: model.body,
+		note: planReviewDigest(model, language, isRemoteTurn(ctx)),
 		timeoutMs: PLAN_REVIEW_TIMEOUT_MS,
 	});
 }
@@ -232,7 +229,13 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// Read the baseline before the screen and mark it after, so what the next
 		// review compares against is the content this one actually showed.
 		const baseline = baselines.reviewed(plan.path);
-		const choice = await askPlanReview(ctx, plan, baseline, options.approval, options.display);
+		const model = reviewModel({
+			content: plan.content,
+			...(options.display === undefined ? {} : { display: options.display }),
+			...(baseline === undefined ? {} : { baseline }),
+			...(options.approval === undefined ? {} : { approval: options.approval }),
+		});
+		const choice = await askPlanReview(ctx, plan, model);
 		baselines.markReviewed(plan.path, plan.content);
 
 		if (choice.action === "approve") return { action: "approve", plan, comments: [] };

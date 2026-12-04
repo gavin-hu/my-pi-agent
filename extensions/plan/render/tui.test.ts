@@ -10,10 +10,10 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth, type TuiMouseEvent } from "@earendil-works/pi-tui";
-import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { coloringTheme, fakeMarkdownTheme, roleSgrTheme } from "../../test/helpers/fakes.ts";
-import { MANY_LINES, SECTIONED_PLAN } from "../../test/helpers/fixtures/plan-view.ts";
-import { planReview, renderReview, REVIEW_TUI } from "../../test/helpers/plan-view.ts";
+import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { coloringTheme, fakeMarkdownTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
+import { MANY_LINES, SECTIONED_PLAN } from "../../../test/helpers/fixtures/plan-view.ts";
+import { planReview, renderReview, REVIEW_TUI } from "../../../test/helpers/plan-view.ts";
 import { PlanViewComponent } from "./tui.ts";
 
 /** A TUI handle stub, for the inline refine editor. */
