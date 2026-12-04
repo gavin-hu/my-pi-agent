@@ -20,14 +20,16 @@ and `/tree`.
 | Make it remember something | say "remember that …" |
 | Make a note the current value of one belief | say what it is about: "remember the test command is bun" |
 | Stop a fact from going stale silently | a status takes an expiry; ask for one, or let the default rule |
-| See what it remembers | `/memory` — the picker, filterable by scope |
-| Edit a note | the picker's edit, or `/memory edit` for the whole file |
-| Forget one note | the picker's delete; the model can also `forget` it |
-| Fold two notes into one | `m` in the picker, or the tool's `merge` with `first`, `second`, `merged` |
-| Remove what has expired | `/memory prune` (behind a confirmation) |
-| Clear a whole scope | `/memory clear` (behind a confirmation) |
-| Find where the files are | `/memory path` |
-| Pick up a hand edit | `/memory reload` |
+| See what it remembers | `/memory` — the picker in the TUI, the same notes as text everywhere else |
+| See only one scope | `s`/Tab in the picker filters it |
+| Edit a note | `e`/Enter on it in the picker |
+| Add a note by hand | `a` in the picker |
+| Forget one note | `d` on it in the picker; the model can also `forget` it |
+| Clear a whole scope | `x` in the picker, behind a confirmation that names the count |
+| Remove what has expired | `x` on that scope, or `d` on the marked note |
+| Fold two notes into one | ask the model to `merge` them, or give them one `key` so the newer wins |
+| Move a note to the other scope | delete it and add it there, or edit the file by hand |
+| Find where the files are | the Reference below names both |
 
 ## Try it
 
@@ -68,8 +70,8 @@ text (or the `[jack] text` a listing shows), in that order.
 
 **Kinds and expiry.** A `policy` is a rule recall must never lose; a `fact` is durable
 knowledge; a `status` is a state of the tree that will go stale — an open question, a line
-count, a card in flight. A status past its `expires` is left out of recall and removed by
-`/memory prune`; nothing live is ever pruned.
+count, a card in flight. A status past its `expires` is left out of recall and marked `expired`
+in the picker, where `d` or `x` removes it; nothing live is ever caught by that.
 
 **Recall.** Notes are injected as a `[MEMORY]` context block before each run, grouped by
 scope and ordered `policy`, then `fact`, then `status` — policies by belief, facts newest
@@ -81,8 +83,15 @@ them; expired statuses are named separately. One last line names any belief a pe
 since this session loaded, so a pane whose fact moved under it can see that it did — never its own
 write, which the session records as it lands it, label or no label.
 
-**The picker.** `/memory` lists notes with their scope, handle and kind; add, edit, forget,
-merge and move are in place, `s`/Tab filters by scope, `r` reloads.
+**The picker.** `/memory` is one command with no arguments: in the TUI it opens a screen that
+lists notes with their scope, handle and kind, and outside it prints the same notes in recall's
+order with a last line naming what recall did not carry. Every act on a note or a store is one
+key on the row under the cursor — `e`/Enter edits it, `d` forgets it, `x` clears the store it
+lives in behind a confirmation — and `a` adds to the filtered scope, `s`/Tab filters, `q`/Esc
+closes. Nothing is keyed for a second row: a merge is the model's `merge` or one `key`, and a
+move is a delete and an add. Notes are re-read from disk every second the screen is open, so an
+external edit lands without a reload key, and a status already past its expiry is marked in its
+row.
 
 **Migration.** A store written before this grammar reads as it always did; ids and fields are
 added the next time a line is rewritten, and the header moves to `v2`. The classification
@@ -99,7 +108,7 @@ pass is by hand, on purpose.
 - A note is matched by text when it has no handle, and text is not unique: two notes reading
   the same are removed together by a `forget`.
 - A store stops taking new notes at 256 KB. Growth past that is refused, and a write that
-  shrinks it always lands — so `forget`, `/memory clear` and a shorter `/memory edit` are the
+  shrinks it always lands — so `forget`, `x` in the picker and a shorter hand edit are the
   way back — while a store that reached the ceiling is still listed, read and injected.
   A note's own ceiling is 500 characters, enforced only on what the tool writes.
 - Two sessions adding a note at the same instant both land: an `add` appends one line rather
