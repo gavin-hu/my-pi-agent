@@ -1,13 +1,9 @@
 /**
  * Membership: who is on the team, and the tool list that follows from it.
  *
- * The join rule is one sentence and three answers — ask while the standing says nothing good,
- * keep a standing the roster still backs under the name asked for, ask again while it does
- * not — and the cases here are its boundaries: the record that aged out, the process that is
- * gone, the host with no session id, the roster that will not read, and the record that holds
- * another name. `onTeam` is the same roster read reduced to the one answer the doors and the
- * tool list need, and `createMemberTools` is that answer spent. What the record says about its
- * own watch is `join-record.test.ts`; the fixture both suites seed is `test/helpers/join-fixture.ts`.
+ * The rule itself is `lib/session/membership.ts`'s, matrix included; these cases are the doors' half — when
+ * a join asks, what a standing keeps, and what the tool list is offered (`join-record.test.ts` takes a
+ * record's own watch).
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -171,11 +167,16 @@ describe("joinTeam", () => {
 		expect(asked).toEqual([{ wake: true }]);
 	});
 
-	test("asks when the pid is this process's but its start token is another process's", async () => {
-		// A pid the machine reused belongs to another process now, and a live record never reaches
-		// the read's own token check: this is the case that has to ask.
+	test("asks when the record's start token belongs to a process the machine reused", async () => {
 		const { session, team, ctx, asked } = joinHarness(temps, {
-			roster: async () => [liveRow({ pid: process.pid, startToken: "0", watching: { armed: true, wake: true } })],
+			roster: async () => [
+				liveRow({
+					pid: process.pid,
+					startToken: "0",
+					lastSeen: NOW - SESSION_TTL_MS - 1,
+					watching: { armed: true, wake: true },
+				}),
+			],
 		});
 		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([{ wake: true }]);
@@ -220,9 +221,17 @@ describe("onTeam", () => {
 		expect(asked).toEqual([]);
 	});
 
-	test("is false for a record whose heartbeat aged out, which the bus still remembers", async () => {
+	test("is true for a record whose heartbeat aged out, because its process is still here", async () => {
+		// The TTL is the bus's belief about heartbeats, not a revocation — as `presenceOf` says of an owner.
 		const { session, ctx, busDir } = joinHarness(temps);
 		liveRecord(busDir, NOW - SESSION_TTL_MS - 1);
+		expect(await onTeam(session, ctx)).toBe(true);
+	});
+
+	test("is false for a record whose process ended, however recent its heartbeat", async () => {
+		const { session, ctx, busDir } = joinHarness(temps);
+		// A pid no machine has: the record says a process that is not running wrote it.
+		writeBusRecord(busDir, { id: ID, label: LABEL, lastSeen: NOW, pid: 999_999 });
 		expect(await onTeam(session, ctx)).toBe(false);
 	});
 
