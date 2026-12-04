@@ -115,12 +115,33 @@ function namedElsewhere(path: string, name: string): string | undefined {
  * edited in rather than a surface: the write boundary needs the hint in `paths`, and no reader
  * opens it. #1234 landed `merge(.pi)` because a hint answered the area rung and, counted as an
  * area other than `lib`, outnumbered the extension's own files.
+ *
+ * One reading serves both halves of the door: {@link readScope} answers the ladder, the surfaces the
+ * paths name and the prefix the title carries, so {@link landScopeProblem} refuses from facts the
+ * derivation already collected rather than from a string it has to recognise back (`#1277`).
  */
 export function landScope(card: Pick<Card, "title" | "paths">): string {
+	return readScope(card).scope;
+}
+
+/** What a card's record says about its surface: one reading, so the ladder and the door agree. */
+interface ScopeReading {
+	/** The scope a subject would carry, by the ladder above. */
+	scope: string;
+	/** The extensions the paths name, once each, in the order the card lists them. */
+	surfaces: string[];
+	/** The surface the title opens with, when it opens with one. */
+	titled: string | undefined;
+}
+
+function readScope(card: Pick<Card, "title" | "paths">): ScopeReading {
 	const paths = card.paths.map(posixPath).filter((path) => !isWorkingDir(path));
 	const names = paths.map(extensionOf).filter((name): name is string => name !== undefined);
-	const [first] = names;
-	if (first !== undefined && names.every((name) => name === first)) {
+	// First-seen order: a refusal names the surfaces in the order the card's own record lists them.
+	const surfaces = [...new Set(names)];
+	const titled = TITLE_SCOPE.exec(card.title)?.[1];
+	const [first] = surfaces;
+	if (first !== undefined && surfaces.length === 1) {
 		// A `test/` ledger rides a card that changes the extension's OWN code, and is the work of one
 		// that does not: no such code plus a root ledger is a sweep, whatever else the card touches.
 		const own = paths.some((path) => extensionOf(path) === first && !path.endsWith(".test.ts"));
@@ -133,36 +154,55 @@ export function landScope(card: Pick<Card, "title" | "paths">): string {
 			// rather than one vote in this count: #1183's `extensions/plan` stood for 34 changed files and
 			// lost 1-to-4 to its riders, while #931's `extensions/wechat/boundary.test.ts` was one file.
 			const whole = paths.includes(`extensions/${first}`);
-			if (whole || names.length >= elsewhere) return first;
+			if (whole || names.length >= elsewhere) return { scope: first, surfaces, titled };
 		}
 	}
 
-	const titled = TITLE_SCOPE.exec(card.title)?.[1];
-	if (titled !== undefined) return titled;
+	const area = paths.map(areaOf).find((named) => named !== undefined);
+	return { scope: titled ?? area ?? "board", surfaces, titled };
+}
 
-	for (const path of paths) {
-		const area = areaOf(path);
-		if (area !== undefined) return area;
-	}
-	return "board";
+/** The sentence every refusal ends with, because no refusal has run a command. */
+const NOTHING_MOVED = "then land again: nothing was fetched or merged.";
+
+/**
+ * Why a card that names two extensions and no surface of its own cannot be landed.
+ *
+ * The retitle is the only remedy: the hint that repairs a helper-only card cannot, because a third
+ * extension leaves the surfaces disagreeing exactly as two did.
+ */
+function surfacesRefusal(surfaces: string[]): string {
+	const named = surfaces.map((name) => `\`${name}\``).join(", ");
+	return `this card names more than one surface — ${named} — and its title names none, so its scope would be whichever path is listed first, and a landed subject cannot be repaired. Retitle it \`<surface>: <what moved>\`, naming the one the work serves, ${NOTHING_MOVED}`;
+}
+
+/** Why a card whose work is all shared helpers cannot be landed, with the two remedies that work for it. */
+function moduleRefusal(scope: string): string {
+	return `this card names no surface: its scope would be \`${scope}\`, and a bullet's scope names the surface a reader looks for, never the module it happens to live in. Retitle it \`<surface>: <what moved>\` — the surface it serves, \`board\`, \`tui\`, \`session-bus\` — or add the \`extensions/<surface>/\` path the work lives under, ${NOTHING_MOVED}`;
 }
 
 /**
- * Why a card names no surface, or `undefined` when it names one.
+ * Why a card cannot be landed, or `undefined` when it names a surface.
  *
- * A bullet's scope names the surface a reader looks for, never the module a change happens to live
- * in (`CONTRIBUTING.md`, "Commit format"), and the area rung above is the one place that can hand
- * back a module: `lib/` is where every shared helper lives, so `lib/workflow/*.ts` alone earns `lib`.
- * #1028 landed `merge(lib)` that way, with the bullet to match, and a landed subject cannot be
- * repaired — so the door refuses instead. The record names its own surface one rung up (`#868`'s
- * title), which is why the remedy is a retitle rather than a guess from the same paths that produced
- * `lib`. `docs` and `test` are left alone: a documented root file and a sweep both name what a
- * reader opens, and `#932`'s fix depends on the second.
+ * Both refusals come from the one reading above, and both run before a command, because a landed
+ * subject cannot be repaired. A card whose work is all shared helpers names no surface: a bullet's
+ * scope names the surface a reader looks for, never the module a change happens to live in
+ * (`CONTRIBUTING.md`, "Commit format"), and `lib/` is every helper's address — `#1028` landed
+ * `merge(lib)` that way, bullet to match. A card whose paths name two extensions and whose title
+ * names none is refused for the same reason one rung earlier: the area rung would hand back
+ * whichever area came first in its `paths`, so `#1277`'s `lib/session` earned `lib` while the same
+ * card with its `docs/extensions/session-bus.md` listed first would have landed `merge(docs)`.
+ * The `extensions/<surface>/` hint that repairs a helper-only card cannot repair that one, because
+ * a third extension leaves the surfaces disagreeing exactly as two did, so its one remedy is the
+ * retitle (`#868`) both refusals already name. `docs` and `test` are left alone — a documented root
+ * file and a sweep both name what a reader opens, and `#932`'s fix depends on the second — which is
+ * why the refusal stops where one extension does.
  */
 export function landScopeProblem(card: Pick<Card, "title" | "paths">): string | undefined {
-	const scope = landScope(card);
+	const { scope, surfaces, titled } = readScope(card);
+	if (surfaces.length > 1 && titled === undefined) return surfacesRefusal(surfaces);
 	if (scope !== MODULE_AREA) return undefined;
-	return `this card names no surface: its scope would be \`${scope}\`, and a bullet's scope names the surface a reader looks for, never the module it happens to live in. Retitle it \`<surface>: <what moved>\` — the surface it serves, \`board\`, \`tui\`, \`session-bus\` — or add the \`extensions/<surface>/\` path the work lives under, then land again: nothing was fetched or merged.`;
+	return moduleRefusal(scope);
 }
 
 /**
