@@ -285,10 +285,14 @@ export async function isIgnored(pi: ExtensionAPI, dir: string, path: string): Pr
 	return undefined;
 }
 
-/** Porcelain status lines for a working tree; empty when clean. */
-export async function statusEntries(pi: ExtensionAPI, dir: string): Promise<string[]> {
+/**
+ * Porcelain status lines for a working tree: empty when clean, and `undefined` when git refused to
+ * answer. A refusal is not an empty answer — a caller that resets or removes on "clean" must not be
+ * told a tree is clean because `git status` could not run (a held index, a permission, a submodule).
+ */
+export async function statusEntries(pi: ExtensionAPI, dir: string): Promise<string[] | undefined> {
 	const result = await git(pi, ["status", "--porcelain"], dir);
-	if (result.code !== 0) return [];
+	if (result.code !== 0) return undefined;
 	return result.stdout.split("\n").filter((line) => line.trim().length > 0);
 }
 
@@ -366,7 +370,8 @@ export async function submoduleChanges(pi: ExtensionAPI, dir: string): Promise<{
 }
 
 export interface WorkInspection {
-	dirty: string[];
+	/** Porcelain entries, or undefined when git refused to answer — which is not the same as clean. */
+	dirty: string[] | undefined;
 	/**
 	 * Commits the checkout or `branch` holds that `base` does not, counted together so a
 	 * detached HEAD cannot hide the branch's work or the other way around. Undefined when
@@ -376,7 +381,7 @@ export interface WorkInspection {
 	sub: { known: boolean; count: number };
 	/** Any uncommitted change, counted commit ahead of `base`, or submodule change. */
 	hasWork: boolean;
-	/** Something could not be inspected (submodules, or the commit count), so "clean" is unverified. */
+	/** Something could not be inspected (status, submodules, or the commit count), so "clean" is unverified. */
 	unverifiable: boolean;
 }
 
@@ -404,8 +409,8 @@ export async function inspectWork(
 		dirty,
 		ahead,
 		sub,
-		unverifiable: !sub.known || (base !== undefined && ahead === undefined),
-		hasWork: dirty.length > 0 || (ahead ?? 0) > 0 || sub.count > 0,
+		unverifiable: dirty === undefined || !sub.known || (base !== undefined && ahead === undefined),
+		hasWork: (dirty?.length ?? 0) > 0 || (ahead ?? 0) > 0 || sub.count > 0,
 	};
 }
 
