@@ -18,7 +18,7 @@
  * stands — refusing it would undo a legitimate write over a fact about paths.
  *
  * The claim is per session, and the bus drops a session's claims when it stops, so a resumed
- * session re-claims once (`reclaimHeld`) rather than on every turn.
+ * session re-claims its own at the turn start (`reconcileClaims`) rather than on every write.
  *
  * A release frees the writer's claims and nobody else's — `releasePaths` names a session — so a
  * card taken out of `execute` by another one keeps the holder's claims until that holder stops.
@@ -118,6 +118,56 @@ export async function reclaimHeld(
 		if (clause !== undefined) failed.push(`${cardRef(card.id)}: ${clause}`);
 	}
 	return failed.length === 0 ? undefined : failed.join("; ");
+}
+
+/**
+ * The turn start's one write over a session's own claims, in both directions: what it is executing is
+ * claimed again, and what it has finished stops claiming.
+ *
+ * The two halves answer one state each, and both are the record's rather than the bus's. A process
+ * that ended with cards in `execute` holds nothing on a new bus, so they are taken back (#1063). A
+ * card that left `execute` — the seat landed it, the holder closed it — claims nothing by this
+ * module's own rule, but the release that rule asks for is the *writer's*, and the seat that lands a
+ * peer's card is not the session that claimed it. So the paths are freed here, by the session that
+ * holds the card, at the one moment every session has: its own turn start. Without this the paths
+ * wait on the sweep, which a live pane's heartbeat postpones for as long as it runs — the pen blocked
+ * the next card in an area it had already landed.
+ *
+ * `undefined` is the ordinary answer, as it is for the re-claim: no bus, nothing held, nothing to
+ * free. The clauses are the failures a reader has to act on, in the order the writes happened.
+ */
+export async function reconcileClaims(
+	claims: Claims,
+	ctx: ExtensionContext,
+	mine: readonly Card[],
+): Promise<string | undefined> {
+	const reclaimed = await reclaimHeld(claims, ctx, mine);
+	const released = await releaseFinished(claims, ctx, mine);
+	return [reclaimed, released].filter((clause): clause is string => clause !== undefined).join("; ") || undefined;
+}
+
+/**
+ * Free the paths of the cards this session holds that are not in `execute`, and say nothing else.
+ *
+ * A path an executing card of the same session still names is kept: two cards may name one area, and
+ * a batch that freed it would take away what the other one is working in. `notOwned` is silence
+ * rather than a clause, unlike a crossing's tail — there the reader is the peer who is blocked, and
+ * here it is the session that just tidied up, for whom "that was never yours" is not news. A bus
+ * that refused is the one answer worth carrying.
+ */
+export async function releaseFinished(
+	claims: Claims,
+	ctx: ExtensionContext,
+	mine: readonly Card[],
+): Promise<string | undefined> {
+	if (!claims.loaded()) return undefined;
+	const working = new Set(mine.filter((card) => card.lane === "execute").flatMap((card) => card.paths));
+	const finished = [...new Set(mine.filter((card) => card.lane !== "execute").flatMap((card) => card.paths))].filter(
+		(path) => !working.has(path),
+	);
+	if (finished.length === 0) return undefined;
+	const answer = await claims.release(ctx, finished).catch(failedClaim);
+	return answer.ok ? undefined : `paths not released (${sanitizeLine(answer.error)})`;
 }
 
 /** What the two-ask crossing took, and what a peer held. */
