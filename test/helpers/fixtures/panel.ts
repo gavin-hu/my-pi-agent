@@ -129,7 +129,6 @@ export function buildPanel(options: {
 		viewportRows: options.rows ?? 24,
 		requestRender: () => {},
 		skills: () => options.skillIndex?.() ?? new Map(),
-		reload: () => {},
 		onClose: () => {
 			closed += 1;
 		},

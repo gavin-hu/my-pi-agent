@@ -18,7 +18,7 @@ import { settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 
 describe("PanelComponent settings actions", () => {
-	test("names the reset and JSON keys, and offers no group key in the hint row", () => {
+	test("names the reset key, and documents Enter for the JSON pane", () => {
 		const { component } = buildPanel({ items: [], section: "settings" });
 
 		const text = component.render(140).join("\n");
@@ -28,12 +28,12 @@ describe("PanelComponent settings actions", () => {
 		component.handleInput("?");
 		const help = component.render(140).join("\n");
 		expect(help).toContain("Move to the next or previous row");
-		const json = help.split("\n").find((line) => line.includes("Show the section it lives in")) ?? "";
+		const json = help.split("\n").find((line) => line.includes("bytefly.json")) ?? "";
 		expect(
 			json
 				.slice(json.lastIndexOf("╎") + 1)
 				.trimStart()
-				.startsWith("J "),
+				.startsWith("Enter "),
 		).toBe(true);
 	});
 
@@ -84,7 +84,7 @@ describe("PanelComponent settings actions", () => {
 		});
 
 		focusPanel(component, "Resume after a job");
-		component.handleInput("J");
+		component.handleInput("\r");
 
 		const text = component.render(120).join("\n");
 		expect(text).toContain("── job");
@@ -104,7 +104,7 @@ describe("PanelComponent settings actions", () => {
 		});
 
 		focusPanel(component, "Resume after a job");
-		component.handleInput("J");
+		component.handleInput("\r");
 		expect(component.render(120).join("\n")).toContain('"wakeOnFinish": true');
 
 		component.handleInput("g");
@@ -120,7 +120,7 @@ describe("PanelComponent settings actions", () => {
 		const { component } = buildPanel({ items: [], section: "settings" });
 
 		focusPanel(component, "Startup screen");
-		component.handleInput("J");
+		component.handleInput("\r");
 
 		const text = component.render(120).join("\n");
 		expect(text).toContain("bytefly.json has no section");
@@ -185,7 +185,7 @@ describe("PanelComponent settings review", () => {
 		});
 
 		focusPanel(component, "Resume after a job");
-		component.handleInput("J");
+		component.handleInput("\r");
 
 		const text = component.render(140).join("\n");
 		expect(text).toContain("── job");
@@ -225,7 +225,7 @@ describe("PanelComponent settings review", () => {
 		const { component } = buildPanel({ items: [], section: "settings", settings: surface });
 
 		focusPanel(component, "Desktop notifications");
-		component.handleInput("J");
+		component.handleInput("\r");
 
 		expect(component.render(120).join("\n")).toContain("Saved · reload to apply");
 	});
@@ -241,7 +241,7 @@ describe("PanelComponent settings review", () => {
 		});
 
 		focusPanel(component, "Resume after a job");
-		component.handleInput("J");
+		component.handleInput("\r");
 
 		expect(component.render(120).join("\n")).toContain("… 11 more lines");
 	});
@@ -250,7 +250,7 @@ describe("PanelComponent settings review", () => {
 		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { notify: { enabled: true } } });
 
 		focusPanel(component, "Desktop notifications");
-		component.handleInput("J");
+		component.handleInput("\r");
 		component.handleInput("g");
 
 		const text = component.render(120).join("\n");
@@ -290,7 +290,7 @@ describe("PanelComponent settings review", () => {
 		expect(lines.join("\n")).toContain("unsaved changes");
 
 		focusPanel(dirty, "Desktop notifications");
-		dirty.handleInput("J");
+		dirty.handleInput("\r");
 		const withJson = dirty.render(80);
 		expect(withJson.length).toBeLessThanOrEqual(8);
 		expect(withJson.join("\n")).toContain("unsaved changes");

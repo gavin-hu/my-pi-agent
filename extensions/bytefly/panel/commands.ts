@@ -273,13 +273,6 @@ async function mountPanel(
 				viewportRows: () => tui.terminal?.rows,
 				requestRender: () => tui.requestRender(),
 				skills: () => loadSkills(resolveSkillPaths(discovery), cwd, agentDir),
-				reload: async () => {
-					// The reload takes the session, so the screen asks first and says
-					// what will change; a refusal leaves the dock exactly as it was.
-					const reload = await ctx.ui.confirm("Reload to apply changes?", "Changes take effect after a reload.");
-					if (!reload) return;
-					await ctx.reload();
-				},
 				onClose: () => {
 					// A late error falls back to the transcript, never a disposed screen.
 					holder.current = undefined;

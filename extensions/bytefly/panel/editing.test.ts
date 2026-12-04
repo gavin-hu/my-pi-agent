@@ -116,11 +116,11 @@ describe("PanelComponent text editing", () => {
 		expect(selectedLine(component)).toContain("sam▏");
 	});
 
-	test("Enter opens the editor on the stored value, with the caret at its end", () => {
+	test("Space opens the editor on the stored value, with the caret at its end", () => {
 		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { teammates: ["sam"] } } });
 
 		focusPanel(component, "Teammates");
-		component.handleInput("\r");
+		component.handleInput(" ");
 
 		const text = component.render(80).join("\n");
 		expect(text).toContain("sam▏");
@@ -133,7 +133,7 @@ describe("PanelComponent text editing", () => {
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
 		focusPanel(component, "Teammates");
-		component.handleInput("\r");
+		component.handleInput(" ");
 		component.handleInput("\u0015");
 		component.handleInput("sam");
 		component.handleInput("\r");
@@ -152,7 +152,7 @@ describe("PanelComponent text editing", () => {
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
 		focusPanel(component, "Teammates");
-		component.handleInput("\r");
+		component.handleInput(" ");
 		component.handleInput("9");
 		component.handleInput("\u001b");
 		await settle();
@@ -167,7 +167,7 @@ describe("PanelComponent text editing", () => {
 		const { component } = buildPanel({ items: [], section: "settings", settings: refusing });
 
 		focusPanel(component, "Teammates");
-		component.handleInput("\r");
+		component.handleInput(" ");
 		component.handleInput("9");
 		component.handleInput("\r");
 		await settle();
@@ -180,7 +180,7 @@ describe("PanelComponent text editing", () => {
 		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { board: { wip: { plan: 1 } } } });
 
 		focusPanel(component, "Plan limit");
-		component.handleInput("\r");
+		component.handleInput(" ");
 		component.handleInput("\u001b[D");
 		component.handleInput("2");
 		expect(component.render(80).join("\n")).toContain("2▏1");
@@ -199,7 +199,7 @@ describe("PanelComponent text editing", () => {
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
 		focusPanel(component, "Teammates");
-		component.handleInput("\r");
+		component.handleInput(" ");
 		component.handleInput("\u0015");
 		component.handleInput("\x1b[200~a.b\x1b[201~");
 
