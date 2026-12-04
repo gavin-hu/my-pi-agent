@@ -120,6 +120,10 @@ const fleetTemplate = String.raw`(function () {
   function agentCard(agent, view, needs) {
     var card = el("li", "bf-row " + N.agent);
     card.setAttribute("data-state", agent.state);
+    // The turn is a second fact, so it gets its own attribute: presence owns the card's paper, and a
+    // rule keyed on a state of "working" could never match — the state carries presence, and the turn
+    // is a boolean beside it (lib/team/tab.ts, believed only on a live session).
+    if (agent.working) card.setAttribute("data-working", "1");
     if (agent.lead) card.setAttribute("data-lead", "1");
     // The team's word for the session, through the one resolver every surface names a session with —
     // and the address the frame carries (a build before #1060 has only that) when no slot backs it.
