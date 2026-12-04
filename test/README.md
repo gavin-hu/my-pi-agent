@@ -627,7 +627,8 @@ Rules:
   table-driven suite hides its count — so the line count stands in for the 40 cases
   this rule used to name.
 - A card's `verify` names the size gate its work moves: a module past
-  `module-sizes.test.ts`'s 600, a suite past `suite-sizes.test.ts`'s 400. A spot-check
+  `module-sizes.test.ts`'s 600, a suite past `suite-sizes.test.ts`'s 400, a directory past
+  `module-sizes.test.ts`'s 25 source modules. A spot-check
   runs both gates before the card's own line, serially and in the same tree, and refuses
   the sign when either is red, naming the gate and its tail; the sign still records the
   card's own command, so a changed `verify` cannot ride an old result. A tree without
