@@ -20,7 +20,7 @@ import {
 	normalizeContractField,
 	normalizeInstruction,
 } from "./contract.ts";
-import { isSign, isSignRequest } from "./sign.ts";
+import { isSign, isSignRequest, promiseEvidence } from "./sign.ts";
 import {
 	accepted,
 	applyOp,
@@ -75,13 +75,17 @@ describe("the required verify line", () => {
 		expect(contractComplete(LEGACY)).toBe(false);
 	});
 
-	test("rides a change like any other contract line, so the sign goes with it", () => {
+	test("rides a change like any other contract line, so the sign stops speaking", () => {
 		// The failure this line exists to prevent: a spot-check that ran the old command standing
 		// as evidence for a promise the card no longer makes.
 		const approved = { ...COMPLETE, approved: { by: "lead", at: 5 } };
 		const renamed = mergedContract(approved, { verify: "bun test" });
 		expect(renamed.verify).toBe("bun test");
-		expect(renamed.approved).toBeUndefined();
+		// The record is kept; the digest is what answers whether it still speaks (#1326).
+		expect(renamed.approved).toEqual(approved.approved);
+		expect(promiseEvidence({ contract: renamed, planPath: "plan.md" })).not.toBe(
+			promiseEvidence({ contract: approved, planPath: "plan.md" }),
+		);
 		// And a write that changes nothing else keeps it where it was.
 		expect(mergedContract(approved, {}).verify).toBe("bun run check");
 	});
@@ -116,11 +120,19 @@ describe("an approval", () => {
 		expect(contractApproved({ ...COMPLETE, approved: { by: "billing-lead", at: 1 } })).toBe(true);
 	});
 
-	test("an edited line drops the sign, because it named a wording", () => {
+	test("an edited line stops the sign speaking, because it named a wording", () => {
 		const approved = { ...COMPLETE, approved: { by: "billing-lead", at: 1 } };
 		const reworded = mergedContract(approved, { scopeOut: "no refunds" });
-		expect(reworded).toEqual({ goal: "g", acceptance: "a", scopeOut: "no refunds", verify: "bun run check" });
-		expect(reworded.approved).toBeUndefined();
+		expect(reworded).toEqual({
+			goal: "g",
+			acceptance: "a",
+			scopeOut: "no refunds",
+			verify: "bun run check",
+			approved: approved.approved,
+		});
+		expect(promiseEvidence({ contract: reworded, planPath: "plan.md" })).not.toBe(
+			promiseEvidence({ contract: approved, planPath: "plan.md" }),
+		);
 	});
 
 	test("merging keeps every line it was not given", () => {
