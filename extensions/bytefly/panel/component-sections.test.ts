@@ -197,17 +197,25 @@ describe("PanelComponent sections", () => {
 		expect(text).toContain(" pending");
 	});
 
-	test("changes the focused setting with Space, and leaves Enter to the JSON pane", async () => {
+	test("keeps Space the one editor, and Enter the one growth", async () => {
 		const settings = fakeSettingsSurface();
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", settings: settings.surface });
 
 		focusPanel(component, "Desktop notifications");
+		const collapsed = component.render(120).join("\n");
 		component.handleInput("\r");
 		await settle();
 		await settle();
 
-		// Enter is details everywhere now, so it shows the row's section instead of changing it.
+		// Enter is the same growth as on a list row: details, never a write, and its own state.
 		expect(settings.changes).toEqual([]);
+		const grown = component.render(120).join("\n");
+		expect(grown).not.toBe(collapsed);
+
+		// The same key again puts it back, which is one state rather than a second flag.
+		component.handleInput("\r");
+		await settle();
+		expect(component.render(120).join("\n")).toBe(collapsed);
 
 		component.handleInput(" ");
 		await settle();

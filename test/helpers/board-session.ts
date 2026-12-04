@@ -13,6 +13,7 @@ import { type BoardSession, openBoardSession } from "../../extensions/board/doma
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";
 import { createFakePi } from "./fakes.ts";
+import { stubDeferred } from "./board.ts";
 
 /** The clock every case in these suites reads. */
 export const NOW = 42_000;
@@ -24,7 +25,12 @@ export function offlinePi() {
 
 /** A runtime over a temp agent directory and a fixed clock; `pid` is the process a `/new` left. */
 export function openSession(agentDir: string, pid?: number) {
-	return openBoardSession(offlinePi().pi, { now: () => NOW, agentDir, ...(pid === undefined ? {} : { pid }) });
+	return openBoardSession(offlinePi().pi, {
+		now: () => NOW,
+		agentDir,
+		defer: stubDeferred(),
+		...(pid === undefined ? {} : { pid }),
+	});
 }
 
 /** A repository whose project document states `names` as its team, led by `lead` when one is given. */

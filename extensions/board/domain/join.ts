@@ -63,7 +63,7 @@ export type { TeamState } from "./session.ts";
  * liveness is judged by, and the records are the bus's word for this repository — read with this
  * machine named, so the pid in one of them can be compared with this process at all.
  */
-export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now">;
+export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now" | "defer">;
 
 /**
  * The names a take may choose from, read from this repository in one pass.
@@ -360,7 +360,7 @@ export function createMemberTools(
  */
 export async function membershipAt(session: JoinSession, ctx: ExtensionContext): Promise<Membership> {
 	// Deferred for the reason `who()` is: a join is the call that needs the host's answer, not a start.
-	const { sessionIdOf } = await import("../../../lib/session/self.ts");
+	const { sessionIdOf } = await session.defer.self.get();
 	const id = sessionIdOf(ctx);
 	if (id === undefined) return { kind: "unknown", why: "no-session-id" };
 	let roster: RosterSession[] | undefined;

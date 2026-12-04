@@ -193,6 +193,8 @@ describe("the focused row's block", () => {
 		});
 
 		expect(collapsed.length).toBeLessThan(expanded.length);
+		// The last line that fitted says the sentence continues, rather than ending mid-word.
+		expect(collapsed.at(-1)).toContain("more line");
 		for (const line of [...collapsed, ...expanded]) expect(visibleWidth(line)).toBeLessThanOrEqual(46);
 	});
 

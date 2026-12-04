@@ -54,10 +54,10 @@ export function messagePaths(message: BusMessage): string {
  * middle of, because the mark is what a caller acts on. And an idle peer is every peer, so a word on
  * every row would say nothing.
  *
- * Here rather than in `lib/session/roster.ts`, which owns the mark: the roster is at the line bar,
- * and a module the entry pays for before its first draw is a budget that may only fall. This is the
- * bus's row vocabulary — `peerMark` is still the roster's — so it costs the registration graph
- * nothing, and a second screen that wants it lifts it then.
+ * Here rather than in `lib/session/roster.ts`, which owns the mark: a module the entry pays for
+ * before its first draw is a budget that may only fall. This is the bus's row vocabulary —
+ * `peerMark` is still the roster's — so it costs the registration graph nothing, and a second
+ * screen that wants it lifts it then.
  */
 export type PresenceWord = PeerMark | "working";
 
