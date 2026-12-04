@@ -13,11 +13,13 @@ import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { WorktreeCancelledError } from "./errors.ts";
 import {
 	branchExists,
+	claimLock,
 	commitsAhead,
 	currentBranch,
 	fetchPrRef,
 	hasCommits,
 	isIgnored,
+	liveLockSentence,
 	mergeBase,
 	parsePrReference,
 	type PrReference,
@@ -35,6 +37,7 @@ import {
 	clearConfigCache,
 	getActive,
 	isGitignoreOffered,
+	lockSelfFor,
 	markGitignoreOffered,
 	publishWorktree,
 	setActive,
@@ -175,11 +178,9 @@ export async function enterWorktree(
 	// with `reset --hard`: claim it before deciding anything, on the one rule a restore also uses.
 	// A lock whose owner is gone is taken over, as `prune` does, and so is this process's own lock
 	// under an id a `/new` replaced — the reason carries the pair, so the pid is not the question.
-	// Deferred: the entry's static graph is at its budget, and an enter that creates a tree has
-	// nothing to claim until the tail, below.
-	const { claimLock, liveLockSentence } = await import("./locks.ts");
+	const self = lockSelfFor(ctx);
 	const claim = existed
-		? await claimLock(pi, ctx, root, target, { whenUnlocked: createdByUs ? "claim" : "leave" })
+		? await claimLock(pi, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" })
 		: undefined;
 	if (claim?.status === "refused") {
 		throw new Error(
@@ -263,7 +264,7 @@ export async function enterWorktree(
 	// A tree that did not exist had nothing to claim before `worktree.add`, so its claim is written
 	// now; one that existed was claimed, or deliberately left, above. The state records the reason
 	// only when the lock is really there.
-	const claimed = claim ?? (await claimLock(pi, ctx, root, target, { whenUnlocked: createdByUs ? "claim" : "leave" }));
+	const claimed = claim ?? (await claimLock(pi, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" }));
 	if (claimed.status === "held") state.lockReason = claimed.reason;
 	setActive(state);
 	setBaseCwd(ctx.cwd);

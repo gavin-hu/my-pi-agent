@@ -15,7 +15,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { testConfig } from "../../test/helpers/fixtures/worktree.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
-import { RECONCILE_GIT_MS, claimLock, reconcileOwnLocks } from "./locks.ts";
+import { claimLock } from "./git.ts";
+import { RECONCILE_GIT_MS, reconcileOwnLocks } from "./locks.ts";
 import { ENV_ROOT } from "./runtime.ts";
 
 /** One call the reconcile made, as the seam saw it. */
@@ -115,6 +116,9 @@ describe("the claim a binding makes", () => {
 		return calls.filter((call) => call.args[0] === "worktree").map((call) => call.args.slice(0, 2).join(" "));
 	}
 
+	/** The session the claim is made for: what `lockSelfFor` hands `claimLock` in a real start. */
+	const SELF = { pid: process.pid, sessionId: "this-session" };
+
 	test("a tree recorded by a session that is gone is claimed under the one running now", async () => {
 		// The restore case: the branch still says this session is isolated, and the lock names a
 		// session id this process no longer runs. Without the claim the tree stays open, and a
@@ -124,7 +128,7 @@ describe("the claim a binding makes", () => {
 		const standing = realPathOfNearest(join(root, testConfig().dir, "standing"));
 		mkdirSync(standing, { recursive: true });
 
-		const claim = await claimLock(pi, startCtx(root), root, standing);
+		const claim = await claimLock(pi, root, standing, SELF);
 
 		expect(claim).toMatchObject({
 			status: "held",
@@ -141,7 +145,7 @@ describe("the claim a binding makes", () => {
 		const standing = realPathOfNearest(join(root, testConfig().dir, "standing"));
 		mkdirSync(standing, { recursive: true });
 
-		const claim = await claimLock(pi, startCtx(root), root, standing);
+		const claim = await claimLock(pi, root, standing, SELF);
 
 		expect(claim.status).toBe("refused");
 		expect(claim.held).toBe(`pi:${process.ppid}:peer-session`);
