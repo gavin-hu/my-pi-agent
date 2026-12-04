@@ -69,11 +69,11 @@ export function worktreeRows(snapshot: WorktreeSnapshot): WorktreeRow[] {
 	return rows;
 }
 
-/** The glyph and its role: a missing checkout is the error, dirty work the warning. */
+/** The glyph and its role: a missing checkout is the error, unread or dirty work the warning. */
 function rowGlyph(status: CheckoutStatus | undefined): { char: string; role: TuiRole } {
 	if (!status) return { char: GLYPHS.worktree, role: "info" };
 	if (status.state === "missing") return { char: GLYPHS.cross, role: "bad" };
-	if (status.state === "dirty") return { char: GLYPHS.warn, role: "warn" };
+	if (status.state === "dirty" || status.state === "unknown") return { char: GLYPHS.warn, role: "warn" };
 	if (status.merged) return { char: GLYPHS.check, role: "ok" };
 	return { char: GLYPHS.branch, role: "info" };
 }
@@ -185,7 +185,13 @@ export class WorktreeListComponent extends DockListScreen<WorktreeRow> {
 			lines.push("state   entered by path; this session does not manage it");
 		} else {
 			if (status.head) lines.push(`head    ${status.head.slice(0, 7)}`);
-			const bits = [status.state === "dirty" ? `dirty (${status.changed} changed)` : "clean"];
+			const bits = [
+				status.state === "dirty"
+					? `dirty (${status.changed ?? 0} changed)`
+					: status.state === "unknown"
+						? "status unread"
+						: "clean",
+			];
 			if (status.ahead > 0) bits.push(`${status.ahead} ahead`);
 			if (status.behind > 0) bits.push(`${status.behind} behind`);
 			// The row says it too, and for the same reason: a merged mark is a claim that work

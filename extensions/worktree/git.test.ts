@@ -416,7 +416,7 @@ describe.skipIf(!runSlowSuites)("git plumbing", () => {
 		expect(await worktreeExists(pi, dir)).toBe(true);
 
 		writeFileSync(join(dir, "dirty.txt"), "x");
-		expect((await statusEntries(pi, dir)).length).toBeGreaterThan(0);
+		expect((await statusEntries(pi, dir))?.length).toBeGreaterThan(0);
 
 		expect(await lockWorktree(pi, repo, dir, "pi:1:test")).toBe(true);
 		let managed = await listManagedWorktrees(pi, repo, testConfig());
@@ -458,7 +458,7 @@ describe.skipIf(!runSlowSuites)("git plumbing", () => {
 		// Remove the checkout but keep the branch, then attach it again.
 		expect((await worktreeRemove(pi, attachRepo, dir, false)).ok).toBe(true);
 		expect((await worktreeAdd(pi, attachRepo, dir, "worktree-attach", "HEAD", false)).ok).toBe(true);
-		expect((await statusEntries(pi, dir)).length).toBe(0);
+		expect((await statusEntries(pi, dir))?.length).toBe(0);
 	});
 
 	test("counts commits ahead of the merge base", async () => {

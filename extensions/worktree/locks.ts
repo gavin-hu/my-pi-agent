@@ -14,6 +14,13 @@
  *
  * Releasing is not deleting. A tree with work keeps it — `prune` asks `inspectWork` before it
  * removes anything — so unlocking one a `/new` abandoned is what lets the next sweep do its job.
+ *
+ * The claim those two read is `claimLock` in `git.ts`, beside the lock's own predicates: three
+ * callers ask the same four questions of a tree — is it ours, is a live peer in it, is the lock
+ * stale, is it open — and the answers decide whether a session is protected. A restore asks them for
+ * the tree it was already standing in, which had no answer before: `/resume` re-bound a recorded
+ * worktree and left it locked by a process that no longer runs, so a peer's prune could sweep it
+ * away mid-task.
  */
 
 import { basename } from "node:path";
@@ -21,8 +28,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isInside } from "../../lib/core/path.ts";
 import { settingsRootFor } from "../../lib/repo-key.ts";
 import { loadConfig } from "./config.ts";
-import { listManagedWorktrees, lockWorktree, replacedSessionOf, unlockWorktree } from "./git.ts";
-import { lockReasonFor, lockSelfFor, ENV_ROOT } from "./runtime.ts";
+import { claimLock, listManagedWorktrees, replacedSessionOf, unlockWorktree } from "./git.ts";
+import { lockSelfFor, ENV_ROOT } from "./runtime.ts";
 
 /** The names in a sentence: one path as itself, several separated, because a notice is one line. */
 function listed(paths: readonly string[]): string {
@@ -87,15 +94,16 @@ export async function reconcileOwnLocks(pi: ExtensionAPI, ctx: ExtensionContext)
 		const lock = entry.locked;
 		if (lock === undefined || replacedSessionOf(lock, self) === undefined) continue;
 		const held = isInside(entry.path, standing ?? ctx.cwd);
-		await unlockWorktree(pi, root, entry.path, deadline);
 		if (held) {
 			// The tree this session stands in keeps a lock, under the reason it runs as now. A lock that
 			// will not take is the one outcome the notice must carry: the tree is open until the next
 			// start, and silence there is exactly the state this module exists to prevent.
-			if (await lockWorktree(pi, root, entry.path, lockReasonFor(ctx), deadline)) renewed.push(entry.path);
+			const claim = await claimLock(pi, root, entry.path, self, { git: deadline, held: lock });
+			if (claim.status === "held") renewed.push(entry.path);
 			else failed.push(entry.path);
 			continue;
 		}
+		await unlockWorktree(pi, root, entry.path, deadline);
 		released.push(entry.path);
 	}
 	return reconciled(renewed, released, failed);

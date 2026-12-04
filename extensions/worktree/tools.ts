@@ -40,6 +40,7 @@ import {
 } from "./lifecycle.ts";
 import { formatWorktreeStatus, statusMarks, worktreeLabel } from "./status.ts";
 import { getActive, getInactiveOverrides } from "./runtime.ts";
+import { type Handoff, handoffLines } from "./handoff.ts";
 import type { WorktreeState } from "./state.ts";
 
 /**
@@ -69,8 +70,17 @@ const WorktreeParams = Type.Object({
 			description: "`enter`: absolute or repo-relative path of an existing worktree to enter instead of creating one.",
 		}),
 	),
-	remove: Type.Optional(Type.Boolean({ description: "`exit`: force removal (or keep when false) without prompting." })),
+	remove: Type.Optional(
+		Type.Boolean({
+			description: "`exit`: remove the worktree when nothing would be lost; one holding uncommitted files is kept.",
+		}),
+	),
 	keepBranch: Type.Optional(Type.Boolean({ description: "`exit`: keep the worktree branch when removing." })),
+	force: Type.Optional(
+		Type.Boolean({
+			description: "`exit`: remove it even so, discarding uncommitted files; the branch is kept.",
+		}),
+	),
 });
 
 /** The fields one action reads, so a test or a caller can name them without the whole schema. */
@@ -80,6 +90,7 @@ export type WorktreeArgs = {
 	path?: string;
 	remove?: boolean;
 	keepBranch?: boolean;
+	force?: boolean;
 };
 
 /**
@@ -122,7 +133,7 @@ export interface WorktreeActive {
  */
 export type WorktreeDetails =
 	| { action: "enter"; state: WorktreeState }
-	| { action: "exit"; state: WorktreeState; removed?: boolean; handoff?: string }
+	| { action: "exit"; state: WorktreeState; removed?: boolean; handoff?: Handoff }
 	| { action: "list"; active: WorktreeActive | null; inactiveOverrides: string[]; managed: WorktreeRow[] }
 	| { action: "prune"; removed: string[]; kept: string[] };
 
@@ -135,7 +146,7 @@ export function worktreeSubject(args: Partial<WorktreeArgs>): string {
 		case "enter":
 			return `enter ${args.name ?? args.path ?? ""}`.trimEnd();
 		case "exit":
-			return args.remove === true ? "exit (remove)" : "exit";
+			return args.force === true ? "exit (discard)" : args.remove === true ? "exit (remove)" : "exit";
 		case "prune":
 			return "prune";
 		default:
@@ -200,7 +211,9 @@ function resultLines(
 			},
 		];
 		// The handoff is the next person's instruction, so it keeps its lines when there are any.
-		for (const line of (details.handoff ?? "").split("\n")) {
+		// It arrives as the facts, not as prose: the lines are this block's to draw, and the
+		// sentence the model reads is `exit`'s output.
+		for (const line of details.handoff ? handoffLines(details.handoff) : []) {
 			if (line.trim() !== "") lines.push({ text: paint(theme, "meta", line) });
 		}
 		return lines;
@@ -229,10 +242,9 @@ export function registerTools(pi: ExtensionAPI): void {
 		description:
 			"An isolated git worktree for this session. `enter` creates one on its own branch (or enters an existing " +
 			"checkout) and switches the session's working directory into it; `exit` leaves it and returns to the main " +
-			"checkout, removing it when clean and asking when it holds work; `list` reports whether the session is " +
-			"isolated, its path and branch, the inactive overrides, and the managed worktrees on disk; `prune` removes " +
-			"the managed worktrees that are clean, have no new commits, are not the current one, are not locked by a " +
-			"live process, and are older than the configured age. Every field but `action` says which action reads it.",
+			"checkout; `list` reports the isolation, its path and branch, the inactive overrides, and every managed " +
+			"worktree; `prune` removes the managed worktrees that are clean, unlocked, and older than the configured " +
+			"age. Every field but `action` says which action reads it.",
 		promptSnippet: "Create, enter, leave, list, or prune the session's isolated git worktrees.",
 		promptGuidelines: [
 			"Use worktree with action enter only when the user or project instructions explicitly ask for a worktree; never start one on your own initiative.",
@@ -260,7 +272,11 @@ export function registerTools(pi: ExtensionAPI): void {
 				}
 				case "exit": {
 					try {
-						const result = await exitWorktree(pi, ctx, { remove: params.remove, keepBranch: params.keepBranch });
+						const result = await exitWorktree(pi, ctx, {
+							remove: params.remove,
+							keepBranch: params.keepBranch,
+							force: params.force,
+						});
 						ctx.ui.notify(exitedWorktree(result.state), "info");
 						return {
 							content: [{ type: "text", text: result.output }],

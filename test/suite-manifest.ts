@@ -544,7 +544,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/panel-keys",
 		"view/status",
 	],
-	worktree: ["git", "enter", "exit", "flow", "locks", "tools", "transcript", "ui"],
+	worktree: ["git", "enter", "exit", "flow", "locks", "shell", "status", "tools", "transcript", "ui"],
 };
 
 export const LIB_SUITES: readonly string[] = [

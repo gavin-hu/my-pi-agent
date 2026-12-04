@@ -13,25 +13,22 @@ import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { WorktreeCancelledError } from "./errors.ts";
 import {
 	branchExists,
+	claimLock,
 	commitsAhead,
 	currentBranch,
 	fetchPrRef,
 	hasCommits,
 	isIgnored,
-	isStaleLock,
-	lockWorktree,
+	liveLockSentence,
 	mergeBase,
 	parsePrReference,
 	type PrReference,
-	replacedSessionOf,
 	repoRoot,
 	resetHard,
 	resolveBaseRef,
 	statusEntries,
-	unlockWorktree,
 	worktreeAdd,
 	worktreeExists,
-	worktreeLock,
 	worktreePath,
 } from "./git.ts";
 import { upsertRecord, registryFileFor } from "./registry.ts";
@@ -40,7 +37,6 @@ import {
 	clearConfigCache,
 	getActive,
 	isGitignoreOffered,
-	lockReasonFor,
 	lockSelfFor,
 	markGitignoreOffered,
 	publishWorktree,
@@ -178,23 +174,19 @@ export async function enterWorktree(
 	let baseRefMode: "fresh" | "head" = "head";
 	let baseCommit: string | undefined;
 	const existed = await worktreeExists(pi, target);
+	// A lock is another session's claim on this checkout, and the reuse rules below can move it
+	// with `reset --hard`: claim it before deciding anything, on the one rule a restore also uses.
+	// A lock whose owner is gone is taken over, as `prune` does, and so is this process's own lock
+	// under an id a `/new` replaced — the reason carries the pair, so the pid is not the question.
 	const self = lockSelfFor(ctx);
-	const lockReason = lockReasonFor(ctx);
-	// A lock is another session's claim on this checkout, and the reuse rules below can
-	// move it with `reset --hard`: read it before deciding anything. A lock whose owner is
-	// gone is taken over, as `prune` does, and so is this process's own lock under an id a
-	// `/new` replaced — the reason carries the pair, so the pid alone is not the question.
-	const heldLock = existed ? await worktreeLock(pi, target) : undefined;
-	const replaced = heldLock === undefined ? undefined : replacedSessionOf(heldLock, self);
-	if (heldLock !== undefined && heldLock !== lockReason) {
-		if (!isStaleLock(heldLock, self)) {
-			throw new Error(
-				`Refusing to enter ${target}: it is locked by a live session ` +
-					`(${heldLock || "no reason recorded"}), which may be working there. ` +
-					`Enter it after that session exits, or use a different name.`,
-			);
-		}
-		await unlockWorktree(pi, root, target);
+	const claim = existed
+		? await claimLock(pi, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" })
+		: undefined;
+	if (claim?.status === "refused") {
+		throw new Error(
+			`Refusing to enter: ${liveLockSentence(target, claim.held)} ` +
+				`Enter it after that session exits, or use a different name.`,
+		);
 	}
 
 	if (!existed) {
@@ -230,7 +222,10 @@ export async function enterWorktree(
 			const base = await resolveBaseRef(pi, root, config);
 			baseRef = base.ref;
 			baseRefMode = base.mode;
-			const clean = (await statusEntries(pi, target)).length === 0;
+			const status = await statusEntries(pi, target);
+			// A status git refused is not a clean tree: the reset below would discard whatever the
+			// refusal hid, so only a count that came back empty is proof there is nothing there.
+			const clean = status !== undefined && status.length === 0;
 			const ahead = await commitsAhead(pi, target, base.ref);
 			if (clean && ahead === 0) {
 				await resetHard(pi, target, base.ref);
@@ -266,14 +261,11 @@ export async function enterWorktree(
 		baseCommit,
 		createdByUs,
 	};
-	// A stale lock we just took over is a claim this session now holds, whether or not it
-	// created the checkout: leaving it unlocked would let a second enter reset it again.
-	if (
-		(createdByUs || heldLock !== undefined) &&
-		(heldLock === lockReason || (await lockWorktree(pi, root, target, lockReason)))
-	) {
-		state.lockReason = lockReason;
-	}
+	// A tree that did not exist had nothing to claim before `worktree.add`, so its claim is written
+	// now; one that existed was claimed, or deliberately left, above. The state records the reason
+	// only when the lock is really there.
+	const claimed = claim ?? (await claimLock(pi, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" }));
+	if (claimed.status === "held") state.lockReason = claimed.reason;
 	setActive(state);
 	setBaseCwd(ctx.cwd);
 	persistState((customType, data) => pi.appendEntry(customType, data), state);
@@ -299,9 +291,12 @@ export async function enterWorktree(
 	const summary =
 		`Entered worktree.\n${stateSummary(state)}\n\n` +
 		`Relative paths now resolve inside the worktree. When finished, call \`worktree\` action \`exit\`.` +
-		(replaced === undefined
+		(claimed.replaced === undefined
 			? ""
-			: `\n\nTook back this process's own earlier lock: session ${replaced.slice(0, 8)} wrote it, and no session runs that id now.`) +
+			: `\n\nTook back this process's own earlier lock: session ${claimed.replaced.slice(0, 8)} wrote it, and no session runs that id now.`) +
+		(claimed.status === "unheld" && (createdByUs || claimed.held !== undefined)
+			? "\n\nThis worktree could not be locked; a peer's prune may remove it while this session works here."
+			: "") +
 		(copiedIncludes.length > 0 ? `\n\nCopied ${copiedIncludes.length} gitignored file(s).` : "");
 	return { state, summary };
 }

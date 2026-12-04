@@ -100,11 +100,15 @@ describe("the worktree block", () => {
 
 	test("a handoff keeps its lines under the verdict instead of being folded", () => {
 		const tool = worktreeTool();
-		const handoff = "Merge it:\n  git switch main && git merge --no-ff worktree-tool-gallery";
+		// The shape `exit` really hands the renderer: the facts, not a sentence. The block draws
+		// the same instruction the model's copy prints, from the one function that words it.
+		const handoff = { branch: "worktree-tool-gallery", base: "main", ahead: 1, merged: false };
 		const lines = draw(tool, { action: "exit", state: STATE, removed: false, handoff }, 80);
-		expect(lines.length).toBe(3);
-		expect(lines[1]).toContain("Merge it:");
-		expect(lines[2]).toContain("git merge --no-ff");
+		expect(lines).toHaveLength(4);
+		expect(lines[1]).toContain("Handoff: worktree-tool-gallery is 1 commit ahead of main.");
+		expect(lines[2]).toContain("git switch main && git merge --no-ff worktree-tool-gallery");
+		expect(lines[3]).toContain("gh pr create --head worktree-tool-gallery");
+		expectFits(lines, 80);
 	});
 
 	test("one row per managed worktree, each keeping its marks, at every width", () => {
