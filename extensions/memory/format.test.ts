@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
 	formatCallText,
-	formatNotice,
+	formatListing,
 	formatResultText,
 	groupDigits,
 	mutationNotice,
@@ -12,6 +12,14 @@ import type { MemoryDetails } from "./types.ts";
 
 function details(over: Partial<MemoryDetails> = {}): MemoryDetails {
 	return { action: "list", scope: "project", project: [], global: [], changed: false, ...over };
+}
+
+/** A fixed instant, so ages and expiries do not depend on when the suite runs. */
+const NOW = Date.UTC(2026, 11, 4, 12, 0, 0);
+
+/** The listing's defaults: recall on, a trusted project, a fixed clock. */
+function listing(over: Partial<Parameters<typeof formatListing>[1]> = {}) {
+	return { now: NOW, inject: true, trusted: true, ...over };
 }
 
 describe("memory text", () => {
@@ -100,8 +108,48 @@ describe("memory text", () => {
 		expect(formatResultText(details({ error: "boom" }))).toBe("Error: boom");
 	});
 
-	test("formatNotice reports an empty store", () => {
-		expect(formatNotice({ project: [], global: [] })).toBe("No durable memory stored yet.");
+	test("formatListing reports an empty store", () => {
+		expect(formatListing({ project: [], global: [] }, listing())).toBe("No durable memory stored yet.");
+	});
+
+	test("formatListing puts every note in recall's order, kind first, with its handle", () => {
+		const project = [
+			{ text: "a status", kind: "status" as const },
+			{ text: "a fact" },
+			{ text: "a policy", kind: "policy" as const, id: "9f04d1" },
+		];
+		expect(formatListing({ project, global: notesOf(["g"]) }, listing())).toBe(
+			[
+				"Memory",
+				"  project",
+				"    policy a policy  [9f04d1]",
+				"    fact   a fact",
+				"    status a status · no expiry",
+				"  global",
+				"    fact   g",
+			].join("\n"),
+		);
+	});
+
+	test("formatListing names what recall would not carry, and whether recall is even on", () => {
+		const entries = { project: notesOf(["p"]), global: notesOf(["g"]) };
+		const plan = { lines: [], omitted: { project: 1, global: 1 }, expired: { project: 0, global: 1 }, policyBytes: 0, overBudget: false };
+		expect(formatListing(entries, listing({ plan }))).toContain("2 notes over the cap, not recalled · 1 expired");
+		expect(formatListing(entries, listing({ inject: false }))).toContain("recall is off (memory.inject)");
+	});
+
+	test("formatListing says an unreadable project is unavailable, not empty", () => {
+		expect(formatListing({ project: [], global: [] }, listing({ trusted: false }))).toBe(
+			"No global memory stored yet. Project memory is unavailable for an untrusted project.",
+		);
+		expect(formatListing({ project: notesOf(["p"]), global: notesOf(["g"]) }, listing({ trusted: false }))).toBe(
+			[
+				"Memory",
+				"  global",
+				"    fact   g",
+				"— project memory is unavailable for an untrusted project",
+			].join("\n"),
+		);
 	});
 
 	test("mutationNotice reports what the store did, not what the screen tried", () => {
@@ -111,15 +159,6 @@ describe("memory text", () => {
 		expect(mutationNotice("update", false, "global")).toBe("That note is no longer here.");
 		expect(mutationNotice("forget", true, "project")).toBe("Forgot project note.");
 		expect(mutationNotice("forget", false, "project")).toBe("That note was already gone.");
-	});
-
-	test("formatNotice lists both stores with the handle and kind a reader can act on", () => {
-		expect(formatNotice({ project: notesOf(["p"]), global: notesOf(["g"]) })).toBe(
-			"Memory:\nproject (1):\n- p\nglobal (1):\n- g",
-		);
-		expect(
-			formatNotice({ project: [{ text: "landing", id: "9f04d1", kind: "policy", key: "landing-gate" }], global: [] }),
-		).toBe("Memory:\nproject (1):\n- [9f04d1] landing · (policy) · key: landing-gate\nglobal: none");
 	});
 });
 
@@ -134,7 +173,7 @@ describe("over-cap notes", () => {
 
 	test("names the store, the line, the length and the cap in one warning sentence", () => {
 		expect(noteProblemText("project", problem, 500)).toBe(
-			"project line 12 is 1,539 characters; the limit is 500 — /memory edit or /memory forget",
+			"project line 12 is 1,539 characters; the limit is 500 — shorten it in /memory",
 		);
 	});
 });
