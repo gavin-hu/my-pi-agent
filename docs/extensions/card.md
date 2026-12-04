@@ -99,7 +99,7 @@ finished card, refused while another open card still records it as a dependency.
 or a `done` card, or one this session holds, refused while another card waits on it — and it is also the only way
 to remove an archived card, since nothing un-archives.
 
-**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff`, proves the merge carries the signed tree, and tells the holder it is theirs to close, naming the sha `done` resolves against. It pushes nothing: the answer prints `git push origin main`, and the next landing refuses until `origin/main` carries it. Before the merge it records the tree it was handed on the card — `landing`, the reviewed commit and the branch it was read on — so a landing whose process dies after the merge still closes by the merge the chain declares, with no `override`. Its subject is derived, never supplied — the extension the paths name (a hint that is that extension's own directory is the surface, not one vote among them), else the title's `scope:` prefix, else the first path's area, else `board`; a card whose paths name more than one extension and whose title names no `scope:` is refused, since its subject would be whichever path came first — and it writes no changelog: a release derives `[Unreleased]` from the cards the range landed, joining `landing`'s sha to the merge that carried it.
+**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff` in a private arena cut from the fetched `origin/main`, proves the merge carries the signed tree, publishes it with `git push origin HEAD:main`, and only then closes the card. It runs from any tree — a worktree or the checkout — because the merge never touches the session's checkout; a moved remote rejects the push and leaves the branch and the remote as they were. The merge subject is part of the review: `present` prints it, the sign records it, and `land` refuses a subject the card has outgrown. Before the merge it records the tree and the words it was handed on the card — `landing`, the reviewed commit, the branch it was read on, and the subject — so a crash after the push is closed by a retry that finds the merge the chain declares, with no arena, no second merge and no second push; a card that would merge nothing is refused rather than closed on the base. Its subject is derived, never supplied — the extension the paths name (a hint that is that extension's own directory is the surface, not one vote among them), else the title's `scope:` prefix, else the first path's area, else `board`; a card whose paths name more than one extension and whose title names no `scope:` is refused, since its subject would be whichever path came first — and it writes no changelog: a release derives `[Unreleased]` from the cards the range landed, joining `landing`'s sha to the merge that carried it.
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/cards/<id>.json`, with `archive/` beside it. A card records
 its plan by the **name** it holds in this repository's plan store, not this host's path, so two machines sharing a
 store resolve it on either; a card holding an older absolute path still executes. A shared store is compared on
@@ -116,8 +116,9 @@ every write, so it converges rather than serializing ([two machines, one store](
   after that card's session presented it.
 - A contract is one card's: a plan file another card already records is refused, naming that card, because a
   re-plan elsewhere would rewrite what a sign covers.
-- `card land` refuses a process older than the rule on disk and a tree whose spot-check predates the branch's
-  current tip; a restart and a second presentation are the two repairs.
+- `card land` refuses a branch whose tip moved past the spot-check, a merge subject the card has outgrown, a seat
+  that moved before the push, and a merge that carries nothing; a second presentation, a re-take of the seat, and a
+  close are the repairs. The verb is read from disk per call, so a merged landing file needs no restart.
 
 ## Settings
 

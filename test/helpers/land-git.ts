@@ -7,13 +7,16 @@
  * the hotspot cases outgrew the suite they started in (#905). Nothing here touches a repository:
  * every case is a script of git's answers, so the order the commands run in is what is pinned.
  *
- * A landing writes no file and pushes no ref, so there is no recorded write here and no bullet: the
- * script ends at the merge and the numstat, and `owed` is the push the answer hands to a person.
+ * A landing writes no file, and the one ref it moves is the remote's: the script runs from the fetch
+ * through the private arena to the push, so a case pins the order the commands run in rather than a
+ * repository's state.
  */
 
 import { boardCard } from "./fixtures/board.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { landCard } from "../../extensions/board/domain/land.ts";
+import { closeArena, openArena } from "../../extensions/board/domain/land-arena.ts";
+import { publish } from "../../extensions/board/domain/land-publish.ts";
 import { landScopeProblem, landSubject } from "../../extensions/board/domain/land-subject.ts";
 import { declaredSuites, suiteFileOf } from "../../extensions/board/domain/suite-declarations.ts";
 import type { LandingVerb } from "../../extensions/board/domain/verb.ts";
@@ -51,14 +54,18 @@ export function fakeGit(script: Record<string, Answer | Answer[]>) {
 export function cleanLanding(overrides: Record<string, Answer | Answer[]> = {}) {
 	return {
 		fetch: { stdout: "" },
-		"rev-parse --abbrev-ref": { stdout: "main\n" },
-		status: { stdout: "" },
+		// The arena asks for the common git directory, clears a stale tree, and cuts a detached worktree
+		// at the fetched trunk. `HEAD` is read twice: the base on open, and the merge after it.
+		"rev-parse --path-format=absolute": { stdout: "/repo/.git\n" },
+		"worktree prune": { stdout: "" },
+		"worktree remove": { stdout: "" },
+		"worktree add": { stdout: "" },
 		"rev-parse HEAD": [{ stdout: `${BASE}\n` }, { stdout: `${MERGE}\n` }],
-		"rev-parse origin/main": { stdout: `${BASE}\n` },
 		"rev-parse worktree-one": { stdout: `${REVIEWED}\n` },
 		merge: { stdout: "" },
 		"merge-base --is-ancestor": { stdout: "" },
 		"diff --numstat": { stdout: "59\t0\textensions/board/lead-gate.test.ts\n" },
+		push: { stdout: "" },
 		...overrides,
 	};
 }
@@ -67,6 +74,9 @@ export const CARD: Card = boardCard("856", {
 	title: "board: land is a reviewed card's verb, not a mode exit",
 	paths: ["extensions/board/actions.ts", "lib/workflow/land.ts"],
 });
+
+/** The words {@link CARD} earns from its title: `board:` is the scope, and no path outvotes it. */
+export const SUBJECT = "merge(board): land is a reviewed card's verb, not a mode exit (#856)";
 
 /** A card whose work is all shared helpers and whose title names no surface: the one shape the door refuses. */
 export const LIB_CARD: Card = boardCard("857", {
@@ -81,7 +91,16 @@ export const LIB_CARD: Card = boardCard("857", {
  * a case that needs to prove *that* is `verb.test.ts`'s. Here the real code keeps a suite about the
  * landing's order from also being a suite about module loading.
  */
-export const REAL_VERB: LandingVerb = { landCard, landSubject, landScopeProblem, declaredSuites, suiteFileOf };
+export const REAL_VERB: LandingVerb = {
+	landCard,
+	landSubject,
+	landScopeProblem,
+	declaredSuites,
+	suiteFileOf,
+	openArena,
+	closeArena,
+	publish,
+};
 
 /**
  * What a landing is handed: the card, the checkout, the review's own evidence, and the verb.

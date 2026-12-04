@@ -173,7 +173,7 @@ export type CardOp =
 	 * seam `land.ts` runs immediately before `merge`, so the close can resolve the merge from the chain
 	 * when the process that pushed never writes again (#1161). Not a tool action.
 	 */
-	| { kind: "landing"; sha: string; branch: string; merge?: string }
+	| { kind: "landing"; sha: string; branch: string; subject?: string; merge?: string }
 	/**
 	 * Record that a sign's message to the owner was settled: the bus took it, or there was nobody
 	 * to tell. Written by the door that sent it, after it sent — a sign nobody heard leaves this

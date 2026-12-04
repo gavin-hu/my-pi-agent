@@ -33,7 +33,15 @@ const SIGNED: Card = boardCard("856", {
 	review: {
 		by: "gavin",
 		at: 10,
-		verified: { cmd: "true", exit: 0, at: 10, root: "/tree", branch: "worktree-one", sha: REVIEWED },
+		verified: {
+			cmd: "true",
+			exit: 0,
+			at: 10,
+			root: "/tree",
+			branch: "worktree-one",
+			sha: REVIEWED,
+			subject: "merge(board): land is a reviewed card's verb, not a mode exit (#856)",
+		},
 		evidence: promiseEvidence({}),
 	},
 });

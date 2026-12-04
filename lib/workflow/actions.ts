@@ -117,9 +117,9 @@ export const BOARD_VERBS: Verbs<BoardAction> = {
 };
 
 /**
- * The `card` tool: fourteen verbs, one of them a read.
+ * The `card` tool: fifteen verbs, one of them a read.
  *
- * `land` is work because a landing fetches, merges and pushes — the one verb whose work is the trunk
+ * `land` is work because a landing fetches, merges in a private arena and publishes — the one verb whose work is the trunk
  * itself — and `present` is `depends`, because only its review gate runs the contract's command.
  */
 export const CARD_VERBS: Verbs<CardAction> = {

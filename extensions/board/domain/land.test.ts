@@ -23,26 +23,33 @@ function errorOf(result: { error: string } | object): string {
 }
 
 describe("the landing's order and its argv", () => {
-	test("lands a reviewed card: fetch, equality, the branch's tip, the merge and the proof", async () => {
+	test("lands a reviewed card: fetch, the arena, the branch's tip, the merge, the proof and the push", async () => {
 		const { git, answer } = landingWith(cleanLanding());
 		const result = await answer;
 		if ("error" in result) throw new Error(result.error);
 		expect(result.merge).toBe(MERGE);
-		// The push is owed rather than made: the answer names the ref a person publishes.
-		expect(result.owed).toBe("origin main");
+		// The push is the landing's: the answer names the ref that now carries the merge.
+		expect(result.published).toBe("origin main");
 		expect(result.rows).toEqual([{ path: "extensions/board/lead-gate.test.ts", added: 59, deleted: 0 }]);
 		expect(git.calls.map((args) => args[0])).toEqual([
 			"fetch",
 			"rev-parse",
-			"status",
-			"rev-parse",
+			"worktree",
+			"worktree",
+			"worktree",
 			"rev-parse",
 			"rev-parse",
 			"merge",
 			"rev-parse",
 			"merge-base",
 			"diff",
+			"push",
+			"worktree",
+			"worktree",
 		]);
+		// The arena is a detached worktree at the fetched trunk, and it is removed on the way out.
+		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", "/repo/.pi/landing", "origin/main"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
 		// The merge is the card's subject over the tree the review named, and nothing else: no `add`, no
 		// `commit`, and no file written between the two.
 		expect(git.argv("merge")).toEqual([
@@ -50,9 +57,9 @@ describe("the landing's order and its argv", () => {
 		]);
 		expect(git.argv("add")).toEqual([]);
 		expect(git.argv("commit")).toEqual([]);
-		// The proof reads the merge against the commit it started from, and no remote write follows it.
+		// The proof reads the merge against the commit it started from, and the push publishes it.
 		expect(git.argv("diff")).toEqual([["diff", "--numstat", BASE, MERGE]]);
-		expect(git.argv("push")).toEqual([]);
+		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
 	});
 
 	test("a moved branch keeps its own refusal, and nothing is merged", async () => {

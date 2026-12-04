@@ -91,6 +91,8 @@ export async function landedChain(
 	rawCard: string | undefined,
 	pi: Pick<ExtensionAPI, "exec">,
 	declared?: string,
+	/** The ref to read; the repository's default branch when absent. A landing retries `origin/main`. */
+	ref?: string,
 ): Promise<LandingProof | undefined> {
 	const id = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = id === undefined ? undefined : await store.read(id);
@@ -107,7 +109,7 @@ export async function landedChain(
 	const { createExecRunner } = await import("../../../lib/git/runner.ts");
 	const runGit = createExecRunner(pi);
 	const root = store.root();
-	const branch = (await defaultBranch(runGit, root, { fallback: true }).catch(() => undefined)) ?? "main";
+	const branch = ref ?? (await defaultBranch(runGit, root, { fallback: true }).catch(() => undefined)) ?? "main";
 	// A chain that could not be read is an exception, not a refusal: `[]` from a successful read is a
 	// repository with nothing to land, and only the strict door can tell the two apart.
 	const chain = await firstParentChainOrThrow(runGit, root, branch).catch((error: unknown) => {
