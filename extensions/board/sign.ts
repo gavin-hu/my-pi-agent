@@ -13,10 +13,10 @@ import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
 import { createDeliver } from "../../lib/session/client.ts";
 import { messageOf } from "../../lib/core/errors.ts";
-import { landedClause, ranClause } from "../../lib/workflow/round-text.ts";
+import { landedClause, ranClause } from "./domain/round-text.ts";
 import { personActor, type SignKind, signMark, signWord } from "../../lib/board/sign.ts";
-import type { ArtifactProof, CardOp } from "../../lib/workflow/answer.ts";
-import type { BoardStore, MutateResult } from "../../lib/workflow/door.ts";
+import type { ArtifactProof, CardOp } from "./domain/answer.ts";
+import type { BoardStore, MutateResult } from "./domain/door.ts";
 import { type Door, type Line, WHY_FLAG, type WordParse } from "./commands.ts";
 
 /**
@@ -57,7 +57,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 		// An approval covers the plan the card names as well as its wording, so it is proved before the
 		// write — the same proof the tool hands in, from the one module that reads it. A spot-check needs
 		// none: the run is the presentation's, and the `done` move proves the plan then.
-		const proof = sign === "approve" ? await import("../../lib/workflow/proof.ts") : undefined;
+		const proof = sign === "approve" ? await import("./domain/proof.ts") : undefined;
 		const artifact = proof === undefined ? undefined : await proof.provedPlan(door.session, ctx.cwd, store, id);
 		result = await store.mutate(id, signOp(sign, why, artifact), actor, door.session.now());
 	} catch (error) {
@@ -87,7 +87,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 	// exactly as the tool does. The sign's own signer may record it, which is why the actor the line
 	// was written with is the one handed on: `announced` compares with `signedAs`.
 	if (result.notice !== sign) return { text, tone: "info" };
-	const { settleNotice } = await import("../../lib/workflow/notices.ts");
+	const { settleNotice } = await import("./domain/notices.ts");
 	// The message and the record are one body, shared with the tool's door, settled on the store this
 	// line already opened: `announced` compares with the mark that sign carries.
 	const settled = await settleNotice({

@@ -20,7 +20,7 @@ import { dirname, resolve } from "node:path";
 import { parseShotArgs, runCli } from "../cli.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { serveBoardPage } from "../../test/helpers/board-page.ts";
-import { takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { takeSeat } from "../../extensions/board/domain/seat-lease.ts";
 import { LEAD } from "../tools/fixtures/board-store.ts";
 import { fixtureBoard, fixtureRoster, fixtureWaiting } from "../tools/fixtures/board-store.ts";
 

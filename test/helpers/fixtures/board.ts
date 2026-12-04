@@ -16,8 +16,8 @@ import { type Card, CARD_VERSION } from "../../../lib/board/card.ts";
 import { promiseEvidence } from "../../../lib/board/sign.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
 import { TUI_TOKENS, type TuiRole } from "../../../lib/tui/tokens.ts";
-import type { RoundSummary } from "../../../lib/workflow/round.ts";
-import type { BoardView } from "../../../lib/workflow/view.ts";
+import type { RoundSummary } from "../../../extensions/board/domain/round.ts";
+import type { BoardView } from "../../../extensions/board/domain/view.ts";
 
 /** A card, complete, in the backlog: every field the store writes, at a neutral value. */
 export function boardCard(id = "4", overrides: Partial<Card> = {}): Card {

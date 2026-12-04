@@ -22,8 +22,8 @@ import {
 	scriptHeaders,
 	type ServeResponse,
 } from "../../../lib/http/index.ts";
-import type { BoardWire } from "../../../lib/workflow/view.ts";
-import { PING_PATH, SNAPSHOT_PATH } from "../../../lib/workflow/page-pointer.ts";
+import type { BoardWire } from "../domain/view.ts";
+import { PING_PATH, SNAPSHOT_PATH } from "../domain/page-pointer.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/page/theme.ts";
 import type { PageView } from "../view/page.ts";
 

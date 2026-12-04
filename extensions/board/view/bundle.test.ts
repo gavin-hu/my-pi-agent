@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { AGE_WORDS_JS } from "../../../lib/core/text.ts";
-import { REASON_FOR_JS } from "../../../lib/workflow/reason.ts";
+import { REASON_FOR_JS } from "../domain/reason.ts";
 import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/session/who.ts";
 import { duplicateFunctions, missingBundleBodies } from "../../../test/helpers/bundle.ts";
 import { BOARD_CLIENT_JS, boardClientJs } from "./client.ts";

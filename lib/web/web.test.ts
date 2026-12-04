@@ -19,7 +19,7 @@ import { chipNode, el } from "../page/client/dom.ts";
 import { postJson } from "../page/client/http.ts";
 import { typing } from "../page/client/keys.ts";
 import { paintStatus } from "../page/client/status.ts";
-import { raw } from "../../lib/core/html.ts";
+import { raw } from "../core/html.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 
 /** Every custom property the theme layer defines. */
