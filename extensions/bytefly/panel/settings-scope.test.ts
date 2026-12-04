@@ -79,7 +79,6 @@ describe("the rows only Global writes", () => {
 			setting: settingView(settingsSnapshot(), "project", "price.currency.code"),
 			help: false,
 			expanded: false,
-			dirty: false,
 			paths: PATHS,
 		}).join("\n");
 

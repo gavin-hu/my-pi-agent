@@ -10,6 +10,7 @@
  * because a `bun:test` hook is per file.
  */
 
+import type { PendingWrite } from "../../../extensions/bytefly/picker/pending.ts";
 import { registerPanel } from "../../../extensions/bytefly/panel/commands.ts";
 import { buildPanelModel } from "../../../extensions/bytefly/panel/join.ts";
 import type {
@@ -27,6 +28,23 @@ import { fakeTheme } from "../fakes.ts";
 import { makeByteflyPi } from "./boot.ts";
 import { type FakeStore, makeDiscovery, makeItem, makeStore, packageExtension } from "./picker.ts";
 import { fakeSettings, fakeSettingsSurface } from "./settings.ts";
+
+/**
+ * One write waiting for a reload, for the surfaces that draw it: the row's mark, the
+ * header's count, the focused row's pane line, the confirm and the refusal notice.
+ */
+export function pendingWrite(overrides: Partial<PendingWrite> = {}): PendingWrite {
+	return {
+		key: "auto:/agent/extensions/plan/index.ts",
+		section: "extensions",
+		label: "plan",
+		scope: "project",
+		file: ".pi/settings.json",
+		from: "off",
+		to: "on",
+		...overrides,
+	};
+}
 
 export const enabledItem = (name: string, enabled = true): ResourceItem =>
 	packageExtension(name, enabled) as ResourceItem;

@@ -10,7 +10,13 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { mouseEvent } from "../../../test/helpers/fakes.ts";
-import { buildPanel, enabledItem, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
+import {
+	buildPanel,
+	enabledItem,
+	focusPanel,
+	pendingWrite,
+	selectedLine,
+} from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import type { Settings } from "../picker/types.ts";
@@ -50,9 +56,10 @@ describe("PanelComponent settings actions", () => {
 		await settle();
 
 		const text = component.render(80).join("\n");
-		const row = text.split("\n").find((line) => line.includes("Resume after a job"));
-		expect(row?.trimEnd().endsWith("Off")).toBe(true);
-		expect(text).toContain("unsaved changes");
+		const row = text.split("\n").find((line) => line.includes("Resume after a job")) ?? "";
+		// The value went back to its default, and the row says the change is not applied.
+		expect(row).toContain("Off");
+		expect(row).toContain("· pending");
 	});
 
 	test("shows a failed reset in the frame instead of behind it", async () => {
@@ -65,6 +72,8 @@ describe("PanelComponent settings actions", () => {
 			},
 			sectionDocument: () => undefined,
 			isDirty: () => false,
+			pending: () => [],
+			markApplied: () => {},
 		};
 		const { component } = buildPanel({ items: [], section: "settings", settings: surface });
 
@@ -221,13 +230,14 @@ describe("PanelComponent settings review", () => {
 
 	test("keeps the saved marker while the JSON pane is open", () => {
 		const base = fakeSettingsSurface({ global: { notify: { enabled: true } } });
-		const surface: SettingsSurface = { ...base.surface, isDirty: () => true };
+		const write = pendingWrite({ section: "settings", key: "notify.enabled" });
+		const surface: SettingsSurface = { ...base.surface, pending: () => [write] };
 		const { component } = buildPanel({ items: [], section: "settings", settings: surface });
 
 		focusPanel(component, "Desktop notifications");
 		component.handleInput("\r");
 
-		expect(component.render(120).join("\n")).toContain("Saved · reload to apply");
+		expect(component.render(120).join("\n")).toContain("saved, not applied");
 	});
 
 	test("counts the JSON lines it hides", () => {
@@ -283,17 +293,20 @@ describe("PanelComponent settings review", () => {
 		}
 
 		const base = fakeSettingsSurface({ global: { notify: { enabled: true } } });
-		const surface: SettingsSurface = { ...base.surface, isDirty: () => true };
+		const surface: SettingsSurface = {
+			...base.surface,
+			pending: () => [pendingWrite({ section: "settings", key: "theme" })],
+		};
 		const dirty = buildPanel({ items: [], section: "settings", rows: 8, settings: surface }).component;
 		const lines = dirty.render(80);
 		expect(lines.length).toBeLessThanOrEqual(8);
-		expect(lines.join("\n")).toContain("unsaved changes");
+		expect(lines.join("\n")).toContain(" pending");
 
 		focusPanel(dirty, "Desktop notifications");
 		dirty.handleInput("\r");
 		const withJson = dirty.render(80);
 		expect(withJson.length).toBeLessThanOrEqual(8);
-		expect(withJson.join("\n")).toContain("unsaved changes");
+		expect(withJson.join("\n")).toContain(" pending");
 	});
 });
 
@@ -380,6 +393,6 @@ describe("PanelComponent theme setting", () => {
 
 		const after = component.render(80).join("\n");
 		expect(after).toContain("bytefly-dark");
-		expect(after).toContain("unsaved changes");
+		expect(after).toContain(" pending");
 	});
 });

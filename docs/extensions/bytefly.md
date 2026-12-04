@@ -26,7 +26,8 @@ control center where extensions, skills, and settings are switched.
 | Drop a project override | `u` on the row |
 | See only what needs a look | `/`, then `off`, `not loaded`, or `hidden` |
 | Find a row | `/`, then type |
-| Apply what you changed | `Esc` to close, then confirm the reload |
+| See what is waiting | a changed row reads `off · pending`; the header counts them |
+| Apply what you changed | `Esc` to close, then confirm the reload — it names each write and its file |
 | Check for a newer package | `/bytefly update` |
 | Turn OS notifications on | `/bytefly settings` → Notifications |
 
