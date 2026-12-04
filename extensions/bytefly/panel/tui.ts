@@ -432,10 +432,18 @@ export class PanelComponent implements Component {
 				this.settingsSection.changeSetting();
 				return;
 			case "detail":
-				// Enter's growth: a list row's findings, and the JSON section Settings used
-				// to spend a key of its own on.
-				if (this.section === "settings") this.settingsSection.toggleJson();
-				else this.toggleDetail();
+				// One growth verb for all three sections: a resource row's findings, and the
+				// `bytefly.json` section a setting lives in. A row with no section says so rather
+				// than growing into an empty pane.
+				if (this.section === "settings") {
+					const focused = this.settingsSection.focused();
+					if (focused?.config === undefined) {
+						this.notice = `${focused?.label ?? "This setting"} is a Pi setting; bytefly.json has no section for it.`;
+						this.options.requestRender();
+						return;
+					}
+				}
+				this.toggleDetail();
 				return;
 			case "reset":
 				// One reset verb: a setting goes back to its default, a resource row loses the
@@ -490,9 +498,16 @@ export class PanelComponent implements Component {
 		// while it is open: a key table clipped to three rows is no help. It also takes the
 		// body's width rather than the fact pane's, because a sentence naming a key does not
 		// fit 42–56 columns.
-		const expanded = this.helpOpen || (row !== undefined && this.expanded.has(row.key));
+		const expanded =
+			this.helpOpen ||
+			(row !== undefined && this.expanded.has(row.key)) ||
+			(setting !== undefined && this.expanded.has(setting.id));
 		const wide = isWide(w) && !this.helpOpen;
 		const blockWidth = wide ? sideWidth(w) : w;
+		const settingJson =
+			setting !== undefined && this.expanded.has(setting.id)
+				? this.settingsSection.sectionDocument(setting)
+				: undefined;
 		const block = sideRows({
 			theme: this.theme,
 			width: blockWidth,
@@ -508,7 +523,7 @@ export class PanelComponent implements Component {
 			pending: this.pendingFor(row, setting),
 			// `settingsRoot` is the checkout: a worktree session's own tree holds no settings.
 			paths: { scope, cwd: this.options.cwd, agentDir: this.options.agentDir, settingsRoot: this.options.settingsRoot },
-			json: this.settingsSection.jsonFor(setting),
+			json: settingJson,
 			doc: row === undefined ? undefined : docPage(extensionName(row.item.path), shipsDoc),
 		});
 
