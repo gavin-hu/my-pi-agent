@@ -144,6 +144,21 @@ export abstract class DockListScreen<T> implements Component {
 	protected handleDetailVerb?(key: string, row: T): boolean;
 	/** A list-mode verb other than navigation, open, and close. */
 	protected abstract handleVerb(key: string, focused: T | undefined): void;
+	/**
+	 * Whether a row can hold the cursor. A heading — a row drawn to be read, never acted on — answers
+	 * false, and every move, page and clamp steps over it, so the marker never lands on a word that is
+	 * not a row and no key is offered for one.
+	 */
+	protected selectable(_row: T): boolean {
+		return true;
+	}
+	/**
+	 * A row's own door, asked before the base opens its pane: `true` when the screen took the press.
+	 * An ask opens its answer rather than a pane, and says so here rather than growing a second key.
+	 */
+	protected onEnter(_row: T): boolean {
+		return false;
+	}
 
 	/** Paint through the theme. */
 	protected get theme(): Theme {
@@ -161,7 +176,10 @@ export abstract class DockListScreen<T> implements Component {
 	 */
 	protected get focusedRow(): T | undefined {
 		const rows = this.rows();
-		return rows[this.cursor.indexOf(rows, (row) => this.idOf(row))];
+		const holds = this.holds(rows);
+		if (holds.length === 0) return undefined;
+		const at = holds.indexOf(this.cursor.indexOf(rows, (row) => this.idOf(row)));
+		return rows[holds[at < 0 ? 0 : at]];
 	}
 
 	/** The row whose pane is open, while it is still in the list. */
@@ -210,7 +228,7 @@ export abstract class DockListScreen<T> implements Component {
 
 	/** Re-clamp the focus after a mutation removed the selected row. */
 	protected resort(): void {
-		this.cursor.clamp(this.rows(), (row) => this.idOf(row));
+		this.anchor(this.rows());
 		this.options.requestRender();
 	}
 
@@ -316,8 +334,7 @@ export abstract class DockListScreen<T> implements Component {
 		if (delta === undefined) return undefined;
 		if (this.confirmState.pending || this.composeState.pending) return { handled: true };
 		if (this.mode === "list") {
-			const rows = this.rows();
-			this.select(this.cursor.indexOf(rows, (row) => this.idOf(row)) + delta);
+			this.select(this.ordinal(this.rows()) + delta);
 		} else {
 			this.pane.setScroll(this.pane.scroll + delta);
 			this.options.requestRender();
@@ -325,10 +342,39 @@ export abstract class DockListScreen<T> implements Component {
 		return { handled: true };
 	}
 
-	private select(next: number): void {
+	/** The indices of the rows the cursor may hold: every row but a heading. */
+	private holds(rows: readonly T[]): number[] {
+		return rows.flatMap((row, index) => (this.selectable(row) ? [index] : []));
+	}
+
+	/** The focused row's ordinal among the rows the cursor may hold; 0 when it holds none. */
+	private ordinal(rows: readonly T[]): number {
+		const at = this.holds(rows).indexOf(this.cursor.indexOf(rows, (row) => this.idOf(row)));
+		return at < 0 ? 0 : at;
+	}
+
+	/**
+	 * Keep the anchor on a row the cursor may hold. A live re-sort can leave the anchor on a heading —
+	 * a list whose first row is one anchors there before the first move — so the marker steps to the
+	 * next row it is allowed to hold rather than drawing itself beside a word no key acts on.
+	 */
+	private anchor(rows: readonly T[]): void {
+		this.cursor.clamp(rows, (row) => this.idOf(row));
+		const holds = this.holds(rows);
+		if (holds.length === 0) return;
+		const index = this.cursor.indexOf(rows, (row) => this.idOf(row));
+		if (holds.includes(index)) return;
+		const target = rows[holds.find((candidate) => candidate > index) ?? holds[holds.length - 1] ?? -1];
+		if (target !== undefined) this.cursor.id = this.idOf(target);
+	}
+
+	/** Focus the selectable row at `ordinal`, counted among the rows the cursor may hold. */
+	private select(ordinal: number): void {
 		const rows = this.rows();
-		if (rows.length === 0) return;
-		this.cursor.select(rows, (row) => this.idOf(row), next);
+		const holds = this.holds(rows);
+		const target = holds[Math.min(Math.max(0, ordinal), holds.length - 1)];
+		if (target === undefined) return;
+		this.cursor.select(rows, (row) => this.idOf(row), target);
 		this.options.requestRender();
 	}
 
@@ -373,28 +419,30 @@ export abstract class DockListScreen<T> implements Component {
 			this.options.requestRender();
 		}
 		const rows = this.rows();
-		const index = this.cursor.indexOf(rows, (row) => this.idOf(row));
+		const at = this.ordinal(rows);
 		switch (navIntent(data)) {
 			case "up":
-				this.select(index - 1);
+				this.select(at - 1);
 				return;
 			case "down":
-				this.select(index + 1);
+				this.select(at + 1);
 				return;
 			case "pageUp":
-				this.select(index - this.cursor.visible);
+				this.select(at - this.cursor.visible);
 				return;
 			case "pageDown":
-				this.select(index + this.cursor.visible);
+				this.select(at + this.cursor.visible);
 				return;
 			case "home":
 				this.select(0);
 				return;
 			case "end":
-				this.select(rows.length - 1);
+				this.select(this.holds(rows).length - 1);
 				return;
 		}
 		if (matchesKey(data, Key.enter) || data === "l") {
+			const row = this.focusedRow;
+			if (row !== undefined && this.onEnter(row)) return;
 			this.openDetail();
 			return;
 		}
@@ -404,7 +452,7 @@ export abstract class DockListScreen<T> implements Component {
 	private handleConfirmKey(data: string): void {
 		const outcome = this.confirmState.resolve(data);
 		if (!outcome) return;
-		if (outcome === "accept") this.cursor.clamp(this.rows(), (row) => this.idOf(row));
+		if (outcome === "accept") this.anchor(this.rows());
 		this.options.requestRender();
 	}
 
@@ -417,6 +465,9 @@ export abstract class DockListScreen<T> implements Component {
 		const row = this.detailRow;
 		// The verb owns its repaint: it may change state the host already watches.
 		if (row !== undefined && this.handleDetailVerb?.(data, row) === true) return;
+		// The row's own door is the same one the list presses, so an ask can be answered from its pane
+		// as well as from the row it sits on.
+		if (row !== undefined && (matchesKey(data, Key.enter) || data === "l") && this.onEnter(row)) return;
 		if (this.pane.handleKey(data)) this.options.requestRender();
 	}
 
@@ -446,8 +497,8 @@ export abstract class DockListScreen<T> implements Component {
 	private renderList(w: number): string[] {
 		const rows = this.rows();
 		const id = (row: T): string => this.idOf(row);
-		this.cursor.clamp(rows, id);
-		const focused = rows[this.cursor.indexOf(rows, id)];
+		this.anchor(rows);
+		const focused = this.focusedRow;
 		const block = focused ? this.detailBlock(focused) : [];
 		this.cursor.visible = frameRows(
 			{ summary: true, detail: block.length },
@@ -455,7 +506,7 @@ export abstract class DockListScreen<T> implements Component {
 			rows.length,
 			SCREEN_DEFAULT_ROWS,
 		);
-		this.cursor.clamp(rows, id);
+		this.anchor(rows);
 		const index = this.cursor.indexOf(rows, id);
 		this.cursor.ensureVisible(index);
 
