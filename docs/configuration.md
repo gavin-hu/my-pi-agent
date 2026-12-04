@@ -128,6 +128,7 @@ the file for the scope you want, and the next session reads it.
 | see costs in another currency | **Currency** in `/bytefly settings` |
 | set the cost precision after choosing a currency | [`price.currency.decimals`](./configuration-reference.md#price--cost-calculation) |
 | change the rail glyph beside tool results | [`chrome.rail`](./configuration-reference.md#chrome--transcript-chrome) |
+| put a label on a hidden thinking run, or none at all | [`chrome.thinking`](./configuration-reference.md#chrome--transcript-chrome) |
 | use the light palette, or follow the system's preference | **Theme** in `/bytefly settings`, or `theme` in Pi's own settings |
 | keep more snapshots, or turn off the pre-restore one | [`rewind.max`](./configuration-reference.md#rewind--snapshots), [`rewind.safetySnapshot`](./configuration-reference.md#rewind--snapshots) |
 | wake the agent when a job finishes, or keep jobs after exit | **Resume after a job**, [`job.detachedByDefault`](./configuration-reference.md#job--background-jobs) |
