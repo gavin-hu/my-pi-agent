@@ -75,6 +75,33 @@ export interface InboxPeek {
 	 * cursor reaches.
 	 */
 	remaining: number;
+	/**
+	 * Where the walk actually started.
+	 *
+	 * A word rather than a throw because a cursor the inbox cannot use is a stale position, not a
+	 * failure: the caller named an id the mail moved out from under — a person's `x`, the TTL, or an
+	 * id that names a copy in another session's inbox — and the page it gets is the one behind its
+	 * own. `after` is the cursor it named, `resume` the row its own last page printed, and `front`
+	 * the head of the inbox, which is also the answer when neither resolves.
+	 */
+	cursor: CursorSource;
+}
+
+/** Which cursor a page started from: what the caller named, its own position, or the front. */
+export type CursorSource = "after" | "resume" | "front";
+
+/**
+ * What one page is asked for: its size, the ids the caller already has, and the two cursors to try.
+ *
+ * `after` is the id the last page ended on and `resumeFrom` the row this session's own last page
+ * printed; the order is the store's because a caller that names a cursor it cannot resolve has
+ * already told it what it meant.
+ */
+export interface PeekOptions {
+	limit: number;
+	known?: ReadonlySet<string>;
+	after?: string;
+	resumeFrom?: string;
 }
 
 /**

@@ -15,7 +15,6 @@ import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { joinBusSession as joins, busToolSession as session } from "../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { idOfFile } from "./mail-store.ts";
-import { createBusStore } from "./store.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -268,63 +267,6 @@ describe("an inbox read", () => {
 		expect([head, ...rest]).toEqual(held);
 		expect(new Set([head, ...rest]).size).toBe(held.length);
 		expect(next.content[0]?.text).not.toContain("more in the inbox");
-		await frontend.bus.stop();
-		await backend.bus.stop();
-	});
-
-	test("an after the inbox no longer holds is refused, and marks nothing told", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
-		const backend = session(dir, "/repo/backend", "s2", "backend");
-		await joins(frontend);
-		await joins(backend);
-		await frontend.bus.send({ to: "backend", text: "one" });
-		await frontend.bus.send({ to: "backend", text: "two" });
-
-		const first = await backend.tool.execute("call", { action: "read", limit: 1 }, undefined, undefined, backend.ctx);
-		const cursor = first.details.after;
-		expect(cursor).toBe(first.details.messages[0]?.id);
-		const store = createBusStore({ dir });
-		const me = (await backend.bus.status()).me.id;
-		expect((await store.session(me))?.seenMail).toEqual([cursor]);
-
-		// The file the cursor names goes — a person's `x` does — and the page after it is gone with it.
-		await backend.bus.discard([cursor]);
-		const refused = await backend.tool.execute(
-			"call",
-			{ action: "read", after: cursor },
-			undefined,
-			undefined,
-			backend.ctx,
-		);
-		expect(refused.isError).toBe(true);
-		expect(refused.content[0]?.text).toContain(
-			`the inbox no longer holds ${cursor}, so there is no page after it — run \`read\` without \`after\` for the front`,
-		);
-		// Nothing was marked told on the way to the refusal: the cursor the session had is the one it keeps.
-		expect((await store.session(me))?.seenMail).toEqual([cursor]);
-		await frontend.bus.stop();
-		await backend.bus.stop();
-	});
-
-	test("a malformed after is refused rather than taken as the front", async () => {
-		const dir = scratchDir(temps, "pi-session-bus-");
-		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
-		const backend = session(dir, "/repo/backend", "s2", "backend");
-		await joins(frontend);
-		await joins(backend);
-		await frontend.bus.send({ to: "backend", text: "one" });
-
-		const refused = await backend.tool.execute(
-			"call",
-			{ action: "read", after: "../not a message" },
-			undefined,
-			undefined,
-			backend.ctx,
-		);
-		// A cursor read as absent would show the front again, which is the page the caller already has.
-		expect(refused.isError).toBe(true);
-		expect(refused.content[0]?.text).toContain('after "../not a message" is not a message id');
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});

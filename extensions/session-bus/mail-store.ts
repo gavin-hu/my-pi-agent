@@ -20,7 +20,7 @@ import { busPaths, storedName } from "../../lib/session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/core/files.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../../lib/session/mail.ts";
 import type { BusStore } from "./store.ts";
-import type { DiscardResult, KeptMail } from "./types.ts";
+import type { CursorSource, DiscardResult, KeptMail, PeekOptions } from "./types.ts";
 
 /**
  * The message id a file name holds.
@@ -67,11 +67,13 @@ export function createMailStore(dir: string): MailStore {
 	 * it with, so no peer's clock decides where its mail sits. A file name holds the id, so both the
 	 * skip and the cursor cost no read.
 	 *
-	 * A cursor the inbox no longer holds is refused rather than silently read as the front — the page
-	 * it would show is the one the caller already has — and refused before anything is marked told,
-	 * so a rejected read leaves every cursor where it was. The `remaining` count is the walk's own:
-	 * the files strictly after the last message the page returned, which is what a call carrying this
-	 * page's cursor reaches and the number the tail prints.
+	 * A cursor the inbox no longer holds is a fact, not a failure: the mail it named moved out from
+	 * under the caller — a person's `x`, the TTL, or an id naming a copy filed in another session's
+	 * inbox — so the walk tries `resumeFrom` next, which is the row the caller's own last page printed,
+	 * and starts at the front when neither resolves. The answer says which one it used, and the door
+	 * says so in one line: refusing here costs the caller the page it should have had. The `remaining`
+	 * count is the walk's own: the files strictly after the last message the page returned, which is
+	 * what a call carrying this page's cursor reaches and the number the tail prints.
 	 *
 	 * Nothing here deletes: a read keeps every file, so a second read shows them again. A file this
 	 * build cannot validate is named back to the caller instead of being removed: it may be mail a
@@ -84,23 +86,41 @@ export function createMailStore(dir: string): MailStore {
 	 * one would cost the whole backlog on every poll, which is the read this store exists to page. A
 	 * limit of zero walks nothing: the page is decided before the front is read, not after it.
 	 */
+	/**
+	 * Where a page starts: one past the first cursor the inbox still holds, and which one that was.
+	 *
+	 * The ids are compared against file names, so a candidate costs no read. A cursor nobody holds is
+	 * a stale position rather than a failure — the mail moved: a person's `x`, the TTL, or an id that
+	 * names a copy filed in another session's inbox — so the answer is the front, and the caller
+	 * decides what to say about it.
+	 */
+	function locate(
+		names: readonly string[],
+		candidates: readonly (readonly ["after" | "resume", string | undefined])[],
+	): { from: number; cursor: CursorSource } {
+		for (const [cursor, candidate] of candidates) {
+			if (candidate === undefined) continue;
+			const at = names.findIndex((name) => idOfFile(name) === candidate);
+			if (at >= 0) return { from: at + 1, cursor };
+		}
+		return { from: 0, cursor: "front" };
+	}
+
 	async function readMessages(
 		directory: string,
 		names: readonly string[],
-		options: { limit: number; known?: ReadonlySet<string>; after?: string },
-	): Promise<{ messages: BusMessage[]; unreadable: string[]; remaining: number }> {
-		const { limit, known, after } = options;
+		options: PeekOptions,
+	): Promise<{ messages: BusMessage[]; unreadable: string[]; remaining: number; cursor: CursorSource }> {
+		const { limit, known, after, resumeFrom } = options;
 		const messages: BusMessage[] = [];
 		const unreadable: string[] = [];
-		const found = after === undefined ? -1 : names.findIndex((name) => idOfFile(name) === after);
-		if (after !== undefined && found < 0) {
-			throw new Error(
-				`the inbox no longer holds ${sanitizeLine(after)}, so there is no page after it — run \`read\` without \`after\` for the front`,
-			);
-		}
+		const { from, cursor } = locate(names, [
+			["after", after],
+			["resume", resumeFrom],
+		]);
 		// The last file the page returned, by position: the files after it are what is left.
 		let last = -1;
-		for (let index = found + 1; index < names.length; index += 1) {
+		for (let index = from; index < names.length; index += 1) {
 			if (messages.length >= limit) break;
 			const name = names[index] as string;
 			if (known?.has(idOfFile(name))) continue;
@@ -117,7 +137,12 @@ export function createMailStore(dir: string): MailStore {
 		}
 		// In the order it walked: the page a read shows is the front of the inbox, and a message's own
 		// `at` cannot reorder it after the fact.
-		return { messages, unreadable, remaining: last < 0 ? names.length - found - 1 : names.length - 1 - last };
+		return {
+			messages,
+			unreadable,
+			remaining: last < 0 ? names.length - from : names.length - 1 - last,
+			cursor,
+		};
 	}
 
 	/**
@@ -153,8 +178,8 @@ export function createMailStore(dir: string): MailStore {
 		async peek(id, options) {
 			const directory = inboxDir(id);
 			const names = await listMessages(directory);
-			const { messages, unreadable, remaining } = await readMessages(directory, names, options);
-			return { mail: messages, unread: new Set(names.map(idOfFile)), unreadable, remaining };
+			const { messages, unreadable, remaining, cursor } = await readMessages(directory, names, options);
+			return { mail: messages, unread: new Set(names.map(idOfFile)), unreadable, remaining, cursor };
 		},
 
 		/**
