@@ -76,7 +76,8 @@ the message owed — running it again is the retry, and `offeredTo` names the pe
 a team, since the message goes to a session name a peer resolves, and refuses `to` yourself (`take` is that act).
 
 **The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is the pen's: `/board sign <id>` at a keyboard, or `card sign <id>` when the pen is this session's — `board.authority: lead` and the seat held. The review gate runs the contract's `verify` command first, in the tree
-`root` names, and refuses the ask when the module or suite size gates are red or the command fails. A `root` that
+`root` names, and refuses the ask when the module or suite size gates are red, the command fails, or the tree holds
+uncommitted work, which it names by path: the gate you sign must be the tree that lands (#1320). A `root` that
 names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
 not sign a card it holds — it releases it first — and the pen is a session's only where `board.authority` says
 `lead` and it holds the seat; every refusal names the hand that is missing. `sign` runs nothing: the run it signs is the
@@ -100,7 +101,7 @@ finished card, refused while another open card still records it as a dependency.
 or a `done` card, or one this session holds, refused while another card waits on it — and it is also the only way
 to remove an archived card, since nothing un-archives.
 
-**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff` in a private arena cut from the fetched `origin/main`, proves the merge carries the signed tree, publishes it with `git push origin HEAD:main`, and only then closes the card. It runs from any tree — a worktree or the checkout — because the merge never touches the session's checkout; a moved remote rejects the push and leaves the branch and the remote as they were. The merge subject is part of the review: `present` prints it, the sign records it, and `land` refuses a subject the card has outgrown. Before the merge it records the tree and the words it was handed on the card — `landing`, the reviewed commit, the branch it was read on, and the subject — so a crash after the push is closed by a retry that finds the merge the chain declares, with no arena, no second merge and no second push; a card that would merge nothing is refused rather than closed on the base. Its subject is derived, never supplied — the extension the paths name (a hint that is that extension's own directory is the surface, not one vote among them), else the title's `scope:` prefix, else the first path's area, else `board`; a card whose paths name more than one extension and whose title names no `scope:` is refused, since its subject would be whichever path came first — and it writes no changelog: a release derives `[Unreleased]` from the cards the range landed, joining `landing`'s sha to the merge that carried it.
+**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff` in a private arena cut from the fetched `origin/main`, proves the merge carries the signed tree, publishes it with `git push origin HEAD:main`, and only then closes the card. It runs from any tree — a worktree or the checkout — because the merge never touches the session's checkout; a moved remote rejects the push and leaves the branch and the remote as they were. The merge subject is part of the review: `present` prints it, the sign records it, and `land` refuses a subject the card has outgrown. So is the tree: the sign records the commit's tree as well as its sha, and `land` refuses a sign whose tree is not the tree of the commit it carries, naming both (#1320). Before the merge it records the tree and the words it was handed on the card — `landing`, the reviewed commit, the branch it was read on, and the subject — so a crash after the push is closed by a retry that finds the merge the chain declares, with no arena, no second merge and no second push; a card that would merge nothing is refused rather than closed on the base. Its subject is derived, never supplied — the extension the paths name (a hint that is that extension's own directory is the surface, not one vote among them), else the title's `scope:` prefix, else the first path's area, else `board`; a card whose paths name more than one extension and whose title names no `scope:` is refused, since its subject would be whichever path came first — and it writes no changelog: a release derives `[Unreleased]` from the cards the range landed, joining `landing`'s sha to the merge that carried it.
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/cards/<id>.json`, with `archive/` beside it. A card records
 its plan by the **name** it holds in this repository's plan store, not this host's path, so two machines sharing a
 store resolve it on either; a card holding an older absolute path still executes. A shared store is compared on
@@ -117,9 +118,10 @@ every write, so it converges rather than serializing ([two machines, one store](
   after that card's session presented it.
 - A contract is one card's: a plan file another card already records is refused, naming that card, because a
   re-plan elsewhere would rewrite what a sign covers.
-- `card land` refuses a branch whose tip moved past the spot-check, a merge subject the card has outgrown, a seat
-  that moved before the push, and a merge that carries nothing; a second presentation, a re-take of the seat, and a
-  close are the repairs. The verb is read from disk per call, so a merged landing file needs no restart.
+- `card land` refuses a branch whose tip moved past the spot-check, a merge subject the card has outgrown, a sign whose
+  tree the commit does not carry, a seat that moved before the push, and a merge that carries nothing; a second
+  presentation, a re-take of the seat and a close are the repairs. The verb is read from disk per call, so a merged
+  landing file needs no restart.
 
 ## Settings
 

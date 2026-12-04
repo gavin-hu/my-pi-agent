@@ -11,17 +11,18 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../../lib/core/text.ts";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { clip, padTo } from "../../../../lib/tui/fit.ts";
 import { checkbox, listRow } from "../../../../lib/tui/rows.ts";
-import { rowBadge } from "../format.ts";
+import { rowBadge, verdictText } from "../format.ts";
 import type { PanelRow } from "../types.ts";
 
 /** Columns the verdict keeps before the name is clipped instead. */
 const MIN_VERDICT_WIDTH = 9;
 
-/** The widest verdict the visible rows carry, so the column lines up. */
+/** The widest verdict the visible rows print, `· pending` included, so the column lines up. */
 export function verdictColumn(rows: readonly PanelRow[]): number {
-	return rows.reduce((columns, row) => Math.max(columns, (rowBadge(row).text ?? "").length), 0);
+	return rows.reduce((columns, row) => Math.max(columns, verdictText(row).length), 0);
 }
 
 /** One resource row: its checkbox, verdict glyph, name, and verdict word. */
@@ -33,6 +34,11 @@ export function resourceRow(theme: Theme, width: number, row: PanelRow, selected
 	// before the verdict loses its word.
 	const room = Math.max(MIN_VERDICT_WIDTH, Math.min(verdicts, Math.max(0, width - 22)));
 	const nameCell = verdicts > 0 ? padTo(clip(name, Math.max(1, width - 22)), room) : name;
+	// A suffix is worth a whole word or nothing: when the row cannot hold it beside the
+	// name, the plain verdict is drawn rather than a suffix clipped to `· pend…`.
+	const verdict = verdictText(row);
+	const fits = visibleWidth(`    ${nameCell} ${verdict}`) <= width;
+	const trailing = row.pending === true && !fits ? (badge.text ?? "") : verdict;
 	return listRow(theme, width, {
 		selected,
 		// A reported-only row has no enable pattern, but still reserves the box
@@ -42,10 +48,10 @@ export function resourceRow(theme: Theme, width: number, row: PanelRow, selected
 		glyphRole: badge.role,
 		label: nameCell,
 		labelRole: selected ? "accent" : row.item && !row.item.enabled ? "faint" : "label",
-		trailing: badge.text,
+		trailing,
 		// The glyph carries the status colour; the word stays quiet unless it is a
-		// problem, so a clean row does not shout.
-		trailingRole: badge.role === "bad" || badge.role === "warn" ? badge.role : "faint",
+		// problem or a change is waiting, so a clean row does not shout.
+		trailingRole: row.pending === true ? "warn" : badge.role === "bad" || badge.role === "warn" ? badge.role : "faint",
 		align: "inline",
 	});
 }

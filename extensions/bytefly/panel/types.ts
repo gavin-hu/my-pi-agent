@@ -49,6 +49,11 @@ export interface PanelRow {
 	label: string;
 	/** Key of the group this row belongs to. */
 	group: string;
+	/**
+	 * True when a write for this row landed in a file and is waiting for a reload.
+	 * Derived on every build from the runtime's pending list, never stored.
+	 */
+	pending?: boolean;
 }
 
 /** The merged model: group headers and rows, both in display order. */

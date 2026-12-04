@@ -9,12 +9,15 @@ import { describe, expect, test } from "bun:test";
 import {
 	BASE,
 	BRANCH,
+	CARD,
 	cleanLanding,
 	landingFor,
 	landingWith,
 	LIB_CARD,
 	MERGE,
+	REAL_VERB,
 	REVIEWED,
+	TREE,
 } from "../../../test/helpers/land-git.ts";
 
 /** The sentence a refusal answers with, for the two cases that assert its words. */
@@ -67,6 +70,43 @@ describe("the landing's order and its argv", () => {
 		// sentence about the tree they cannot change.
 		const moved = await landingWith(cleanLanding({ "rev-parse worktree-one": { stdout: `${BRANCH}\n` } })).answer;
 		expect(errorOf(moved)).toContain("the branch moved past the sign");
+	});
+});
+
+describe("the tree a sign names", () => {
+	/** The sign a case hands in: the reviewed commit, its branch, and the tree the gate ran on. */
+	const signed = (tree: string) => ({ sha: REVIEWED, branch: "worktree-one", tree });
+
+	test("refuses a sign whose tree the commit does not carry, naming both oids", async () => {
+		// #1320's belt: a record written against another tree is evidence about work that is not landing.
+		const { git, answer } = landingFor(CARD, cleanLanding(), REAL_VERB, signed("7d1b7c0e"));
+		const error = errorOf(await answer);
+		expect(error).toContain("the sign names tree 7d1b7c0e");
+		expect(error).toContain(`carries ${TREE.slice(0, 8)}`);
+		expect(error).toContain("re-present at the tip that has the fix");
+		// Nothing is merged under a sign the landing cannot reproduce.
+		expect(git.argv("merge")).toEqual([]);
+	});
+
+	test("lands a sign whose tree the commit carries", async () => {
+		const { answer } = landingFor(CARD, cleanLanding(), REAL_VERB, signed(TREE));
+		expect(await answer).toMatchObject({ merge: MERGE });
+	});
+
+	test("lands a sign written before trees were recorded, because an absent fact binds nothing", async () => {
+		// The compatibility promise, and the reason no read is made: a sign with no tree binds nothing.
+		const older = landingWith(cleanLanding());
+		expect(await older.answer).toMatchObject({ merge: MERGE });
+		// The older sign costs no tree read: the comparison is the sign's, never the landing's own question.
+		expect(older.git.calls.some((args) => args[0] === "rev-parse" && String(args[1]).endsWith("^{tree}"))).toBe(false);
+	});
+
+	test("a tree git will not name refuses nothing, so a broken read cannot stop a landing", async () => {
+		// Exit 128 is the read every fact in verify.ts treats as an absence: the belt is silent, and the
+		// landing runs the argv it always ran.
+		const unreadable = cleanLanding({ [`rev-parse ${REVIEWED}^{tree}`]: { code: 128 } });
+		const { answer } = landingFor(CARD, unreadable, REAL_VERB, signed(TREE));
+		expect(await answer).toMatchObject({ merge: MERGE });
 	});
 });
 

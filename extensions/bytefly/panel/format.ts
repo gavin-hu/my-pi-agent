@@ -114,11 +114,12 @@ export function sectionLabel(section: PanelSection): string {
  * changes a reload would apply. `all clear` is said out loud rather than left
  * blank, so the header never reads as "nothing loaded".
  */
-export function attentionSegments(counts: PanelCounts, dirty: boolean): SummarySegment[] {
+export function attentionSegments(counts: PanelCounts, pending: number): SummarySegment[] {
 	const segments: SummarySegment[] = [];
+	// One fact per side: what the catalogue holds, then what waits to be applied.
 	if (counts.off > 0) segments.push({ text: `${counts.off} off`, color: "faint" });
 	else segments.push({ text: "all clear", color: "ok" });
-	if (dirty) segments.push({ text: "unsaved changes", color: "warn" });
+	if (pending > 0) segments.push({ text: `${pending} pending`, color: "warn" });
 	return segments;
 }
 
@@ -172,11 +173,25 @@ export function rowBadge(row: PanelRow): RowBadge {
 	return { role: "faint" };
 }
 
+/**
+ * The verdict a row prints: its own word, and `· pending` when a write is waiting.
+ *
+ * The verdict column measures this rather than `rowBadge(row).text`, so the suffix is
+ * part of the measurement instead of something added after it — which is what keeps a
+ * column of verdicts lined up once one row has changed.
+ */
+export function verdictText(row: PanelRow): string {
+	const text = rowBadge(row).text;
+	if (row.pending !== true) return text ?? "";
+	return text === undefined ? "pending" : `${text} · pending`;
+}
+
 /** One listing row: `[x] label — summary`, with the suffix only when the row has one. */
 export function formatRow(row: PanelRow): string {
 	const badge = rowBadge(row);
 	const glyph = badge.glyph ? `${badge.glyph} ` : "";
-	const summary = badge.text ? ` — ${badge.text}` : "";
+	const verdict = verdictText(row);
+	const summary = verdict === "" ? "" : ` — ${verdict}`;
 	const checkbox = row.item.enabled ? "[x]" : "[ ]";
 	return `  ${checkbox} ${glyph}${row.label}${summary}`;
 }

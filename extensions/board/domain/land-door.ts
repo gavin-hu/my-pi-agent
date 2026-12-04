@@ -191,9 +191,14 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 			card,
 		};
 	}
-	// The two facts the landing is handed, read once: the record the seam writes and the branch `land`
-	// proves are the same tree, and a closure cannot narrow a field it reads later.
-	const reviewed = { sha: evidence.sha, branch: evidence.branch };
+	// The facts the landing is handed, read once: the record the seam writes and the branch `land` proves
+	// are the same tree, and a closure cannot narrow a field it reads later. The sign's own tree rides
+	// along when it recorded one, so a landing can refuse evidence taken on another tree (#1320).
+	const reviewed = {
+		sha: evidence.sha,
+		branch: evidence.branch,
+		...(evidence.tree === undefined ? {} : { tree: evidence.tree }),
+	};
 	const answer = await loaded.verb.landCard({
 		card,
 		cwd: resolveEffectiveCwd(ctx.cwd),

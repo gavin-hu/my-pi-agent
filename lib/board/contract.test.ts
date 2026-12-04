@@ -350,4 +350,20 @@ describe("the run a sign records", () => {
 		expect(isVerification({ ...RUN, behind: { base: "", sha: "20fdf9c7" } })).toBe(false);
 		expect(isVerification({ ...RUN, behind: "origin/main" })).toBe(false);
 	});
+
+	test("keeps the tree the run was taken in, and the work it held uncommitted", () => {
+		// The pair is #1320's evidence: the commit's tree, and the paths a dirty tree carried beside it.
+		expect(isVerification({ ...RUN, tree: "7d1b7c0e", dirty: ["test/extension-docs.test.ts"] })).toBe(true);
+		// An older sign recorded neither, and the absence binds nothing.
+		expect(isVerification({ ...RUN, tree: "7d1b7c0e" })).toBe(true);
+	});
+
+	test("refuses a dirty list that says nothing, because the clean tree is the absence", () => {
+		// `[]` is this build's mistake and a string is not a list: both would read as "checked and clean"
+		// if they were accepted, which is the fact the record exists to state.
+		expect(isVerification({ ...RUN, dirty: [] })).toBe(false);
+		expect(isVerification({ ...RUN, dirty: [""] })).toBe(false);
+		expect(isVerification({ ...RUN, dirty: "test/extension-docs.test.ts" })).toBe(false);
+		expect(isVerification({ ...RUN, tree: "" })).toBe(false);
+	});
 });
