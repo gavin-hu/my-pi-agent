@@ -253,6 +253,21 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		return snapshot;
 	};
 
+	/**
+	 * Record that this session asserted a belief, so its own write is never news to it.
+	 *
+	 * The value is the assertion **as stored**, read back from what the write committed: the store
+	 * mints `at`, and a supersede keeps the label the note already carried, so a mark built from
+	 * the composed note can differ from the row by a millisecond or a name — the mismatch that used
+	 * to report a pane its own write. Only the project store is tracked, because it is the one panes
+	 * share; a loose note has no key to track.
+	 */
+	const markWritten = (scope: MemoryScope, note: MemoryNote | undefined): void => {
+		if (scope !== "project" || note?.key === undefined) return;
+		const stored = entries.project.find((candidate) => candidate.key === note.key);
+		if (stored?.key !== undefined) seen.set(stored.key, `${stored.at ?? ""}|${stored.text}`);
+	};
+
 	const refresh = (): MemoryRefreshResult => {
 		const changed: MemoryScope[] = [];
 		const warnings: string[] = [];
@@ -414,6 +429,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			if (expires !== undefined) note.expires = expires;
 			const result = await appendMemoryNote(pathFor(scope), note, written);
 			commit(scope, result.entries);
+			markWritten(scope, result.note);
 			return result;
 		},
 		async forget(scope, entry) {
@@ -438,6 +454,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				),
 			);
 			commit(scope, result.entries);
+			if (result.changed) markWritten(scope, result.note);
 			return result.changed ? result.note : undefined;
 		},
 		async clear(scope) {
@@ -453,6 +470,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				applyMerge(content, first, second, merged, written),
 			);
 			commit(scope, result.entries);
+			if (result.changed) markWritten(scope, result.note);
 			return result.changed ? result.note : undefined;
 		},
 		expired: () => {
