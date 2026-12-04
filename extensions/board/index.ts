@@ -68,11 +68,9 @@ export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL,
  * Every module this entry defers, behind one `lazy` each.
  *
  * One place, one idiom, because the shape it replaces cached a *rejected* load: a `??=` closure kept the
- * loaded promise for the life of the process, so the first failure was every later turn's failure —
- * and since these are reached from the hooks, it surfaced as a throwing `before_agent_start`,
- * `tool_call` or `context` handler rather than as one refused call. `lazy` drops a rejection, so the
- * next turn asks again, and it keeps a module the registry has already loaded, so a second call costs
- * nothing.
+ * loaded promise for the process's life, so the first failure was every later turn's — surfaced from the
+ * hooks as a throwing `before_agent_start`/`tool_call`/`context` handler rather than one refused call.
+ * `lazy` drops a rejection, so the next turn asks again, and keeps a loaded module, so a second call is free.
  *
  * The type is exported because the record is *carried*: four dep objects this factory builds hand it
  * to the modules outside the closure, so a leaf loads through the same memo (#1208). Required rather
