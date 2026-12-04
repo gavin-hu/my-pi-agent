@@ -137,7 +137,7 @@ describe("the request a sign answers", () => {
 
 	test("the person's word is refused before anything was presented, naming the call that would", () => {
 		expect(requestRefusal(written())).toBe(
-			"#4 has nothing presented: `board` action `approve` presents it, and this word signs it.",
+			"#4 has nothing presented: `card` action `present` asks, and this word signs it.",
 		);
 	});
 
@@ -150,7 +150,7 @@ describe("the request a sign answers", () => {
 			CORE,
 		);
 		expect(requestRefusal(replanned)).toBe(
-			"#4 has nothing presented: `board` action `approve` presents it, and this word signs it.",
+			"#4 has nothing presented: `card` action `present` asks, and this word signs it.",
 		);
 	});
 

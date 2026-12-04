@@ -98,11 +98,11 @@ serves its page while `/board close` ends it; `/board sign <id>` writes the one 
 owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --why` parks a card no
 session may lift. A word refuses a flag it does not declare, and `approve`, `review`, `delegate`, `status`, `archive`, `team`, `stop` and `--team` are the ones it retired.
 
-**Who signs.** A signature is a person's judgement, so the doors are two hands: the `card` tool
-**presents** a card with its evidence — the plan proof for an approval, the run for a spot-check — and
-`/board sign <id>`, typed at a keyboard, writes the sign. A session cannot sign a card it holds, and a
-card nobody presented is refused, naming the call that asks. The sign says who heard it: quiet, not
-listening, or not told.
+**Who signs.** A signature is the pen's judgement, and the pen has two hands: the keyboard, always, and —
+where `board.authority` is `lead` — the seat. The `card` tool **presents** a card with its evidence (the
+plan proof or the run), and the sign is written by `/board sign <id>` at a keyboard or `card sign <id>` by
+the seat. A session cannot sign a card it holds, a card nobody presented is refused, and the refusal names
+the hand that is missing. The sign says who heard it: quiet, not listening, or not told.
 
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/` — a card per file under `cards/`, with
 `archive/` and `ended/` beside it. A shared store is compared on every write, so it converges rather than

@@ -39,9 +39,9 @@ describe("offerText", () => {
 
 	test("names the same two gates, so a claimer is not walked into a refusal", () => {
 		const text = offerText(card());
-		expect(text).toContain("needs the contract `approve`d");
-		expect(text).toContain("`done` needs a `review` — present each with `board` and ");
-		expect(text).toContain("and the person signs it at the keyboard");
+		expect(text).toContain("needs the contract approved");
+		expect(text).toContain("`done` needs a spot-check — present each with `card` action `present`");
+		expect(text).toContain("then sign it: the person at a keyboard, or the seat on a `lead` board");
 	});
 
 	test("says a named offer is advice, where a broadcast says the first claim wins", () => {
@@ -66,7 +66,7 @@ describe("offerText", () => {
 		const long = card({ paths: Array.from({ length: 60 }, (_, index) => `${"x".repeat(190)}${index}`) });
 		const text = noticeText("offer", long, { to: "billing-core", note: "start with the webhook" });
 		expect(text.length).toBeLessThanOrEqual(MAX_MESSAGE_TEXT);
-		expect(text).toContain("and the person signs it at the keyboard");
+		expect(text).toContain("then sign it: the person at a keyboard, or the seat on a `lead` board");
 	});
 });
 

@@ -168,7 +168,7 @@ export function landedText(card: Card, merged: string | undefined, closed: boole
 	const next =
 		closed === true
 			? `Closed: the card is done; the landing recorded that merge.`
-			: `Next: close it — board action "move" with lane "done"; it records that merge.`;
+			: `Next: close it — \`card\` action \`advance\`; it records that merge.`;
 	return `Landed: ${cardRef(card.id)} "${card.title}" — ${merge} on main.\n${next}`;
 }
 
@@ -209,11 +209,12 @@ export function offerText(card: Card, note?: string, to?: string): string {
 /**
  * The moves a card has left, and which of them the peer may make itself.
  *
- * The two gates are a person's, so the sentence names the ask rather than a role: a session presents
- * the card with \`board\` action \`approve\`/\`review\`, and the person at the keyboard signs it.
+ * The two gates are the pen's, so the sentence names the ask rather than a role: a session presents
+ * the card with \`card\` action \`present\`, and the pen signs it — the person at the keyboard, or the
+ * seat on a board whose \`board.authority\` is \`lead\`.
  */
 function signatureLine(): string {
-	return `Its three moves: \`blocked\` is yours to set; \`execute\` needs the contract \`approve\`d, and \`done\` needs a \`review\` — present each with \`board\` and the person signs it at the keyboard.`;
+	return `Its three moves: \`blocked\` is yours to set; \`execute\` needs the contract approved, and \`done\` needs a spot-check — present each with \`card\` action \`present\`, then sign it: the person at a keyboard, or the seat on a \`lead\` board.`;
 }
 
 /**

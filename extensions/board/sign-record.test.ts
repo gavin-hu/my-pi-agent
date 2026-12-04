@@ -12,6 +12,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { BoardStore } from "../../lib/workflow/door.ts";
+import { seatedHarness } from "../../test/helpers/board.ts";
 import { bench, claimedWithContract, flushFixture, PEER, type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
@@ -39,8 +40,9 @@ function failsRecord(store: BoardStore): BoardStore {
 describe("a record that could not be written", () => {
 	test("is never reached by a presentation, because an ask tells nobody", async () => {
 		// The failure this fixture manufactures is a *message* whose record would not land. A session
-		// presenting a card sends no message, so the door that writes one is the keyboard's alone —
-		// `sign.test.ts` holds that half — and the store's `announced` op is never asked for here.
+		// presenting a card sends no message, so the store's `announced` op is never asked for here —
+		// and the line a presentation prints names the hand this board gives (`penHand`): the bench is a
+		// `lead` board and the presenting session holds no seat, so it is told the seat.
 		const sent: Sent[] = [];
 		const who = bench({ notify: signBus({ sent }) }, { wrapStore: failsRecord });
 		await claimedWithContract(who);
@@ -48,11 +50,11 @@ describe("a record that could not be written", () => {
 		const asked = await who.peer.callCard({ action: "present", id: "1" });
 		expect(asked.isError).toBeFalsy();
 		expect(sent).toEqual([]);
-		expect(resultText(asked)).toContain("a person signs it");
+		expect(resultText(asked)).toContain("the seat signs it, and this session holds none");
 		expect(asked.details.card?.contract?.request?.by).toBe(PEER);
 	});
 
-	test("is the sign's business, and the tool has no sign to write", async () => {
+	test("is the sign's business, and a card nobody presented is refused before a message is owed", async () => {
 		const sent: Sent[] = [];
 		const next = await signingBoard({ notify: signBus({ sent }), wrapStore: failsRecord });
 		await next.store.mutate(
@@ -70,6 +72,70 @@ describe("a record that could not be written", () => {
 		);
 		sent.length = 0;
 		expect(await next.say("sign 1")).toContain("has nothing presented");
+		expect(sent).toEqual([]);
+	});
+});
+
+/**
+ * The tool's own word for the same signature: `card sign`.
+ *
+ * It is one door onto the ops the keyboard writes, so it answers one rule: `signWord` picks the gate,
+ * `penRefusal` decides the hand, and the run is the presentation's. The seat is the hand these cases
+ * exercise — the half that had no door at all before this suite could drive it (#1271).
+ */
+describe("the tool's sign", () => {
+	test("a seat approves a presented contract, and the record says which office answered", async () => {
+		const sent: Sent[] = [];
+		const who = bench({ notify: signBus({ sent }) });
+		await claimedWithContract(who);
+		await seatedHarness(who.lead.board);
+		expect((await who.peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
+		const signed = await who.lead.callCard({ action: "sign", id: "1" });
+		expect(signed.isError).toBeFalsy();
+		expect(signed.details.card?.contract?.approved?.authority).toBe("lead");
+		// The seat's mark, never the person's: a session did not look with a person's word.
+		expect(signed.details.card?.contract?.approved?.person).toBeUndefined();
+		expect(signed.details.card?.contract?.approved?.by).not.toBe("the person");
+		// The approval is what opens `execute`, so the lane is the write's own fact.
+		expect(signed.details.card?.lane).toBe("execute");
+	});
+
+	test("a seat spot-checks a presented run, and inherits the run rather than starting one", async () => {
+		const who = bench();
+		await claimedWithContract(who);
+		await seatedHarness(who.lead.board);
+		await who.peer.callCard({ action: "present", id: "1" });
+		await who.lead.callCard({ action: "sign", id: "1" });
+		const presented = await who.peer.callCard({ action: "present", id: "1" });
+		expect(presented.isError).toBeFalsy();
+		const signed = await who.lead.callCard({ action: "sign", id: "1" });
+		expect(signed.isError).toBeFalsy();
+		expect(signed.details.card?.review).toMatchObject({ authority: "lead" });
+		// The evidence is the presentation's run, never a second command this call invented.
+		expect(signed.details.card?.review?.verified?.cmd).toBe("bun run check");
+		// The sign answers the ask, so the request went with the pen.
+		expect(signed.details.card?.contract?.request).toBeUndefined();
+	});
+
+	test("refuses a reason on an approval, because a contract is signed as read", async () => {
+		const who = bench();
+		await claimedWithContract(who);
+		await seatedHarness(who.lead.board);
+		await who.peer.callCard({ action: "present", id: "1" });
+		const refused = await who.lead.callCard({ action: "sign", id: "1", override: "it is fine" });
+		expect(refused.isError).toBe(true);
+		expect(resultText(refused)).toContain("signed as read");
+	});
+
+	test("is refused without the seat, and writes nothing", async () => {
+		const sent: Sent[] = [];
+		const who = bench({ notify: signBus({ sent }) }, { wrapStore: failsRecord });
+		await claimedWithContract(who);
+		await who.peer.callCard({ action: "present", id: "1" });
+		sent.length = 0;
+		const refused = await who.lead.callCard({ action: "sign", id: "1" });
+		expect(refused.isError).toBe(true);
+		expect(resultText(refused)).toContain("the pen is the seat's on this board");
 		expect(sent).toEqual([]);
 	});
 });

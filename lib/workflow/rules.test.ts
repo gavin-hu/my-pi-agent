@@ -282,14 +282,14 @@ describe("move", () => {
 		expect(
 			refusal(applyOp(card, { kind: "move", lane: "execute", artifact: provedFor(card) }, CORE, NOW, boardOf(card))),
 		).toBe(
-			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and `/board sign 4` signs it at the keyboard.",
+			"#4 is in plan; its contract is not approved yet. `card` action `present` asks, and the pen signs it: `/board sign 4`, or `card sign 4` on a `lead` board.",
 		);
 	});
 
 	test("execute to done needs a spot-check and a recorded plan", () => {
 		const card = executing();
 		expect(refusal(applyOp(card, doneOf(card), CORE, NOW, boardOf(card)))).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and `/board sign 4` signs it at the keyboard.",
+			"#4 has no spot-check recorded: `card` action `present` presents the run, and the pen signs it: `/board sign 4`, or `card sign 4` on a `lead` board.",
 		);
 		const checked = reviewed();
 		const noPlan = { ...checked, planPath: undefined } as Card;
@@ -332,7 +332,7 @@ describe("move", () => {
 		expect("review" in parked).toBe(false);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and `/board sign 4` signs it at the keyboard.",
+			"#4 has no spot-check recorded: `card` action `present` presents the run, and the pen signs it: `/board sign 4`, or `card sign 4` on a `lead` board.",
 		);
 	});
 
@@ -396,7 +396,7 @@ describe("move", () => {
 		expect("review" in parked).toBe(false);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
 		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and `/board sign 4` signs it at the keyboard.",
+			"#4 has no spot-check recorded: `card` action `present` presents the run, and the pen signs it: `/board sign 4`, or `card sign 4` on a `lead` board.",
 		);
 	});
 

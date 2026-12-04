@@ -21,7 +21,7 @@ import {
 	missingContractFields,
 	TELL_FIELDS,
 } from "../board/contract.ts";
-import { signedAs, type SignKind, signRecord, type SignRequest, signWord, speaks } from "../board/sign.ts";
+import { signedAs, type SignKind, signRecord, type SignRequest, speaks } from "../board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 
@@ -116,9 +116,8 @@ export function liveRequest(card: Card): SignRequest | undefined {
  */
 export function requestRefusal(card: Card): string | undefined {
 	const request = card.contract?.request;
-	const word = signWord(card);
 	if (request === undefined) {
-		return `${cardRef(card.id)} has nothing presented: \`board\` action \`${word}\` presents it, and this word signs it.`;
+		return `${cardRef(card.id)} has nothing presented: \`card\` action \`present\` asks, and this word signs it.`;
 	}
 	return undefined;
 }
