@@ -16,7 +16,6 @@ import { settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 import { groupAt, settingEntries } from "./tui/entries.ts";
 import { tabsLine } from "./tui/frame.ts";
-import { settingViews } from "./settings.ts";
 
 describe("PanelComponent sections", () => {
 	test("draws every section name and accents the active one", () => {
