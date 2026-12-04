@@ -97,7 +97,7 @@ describe("memory commands", () => {
 
 		await suite.command().handler("doctor", suite.ctx);
 
-		expect(suite.notices.at(-1)).toMatch(/omitted \(global \d+\)/);
+		expect(suite.notices.at(-1)).toMatch(/omitted \(project 0, global \d+\)/);
 	});
 
 	test("/memory doctor works without a store and in a non-TUI mode", async () => {

@@ -4,10 +4,11 @@
  *
  * The report answers the questions a user cannot see from the notes alone: how
  * many notes and bytes each store carries, how much of the `maxInjectBytes`
- * budget the injection uses and which scope overflowed it, and which notes the
- * conservative `duplicateKey` already considers the same fact. It never changes
- * anything — consolidation is the picker's `m` merge, and the doctor only names
- * the pair to merge.
+ * budget the injection uses, what the cap hid, which statuses are past their
+ * expiry, and which notes the conservative `duplicateKey` already considers the
+ * same fact. It never changes anything — consolidation is `m` in the picker or a
+ * `key` that makes a note the live value of a belief, and pruning is
+ * `/memory prune`.
  *
  * Byte counts are the store file's size on disk (what a user can reason about
  * and compare with the cap), plus the injected body's size; both are exact UTF-8
@@ -16,11 +17,11 @@
 
 import { clip } from "../../lib/tui/fit.ts";
 import type { MemoryConfig } from "./config.ts";
-import { groupDigits, injectionPlan, noteProblemDetail, type MemoryEntries } from "./format.ts";
+import { bytes, groupDigits, injectionPlan, noteProblemDetail, type MemoryEntries } from "./format.ts";
+import { ageOf, duplicateKey, kindOf, type NoteProblem } from "./record.ts";
 import { MAX_ENTRY_CHARS } from "./schema.ts";
-import { duplicateKey, MAX_STORE_BYTES, type MemoryPaths, type NoteProblem } from "./store.ts";
-import { noteLabel, type MemoryNote } from "./types.ts";
-import { MEMORY_SCOPES, type MemoryScope } from "./types.ts";
+import { type MemoryPaths, MAX_STORE_BYTES } from "./store.ts";
+import { MEMORY_KINDS, MEMORY_SCOPES, noteLabel, type MemoryKind, type MemoryNote, type MemoryScope } from "./types.ts";
 
 /** Longest note text a duplicate line shows. */
 const PAIR_NOTE_WIDTH = 60;
@@ -30,35 +31,40 @@ const LABEL_COLUMN = 11;
 /** One store's counts and the file they came from. */
 export interface ScopeHealth {
 	notes: number;
-	/** File size in bytes; `undefined` when the store was not read. */
 	bytes?: number;
-	/** The store file this row describes, so a report names what a session actually read. */
 	path: string;
 }
 
-/** Two notes the comparison key treats as one fact, in stored order. */
+/** Two notes the store's comparison key already treats as one fact. */
 export interface DuplicatePair {
 	scope: MemoryScope;
-	/** The note `add` would have kept. */
 	kept: string;
-	/** The note `add` would have refused as a near-duplicate. */
 	duplicate: string;
 }
 
 export interface MemoryHealth {
 	trusted: boolean;
 	inject: boolean;
-	/** The `maxInjectBytes` cap in effect. */
 	cap: number;
 	project: ScopeHealth;
 	global: ScopeHealth;
-	/** Present while injection is on: the body's bytes and what did not fit. */
-	injection?: { bytes: number; omitted: Record<MemoryScope, number> };
-	/** How many notes each author wrote, most first, unattributed last. */
+	/** What recall would emit, and what it would leave out. */
+	injection?: {
+		bytes: number;
+		omitted: Record<MemoryScope, number>;
+		expired: Record<MemoryScope, number>;
+		overBudget: boolean;
+	};
+	/** How many notes each kind holds, across both stores. */
+	kinds: Record<MemoryKind, number>;
+	/** How many notes are the live value of a key. */
+	keys: number;
+	/** The oldest policy, which is the note a store must never lose. */
+	oldestPolicy?: { text: string; age?: string };
+	/** Statuses past their expiry: still stored, no longer recalled. */
+	expired: number;
 	authors: AuthorCount[];
-	/** The notes a write through the tool could not have produced, per store. */
 	problems: Record<MemoryScope, NoteProblem[]>;
-	/** The label this pane's writes carry; `undefined` when it mints no trailer at all. */
 	stamp?: string;
 	duplicates: DuplicatePair[];
 }
@@ -66,39 +72,36 @@ export interface MemoryHealth {
 export interface HealthInput {
 	entries: MemoryEntries;
 	sizes: Record<MemoryScope, number | undefined>;
-	/** The resolved store files: a row names the file, not only the count. */
 	paths: MemoryPaths;
 	trusted: boolean;
 	config: MemoryConfig;
-	/** The over-cap notes the read path found; absent means the report names none. */
+	/** The moment ages and expiries are read against. */
+	now: number;
 	problems?: Record<MemoryScope, NoteProblem[]>;
-	/** The pane's own stamp label, so the authors row can say which side of the line it is on. */
 	stamp?: string;
 }
 
-/** What a note with no label is counted under. */
 export const UNATTRIBUTED = "unattributed";
 
-/** One author's share of a store. */
 export interface AuthorCount {
-	/** The session label, or {@link UNATTRIBUTED}. */
 	by: string;
 	notes: number;
 }
 
-/** How many notes each author wrote, most first and the unattributed last. */
+/** The authors of a store, most first, or what an empty one says. */
 export function authorCounts(entries: MemoryEntries): AuthorCount[] {
 	const counts = new Map<string, number>();
-	for (const scope of MEMORY_SCOPES) {
-		for (const note of entries[scope]) {
-			const by = note.by ?? UNATTRIBUTED;
-			counts.set(by, (counts.get(by) ?? 0) + 1);
-		}
+	for (const note of [...entries.project, ...entries.global]) {
+		const by = note.by ?? UNATTRIBUTED;
+		counts.set(by, (counts.get(by) ?? 0) + 1);
 	}
-	const last = (by: string) => (by === UNATTRIBUTED ? 1 : 0);
-	return [...counts]
+	return [...counts.entries()]
 		.map(([by, notes]) => ({ by, notes }))
-		.sort((a, b) => last(a.by) - last(b.by) || b.notes - a.notes || a.by.localeCompare(b.by));
+		.sort((a, b) => {
+			if (a.by === UNATTRIBUTED) return 1;
+			if (b.by === UNATTRIBUTED) return -1;
+			return b.notes - a.notes || a.by.localeCompare(b.by);
+		});
 }
 
 /** Every near-duplicate pair, computed with the store's own comparison key. */
@@ -109,107 +112,176 @@ export function duplicatePairs(entries: MemoryEntries): DuplicatePair[] {
 		for (const note of entries[scope]) {
 			const key = duplicateKey(note.text);
 			const first = kept.get(key);
-			if (first === undefined) kept.set(key, note);
-			else pairs.push({ scope, kept: noteLabel(first), duplicate: noteLabel(note) });
+			if (first === undefined) {
+				kept.set(key, note);
+				continue;
+			}
+			pairs.push({ scope, kept: noteLabel(first), duplicate: noteLabel(note) });
 		}
 	}
 	return pairs;
 }
 
-/** Derive the report from the current stores and config. */
-export function memoryHealth({ entries, sizes, paths, trusted, config, problems, stamp }: HealthInput): MemoryHealth {
+/** How many notes hold each kind, and how many name a key at all. */
+function kindCounts(entries: MemoryEntries): { kinds: Record<MemoryKind, number>; keys: number } {
+	const kinds: Record<MemoryKind, number> = { policy: 0, fact: 0, status: 0 };
+	let keys = 0;
+	for (const note of [...entries.project, ...entries.global]) {
+		kinds[kindOf(note)] += 1;
+		if (note.key !== undefined) keys += 1;
+	}
+	return { kinds, keys };
+}
+
+/** The policy a store has held longest: the note whose loss would hurt most. */
+function oldestPolicy(entries: MemoryEntries, now: number): { text: string; age?: string } | undefined {
+	const policies = [...entries.project, ...entries.global].filter((note) => kindOf(note) === "policy");
+	const dated = policies
+		.filter((note) => note.at !== undefined)
+		.sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
+	const first = dated[0] ?? policies[0];
+	if (first === undefined) return undefined;
+	const age = ageOf(first, now);
+	return age === undefined ? { text: first.text } : { text: first.text, age };
+}
+
+export function memoryHealth({
+	entries,
+	sizes,
+	paths,
+	trusted,
+	config,
+	now,
+	problems,
+	stamp,
+}: HealthInput): MemoryHealth {
 	const scope = (name: MemoryScope): ScopeHealth => {
+		const found: ScopeHealth = { notes: entries[name].length, path: paths[name] };
 		const size = sizes[name];
-		return { notes: entries[name].length, path: paths[name], ...(size === undefined ? {} : { bytes: size }) };
+		if (size !== undefined) found.bytes = size;
+		return found;
 	};
-	const plan = config.inject ? injectionPlan(entries, config.maxInjectBytes) : undefined;
-	return {
+	const counts = kindCounts(entries);
+	const found: MemoryHealth = {
 		trusted,
 		inject: config.inject,
 		cap: config.maxInjectBytes,
 		project: scope("project"),
 		global: scope("global"),
-		...(plan ? { injection: { bytes: Buffer.byteLength(plan.lines.join("\n"), "utf-8"), omitted: plan.omitted } } : {}),
+		kinds: counts.kinds,
+		keys: counts.keys,
+		expired: expiredCount(entries, now),
 		authors: authorCounts(entries),
-		problems: { project: problems?.project ?? [], global: problems?.global ?? [] },
-		...(stamp === undefined ? {} : { stamp }),
+		problems: problems ?? { project: [], global: [] },
 		duplicates: duplicatePairs(entries),
 	};
+	if (config.inject) {
+		const plan = injectionPlan(entries, { maxBytes: config.maxInjectBytes, now });
+		if (plan !== undefined) {
+			found.injection = {
+				bytes: bytes(plan.lines.join("\n")),
+				omitted: plan.omitted,
+				expired: plan.expired,
+				overBudget: plan.overBudget,
+			};
+		}
+	}
+	const oldest = oldestPolicy(entries, now);
+	if (oldest !== undefined) found.oldestPolicy = oldest;
+	if (stamp !== undefined) found.stamp = stamp;
+	return found;
+}
+
+/** How many statuses are past their expiry, over both stores. */
+function expiredCount(entries: MemoryEntries, now: number): number {
+	return [...entries.project, ...entries.global].filter((note) => {
+		if (note.expires === undefined) return false;
+		const end = Date.parse(note.expires);
+		return Number.isFinite(end) && end <= now;
+	}).length;
 }
 
 function row(label: string, text: string): string {
 	return `  ${label.padEnd(LABEL_COLUMN)}${text}`;
 }
 
-/** `3 notes · 412 B · /repo/.pi/memory.md`, or the reason a store was not read. */
 function scopeText(health: MemoryHealth, name: MemoryScope): string {
-	const scope = health[name];
-	const where = ` · ${scope.path}`;
-	if (name === "project" && !health.trusted) return `unavailable (untrusted project)${where}`;
-	const notes = `${scope.notes} note${scope.notes === 1 ? "" : "s"}`;
-	if (scope.bytes === undefined) return scope.notes === 0 ? `${notes}${where}` : `${notes} · size unknown${where}`;
-	// The number, not just the condition: the next act is deciding what to prune.
-	const over = scope.bytes > MAX_STORE_BYTES ? ` · past the ${MAX_STORE_BYTES}-byte cap` : "";
-	return `${notes} · ${scope.bytes} B${over}${where}`;
+	if (name === "project" && !health.trusted) return `unavailable (untrusted project) · ${health.project.path}`;
+	const store = health[name];
+	const parts = [`${store.notes} note${store.notes === 1 ? "" : "s"}`];
+	if (store.bytes !== undefined) parts.push(`${groupDigits(store.bytes)} B`);
+	if (store.bytes !== undefined && store.bytes > MAX_STORE_BYTES) parts.push(`past the ${MAX_STORE_BYTES}-byte cap`);
+	parts.push(store.path);
+	return parts.join(" · ");
 }
 
 function injectionText(health: MemoryHealth): string {
 	if (!health.inject) return "off (memory.inject is false)";
-	if (!health.injection) return "nothing to inject";
-	const { bytes, omitted } = health.injection;
-	const missing = omitted.project + omitted.global;
-	if (missing === 0) return `${bytes} B of ${health.cap} B · all notes fit`;
-	const scopes = MEMORY_SCOPES.filter((name) => omitted[name] > 0).map((name) => `${name} ${omitted[name]}`);
-	return `${bytes} B of ${health.cap} B · ${missing} omitted (${scopes.join(", ")})`;
+	const injection = health.injection;
+	if (injection === undefined) return "nothing to inject";
+	const omitted = injection.omitted.project + injection.omitted.global;
+	const expired = injection.expired.project + injection.expired.global;
+	const parts = [`${groupDigits(injection.bytes)} B of ${groupDigits(health.cap)} B`];
+	if (injection.overBudget) parts.push("the policy block alone is past the cap");
+	else if (omitted > 0)
+		parts.push(`${omitted} omitted (project ${injection.omitted.project}, global ${injection.omitted.global})`);
+	else parts.push("all notes fit");
+	if (expired > 0) parts.push(`${expired} expired and left out`);
+	return parts.join(" · ");
 }
 
-/** The authors of a store, most first, or what an empty one says. */
+function kindsText(health: MemoryHealth): string {
+	const parts = MEMORY_KINDS.map((kind) => `${kind} ${health.kinds[kind]}`);
+	if (health.keys > 0) parts.push(`${health.keys} keyed`);
+	return parts.join(" · ");
+}
+
 function authorText(health: MemoryHealth): string {
 	if (health.authors.length === 0) return "none";
-	const text = health.authors.map((author) => `${author.by} ${author.notes}`).join(" \u00b7 ");
+	const text = health.authors.map((author) => `${author.by} ${author.notes}`).join(" · ");
 	if (!health.authors.some((author) => author.by === UNATTRIBUTED)) return text;
-	// The file cannot tell a hand edit from a pane that mints no trailer, so say which this one is.
-	const mine =
-		health.stamp === undefined
-			? "this pane mints no trailer either"
-			: `this pane stamps as ${health.stamp}, so it is a hand edit or an older build`;
-	return `${text} (${mine})`;
+	return `${text} (this pane ${health.stamp === undefined ? "mints no trailer" : `stamps as ${health.stamp}`})`;
 }
 
-/** The over-cap notes: one row naming each, with the file, line and length it broke. */
 function problemsText(health: MemoryHealth): string[] {
-	const total = MEMORY_SCOPES.reduce((sum, name) => sum + health.problems[name].length, 0);
-	if (total === 0) return ["none"];
-	const limit = groupDigits(MAX_ENTRY_CHARS);
-	const lines = [`${total} note${total === 1 ? "" : "s"} over the ${limit}-character limit`];
-	for (const name of MEMORY_SCOPES) {
-		for (const problem of health.problems[name]) {
-			lines.push(`    ${name} ${noteProblemDetail(problem)} \u00b7 ${health[name].path}`);
-		}
-	}
-	return lines;
+	const all = MEMORY_SCOPES.flatMap((scope) => health.problems[scope].map((problem) => ({ scope, problem })));
+	if (all.length === 0) return ["none"];
+	return [
+		`${all.length} note${all.length === 1 ? "" : "s"} over the ${groupDigits(MAX_ENTRY_CHARS)}-character limit`,
+		...all.map(({ scope, problem }) => `    ${scope} ${noteProblemDetail(problem)} · ${health[scope].path}`),
+	];
 }
 
 function pairLine(pair: DuplicatePair): string {
-	const kept = clip(pair.kept, PAIR_NOTE_WIDTH);
-	const duplicate = clip(pair.duplicate, PAIR_NOTE_WIDTH);
-	return `    ${pair.scope}  "${kept}" ≈ "${duplicate}"`;
+	return `    ${pair.scope}  "${clip(pair.kept, PAIR_NOTE_WIDTH)}" ≈ "${clip(pair.duplicate, PAIR_NOTE_WIDTH)}"`;
 }
 
-/** The `/memory doctor` notice: plain text, one row per fact. */
+function policyText(health: MemoryHealth): string {
+	const oldest = health.oldestPolicy;
+	if (oldest === undefined) return "none — nothing is pinned to recall";
+	const age = oldest.age === undefined ? "" : ` (${oldest.age})`;
+	return `"${clip(oldest.text, PAIR_NOTE_WIDTH)}"${age}`;
+}
+
 export function formatHealth(health: MemoryHealth): string {
-	const count = health.duplicates.length;
-	const duplicates = count === 0 ? "none" : `${count} pair${count === 1 ? "" : "s"} (merge with m in /memory)`;
-	const problems = problemsText(health);
-	return [
+	const lines = [
 		"Memory health",
 		row("project", scopeText(health, "project")),
 		row("global", scopeText(health, "global")),
+		row("kinds", kindsText(health)),
 		row("injection", injectionText(health)),
-		row("problems", problems[0] ?? "none"),
-		...problems.slice(1),
+		row("expired", health.expired === 0 ? "none" : `${health.expired} — /memory prune`),
+		row("policy", policyText(health)),
+		row("problems", problemsText(health)[0] ?? "none"),
+		...problemsText(health).slice(1),
 		row("authors", authorText(health)),
-		row("duplicates", duplicates),
+		row(
+			"duplicates",
+			health.duplicates.length === 0
+				? "none"
+				: `${health.duplicates.length} pair${health.duplicates.length === 1 ? "" : "s"} (merge with m in /memory)`,
+		),
 		...health.duplicates.map(pairLine),
-	].join("\n");
+	];
+	return lines.join("\n");
 }

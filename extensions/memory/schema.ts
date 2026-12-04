@@ -10,48 +10,46 @@ import { Type, type Static } from "typebox";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { overLimit } from "../../lib/core/copy.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
-import { MEMORY_ACTIONS, MEMORY_SCOPES, type MemoryAction, type MemoryScope } from "./types.ts";
+import { slugKey, MAX_KEY_CHARS } from "./record.ts";
+import {
+	MEMORY_ACTIONS,
+	MEMORY_KINDS,
+	MEMORY_SCOPES,
+	type MemoryAction,
+	type MemoryKind,
+	type MemoryScope,
+} from "./types.ts";
 
 /** Maximum length of one note, in characters. */
 export const MAX_ENTRY_CHARS = 500;
 
+/** Shortest and longest life a `status` may be given, in days. */
+export const MIN_TTL_DAYS = 1;
+export const MAX_TTL_DAYS = 365;
+
 export const MemoryParams = Type.Object({
 	action: StringEnum(MEMORY_ACTIONS, {
-		description: "Add, update, forget, or merge durable notes, or list what is stored.",
+		description: "Add, update, forget or merge notes, or list them.",
 	}),
 	text: Type.Optional(
 		Type.String({
-			description:
-				"The note to add, or the exact existing note to update or forget. Required for add, update, and forget; at most 500 characters when `add` writes it.",
+			description: "The note to add, or the id, key or text of the note to change; 500 characters at most.",
 		}),
 	),
-	to: Type.Optional(
-		Type.String({
-			maxLength: MAX_ENTRY_CHARS,
-			description: "The replacement note for update. Required for update.",
+	to: Type.Optional(Type.String({ maxLength: MAX_ENTRY_CHARS, description: "The replacement note." })),
+	first: Type.Optional(Type.String({ description: "One of the two notes to merge, by id, key or text." })),
+	second: Type.Optional(Type.String({ description: "The other note to merge, by id, key or text." })),
+	merged: Type.Optional(Type.String({ maxLength: MAX_ENTRY_CHARS, description: "The single note the two become." })),
+	key: Type.Optional(
+		Type.String({ description: "The belief this note is the current value of; one live value per key." }),
+	),
+	kind: Type.Optional(
+		StringEnum(MEMORY_KINDS, {
+			description: '"policy" is never dropped, "fact" is durable (the default), "status" expires.',
 		}),
 	),
-	first: Type.Optional(
-		Type.String({
-			description: "One of the two notes to merge, by its text. Required for merge.",
-		}),
-	),
-	second: Type.Optional(
-		Type.String({
-			description: "The other note to merge, by its text. Required for merge.",
-		}),
-	),
-	merged: Type.Optional(
-		Type.String({
-			maxLength: MAX_ENTRY_CHARS,
-			description: "The single note the two become. Required for merge.",
-		}),
-	),
-	scope: Type.Optional(
-		StringEnum(MEMORY_SCOPES, {
-			description: 'Which store to read or change: "project" (the default) or "global".',
-		}),
-	),
+	ttl: Type.Optional(Type.Integer({ description: "Days a `status` is recalled for." })),
+	scope: Type.Optional(StringEnum(MEMORY_SCOPES, { description: '"project" (the default) or "global".' })),
 });
 
 export type MemoryArgs = Static<typeof MemoryParams>;
@@ -66,7 +64,19 @@ export const MemoryResult = Type.Object({
 	entry: Type.Optional(Type.String()),
 	to: Type.Optional(Type.String()),
 	second: Type.Optional(Type.String()),
+	id: Type.Optional(Type.String()),
+	key: Type.Optional(Type.String()),
+	kind: Type.Optional(StringEnum(MEMORY_KINDS)),
+	expires: Type.Optional(Type.String()),
 	existing: Type.Optional(Type.String()),
+	superseded: Type.Optional(
+		Type.Object({
+			id: Type.Optional(Type.String()),
+			key: Type.String(),
+			text: Type.String(),
+			by: Type.Optional(Type.String()),
+		}),
+	),
 	error: Type.Optional(Type.String()),
 });
 
@@ -87,6 +97,35 @@ export function normalizeScope(raw: unknown): MemoryScope {
 	const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
 	if (isOneOf(MEMORY_SCOPES, value)) return value;
 	throw new Error(`scope must be one of ${MEMORY_SCOPES.join(", ")}.`);
+}
+
+/** Validate the kind, leaving it unset when the caller did not name one. */
+export function normalizeKind(raw: unknown): MemoryKind | undefined {
+	if (raw === undefined) return undefined;
+	const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+	if (isOneOf(MEMORY_KINDS, value)) return value;
+	throw new Error(`kind must be one of ${MEMORY_KINDS.join(", ")}.`);
+}
+
+/** A key as it is stored: a lower-case slug, short enough to read in a line. */
+export function normalizeKey(raw: unknown): string | undefined {
+	if (raw === undefined) return undefined;
+	if (typeof raw !== "string") throw new Error("key must be a string.");
+	const trimmed = sanitizeLine(raw);
+	if (trimmed.length > MAX_KEY_CHARS) throw new Error(overLimit("key", trimmed.length, MAX_KEY_CHARS));
+	const slug = slugKey(trimmed);
+	if (slug === undefined) throw new Error("key must hold at least one letter or digit.");
+	return slug;
+}
+
+/** How many days a `status` lives, when the caller names one. */
+export function normalizeTtl(raw: unknown): number | undefined {
+	if (raw === undefined) return undefined;
+	if (typeof raw !== "number" || !Number.isInteger(raw)) throw new Error("ttl must be a whole number of days.");
+	if (raw < MIN_TTL_DAYS || raw > MAX_TTL_DAYS) {
+		throw new Error(`ttl must be between ${MIN_TTL_DAYS} and ${MAX_TTL_DAYS} days; got ${raw}.`);
+	}
+	return raw;
 }
 
 /**

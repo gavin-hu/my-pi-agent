@@ -75,7 +75,7 @@ describe("memory registration", () => {
 	test("completes memory subcommands and edit/clear scopes", () => {
 		const complete = (prefix: string): string[] =>
 			(suite.command().getArgumentCompletions(prefix) ?? []).map((item: { label: string }) => item.label);
-		expect(complete("")).toEqual(["list", "path", "reload", "doctor", "edit", "clear"]);
+		expect(complete("")).toEqual(["list", "path", "reload", "doctor", "edit", "prune", "clear"]);
 		expect(complete("edit ")).toEqual(["project", "global"]);
 		expect(complete("clear g")).toEqual(["global"]);
 	});
@@ -208,11 +208,11 @@ describe("memory tool actions", () => {
 
 		const added = await execute({ action: "add", text: "remember me" });
 		expect(added.details.changed).toBe(true);
-		expect(added.details.project).toContain("remember me");
+		expect(added.details.project.join("\n")).toMatch(/\[[0-9a-f]{6}\] remember me/);
 		expect(suite.read("project")).toContain("- remember me");
 
 		const listed = await execute({ action: "list" });
-		expect(listed.details.project).toContain("remember me");
+		expect(listed.details.project.join("\n")).toContain("remember me");
 
 		const forgotten = await execute({ action: "forget", text: "remember me" });
 		expect(forgotten.details.changed).toBe(true);

@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { memorySuite, type MemorySuite } from "../../test/helpers/fixtures/memory.ts";
 import { createMemoryRuntime, type MemoryRuntime } from "./runtime.ts";
 import { MAX_ENTRY_CHARS } from "./schema.ts";
-import { noteProblems, parseNoteLines } from "./store.ts";
+import { noteProblems, parseNoteLines } from "./record.ts";
 
 describe("note problems", () => {
 	test("keeps the line each note came from", () => {
