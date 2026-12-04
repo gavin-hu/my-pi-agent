@@ -500,8 +500,11 @@ export function reviewSuite() {
 			...deps,
 		});
 		reviews.push(review);
-		const session = await review.start("/repo", stored(content), options);
-		if (!session) throw new Error("the review server did not start");
+		const started = await review.start("/repo", stored(content), options);
+		// The seam answers a union; this fixture keeps its own contract of a session or a throw, so a
+		// refusal becomes a rejection with serve's own reason rather than a fixed sentence.
+		if (started.kind === "refused") throw new Error(started.reason);
+		const session = started.session;
 		expect(opened).toEqual([session.url]);
 		expect(session.url).toContain("token=tok");
 		return session;
@@ -522,8 +525,9 @@ export function reviewSuite() {
 			...deps,
 		});
 		reviews.push(review);
-		const session = await review.start("/repo", stored(content()), options);
-		if (!session) throw new Error("the review server did not start");
+		const started = await review.start("/repo", stored(content()), options);
+		if (started.kind === "refused") throw new Error(started.reason);
+		const { session } = started;
 		return { review, session, content, store, rewrite, remove };
 	}
 

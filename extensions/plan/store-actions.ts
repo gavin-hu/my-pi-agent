@@ -19,7 +19,7 @@ import type { PlanDeleteOutcome } from "./plan-index.ts";
 import type { StoredPlan } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
 import type { PlanRuntime } from "./runtime.ts";
-import type { PlanReviewSession, PlanWebReview } from "./web.ts";
+import type { PlanStart, PlanWebReview } from "./web.ts";
 
 /** What a verb is handed: the extension's runtime, the browser seam, and this turn's context. */
 export interface StoreDoor {
@@ -45,9 +45,9 @@ export async function viewPlan(door: StoreDoor, plan: StoredPlan): Promise<void>
 		ctx.ui.notify(`The plan view needs a browser on this machine; the file is ${plan.relativePath}.`, "warning");
 		return;
 	}
-	let session: PlanReviewSession;
+	let started: PlanStart;
 	try {
-		session = await web.start(ctx.cwd, plan, {
+		started = await web.start(ctx.cwd, plan, {
 			mode: "view",
 			// A view is still a page in a browser: the reason a tab did not come is the one fact
 			// the opened notice cannot carry, so it is said where the person is waiting.
@@ -55,12 +55,16 @@ export async function viewPlan(door: StoreDoor, plan: StoredPlan): Promise<void>
 				ctx.ui.notify(`Plan view: could not open the browser (${reason}) — open ${url}`, "warning"),
 		});
 	} catch (error) {
-		// The seam throws where it once answered `undefined`, so the reason the page has none reaches
-		// the person who asked for it rather than a sentence naming nothing.
+		// A loader failure is a throw by nature and not a refusal, so it answers here rather than
+		// through the refusal arm below.
 		ctx.ui.notify(`Plan view: the browser server did not start (${messageOf(error)}).`, "error");
 		return;
 	}
-	ctx.ui.notify(`Plan view: opened ${session.url}`, "info");
+	if (started.kind === "refused") {
+		ctx.ui.notify(`Plan view: the browser server did not start (${started.reason}).`, "error");
+		return;
+	}
+	ctx.ui.notify(`Plan view: opened ${started.session.url}`, "info");
 }
 
 /**
