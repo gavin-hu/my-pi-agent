@@ -93,7 +93,7 @@ one flat namespace.
 | [`workflow/landing.ts`](./workflow/landing.ts) | Resolving a close's landing: `resolveLanding`, `resolveLanded`, `landingVerdict`, `landingGate`, `landingFor`. |
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
-| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, and `speaks`/`promiseOf` for which one still speaks. |
+| [`board/sign.ts`](./board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, `PenHand`/`penHand`, and `speaks`/`promiseOf` for which one still speaks. |
 | [`workflow/links.ts`](./workflow/links.ts) | The dependency graph: blockers, readiness, dependents, cycles, and one stored edge per link. |
 | [`workflow/limits.ts`](./workflow/limits.ts) | The WIP arithmetic and its refusal: `limitOf`, `countIn`, `wipRefusal`, `ownerRefusal`. |
 | [`workflow/notice.ts`](./workflow/notice.ts) | The workflow's notices: `composeNotice`, `NOTICES`, `NoticeKind`, `NoticeContext`, `handoffText`, `noticeText`, `offerText`, `actorFor`, `ownerFor`. |
@@ -135,7 +135,7 @@ one flat namespace.
 | [`workflow/standings-legacy.ts`](./workflow/standings-legacy.ts) | The one-shot migration off `standings/`: `readLegacy`, `migrateStandings`. |
 | [`workflow/signs.ts`](./workflow/signs.ts) | The ask and the presentation: `signOfLane`, `liveRequest`, `requestRefusal`, `answered`, `presentGate`, `present`. |
 | [`workflow/decide.ts`](./workflow/decide.ts) | The pen answering a parked card. |
-| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or reclaim. |
+| [`workflow/lead.ts`](./workflow/lead.ts) | The gate ladder: who may move, sign or reclaim, and the hand `penRefusal` refuses for. |
 | [`workflow/land-subject.ts`](./workflow/land-subject.ts) | A landing's words, and the release's: `landScope`, `landScopeProblem`, `landTitle`, `landSubject`. |
 | [`workflow/verb.ts`](./workflow/verb.ts) | Which verb runs: `LANDING_SOURCES`, `verbFingerprint`, `loadLandingVerb`, and the `LandingVerb` it hands the landing. |
 | [`workflow/git-call.ts`](./workflow/git-call.ts) | One git answer, folded: `Call`, `GitCall`, `short`, `firstLine`. |

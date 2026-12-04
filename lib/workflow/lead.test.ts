@@ -30,6 +30,7 @@ import {
 } from "./lead.ts";
 import {
 	isPerson,
+	penHand,
 	PERSON_LABEL,
 	PERSON_SIGN,
 	personActor,
@@ -38,6 +39,7 @@ import {
 	signMark,
 	signRecord,
 } from "../board/sign.ts";
+import { signNext } from "../board/contract.ts";
 import { announced, owesAnnouncement } from "./signs.ts";
 import { signedText } from "./notice.ts";
 import type { Actor } from "../board/contract.ts";
@@ -83,11 +85,31 @@ describe("signMark and signedAs", () => {
 });
 
 describe("penRefusal", () => {
-	test("the person always may, and a peer never", () => {
+	test("the person always may, and a peer never on a person's board", () => {
 		expect(penRefusal(personActor(), "person")).toBeUndefined();
 		expect(penRefusal(personActor(), "lead")).toBeUndefined();
 		expect(penRefusal(PEER, "person")).toContain("the pen is the person's, or the lead's");
-		expect(penRefusal(PEER, "lead")).toContain("the pen is the person's, or the lead's");
+	});
+
+	test("on a lead board a peer is told the seat, not the setting that already says lead", () => {
+		// The mirror of the seat's own refusal: the setting already allows the pen, so naming it would
+		// send the reader to a line that is already what it asks for (`penHand`).
+		const told = penRefusal(PEER, "lead") ?? "";
+		expect(told).toContain("the pen is the seat's on this board");
+		expect(told).toContain("already `lead`");
+		expect(told).toContain("seat take");
+	});
+
+	test("the hand is one rule, read by the refusals and by the presentation's own line", () => {
+		const seated = { ...OTHER, seat: "held" as const };
+		expect(penHand(personActor(), "person")).toBe("person");
+		expect(penHand(PEER, "person")).toBe("person");
+		expect(penHand(seated, "person")).toBe("person");
+		expect(penHand(seated, "lead")).toBe("seat");
+		expect(penHand(PEER, "lead")).toBe("unheld");
+		expect(signNext("4", "person")).toContain("a person signs it: `/board sign 4`");
+		expect(signNext("4", "seat")).toContain("the seat signs it: `card sign 4`");
+		expect(signNext("4", "unheld")).toContain("seat take");
 	});
 
 	test("the seat may on an unattended board, and is told the setting when it may not", () => {
@@ -109,10 +131,10 @@ describe("holderRefusal", () => {
 describe("missingSign", () => {
 	test("a lane that needs a sign names the keyboard, and the presentation that asks for it", () => {
 		expect(missingSign(CARD, "approve")).toBe(
-			"#4 is in plan; its contract is not approved yet. `board` action `approve` presents it, and `/board sign 4` signs it at the keyboard.",
+			"#4 is in plan; its contract is not approved yet. `card` action `present` asks, and the pen signs it: `/board sign 4`, or `card sign 4` on a `lead` board.",
 		);
 		expect(missingSign(CARD, "review")).toBe(
-			"#4 has no spot-check recorded: `board` action `review` presents the run, and `/board sign 4` signs it at the keyboard.",
+			"#4 has no spot-check recorded: `card` action `present` presents the run, and the pen signs it: `/board sign 4`, or `card sign 4` on a `lead` board.",
 		);
 	});
 });
@@ -139,10 +161,10 @@ describe("the run a spot-check records", () => {
 describe("signedText", () => {
 	test("the owner is told who signed and the move the sign unlocked", () => {
 		expect(signedText(CARD, "approve", PERSON_SIGN)).toBe(
-			'Signature: #4 "feature 4" — its contract is approved by the person.\nNext: `execute` is open — board action "move" with lane "execute", while the lane has room. `done` still needs a person\'s `review`.',
+			'Signature: #4 "feature 4" — its contract is approved by the person.\nNext: `execute` is open — `card` action `advance` while the lane has room. `done` still needs a spot-check.',
 		);
 		expect(signedText(CARD, "review", PERSON_SIGN)).toBe(
-			'Signature: #4 "feature 4" — spot-checked by the person.\nNext: the seat merges the branch and pushes; then `done` is open — board action "move" with lane "done", and it records the merge that carried this review.',
+			'Signature: #4 "feature 4" — spot-checked by the person.\nNext: the seat merges the branch and pushes; then `done` is open — `card` action `advance`, and it records the merge that carried this review.',
 		);
 	});
 });
