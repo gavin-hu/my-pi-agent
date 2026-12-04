@@ -290,7 +290,13 @@
       "path": "skills/README.md",
       "title": "All skills",
       "group": "Skills",
-      "summary": "The four packaged workflows, loaded on demand and forced with /skill:<name>."
+      "summary": "The packaged workflows, loaded on demand and forced with /skill:<name>."
+    },
+    {
+      "path": "skills/design.md",
+      "title": "design",
+      "group": "Skills",
+      "summary": "Write a change's design — structural and visual — before it is planned, and return it as one document."
     },
     {
       "path": "skills/init.md",

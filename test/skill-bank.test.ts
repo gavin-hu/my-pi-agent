@@ -16,20 +16,16 @@
  * only ever rises is a document nobody edited.
  */
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { skillTextIn } from "./helpers/skill.ts";
 
 const root = join(import.meta.dir, "..");
 const skillDir = join(root, "skills", "init");
 
-function read(path: string): string {
-	return readFileSync(join(skillDir, path), "utf-8");
-}
-
-const bank = read("references/questions.md");
-const rules = read("references/draft.md");
-const skill = read("SKILL.md");
+const bank = skillTextIn(skillDir, "references/questions.md");
+const rules = skillTextIn(skillDir, "references/draft.md");
+const skill = skillTextIn(skillDir, "SKILL.md");
 
 /** The cap `extensions/question/schema.ts` enforces, restated so this fails alike. */
 const MAX_OPTIONS = 4;
@@ -196,7 +192,7 @@ describe("the init content rules", () => {
 
 describe("the init skill's caps", () => {
 	test("holds every file to its measured ceiling", () => {
-		const offenders = CAPS.map((cap) => ({ cap, lines: read(cap.path).split("\n").length }))
+		const offenders = CAPS.map((cap) => ({ cap, lines: skillTextIn(skillDir, cap.path).split("\n").length }))
 			.filter(({ cap, lines }) => lines > cap.lines)
 			.map(({ cap, lines }) => `${cap.path}: ${lines} > ${cap.lines} (${cap.why})`);
 		expect(offenders, "a skill that grows pays for it by moving a fact to its owner").toEqual([]);
