@@ -83,7 +83,7 @@ export interface DeliveryDeps {
 	onExpired: () => void;
 	/** Drop a peer's cached reply token. */
 	forgetToken: (peer: string) => void;
-	/** The last send failure, for the doctor/status. */
+	/** The last send failure, for the status screen. */
 	onSendError?: (message: string) => void;
 	/** A message got through; clear the last failure. */
 	onSent?: () => void;
