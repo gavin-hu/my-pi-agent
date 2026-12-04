@@ -27,6 +27,15 @@ import { buildView } from "./view.ts";
 const NOW = 1_760_000_000_000;
 const UNTOUCHED_MS = 30 * 60 * 1_000;
 
+/** A complete contract a session has presented a run against: what makes a spot-check owed (#1274). */
+const PRESENTED = {
+	goal: "g",
+	acceptance: "a",
+	scopeOut: "s",
+	verify: "bun run check",
+	request: { by: "billing-core", at: NOW },
+};
+
 // A card a minute old, as the store would have written it.
 const card = minuteOldCards(NOW);
 
@@ -34,7 +43,7 @@ describe("formatRound", () => {
 	test("counts what a lead decides on, then names each group's cards", () => {
 		const cards = [
 			card("1"),
-			card("2", { lane: "execute", owner: { label: "billing-core" } }),
+			card("2", { lane: "execute", owner: { label: "billing-core" }, contract: PRESENTED }),
 			card("3", {
 				lane: "blocked",
 				owner: { label: "billing-core" },
@@ -42,14 +51,16 @@ describe("formatRound", () => {
 			}),
 			card("4", { lane: "done", owner: { label: "billing-other" } }),
 		];
-		// The groups overlap on purpose: #2 is live for its owner and unplanned for the
-		// lead, and one line each is what says both.
+		// The groups overlap on purpose: #2 is live for its owner, awaiting the spot-check its presentation
+		// asked for, and requested because that signature is one a keyboard can give now — one line each
+		// says all three (#1274).
 		expect(formatRound(cards, buildRound(cards, NOW)).split("\n")).toEqual([
-			"2 owners · 4 features · 0 ready · 1 unassigned · 0 shelved · 0 unplanned · 0 awaiting approval · 1 awaiting review · 0 untold · 0 requested · 1 blocked · 0 untouched · 1 done, 1 archivable",
+			"2 owners · 4 features · 0 ready · 1 unassigned · 0 shelved · 0 unplanned · 0 awaiting approval · 1 awaiting review · 0 untold · 1 requested · 1 blocked · 0 untouched · 1 done, 1 archivable",
 			"billing-core (2 cards): #2 execute, #3 blocked",
 			"billing-other (0 cards, 1 done)",
 			"unassigned (1): #1",
 			"unreviewed (1): #2",
+			"requested (1): #2",
 			"blocked (1): #3 — gateway",
 			"1 done, 1 archivable",
 		]);
@@ -100,14 +111,28 @@ describe("formatRound", () => {
 		expect(formatRound([aged], buildRound([aged], NOW))).toContain("untouched (1): #2");
 	});
 
-	test("names an executing card nobody has spot-checked, before the card is untouched", () => {
-		// The lead's half of the flow is two signatures, so the text states both queues: this one
-		// is owed from the minute the card enters `execute`.
-		const fresh = card("2", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" });
+	test("names an executing card whose run was presented, before the card is untouched", () => {
+		// The lead's half of the flow is two signatures, so the text states both queues. This one is owed
+		// from the presentation (#1274): a card that has not started has no run to spot-check.
+		const fresh = card("2", {
+			lane: "execute",
+			owner: { label: "billing-core" },
+			planPath: "p.md",
+			contract: PRESENTED,
+		});
 		const lines = formatRound([fresh], buildRound([fresh], NOW)).split("\n");
 		expect(lines).toContain("unreviewed (1): #2");
 		expect(lines[0]).toContain("1 awaiting review");
 		expect(lines).not.toContain("untouched (1): #2");
+	});
+
+	test("leaves an executing card nothing was presented for out of the review queue", () => {
+		// The other half of #1274: the lane alone does not owe a signature, and a card that never started
+		// must not read as one a person can sign.
+		const unstarted = card("2", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" });
+		const lines = formatRound([unstarted], buildRound([unstarted], NOW)).split("\n");
+		expect(lines.join("\n")).not.toContain("unreviewed");
+		expect(lines[0]).toContain("0 awaiting review");
 	});
 
 	test("an empty board is a headline of zeroes, not a refusal", () => {

@@ -24,6 +24,15 @@ import { collapsedLine, resultInput } from "./render.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
 
+/** A complete contract a session has presented a run against: what makes a spot-check owed (#1274). */
+const PRESENTED = {
+	goal: "g",
+	acceptance: "a",
+	scopeOut: "s",
+	verify: "bun run check",
+	request: { by: "billing-core", at: 2_000 },
+};
+
 describe("the transcript row", () => {
 	test("paints a lane in its own role, not in one accent for all five", () => {
 		const planning = boardRowLineFor()(card({ lane: "plan" }), WIDTH, coloringTheme);
@@ -43,9 +52,16 @@ describe("the transcript row", () => {
 		expect(line).toContain(`${colour(TONE_ROLE.warn)}no contract`);
 	});
 
-	test("names the spot-check an executing card has not had, and says nothing when it owes none", () => {
+	test("names the spot-check a presented run has not had, and says nothing when it owes none", () => {
 		const owed = boardRowLineFor()(
-			card({ lane: "execute", planPath: "plans/4.md", log: [{ lane: "execute", at: 2_000, by: "billing-core" }] }),
+			card({
+				lane: "execute",
+				planPath: "plans/4.md",
+				// The spot-check is owed from the presentation, not from the lane (#1274): a card with no run
+				// presented has nothing to sign, and the row says nothing rather than inviting one.
+				contract: PRESENTED,
+				log: [{ lane: "execute", at: 2_000, by: "billing-core" }],
+			}),
 			WIDTH,
 			coloringTheme,
 		);
