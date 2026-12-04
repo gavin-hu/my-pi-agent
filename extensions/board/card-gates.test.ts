@@ -11,7 +11,7 @@ import { unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_CONTRACT } from "../../lib/board/contract.ts";
 import type { BoardDetails } from "./domain/answer.ts";
-import { NOT_ON_TEAM } from "./domain/join.ts";
+import { notOnTeam } from "./domain/join.ts";
 import {
 	LEAD,
 	LEAD_ID,
@@ -374,7 +374,7 @@ describe("the team", () => {
 		await call({ action: "add", title: "One" });
 		const refused = await callCard({ action: "take", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain(NOT_ON_TEAM);
+		expect(resultText(refused)).toContain(notOnTeam({ kind: "absent" }));
 		// The card is as it was: still in the backlog, and nobody's.
 		const listed = await callCard({ action: "show", id: "1" });
 		expect(listed.details.card?.owner).toBeUndefined();
@@ -388,7 +388,7 @@ describe("the team", () => {
 		const retried = await callCard({ action: "take", id: "1" });
 		// Still the same refusal: nothing about the first attempt landed.
 		expect(retried.isError).toBe(true);
-		expect(resultText(retried)).toContain(NOT_ON_TEAM);
+		expect(resultText(retried)).toContain(notOnTeam({ kind: "absent" }));
 	});
 
 	test("a solo board claims as it always has: with no bus loaded there is no team to be on", async () => {

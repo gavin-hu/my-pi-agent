@@ -11,6 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Membership } from "../../lib/session/membership.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { LEASE_MS, NO_ID_REFUSAL, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./domain/seat-lease.ts";
 import { namedRows } from "../../lib/team/teammate.ts";
@@ -56,7 +57,12 @@ function seatOf(harness: ReturnType<typeof boardHarness>, clock: { now: number }
 		// The notice itself is proved in `extensions/board/seat.test.ts`, where a bus is a seam; here
 		// the line says whether it landed, which is the fact a reader acts on.
 		notify: async () => "no bus in this fixture",
-		onTeam: async () => true,
+		membership: async () =>
+			({
+				kind: "member",
+				row: { id: "x", label: "x", mode: "tui", lastSeen: 0, mail: 0 },
+				state: "live",
+			}) as Membership,
 		now: () => clock.now,
 	});
 	return {
