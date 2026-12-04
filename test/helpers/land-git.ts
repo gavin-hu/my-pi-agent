@@ -15,8 +15,6 @@
 import { boardCard } from "./fixtures/board.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { landCard } from "../../extensions/board/domain/land.ts";
-import { closeArena, openArena } from "../../extensions/board/domain/land-arena.ts";
-import { publish } from "../../extensions/board/domain/land-publish.ts";
 import { landScopeProblem, landSubject } from "../../extensions/board/domain/land-subject.ts";
 import { declaredSuites, suiteFileOf } from "../../extensions/board/domain/suite-declarations.ts";
 import type { LandingVerb } from "../../extensions/board/domain/verb.ts";
@@ -91,16 +89,7 @@ export const LIB_CARD: Card = boardCard("857", {
  * a case that needs to prove *that* is `verb.test.ts`'s. Here the real code keeps a suite about the
  * landing's order from also being a suite about module loading.
  */
-export const REAL_VERB: LandingVerb = {
-	landCard,
-	landSubject,
-	landScopeProblem,
-	declaredSuites,
-	suiteFileOf,
-	openArena,
-	closeArena,
-	publish,
-};
+export const REAL_VERB: LandingVerb = { landCard, landSubject, landScopeProblem, declaredSuites, suiteFileOf };
 
 /**
  * What a landing is handed: the card, the checkout, the review's own evidence, and the verb.
