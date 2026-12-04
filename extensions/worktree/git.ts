@@ -285,10 +285,14 @@ export async function isIgnored(pi: ExtensionAPI, dir: string, path: string): Pr
 	return undefined;
 }
 
-/** Porcelain status lines for a working tree; empty when clean. */
-export async function statusEntries(pi: ExtensionAPI, dir: string): Promise<string[]> {
+/**
+ * Porcelain status lines for a working tree: empty when clean, and `undefined` when git refused to
+ * answer. A refusal is not an empty answer — a caller that resets or removes on "clean" must not be
+ * told a tree is clean because `git status` could not run (a held index, a permission, a submodule).
+ */
+export async function statusEntries(pi: ExtensionAPI, dir: string): Promise<string[] | undefined> {
 	const result = await git(pi, ["status", "--porcelain"], dir);
-	if (result.code !== 0) return [];
+	if (result.code !== 0) return undefined;
 	return result.stdout.split("\n").filter((line) => line.trim().length > 0);
 }
 
@@ -366,7 +370,8 @@ export async function submoduleChanges(pi: ExtensionAPI, dir: string): Promise<{
 }
 
 export interface WorkInspection {
-	dirty: string[];
+	/** Porcelain entries, or undefined when git refused to answer — which is not the same as clean. */
+	dirty: string[] | undefined;
 	/**
 	 * Commits the checkout or `branch` holds that `base` does not, counted together so a
 	 * detached HEAD cannot hide the branch's work or the other way around. Undefined when
@@ -376,7 +381,7 @@ export interface WorkInspection {
 	sub: { known: boolean; count: number };
 	/** Any uncommitted change, counted commit ahead of `base`, or submodule change. */
 	hasWork: boolean;
-	/** Something could not be inspected (submodules, or the commit count), so "clean" is unverified. */
+	/** Something could not be inspected (status, submodules, or the commit count), so "clean" is unverified. */
 	unverifiable: boolean;
 }
 
@@ -404,8 +409,8 @@ export async function inspectWork(
 		dirty,
 		ahead,
 		sub,
-		unverifiable: !sub.known || (base !== undefined && ahead === undefined),
-		hasWork: dirty.length > 0 || (ahead ?? 0) > 0 || sub.count > 0,
+		unverifiable: dirty === undefined || !sub.known || (base !== undefined && ahead === undefined),
+		hasWork: (dirty?.length ?? 0) > 0 || (ahead ?? 0) > 0 || sub.count > 0,
 	};
 }
 
@@ -514,4 +519,60 @@ export function isStaleLock(reason: string, self?: LockSelf): boolean {
 	if (pid === undefined) return false;
 	if (!isPidAlive(pid)) return true;
 	return self !== undefined && replacedSessionOf(reason, self) !== undefined;
+}
+
+/** The reason a session writes on the worktrees it holds: `pi:<pid>:<session>`. */
+export function sessionLockReason(self: LockSelf): string {
+	return `pi:${self.pid}:${self.sessionId}`;
+}
+
+/** What one claim found, and what it did about it. */
+export interface LockClaim {
+	/** `held` this session's reason is on the tree, `refused` a live session holds it, `unheld` nothing was written. */
+	status: "held" | "refused" | "unheld";
+	/** The reason this session wrote, when one was written. */
+	reason?: string;
+	/** The reason found on the tree before the claim. */
+	held?: string;
+	/** The session id of this process's own earlier lock, when the claim took it back. */
+	replaced?: string;
+}
+
+/** The one sentence a live lock gets, whichever verb asked: `enter` refuses on it, a restore clears on it. */
+export function liveLockSentence(path: string, reason: string | undefined): string {
+	return `${path} is locked by a live session (${reason || "no reason recorded"}), which may be working there.`;
+}
+
+/**
+ * Claim a worktree for the session running now: read the lock, refuse a live one, take over a stale
+ * one, write this session's reason.
+ *
+ * `whenUnlocked` is the whole difference between the callers. `enter` claims a tree it created or one
+ * it took over, and leaves alone an unlocked checkout it was only pointed at by path; a restore and
+ * the start's reconcile claim the tree the session was already standing in, so a peer's prune cannot
+ * sweep it away. `held` is the reason a caller already read from a listing, so a start does not pay a
+ * second git call for a fact it holds.
+ */
+export async function claimLock(
+	pi: ExtensionAPI,
+	root: string,
+	path: string,
+	self: LockSelf,
+	options: { whenUnlocked?: "claim" | "leave"; git?: GitCallOptions; held?: string } = {},
+): Promise<LockClaim> {
+	const reason = sessionLockReason(self);
+	const held = options.held ?? (await worktreeLock(pi, path));
+	// A tree this session already holds needs no write: a second `worktree lock` over our own reason
+	// would only rewrite the line that names us.
+	if (held === reason) return { status: "held", reason, held };
+	let replaced: string | undefined;
+	if (held !== undefined) {
+		if (!isStaleLock(held, self)) return { status: "refused", held };
+		replaced = replacedSessionOf(held, self);
+		await unlockWorktree(pi, root, path, options.git);
+	} else if (options.whenUnlocked === "leave") {
+		return { status: "unheld" };
+	}
+	const written = await lockWorktree(pi, root, path, reason, options.git);
+	return written ? { status: "held", reason, held, replaced } : { status: "unheld", held, replaced };
 }

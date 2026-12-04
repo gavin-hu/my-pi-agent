@@ -15,6 +15,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { testConfig } from "../../test/helpers/fixtures/worktree.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
+import { claimLock } from "./git.ts";
 import { RECONCILE_GIT_MS, reconcileOwnLocks } from "./locks.ts";
 import { ENV_ROOT } from "./runtime.ts";
 
@@ -62,14 +63,14 @@ function startCtx(cwd: string): ExtensionContext {
 	} as unknown as ExtensionContext;
 }
 
-/** A `worktree list --porcelain` naming one managed tree locked by an earlier session of this pid. */
-function porcelain(root: string): string {
+/** A `worktree list --porcelain` naming one managed tree locked under `reason`. */
+function porcelain(root: string, reason = `pi:${process.pid}:older-session`): string {
 	const path = realPathOfNearest(join(root, testConfig().dir, "standing"));
 	return [
 		`worktree ${path}`,
 		"HEAD 0123456789abcdef",
 		"branch refs/heads/worktree-standing",
-		`locked pi:${process.pid}:older-session`,
+		`locked ${reason}`,
 		"",
 	].join("\n");
 }
@@ -106,5 +107,48 @@ describe("the reconcile a start runs", () => {
 
 		expect(note).toBeUndefined();
 		expect(calls.some((call) => call.args.slice(0, 2).join(" ") === "worktree unlock")).toBe(false);
+	});
+});
+
+describe("the claim a binding makes", () => {
+	/** The verbs a run sent, so a case can say which writes it paid for. */
+	function verbsOf(calls: readonly Call[]): string[] {
+		return calls.filter((call) => call.args[0] === "worktree").map((call) => call.args.slice(0, 2).join(" "));
+	}
+
+	/** The session the claim is made for: what `lockSelfFor` hands `claimLock` in a real start. */
+	const SELF = { pid: process.pid, sessionId: "this-session" };
+
+	test("a tree recorded by a session that is gone is claimed under the one running now", async () => {
+		// The restore case: the branch still says this session is isolated, and the lock names a
+		// session id this process no longer runs. Without the claim the tree stays open, and a
+		// peer's prune reads the old reason as stale and may remove it underneath the session.
+		const root = tempDir("worktree-claim-");
+		const { pi, calls } = recordingPi(root, { code: 0, stdout: porcelain(root) });
+		const standing = realPathOfNearest(join(root, testConfig().dir, "standing"));
+		mkdirSync(standing, { recursive: true });
+
+		const claim = await claimLock(pi, root, standing, SELF);
+
+		expect(claim).toMatchObject({
+			status: "held",
+			reason: `pi:${process.pid}:this-session`,
+			replaced: "older-session",
+		});
+		expect(verbsOf(calls)).toEqual(["worktree list", "worktree unlock", "worktree lock"]);
+	});
+
+	test("a tree a live peer holds is refused, and nothing is written over it", async () => {
+		const root = tempDir("worktree-claim-peer-");
+		// Another process's pid: live, and not this session's, so the reason is not stale.
+		const { pi, calls } = recordingPi(root, { code: 0, stdout: porcelain(root, `pi:${process.ppid}:peer-session`) });
+		const standing = realPathOfNearest(join(root, testConfig().dir, "standing"));
+		mkdirSync(standing, { recursive: true });
+
+		const claim = await claimLock(pi, root, standing, SELF);
+
+		expect(claim.status).toBe("refused");
+		expect(claim.held).toBe(`pi:${process.ppid}:peer-session`);
+		expect(verbsOf(calls)).toEqual(["worktree list"]);
 	});
 });

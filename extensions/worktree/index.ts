@@ -27,7 +27,7 @@ import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import type { Teardown } from "../../lib/host/teardown.ts";
-import { checkCheckout, repoRoot, unlockWorktree } from "./git.ts";
+import { checkCheckout, claimLock, liveLockSentence, repoRoot, unlockWorktree } from "./git.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable } from "./guard.ts";
 import {
 	enterWorktree,
@@ -53,6 +53,7 @@ import {
 	getInactiveOverrides,
 	getRoot,
 	getSkipOverrides,
+	lockSelfFor,
 	noteUnverifiableCommand,
 	publishWorktree,
 	resetDiagnostics,
@@ -140,9 +141,28 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		if (!getActive() && recorded?.active) {
 			const check = await checkCheckout(pi, recorded.path, recorded.repoRoot);
 			if (check.ok) {
-				setActive(recorded);
-				setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(recorded)}`);
-				ctx.ui.notify(`Restored worktree ${worktreeLabel(recorded)}`, "info");
+				// A restored binding is a tree this session is about to work in, so it holds the lock
+				// or it says it does not: a `/resume` used to re-bind a worktree whose lock named the
+				// process that had died, and a peer's prune read that as stale and could sweep it.
+				const claim = await claimLock(pi, recorded.repoRoot, recorded.path, lockSelfFor(ctx));
+				if (claim.status === "refused") {
+					persistState((customType, data) => pi.appendEntry(customType, data), { ...recorded, active: false });
+					setStatus(ctx, undefined);
+					ctx.ui.notify(
+						`${liveLockSentence(recorded.path, claim.held)} Its recorded binding was cleared and the session continues in ${ctx.cwd}.`,
+						"warning",
+					);
+				} else {
+					setActive({ ...recorded, lockReason: claim.reason });
+					setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(recorded)}`);
+					ctx.ui.notify(`Restored worktree ${worktreeLabel(recorded)}`, "info");
+					if (claim.status === "unheld") {
+						ctx.ui.notify(
+							"Could not lock the restored worktree; a peer's prune may remove it while this session works here.",
+							"warning",
+						);
+					}
+				}
 			} else {
 				// "unverified" keeps the recorded binding so a later resume can
 				// retry; the others clear it because the worktree is gone/unsafe.
