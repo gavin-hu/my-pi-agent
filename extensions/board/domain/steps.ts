@@ -26,7 +26,6 @@ import {
 	type Actor,
 	CONTRACT_LINES,
 	type ContractField,
-	contractApproved,
 	mergedContract,
 	missingContractFields,
 	normalizeContractField,
@@ -334,7 +333,7 @@ export function contractOp(
 		plan !== undefined &&
 		contract !== undefined &&
 		missingContractFields(contract).length === 0 &&
-		!contractApproved(contract);
+		speaks({ ...card, contract, ...(plan === undefined ? {} : { planPath: plan }) }, "approve") === undefined;
 	return { changed: true, fields, ...(ready ? { notice: "ready" as const } : {}) };
 }
 
@@ -360,7 +359,7 @@ export function approve(
 	// leave a sign nobody heard nagging forever. An approved card is already `execute` by derivation,
 	// so a repeat is the one call that lane admits.
 	const contract = card.contract;
-	const signed = signedAs(contract?.approved, actor);
+	const signed = signedAs(contract?.approved, actor) && speaks(card, "approve") !== undefined;
 	if (card.lane !== "plan" && !(signed && card.lane === "execute")) {
 		return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
 	}
@@ -407,7 +406,11 @@ export function approve(
 					approved: {
 						...penMark(actor),
 						at: now,
-						evidence: promiseEvidence({ contract: withoutRequest(contract), planPath: card.planPath }),
+						evidence: promiseEvidence({
+							contract: withoutRequest(contract),
+							planPath: card.planPath,
+							planDigest: card.planDigest,
+						}),
 					},
 				},
 			};

@@ -32,7 +32,7 @@
  */
 
 import { readFile, rm } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyFor } from "../../../lib/repo-key.ts";
 import type { BoardDeferred } from "../index.ts";
@@ -283,6 +283,23 @@ export function createStore(
 	const write = () => (writer ??= import("../../../lib/board/write.ts"));
 	const paths = async (): Promise<Piles> => (piles ??= (await names()).boardPaths(dir));
 
+	/** The digest of the plan a card names, as `speaks()` reads it; undefined when it cannot be read. */
+	const planDigestOf = async (planPath: string | undefined): Promise<string | undefined> => {
+		if (planPath === undefined) return undefined;
+		const [{ resolvePlanArg }, { planTextDigest }] = await Promise.all([
+			import("../../../lib/plans/paths.ts"),
+			import("../../../lib/plans/text.ts"),
+		]);
+		const file = resolvePlanArg(join(dirname(dir), "plans"), planPath);
+		return readFile(file, "utf8").then(planTextDigest, () => undefined);
+	};
+
+	/** One card as the sign rule reads it: the plan's words stamped for the evidence digest. */
+	const stamped = async (card: Card): Promise<Card> => {
+		const digest = await planDigestOf(card.planPath);
+		return digest === undefined ? card : { ...card, planDigest: digest };
+	};
+
 	const ensure = async (): Promise<void> => {
 		const { cards, archive } = await paths();
 		ensurePrivateDir(cards);
@@ -293,19 +310,17 @@ export function createStore(
 		await sweepTemps(archive);
 	};
 
-	/**
-	 * Every card file of one pile, read once: what it shows, what it refused, and what it costs.
-	 *
-	 * The size comes off the read rather than a second pass, because the bytes are already in
-	 * hand: a frame that walked the directory again would stat every file it just opened.
-	 */
-	const scan = async (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> =>
-		(await import("../../../lib/board/pile.ts")).scanPile((await paths()).cards);
+	const scan = async (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> => {
+		const read = await (await import("../../../lib/board/pile.ts")).scanPile((await paths()).cards);
+		return { ...read, cards: await Promise.all(read.cards.map(stamped)) };
+	};
 
 	const list = async (): Promise<Card[]> => (await scan()).cards;
 
-	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> =>
-		(await import("../../../lib/board/pile.ts")).scanPile((await paths()).archive);
+	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> => {
+		const read = await (await import("../../../lib/board/pile.ts")).scanPile((await paths()).archive);
+		return { ...read, cards: await Promise.all(read.cards.map(stamped)) };
+	};
 
 	// A directory listing and a name pattern, with no file opened: a plain `list` prints this
 	// count so the archive it left out cannot read as history that was deleted.
@@ -332,7 +347,7 @@ export function createStore(
 			[archive, "archive"],
 		] as const) {
 			const result = await (await import("../../../lib/board/pile.ts")).readCardFile(pile, fileNameFor(id));
-			if ("card" in result) return { card: result.card, pile, place };
+			if ("card" in result) return { card: await stamped(result.card), pile, place };
 		}
 		return undefined;
 	};

@@ -194,17 +194,20 @@ export interface SignRecord {
 }
 
 /**
- * The evidence an approval covers: the four contract lines and the plan file the card names.
+ * The evidence an approval covers: the four contract lines, the plan the card names, and the
+ * plan's own text.
  *
  * One promise in the order a contract states it, so a changed line or a re-pointed plan is a
- * different digest and the sign stops speaking by arithmetic instead of by a clock. A note, a
- * title or a path hint is deliberately not here: none of them is what the signer read.
+ * different digest and the sign stops speaking by arithmetic instead of by a clock. The plan's
+ * digest is the sixth term: without it the seal covered a name, not the text, and a plan edited
+ * at the same path kept speaking for words nobody read. A note, a title or a path hint is
+ * deliberately not here: none of them is what the signer read.
  *
  * The parameter is structural and untrusted on purpose: `readCard` stamps a sign on a file it has
  * not yet validated, and every field is read as absent-unless-text, so a hand-edited contract is a
  * digest of nothing rather than a throw.
  */
-export function promiseEvidence(record: { contract?: unknown; planPath?: unknown }): string {
+export function promiseEvidence(record: { contract?: unknown; planPath?: unknown; planDigest?: unknown }): string {
 	const contract = typeof record.contract === "object" && record.contract !== null ? record.contract : {};
 	const lines = contract as Record<string, unknown>;
 	return promiseDigest(
@@ -214,6 +217,7 @@ export function promiseEvidence(record: { contract?: unknown; planPath?: unknown
 			evidenceLine(lines.scopeOut),
 			evidenceLine(lines.verify),
 			evidenceLine(record.planPath),
+			evidenceLine(record.planDigest),
 		].join("\u0000"),
 	);
 }
@@ -317,7 +321,10 @@ export function isSignRequest(value: unknown): value is SignRequest {
  * spot-check and the close cannot stop the sign speaking for the work (#1078). A sign written by a
  * build before the digest existed has none; `readCard` stamps the promise it covers at read time.
  */
-export function speaks(card: Pick<Card, "contract" | "planPath" | "review">, kind: SignKind): SignRecord | undefined {
+export function speaks(
+	card: Pick<Card, "contract" | "planPath" | "planDigest" | "review">,
+	kind: SignKind,
+): SignRecord | undefined {
 	const record = kind === "approve" ? card.contract?.approved : card.review;
 	if (record === undefined) return undefined;
 	return record.evidence === promiseEvidence(card) ? record : undefined;
