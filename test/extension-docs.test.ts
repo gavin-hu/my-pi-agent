@@ -290,6 +290,7 @@ const STORES: readonly StoreRow[] = [
 const READS_AGENT_DIR = new Map<string, string>([
 	["extensions/bytefly/panel/commands.ts", "opens the settings screen over Pi's own file"],
 	["extensions/bytefly/panel/settings-runtime.ts", "reads and writes Pi's own settings"],
+	["extensions/bytefly/panel/tui/writes.ts", "names the file a toggle's entry lands in, for the row's fact"],
 	["extensions/bytefly/picker/discovery.ts", "finds installed packages in the agent directory"],
 	["extensions/bytefly/picker/resources.ts", "reads a package's own metadata"],
 	["extensions/bytefly/picker/runtime.ts", "names the settings file a write landed in, for the confirm"],
