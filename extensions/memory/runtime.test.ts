@@ -193,6 +193,42 @@ describe("memory runtime", () => {
 		expect(runtime.changedBeliefs()).toEqual([]);
 	});
 
+	test("a pane with no label does not report its own supersede of a labelled belief", async () => {
+		// The live shape: the store holds a belief a peer wrote, this pane supersedes it, and the
+		// supersede keeps the label the row already carried. The old test compared that label with
+		// this session's and, having none, called the pane's own write a peer's.
+		suite.write("project", "- theirs <!-- id: a1b2c3 key: k kind: fact by: jack @ 2026-11-01T00:00:00.000Z -->");
+		const unlabelled = await load(true);
+		unlabelled.setActor(undefined);
+		expect(unlabelled.changedBeliefs()).toEqual([]);
+
+		await unlabelled.add("project", { text: "mine now", key: "k" });
+
+		expect(unlabelled.changedBeliefs()).toEqual([]);
+
+		// The label the row kept is not this session's, and a peer's later assertion is still news.
+		const peer = await load(true);
+		peer.setActor("jack");
+		await peer.add("project", { text: "theirs again", key: "k" });
+		expect(unlabelled.changedBeliefs().map((change) => change.by)).toEqual(["jack"]);
+	});
+
+	test("a move into the project is this session's write, not a change", async () => {
+		await runtime.add("global", { text: "shared", key: "shared-key" });
+
+		await runtime.move("global", "project", "shared-key");
+
+		expect(runtime.changedBeliefs()).toEqual([]);
+	});
+
+	test("a reset cannot resurrect a report for a key the session wrote", async () => {
+		await runtime.add("project", { text: "mine", key: "k" });
+		runtime.reset();
+		await runtime.load(suite.cwd, true);
+
+		expect(runtime.changedBeliefs()).toEqual([]);
+	});
+
 	test("a belief that appeared is not one that moved", async () => {
 		const peer = await load(true);
 		peer.setActor("jack");
