@@ -5,7 +5,7 @@
  * cases here are about that shape — the sections a review cannot be held without, the promise
  * fields refused by the section that replaced them, and the revision a refinement moves. Split
  * out of `tools.test.ts` when that suite passed the size bar: a scenario that carries a plan
- * through approval, the close and the todo list stays there.
+ * through approval, the close and the todo list stays in `tools/`.
  */
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";

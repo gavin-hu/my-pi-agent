@@ -82,7 +82,6 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	"extensions/memory/store.test.ts": { lines: 655, setups: 11 },
 	"extensions/memory/view/memory-picker.test.ts": { lines: 406, setups: 6 },
 	"extensions/plan/feedback.test.ts": { lines: 499, setups: 5 },
-	"extensions/plan/tools.test.ts": { lines: 1355, setups: 6 },
 	// The plan's steps suite crossed 400 when the formatter expanded the promise fixtures; it
 	// waits on the record suite that will take its parse cases.
 	"extensions/plan/steps.test.ts": { lines: 413, setups: 7 },

@@ -3,7 +3,7 @@
  * the text a checkbox edit is matched against.
  *
  * Pure cases only — the store's `setSteps` and the tools that read these live in
- * `plans.test.ts` and `tools.test.ts` — so a change to what a step *is* is proved here
+ * `plans.test.ts` and `tools/steps.test.ts` — so a change to what a step *is* is proved here
  * rather than through a file write. The `steps` call line lives here with the shapes: it is a
  * pure function over the arguments and a theme, it names the step numbers this file is about, and
  * the two suites that own the tool are at their pinned heights.
