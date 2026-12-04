@@ -22,12 +22,13 @@
  * id, so a session that renamed after the write is still one name wherever a card is read.
  */
 
-import { pageSource, plural } from "../../../lib/core/text.ts";
+import { clipText, pageSource, plural } from "../../../lib/core/text.ts";
 import { recordOf } from "../../../lib/session/who.ts";
 import { type Card, CLOSE_BY_INSTRUCTION } from "../../../lib/board/card.ts";
 import { cardRef } from "../../../lib/board/card.ts";
 import type { Verification } from "../../../lib/board/contract.ts";
 import type { TeamState } from "./join.ts";
+import { reasonFor } from "./reason.ts";
 import type { RoundSummary } from "./round.ts";
 import type { DecisionKind } from "./tone.ts";
 
@@ -209,14 +210,6 @@ export function roundHeadline(cards: readonly Card[], round: RoundSummary): stri
 }
 
 /**
- * The groups a lead acts on, one line each, in the order a card waits: ready, then the pool, then the
- * gates, then the lanes.
- *
- * Split from {@link formatRound} for the surface that prints the people first: `/team` lists the team
- * and then these, where the page prints its owners and then these. Both read this one body, so a group
- * added to a lane appears on both or on neither.
- */
-/**
  * How many refs a screen prints before the rest are one count.
  *
  * A queue exists to be pulled from, so it needs ids — but only a lineful: eight refs of `#1234, ` is
@@ -225,6 +218,16 @@ export function roundHeadline(cards: readonly Card[], round: RoundSummary): stri
  * terminal, and a width would truncate mid-id, which reads worse than a count. The read takes no budget.
  */
 export const SCREEN_REFS = 8;
+
+/**
+ * How long the block a card waits on may read, on a line a screen prints.
+ *
+ * The record already bounds the sentence (`MAX_WAITING`, one line of 200 characters), which is room a
+ * card face has and a queue line does not: {@link SCREEN_REFS} refs carrying 200 characters each is not
+ * a line any terminal shows. The read passes no budget — a report is read once and a round is scanned —
+ * the same split `droppedHistory` makes with its `refs`.
+ */
+const MAX_BLOCKED_CLAUSE = 60;
 
 /**
  * The groups a lead acts on, one line each, in the order a card waits: ready, then the pool, then the
@@ -248,7 +251,9 @@ export function formatDecisions(round: RoundSummary, refs = Number.POSITIVE_INFI
 	// The one group a card reaches from two lanes, so this is where a ref keeps its lane word.
 	lines.push(...group("untold", round.untold, refs));
 	lines.push(...group("requested", round.requested, refs));
-	lines.push(...group("blocked", round.blocked, refs, true));
+	// The group whose ref carries what the card waits on, because a park is the one lane whose reason is
+	// a decision somebody else takes: the read takes the record's whole sentence, a screen a clause.
+	lines.push(...group("blocked", round.blocked, refs, Number.isFinite(refs) ? MAX_BLOCKED_CLAUSE : Infinity));
 	lines.push(...group("untouched", round.untouched, refs));
 	return lines.join("\n");
 }
@@ -475,9 +480,9 @@ function brief(card: Card): string {
 }
 
 /** One rollup group, or nothing when it is empty: its refs, capped at `refs`. */
-function group(label: string, cards: readonly Card[], refs: number, withReason = false): string[] {
+function group(label: string, cards: readonly Card[], refs: number, block?: number): string[] {
 	if (cards.length === 0) return [];
-	return [`${label} (${cards.length}): ${refsOf(cards, refs, withReason)}`];
+	return [`${label} (${cards.length}): ${refsOf(cards, refs, block)}`];
 }
 
 /**
@@ -488,21 +493,25 @@ function group(label: string, cards: readonly Card[], refs: number, withReason =
  * card reached from two lanes) — so five single-lane queues lose a word that said the heading twice.
  * Not `namesOf`: that one is three, for prose about people, and this is a queue a verb is pulled from.
  */
-function refsOf(cards: readonly Card[], refs: number, withReason: boolean): string {
+function refsOf(cards: readonly Card[], refs: number, block: number | undefined): string {
 	const lanes = new Set(cards.map((card) => card.lane));
-	const shown = cards.slice(0, refs).map((card) => briefOf(card, lanes.size > 1, withReason));
+	const shown = cards.slice(0, refs).map((card) => briefOf(card, lanes.size > 1, block));
 	const left = cards.length - shown.length;
 	return left > 0 ? `${shown.join(", ")} +${left} more` : shown.join(", ");
 }
 
 /**
  * One ref as a group prints it: `#4`, or `#4 done` where the heading cannot say the lane — beside the
- * note that explains a blocked card, if it left one.
+ * block it waits on, in the words the card face prints, when the group is the lane of parks.
+ *
+ * The sentence is `reasonFor`'s, the one body the page, the dialog and the lead's queue read, so a park
+ * cannot read one way on the page and another in the round (#1327). A card's note is its history and is
+ * printed by `card show` alone; this line is the record's block, and a record with none says so.
  */
-function briefOf(card: Card, lane: boolean, withReason: boolean): string {
+function briefOf(card: Card, lane: boolean, block: number | undefined): string {
 	const brief = lane ? `${cardRef(card.id)} ${card.lane}` : cardRef(card.id);
-	const last = withReason ? card.notes.at(-1) : undefined;
-	return last === undefined ? brief : `${brief} — ${last.text}`;
+	const why = block === undefined ? undefined : reasonFor(card, () => "now");
+	return why === undefined ? brief : `${brief} — ${clipText(why.text, block)}`;
 }
 
 /**
