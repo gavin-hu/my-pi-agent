@@ -80,7 +80,9 @@ export interface Waiting {
  * and nobody's card is in the pool. `speaks` is the sign's own rule, so an approval the card has
  * outgrown leaves it in `plan` by arithmetic rather than by a second comparison.
  */
-export function laneOf(card: Pick<Card, "owner" | "waiting" | "landed" | "contract" | "planPath" | "review">): Lane {
+export function laneOf(
+	card: Pick<Card, "owner" | "waiting" | "landed" | "contract" | "planPath" | "planDigest" | "review">,
+): Lane {
 	if (card.landed !== undefined) return "done";
 	if (card.owner !== undefined && card.waiting !== undefined) return "blocked";
 	if (card.owner !== undefined && speaks(card, "approve") !== undefined) return "execute";
