@@ -17,8 +17,14 @@
  * will load later: a specifier whose file is gone — a module moved under a process
  * that started before the move — is one error at session start naming the file
  * that wrote it, instead of a tool call failing mid-turn.
+ *
+ * Freshness is the same seam: `digestOfFiles` hashes the files a load depends on, and `keyedSpecifier`
+ * turns a module's own specifier into a key this process can import a second copy under. That is
+ * what a merge needs, and it is why the key's form is spelled here once rather than at each caller
+ * — an absolute key works on node and does nothing on bun, and a suite cannot tell the difference.
  */
 
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -50,6 +56,52 @@ export function lazy<T>(load: () => Promise<T>): Lazy<T> {
 		return pending;
 	};
 	return { get, peek: () => (loaded ? value : undefined) };
+}
+
+/**
+ * The sha256 of every file in order, or `undefined` when one cannot be read.
+ *
+ * A load keyed on this names the code on disk rather than the code this process imported, so a
+ * caller that reads again after a merge runs what is there now. `undefined` is not an empty digest:
+ * a caller that cannot prove what it is about to run refuses rather than guesses.
+ *
+ * Named for the list it walks, not "the digest": `extensions/plan/plan-text.ts` has its own
+ * `digestOf(text)`, which is a different question — one section's text, not a set of files — and
+ * `test/shared-helpers.test.ts` is right to refuse one name for both.
+ */
+export function digestOfFiles(paths: readonly string[]): string | undefined {
+	const hash = createHash("sha256");
+	for (const path of paths) {
+		try {
+			hash.update(readFileSync(path));
+		} catch {
+			return undefined;
+		}
+	}
+	return hash.digest("hex");
+}
+
+/**
+ * One module's import key: its own relative specifier with the digest in the query.
+ *
+ * The digest has to ride in the query, because that is the part of a module URL a cache keys on. The
+ * specifier has to stay relative, because a relative specifier is resolved by the module that writes
+ * the `import()` — so one helper can name a sibling in any directory — while an absolute `file:` URL
+ * carrying a query is deduped by bun (measured on 1.4.3: one instance for two digests), which would
+ * buy no second evaluation on the runtime every suite runs on while working on node alone.
+ */
+export function keyedSpecifier(specifier: string, digest: string): string {
+	if (!specifier.startsWith("./") && !specifier.startsWith("../")) {
+		throw new Error(
+			`a keyed specifier must be relative to the module that imports it, got \`${specifier}\`: an absolute URL is the form bun dedupes, so its digest would buy no second evaluation — spell \`./name.ts\` here and let the importer resolve it.`,
+		);
+	}
+	if (specifier.includes("?") || specifier.includes("#")) {
+		throw new Error(
+			`a keyed specifier must not already carry a query or a fragment, got \`${specifier}\`: the digest is the one query this key adds.`,
+		);
+	}
+	return `${specifier}?v=${digest}`;
 }
 
 /**
