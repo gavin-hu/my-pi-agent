@@ -108,7 +108,8 @@ one flat namespace.
 | [`session/details.ts`](./session/details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `MAX_DETAIL_KEYS`, `withDetails`. |
 | [`session/temps.ts`](./session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
 | [`team/teammate.ts`](./team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
-| [`session/roster.ts`](./session/roster.ts) | The bus as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
+| [`session/roster.ts`](./session/roster.ts) | The bus as rows: `RosterSession`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
+| [`session/roster-read.ts`](./session/roster-read.ts) | The disk: `readRoster`, `readTeam`, `TeamRead`, `TeamReadOptions`. |
 | [`session/membership.ts`](./session/membership.ts) | Membership: `Me`, `Membership`, `MembershipSeams`, `membershipOf`. |
 | [`session/mail.ts`](./session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `inboxAsk`, `MAX_SHOWN_ASKS`, `rememberAsks`, `shownAsk`, `ShownAsk`, `WatchMode`, `isWatchMode`, `watchingOf`. |
 | [`session/ledger.ts`](./session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `unaccountedOf`. |

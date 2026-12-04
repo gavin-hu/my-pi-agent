@@ -15,7 +15,8 @@
  * does not" with the same caller.
  */
 
-import { type RosterSession, readRoster } from "../../lib/session/roster.ts";
+import { type RosterSession } from "../../lib/session/roster.ts";
+import { readRoster } from "../../lib/session/roster-read.ts";
 import { type Register, type RegisterInput } from "../../lib/session/client.ts";
 import type { JoinSession } from "../../extensions/board/domain/join.ts";
 import type { TeamStanding, TeamState } from "../../extensions/board/domain/session.ts";

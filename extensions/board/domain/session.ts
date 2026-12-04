@@ -28,14 +28,8 @@ import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
 import { PLANS_DIR_NAME } from "../../../lib/plans/paths.ts";
 import type { HostIdentity } from "../../../lib/session/hosts.ts";
 import type { SessionRecord } from "../../../lib/session/record.ts";
-import {
-	presenceOf,
-	type RosterSession,
-	readRoster,
-	readTeam,
-	sessionRow,
-	type TeamRead,
-} from "../../../lib/session/roster.ts";
+import { presenceOf, type RosterSession, sessionRow } from "../../../lib/session/roster.ts";
+import type { TeamRead } from "../../../lib/session/roster-read.ts";
 import { shortId } from "../../../lib/session/who.ts";
 import { type Card } from "../../../lib/board/card.ts";
 import { normalizeCardId } from "../../../lib/board/card.ts";
@@ -449,12 +443,17 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 			});
 		},
 		async roster(cwd) {
+			// Loaded where it is read, like every other read here: a static import of the record
+			// reader put the bus's file layer in this entry's registration graph (#1286).
+			const { readRoster } = await import("../../../lib/session/roster-read.ts");
 			return readRoster(await session.busDir(cwd));
 		},
 		async ownRoster(cwd) {
+			const { readRoster } = await import("../../../lib/session/roster-read.ts");
 			return readRoster(await session.busDir(cwd), { host: await session.host() });
 		},
 		async bus(cwd) {
+			const { readTeam } = await import("../../../lib/session/roster-read.ts");
 			return readTeam(await session.busDir(cwd), { host: await session.host() });
 		},
 		async holder(cwd, card) {
