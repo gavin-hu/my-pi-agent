@@ -82,13 +82,33 @@ export function tabsLine(
 			paint(theme, section === active ? "accent" : "faint", sectionLabel(section)) +
 			paint(theme, "faint", ` ${counts[section]}`),
 	);
-	const chips = options.chips ?? [];
-	const left = [
-		`  ${tabs.join(separator)}`,
-		...(chips.length > 0 ? [`  ${chips.map((chip) => paint(theme, chip.color, chip.text)).join(separator)}`] : []),
-	].join("");
+	// One cell per section and per chip, so a narrow row drops a whole name instead of
+	// clipping one in half; the run is `drop` for the same reason `countsLine` is.
+	const [firstTab, ...otherTabs] = tabs;
+	const run = [
+		`  ${firstTab}`,
+		...otherTabs,
+		...(options.chips ?? []).map((chip) => paint(theme, chip.color, chip.text)),
+	];
 	const right = options.scope === undefined ? "" : paint(theme, "meta", `scope: ${options.scope}`);
-	return clip(cells([left, right], width, { align: "edges" }), width);
+	// The widths here are the plain ones, measured before the paint: a theme's role is not a
+	// column, so the budget is spent on the words the row prints.
+	const plainTabs = (["extensions", "skills", "settings"] as const).map(
+		(section) => `${sectionLabel(section)} ${counts[section]}`,
+	);
+	const tabsWidth = 2 + visibleWidth(plainTabs.join(SEPARATORS.item));
+	const scopeWidth = options.scope === undefined ? 0 : `scope: ${options.scope}`.length;
+	// The scope keeps its edge while every section still fits beside it, which is what
+	// makes it give way after the chips and before a section name: the run below loses
+	// the chips first, because they are the cells after the sections.
+	const room = Math.max(1, width - scopeWidth - 1);
+	const keepScope = right !== "" && room >= tabsWidth;
+	const left = cells(run, keepScope ? room : width, {
+		align: "drop",
+		separator,
+		overflow: paint(theme, "faint", "…"),
+	});
+	return keepScope ? clip(cells([left, right], width, { align: "edges" }), width) : clip(left, width);
 }
 
 /** One section's counts as whole segments, so a narrow screen drops a count and marks it. */
