@@ -18,14 +18,14 @@ import { CARD_TYPES, PRIORITIES } from "../../../lib/board/mark.ts";
 import { MAX_CONTRACT } from "../../../lib/board/contract.ts";
 import { MAX_LABEL } from "../../../lib/session/who.ts";
 import { StringEnum } from "../../../lib/host/tool-schema.ts";
-import { BOARD_ACTIONS, CARD_ACTIONS } from "../../../lib/workflow/actions.ts";
+import { BOARD_ACTIONS, BOARD_VERBS, CARD_ACTIONS, verbHelp } from "../../../lib/workflow/actions.ts";
 
 /** The `board` parameters: the collection. */
 export const BoardParams = Type.Object({
 	action: StringEnum(BOARD_ACTIONS, {
-		// The verbs and their meanings live in the tool description, built from `BOARD_VERBS.docs`; this
-		// says only what a caller needs to choose one.
-		description: "`read` shows the board; `add` creates a card; `seat` takes the role; `archive` sweeps.",
+		// The same sentence the tool description prints, from the same table: a hand-written copy here
+		// offered `seat` for a while, which no verb table has ever carried (#1315).
+		description: verbHelp(BOARD_VERBS),
 	}),
 	lane: Type.Optional(
 		StringEnum(LANES, {
