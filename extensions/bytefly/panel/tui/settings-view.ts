@@ -69,6 +69,7 @@ export function settingRow(
 	selected: boolean,
 	editing: { buffer: string; caret: number } | undefined,
 	labelColumn: number,
+	pending = false,
 ): string {
 	const label = sanitizeLine(view.label);
 	const available = Math.max(1, width - ROW_PREFIX_WIDTH - VALUE_GAP - labelColumn);
@@ -77,6 +78,9 @@ export function settingRow(
 	// row whose value is an ellipsis answers nothing, and the faint paint and the
 	// missing checkbox already say the row is not written here.
 	const tag = view.readOnly && available - TAG_WIDTH >= MIN_VALUE_WIDTH ? " · Global" : "";
+	// The pending mark gives way to the value, like the tag: a row whose value is cut
+	// short answers nothing, and the focused row's pane states the transition in full.
+	const mark = pending && available - visibleWidth(tag) >= MIN_VALUE_WIDTH + PENDING_WIDTH ? " · pending" : "";
 	return listRow(theme, width, {
 		selected,
 		// A row this scope cannot write has nothing to toggle here, so a checkbox would be a
@@ -84,7 +88,7 @@ export function settingRow(
 		leading: view.kind === "boolean" && !view.readOnly ? checkbox(theme, view.value === "true") : " ",
 		label: padTo(label, labelColumn),
 		labelRole: view.readOnly ? "faint" : selected ? "accent" : "label",
-		trailing: `${clip(sanitizeLine(rawValue), Math.max(1, available - visibleWidth(tag)))}${tag}`,
+		trailing: `${clip(sanitizeLine(rawValue), Math.max(1, available - visibleWidth(tag) - mark.length))}${tag}${mark}`,
 		trailingRole: editing ? "accent" : view.readOnly ? "faint" : "meta",
 		// The value sits in its own column rather than at the far edge, so a wide
 		// terminal does not put the label and its value at opposite ends of the row.
@@ -96,6 +100,9 @@ export function settingRow(
 export function projectNote(theme: Theme, width: number): string {
 	return clip(`${INDENT}${paint(theme, "faint", "Change marked rows in Global scope.")}`, Math.max(1, width));
 }
+
+/** Columns ` · pending` takes, so the value gives way to it rather than under it. */
+const PENDING_WIDTH = 10;
 
 /** The editor's key hints: `Esc` cancels the edit, it does not close the screen. */
 export function editHints(): string[] {

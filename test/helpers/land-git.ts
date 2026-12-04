@@ -24,6 +24,8 @@ export const BASE = "1111111111111111111111111111111111111111";
 export const BRANCH = "2222222222222222222222222222222222222222";
 export const REVIEWED = "3333333333333333333333333333333333333333";
 export const MERGE = "4444444444444444444444444444444444444444";
+/** The tree `REVIEWED` carries, which a sign's own `tree` is compared with (#1320). */
+export const TREE = "5555555555555555555555555555555555555555";
 
 /** One scripted answer; an array is consumed in call order for a command asked twice. */
 export interface Answer {
@@ -60,6 +62,8 @@ export function cleanLanding(overrides: Record<string, Answer | Answer[]> = {}) 
 		"worktree add": { stdout: "" },
 		"rev-parse HEAD": [{ stdout: `${BASE}\n` }, { stdout: `${MERGE}\n` }],
 		"rev-parse worktree-one": { stdout: `${REVIEWED}\n` },
+		// The tree the reviewed commit carries, which a sign that recorded one is compared with (#1320).
+		[`rev-parse ${REVIEWED}^{tree}`]: { stdout: `${TREE}\n` },
 		merge: { stdout: "" },
 		"merge-base --is-ancestor": { stdout: "" },
 		"diff --numstat": { stdout: "59\t0\textensions/board/lead-gate.test.ts\n" },
@@ -95,16 +99,23 @@ export const REAL_VERB: LandingVerb = { landCard, landSubject, landScopeProblem,
  * What a landing is handed: the card, the checkout, the review's own evidence, and the verb.
  *
  * `verb` is the one fact a scripted git cannot supply, so it comes in beside the script: a case that
- * drives the landing's decisions hands its own, and every other case takes {@link REAL_VERB}.
+ * drives the landing's decisions hands its own, and every other case takes {@link REAL_VERB}. `reviewed`
+ * is the sign's evidence, and its `tree` — absent on every sign written before #1320 — is what a case
+ * hands when it wants the landing's tree comparison.
  */
-export function landingFor(card: Card, script: Record<string, Answer | Answer[]>, verb: LandingVerb = REAL_VERB) {
+export function landingFor(
+	card: Card,
+	script: Record<string, Answer | Answer[]>,
+	verb: LandingVerb = REAL_VERB,
+	reviewed: { sha: string; branch: string; tree?: string } = { sha: REVIEWED, branch: "worktree-one" },
+) {
 	const git = fakeGit(script);
 	return {
 		git,
 		answer: landCard({
 			card,
 			cwd: "/checkout",
-			reviewed: { sha: REVIEWED, branch: "worktree-one" },
+			reviewed,
 			run: git.run,
 			verb,
 		}),

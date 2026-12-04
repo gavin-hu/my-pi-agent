@@ -30,6 +30,55 @@ function openedGlobally(deps: RuntimeDeps): PickerRuntime {
 	return runtime;
 }
 
+describe("the pending list", () => {
+	test("records a write with its file and the value each way, in the layer it landed in", async () => {
+		const store = makeStore({ global: { extensions: [] } });
+		const { discovery } = makeDiscovery({ extensions: [personal("/agent/extensions/a.ts")], globalStore: store });
+		const runtime = openedGlobally({ discovery, cwd: "/proj", agentDir: "/agent" });
+
+		await runtime.toggle("extensions", runtime.items("extensions")[0]);
+
+		expect(runtime.pending()).toEqual([
+			{
+				key: expect.any(String),
+				section: "extensions",
+				label: expect.any(String),
+				scope: "global",
+				file: "/agent/settings.json",
+				from: "on",
+				to: "off",
+			},
+		]);
+	});
+
+	test("cancels when the same row is toggled back, so Space twice is the undo", async () => {
+		const store = makeStore({ global: { extensions: [] } });
+		const { discovery } = makeDiscovery({ extensions: [personal("/agent/extensions/a.ts")], globalStore: store });
+		const runtime = openedGlobally({ discovery, cwd: "/proj", agentDir: "/agent" });
+
+		const row = runtime.items("extensions")[0];
+		await runtime.toggle("extensions", row);
+		await runtime.toggle("extensions", row);
+
+		expect(runtime.pending()).toEqual([]);
+		expect(runtime.isDirty()).toBe(false);
+	});
+
+	test("forgets every write once the reload has applied them", async () => {
+		const store = makeStore({ global: { extensions: [] } });
+		const { discovery } = makeDiscovery({ extensions: [personal("/agent/extensions/a.ts")], globalStore: store });
+		const runtime = openedGlobally({ discovery, cwd: "/proj", agentDir: "/agent" });
+
+		await runtime.toggle("extensions", runtime.items("extensions")[0]);
+		expect(runtime.isDirty()).toBe(true);
+
+		runtime.markApplied();
+
+		expect(runtime.pending()).toEqual([]);
+		expect(runtime.isDirty()).toBe(false);
+	});
+});
+
 describe("runtime toggling", () => {
 	test("writes a top-level global disable pattern and flips the item", async () => {
 		const store = makeStore({ global: { extensions: [] } });

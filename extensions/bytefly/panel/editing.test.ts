@@ -141,10 +141,10 @@ describe("PanelComponent text editing", () => {
 		await settle();
 
 		expect(settings.changes).toContain("project:team.teammates=sam");
-		expect(component.render(80).join("\n")).toContain("unsaved changes");
+		expect(component.render(80).join("\n")).toContain(" pending");
 		expect(selectedLine(component)).toContain("sam");
 		// The block names the reload the change asks for once it has the height for it.
-		expect(component.render(120).join("\n")).toContain("Saved · reload to apply");
+		expect(component.render(120).join("\n")).toContain("saved, not applied");
 	});
 
 	test("Esc cancels without writing", async () => {

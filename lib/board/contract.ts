@@ -106,6 +106,15 @@ export interface Verification {
 	/** The commit the tree was on, when it was a repository. */
 	sha?: string;
 	/**
+	 * That commit's tree, as `rev-parse HEAD^{tree}` names it — the one fact uncommitted work cannot move.
+	 *
+	 * A commit id already names a tree, so the pair is what lets a landing prove that the commit it
+	 * carries is the tree the gate ran on, without asking whether anything was wrong beside it (card
+	 * #1320). Absent on signs written before the board recorded one, and a record without it refuses
+	 * nothing.
+	 */
+	tree?: string;
+	/**
 	 * The tree the command ran in, absolute: the checkout, or the worktree the reviewer entered.
 	 *
 	 * A sha alone cannot say which tree it proves — a branch and `main` share a repository — so a
@@ -170,6 +179,16 @@ export interface Verification {
 	 * fact, and leaves the sentence as it was (card #1073).
 	 */
 	clean?: boolean;
+	/**
+	 * The paths `git status --porcelain` named, when the tree had work in it that no commit holds.
+	 *
+	 * The one fact a sha cannot carry: `38eaf6c7e` and `38eaf6c7e` plus an uncommitted row are the same
+	 * commit and were not the same test, which is how #1280's gate went green and landed red (card
+	 * #1320). Absent means the tree was clean **or** that git would not say — the two are one fact here,
+	 * because a read that failed refuses nothing — and it is never an empty list, because the clean tree is
+	 * the absence. `clean` above is the trial merge's answer and says nothing about this.
+	 */
+	dirty?: string[];
 }
 
 /**
@@ -294,6 +313,8 @@ export function isVerification(value: unknown): value is Verification {
 	if (!optionalText(run.subject)) return false;
 	if (run.checkout !== undefined && run.checkout !== true) return false;
 	if (run.sizeGates !== undefined && !isSizeGatesOutcome(run.sizeGates)) return false;
+	if (!optionalText(run.tree)) return false;
+	if (run.dirty !== undefined && !isDirtyPaths(run.dirty)) return false;
 	if (run.behind !== undefined && !isBehind(run.behind)) return false;
 	// A clean answer is about the two trees `behind` names: without it the boolean has no subject, so a
 	// record carrying one is this build's own mistake and not an older sign. Absent when git could not
@@ -316,6 +337,17 @@ function isBehind(value: unknown): boolean {
 	if (typeof value !== "object" || value === null) return false;
 	const behind = value as Record<string, unknown>;
 	return typeof behind.base === "string" && behind.base !== "" && typeof behind.sha === "string" && behind.sha !== "";
+}
+
+/**
+ * The uncommitted paths a sign recorded: at least one, and each a non-empty line.
+ *
+ * An empty list is not a clean tree — the clean tree is the absence — so a record carrying one is this
+ * build's own mistake, refused with the rest of the sign rather than read as "nothing to see".
+ */
+function isDirtyPaths(value: unknown): boolean {
+	if (!Array.isArray(value) || value.length === 0) return false;
+	return value.every((path) => typeof path === "string" && path.trim() !== "");
 }
 
 /**
