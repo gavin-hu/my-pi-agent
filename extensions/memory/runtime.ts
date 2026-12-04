@@ -375,6 +375,9 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			const fresh = beliefSnapshot();
 			const me = actorLabel;
 			for (const [key, assertion] of fresh) {
+				// A belief that appeared is not one that moved: the block already carries its line, so
+				// naming it as a peer's reassertion would report the reader's own news back at it.
+				if (!seen.has(key)) continue;
 				if (seen.get(key) === assertion) continue;
 				const note = entries.project.find((candidate) => candidate.key === key);
 				if (note === undefined || note.by === me) continue;
