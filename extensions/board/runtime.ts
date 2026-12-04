@@ -59,14 +59,26 @@ import {
 } from "../../lib/workflow/seat-lease.ts";
 
 /**
- * Why the seat needs a team, in the words a model acts on (#1133).
+ * Why the seat needs a team, and a bus under it, in the words a model acts on (#1133, #1252).
  *
  * The seat is a role over a member, and the membership is its own door: a lead nobody can address
  * cannot be mailed, listed or handed a card, so `/lead` refuses an unjoined session instead of
  * joining it. One sentence, because the door it names is one word.
+ *
+ * Both are clauses rather than lines: the opening a surface prints (`lead: `, `seat: not taken — `)
+ * belongs to that surface, and one owner per cause is what keeps two doors from wording one fact two
+ * ways.
  */
 export const NO_TEAM_REFUSAL =
 	"`/team join <label>` first: the seat is a role over a member, and a lead nobody can address is no lead.";
+
+/**
+ * The cause above the member: no bus at all, so no team to join — and a solo board that still serves.
+ *
+ * A door reports this one first, because telling a session to join a team it cannot join is worse than
+ * telling it the transport is off (#1252).
+ */
+export const NO_BUS_REFUSAL = "the session bus is off — there is no team to lead. `/board` still serves a solo board.";
 
 /**
  * What the seat needs from the session around it.

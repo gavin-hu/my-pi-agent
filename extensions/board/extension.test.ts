@@ -22,6 +22,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import board from "./index.ts";
 import type { BoardPage, PageStart } from "./page.ts";
+import { NO_BUS_REFUSAL, NO_TEAM_REFUSAL } from "./runtime.ts";
 
 /** What `/board` answers from `start`, and what `status` says. */
 interface StubPageOptions {
@@ -375,6 +376,65 @@ describe("the board extension", () => {
 				const solo = createFakePi();
 				board(solo.pi, { session: stubSession(), page: stubPage([]) });
 				expect(await turn(solo, fakeCtx().ctx)).toBeUndefined();
+			});
+		});
+	});
+
+	/**
+	 * The membership gate (#1252): `/lead` is refused before a word runs, for every word but `drop`.
+	 *
+	 * The factory is driven rather than `runLead`, because the sentences are `index.ts`'s: which cause a
+	 * session is told about, and that a refused call writes nothing, are the wiring's facts.
+	 */
+	describe("`/lead` before the team", () => {
+		/** A session on no team: the bus is loaded, and no record answers for this id. */
+		function offTeam(records: Array<{ id: string; label: string; lastSeen: number }> = []) {
+			const fake = createFakePi();
+			// A loaded bus, so the gate's first question has an answer.
+			fake.pi.registerTool({ name: "session" });
+			const session: BoardSession = {
+				...stubSession({ now: NOW }),
+				now: () => NOW,
+				// No bus reads anything here: the gate asks the roster, and the roster is the case's.
+				roster: async () => records.map((record) => ({ ...record, mode: "tui", mail: 0 })),
+				ownRoster: async () => records.map((record) => ({ ...record, mode: "tui", mail: 0 })),
+			};
+			board(fake.pi, { session, page: stubPage([]) });
+			const command = fake.commands.get("lead");
+			if (command === undefined) throw new Error("the factory registered no lead door");
+			return { fake, command };
+		}
+
+		test("answers the join door for every word but `drop`, and writes nothing", async () => {
+			await withEnv(ENABLED, async () => {
+				const { fake, command } = offTeam();
+				for (const words of ["", "take", "steal", "hand kate"]) {
+					const made = fakeCtx({ sessionId: MY_ID });
+					await command.handler(words, made.ctx);
+					expect(made.notifications.at(-1)).toContain("not on the team");
+					expect(made.notifications.at(-1)).toContain(NO_TEAM_REFUSAL);
+				}
+				// The one word that gives back: membership is no obstacle to a release, and with nothing held
+				// it says so without writing a record.
+				const made = fakeCtx({ sessionId: MY_ID });
+				await command.handler("drop", made.ctx);
+				expect(made.notifications.at(-1)).toContain("no seat of yours");
+				expect(fake.entries).toEqual([]);
+			});
+		});
+
+		test("names the bus before a team, because there is no team to join without one", async () => {
+			await withEnv(ENABLED, async () => {
+				const fake = createFakePi();
+				board(fake.pi, { session: stubSession(), page: stubPage([]) });
+				const command = fake.commands.get("lead");
+				if (command === undefined) throw new Error("the factory registered no lead door");
+				for (const words of ["", "take", "steal", "hand kate"]) {
+					const made = fakeCtx({ sessionId: MY_ID });
+					await command.handler(words, made.ctx);
+					expect(made.notifications.at(-1)).toBe(`lead: ${NO_BUS_REFUSAL}`);
+				}
+				expect(fake.entries).toEqual([]);
 			});
 		});
 	});
