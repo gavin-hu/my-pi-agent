@@ -71,6 +71,9 @@ export interface DocHeading {
 	level: number;
 }
 
+/** The section as every caller names it: the heading, its lines, and the body under them. */
+export type PlanSection = DocSection;
+
 /** One heading and the lines it governs. */
 export interface DocSection extends DocHeading {
 	/** The section's markdown, including its heading line. */
