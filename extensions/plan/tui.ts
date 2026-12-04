@@ -45,9 +45,9 @@ import { plainRule, titleRule } from "../../lib/tui/rules.ts";
 import { emptyState, checkbox } from "../../lib/tui/rows.ts";
 import { planTitle, type StoredPlan } from "./plans.ts";
 import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./doc/digest.ts";
-import { bands, type BandLine, type PlanComment } from "./record.ts";
+import type { PlanComment } from "./ledger.ts";
 import { readPlanDocument } from "./doc/projections.ts";
-import { gapBands } from "./doc/contract.ts";
+import { type BandLine, gapBands } from "./doc/contract.ts";
 import { scanDoc } from "./doc/scan.ts";
 
 import type { ApprovalEffects } from "./types.ts";
@@ -172,14 +172,10 @@ const PROMISE_RUN_COLUMN = "       ";
 const PROMISE_SUB_COLUMN = "      ";
 
 /**
- * The promise, above the body: one labelled group per field, every fact wrapped and hanging
- * under its own column, the command that would prove a claim on the row beneath it.
- *
- * The rows come from `record.bands()`, which the browser page draws too, so the two surfaces
- * cannot word the promise differently; this function chooses only the columns, the marks and
- * the group names. It replaces a block that clipped every field to one line, which cut the
- * outcome mid-sentence, put every `because` past the edge, and gave a reader no way to tell
- * which rows were checks.
+ * The gaps, above the body: one labelled group per field, every fact wrapped and hanging under its
+ * own column — the rows come from `gapBands()`, which the browser page draws too, so the two
+ * surfaces cannot word the plan differently, and this function chooses only the columns and marks.
+ * It replaces a block that clipped every field to one line, which cut the outcome mid-sentence.
  */
 function promiseLines(
 	theme: Theme,
@@ -213,7 +209,7 @@ function promiseLines(
 		{ label: "CHECKS", kinds: ["check"] },
 		{ label: "NOT DOING", kinds: ["exclusion"] },
 		{ label: "CONSIDERED", kinds: ["alternative"] },
-		// A schema-2 plan leaves no bands; it can still leave a section the review expects.
+		// A well-formed plan leaves no gap; it can still leave a section the review expects.
 		{ label: "GAPS", kinds: ["gap"] },
 	];
 	const all = rows;
@@ -362,7 +358,7 @@ export class PlanViewComponent implements Component {
 		// What a reader meets first, before the work; the section offsets start below it.
 		const read = readPlanDocument(this.options.plan.content);
 		if (read.ok) {
-			const rows = read.document.schema === 2 ? gapBands(read.document) : bands(read.document.promise);
+			const rows = gapBands(read.document);
 			if (rows.length > 0) lines.push(...promiseLines(this.theme, rows, width, read.document.comments));
 		}
 		const sections: SectionOffset[] = [];

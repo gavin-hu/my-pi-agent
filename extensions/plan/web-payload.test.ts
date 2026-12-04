@@ -8,10 +8,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { v1File } from "../../test/helpers/plan-files.ts";
 import { renderReviewPage } from "./web-page.ts";
 import { reviewPageData } from "./web-payload.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
-import { renderRecord } from "./record-write.ts";
 
 /** The page one plan's content builds, as the router builds it for an owner. */
 function built(content: string) {
@@ -28,29 +28,13 @@ function built(content: string) {
 }
 
 describe("the promise a built page carries", () => {
-	test("hands the page the bands the terminal review draws, from the same function", () => {
-		const plan = renderRecord(
-			{
-				plan: 1,
-				outcome: "A store past its bound is reaped.",
-				checks: [
-					{ claim: "the 20 removed are named", run: "bun test prune.test.ts" },
-					{ claim: "nothing else changes" },
-				],
-				not_doing: ["not changing the default"],
-				alternatives: [],
-				revision: 1,
-				deviations: [],
-				comments: [],
-			},
-			"# Title\n\n## Steps\n- [ ] one\n",
-		);
+	test("a plan a previous build wrote reaches the page as its migrated sections", () => {
+		const { data } = built(v1File("# Title\n\n## Steps\n- [ ] one\n"));
 
-		const { data } = built(plan);
-
-		expect(data.promise.map((line) => line.kind)).toEqual(["outcome", "check", "run", "check", "exclusion"]);
-		expect(data.promise[0]?.text).toBe("A store past its bound is reaped.");
-		// The block is the page's data, not its text: the body is what a reader reads.
+		// The migration gave the page a document: the sections a v1 promise never had are its gaps, and
+		// no block is left in the body to draw.
+		expect(data.promise.every((line) => line.kind === "gap")).toBe(true);
+		expect(data.promise.some((line) => line.text.includes("`## Context` is required and missing"))).toBe(true);
 		expect(data.blocks.some((block) => block.lines.some((line) => line.includes("plan: 1")))).toBe(false);
 	});
 

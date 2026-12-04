@@ -109,12 +109,11 @@ async function storedPlan(): Promise<{
 }
 
 describe("a note on a row", () => {
-	test("lands in a schema-1 plan's record and a schema-2 plan's ledger alike", async () => {
+	test("lands in the ledger of a plan a previous build wrote, and of one this build wrote", async () => {
 		const schemaOne = withFieldNotes(V1, [{ field: "outcome", author: "lily", text: "say what it answers" }], "lily");
 		const first = readPlanDocument(schemaOne);
 		expect(first.ok).toBe(true);
 		if (!first.ok) return;
-		expect(first.document.schema).toBe(1);
 		expect(first.document.comments).toEqual([{ field: "outcome", author: "lily", text: "say what it answers" }]);
 
 		const { store, root, relative } = await storedPlan();
@@ -129,7 +128,6 @@ describe("a note on a row", () => {
 		const second = readPlanDocument(schemaTwo);
 		expect(second.ok).toBe(true);
 		if (!second.ok) return;
-		expect(second.document.schema).toBe(2);
 		expect(second.document.comments).toEqual([{ field: "outcome", author: "lily", text: "say what it answers" }]);
 	});
 

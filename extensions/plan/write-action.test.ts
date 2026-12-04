@@ -134,7 +134,6 @@ describe("plan write", () => {
 		if (!read.ok) return;
 		// No promise field was passed: the outcome is the section's paragraph and the checks are the
 		// `## Verification` lines, with the ledger counting this as the first write.
-		expect(read.document.schema).toBe(2);
 		expect(read.document.promise.outcome).toBe("A suite past the bar moves one capability into a file of its own.");
 		expect(read.document.promise.checks).toEqual([
 			{ claim: "The write suite passes", run: "bun test extensions/plan/write-action.test.ts" },

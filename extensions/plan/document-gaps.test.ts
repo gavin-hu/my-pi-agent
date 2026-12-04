@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { hasSection } from "./doc/projections.ts";
+import { hasSection } from "./doc/scan.ts";
 import { EXPECTED_SECTIONS, REQUIRED_SECTIONS, sectionGaps } from "./doc/contract.ts";
 
 describe("the gaps a review names", () => {

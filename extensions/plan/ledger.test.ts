@@ -9,8 +9,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { hasLedger, LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, readLedger, renderLedger } from "./ledger.ts";
-import type { PlanComment } from "./record.ts";
+import {
+	hasLedger,
+	LEDGER_MARKER,
+	LEDGER_SCHEMA,
+	type PlanComment,
+	type PlanLedger,
+	readLedger,
+	renderLedger,
+} from "./ledger.ts";
 
 const SECTIONS = { "0\u0000Approach": "9e3b7d1", "0\u0000Outcome": "3f9a1c2" };
 

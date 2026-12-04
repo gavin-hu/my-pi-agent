@@ -11,18 +11,43 @@
  * reader that matters is `readLedger` and the only writer is `renderLedger`, and `renderLedger`
  * emits only what `readLedger` reads: the round trip is a test, not a hope.
  *
- * This is not `record.ts`. That module is the schema-1 block, kept so a plan already on disk
- * still opens; this one is written for every plan a build from here on saves.
+ * This is not `migrate.ts`. That module is the v1 block, read only to be migrated; this one is
+ * written for every plan a build from here on saves.
+ *
+ * The frame has two openers for one record: the sentinel this build writes, and the one a previous
+ * build wrote, which every stored plan still carries. A body may spell neither — the writer refuses
+ * it — so the first opener in a stored file is always the frame's.
  */
-
-import type { PlanComment } from "./record.ts";
 
 /** The one schema whose plan file this build writes. */
 export const LEDGER_SCHEMA = 2;
 /** Hex characters a section digest keeps: enough to name a revision's change, small enough to read. */
 export const DIGEST_LENGTH = 7;
+/**
+ * The token the frame opens with: the hole shape `pageSource` refuses in a body, so one rule names
+ * both a page's template hole and a plan's machine half. A body may not spell it (#1298).
+ */
+export const LEDGER_SENTINEL = "__PLAN_LEDGER__";
 /** The line that announces the ledger, so a person reading raw text knows not to touch it. */
-export const LEDGER_MARKER = "<!-- plan-ledger: machine-written, do not edit -->";
+export const LEDGER_MARKER = `<!-- ${LEDGER_SENTINEL}`;
+/**
+ * The opener a previous build wrote, kept readable so no stored plan is orphaned by the new frame.
+ *
+ * Nothing writes it any more; every plan on disk still carries it, and the next save of one writes
+ * the sentinel instead. A file holding both openers is refused rather than resolved.
+ */
+export const LEGACY_LEDGER_MARKER = "<!-- plan-ledger: machine-written, do not edit -->";
+
+/** A note on a promise field, which YAML cannot hold as a blockquote. */
+export interface PlanComment {
+	/** The field it is about, e.g. `outcome` or `checks`. */
+	field: string;
+	/** The 0-based item, for a field that holds a list. */
+	index?: number;
+	author: string;
+	text: string;
+	resolved?: boolean;
+}
 
 /** What an approval covers: the digest of every signed section, and who took it when. */
 export interface LedgerApproval {
@@ -103,37 +128,42 @@ export const LEDGER_KEYS = [
 	"comments",
 ] as const;
 
-/** Whether this text ends in a ledger at all: the marker is the only promise a plan makes. */
+/** Whether this text holds a ledger's frame at all, in either opener. */
 export function hasLedger(text: string): boolean {
-	return text.includes(LEDGER_MARKER);
+	return spellsOpener(text);
+}
+
+/**
+ * Whether this text spells either opener.
+ *
+ * One predicate for two questions — "is this a ledger file" and "may this body be written" — because
+ * they are the same string test, and a body that spells one would answer the first question wrongly.
+ */
+export function spellsOpener(text: string): boolean {
+	return text.includes(LEDGER_MARKER) || text.includes(LEGACY_LEDGER_MARKER);
 }
 
 /** A digest as this format writes one. */
 const DIGEST = new RegExp(`^[0-9a-f]{${DIGEST_LENGTH}}$`);
 
 /**
- * The ledger's lines of a plan file: from the marker's line to the last `-->` it closes with.
- *
- * The last occurrence, not the first: `did` and `because` hold prose, and prose may contain
- * `-->`. Nothing follows the real closer, so the last one is it.
+ * Where the frame opens, and which opener it is: the sentinel this build writes, or the one a
+ * previous build did. A file holding both is refused rather than resolved — nothing writes two.
  */
-/**
- * The ledger's JSON of a plan file: from the marker's line to the `-->` that closes it.
- *
- * The last `-->`, not the first: `did` and `because` hold prose, and prose may contain `-->`.
- * Nothing follows the real closer, so the last one is it.
- */
-function region(text: string, at: number, end: number): { marker: number; start: number; json: string } | undefined {
-	const chunk = text.slice(at, end);
-	const open = chunk.indexOf("{");
-	const close = chunk.lastIndexOf("}");
-	if (open < 0 || close < open) return undefined;
-	const before = text.slice(0, at + open);
-	return {
-		marker: text.slice(0, at).split("\n").length - 1,
-		start: before.split("\n").length,
-		json: chunk.slice(open, close + 1),
-	};
+function frameOf(text: string): { at: number; open: string } | { error: LedgerError } | undefined {
+	const modern = text.indexOf(LEDGER_MARKER);
+	const legacy = text.indexOf(LEGACY_LEDGER_MARKER);
+	if (modern >= 0 && legacy >= 0) {
+		return {
+			error: {
+				line: text.slice(0, Math.min(modern, legacy)).split("\n").length,
+				message: "this plan carries two ledger frames; a plan's frame opens once",
+			},
+		};
+	}
+	if (modern >= 0) return { at: modern, open: LEDGER_MARKER };
+	if (legacy >= 0) return { at: legacy, open: LEGACY_LEDGER_MARKER };
+	return undefined;
 }
 
 /** A 1-based line for a field, by finding where its name is written in the JSON we just read. */
@@ -282,29 +312,39 @@ function commentsOf(value: unknown): PlanComment[] | string | undefined {
  * refused, not guessed — the caller decides whether that means schema 1 or no plan at all.
  */
 export function readLedger(text: string): LedgerRead {
-	const at = text.indexOf(LEDGER_MARKER);
-	if (at < 0) {
+	const frame = frameOf(text);
+	if (frame === undefined) {
 		return {
 			ok: false,
 			error: { line: 1, message: "the plan has no ledger: a schema-2 plan ends in its machine block" },
 		};
 	}
-	const markerLine = text.slice(0, at).split("\n").length;
-	// The closer must come after the block it closes: a file cut off mid-write still holds the
-	// marker, and the marker's own `-->` must not be mistaken for the ledger's.
+	if ("error" in frame) return { ok: false, error: frame.error };
+	const markerLine = text.slice(0, frame.at).split("\n").length;
+	// The closer must come after the frame it opens: a file cut off mid-write still holds the
+	// opener, and a `-->` in the prose above it must not be mistaken for the frame's.
 	const end = text.lastIndexOf("-->");
-	const open = text.lastIndexOf("{");
-	if (end < at || open < 0 || end < open) {
+	if (end < frame.at + frame.open.length) {
 		return {
 			ok: false,
 			error: { line: markerLine, message: "the ledger is not closed: a schema-2 plan ends its block with `-->`" },
 		};
 	}
-	const found = region(text, at, end);
-	if (found === undefined) {
-		return { ok: false, error: { line: markerLine, message: "the ledger is not readable JSON: it holds no `{ … }`" } };
+	// The JSON is the slice between the opener and the closer. The sentinel opens the comment it
+	// closes, so nothing sits between them; a frame a previous build wrote puts an inner `<!--` there,
+	// and that one opener is skipped rather than searched for. No brace is hunted either way.
+	const frameAt = frame.at + frame.open.length;
+	const after = text.slice(frameAt, end);
+	const nested = after.indexOf("<!--");
+	const skips = nested >= 0 && after.slice(0, nested).trim() === "" ? nested + 4 : 0;
+	const raw = after.slice(skips);
+	const indent = raw.length - raw.trimStart().length;
+	const marker = text.slice(0, frame.at).split("\n").length - 1;
+	const start = text.slice(0, frameAt + skips + indent).split("\n").length;
+	const json = raw.trim();
+	if (json === "") {
+		return { ok: false, error: { line: markerLine, message: "the ledger is not readable JSON: it holds no object" } };
 	}
-	const { marker, start, json } = found;
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(json);
@@ -446,5 +486,5 @@ function ordered(ledger: PlanLedger): Record<string, unknown> {
  */
 export function renderLedger(ledger: PlanLedger): string {
 	const json = JSON.stringify(ordered(ledger), null, 2);
-	return `${LEDGER_MARKER}\n<!--\n${json}\n-->\n`;
+	return `${LEDGER_MARKER}\n${json}\n-->\n`;
 }
