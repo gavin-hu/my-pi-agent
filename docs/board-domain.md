@@ -227,7 +227,9 @@ concurrent writer lose.
 What each operation a card alone can decide does — the gates, the lane changes, and the sentence
 a refusal carries — split from the table that dispatches it so the dispatch reads as one switch
 and the rules read as one decision per operation. `claim` pulls a pool card into `plan`; `assign`
-hands one over and moves only a pool card's lane; `release` returns it; `move` walks
+hands one over and moves only a pool card's lane; `release` returns it and clears what a pen could
+act on (the spot-check and the present, `signs.ts`'s `releasedSigns`) while the contract and its
+approval stay; `move` walks
 `TRANSITIONS` and asks every gate; `contractOp` writes the four lines and the plan path, refusing one another card already records;
 `approve` / `review` record the two human gates, both refused to the card's own holder, and
 `review` also signs a card already in `done` when an override gives the one line saying why;
@@ -477,9 +479,14 @@ that is not a holder. The seat does not sign: it presents, opens `execute` and l
 
 The **presentation** is the half a session may write, and its two shapes are the floor's in
 `../board/sign.ts`: `SignRequest` (whose `id` names the session that asked). The rules above them live here: `presentGate` (the lane, the asker, the gate and the
-account, in the order a reader meets them), `requestRefusal` (nothing presented, or presented before
-the card moved — `signStale`'s compare and not a second rule), `present` (the op), and `answered` (the
-contract a sign consumes).
+account, in the order a reader meets them), `requestRefusal` (nothing presented), `present` (the op),
+and `withoutRequest` (the contract a sign consumes). `liveRequest` is the ask's own read: a request
+speaks only in a lane that can write its signature (`signOfLane` answers `approve` in `plan`, `review`
+in `execute`, and nothing elsewhere), so a card in the pool, a park or the history carries no live ask —
+a released card cannot advertise a keystroke the lane refuses, and a parked card's ask goes quiet and
+returns with its lane. A **release** ends the ask rather than hiding it: `releasedSigns` clears the
+present with the spot-check and leaves the contract and its approval, which is what the pre-approval
+pattern acts on.
 `signMark` / `signedAs` (`board/sign.ts`) are what a sign records and whose it is: the name *and* the person's mark, because a comparison on
 the label alone would read a session signing under the lead's name back as the person's.
 

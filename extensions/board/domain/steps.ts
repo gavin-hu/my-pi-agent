@@ -48,7 +48,7 @@ import { type BoardConfig } from "./config.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spotCheckRefusal } from "./lead.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
-import { contractAnswered, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
+import { releasedSigns, withoutRequest, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**
  * The pool facts an answer clears: an offer, the peer it named, and the shelf.
@@ -77,19 +77,9 @@ export function release(card: Card, actor: Actor, ownerLabel?: string): Prepared
 	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be released.` };
 	if (card.owner === undefined) return { error: `${cardRef(card.id)} is not claimed.` };
 	if (!holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} Release is the owner's decision.` };
-	return { changed: true, fields: releasedToPool() };
-}
-
-/** Release's answer: nobody's, and the spot-check does not travel with it. */
-function releasedToPool(): Partial<Card> {
-	return {
-		lane: "backlog",
-		owner: undefined,
-		...ANSWERED,
-		// A review is a statement about work finished in `execute`; a card its own holder hands back is
-		// not finished. A `reclaim` keeps it instead: only its signer withdraws it (`lead.ts`).
-		review: undefined,
-	};
+	// Nobody's, and neither the spot-check nor the present travels: what a card owes a pen is that
+	// module's to say (`releasedSigns`), and the pool is not a place a signature can be written.
+	return { changed: true, fields: { lane: "backlog", owner: undefined, ...ANSWERED, ...releasedSigns(card) } };
 }
 
 export function move(
@@ -413,11 +403,11 @@ export function approve(
 		? {}
 		: {
 				contract: {
-					...contractAnswered(contract),
+					...withoutRequest(contract),
 					approved: {
 						...penMark(actor),
 						at: now,
-						evidence: promiseEvidence({ contract: contractAnswered(contract), planPath: card.planPath }),
+						evidence: promiseEvidence({ contract: withoutRequest(contract), planPath: card.planPath }),
 					},
 				},
 			};
@@ -527,7 +517,7 @@ export function shelve(card: Card, op: Extract<CardOp, { kind: "shelve" }>, acto
 	) {
 		return { changed: false, fields: null };
 	}
-	// An offer is contractAnswered by the park, so the two facts never sit on one card.
+	// An offer is answered by the park, so the two facts never sit on one card.
 	return { changed: true, fields: { ...ANSWERED, waiting: parsed.waiting } };
 }
 
