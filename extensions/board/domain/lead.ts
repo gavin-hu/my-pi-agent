@@ -54,7 +54,7 @@ export function penRefusal(actor: Actor, authority: BoardAuthority): string | un
 	const hand = penHand(actor, authority);
 	if (hand === "seat") return undefined;
 	if (hand === "unheld") {
-		return `the pen is the seat's on this board — \`board.authority\` is already \`lead\` — and this session holds none: take it with \`board\` action \`seat take\`, or \`/board sign <id>\` at a keyboard.`;
+		return `the pen is the seat's on this board — \`board.authority\` is already \`lead\` — and this session holds none: take it with \`/lead take\` at a keyboard, or \`/board sign <id>\`.`;
 	}
 	return leadAuthority(actor)
 		? `the pen is the person's: \`board.authority\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`
@@ -531,7 +531,7 @@ function heldStill(card: Card, state: SessionPresence | undefined): string {
 	const owner = card.owner?.label ?? "another session";
 	const held = `${cardRef(card.id)} is held by ${owner}.`;
 	if (state === "live") {
-		return `${held} That session is running, so only the seat takes a live peer's card back — ask ${owner} to release it, or hold it with \`board seat take\`.`;
+		return `${held} That session is running, so only the seat takes a live peer's card back — ask ${owner} to release it, or hold it with \`/lead take\`.`;
 	}
 	if (state === "absent") {
 		return `${held} The bus has no record of that session, and nothing says it stopped: only the seat takes the card back.`;
