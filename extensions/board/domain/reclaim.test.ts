@@ -67,6 +67,9 @@ describe("who may take a card back", () => {
 		expect(message).toContain(`${cardRef(card.id)} is held by billing-core.`);
 		expect(message).toContain("That session is running");
 		expect(message).toContain("only the seat");
+		// The remedy is the command that exists (#1315); a sentence naming a tool action would carry no
+		// `/lead take`, so the positive line is the whole guard.
+		expect(message).toContain("/lead take");
 	});
 
 	test("a session holding the seat takes one back, though its label is not the lead's", () => {
