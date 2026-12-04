@@ -1,5 +1,5 @@
 /**
- * The `/bytefly` surface: one command, `/bytefly [doctor] [settings] [skills] [update] [upgrade] [extension] [refresh]`.
+ * The `/bytefly` surface: one command, `/bytefly [settings] [skills] [update] [upgrade] [extension]`.
  *
  * Without a section word it opens the extension screen: the dock in `tui`, the
  * grouped listing elsewhere. `settings` opens the Settings section, or prints
@@ -8,21 +8,15 @@
  * re-runs the published-version check and reports what it found, which is the
  * one place a request is made on demand; `upgrade` asks Pi's own package manager
  * to install what that check found, behind a confirmation, so the two verbs stay
- * one job each — ask, and act. With `doctor` it produces the doctor
- * report — the same text `run_doctor` returns — for the whole set or one named
- * extension; in `tui` the report is the dock screen. Discovery, the doctor
- * probe, and the dirty-to-reload confirm all live here. The doctor runtime and
- * the update handle are injected by the composition root, so `run_doctor` and
- * the screen keep reading one cache, and the command paints the marker it finds.
+ * one job each — ask, and act. Discovery and the dirty-to-reload confirm live
+ * here, and the update handle is injected by the composition root, so the screen
+ * keeps reading one state and the command paints the marker it finds.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import pkg from "../../../package.json";
 import { sanitizeLine } from "../../../lib/core/text.ts";
-import { REQUIREMENTS, type ExtensionReport } from "../../../lib/host/requirements.ts";
-import { formatExtension, formatReport, hasProblems } from "../doctor/format.ts";
-import type { DoctorRuntime } from "../doctor/runtime.ts";
 import { updateOutcomeText } from "../update/format.ts";
 import type { UpdateHandle } from "../update/register.ts";
 import type { DiscoveryDeps } from "../picker/discovery.ts";
@@ -52,8 +46,6 @@ function loadPanelKit(): Promise<PanelKit> {
 
 /** Host seams for the panel command, injected by tests and the composition root. */
 export interface PanelCommandDeps {
-	/** The doctor runtime created by `registerDoctor`; shared with `run_doctor`. */
-	doctor: DoctorRuntime;
 	/** The update handle `registerUpdate` returns, for `/bytefly update`. */
 	update: UpdateHandle;
 	/** The picker's discovery seam. */
@@ -65,13 +57,13 @@ export interface PanelCommandDeps {
 }
 
 /**
- * Names `/bytefly <name>` accepts: every declared extension, plus the directory
- * of any resource in either discovery view. Reading both views keeps a
- * project-only name valid before the screen has switched to Project scope.
+ * Names `/bytefly <name>` accepts: the directory of any resource in either
+ * discovery view. Reading both views keeps a project-only name valid before the
+ * screen has switched to Project scope.
  */
 async function selectableNames(discovery: Discovery): Promise<Set<string>> {
 	const { extensionName } = await loadPanelKit();
-	const names = new Set<string>(Object.keys(REQUIREMENTS));
+	const names = new Set<string>();
 	for (const item of [...discovery.extensions.global, ...discovery.extensions.effective]) {
 		names.add(extensionName(item.path));
 	}
@@ -79,97 +71,49 @@ async function selectableNames(discovery: Discovery): Promise<Set<string>> {
 }
 
 /** The values a bare `/bytefly <tab>` offers, in screen order. */
-const FIRST_TOKENS = [
-	"doctor",
-	"prices",
-	"settings",
-	"skills",
-	"update",
-	"upgrade",
-	...Object.keys(REQUIREMENTS),
-	"refresh",
-] as const;
+const FIRST_TOKENS = ["prices", "settings", "skills", "update", "upgrade"] as const;
 
 /**
  * Argument completions. The host replaces the whole argument text with the
- * returned `value`, so a second token returns the full `doctor <name>` or
- * `<name> refresh` argument rather than just the word. `/bytefly settings`,
- * `/bytefly skills`, `/bytefly update`, and `/bytefly upgrade` take no name, and
- * `refresh` is never followed by another token.
+ * returned `value`, so a bare token returns the full word plus a space. The
+ * section words take no name, and extension names are not offered: the set is
+ * whatever Pi resolved, which is not known synchronously here.
  */
 function completions(prefix: string): Array<{ value: string; label: string }> | null {
 	const [first = "", second, ...rest] = prefix.trimStart().split(/\s+/);
-	if (rest.length > 0) return null;
-	if (second === undefined) {
-		const options = FIRST_TOKENS.filter((option) => option.startsWith(first));
-		return options.length > 0 ? options.map((option) => ({ value: `${option} `, label: option })) : null;
-	}
-	if (first === "settings" || first === "skills" || first === "refresh" || first === "update" || first === "upgrade")
-		return null;
-	const options = (first === "doctor" ? [...Object.keys(REQUIREMENTS), "refresh"] : ["refresh"]).filter((option) =>
-		option.startsWith(second),
-	);
-	return options.length > 0 ? options.map((option) => ({ value: `${first} ${option}`, label: option })) : null;
+	if (rest.length > 0 || second !== undefined) return null;
+	const options = FIRST_TOKENS.filter((option) => option.startsWith(first));
+	return options.length > 0 ? options.map((option) => ({ value: `${option} `, label: option })) : null;
 }
 
 /** Which bytefly surface the arguments select. */
-type PanelMode = "screen" | "doctor" | "update" | "upgrade" | "prices";
+type PanelMode = "screen" | "update" | "upgrade" | "prices";
 
-/** `/bytefly [doctor] [settings] [extension] [refresh]`, parsed. */
+/** `/bytefly [settings] [skills] [extension]`, parsed. */
 interface PanelArgs {
 	mode: PanelMode;
 	/** The section the screen opens on. */
 	section: PanelSection;
 	/** The extension to narrow to, when one is named. */
 	name?: string;
-	/** Re-probe the doctor instead of reusing the session cache. */
-	refresh: boolean;
 }
 
-/** Parse `/bytefly [doctor] [settings] [skills] [update] [extension] [refresh]`; extra tokens are ignored. */
+/** Parse `/bytefly [settings] [skills] [update] [extension]`; extra tokens are ignored. */
 function parseArgs(args: string): PanelArgs {
 	const parts = args.trim().split(/\s+/).filter(Boolean);
-	const refresh = parts.includes("refresh");
-	const rest = parts.filter((part) => part !== "refresh");
-	if (rest[0] === "doctor") return { mode: "doctor", section: "extensions", name: rest[1], refresh };
-	// `update` is already a refresh of the published version, so a stray `refresh`
-	// beside it is accepted and ignored rather than refused.
-	if (rest[0] === "update") return { mode: "update", section: "extensions", refresh };
+	const rest = parts;
+	// `update` is already a refresh of the published version.
+	if (rest[0] === "update") return { mode: "update", section: "extensions" };
 	// `upgrade` is the same subject as `update`, one verb further: it installs what a
 	// check found. Refusing to fold them into one word is what keeps a command that
 	// writes behind a confirmation instead of behind an argument.
-	if (rest[0] === "upgrade") return { mode: "upgrade", section: "extensions", refresh };
+	if (rest[0] === "upgrade") return { mode: "upgrade", section: "extensions" };
 	// `prices` answers a question about this session's totals, so it takes no name and
 	// no refresh: it prices what the session holds, once, when asked.
-	if (rest[0] === "prices") return { mode: "prices", section: "extensions", refresh };
-	if (rest[0] === "settings") return { mode: "screen", section: "settings", name: rest[1], refresh };
-	if (rest[0] === "skills") return { mode: "screen", section: "skills", name: rest[1], refresh };
-	return { mode: "screen", section: "extensions", name: rest[0], refresh };
-}
-
-/**
- * Print one extension's full findings, or say why it has none. The screen's
- * named form and the `doctor` subcommand share this text path.
- */
-async function notifyExtension(
-	ctx: ExtensionCommandContext,
-	name: string,
-	reports: readonly ExtensionReport[],
-	runtime: PickerRuntime,
-): Promise<void> {
-	const { extensionName } = await loadPanelKit();
-	const report = reports.find((entry) => entry.extension === name);
-	if (report) {
-		ctx.ui.notify(formatExtension(report), hasProblems([report]) ? "warning" : "info");
-		return;
-	}
-	const item = runtime.items("extensions").find((entry) => extensionName(entry.path) === name);
-	ctx.ui.notify(
-		item
-			? `bytefly: ${sanitizeLine(item.path)} — no doctor report`
-			: `bytefly: no extension named "${sanitizeLine(name)}"`,
-		"info",
-	);
+	if (rest[0] === "prices") return { mode: "prices", section: "extensions" };
+	if (rest[0] === "settings") return { mode: "screen", section: "settings", name: rest[1] };
+	if (rest[0] === "skills") return { mode: "screen", section: "skills", name: rest[1] };
+	return { mode: "screen", section: "extensions", name: rest[0] };
 }
 
 /**
@@ -199,7 +143,6 @@ interface PanelRun {
 	settingsRoot: string;
 	section: PanelSection;
 	name: string | undefined;
-	refresh: boolean;
 	mode: PanelMode;
 }
 
@@ -283,25 +226,14 @@ async function skillsText(
 	);
 }
 
-/** Text modes: probe now, then print the report, a named extension, or the listing. */
-async function reportText(run: PanelRun, runtime: PickerRuntime): Promise<void> {
-	let reports: ExtensionReport[];
-	try {
-		reports = await run.deps.doctor.probeAll({ refresh: run.refresh });
-	} catch (error) {
-		run.ctx.ui.notify(`Could not probe extensions: ${error instanceof Error ? error.message : String(error)}`, "error");
-		return;
-	}
-	if (run.name !== undefined) {
-		await notifyExtension(run.ctx, run.name, reports, runtime);
-		return;
-	}
-	if (run.mode === "doctor") {
-		run.ctx.ui.notify(formatReport(reports), hasProblems(reports) ? "warning" : "info");
-		return;
-	}
+/** Text modes: print the grouped listing, narrowed when the command named one. */
+async function listingText(run: PanelRun, runtime: PickerRuntime): Promise<void> {
 	const { buildPanelModel, formatListing } = await loadPanelKit();
-	const model = buildPanelModel({ items: runtime.items("extensions"), reports, agentDir: run.agentDir });
+	const model = buildPanelModel({
+		items: runtime.items("extensions"),
+		agentDir: run.agentDir,
+		filter: run.name,
+	});
 	run.ctx.ui.notify(formatListing(model, runtime.scope()), "info");
 }
 
@@ -314,13 +246,11 @@ async function mountPanel(
 		discovery: Discovery;
 		loadSkills: (paths: readonly string[], cwd: string, agentDir: string) => SkillIndex;
 		resolveSkillPaths: (discovery: Discovery) => string[];
-		cached: ExtensionReport[] | undefined;
 		holder: PanelHolder;
 	},
 ): Promise<void> {
-	const { runtime, settings, discovery, loadSkills, resolveSkillPaths, cached, holder } = state;
-	const { ctx, section, name, refresh, agentDir, cwd, settingsRoot } = run;
-	let reports: ExtensionReport[] = cached ?? [];
+	const { runtime, settings, discovery, loadSkills, resolveSkillPaths, holder } = state;
+	const { ctx, section, name, agentDir, cwd, settingsRoot } = run;
 
 	const { PanelComponent } = await import("./tui.ts");
 	const { withRailsSuppressed } = await import("../../../lib/host/rails.ts");
@@ -333,7 +263,6 @@ async function mountPanel(
 			const unsubscribeSettings = settings.onChange(() => tui.requestRender());
 			const component = new PanelComponent({
 				runtime,
-				reports: () => reports,
 				settings,
 				filter: section === "extensions" ? name : undefined,
 				section,
@@ -341,15 +270,9 @@ async function mountPanel(
 				agentDir,
 				cwd,
 				settingsRoot,
-				// A cached session probes only when the command asked for it.
-				needsProbe: cached === undefined || refresh,
-				initialRefresh: refresh,
 				viewportRows: () => tui.terminal?.rows,
 				requestRender: () => tui.requestRender(),
 				skills: () => loadSkills(resolveSkillPaths(discovery), cwd, agentDir),
-				refresh: async (force) => {
-					reports = await run.deps.doctor.probeAll({ refresh: force === true });
-				},
 				reload: async () => {
 					// The reload takes the session, so the screen asks first and says
 					// what will change; a refusal leaves the dock exactly as it was.
@@ -379,7 +302,7 @@ async function mountPanel(
 /** Register the single `/bytefly` command. */
 export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 	const handler = async (args: string, ctx: ExtensionCommandContext): Promise<void> => {
-		const { mode, section, name, refresh } = parseArgs(args);
+		const { mode, section, name } = parseArgs(args);
 		// Only the Extensions section takes an extension argument; a stray word is a
 		// typo, not a filter, so say so rather than ignoring it.
 		if (section !== "extensions" && name !== undefined) {
@@ -415,7 +338,6 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			themes,
 			section,
 			name,
-			refresh,
 			mode,
 			settingsRoot: cwd,
 		};
@@ -486,12 +408,10 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			return;
 		}
 
-		// Text modes print the report, so they probe now. The dock screen opens on
-		// the session cache and probes on its first Extensions view instead, which
-		// keeps `/bytefly` and `/bytefly settings` instant.
-		const cached = deps.doctor.peek();
+		// Text modes print the listing now. The dock screen derives it from the
+		// picker's items on every render.
 		if (ctx.mode !== "tui") {
-			await reportText(run, runtime);
+			await listingText(run, runtime);
 			return;
 		}
 
@@ -501,14 +421,13 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			discovery,
 			loadSkills,
 			resolveSkillPaths: resolvedSkillPaths,
-			cached,
 			holder,
 		});
 	};
 
 	pi.registerCommand("bytefly", {
 		description:
-			"Open the bytefly control center: /bytefly [extension] [refresh] lists extensions, /bytefly skills lists skills, /bytefly settings opens settings; /bytefly doctor [extension] [refresh] prints the doctor report",
+			"Open the bytefly control center: /bytefly [extension] lists extensions, /bytefly skills lists skills, /bytefly settings opens settings",
 		getArgumentCompletions: completions,
 		handler,
 	});

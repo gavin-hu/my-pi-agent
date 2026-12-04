@@ -13,8 +13,6 @@ control center where extensions, skills, and settings are switched.
   skill with a checkbox and, at most, one verdict word.
 - **The footer tells you where you are**: location, modes, alerts on one line;
   context, spend, tokens, and model on the other.
-- **It tells you what is missing**: `run_doctor` and `/bytefly doctor` report what
-  each enabled extension needs at runtime.
 
 ## What you can do
 
@@ -29,7 +27,6 @@ control center where extensions, skills, and settings are switched.
 | See only what needs attention | `!` |
 | Find a row | `/`, then type |
 | Apply what you changed | `R` reloads |
-| See what is missing | `/bytefly doctor` |
 | Check for a newer package | `/bytefly update` |
 | Turn OS notifications on | `/bytefly settings` → Notifications |
 
@@ -39,24 +36,17 @@ control center where extensions, skills, and settings are switched.
 /bytefly
 ```
 
-The header names the worst problem it found, each tab carries its count, and the
-body lists one row per resource: name, checkbox, status glyph, one verdict word,
-and the focused row's findings beside it. `Tab` moves between Extensions, Skills,
-and Settings; `?` shows every key.
+The header says what is off, each tab carries its count, and the body lists one
+row per resource: name, checkbox, one verdict word, and the focused row's path
+beside it. `Tab` moves between Extensions, Skills, and Settings; `?` shows every key.
 
 ## Reference
 
-**Commands.** `/bytefly [extension] [refresh]` opens Extensions (or one
-extension's full findings); `/bytefly settings`, `/bytefly skills`;
-`/bytefly doctor [extension] [refresh]` prints the report; `/bytefly prices` names
-anything the session could not price; `/bytefly update` re-runs the update check;
-`/bytefly upgrade` installs what it found, behind a confirmation. Outside the TUI
-each prints its listing instead of mounting the screen.
-
-**The tool.** `run_doctor` takes `extension` and `refresh` and returns the same
-report — a headline, each finding's `check`, `severity`, `detail`, and optional
-`hint` — for the model to reason about. It probes and changes nothing, so plan
-mode allows it.
+**Commands.** `/bytefly [extension]` opens Extensions; `/bytefly settings`,
+`/bytefly skills`; `/bytefly prices` names anything the session could not price;
+`/bytefly update` re-runs the update check; `/bytefly upgrade` installs what it
+found, behind a confirmation. Outside the TUI each prints its listing instead of
+mounting the screen.
 
 **Keys.** `Space` toggles or edits; `Enter` expands findings or opens the editor;
 `/` filters; `!` shows what needs attention; `s` switches scope — Project by
@@ -94,19 +84,17 @@ cached in `~/.pi/agent/bytefly/update.json`. `PI_OFFLINE` skips it, and nothing 
 - OS notifications need a channel the OS accepts; a TTY is required for the OSC
   methods, so a headless run falls back to an OS-level notification or none.
 - The update check is a suggestion, never an automatic install.
-- `run_doctor` probes enabled extensions; a disabled one is reported as
-  `env disabled` rather than probed.
 
 ## Settings
 
-The screen is the catalogue: the sixteen descriptors in screen order. Those are the
-preferences a session changes: sixteen preferences across five headings — Setup,
-Notifications, Session, Board, Team — plus the fourteen `bytefly.json` rows it
-can write. All sixteen are listed in either scope: the three personal-file rows,
+The screen is the catalogue: the fifteen descriptors in screen order. Those are the
+preferences a session changes: fifteen preferences across five headings — Setup,
+Notifications, Session, Board, Team — plus the thirteen `bytefly.json` rows it
+can write. All fifteen are listed in either scope: the three personal-file rows,
 **Startup screen** and **Theme** in Pi's `settings.json`, **Currency** in the
 personal `bytefly.json`, are read when the session starts and land on reload, so
-Project draws them disabled and tagged `· Global`. The list is capped at sixteen rows so the screen fits a 30-row
-terminal, and the scope line reads `bytefly: Settings · Project · 16 settings`.
+Project draws them disabled and tagged `· Global`. The list is capped at fifteen rows so the screen fits a 30-row
+terminal, and the scope line reads `bytefly: Settings · Project · 15 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.
@@ -115,9 +103,8 @@ footer, and tool blocks take over, and every other extension keeps working.
 
 - [Configuration keys](../configuration-reference.md) — every key, with its default.
 - The sections behind the screen: [`chrome`](../configuration-reference.md#chrome--transcript-chrome),
-  [`price`](../configuration-reference.md#price--cost-calculation), [`notify`](../configuration-reference.md#notify--os-notifications), and [`doctor`](../configuration-reference.md#doctor--diagnostics).
+  [`price`](../configuration-reference.md#price--cost-calculation), and [`notify`](../configuration-reference.md#notify--os-notifications).
 - [`serve`](../extensions/serve.md) — the chip in the footer while a page is open.
 - [`plan`](../extensions/plan.md) — the `Shift+Tab` chord the editor binds.
 - [Design system](../design-system.md) — the vocabulary these blocks and screens are drawn with.
-- [Install](../install.md) — `/bytefly doctor` after a fresh install.
-- [Troubleshooting](../troubleshooting.md) — what a `doctor` row means when it says `env disabled`.
+- [Install](../install.md) — what to do after a fresh install.

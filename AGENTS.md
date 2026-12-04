@@ -98,7 +98,7 @@ Three are gated; the fourth is review-only.
 
 - Add an extension by [`#adding-an-extension`](./CONTRIBUTING.md#adding-an-extension) and a
   skill by [`#adding-a-packaged-skill`](./CONTRIBUTING.md#adding-a-packaged-skill); a missed
-  row fails a gate: `REQUIREMENTS` in `lib/host/requirements.ts`, `test/suite-manifest.ts`, the
+  row fails a gate: `test/suite-manifest.ts`, the
   catalog in both entry READMEs (`test/naming.test.ts`, `test/docs-parity.test.ts`), and a
   skill's own page at `docs/skills/<name>.md` (`test/skill-docs.test.ts`).
 - An extension's doc is `docs/extensions/<name>.md` on the

@@ -10,7 +10,6 @@ import { describe, expect, test } from "bun:test";
 import { concatBytes } from "../../test/helpers/fixtures/web-access.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { WEB_SEARCH_PROVIDER_CHANNEL } from "../../lib/host/events.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { tempDir, withAgentDir, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
@@ -368,31 +367,5 @@ describe("web-access extension", () => {
 		expect([...tools.keys()].sort()).toEqual([SEARCH_TOOL, FETCH_TOOL].sort());
 		expect(handlers.has("session_start")).toBe(true);
 		expect(handlers.has("session_shutdown")).toBe(true);
-	});
-
-	test("publishes the resolved provider at session start", async () => {
-		const { pi } = createFakePi();
-		webAccess(pi);
-		const seen: unknown[] = [];
-		pi.events.on(WEB_SEARCH_PROVIDER_CHANNEL, (facts: unknown) => seen.push(facts));
-
-		for (const handler of pi.handlers.get("session_start") ?? []) {
-			await handler({}, { cwd: tempDir("web-access-facts-") });
-		}
-
-		expect(seen).toHaveLength(1);
-		expect(seen[0]).toMatchObject({ provider: "duckduckgo", reason: "default", configured: true });
-	});
-
-	test("a throwing bus listener does not break the session", async () => {
-		const { pi } = createFakePi();
-		webAccess(pi);
-		pi.events.on(WEB_SEARCH_PROVIDER_CHANNEL, () => {
-			throw new Error("listener exploded");
-		});
-
-		for (const handler of pi.handlers.get("session_start") ?? []) {
-			await handler({}, { cwd: tempDir("web-access-facts-") });
-		}
 	});
 });

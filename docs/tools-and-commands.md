@@ -19,7 +19,6 @@ it, and Pi's own built-in tools are not repeated here.
 | `plan` | [plan](./extensions/plan.md) | Read-only planning: investigate, save a plan, wait for approval before writing. |
 | `question` | [question](./extensions/question.md) | Ask you a question with labelled options and wait for the answer. |
 | `read_doc` | [file-read](./extensions/file-read.md) | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
-| `run_doctor` | [bytefly](./extensions/bytefly.md) | Report what each enabled extension needs at runtime, and what is missing. |
 | `send_wechat` | [wechat](./extensions/wechat.md) | Send a text, an image, or a file to the WeChat account owner. |
 | `session` | [session-bus](./extensions/session-bus.md) | Who is here, the mail between sessions, and the claims a card takes. |
 | `subagent` | [subagent](./extensions/subagent.md) | Delegate a task to a specialist Pi process, alone, in parallel, or in a chain. |
@@ -36,7 +35,7 @@ it, and Pi's own built-in tools are not repeated here.
 | `/board` | [board](./extensions/board.md) | Serve or open the board page, and give a card either signature. |
 | `/lead` | [board](./extensions/board.md) | Report the seat; `/lead take` takes or renews it, `/lead drop` gives it back. |
 | `/browse` | [file-browse](./extensions/file-browse.md) | Serve the working directory as a loopback page and open it. |
-| `/bytefly` | [bytefly](./extensions/bytefly.md) | The control center: extensions, settings, skills, update, and doctor. |
+| `/bytefly` | [bytefly](./extensions/bytefly.md) | The control center: extensions, settings, skills, and update. |
 | `/context` | [context](./extensions/context.md) | Show what the context window holds, and compact from the report. |
 | `/goal` | [goal](./extensions/goal.md) | Set, finish, or clear the session objective. |
 | `/jobs` | [job](./extensions/job.md) | One screen of running jobs and recent ones, with their logs. |

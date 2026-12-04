@@ -1,7 +1,7 @@
 /**
  * Fixture for bytefly's panel suite: the doubles and builders its capability
  * suites share — resource rows, the model over them, the `PanelComponent` and
- * `/bytefly` boots, and the doctor and update runtimes behind the command.
+ * `/bytefly` boots, and the update runtime behind the command.
  *
  * The settings surface and runtime live in `settings.ts`; a suite that drives a
  * settings section imports both.
@@ -21,13 +21,10 @@ import { PanelComponent } from "../../../extensions/bytefly/panel/tui.ts";
 import type { SkillInfo } from "../../../extensions/bytefly/panel/types.ts";
 import type { ResourceItem, Settings } from "../../../extensions/bytefly/picker/types.ts";
 import { createPickerRuntime } from "../../../extensions/bytefly/picker/runtime.ts";
-import type { DoctorRuntime } from "../../../extensions/bytefly/doctor/runtime.ts";
 import type { UpdateHandle } from "../../../extensions/bytefly/update/register.ts";
 import type { UpdateOutcome } from "../../../extensions/bytefly/update/state.ts";
-import type { ExtensionReport } from "../../../lib/host/requirements.ts";
 import { fakeTheme } from "../fakes.ts";
 import { makeByteflyPi } from "./boot.ts";
-import { makeFinding, makeReport } from "./doctor.ts";
 import { type FakeStore, makeDiscovery, makeItem, makeStore, packageExtension } from "./picker.ts";
 import { fakeSettings, fakeSettingsSurface } from "./settings.ts";
 
@@ -42,7 +39,6 @@ export function textModel(
 ) {
 	return buildPanelModel({
 		items,
-		reports: [makeReport("plan", [makeFinding("git", "missing", "not found on PATH", "install git")])],
 		agentDir: "/agent",
 	});
 }
@@ -83,16 +79,12 @@ export function buildPanel(options: {
 	items: ResourceItem[];
 	skills?: ResourceItem[];
 	skillIndex?: SkillLoader;
-	reports?: ExtensionReport[];
 	trusted?: boolean;
 	store?: FakeStore;
 	rows?: number;
 	theme?: unknown;
 	filter?: string;
 	section?: "extensions" | "skills" | "settings";
-	refresh?: (force?: boolean) => void | Promise<void>;
-	needsProbe?: boolean;
-	initialRefresh?: boolean;
 	app?: Settings;
 	globalDoc?: Record<string, unknown>;
 	projectDoc?: Record<string, unknown>;
@@ -118,7 +110,6 @@ export function buildPanel(options: {
 	});
 	if (options.scope !== undefined) runtime.setScope(options.scope);
 	let closed = 0;
-	const reports = options.reports ?? [];
 	const settings =
 		options.settings ??
 		fakeSettingsSurface({
@@ -129,7 +120,6 @@ export function buildPanel(options: {
 		}).surface;
 	const component = new PanelComponent({
 		runtime,
-		reports: () => reports,
 		settings,
 		filter: options.filter,
 		section: options.section,
@@ -139,10 +129,7 @@ export function buildPanel(options: {
 		viewportRows: options.rows ?? 24,
 		requestRender: () => {},
 		skills: () => options.skillIndex?.() ?? new Map(),
-		refresh: options.refresh ?? (() => {}),
 		reload: () => {},
-		needsProbe: options.needsProbe,
-		initialRefresh: options.initialRefresh,
 		onClose: () => {
 			closed += 1;
 		},
@@ -169,21 +156,6 @@ export function commandDiscovery() {
 	return makeDiscovery({ extensions: [pathRow("/agent/extensions/one.ts")] }).discovery;
 }
 
-/** A doctor runtime double that returns fixed reports and records refreshes. */
-export function fakeDoctor(reports: ExtensionReport[], refreshes: boolean[] = []): DoctorRuntime {
-	return {
-		configure: () => {},
-		probeRequired: async () => reports,
-		probeAll: async (options) => {
-			refreshes.push(options?.refresh === true);
-			return reports;
-		},
-		peek: () => reports,
-		noteSearchFacts: () => {},
-		reset: () => {},
-	};
-}
-
 /** An update handle double that answers a fixed outcome and records re-checks. */
 export function fakeUpdate(outcome: UpdateOutcome = { kind: "current" }, checks: number[] = []) {
 	return {
@@ -200,14 +172,12 @@ export function fakeUpdate(outcome: UpdateOutcome = { kind: "current" }, checks:
 
 export function bootPanel(options: {
 	discover?: () => Promise<ReturnType<typeof commandDiscovery>>;
-	reports?: ExtensionReport[];
 	settings?: (deps: SettingsRuntimeDeps) => SettingsRuntime;
 	skills?: (paths: readonly string[], cwd: string, agentDir: string) => ReadonlyMap<string, SkillInfo>;
 	update?: UpdateHandle;
 }) {
 	const { pi, commands } = makeByteflyPi();
 	registerPanel(pi, {
-		doctor: fakeDoctor(options.reports ?? []),
 		update: options.update ?? fakeUpdate(),
 		discover: options.discover ?? (async () => commandDiscovery()),
 		settings: options.settings ?? (() => fakeSettings()),

@@ -2,13 +2,11 @@
  * Types for the unified bytefly panel: the merged row model the formatter and
  * the screen both read.
  *
- * A row is one picker item, optionally joined to its doctor report (extensions)
- * or to what its `SKILL.md` declares (skills). Either side may be absent: an item
- * without a report renders no health, a report without an item has no checkbox,
- * and a skill Pi refused to load carries the reason instead.
+ * A row is one picker item, joined to what its `SKILL.md` declares on a Skills
+ * row. Every row is a resolved item: the Extensions list no longer merges a
+ * doctor report, so a row always has a checkbox and a resource behind it.
  */
 
-import type { ExtensionReport } from "../../../lib/host/requirements.ts";
 import type { ResourceItem } from "../picker/types.ts";
 
 /** The control center's sections: the two resource lists and the settings list. */
@@ -39,20 +37,15 @@ export interface PanelGroup {
 	count: number;
 }
 
-/** One resource row: a picker item, a doctor report, or both. */
+/** One resource row: a resolved picker item, and what describes it on a skill row. */
 export interface PanelRow {
-	/**
-	 * Unique row identity: `source:path` for an item, `report:<name>` for a
-	 * report-only row. Never the directory name, which two rows can share.
-	 */
+	/** Unique row identity: `source:path`. Never the directory name, which two rows can share. */
 	key: string;
-	/** The resolved resource item, when the picker has one. */
-	item?: ResourceItem;
-	/** The doctor report, when one exists for this directory. */
-	report?: ExtensionReport;
+	/** The resolved resource item. */
+	item: ResourceItem;
 	/** What the skill's `SKILL.md` declares, on a Skills row. */
 	skill?: SkillInfo;
-	/** Picker display name (`folder/file.ts`, a skill name), or the report name when no item. */
+	/** Picker display name (`folder/file.ts`, a skill name). */
 	label: string;
 	/** Key of the group this row belongs to. */
 	group: string;

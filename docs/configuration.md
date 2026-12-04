@@ -2,7 +2,7 @@
 
 Most extensions need no configuration. Everything that can be changed lives
 under one top-level section of one document, `bytefly.json`, named for the
-extension — bytefly itself owns four (`price`, `notify`, `doctor`, `chrome`).
+extension — bytefly itself owns three (`price`, `notify`, `chrome`).
 
 This page is the how-to: where a setting lives and how to change it. Every key,
 with its type, default, and bounds, is in
@@ -68,7 +68,7 @@ Three exceptions are worth knowing:
   [Document metadata](./configuration-reference.md#document-metadata).
 
 A missing or malformed document is ignored, so a broken file never blocks a
-session; `/bytefly doctor` reports the file that failed to parse.
+session; the settings screen shows the defaults instead.
 
 ## Change a setting
 
@@ -117,7 +117,7 @@ the file for the scope you want, and the next session reads it.
    }
    ```
 
-3. Save valid JSON; a malformed file is ignored and `/bytefly doctor` names it.
+3. Save valid JSON; a malformed file is ignored.
    The next session picks the value up.
 
 ## What people usually change
@@ -139,7 +139,7 @@ the file for the scope you want, and the next session reads it.
 | change document read limits | [`file-read`](./configuration-reference.md#file-read--document-and-spreadsheet-extraction) |
 | raise the board's WIP limits or say who is on the team | **Plan limit**, **Execute limit**, **Teammates** in `/bytefly settings`, or [`board`](./configuration-reference.md#board--the-shared-feature-board) and [`team`](./configuration-reference.md#team--the-projects-own-team) |
 
-`/bytefly settings` is a shortlist of the preferences a session changes — sixteen
+`/bytefly settings` is a shortlist of the preferences a session changes — fifteen
 rows across five headings (Setup, Notifications, Session, Board, and Team), named in
 bold above. Everything else — the tuning numbers, the
 cosmetic labels, and the settings Pi's own `/settings` owns — is the file or Pi's

@@ -25,7 +25,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.32.0
 ```
 
 Then `/bytefly` opens the control center, where each extension can be switched on
-or off, its settings changed, and `/bytefly doctor` names anything missing.
+or off and its settings changed.
 [Install](./install.md) has the upgrade, removal, and requirements in full.
 
 ## What you get
@@ -108,8 +108,7 @@ about the session is sent, and `PI_OFFLINE` skips the check —
 A surface that does not work has one page: [Troubleshooting](./troubleshooting.md) starts
 from the sentence the terminal printed and names the fix and the page that owns it.
 
-`/bytefly doctor` prints what each enabled extension needs at runtime and what is
-missing. The [repository](https://github.com/gavin-hu/my-pi-agent) carries the
+The [repository](https://github.com/gavin-hu/my-pi-agent) carries the
 [changelog](https://github.com/gavin-hu/my-pi-agent/blob/main/CHANGELOG.md), the
 [issue tracker](https://github.com/gavin-hu/my-pi-agent/issues), and the
 [contributor guide](https://github.com/gavin-hu/my-pi-agent/blob/main/CONTRIBUTING.md).

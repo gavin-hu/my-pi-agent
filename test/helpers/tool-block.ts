@@ -169,7 +169,6 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	"code_review-open": 4,
 	read_doc: 2,
 	"read_doc-running": 2,
-	run_doctor: 2,
 	send_wechat: 2,
 	"send_wechat-file": 2,
 	"send_wechat-running": 2,

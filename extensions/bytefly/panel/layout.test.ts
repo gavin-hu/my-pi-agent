@@ -35,7 +35,6 @@ describe("panel entries", () => {
 	test("interleaves group headings and rows in model order", () => {
 		const model = buildPanelModel({
 			items: [pathRow("/agent/extensions/a.ts"), enabledItem("plan")],
-			reports: [],
 			agentDir: "/agent",
 		});
 		const entries = entriesOf(model);
@@ -55,7 +54,7 @@ describe("panel entries", () => {
 			"Board",
 			"Team",
 		]);
-		expect(entries.filter((entry) => entry.kind === "setting")).toHaveLength(16);
+		expect(entries.filter((entry) => entry.kind === "setting")).toHaveLength(15);
 		expect(entryKey(entries[1])).toBe("byteflyUi");
 		expect(entryKey(entries.at(-1))).toBe("team.teammates");
 	});
@@ -64,7 +63,6 @@ describe("panel entries", () => {
 		const entries = entriesOf(
 			buildPanelModel({
 				items: [pathRow("/agent/extensions/a.ts"), enabledItem("plan")],
-				reports: [],
 				agentDir: "/agent",
 			}),
 		);
@@ -81,7 +79,6 @@ describe("panel entries", () => {
 		const entries = entriesOf(
 			buildPanelModel({
 				items: [pathRow("/agent/extensions/a.ts"), enabledItem("plan")],
-				reports: [],
 				agentDir: "/agent",
 			}),
 		);
@@ -95,7 +92,6 @@ describe("panel entries", () => {
 describe("panel cursor arithmetic", () => {
 	const model = buildPanelModel({
 		items: [enabledItem("alpha"), pathRow("/agent/extensions/a.ts"), enabledItem("zulu")],
-		reports: [],
 		agentDir: "/agent",
 	});
 	const entries = entriesOf(model);
@@ -294,17 +290,11 @@ describe("panel frame arithmetic", () => {
 	test("says the same thing about the whole set whatever the list is narrowed to", () => {
 		const model = buildPanelModel({
 			items: [enabledItem("alpha")],
-			reports: [],
 			agentDir: "/agent",
 		});
 
-		expect(attentionSegments({ rows: 1, off: 0, missing: 0, degraded: 0 }, false).map((one) => one.text)).toEqual([
-			"all clear",
-		]);
-		expect(attentionSegments({ rows: 1, off: 0, missing: 1, degraded: 0 }, true).map((one) => one.text)).toEqual([
-			"1 missing",
-			"unsaved changes",
-		]);
+		expect(attentionSegments({ rows: 1, off: 0 }, false).map((one) => one.text)).toEqual(["all clear"]);
+		expect(attentionSegments({ rows: 1, off: 1 }, true).map((one) => one.text)).toEqual(["1 off", "unsaved changes"]);
 		expect(model.rows).toHaveLength(1);
 	});
 });

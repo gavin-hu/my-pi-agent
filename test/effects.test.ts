@@ -164,14 +164,14 @@ describe("the modes", () => {
 	const plan = planMode(piWith([]));
 
 	/** The sets, frozen: the names each hand-kept list carried, written out, so this file is the
-	 * record of what those lists were. Plan's thirteen plus the doctor and git. */
+	 * record of what those lists were. Plan's thirteen plus git. */
 	const FROZEN = {
-		plan: "read grep find ls read_doc todo goal question web_search web_fetch subagent board card run_doctor git",
-		rewind: "read grep find ls read_doc web_search web_fetch run_doctor todo goal question git",
+		plan: "read grep find ls read_doc todo goal question web_search web_fetch subagent board card git",
+		rewind: "read grep find ls read_doc web_search web_fetch todo goal question git",
 	};
 	const frozen = (names: string): string[] => names.split(" ").sort();
 
-	test("plan holds the names its list carried, plus the doctor and the git reader its class covers", () => {
+	test("plan holds the names its list carried, plus the git reader its class covers", () => {
 		expect(admitted(stack([plan]), KNOWN)).toEqual(frozen(FROZEN.plan));
 	});
 

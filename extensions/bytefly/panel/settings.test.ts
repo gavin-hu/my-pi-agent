@@ -1,5 +1,5 @@
 /**
- * The Settings catalogue: the sixteen curated rows, the view and origin each
+ * The Settings catalogue: the fifteen curated rows, the view and origin each
  * one reports per scope, its cycling and stored-value mapping, the rows only
  * Global writes, and the theme row's shortlist.
  *
@@ -33,7 +33,6 @@ describe("settings catalogue", () => {
 			"notify.matchFound",
 			"job.wakeOnFinish",
 			"rewind.autoSnapshots",
-			"doctor.proactive",
 			"board.wip.plan",
 			"board.wip.execute",
 			"board.wip.perOwner",
@@ -59,7 +58,6 @@ describe("settings catalogue", () => {
 			"Notifications",
 			"Session",
 			"Session",
-			"Session",
 			"Board",
 			"Board",
 			"Board",
@@ -73,7 +71,7 @@ describe("settings catalogue", () => {
 
 		expect(settingViews(settingsSnapshot(), "global").map((entry) => entry.id)).toEqual(ids);
 		expect(settingViews(settingsSnapshot(), "project").map((entry) => entry.id)).toEqual(ids);
-		expect(ids).toHaveLength(16);
+		expect(ids).toHaveLength(15);
 	});
 
 	test("names every row and describes it", () => {
@@ -102,7 +100,6 @@ describe("settings catalogue", () => {
 			["notify.matchFound", "true", "On", "default"],
 			["job.wakeOnFinish", "false", "Off", "default"],
 			["rewind.autoSnapshots", "true", "On", "default"],
-			["doctor.proactive", "true", "On", "default"],
 			["board.wip.plan", "3", "3", "default"],
 			["board.wip.execute", "5", "5", "default"],
 			["board.wip.perOwner", "1", "1", "default"],
@@ -141,7 +138,6 @@ describe("settings catalogue", () => {
 			app: { quietStartup: true } as Settings,
 			global: {
 				notify: { enabled: true },
-				doctor: { proactive: false },
 				price: { currency: { code: "USD" } },
 				job: { wakeOnFinish: true },
 			},
@@ -149,7 +145,6 @@ describe("settings catalogue", () => {
 
 		expect(settingView(snap, "global", "byteflyUi")).toMatchObject({ valueLabel: "On", origin: "global" });
 		expect(settingView(snap, "global", "notify.enabled")).toMatchObject({ valueLabel: "On", origin: "global" });
-		expect(settingView(snap, "global", "doctor.proactive").valueLabel).toBe("Off");
 		expect(settingView(snap, "global", "price.currency.code").valueLabel).toBe("USD ($)");
 		expect(settingView(snap, "global", "job.wakeOnFinish").valueLabel).toBe("On");
 	});

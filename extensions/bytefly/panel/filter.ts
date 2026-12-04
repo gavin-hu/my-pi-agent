@@ -44,7 +44,7 @@ function mentions(text: readonly (string | undefined)[], query: string): boolean
  */
 export function rowMatches(row: PanelRow, filter: PanelFilter): boolean {
 	if (filter.attentionOnly && rowBadge(row).glyph === undefined) return false;
-	if (!mentions([row.label, row.key, row.item?.path, row.report?.extension, row.skill?.description], filter.query)) {
+	if (!mentions([row.label, row.key, row.item.path, row.skill?.description], filter.query)) {
 		return false;
 	}
 	return true;
