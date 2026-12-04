@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { ListCursor } from "../../../lib/tui/cursor.ts";
 import { coloringTheme, fakeTheme } from "../../../test/helpers/fakes.ts";
-import { enabledItem, pathRow } from "../../../test/helpers/fixtures/panel.ts";
+import { enabledItem, pathRow, pendingWrite } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../test/helpers/fixtures/settings.ts";
 import { attentionSegments } from "./format.ts";
 import { buildPanelModel } from "./join.ts";
@@ -281,9 +281,9 @@ describe("panel frame arithmetic", () => {
 	});
 
 	test("adds the saved marker only after a change", () => {
-		expect(savedLine(fakeTheme, 80, false)).toEqual([]);
-		const line = savedLine(coloringTheme, 80, true)[0];
-		expect(line).toContain("[warning]Saved · reload to apply");
+		expect(savedLine(fakeTheme, 80, undefined)).toEqual([]);
+		const line = savedLine(coloringTheme, 80, pendingWrite())[0];
+		expect(line).toContain("[warning]Pending off → on, saved, not applied");
 		expect(visibleWidth(line ?? "")).toBeLessThanOrEqual(80);
 	});
 
@@ -293,8 +293,8 @@ describe("panel frame arithmetic", () => {
 			agentDir: "/agent",
 		});
 
-		expect(attentionSegments({ rows: 1, off: 0 }, false).map((one) => one.text)).toEqual(["all clear"]);
-		expect(attentionSegments({ rows: 1, off: 1 }, true).map((one) => one.text)).toEqual(["1 off", "unsaved changes"]);
+		expect(attentionSegments({ rows: 1, off: 0 }, 0).map((one) => one.text)).toEqual(["all clear"]);
+		expect(attentionSegments({ rows: 1, off: 1 }, 2).map((one) => one.text)).toEqual(["1 off", "2 pending"]);
 		expect(model.rows).toHaveLength(1);
 	});
 });

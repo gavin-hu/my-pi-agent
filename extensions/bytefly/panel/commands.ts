@@ -287,9 +287,19 @@ async function mountPanel(
 		}),
 	);
 
-	if (!runtime.isDirty() && !settings.isDirty()) return;
-	const reload = await ctx.ui.confirm("Reload to apply changes?", "Changes take effect after a reload.");
-	if (reload) await ctx.reload();
+	const { applyPending } = await loadPanelKit();
+	const outcome = await applyPending({
+		writes: [...runtime.pending(), ...settings.pending()],
+		confirm: (question, body) => ctx.ui.confirm(question, body),
+		// A refusal names the writes where the session can read them, rather than
+		// leaving written-but-unnamed changes behind a closed screen.
+		notify: (message) => ctx.ui.notify(message, "info"),
+		markApplied: () => {
+			runtime.markApplied();
+			settings.markApplied();
+		},
+	});
+	if (outcome === "applied") await ctx.reload();
 }
 
 /** Register the single `/bytefly` command. */

@@ -10,6 +10,7 @@
  * Value-only: every surface and snapshot is created per call.
  */
 
+import type { PendingWrite } from "../../../extensions/bytefly/picker/pending.ts";
 import type { Settings, WriteScope } from "../../../extensions/bytefly/picker/types.ts";
 import {
 	nextValue,
@@ -76,6 +77,8 @@ export function fakeSettingsSurface(
 		global?: Record<string, unknown>;
 		project?: Record<string, unknown>;
 		themes?: readonly string[];
+		/** The writes the surface reports as waiting for a reload. */
+		pending?: readonly PendingWrite[];
 	} = {},
 ) {
 	const state: SettingsSnapshot = {
@@ -86,6 +89,24 @@ export function fakeSettingsSurface(
 	};
 	const changes: string[] = [];
 	let dirty = false;
+	let writes: PendingWrite[] = [...(options.pending ?? [])];
+
+	/** Record a change the way the runtime does, so `pending()` answers it. */
+	const record = (scope: WriteScope, id: string, from: string): void => {
+		const after = settingViews(state, scope).find((entry) => entry.id === id);
+		writes = [
+			...writes.filter((write) => write.key !== id || write.section !== "settings"),
+			{
+				key: id,
+				section: "settings",
+				label: after?.label ?? id,
+				scope,
+				file: scope === "global" ? "~/.pi/bytefly.json" : ".pi/bytefly.json",
+				from,
+				to: after?.valueLabel ?? from,
+			},
+		];
+	};
 	const surface: SettingsSurface = {
 		views: (scope) => settingViews(state, scope),
 		setValue: async (scope, id, raw) => {
@@ -96,6 +117,7 @@ export function fakeSettingsSurface(
 			document[view.config.section] = withLeaf(section, view.config.path, storedValue(view, raw));
 			dirty = true;
 			changes.push(`${scope}:${id}=${raw}`);
+			record(scope, id, view.valueLabel);
 			return true;
 		},
 		change: async (scope, id) => {
@@ -115,6 +137,7 @@ export function fakeSettingsSurface(
 			}
 			dirty = true;
 			changes.push(`${scope}:${id}`);
+			record(scope, id, view.valueLabel);
 		},
 		reset: async (scope, id) => {
 			const view = settingViews(state, scope).find((entry) => entry.id === id);
@@ -130,18 +153,27 @@ export function fakeSettingsSurface(
 			else document[config.section] = next;
 			dirty = true;
 			changes.push(`${scope}:${id}=reset`);
+			record(scope, id, view.valueLabel);
 			return true;
 		},
 		sectionDocument: (scope, section) => (scope === "global" ? state.global : state.project)[section],
-		isDirty: () => dirty,
+		isDirty: () => dirty || writes.length > 0,
+		pending: () => writes,
+		markApplied: () => {
+			writes = [];
+			dirty = false;
+		},
 	};
-	return { surface, changes, snapshot: state, isDirty: () => dirty };
+	return { surface, changes, snapshot: state, isDirty: () => dirty || writes.length > 0 };
 }
 
 /** A Settings runtime double over an in-memory snapshot. */
-export function fakeSettings(options: { dirty?: boolean; snapshot?: SettingsSnapshot } = {}): SettingsRuntime {
+export function fakeSettings(
+	options: { dirty?: boolean; snapshot?: SettingsSnapshot; pending?: readonly PendingWrite[] } = {},
+): SettingsRuntime {
 	const state = options.snapshot ?? settingsSnapshot();
 	let dirty = options.dirty ?? false;
+	let writes: PendingWrite[] = [...(options.pending ?? [])];
 	return {
 		views: (scope) => settingViews(state, scope),
 		change: async () => {
@@ -156,7 +188,12 @@ export function fakeSettings(options: { dirty?: boolean; snapshot?: SettingsSnap
 			return true;
 		},
 		sectionDocument: () => undefined,
-		isDirty: () => dirty,
+		isDirty: () => dirty || writes.length > 0,
+		pending: () => writes,
+		markApplied: () => {
+			writes = [];
+			dirty = false;
+		},
 		onChange: () => () => {},
 	};
 }

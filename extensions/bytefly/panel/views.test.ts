@@ -10,7 +10,8 @@ import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import { coloringTheme, fakeTheme } from "../../../test/helpers/fakes.ts";
-import { enabledItem, findRow, skillIndex, textModel } from "../../../test/helpers/fixtures/panel.ts";
+import { enabledItem, findRow, pendingWrite, skillIndex, textModel } from "../../../test/helpers/fixtures/panel.ts";
+import type { PendingWrite } from "../picker/pending.ts";
 import {
 	documentFor,
 	settingDescriptor,
@@ -25,7 +26,10 @@ import { sideRows } from "./tui/side-pane.ts";
 const PATHS = { scope: "global" as const, cwd: "/proj", agentDir: "/agent" };
 
 /** The block for one row, at the width a side pane would give it. */
-function block(row: PanelRow | undefined, options: { dirty?: boolean; expanded?: boolean; width?: number } = {}) {
+function block(
+	row: PanelRow | undefined,
+	options: { pending?: PendingWrite; expanded?: boolean; width?: number } = {},
+) {
 	return sideRows({
 		theme: fakeTheme,
 		width: options.width ?? 46,
@@ -34,7 +38,7 @@ function block(row: PanelRow | undefined, options: { dirty?: boolean; expanded?:
 		groupLabel: "npm:pkg (user)",
 		help: false,
 		expanded: options.expanded ?? false,
-		dirty: options.dirty ?? false,
+		pending: options.pending,
 		paths: PATHS,
 	});
 }
@@ -98,11 +102,12 @@ describe("the focused row's block", () => {
 		expect(lines).toContain("zulu");
 	});
 
-	test("keeps the saved marker while something is unsaved", () => {
-		const lines = block(findRow(textModel(), "plan"), { dirty: true });
+	test("states the transition while a write is waiting", () => {
+		const lines = block(findRow(textModel(), "plan"), { pending: pendingWrite() });
 
-		expect(lines.join("\n")).toContain("Saved · reload to apply");
-		expect(block(findRow(textModel(), "plan")).join("\n")).not.toContain("Saved");
+		expect(lines.join("\n")).toContain("Pending off → on, saved, not applied");
+		// A row with nothing waiting says nothing about a reload.
+		expect(block(findRow(textModel(), "plan")).join("\n")).not.toContain("Pending");
 	});
 
 	test("gives a skill its own call, model, and problem facts", () => {
@@ -128,7 +133,6 @@ describe("the focused row's block", () => {
 			row,
 			help: false,
 			expanded: false,
-			dirty: false,
 			paths: PATHS,
 		}).join("\n");
 
@@ -153,7 +157,6 @@ describe("the focused row's block", () => {
 			row,
 			help: false,
 			expanded: false,
-			dirty: false,
 			paths: PATHS,
 		}).join("\n");
 
@@ -177,7 +180,6 @@ describe("the focused row's block", () => {
 			row,
 			help: false,
 			expanded: false,
-			dirty: false,
 			paths: PATHS,
 		});
 		const expanded = sideRows({
@@ -187,7 +189,6 @@ describe("the focused row's block", () => {
 			row,
 			help: false,
 			expanded: true,
-			dirty: false,
 			paths: PATHS,
 		});
 
@@ -203,7 +204,6 @@ describe("the focused row's block", () => {
 			row: findRow(textModel(), "plan"),
 			help: true,
 			expanded: true,
-			dirty: false,
 			paths: PATHS,
 		}).join("\n");
 
@@ -286,7 +286,6 @@ describe("the settings block", () => {
 			setting: view,
 			help: false,
 			expanded: false,
-			dirty: false,
 			paths: PATHS,
 		}).join("\n");
 
@@ -309,7 +308,6 @@ describe("the settings block", () => {
 			setting: view,
 			help: false,
 			expanded: false,
-			dirty: false,
 			paths: { ...PATHS, scope: "project" },
 		}).join("\n");
 
@@ -326,7 +324,6 @@ describe("the settings block", () => {
 			setting: view,
 			help: false,
 			expanded: true,
-			dirty: false,
 			paths: { ...PATHS, scope: "project" },
 			json: { section: "board", document: { wip: { plan: 4 } } },
 		}).join("\n");
@@ -344,7 +341,6 @@ describe("the settings block", () => {
 			setting: view,
 			help: false,
 			expanded: true,
-			dirty: false,
 			paths: PATHS,
 			json: { section: "board", document: undefined },
 		}).join("\n");
@@ -361,10 +357,16 @@ describe("the settings block", () => {
 			setting: view,
 			help: false,
 			expanded: false,
-			dirty: true,
+			pending: pendingWrite({
+				section: "settings",
+				key: "theme",
+				label: "Theme",
+				from: "bytefly-dark",
+				to: "bytefly-light",
+			}),
 			paths: PATHS,
 		}).join("\n");
 
-		expect(lines).toContain("Saved · reload to apply");
+		expect(lines).toContain("Pending bytefly-dark → bytefly-light");
 	});
 });

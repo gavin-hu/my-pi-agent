@@ -98,6 +98,18 @@ export function buildPanelModel(options: PanelJoinOptions): PanelModel {
 }
 
 /**
+ * The model with each row's `pending` mark set from the writes waiting for a reload.
+ *
+ * Derived on every build, never stored: a row rebuilt after the reload carries nothing,
+ * so the rows and the list cannot disagree about what is still waiting.
+ */
+export function markPending(model: PanelModel, writes: readonly { key: string }[]): PanelModel {
+	if (writes.length === 0) return model;
+	const keys = new Set(writes.map((write) => write.key));
+	return { ...model, rows: model.rows.map((row) => (keys.has(row.key) ? { ...row, pending: true } : row)) };
+}
+
+/**
  * The Skills model: the grouped list an extension screen shows, labelled by the
  * skill's declared name and carrying what its detail pane needs. A file Pi
  * refused keeps the name its path gives it and carries the reason.
