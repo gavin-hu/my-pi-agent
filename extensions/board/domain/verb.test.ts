@@ -57,10 +57,16 @@ describe("the verb a landing runs", () => {
 			},
 		});
 		if ("error" in loaded) throw new Error(loaded.error);
-		// One specifier per module, each carrying the digest: the URL is what makes a running process
+		// One specifier per module, each carrying the digest: the key is what makes a running process
 		// evaluate a second copy.
 		expect(specs).toHaveLength(3);
-		for (const specifier of specs) expect(specifier).toContain("?v=abc123");
+		for (const specifier of specs) {
+			expect(specifier).toContain("?v=abc123");
+			// Relative, because a relative specifier is resolved by the importing module: an absolute
+			// URL is the form bun dedupes, so a digest in one would buy no second evaluation there.
+			expect(specifier.startsWith("./")).toBe(true);
+			expect(specifier.startsWith("file:")).toBe(false);
+		}
 		expect(specs.some((specifier) => specifier.includes("land.ts"))).toBe(true);
 		expect(specs.some((specifier) => specifier.includes("land-subject.ts"))).toBe(true);
 		expect(specs.some((specifier) => specifier.includes("suite-declarations.ts"))).toBe(true);
