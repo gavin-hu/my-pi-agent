@@ -18,14 +18,13 @@
  * the start has always deferred.
  */
 
-import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/core/errors.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import { startTokenOf } from "../../lib/host/spawn.ts";
 import type { HostIdentity } from "../../lib/session/hosts.ts";
-import { BUS_DIR_NAME } from "../../lib/session/layout.ts";
+import { BUS_DIR_NAME, legacyBusDir } from "../../lib/session/layout.ts";
 import type { RosterSeams } from "../../lib/session/roster.ts";
 import type { SessionBusOptions } from "./api.ts";
 import { type PaneFacts, rowOfPane } from "./own-record.ts";
@@ -108,16 +107,9 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	const { repoStoreDirFor } = await import("../../lib/store-paths.ts");
 	const located =
 		options.dir === undefined
-			? await repoStoreDirFor(
-					input.pi,
-					cwd,
-					agentDir,
-					BUS_DIR_NAME,
-					(found) => join(agentDir, BUS_DIR_NAME, found.key),
-					{
-						repo: options.repo,
-					},
-				)
+			? await repoStoreDirFor(input.pi, cwd, agentDir, BUS_DIR_NAME, legacyBusDir(agentDir), {
+					repo: options.repo,
+				})
 			: undefined;
 	const dir = options.dir ?? located?.dir;
 	// One of the two always answered: a caller supplies the directory, or the resolver did.
