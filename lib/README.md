@@ -128,7 +128,7 @@ one flat namespace.
 | [`board/write.ts`](./board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
 | [`workflow/config.ts`](./workflow/config.ts) | The two sections composed: `BoardConfig`, `DEFAULT_BOARD_CONFIG`, `boardConfig` over it, `boardConfigNow`, and `boardConfigReader`, which re-reads when a document moves. |
 | [`workflow/session.ts`](./workflow/session.ts) | The session a call works as: a store per directory, its row's name and seat, `cross`, `primeRules`, `rules`. |
-| [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`. |
+| [`workflow/claims.ts`](./workflow/claims.ts) | The bus's path claims as a card's lane wants them: `holdPaths`, `reclaimHeld`, `releaseFinished`, `reconcileClaims`. |
 | [`workflow/join.ts`](./workflow/join.ts) | The session's team standing: `onTeam`, `joinTeam`, `TeamState`, `teamStatus`, `NOT_ON_TEAM`, `createMemberTools`, `solo`. |
 | [`workflow/leave.ts`](./workflow/leave.ts) | Getting off the team: `leaveBlockers`, `forgetSlot`, `leaveTeam`, `LeaveDoor`, `LeaveFacts`, `formatStillOn`, `formatReleased`. |
 | [`workflow/seat-lease.ts`](./workflow/seat-lease.ts) | Who holds the seat, until when, the writes, and `seatStanding` the live read `who()` dresses an actor with. |

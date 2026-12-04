@@ -62,8 +62,19 @@ export interface LandSeat {
 export interface LandDoorOptions {
 	/** The host, for `pi.exec` — the git seam is `createExecRunner`'s — and the bus seam's own halves. */
 	pi: Pick<ExtensionAPI, "exec" | "events" | "getAllTools">;
-	/** The session's board: the store, and the card `land` reads. */
-	runtime: { store(cwd: string): Promise<LandStore> };
+	/** The session's board: the store, the card `land` reads, and the crossing its close owes. */
+	runtime: {
+		store(cwd: string): Promise<LandStore>;
+		/**
+		 * The bus seam every other lane crossing asks (`lib/workflow/session.ts`'s `cross`).
+		 *
+		 * Carried here rather than handed in as its own option because a landing's close is a crossing
+		 * by the rule `lib/workflow/claims.ts` states — `execute` to `done` — and a seam a caller could
+		 * leave out is the defect this card closes: the door mutated the store itself, so the release
+		 * never ran and a landed card kept the claims of a working one.
+		 */
+		cross(ctx: ExtensionContext, result: MutateResult): Promise<string | undefined>;
+	};
 	/**
 	 * The lease, read where it lies. The gate asks this rather than the mode entry: the store is the one
 	 * truth about who is the lead, and the mode entry says only that this session's tools are narrowed.
@@ -197,6 +208,10 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	);
 	if (closed.ok) adopted = closed.card;
 	const closeLine = closed.ok ? `\nclosed: ${cardRef(card.id)} is done` : `\nclose refused: ${closed.error}`;
+	// The crossing the close owes: a done card claims nothing, so the paths it held are freed here
+	// rather than at a sweep a live pane's heartbeat keeps postponing. Silent on a clean release.
+	const crossed = closed.ok ? await options.runtime.cross(options.ctx as ExtensionContext, closed) : undefined;
+	const claimsLine = crossed === undefined ? "" : `\nclaims: ${crossed}`;
 	// The card the record wrote, when it did: the answer draws the revision the landing left, not the one
 	// it read before it merged.
 	const held = adopted ?? card;
@@ -210,7 +225,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	});
 	return {
 		kind: "landed",
-		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)}\npublish: git push ${answer.owed}${closeLine}${told}`,
+		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)}\npublish: git push ${answer.owed}${closeLine}${claimsLine}${told}`,
 		card: held,
 	};
 }

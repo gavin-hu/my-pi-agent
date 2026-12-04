@@ -24,7 +24,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Read your mail | `session read` — one bounded page, marked told; every file stays, and the tail names the `after` that continues it |
 | Clear one message | the board's Inbox or Store tab: `x` on the row, after a y/N; `X` clears the Store tab whole |
 | Answer an ask | `m` on the ask's row — one line, sent back as a reply the asker reads at its next turn |
-| Lock the files a card names | `card move <id> lane: "execute"` — the card's `paths` are claimed as it enters, and released as it leaves |
+| Lock the files a card names | `card move <id> lane: "execute"` — the card's `paths` are claimed as it enters, and released as it leaves: by the move, by the landing that closes it, and at the holder's next turn when a peer landed it |
 | Release a claim | `x` on the board, under your own row |
 | Be woken by mail | `/team join` asks for it; `w` on the board sets how mail reaches you |
 | Choose the listen mode | `w`, on the board — off, on, then wake; it never joins you |
