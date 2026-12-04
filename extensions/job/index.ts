@@ -34,7 +34,7 @@ function severityOf(job: JobRecord): "bad" | "ok" | "warn" {
  * the whole line only for a job that asked to wake the agent — the one case where
  * the text decides what happens next.
  */
-function jobBurst(jobs: JobRecord[]): PendingBurst {
+export function jobBurst(jobs: JobRecord[]): PendingBurst {
 	const count = jobs.length;
 	const waking = jobs.filter((job) => job.wake);
 	return {
