@@ -24,10 +24,9 @@ import type { PanelRow, PanelSection } from "../types.ts";
 import type { PendingWrite } from "../../picker/pending.ts";
 import { INDENT, savedLine } from "./frame.ts";
 import { helpRows } from "./keys.ts";
+import { PI_SETTINGS_FILE, resourceWrite } from "./writes.ts";
 import { GLYPHS } from "../../../../lib/tui/glyphs.ts";
-
-/** Pi's personal settings file, named where a setting is stored there. */
-export const PI_SETTINGS_FILE = "settings.json";
+import type { ResourceKind } from "../../picker/types.ts";
 
 /** Columns the fact labels take before their value. */
 const FACT_LABEL_WIDTH = 11;
@@ -68,6 +67,8 @@ export interface SideInput {
 	paths: SidePaths;
 	/** The stored `bytefly.json` section, when the JSON pane is open. */
 	json?: { section: string; document: unknown };
+	/** The page the focused resource's extension ships, when the pack ships one. */
+	doc?: string;
 }
 
 /**
@@ -132,14 +133,28 @@ function resourceRows(input: SideInput): string[] {
 	// A skill carries what its own file declares; an extension carries its path and
 	// its enablement. Neither invents the other's facts.
 	const path = row.item.path;
-	if (compact) return [...lines, pathFact(theme, width, "Path", path), ...savedLine(theme, width, input.pending)];
+	// A list section's own name is the settings list a toggle writes.
+	const kind: ResourceKind = input.section === "skills" ? "skills" : "extensions";
+	const write = resourceWrite(row.item, kind, row.item.enabled, input.paths);
 
 	lines.push(pathFact(theme, width, "Path", path));
-	if (groupLabel !== undefined) lines.push(fact(theme, width, "Source", groupLabel, "meta"));
-	lines.push(fact(theme, width, "State", row.item.enabled ? "enabled" : "off", "meta"));
+	// The row directly above already carries the name, the source and the state when the
+	// block is drawn under it, so those three belong to the layout that has room.
+	if (!compact) {
+		if (groupLabel !== undefined) lines.push(fact(theme, width, "Source", groupLabel, "meta"));
+		lines.push(fact(theme, width, "State", row.item.enabled ? "enabled" : "off", "meta"));
+	}
+	// Two lines, not one: the fact pane is 36–56 columns, and a single line clipped the
+	// entry to its package prefix. The file names the scope in its own path, the way a
+	// setting's `Stored in` does — which is why the compact block can leave it to `Enter`.
+	lines.push(fact(theme, width, "Writes", write.entry, "meta"));
+	if (!compact || input.expanded) lines.push(pathFact(theme, width, "Stored in", write.file));
 
+	// Everything below grows: a page, a skill's own file, and the lines it declares are
+	// details, and `Enter` is the one state that shows them.
+	if (input.expanded && input.doc !== undefined) lines.push(fact(theme, width, "Doc", input.doc, "meta"));
 	const skill = row.skill;
-	if (skill !== undefined) {
+	if (skill !== undefined && (!compact || input.expanded)) {
 		if (skill.name !== undefined) lines.push(fact(theme, width, "Call", `/skill:${skill.name}`, "meta"));
 		if (skill.modelHidden) lines.push(fact(theme, width, "Model", "hidden from the model", "warn"));
 		if (skill.problem !== undefined) lines.push(fact(theme, width, "Problem", skill.problem, "warn"));

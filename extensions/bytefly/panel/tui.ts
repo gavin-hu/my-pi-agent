@@ -14,7 +14,9 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import type { ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { ListCursor, wheelDelta } from "../../../lib/tui/cursor.ts";
@@ -24,6 +26,7 @@ import type { PendingWrite } from "../picker/pending.ts";
 import { writeFileLabel } from "../picker/pending.ts";
 import { NO_FILTER, type PanelFilter } from "./filter.ts";
 import { SECTION_ORDER } from "./format.ts";
+import { extensionName } from "./join.ts";
 import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
 import type { SettingsSurface } from "./settings-runtime.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
@@ -44,7 +47,8 @@ import {
 	tallestBody,
 	type ViewSource,
 } from "./tui/section-view.ts";
-import { sideRows, PI_SETTINGS_FILE } from "./tui/side-pane.ts";
+import { sideRows } from "./tui/side-pane.ts";
+import { docPage, PI_SETTINGS_FILE } from "./tui/writes.ts";
 import { SettingsSection } from "./tui/settings-section.ts";
 import type { SettingView } from "./settings.ts";
 import { projectNote, settingLabelColumn, settingRow } from "./tui/settings-view.ts";
@@ -57,6 +61,17 @@ const FILTER_EDIT_ID = "filter";
 
 /** The longest filter query the editor accepts. */
 const FILTER_MAX = 60;
+
+/**
+ * The pages this pack ships beside its extensions, resolved once from this module's
+ * own depth — the `themes.ts` idiom, so an installed pack finds its own docs.
+ */
+const PACK_DOCS = resolve(fileURLToPath(new URL("../../../docs/extensions", import.meta.url)));
+
+/** Whether this pack ships a page for `name`, read once per line that asks. */
+function shipsDoc(name: string): boolean {
+	return existsSync(join(PACK_DOCS, `${name}.md`));
+}
 
 /** Host seams for the control center, injected by the command runner. */
 export interface PanelComponentOptions {
@@ -494,6 +509,7 @@ export class PanelComponent implements Component {
 			// `settingsRoot` is the checkout: a worktree session's own tree holds no settings.
 			paths: { scope, cwd: this.options.cwd, agentDir: this.options.agentDir, settingsRoot: this.options.settingsRoot },
 			json: this.settingsSection.jsonFor(setting),
+			doc: row === undefined ? undefined : docPage(extensionName(row.item.path), shipsDoc),
 		});
 
 		if (section === "settings") this.labelColumn = settingLabelColumn(this.settingsSection.views(), w);
