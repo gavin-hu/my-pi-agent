@@ -7,13 +7,14 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { ROLE_SGR, roleSgrTheme } from "../../../test/helpers/fakes.ts";
+import { ROLE_SGR, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { buildPanel, enabledItem, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import type { Settings } from "../picker/types.ts";
 import { settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
+import { tabsLine } from "./tui/frame.ts";
 
 describe("PanelComponent sections", () => {
 	test("draws every section name and accents the active one", () => {
@@ -258,5 +259,33 @@ describe("PanelComponent sections", () => {
 		expect(text).toContain("Startup screen");
 		// A row only Global writes names its scope and its file, whatever the screen shows.
 		expect(text).toContain(`Global only · ${join("/agent", "settings.json")}`);
+	});
+});
+
+describe("the tab row's width budget", () => {
+	const counts = { extensions: 8, skills: 3, settings: 4 };
+
+	test("keeps the scope and drops the filter chips whole", () => {
+		const line = tabsLine(fakeTheme, 60, "extensions", counts, {
+			chips: [{ text: "/workt", color: "meta" }],
+			scope: "Project",
+		});
+
+		expect(line).toContain("scope: Project");
+		expect(line).not.toContain("/workt");
+		expect(line).toContain("…");
+		// The scope keeps the right edge, so the mark sits before it rather than at the end.
+		expect(line.trimEnd().endsWith("scope: Project")).toBe(true);
+		expect(visibleWidth(line)).toBe(60);
+	});
+
+	test("drops the scope before it clips a section name", () => {
+		const line = tabsLine(fakeTheme, 28, "extensions", counts, { scope: "Project" });
+
+		expect(line).not.toContain("scope:");
+		expect(line).toContain("Extensions 8");
+		expect(line).not.toContain("Sett");
+		expect(line.trimEnd().endsWith("…")).toBe(true);
+		expect(visibleWidth(line)).toBeLessThanOrEqual(28);
 	});
 });
