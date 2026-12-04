@@ -25,6 +25,7 @@ import {
 	MAX_LIMIT,
 	MESSAGE_TTL_MS,
 	NOT_ON_BUS,
+	normalizeAfter,
 	normalizeLimit,
 	normalizePaths,
 	resolveRecipients,
@@ -39,7 +40,7 @@ import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./ty
 export type { SessionBus, SessionBusOptions };
 
 const DEFAULT_HEARTBEAT_MS = 10_000;
-const NO_MAIL: InboxPeek = { mail: [], unread: new Set(), unreadable: [], remaining: 0 };
+const NO_MAIL: InboxPeek = { mail: [], unread: new Set(), unreadable: [], remaining: 0, cursor: "front" };
 const DEFAULT_WATCH_MS = 2_000;
 
 export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = {}): SessionBus {
@@ -93,6 +94,24 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 
 	/** The asks this session may answer beyond its inbox, or none when the record names another. */
 	const shownFor = (id: string): ShownAsk[] => (shown.id === id ? shown.asks : []);
+
+	/**
+	 * The last row this session's own read put in front of the model, and the record it was read as.
+	 *
+	 * A cursor the model passes back is a hint, never the truth — an id from another inbox (its own
+	 * `send`'s), a file the TTL took, a value no build minted — so the next read continues from what
+	 * was shown. Scoped to the record like `shown`, and written nowhere: a rebuilt runtime starts at
+	 * the front, which is the one page a caller can always be given.
+	 */
+	let lastPage: { id: string; after?: string } = { id: "" };
+
+	/** The row this session's last page printed, or nothing when the record answering is another. */
+	const pageFor = (id: string): string | undefined => (lastPage.id === id ? lastPage.after : undefined);
+
+	/** Move the position to `after`, or to nothing when the page showed the model no row at all. */
+	const remember = (after: string | undefined): void => {
+		if (record !== undefined) lastPage = { id: record.id, ...(after === undefined ? {} : { after }) };
+	};
 
 	/**
 	 * The record's one writer, and the rows a reader draws: both load when something needs them.
@@ -533,22 +552,34 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		 * telling — the bodies reached the model — which is why the number a peer draws falls, and
 		 * why no notice repeats them; the files stay, so the next read shows them again.
 		 *
-		 * `after` is the id the last page ended on: the page starts one past it, so a backlog deeper
-		 * than one page is reachable by following the tail. A cursor the inbox no longer holds is
-		 * refused by the store before anything here is written, so the session is told nothing new.
+		 * `after` is the id the last page ended on, so a backlog is reachable by following the tail. A
+		 * cursor the inbox cannot use does not refuse the read: the page falls back to the row this
+		 * session's last page printed, then to the front, and the answer's `cursor` word says which. The
+		 * value is normalized here, so one that is not an id continues the caller's page too.
 		 */
 		async read(limit, after) {
 			const me = await member();
 			if (!store) throw new Error("session bus is not started.");
+			const named = after === undefined ? undefined : normalizeAfter(after);
+			const resumeFrom = after === undefined ? undefined : pageFor(me.id);
 			const page = await store.peek(me.id, {
 				limit: normalizeLimit(limit),
-				...(after === undefined ? {} : { after }),
+				...(named === undefined ? {} : { after: named }),
+				...(resumeFrom === undefined ? {} : { resumeFrom }),
 			});
+			// The position, before the door refines it to the row it printed: the store bounds a page by
+			// `limit` while the text bounds it by bytes, so only the formatter knows the last row shown.
+			remember(page.mail.at(-1)?.id);
 			// The page is the record of what this session may answer from: the files stay until they are
 			// consumed, and a read that keeps nothing would close the door on the ask it just showed.
 			shown = { id: me.id, asks: rememberAsks(shownFor(me.id), page.mail) };
 			mailWatch.markReported(page.mail.map((message) => message.id));
 			return page;
+		},
+
+		/** The row the page this caller printed ended on, so a cursor it cannot use continues there. */
+		rememberPage(after) {
+			remember(after);
 		},
 
 		async claim(rawPaths) {

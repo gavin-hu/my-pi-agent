@@ -472,6 +472,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"tools",
 		"stray-field",
 		"inbox-read",
+		"read-cursor",
 		"unread",
 		"overlap",
 		"resolve",
