@@ -1,9 +1,16 @@
+import { mkdtempSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PLAN_TOOL } from "../../../lib/host/tool-names.ts";
 import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
-import type { StoredPlan } from "../../../extensions/plan/plans.ts";
+import { type StoredPlan, createPlanStore } from "../../../extensions/plan/plans.ts";
 import planMode from "../../../extensions/plan/index.ts";
-import { createPlanRuntime, type PlanAction, type PlanRuntime } from "../../../extensions/plan/runtime.ts";
+import {
+	createPlanRuntime,
+	type PlanAction,
+	type PlanRuntime,
+	planDeferred,
+} from "../../../extensions/plan/runtime.ts";
 export { planDeferred } from "../../../extensions/plan/runtime.ts";
 import { repoKeyOf } from "../../../lib/repo-key.ts";
 import { toolResultEntry } from "../entries.ts";
@@ -164,4 +171,44 @@ export function planRuntimeSetup(
  */
 export function planStoreDir(agent: string, root: string): string {
 	return join(agent, "repos", `local-${repoKeyOf(join(root, ".git"))}`, "plans");
+}
+
+/**
+ * One agent directory for a suite: plans live outside the project, so a case that writes one must
+ * not reach the machine's real agent dir. The suite removes it in its own `afterAll`.
+ */
+export function planAgentRoot(): string {
+	return mkdtempSync(join(tmpdir(), "pi-plan-agent-"));
+}
+
+/**
+ * A fresh repository root a case keys its store to, canonicalized the way git reports it.
+ *
+ * Native real path: `repoRoot` canonicalizes git's output the same way, so an expected and a
+ * returned path compare equal on Windows, where `tmpdir()` hands out 8.3 short names.
+ */
+export function planTempRoot(): string {
+	return realpathSync.native(mkdtempSync(join(tmpdir(), "pi-plan-")));
+}
+
+/** A store in the repository rooted at `root`, under the fixture's clock unless one is given. */
+export function planStoreFor(root: string, now: Date = fixedPlanDate()) {
+	return createPlanStore(planRepoPi(root), { now: () => now, deferred: planDeferred() });
+}
+
+/** A fake pi outside any repository: its `git` fails, so a path keys as `local-`. */
+export function planNoRepoPi(): any {
+	return createFakePi({ exec: async () => ({ stdout: "", stderr: "", code: 128 }) }).pi;
+}
+
+/** A fake pi whose `git rev-parse` answers for the checkout it is asked about. */
+export function planWorktreePi(main: string, worktree: string): any {
+	return createFakePi({
+		exec: async (command: string, args: string[], options?: { cwd?: string }) => {
+			if (command !== "git" || args[0] !== "rev-parse") return { stdout: "", stderr: "", code: 1 };
+			// The common dir is shared by both checkouts, exactly as git reports it.
+			if (args.includes("--git-common-dir")) return { stdout: `${join(main, ".git")}\n`, stderr: "", code: 0 };
+			return { stdout: `${options?.cwd === worktree ? worktree : main}\n`, stderr: "", code: 0 };
+		},
+	}).pi;
 }

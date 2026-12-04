@@ -2,7 +2,7 @@
  * The bar's mode slot: which chip it draws, in which role, and the one it draws
  * instead when two mode keys are published.
  *
- * Split from `footer.test.ts` at the suite bar: these cases are the mode surface
+ * Split from the bar's suite at its bar: these cases are the mode surface
  * `lib/tui/glyphs.ts` and `render/segments.ts` share, not the bar's layout.
  */
 

@@ -249,10 +249,6 @@ export function findViolations(
  */
 const TEST_HELPER_EXCEPTIONS: ReadonlyMap<string, string> = new Map([
 	[
-		"extensions/plan/plans.test.ts:tempDir",
-		"canonicalizes with realpathSync.native so Windows 8.3 names compare equal",
-	],
-	[
 		"extensions/subagent/agents.test.ts:tempDir",
 		"registers the directory for per-test cleanup; delegates to env.tempDir",
 	],
@@ -572,7 +568,7 @@ export const settle = (ms = 0): Promise<void> => new Promise((resolve) => setTim
 	});
 
 	test("the test-helper exception list has no room to grow", () => {
-		expect(TEST_HELPER_EXCEPTIONS.size).toBe(3);
+		expect(TEST_HELPER_EXCEPTIONS.size).toBe(2);
 	});
 
 	test("the suite has no test-helper drift", () => {

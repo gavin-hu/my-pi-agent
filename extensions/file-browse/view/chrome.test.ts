@@ -1,9 +1,9 @@
 /**
  * The browse pages' chrome: the subject, the live chip and its reload, the footer's line.
  *
- * Held apart from `view/pages.test.ts`, which is at its size bar: that suite owns what the
- * pages *contain*, and this one owns the shell around the content and the script that keeps
- * its state true. The fixtures both read are in `test/helpers/file-browse-view.ts`.
+ * Held apart from the six suites beside it — page, file-page, markdown, raw-html, sanitizer,
+ * client — which own what the pages *contain*; this one owns the shell around the content and the
+ * script that keeps its state true. The fixtures both read are in `test/helpers/file-browse-view.ts`.
  */
 
 import { describe, expect, test } from "bun:test";
