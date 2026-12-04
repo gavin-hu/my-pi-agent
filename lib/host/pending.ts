@@ -42,9 +42,6 @@ const SOURCE_LINES = 6;
 const BODY_LINES = 3;
 const BODY_CHARS = 200;
 
-/** How long the sentence a failure gives for itself may be, in its row's detail. */
-const REFUSAL_CHARS = 120;
-
 /**
  * Statuses first, then oldest first.
  *
@@ -130,27 +127,6 @@ export function pendingDetails(bursts: readonly PendingBurst[]): NoticeDetails |
 		})),
 	);
 	return { source: "pending", title: `${plural(ordered.length, "source")}, ${total} pending`, items };
-}
-
-/**
- * What a source says when it cannot answer the drain.
- *
- * No outcomes, one row, and no turn: a source's own failure is reported at the next turn
- * boundary, never as an interruption, and it is the source's to stop repeating. `count` is what
- * the merge reads — a burst with none is a status, so it leads both audiences — while `source`
- * and `expand` are absent because `registerPendingChannel` alone knows which source and which
- * command this speaks for, and stamps them on.
- */
-export function refusalBurst(at: number, reason?: string): Omit<PendingBurst, "source" | "expand"> {
-	const detail = reason === undefined ? undefined : clipText(sanitizeLine(reason), REFUSAL_CHARS);
-	return {
-		count: 0,
-		headline: "could not report what it owes",
-		ids: [],
-		rows: [{ label: "reporting failed", ...(detail === undefined ? {} : { detail }), severity: "bad" }],
-		at,
-		wake: false,
-	};
 }
 
 /**

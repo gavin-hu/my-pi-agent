@@ -177,7 +177,7 @@ describe("answering the drain", () => {
 			count: 0,
 			headline: "could not report what it owes",
 			ids: [],
-			rows: [{ label: "reporting failed", detail: "the store is gone", severity: "bad" }],
+			rows: [{ label: "reporting failed", severity: "bad" }],
 			wake: false,
 		});
 		// One line an outage, not one a turn: a source that already said so stays quiet.

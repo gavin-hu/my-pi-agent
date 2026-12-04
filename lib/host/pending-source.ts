@@ -34,7 +34,6 @@ import type {
 	SessionShutdownEvent,
 	SessionStartEvent,
 } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../core/errors.ts";
 import {
 	PENDING_COLLECT_CHANNEL,
 	PENDING_NUDGE_CHANNEL,
@@ -43,8 +42,18 @@ import {
 	type PendingCollectEvent,
 	type PendingSettleEvent,
 } from "./events.ts";
-import { refusalBurst } from "./pending.ts";
 import type { StartHandle, Teardown } from "./teardown.ts";
+
+/**
+ * What a source says when it cannot answer: no outcomes, one row, and no turn.
+ *
+ * The words live at this seam rather than in `pending.ts` because this is the code that
+ * knows an outage happened, and because the four entries that register a channel must not
+ * pay a module for a merge none of them registers — `test/dependencies.test.ts` holds that
+ * budget, and it may only fall.
+ */
+const REFUSAL_HEADLINE = "could not report what it owes";
+const REFUSAL_ROW = "reporting failed";
 
 /** What one source owes, and how it settles: the whole contract with the drain. */
 export interface PendingSourceOptions {
@@ -140,10 +149,18 @@ export function registerPendingChannel(
 			const burst = pending();
 			failedAt = undefined;
 			return burst;
-		} catch (error) {
+		} catch {
 			if (failedAt !== undefined) return undefined;
 			failedAt = Date.now();
-			return refusalBurst(failedAt, messageOf(error));
+			// No outcomes, one bad row, no turn: a failure is a fact for the next boundary.
+			return {
+				count: 0,
+				headline: REFUSAL_HEADLINE,
+				ids: [],
+				rows: [{ label: REFUSAL_ROW, severity: "bad" }],
+				at: failedAt,
+				wake: false,
+			};
 		}
 	};
 
