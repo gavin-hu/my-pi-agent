@@ -290,17 +290,46 @@ describe("an inbox read", () => {
 		const [first = ""] = held;
 		const store = createBusStore({ dir });
 
-		// No cursor: the page holds nothing, and what is left is the whole inbox.
+		// No cursor: the page holds nothing, and nothing is left that a later call could show either.
 		const all = await store.peek(me, { limit: 20, known: new Set(held) });
 		expect(all.mail).toEqual([]);
-		expect(all.remaining).toBe(held.length);
+		expect(all.remaining).toBe(0);
 		expect(all.cursor).toBe("front");
 
-		// A cursor with every file past it known: nothing returns, and the count is the files after it.
+		// A cursor with every file past it known: nothing returns, and nothing is left to promise.
 		const after = await store.peek(me, { limit: 20, known: new Set(held), after: first });
 		expect(after.mail).toEqual([]);
-		expect(after.remaining).toBe(held.length - 1);
+		expect(after.remaining).toBe(0);
 		expect(after.cursor).toBe("after");
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("counts only the mail a later call can still show", async () => {
+		// The probe on the card: three files, the third already told, and a page of two. The tail promised
+		// one more, and a second call carrying the same `known` could not return it.
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		for (let index = 0; index < 3; index += 1) {
+			await frontend.bus.send({ to: "backend", text: `message ${index}` });
+		}
+		const me = (await backend.bus.status()).me.id;
+		const held = (await listMessages(busPaths(dir).inboxOf(me))).map(idOfFile);
+		const [a = "", b = "", c = ""] = held;
+		const store = createBusStore({ dir });
+
+		const told = await store.peek(me, { limit: 2, known: new Set([c]) });
+		expect(told.mail.map((mail) => mail.id)).toEqual([a, b]);
+		expect(told.remaining).toBe(0);
+
+		// The line the fix must not cross: a file behind the page the walk never reached still counts,
+		// because whether it can be read is only knowable by opening it.
+		const unreached = await store.peek(me, { limit: 2 });
+		expect(unreached.mail.map((mail) => mail.id)).toEqual([a, b]);
+		expect(unreached.remaining).toBe(1);
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
